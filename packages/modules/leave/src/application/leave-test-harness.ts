@@ -1,4 +1,11 @@
-import { Dispatcher, runInContext, uuidV7, type PermissionChecker } from '@work/kernel';
+import {
+  Dispatcher,
+  currentContext,
+  isSystemContext,
+  runInContext,
+  uuidV7,
+  type PermissionChecker,
+} from '@work/kernel';
 import { InMemoryUnitOfWork } from '@work/testing';
 
 import { leaveModule } from './leave-module.js';
@@ -8,6 +15,8 @@ import type {
   Clock,
   EmploymentDirectoryPort,
   EmploymentForLeave,
+  EmploymentSummary,
+  LeaveAudiencePort,
   LeaveStores,
   WorkingDayPort,
   WorkingDays,
@@ -116,6 +125,58 @@ export class FakeAttendance implements WorkingDayPort {
   }
 }
 
+/**
+ * Who "me" and "my team" are, faked by actor.
+ *
+ * The production adapter resolves the authenticated membership through Identity and Employment; this
+ * one maps the context's actor to an employment and an employment to its line manager, which is the
+ * whole of what the self-service handlers are allowed to know. An actor nobody registered is nobody.
+ */
+export class FakeAudience implements LeaveAudiencePort {
+  private readonly employmentOf = new Map<string, string>();
+  private readonly managerOf = new Map<string, string>();
+
+  public employs(actor: string, employmentId: string): void {
+    this.employmentOf.set(actor, employmentId);
+  }
+
+  public reportsTo(employmentId: string, managerEmploymentId: string): void {
+    this.managerOf.set(employmentId, managerEmploymentId);
+  }
+
+  public ownEmployment(): Promise<string | undefined> {
+    const context = currentContext();
+
+    if (context === undefined || isSystemContext(context) || !('actor' in context)) {
+      return Promise.resolve(undefined);
+    }
+    return Promise.resolve(this.employmentOf.get(context.actor));
+  }
+
+  public async teamEmployments(): Promise<readonly string[]> {
+    const own = await this.ownEmployment();
+
+    if (own === undefined) return [];
+    return [...this.managerOf.entries()]
+      .filter(([, manager]) => manager === own)
+      .map(([employmentId]) => employmentId);
+  }
+
+  public lineManagerOf(employmentId: string): Promise<string | undefined> {
+    return Promise.resolve(this.managerOf.get(employmentId));
+  }
+
+  public describe(employmentIds: readonly string[]): Promise<readonly EmploymentSummary[]> {
+    return Promise.resolve(
+      employmentIds.map((employmentId) => ({
+        employmentId,
+        employmentNumber: `E-${employmentId.slice(-4)}`,
+        name: { en: `Person ${employmentId.slice(-4)}` },
+      })),
+    );
+  }
+}
+
 /** A clock that does not move unless a test moves it. */
 export class FixedClock implements Clock {
   public constructor(private instant: Date) {}
@@ -134,6 +195,7 @@ export interface Harness {
   readonly stores: LeaveStores;
   readonly employment: FakeEmployment;
   readonly attendance: FakeAttendance;
+  readonly audience: FakeAudience;
   readonly clock: FixedClock;
   readonly dependencies: LeaveDependencies;
   readonly tenantId: string;
@@ -151,11 +213,13 @@ export const harnessFor = (
   const clock = new FixedClock(options.now ?? new Date('2026-06-15T09:00:00Z'));
   const employment = new FakeEmployment();
   const attendance = new FakeAttendance();
+  const audience = new FakeAudience();
   const dependencies: LeaveDependencies = {
     unitOfWork: new InMemoryUnitOfWork(tenantId),
     stores: inMemoryLeaveStores(),
     employment,
     workingDays: attendance,
+    audience,
     clock,
   };
   const dispatcher = new Dispatcher(permitting(...(options.permissions ?? ALL_LEAVE_PERMISSIONS)));
@@ -169,6 +233,7 @@ export const harnessFor = (
     stores: dependencies.stores,
     employment,
     attendance,
+    audience,
     clock,
     dependencies,
     tenantId,

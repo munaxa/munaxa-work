@@ -19,6 +19,7 @@ import {
   type UnitOfWork,
   type WorkModule,
 } from '@work/kernel';
+import { LeaveAudienceDirectory } from './leave-audience.js';
 
 /**
  * Leave's composition, and the two adapters that are the whole of its cross-module surface.
@@ -277,5 +278,6 @@ export const leaveModuleFor = (
     stores: postgresLeaveStores(),
     employment: new LeaveEmploymentDirectory(dispatcher),
     workingDays: new LeaveWorkingDayDirectory(dispatcher),
+    audience: new LeaveAudienceDirectory(dispatcher),
     clock: systemClock,
   });

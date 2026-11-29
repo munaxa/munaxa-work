@@ -243,6 +243,7 @@
       "metadata_entry_too_long": "The metadata entry \"{key}\" is too long.",
       "minutes_not_whole": "{field} has to be a whole number of minutes.",
       "minutes_out_of_range": "{field} is not a sensible number of minutes.",
+      "no_linked_employment": "Your sign-in is not linked to an employment yet. Ask your HR administrator to link it.",
       "no_policy_assigned": "No published leave policy governs this employment for that leave type.",
       "no_working_pattern": "Nobody can say which days this employment works, so leave cannot be counted in working days.",
       "not_available_during_probation": "This leave is not available during probation.",

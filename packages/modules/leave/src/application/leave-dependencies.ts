@@ -1,6 +1,12 @@
 import type { UnitOfWork } from '@work/kernel';
 
-import type { Clock, EmploymentDirectoryPort, LeaveStores, WorkingDayPort } from './leave-ports.js';
+import type {
+  Clock,
+  EmploymentDirectoryPort,
+  LeaveAudiencePort,
+  LeaveStores,
+  WorkingDayPort,
+} from './leave-ports.js';
 
 /**
  * Everything this module's use cases need, injected once.
@@ -42,4 +48,9 @@ export interface LeaveDependencies {
   /** Attendance's published working-day read. `known: false` is refused, never approximated. */
   readonly workingDays: WorkingDayPort;
   readonly clock: Clock;
+  /**
+   * Who the caller is, for the self-service and team handlers. Optional so a composition that does
+   * not serve the portals need not wire it; absent means `noAudience`, which refuses everything.
+   */
+  readonly audience?: LeaveAudiencePort;
 }

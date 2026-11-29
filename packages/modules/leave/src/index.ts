@@ -28,11 +28,13 @@ export * from './contracts/index.js';
 export { leaveModule } from './application/leave-module.js';
 export { ALL_LEAVE_PERMISSIONS, LeavePermissions } from './application/leave-permissions.js';
 export type { LeavePermission } from './application/leave-permissions.js';
-export { systemClock, workingDaysUnavailable } from './application/leave-ports.js';
+export { noAudience, systemClock, workingDaysUnavailable } from './application/leave-ports.js';
 export type {
   Clock,
   EmploymentDirectoryPort,
   EmploymentForLeave,
+  EmploymentSummary,
+  LeaveAudiencePort,
   LeaveStores,
   WorkingDay,
   WorkingDayPort,
@@ -78,6 +80,8 @@ export { LeaveRequestController } from './api/request.controller.js';
 export { LeaveDecisionController } from './api/decision.controller.js';
 export { LeaveAdministrationController } from './api/administration.controller.js';
 export { LeaveRunController } from './api/run.controller.js';
+export { MyLeaveController } from './api/my-leave.controller.js';
+export { TeamLeaveController } from './api/team-leave.controller.js';
 
 /**
  * Test infrastructure.

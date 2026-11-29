@@ -3,6 +3,7 @@ import { success, type Query, type QueryHandler } from '@work/kernel';
 import { approvalChainView, requestView } from './leave-views.js';
 import { notFound } from './leave-context.js';
 import { LeavePermissions } from './leave-permissions.js';
+import { noAudience } from './leave-ports.js';
 import type {
   LeaveApprovalChainView,
   LeaveCalendarEntryView,
@@ -122,16 +123,36 @@ export const readApprovalChainHandler = (
   queryName: 'leave.approval-chain',
   permission: LeavePermissions.read,
 
-  handle: async (query) =>
-    dependencies.unitOfWork.execute(async (transaction) => {
+  handle: async (query) => {
+    const read = await dependencies.unitOfWork.execute(async (transaction) => {
       const found = await dependencies.stores.requests.byId(transaction, query.leaveRequestId);
 
-      if (found === undefined) return notFound<LeaveApprovalChainView>('leave request');
+      if (found === undefined) return undefined;
+      return {
+        found,
+        decisions: await dependencies.stores.decisions.forRequest(transaction, found.id),
+      };
+    });
 
-      const decisions = await dependencies.stores.decisions.forRequest(transaction, found.id);
+    if (read === undefined) return notFound<LeaveApprovalChainView>('leave request');
 
-      return success(approvalChainView(found, decisions));
-    }),
+    const chain = approvalChainView(read.found, read.decisions);
+
+    if (read.found.state !== 'pending_approval') return success(chain);
+
+    // Routed after the transaction, not inside it: the line manager is Employment's answer, asked
+    // through a port under its own grant, and holding Leave's transaction open across it would be
+    // a cross-module call inside a write boundary for no reason.
+    const manager = await (dependencies.audience ?? noAudience).lineManagerOf(
+      read.found.employmentId,
+    );
+
+    return success(
+      manager === undefined
+        ? chain
+        : { ...chain, pendingWith: { role: 'line_manager', managerEmploymentId: manager } },
+    );
+  },
 });
 
 export interface ReadCalendar extends Query {

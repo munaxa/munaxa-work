@@ -40,6 +40,21 @@ import {
   readRequestHandler,
   searchRequestsHandler,
 } from './request-queries.js';
+import {
+  readMyBalancesHandler,
+  readMyRequestHandler,
+  readMyRequestsHandler,
+  readRequestableTypesHandler,
+  readTeamRequestHandler,
+  readTeamRequestsHandler,
+} from './self-service-queries.js';
+import { readMyProfileHandler, readTeamMembersHandler } from './self-service-people.js';
+import {
+  decideTeamLeaveRequestHandler,
+  raiseOwnLeaveRequestHandler,
+  submitOwnLeaveRequestHandler,
+  withdrawOwnLeaveRequestHandler,
+} from './self-service-commands.js';
 import type { LeaveDependencies } from './leave-dependencies.js';
 
 /**
@@ -98,6 +113,12 @@ const commandsOf = (dependencies: LeaveDependencies): readonly CommandHandler<Co
     expireCarryOverHandler(dependencies),
 
     recalculateBalancesHandler(dependencies),
+
+    // Self-service: the same commands with "whose" resolved on the server, never taken from a body.
+    raiseOwnLeaveRequestHandler(dependencies),
+    submitOwnLeaveRequestHandler(dependencies),
+    withdrawOwnLeaveRequestHandler(dependencies),
+    decideTeamLeaveRequestHandler(dependencies),
   ] as readonly CommandHandler<Command, unknown>[];
 
 const queriesOf = (dependencies: LeaveDependencies): readonly QueryHandler<Query, unknown>[] =>
@@ -125,4 +146,13 @@ const queriesOf = (dependencies: LeaveDependencies): readonly QueryHandler<Query
     approvedLeaveForHandler(dependencies),
     approvedLeaveAffectingHandler(dependencies),
     readLeavePayrollPeriodHandler(dependencies),
+
+    readMyRequestsHandler(dependencies),
+    readMyRequestHandler(dependencies),
+    readMyBalancesHandler(dependencies),
+    readRequestableTypesHandler(dependencies),
+    readTeamRequestsHandler(dependencies),
+    readTeamRequestHandler(dependencies),
+    readMyProfileHandler(dependencies),
+    readTeamMembersHandler(dependencies),
   ] as readonly QueryHandler<Query, unknown>[];
