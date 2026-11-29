@@ -38,6 +38,10 @@ export const LeavePermissions = {
   request: 'leave.request',
   /** Submitting their own. Phase 18. */
   requestOwn: 'leave.request-own',
+  /** Leave of the caller's own direct reports: the manager's team view. Never tenant-wide. */
+  readTeam: 'leave.read-team',
+  /** Deciding leave for the caller's own direct reports only. Never the same as requesting. */
+  approveTeam: 'leave.approve-team',
 
   /** Amending, withdrawing or moving a request administratively. */
   manage: 'leave.manage',
