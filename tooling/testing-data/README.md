@@ -63,6 +63,11 @@ node tooling/testing-data/load-synthetic.mjs --employees 50 --period 2027-01
 node tooling/testing-data/load-synthetic.mjs --target-confirm=work.dev.example   # another test host
 ```
 
+`--admit-member <sub>` (repeatable) also admits an existing Identity account to the loader's tenant
+(`POST /api/v1/identity/members`). `bootstrap-tenant` binds an organisation to one Work tenant only
+(ADR-0080), so this is how a second person, such as the Testing operator, joins the demo tenant. It
+admits membership only; that person's grants still come from their Identity role.
+
 Optional: `WORK_TENANT_ID` (sent as `X-Munaxa-Tenant` when the account belongs to several tenants),
 `WORK_API_BASE_URL`, `IDENTITY_BASE_URL`, `IDENTITY_ORIGIN`, `IDENTITY_ORGANISATION`. The account
 needs the HR, time and leave, compensation and payroll configuration grants: the

@@ -4,11 +4,13 @@
  * See tooling/testing-data/README.md. Node built-ins only.
  *
  *   node tooling/testing-data/load-synthetic.mjs [--dry-run] [--employees 30] [--period 2026-12]
- *     [--target-confirm=<host>] [--skip-attendance-policy]
+ *     [--target-confirm=<host>] [--skip-attendance-policy] [--admit-member <sub>]...
  *
  * Idempotent: every record is looked up by a deterministic key before it is created, so a second
  * run against the same tenant creates nothing. `--dry-run` makes only GET requests and prints what
  * a real run would create. Prints codes and counts; never a token, a password or a person's name.
+ *
+ * `--admit-member <sub>` (repeatable) admits an existing Identity account first (admit-members.mjs).
  *
  * Only localhost or a host under `.test.munaxa.com` is a target without `--target-confirm`;
  * production is refused outright (target-guard.mjs).
@@ -39,6 +41,7 @@ import {
 import { ConfigurationError, accessToken, passwordOf } from './credentials.mjs';
 import { TargetRefusedError, guardTargets } from './target-guard.mjs';
 import { ApiError, createWorkClient, sanitize } from './work-client.mjs';
+import { admitMembers, memberSub } from './admit-members.mjs';
 
 export { ConfigurationError, accessToken, passwordOf };
 
@@ -51,6 +54,7 @@ export const parseArguments = (argv) => {
     period: DEFAULT_PERIOD,
     targetConfirm: undefined,
     skipAttendancePolicy: false,
+    admitMembers: [],
   };
   for (let index = 0; index < argv.length; index += 1) {
     const argument = argv[index];
@@ -62,7 +66,10 @@ export const parseArguments = (argv) => {
         throw new ConfigurationError('--target-confirm needs a host.');
     } else if (argument === '--employees') options.employees = Number(argv[(index += 1)]);
     else if (argument === '--period') options.period = argv[(index += 1)];
-    else throw new ConfigurationError(`Unknown argument ${argument}.`);
+    else if (argument === '--admit-member') {
+      const sub = memberSub(argv[(index += 1)]);
+      if (!options.admitMembers.includes(sub)) options.admitMembers.push(sub);
+    } else throw new ConfigurationError(`Unknown argument ${argument}.`);
   }
   employees(options.employees);
   payrollPeriod(options.period);
@@ -314,6 +321,12 @@ export const runLoader = async (config, io) => {
     isPlanned: (entry) => entry?.planned === true,
     options: { skipAttendancePolicy: config.skipAttendancePolicy },
   };
+
+  await admitMembers(api, config.admitMembers, {
+    dryRun: config.dryRun,
+    counts,
+    write: io.write,
+  });
 
   const organization = await organizationSteps(context);
   const { leaveType } = await leaveSteps(context);
