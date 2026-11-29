@@ -1,19 +1,7 @@
 /**
- * Statutory content by country: the pack shape, the verification rule, and the scaffolds.
+ * Statutory content by country: working calendars, entitlements, end of service, social insurance, payment file formats and their golden cases. Filled in Phase 11.1.
  *
- * **No statutory figure lives in this package.** Jordan is a scaffold that lists what a payroll
- * specialist must settle; it contributes nothing to a payroll run until a specialist has supplied
- * sources, golden cases and a sign-off (see `country-pack.ts`). Commissioning that work is an
- * owner decision.
+ * Bootstrapped here so that the package, its build and its place in the project references
+ * graph are proven before anything depends on them. It deliberately exports nothing yet.
  */
-export {
-  UnverifiedCountryPackError,
-  verificationGaps,
-  type CountryPack,
-  type CountryPackStatus,
-  type GoldenCase,
-  type StatutoryArea,
-  type StatutorySource,
-} from './country-pack.js';
-export { jordanPack } from './jordan.js';
-export { CountryPackRegistry, countryPacks } from './registry.js';
+export {};

@@ -2,7 +2,7 @@
   "name": "@work/country-packs",
   "version": "0.1.0",
   "private": true,
-  "description": "Statutory content by country. Pack shape, verification rule and the Jordan scaffold; no statutory figures until a payroll specialist supplies them.",
+  "description": "Statutory content by country. Delivered in Phase 11.1.",
   "license": "UNLICENSED",
   "type": "module",
   "main": "./dist/index.js",
