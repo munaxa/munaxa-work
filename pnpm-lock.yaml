@@ -320,6 +320,12 @@ importers:
       '@munaxa/ui':
         specifier: ^1.1.1
         version: 1.1.1(@types/react-dom@19.2.4(@types/react@19.2.18))(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      '@work/config':
+        specifier: workspace:*
+        version: link:../../packages/config
+      '@work/leave':
+        specifier: workspace:*
+        version: link:../../packages/modules/leave
       next:
         specifier: ^15.5.29
         version: 15.5.29(@types/node@22.20.1)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
@@ -372,6 +378,12 @@ importers:
       '@munaxa/ui':
         specifier: ^1.1.1
         version: 1.1.1(@types/react-dom@19.2.4(@types/react@19.2.18))(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      '@work/config':
+        specifier: workspace:*
+        version: link:../../packages/config
+      '@work/leave':
+        specifier: workspace:*
+        version: link:../../packages/modules/leave
       next:
         specifier: ^15.5.29
         version: 15.5.29(@types/node@22.20.1)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)

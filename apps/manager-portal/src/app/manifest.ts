@@ -2,6 +2,8 @@ import type { MetadataRoute } from 'next';
 
 import { brandManifest } from '@munaxa/ui';
 
+import { BASE_PATH } from '../shell/base-path';
+
 /**
  * The web app manifest — what an installed Munaxa Work — Manager looks like on a home screen.
  *
@@ -11,5 +13,11 @@ import { brandManifest } from '@munaxa/ui';
  * review.
  */
 export default function manifest(): MetadataRoute.Manifest {
-  return brandManifest('work', 'Manager self-service.') as MetadataRoute.Manifest;
+  // Installed from under its base path, it must open there and stay there, not at the Work host's
+  // root, which is the administration portal.
+  return {
+    ...(brandManifest('work', 'Manager self-service.') as MetadataRoute.Manifest),
+    start_url: `${BASE_PATH}/`,
+    scope: `${BASE_PATH}/`,
+  };
 }

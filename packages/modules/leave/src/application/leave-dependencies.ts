@@ -1,12 +1,7 @@
 import type { UnitOfWork } from '@work/kernel';
 
-import type {
-  Clock,
-  EmploymentDirectoryPort,
-  LeaveAudiencePort,
-  LeaveStores,
-  WorkingDayPort,
-} from './leave-ports.js';
+import type { Clock, EmploymentDirectoryPort, LeaveStores, WorkingDayPort } from './leave-ports.js';
+import type { LeaveAudiencePort } from './leave-audience-port.js';
 
 /**
  * Everything this module's use cases need, injected once.

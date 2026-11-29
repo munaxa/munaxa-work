@@ -1,0 +1,59 @@
+{
+  "portal": {
+    "title": "My Work",
+    "greeting": "Hello, {name}",
+    "greetingAnonymous": "Hello",
+    "employmentNumber": "Employee number {number}",
+    "manager": "Your manager: {name}",
+    "noManager": "No line manager is recorded for you yet.",
+    "switchLanguage": "العربية",
+    "signOut": "Sign out",
+    "managerPortal": "Open my team",
+    "state": {
+      "unauthenticated": "You are not signed in.",
+      "signIn": "Sign in",
+      "noSignIn": "Sign-in is not available here yet. Ask your administrator.",
+      "noMembership": "Your sign-in is not part of any organisation in Munaxa Work. Ask your HR administrator to add you.",
+      "forbidden": "You do not have access to self-service. Ask your HR administrator for the employee role.",
+      "unavailable": "Munaxa Work is not answering right now. Please try again in a minute.",
+      "notLinked": "Your sign-in is not linked to an employee record yet. Ask your HR administrator to link it, then come back."
+    },
+    "session": {
+      "refreshing": "Checking your session...",
+      "noScript": "Your session needs to be renewed.",
+      "continue": "Continue"
+    },
+    "failure": {
+      "unauthenticated": "Your session has ended. Sign in again.",
+      "no-membership": "Your sign-in is not part of this organisation.",
+      "forbidden": "You do not have access to do that.",
+      "missing": "That request no longer exists.",
+      "unavailable": "Munaxa Work did not answer. Please try again."
+    }
+  },
+  "mine": {
+    "heading": "My leave",
+    "balances": "Balances",
+    "noBalances": "No leave balance has been set up for you yet.",
+    "available": "{hours} hours available",
+    "requests": "My requests",
+    "noRequests": "You have not asked for any leave yet.",
+    "from": "From",
+    "to": "To",
+    "type": "Leave type",
+    "reason": "Note for HR (optional)",
+    "reasonHint": "Your manager does not see this note. HR does.",
+    "submit": "Ask for leave",
+    "withdraw": "Withdraw",
+    "noTypes": "No leave types are open for requests yet. Ask your HR administrator.",
+    "newRequest": "Ask for leave",
+    "failed": "That did not work. {reason}",
+    "daysHeading": "Days",
+    "stateHeading": "Status",
+    "notices": {
+      "sent": "Your request was sent to your manager.",
+      "approved": "Your request was approved.",
+      "withdrawn": "Your request was withdrawn."
+    }
+  }
+}

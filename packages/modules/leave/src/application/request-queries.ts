@@ -3,7 +3,7 @@ import { success, type Query, type QueryHandler } from '@work/kernel';
 import { approvalChainView, requestView } from './leave-views.js';
 import { notFound } from './leave-context.js';
 import { LeavePermissions } from './leave-permissions.js';
-import { noAudience } from './leave-ports.js';
+import { noAudience } from './leave-audience-port.js';
 import type {
   LeaveApprovalChainView,
   LeaveCalendarEntryView,

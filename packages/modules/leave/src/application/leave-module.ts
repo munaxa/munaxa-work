@@ -47,6 +47,7 @@ import {
   readRequestableTypesHandler,
   readTeamRequestHandler,
   readTeamRequestsHandler,
+  readTeamTypesHandler,
 } from './self-service-queries.js';
 import { readMyProfileHandler, readTeamMembersHandler } from './self-service-people.js';
 import {
@@ -155,4 +156,5 @@ const queriesOf = (dependencies: LeaveDependencies): readonly QueryHandler<Query
     readTeamRequestHandler(dependencies),
     readMyProfileHandler(dependencies),
     readTeamMembersHandler(dependencies),
+    readTeamTypesHandler(dependencies),
   ] as readonly QueryHandler<Query, unknown>[];

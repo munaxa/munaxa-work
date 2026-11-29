@@ -4,7 +4,7 @@ import { readBalancesHandler, type BalancesView } from './balance-queries.js';
 import { listTypesHandler, type TypesView } from './definition-queries.js';
 import { notFound } from './leave-context.js';
 import { LeavePermissions } from './leave-permissions.js';
-import { noAudience, type LeaveAudiencePort } from './leave-ports.js';
+import { noAudience, type LeaveAudiencePort } from './leave-audience-port.js';
 import {
   readApprovalChainHandler,
   readRequestHandler,
@@ -142,13 +142,31 @@ export const readRequestableTypesHandler = (
   queryName: 'leave.requestable-types',
   permission: LeavePermissions.requestOwn,
 
-  handle: async () => {
-    const all = await listTypesHandler(dependencies).handle({ queryName: 'leave.types' });
-
-    if (!all.ok) return all;
-    return success({ items: all.value.items.filter((type) => type.status === 'published') });
-  },
+  handle: () => publishedTypes(dependencies),
 });
+
+export interface ReadTeamTypes extends Query {
+  readonly queryName: 'leave.team-types';
+}
+
+/** The same list for a manager, so a team request can be shown by its type's name. */
+export const readTeamTypesHandler = (
+  dependencies: LeaveDependencies,
+): QueryHandler<ReadTeamTypes, TypesView> => ({
+  queryName: 'leave.team-types',
+  permission: LeavePermissions.readTeam,
+
+  handle: () => publishedTypes(dependencies),
+});
+
+const publishedTypes = async (
+  dependencies: LeaveDependencies,
+): ReturnType<QueryHandler<ReadRequestableTypes, TypesView>['handle']> => {
+  const all = await listTypesHandler(dependencies).handle({ queryName: 'leave.types' });
+
+  if (!all.ok) return all;
+  return success({ items: all.value.items.filter((type) => type.status === 'published') });
+};
 
 export interface ReadTeamRequests extends Query {
   readonly queryName: 'leave.team-requests';

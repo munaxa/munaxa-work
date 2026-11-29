@@ -15,12 +15,11 @@ import type {
   Clock,
   EmploymentDirectoryPort,
   EmploymentForLeave,
-  EmploymentSummary,
-  LeaveAudiencePort,
   LeaveStores,
   WorkingDayPort,
   WorkingDays,
 } from './leave-ports.js';
+import type { EmploymentSummary, LeaveAudiencePort } from './leave-audience-port.js';
 import type { LeaveDependencies } from './leave-dependencies.js';
 
 /**

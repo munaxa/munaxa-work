@@ -8,7 +8,11 @@ import {
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
 
-import type { ReadTeamRequest, ReadTeamRequests } from '../application/self-service-queries.js';
+import type {
+  ReadTeamRequest,
+  ReadTeamRequests,
+  ReadTeamTypes,
+} from '../application/self-service-queries.js';
 import type { ReadTeamMembers } from '../application/self-service-people.js';
 import type { DecideTeamLeaveRequest } from '../application/self-service-commands.js';
 import type { Decision } from '../domain/leave-vocabulary.js';
@@ -43,6 +47,14 @@ export class TeamLeaveController {
   public async members(): Promise<unknown> {
     return unwrapOrThrow(
       await this.dispatcher.ask<unknown, ReadTeamMembers>({ queryName: 'leave.team-members' }),
+    );
+  }
+
+  @Get('types')
+  @ApiOperation({ summary: 'The published leave types, to name a team request by its type' })
+  public async types(): Promise<unknown> {
+    return unwrapOrThrow(
+      await this.dispatcher.ask<unknown, ReadTeamTypes>({ queryName: 'leave.team-types' }),
     );
   }
 

@@ -28,13 +28,13 @@ export * from './contracts/index.js';
 export { leaveModule } from './application/leave-module.js';
 export { ALL_LEAVE_PERMISSIONS, LeavePermissions } from './application/leave-permissions.js';
 export type { LeavePermission } from './application/leave-permissions.js';
-export { noAudience, systemClock, workingDaysUnavailable } from './application/leave-ports.js';
+export { systemClock, workingDaysUnavailable } from './application/leave-ports.js';
+export { noAudience } from './application/leave-audience-port.js';
+export type { EmploymentSummary, LeaveAudiencePort } from './application/leave-audience-port.js';
 export type {
   Clock,
   EmploymentDirectoryPort,
   EmploymentForLeave,
-  EmploymentSummary,
-  LeaveAudiencePort,
   LeaveStores,
   WorkingDay,
   WorkingDayPort,

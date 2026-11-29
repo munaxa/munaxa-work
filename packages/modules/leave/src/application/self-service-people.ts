@@ -2,7 +2,7 @@ import { success, type Query, type QueryHandler } from '@work/kernel';
 
 import { LeavePermissions } from './leave-permissions.js';
 import { MAX_TEAM, audienceOf } from './self-service-queries.js';
-import type { EmploymentSummary } from './leave-ports.js';
+import type { EmploymentSummary } from './leave-audience-port.js';
 import type { LeaveDependencies } from './leave-dependencies.js';
 
 /**
