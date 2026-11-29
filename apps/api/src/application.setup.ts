@@ -4,6 +4,8 @@ import { DocumentBuilder, SwaggerModule, type OpenAPIObject } from '@nestjs/swag
 import type { Environment } from '@work/config';
 
 import { ProblemDetailsFilter } from './errors/problem-details.filter.js';
+import { applyRateLimits } from './security/rate-limit.js';
+import { applySecurityHeaders } from './security/security-headers.js';
 
 /**
  * Everything that turns a Nest application into *this* application: the error contract, input
@@ -17,6 +19,11 @@ export const configureApplication = (
   application: INestApplication,
   environment: Environment,
 ): void => {
+  // First, so every answer below — a 401, a 404, a 429 and a 500 included — carries the headers,
+  // and a flood of anonymous calls is refused before authentication spends anything on it (M-5).
+  applySecurityHeaders(application, environment);
+  applyRateLimits(application, environment);
+
   application.useGlobalFilters(new ProblemDetailsFilter());
   application.useGlobalPipes(
     new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }),

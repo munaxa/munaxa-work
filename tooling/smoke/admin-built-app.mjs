@@ -22,6 +22,8 @@
  *   refresh-page         GET /session/refresh?returnTo=/people: 200 HTML
  *   tenant-page          GET /session/tenant: not a server error
  *   no-powered-by        no `x-powered-by` header
+ *   security-headers     a page and a redirect both carry the M-5 headers: a CSP that forbids
+ *                        framing, plugins and `<base>`, X-Frame-Options DENY, nosniff and HSTS
  *
  * Usage:
  *   node tooling/smoke/admin-built-app.mjs --start apps/admin   (after `pnpm build`)
@@ -217,7 +219,33 @@ export const CHECKS = [
         ? []
         : ['x-powered-by header present'],
   ],
+  [
+    'security-headers',
+    async (base) => {
+      const findings = [];
+      for (const path of [REFRESH_PAGE, '/']) {
+        findings.push(...securityHeaderFindings(path, (await exchange(base, path)).headers));
+      }
+      return findings;
+    },
+  ],
 ];
+
+/** What M-5 requires of every admin answer. Exported for the unit test. */
+export const securityHeaderFindings = (path, headers) => {
+  const findings = [];
+  const csp = String(headers['content-security-policy'] ?? '');
+  for (const directive of ["frame-ancestors 'none'", "object-src 'none'", "base-uri 'none'"]) {
+    if (!csp.includes(directive)) findings.push(`${path}: CSP lacks ${directive}`);
+  }
+  if (csp.includes('unsafe-eval')) findings.push(`${path}: CSP allows unsafe-eval`);
+  if (headers['x-frame-options'] !== 'DENY') findings.push(`${path}: X-Frame-Options not DENY`);
+  if (headers['x-content-type-options'] !== 'nosniff') findings.push(`${path}: no nosniff`);
+  if (!String(headers['strict-transport-security'] ?? '').startsWith('max-age=31536000')) {
+    findings.push(`${path}: no one-year HSTS`);
+  }
+  return findings;
+};
 
 /** Runs every check against `base`. Resolves { passed, lines }. */
 export const runChecks = async (base, checks = CHECKS) => {

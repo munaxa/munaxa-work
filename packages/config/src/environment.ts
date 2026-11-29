@@ -144,6 +144,78 @@ export const environmentSchema = z.object({
   LICENSE_INSTALLATION_ID: z.string().min(1).max(128).optional(),
   /** The signed revocation list Munaxa delivers with the licence (`mxr1`). Optional. */
   LICENSE_REVOCATION_PATH: z.string().min(1).optional(),
+
+  /**
+   * How many reverse proxies stand in front of the API (M-5). `1` behind one load balancer, `0`
+   * when clients connect directly. Express then takes the client address from that many
+   * `X-Forwarded-For` hops and no further, so a client cannot choose its own address by sending
+   * the header itself. The same variable, with the same meaning, as Identity's.
+   */
+  TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
+
+  /**
+   * API rate limits (M-5). Two buckets, both per process and per minute:
+   *
+   * - `RATE_LIMIT_USER_PER_MINUTE` for every authenticated person, keyed on their Platform
+   *   account, so one person (or one stolen session) cannot exhaust the API for a whole company;
+   * - `RATE_LIMIT_ANONYMOUS_IP_PER_MINUTE` for requests that carry no credential at all, keyed on
+   *   the client address, which is the cheap flood that never reaches a person.
+   *
+   * Requests that carry a credential are not limited by address: the Work admin calls this API
+   * from its own server on behalf of every signed-in person, so one address can be everybody.
+   * `RATE_LIMIT_ENABLED=false` is for a load test on a developer machine and is refused in
+   * production.
+   */
+  RATE_LIMIT_ENABLED: booleanFromEnvironment(true),
+  RATE_LIMIT_USER_PER_MINUTE: z.coerce.number().int().min(10).max(100_000).default(1_000),
+  RATE_LIMIT_ANONYMOUS_IP_PER_MINUTE: z.coerce.number().int().min(10).max(100_000).default(300),
+
+  /**
+   * Where the people Work notifies can open Work, for the link in an email. Optional: without it
+   * the message says what happened and names no link. Must be https in production.
+   */
+  WORK_PUBLIC_URL: z.string().url().optional(),
+
+  /**
+   * How notifications leave the process (H-6).
+   *
+   * - `none` (default): recorded and not delivered, exactly as before this variable existed.
+   * - `log`: written to the application log, body included, so a developer can read them. Refused
+   *   in production, where it would write people's mail into the logs.
+   * - `ses`: sent as email through Amazon SES (API v2) with the task's own IAM role. Needs
+   *   `NOTIFICATIONS_EMAIL_FROM`, an address or domain verified in SES.
+   */
+  NOTIFICATIONS_EMAIL_TRANSPORT: z.enum(['none', 'log', 'ses']).default('none'),
+  /** `Munaxa Work <no-reply@munaxa.com>` or a bare address. */
+  NOTIFICATIONS_EMAIL_FROM: z.string().min(3).max(320).optional(),
+  /** Defaults to the SDK's own region resolution (`AWS_REGION` on ECS). */
+  NOTIFICATIONS_SES_REGION: z.string().min(1).optional(),
+  /** An SES configuration set, for bounce and complaint events. Optional. */
+  NOTIFICATIONS_SES_CONFIGURATION_SET: z.string().min(1).optional(),
+
+  /**
+   * Where document files live (H-6).
+   *
+   * - `none` (default): no storage. Downloads answer "unavailable" and no upload slot is issued,
+   *   exactly as before this variable existed.
+   * - `s3`: Amazon S3 with the task's own IAM role. Needs `DOCUMENTS_S3_BUCKET`. Every object key
+   *   starts with the tenant's identifier, and a key outside the caller's tenant is never signed.
+   */
+  DOCUMENTS_STORAGE: z.enum(['none', 's3']).default('none'),
+  DOCUMENTS_S3_BUCKET: z
+    .string()
+    .regex(/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/, 'must be an S3 bucket name')
+    .optional(),
+  DOCUMENTS_S3_REGION: z.string().min(1).optional(),
+  /** A KMS key for SSE-KMS on uploads. Unset, the bucket's default encryption applies. */
+  DOCUMENTS_S3_KMS_KEY_ID: z.string().min(1).optional(),
+  /** The largest file an upload slot accepts. 25 MiB by default. */
+  DOCUMENTS_MAX_UPLOAD_BYTES: z.coerce
+    .number()
+    .int()
+    .min(1_024)
+    .max(5 * 1_024 * 1_024 * 1_024)
+    .default(25 * 1_024 * 1_024),
 });
 
 const DEVELOPMENT_MATCH_SECRET = 'development-only-people-match-secret-change-me';
@@ -189,7 +261,44 @@ const refineEnvironment = (environment: Environment): readonly string[] => [
   ...matchSecretIssues(environment),
   ...platformAuthenticationIssues(environment),
   ...licensingIssues(environment),
+  ...hardeningIssues(environment),
+  ...integrationIssues(environment),
 ];
+
+/** M-5: the switches that exist for a developer machine and must never reach production. */
+const hardeningIssues = (environment: Environment): readonly string[] =>
+  environment.NODE_ENV === 'production' && !environment.RATE_LIMIT_ENABLED
+    ? ['RATE_LIMIT_ENABLED: rate limiting must stay on in production.']
+    : [];
+
+/** H-6: an integration is either fully configured or not selected; never half of one. */
+const integrationIssues = (environment: Environment): readonly string[] => {
+  const issues: string[] = [];
+  const production = environment.NODE_ENV === 'production';
+
+  if (
+    environment.NOTIFICATIONS_EMAIL_TRANSPORT === 'ses' &&
+    !environment.NOTIFICATIONS_EMAIL_FROM
+  ) {
+    issues.push('NOTIFICATIONS_EMAIL_FROM: required when NOTIFICATIONS_EMAIL_TRANSPORT=ses.');
+  }
+  if (production && environment.NOTIFICATIONS_EMAIL_TRANSPORT === 'log') {
+    issues.push(
+      'NOTIFICATIONS_EMAIL_TRANSPORT: log is refused in production, because it writes the content of every notification into the application log.',
+    );
+  }
+  if (
+    production &&
+    environment.WORK_PUBLIC_URL !== undefined &&
+    !environment.WORK_PUBLIC_URL.startsWith('https://')
+  ) {
+    issues.push('WORK_PUBLIC_URL: must be https in production.');
+  }
+  if (environment.DOCUMENTS_STORAGE === 's3' && !environment.DOCUMENTS_S3_BUCKET) {
+    issues.push('DOCUMENTS_S3_BUCKET: required when DOCUMENTS_STORAGE=s3.');
+  }
+  return issues;
+};
 
 const licensingIssues = (environment: Environment): readonly string[] => {
   const licensing = readLicensing(environment);

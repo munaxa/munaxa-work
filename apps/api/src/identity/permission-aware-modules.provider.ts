@@ -1,0 +1,91 @@
+import type { Provider } from '@nestjs/common';
+import type { PermissionChecker, UnitOfWork, WorkModule } from '@work/kernel';
+
+import { careerModuleFor } from '../career/career.composition.js';
+import { documentsModuleFor } from '../documents/documents.composition.js';
+import type { Integrations } from '../integrations/integrations.js';
+import { INTEGRATIONS } from '../integrations/integrations.provider.js';
+import { learningModuleFor } from '../learning/learning.composition.js';
+import { lettersModuleFor } from '../letters/letters.composition.js';
+import { UNIT_OF_WORK } from '../persistence/database.module.js';
+import { performanceModuleFor } from '../performance/performance.composition.js';
+import type { DeferredPayrollDispatcher } from '../payroll/payroll.composition.js';
+import type { DeferredRecruitmentSender } from '../recruitment/recruitment.composition.js';
+import { relationsModuleFor } from '../relations/relations.composition.js';
+import { workflowModuleFor } from '../workflow/workflow.composition.js';
+import {
+  DEFERRED_SENDERS,
+  EMPLOYMENT_MODULE,
+  PEOPLE_MODULE,
+  PERMISSION_AWARE_MODULES,
+  PERMISSION_CHECKER,
+} from './identity.tokens.js';
+
+/** The two deferred senders these compositions use, out of the composition root's set. */
+interface Senders {
+  readonly payroll: DeferredPayrollDispatcher;
+  readonly recruitment: DeferredRecruitmentSender;
+}
+
+/** The modules whose reads depend on what the caller holds, built once and shared. */
+export interface PermissionAwareModules {
+  readonly people: WorkModule;
+  readonly employment: WorkModule;
+  readonly documents: WorkModule;
+  readonly letters: WorkModule;
+  readonly performance: WorkModule;
+  readonly learning: WorkModule;
+  readonly career: WorkModule;
+  readonly workflow: WorkModule;
+  readonly relations: WorkModule;
+}
+
+/**
+ * Moved out of `identity.module.ts` when the deployment's integrations joined it (H-6): Documents
+ * receives the file storage and Workflow the notification port the environment selected.
+ *
+ * `useFactory` takes a rest tuple, in the order of `inject`, because six inputs exceed the
+ * five-parameter budget and splitting the provider would only hide the same six somewhere else.
+ */
+export const permissionAwareModulesProvider: Provider = {
+  provide: PERMISSION_AWARE_MODULES,
+  inject: [
+    UNIT_OF_WORK,
+    PERMISSION_CHECKER,
+    DEFERRED_SENDERS,
+    PEOPLE_MODULE,
+    EMPLOYMENT_MODULE,
+    INTEGRATIONS,
+  ],
+  useFactory: (
+    ...[unitOfWork, permissions, senders, people, employment, integrations]: [
+      UnitOfWork,
+      PermissionChecker,
+      Senders,
+      WorkModule,
+      WorkModule,
+      Integrations,
+    ]
+  ): PermissionAwareModules => ({
+    people,
+    employment,
+    documents: documentsModuleFor(
+      unitOfWork,
+      senders.payroll,
+      permissions,
+      integrations.documentStorage,
+    ),
+    letters: lettersModuleFor(unitOfWork, senders.payroll, permissions),
+    performance: performanceModuleFor(unitOfWork, senders.payroll, permissions),
+    learning: learningModuleFor(unitOfWork, senders.payroll, permissions),
+    career: careerModuleFor(unitOfWork, senders.payroll, permissions),
+    workflow: workflowModuleFor(
+      unitOfWork,
+      senders.payroll,
+      senders.recruitment,
+      permissions,
+      integrations.notifications,
+    ),
+    relations: relationsModuleFor(unitOfWork, senders.payroll, permissions),
+  }),
+};

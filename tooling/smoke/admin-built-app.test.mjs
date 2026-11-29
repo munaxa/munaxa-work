@@ -12,7 +12,9 @@ import {
   refreshRedirectFindings,
   runChecks,
   sameOrigin,
+  securityHeaderFindings,
 } from './admin-built-app.mjs';
+import { securityHeaders } from '../../apps/admin/security-headers.mjs';
 
 const MARKER = `${ATTEMPT_COOKIE}=1; Path=/; Max-Age=60; HttpOnly; Secure; SameSite=lax`;
 
@@ -26,6 +28,12 @@ const portal = (defect = '') =>
       !raw.startsWith('/session/') &&
       !(request.headers.cookie ?? '').includes(`${ATTEMPT_COOKIE}=`);
     if (defect === 'powered-by') response.setHeader('x-powered-by', 'Next.js');
+    if (defect !== 'no-security-headers') {
+      // What next.config.mjs's headers() sends under `next start`.
+      for (const { key, value } of securityHeaders({ production: true })) {
+        response.setHeader(key, value);
+      }
+    }
     if (signedOutPage) {
       if (defect === 'relative-location-500') {
         response.writeHead(500).end('Internal Server Error');
@@ -76,7 +84,7 @@ describe('admin built-app checks', () => {
     const { passed, lines } = await runChecks(await start());
     assert.deepEqual(failing(lines), []);
     assert.equal(passed, true);
-    assert.equal(lines.length, 9);
+    assert.equal(lines.length, 10);
   });
 
   it('fail on the MW-007 High: a signed-out visit answering 500', async () => {
@@ -101,6 +109,7 @@ describe('admin built-app checks', () => {
     ['weak-cookie', 'signed-out-root'],
     ['post-redirected', 'post-passes'],
     ['powered-by', 'no-powered-by'],
+    ['no-security-headers', 'security-headers'],
   ]) {
     it(`fail ${check} on ${defect}`, async () => {
       const { passed, lines } = await runChecks(await start(defect));
@@ -113,6 +122,24 @@ describe('admin built-app checks', () => {
     const { passed, lines } = await runChecks('http://127.0.0.1:9');
     assert.equal(passed, false);
     assert.ok(lines.every((line) => line.startsWith('FAIL')));
+  });
+});
+
+describe('securityHeaderFindings', () => {
+  const rendered = (production) =>
+    Object.fromEntries(
+      securityHeaders({ production }).map(({ key, value }) => [key.toLowerCase(), value]),
+    );
+
+  it('passes the production headers', () => {
+    assert.deepEqual(securityHeaderFindings('/', rendered(true)), []);
+  });
+
+  it('refuses the development policy, which allows eval and sends no HSTS', () => {
+    assert.deepEqual(securityHeaderFindings('/', rendered(false)), [
+      '/: CSP allows unsafe-eval',
+      '/: no one-year HSTS',
+    ]);
   });
 });
 
