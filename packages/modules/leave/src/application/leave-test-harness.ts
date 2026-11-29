@@ -21,6 +21,8 @@ import type {
 } from './leave-ports.js';
 import type { EmploymentSummary, LeaveAudiencePort } from './leave-audience-port.js';
 import type { LeaveDependencies } from './leave-dependencies.js';
+import type { WorkingCalendar, WorkingCalendarPort } from './working-calendar-fallback.js';
+import { datesBetween } from '../domain/leave-year.js';
 
 /**
  * The harness every application suite in this module builds on, and the two cross-module fakes.
@@ -110,6 +112,20 @@ export class FakeAttendance implements WorkingDayPort {
     this.answer = { known: false };
   }
 
+  /** Reachable, but nothing rostered or scheduled on these dates: what a new tenant sees. */
+  public unscheduled(dates: readonly string[]): void {
+    this.answer = {
+      known: true,
+      days: dates.map((onDate) => ({
+        onDate,
+        expected: false,
+        expectedMinutes: 0,
+        dayKind: 'unscheduled',
+        zone: 'UTC',
+      })),
+    };
+  }
+
   public expectedWorkingDays(
     _employmentId: string,
     from: string,
@@ -176,6 +192,44 @@ export class FakeAudience implements LeaveAudiencePort {
   }
 }
 
+/** Organization's working calendar, faked: one ordinary week plus dated holidays, or none. */
+export class FakeWorkingCalendar implements WorkingCalendarPort {
+  private week: readonly number[] | undefined;
+  private readonly holidays = new Set<string>();
+  public readonly askedFor: (string | undefined)[] = [];
+
+  /** ISO weekdays, Monday 1 to Sunday 7. */
+  public works(isoWeekdays: readonly number[]): void {
+    this.week = isoWeekdays;
+  }
+
+  public holiday(onDate: string): void {
+    this.holidays.add(onDate);
+  }
+
+  public calendarFor(
+    unitId: string | undefined,
+    from: string,
+    to: string,
+  ): Promise<WorkingCalendar | undefined> {
+    this.askedFor.push(unitId);
+    const week = this.week;
+
+    if (week === undefined) return Promise.resolve(undefined);
+    return Promise.resolve({
+      zone: 'Asia/Amman',
+      workingDaysPerWeek: week.length,
+      days: datesBetween(from, to).map((onDate) => {
+        const weekday = new Date(`${onDate}T00:00:00Z`).getUTCDay() || 7;
+        const holiday = this.holidays.has(onDate);
+        const working = !holiday && week.includes(weekday);
+
+        return { onDate, working, kind: holiday ? 'holiday' : working ? 'working' : 'rest' };
+      }),
+    });
+  }
+}
+
 /** A clock that does not move unless a test moves it. */
 export class FixedClock implements Clock {
   public constructor(private instant: Date) {}
@@ -194,6 +248,7 @@ export interface Harness {
   readonly stores: LeaveStores;
   readonly employment: FakeEmployment;
   readonly attendance: FakeAttendance;
+  readonly calendar: FakeWorkingCalendar;
   readonly audience: FakeAudience;
   readonly clock: FixedClock;
   readonly dependencies: LeaveDependencies;
@@ -213,11 +268,13 @@ export const harnessFor = (
   const employment = new FakeEmployment();
   const attendance = new FakeAttendance();
   const audience = new FakeAudience();
+  const calendar = new FakeWorkingCalendar();
   const dependencies: LeaveDependencies = {
     unitOfWork: new InMemoryUnitOfWork(tenantId),
     stores: inMemoryLeaveStores(),
     employment,
     workingDays: attendance,
+    workingCalendar: calendar,
     audience,
     clock,
   };
@@ -232,6 +289,7 @@ export const harnessFor = (
     stores: dependencies.stores,
     employment,
     attendance,
+    calendar,
     audience,
     clock,
     dependencies,

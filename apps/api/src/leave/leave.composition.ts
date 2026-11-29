@@ -20,6 +20,7 @@ import {
   type WorkModule,
 } from '@work/kernel';
 import { LeaveAudienceDirectory } from './leave-audience.js';
+import { LeaveWorkingCalendarDirectory } from './leave-calendar.js';
 
 /**
  * Leave's composition, and the two adapters that are the whole of its cross-module surface.
@@ -233,6 +234,10 @@ const forLeave = (employment: EmploymentView): EmploymentForLeave => ({
 const fromSnapshot = (snapshot: EmploymentSnapshot): EmploymentForLeave => ({
   ...forLeave(snapshot.employment),
   status: snapshot.statusOn ?? snapshot.employment.status,
+  // The contract in force on the date carries the weekly hours a leave day is converted through.
+  ...(snapshot.contract?.workingHoursPerWeek === undefined
+    ? {}
+    : { workingHoursPerWeek: snapshot.contract.workingHoursPerWeek }),
 });
 
 /**
@@ -278,6 +283,7 @@ export const leaveModuleFor = (
     stores: postgresLeaveStores(),
     employment: new LeaveEmploymentDirectory(dispatcher),
     workingDays: new LeaveWorkingDayDirectory(dispatcher),
+    workingCalendar: new LeaveWorkingCalendarDirectory(dispatcher),
     audience: new LeaveAudienceDirectory(dispatcher),
     clock: systemClock,
   });

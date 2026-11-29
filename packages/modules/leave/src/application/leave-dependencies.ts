@@ -2,6 +2,7 @@ import type { UnitOfWork } from '@work/kernel';
 
 import type { Clock, EmploymentDirectoryPort, LeaveStores, WorkingDayPort } from './leave-ports.js';
 import type { LeaveAudiencePort } from './leave-audience-port.js';
+import type { WorkingCalendarPort } from './working-calendar-fallback.js';
 
 /**
  * Everything this module's use cases need, injected once.
@@ -42,6 +43,11 @@ export interface LeaveDependencies {
   readonly employment: EmploymentDirectoryPort;
   /** Attendance's published working-day read. `known: false` is refused, never approximated. */
   readonly workingDays: WorkingDayPort;
+  /**
+   * Organization's working week and holidays, for dates Attendance left unscheduled. Optional;
+   * absent means `noWorkingCalendar`, and Attendance's answer is used unchanged.
+   */
+  readonly workingCalendar?: WorkingCalendarPort;
   readonly clock: Clock;
   /**
    * Who the caller is, for the self-service and team handlers. Optional so a composition that does
