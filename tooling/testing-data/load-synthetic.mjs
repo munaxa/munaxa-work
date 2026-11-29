@@ -10,11 +10,7 @@
  * run against the same tenant creates nothing. `--dry-run` makes only GET requests and prints what
  * a real run would create. Prints codes and counts; never a token, a password or a person's name.
  *
- * `--admit-member <sub>` (repeatable) admits an existing Identity account to the loader's tenant
- * through `POST /api/v1/identity/members`, so a person can sign in to the demo tenant that
- * `bootstrap-tenant` bound to the loader: one organisation binds one Work tenant only (ADR-0080),
- * so a second bootstrap is refused. It admits membership only; grants still come from Identity.
- * A member already admitted counts as present.
+ * `--admit-member <sub>` (repeatable) admits an existing Identity account first (admit-members.mjs).
  *
  * Only localhost or a host under `.test.munaxa.com` is a target without `--target-confirm`;
  * production is refused outright (target-guard.mjs).
@@ -45,15 +41,11 @@ import {
 import { ConfigurationError, accessToken, passwordOf } from './credentials.mjs';
 import { TargetRefusedError, guardTargets } from './target-guard.mjs';
 import { ApiError, createWorkClient, sanitize } from './work-client.mjs';
+import { admitMembers, memberSub } from './admit-members.mjs';
 
 export { ConfigurationError, accessToken, passwordOf };
 
 const DEFAULT_PERIOD = '2026-12';
-
-const UUID_SHAPE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-
-/** A refusal that means the account is already an active or suspended member of this tenant. */
-const ALREADY_MEMBER = /membership_not_rejoinable/;
 
 export const parseArguments = (argv) => {
   const options = {
@@ -75,9 +67,7 @@ export const parseArguments = (argv) => {
     } else if (argument === '--employees') options.employees = Number(argv[(index += 1)]);
     else if (argument === '--period') options.period = argv[(index += 1)];
     else if (argument === '--admit-member') {
-      const sub = String(argv[(index += 1)] ?? '').toLowerCase();
-      if (!UUID_SHAPE.test(sub))
-        throw new ConfigurationError('--admit-member needs an Identity account sub (a UUID).');
+      const sub = memberSub(argv[(index += 1)]);
       if (!options.admitMembers.includes(sub)) options.admitMembers.push(sub);
     } else throw new ConfigurationError(`Unknown argument ${argument}.`);
   }
@@ -332,28 +322,11 @@ export const runLoader = async (config, io) => {
     options: { skipAttendancePolicy: config.skipAttendancePolicy },
   };
 
-  for (const sub of config.admitMembers) {
-    const label = `membership of account ${sub}`;
-    if (config.dryRun) {
-      // Members are not listed by account, so a dry run cannot tell whether this one is present.
-      counts.unverifiable += 1;
-      io.write(`would admit ${label} (or find it present)`);
-      continue;
-    }
-    try {
-      await api.post(`${V1}/identity/members`, { platformUserId: sub });
-      counts.created += 1;
-      io.write(`admitted ${label}`);
-    } catch (error) {
-      const present =
-        error instanceof ApiError &&
-        (error.status === 409 || error.status === 422) &&
-        ALREADY_MEMBER.test(error.detail ?? '');
-      if (!present) throw error;
-      counts.existing += 1;
-      io.write(`${label} already present`);
-    }
-  }
+  await admitMembers(api, config.admitMembers, {
+    dryRun: config.dryRun,
+    counts,
+    write: io.write,
+  });
 
   const organization = await organizationSteps(context);
   const { leaveType } = await leaveSteps(context);
