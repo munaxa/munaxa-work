@@ -42,3 +42,5 @@ export type {
   UserPreferenceView,
   WorkforceUserView,
 } from './views.js';
+
+export type { NotificationAddress, NotificationAddressBook } from './notification-address-book.js';

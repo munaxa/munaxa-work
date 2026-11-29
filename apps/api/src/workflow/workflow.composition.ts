@@ -1,5 +1,5 @@
 import { RecordingNotificationPort } from '@work/kernel';
-import type { PermissionChecker, UnitOfWork, WorkModule } from '@work/kernel';
+import type { NotificationPort, PermissionChecker, UnitOfWork, WorkModule } from '@work/kernel';
 import { postgresWorkflowStores, workflowModule } from '@work/workflow';
 import { systemClock } from '@work/payroll';
 
@@ -45,8 +45,9 @@ import { WorkflowApprovals } from './workflow-approvals.js';
  * manager did not change that: the reporting line is Employment's fact and the membership behind it
  * is Identity's, so no third domain was consulted and no time zone or calendar was involved.
  *
- * *No notification port* — the specification's own Non Goals exclude delivery, so nothing here could
- * later be misread as "the approver was told". `NOT VERIFIED`.
+ * *The notification port is the deployment's (H-6).* The reminder notifies after its claim has
+ * committed, which is what makes delivery safe here: `DeliveringNotificationPort` emails the approver
+ * when `NOTIFICATIONS_EMAIL_TRANSPORT` is `ses`, and `RecordingNotificationPort` records it otherwise.
  *
  * *No `JobPort`* — nothing in Workflow runs when nobody is asking. A delegation is checked at the
  * instant of a decision rather than expired on a timer, and SLA and escalation are Phase 16B.
@@ -73,6 +74,7 @@ export const workflowModuleFor = (
   reader: Asking,
   writer: Sending,
   permissions: PermissionChecker,
+  notifications: NotificationPort = new RecordingNotificationPort(),
 ): WorkModule =>
   workflowModule({
     unitOfWork,
@@ -88,9 +90,9 @@ export const workflowModuleFor = (
     // Phase 16E. The same `reader` again, and the same reasoning: learning who to address a reminder
     // to must never be able to change anything about them.
     reminderRecipient: new WorkflowReminderRecipient(reader),
-    // The intent seam, and the only thing that leaves this module when nobody asked. Recording rather
-    // than delivering: Phase 17 owns transport, and no adapter here sends anything.
-    notifications: new RecordingNotificationPort(),
+    // The intent seam, and the only thing that leaves this module when nobody asked. Delivered by
+    // email when the deployment chose a transport (H-6); recorded otherwise.
+    notifications,
     businessDecision: new RecruitmentDecisions(writer),
     permissions,
     clock: systemClock,

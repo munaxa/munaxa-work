@@ -1,4 +1,11 @@
-import { Dispatcher, runInContext, uuidV7, type PermissionChecker } from '@work/kernel';
+import {
+  Dispatcher,
+  currentContext,
+  isSystemContext,
+  runInContext,
+  uuidV7,
+  type PermissionChecker,
+} from '@work/kernel';
 import { InMemoryUnitOfWork } from '@work/testing';
 
 import { leaveModule } from './leave-module.js';
@@ -12,7 +19,10 @@ import type {
   WorkingDayPort,
   WorkingDays,
 } from './leave-ports.js';
+import type { EmploymentSummary, LeaveAudiencePort } from './leave-audience-port.js';
 import type { LeaveDependencies } from './leave-dependencies.js';
+import type { WorkingCalendar, WorkingCalendarPort } from './working-calendar-fallback.js';
+import { datesBetween } from '../domain/leave-year.js';
 
 /**
  * The harness every application suite in this module builds on, and the two cross-module fakes.
@@ -102,6 +112,20 @@ export class FakeAttendance implements WorkingDayPort {
     this.answer = { known: false };
   }
 
+  /** Reachable, but nothing rostered or scheduled on these dates: what a new tenant sees. */
+  public unscheduled(dates: readonly string[]): void {
+    this.answer = {
+      known: true,
+      days: dates.map((onDate) => ({
+        onDate,
+        expected: false,
+        expectedMinutes: 0,
+        dayKind: 'unscheduled',
+        zone: 'UTC',
+      })),
+    };
+  }
+
   public expectedWorkingDays(
     _employmentId: string,
     from: string,
@@ -112,6 +136,96 @@ export class FakeAttendance implements WorkingDayPort {
     return Promise.resolve({
       known: true,
       days: this.answer.days.filter((day) => day.onDate >= from && day.onDate <= to),
+    });
+  }
+}
+
+/**
+ * Who "me" and "my team" are, faked by actor.
+ *
+ * The production adapter resolves the authenticated membership through Identity and Employment; this
+ * one maps the context's actor to an employment and an employment to its line manager, which is the
+ * whole of what the self-service handlers are allowed to know. An actor nobody registered is nobody.
+ */
+export class FakeAudience implements LeaveAudiencePort {
+  private readonly employmentOf = new Map<string, string>();
+  private readonly managerOf = new Map<string, string>();
+
+  public employs(actor: string, employmentId: string): void {
+    this.employmentOf.set(actor, employmentId);
+  }
+
+  public reportsTo(employmentId: string, managerEmploymentId: string): void {
+    this.managerOf.set(employmentId, managerEmploymentId);
+  }
+
+  public ownEmployment(): Promise<string | undefined> {
+    const context = currentContext();
+
+    if (context === undefined || isSystemContext(context) || !('actor' in context)) {
+      return Promise.resolve(undefined);
+    }
+    return Promise.resolve(this.employmentOf.get(context.actor));
+  }
+
+  public async teamEmployments(): Promise<readonly string[]> {
+    const own = await this.ownEmployment();
+
+    if (own === undefined) return [];
+    return [...this.managerOf.entries()]
+      .filter(([, manager]) => manager === own)
+      .map(([employmentId]) => employmentId);
+  }
+
+  public lineManagerOf(employmentId: string): Promise<string | undefined> {
+    return Promise.resolve(this.managerOf.get(employmentId));
+  }
+
+  public describe(employmentIds: readonly string[]): Promise<readonly EmploymentSummary[]> {
+    return Promise.resolve(
+      employmentIds.map((employmentId) => ({
+        employmentId,
+        employmentNumber: `E-${employmentId.slice(-4)}`,
+        name: { en: `Person ${employmentId.slice(-4)}` },
+      })),
+    );
+  }
+}
+
+/** Organization's working calendar, faked: one ordinary week plus dated holidays, or none. */
+export class FakeWorkingCalendar implements WorkingCalendarPort {
+  private week: readonly number[] | undefined;
+  private readonly holidays = new Set<string>();
+  public readonly askedFor: (string | undefined)[] = [];
+
+  /** ISO weekdays, Monday 1 to Sunday 7. */
+  public works(isoWeekdays: readonly number[]): void {
+    this.week = isoWeekdays;
+  }
+
+  public holiday(onDate: string): void {
+    this.holidays.add(onDate);
+  }
+
+  public calendarFor(
+    unitId: string | undefined,
+    from: string,
+    to: string,
+  ): Promise<WorkingCalendar | undefined> {
+    this.askedFor.push(unitId);
+    const week = this.week;
+
+    if (week === undefined) return Promise.resolve(undefined);
+    return Promise.resolve({
+      zone: 'Asia/Amman',
+      workingDaysPerWeek: week.length,
+      days: datesBetween(from, to).map((onDate) => {
+        const weekday = new Date(`${onDate}T00:00:00Z`).getUTCDay() || 7;
+        const holiday = this.holidays.has(onDate);
+        const working = !holiday && week.includes(weekday);
+
+        return { onDate, working, kind: holiday ? 'holiday' : working ? 'working' : 'rest' };
+      }),
     });
   }
 }
@@ -134,6 +248,8 @@ export interface Harness {
   readonly stores: LeaveStores;
   readonly employment: FakeEmployment;
   readonly attendance: FakeAttendance;
+  readonly calendar: FakeWorkingCalendar;
+  readonly audience: FakeAudience;
   readonly clock: FixedClock;
   readonly dependencies: LeaveDependencies;
   readonly tenantId: string;
@@ -151,11 +267,15 @@ export const harnessFor = (
   const clock = new FixedClock(options.now ?? new Date('2026-06-15T09:00:00Z'));
   const employment = new FakeEmployment();
   const attendance = new FakeAttendance();
+  const audience = new FakeAudience();
+  const calendar = new FakeWorkingCalendar();
   const dependencies: LeaveDependencies = {
     unitOfWork: new InMemoryUnitOfWork(tenantId),
     stores: inMemoryLeaveStores(),
     employment,
     workingDays: attendance,
+    workingCalendar: calendar,
+    audience,
     clock,
   };
   const dispatcher = new Dispatcher(permitting(...(options.permissions ?? ALL_LEAVE_PERMISSIONS)));
@@ -169,6 +289,8 @@ export const harnessFor = (
     stores: dependencies.stores,
     employment,
     attendance,
+    calendar,
+    audience,
     clock,
     dependencies,
     tenantId,

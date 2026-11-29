@@ -1,0 +1,104 @@
+import { cookies } from 'next/headers';
+import { loadPortalProcessEnvironment } from '@work/config';
+
+import {
+  PLATFORM_SESSION_COOKIE,
+  TENANT_HEADER,
+  TENANT_SELECTION_COOKIE,
+  isTenantId,
+} from './session';
+
+/**
+ * The portal's one way to reach the Work API: on the server, with the reader's own session.
+ *
+ * The session cookie is forwarded as a bearer credential and the organisation chosen in the
+ * administration portal, if any, as the tenant header. The portal holds no credential of its own
+ * and decides nothing: every answer below is the API's, and a 403 or 404 is shown as one.
+ */
+
+export type ApiOutcome<TValue> =
+  | { readonly kind: 'ok'; readonly value: TValue }
+  | { readonly kind: 'unauthenticated' }
+  | { readonly kind: 'no-membership' }
+  | { readonly kind: 'forbidden' }
+  | { readonly kind: 'missing' }
+  /** A well-formed request a business rule refused. `reason` is a catalogue key. */
+  | { readonly kind: 'rejected'; readonly reason: string }
+  | { readonly kind: 'unavailable' };
+
+const NO_TENANT = 'no tenant resolved';
+
+const headersFor = async (): Promise<Record<string, string> | undefined> => {
+  const jar = await cookies();
+  const session = jar.get(PLATFORM_SESSION_COOKIE)?.value;
+  const tenant = jar.get(TENANT_SELECTION_COOKIE)?.value;
+
+  if (session === undefined || session.trim() === '') return undefined;
+  return {
+    authorization: `Bearer ${session}`,
+    ...(isTenantId(tenant) ? { [TENANT_HEADER]: tenant.trim() } : {}),
+  };
+};
+
+const detailOf = async (response: Response): Promise<string> => {
+  try {
+    const body: unknown = await response.json();
+    const detail =
+      typeof body === 'object' && body !== null
+        ? (body as { readonly detail?: unknown }).detail
+        : undefined;
+
+    return typeof detail === 'string' ? detail : '';
+  } catch {
+    return '';
+  }
+};
+
+const outcomeOf = async <TValue>(response: Response): Promise<ApiOutcome<TValue>> => {
+  if (response.ok) return { kind: 'ok', value: (await response.json()) as TValue };
+
+  switch (response.status) {
+    case 401:
+      return (await detailOf(response)).toLowerCase().includes(NO_TENANT)
+        ? { kind: 'no-membership' }
+        : { kind: 'unauthenticated' };
+    case 403:
+      return { kind: 'forbidden' };
+    case 404:
+      return { kind: 'missing' };
+    case 409:
+    case 422:
+      return { kind: 'rejected', reason: await detailOf(response) };
+    default:
+      return { kind: 'unavailable' };
+  }
+};
+
+const call = async <TValue>(path: string, init: RequestInit): Promise<ApiOutcome<TValue>> => {
+  const headers = await headersFor();
+
+  if (headers === undefined) return { kind: 'unauthenticated' };
+  try {
+    const response = await fetch(`${loadPortalProcessEnvironment().WORK_API_URL}/api/v1${path}`, {
+      ...init,
+      cache: 'no-store',
+      headers: {
+        ...headers,
+        ...(init.body === undefined ? {} : { 'content-type': 'application/json' }),
+      },
+    });
+
+    return await outcomeOf<TValue>(response);
+  } catch {
+    return { kind: 'unavailable' };
+  }
+};
+
+export const apiGet = <TValue>(path: string): Promise<ApiOutcome<TValue>> =>
+  call<TValue>(path, { method: 'GET' });
+
+export const apiPost = <TValue>(path: string, body: unknown): Promise<ApiOutcome<TValue>> =>
+  call<TValue>(path, { method: 'POST', body: JSON.stringify(body) });
+
+export const signInUrl = (): string | undefined =>
+  loadPortalProcessEnvironment().PLATFORM_SIGN_IN_URL;

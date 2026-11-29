@@ -58,7 +58,8 @@ export const createLeaveRequest = async (
     fromDate: command.fromDate,
     toDate: command.toDate,
     portions: command.portions ?? [],
-    hasAttachment: command.attachmentReference !== undefined,
+    // What is stored, not what was sent: a blank reference is trimmed away and is no document.
+    hasAttachment: (command.attachmentReference?.trim() ?? '') !== '',
     today: isoOf(now),
   });
 

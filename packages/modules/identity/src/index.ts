@@ -26,6 +26,7 @@ export type {
 export type { IdentityDependencies } from './application/identity-dependencies.js';
 export { postgresIdentityStores } from './infrastructure/identity-stores.js';
 export { PostgresMembershipDirectory } from './infrastructure/membership-directory.js';
+export { PostgresNotificationAddressBook } from './infrastructure/notification-address-book.js';
 export { ConfiguredTenantSettings } from './infrastructure/tenant-settings.js';
 
 // Transport — the controllers the API mounts, and the request shape its middleware populates.

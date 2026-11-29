@@ -7,6 +7,8 @@
 // config file is the wrong way round; the type annotation below gives the same editor checking
 // without the dependency.
 
+import { securityHeaders } from './security-headers.mjs';
+
 /** @type {import('next').NextConfig} */
 const config = {
   reactStrictMode: true,
@@ -14,6 +16,16 @@ const config = {
   // React copy and lets Tailwind see their classes.
   transpilePackages: ['@munaxa/ui', '@munaxa/theme'],
   poweredByHeader: false,
+  // Every route, every page and every static file (M-5). `NODE_ENV` is read here because Next
+  // itself sets it: `production` under `next build` and `next start`, `development` under `next dev`.
+  async headers() {
+    return [
+      {
+        source: '/:path*',
+        headers: securityHeaders({ production: process.env.NODE_ENV === 'production' }),
+      },
+    ];
+  },
 };
 
 export default config;

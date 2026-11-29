@@ -254,12 +254,16 @@ describe('workflow composition', () => {
 
   /** And it is wired into the one composition root the product has, rather than a second one. */
   it('is registered in the API module registry', () => {
+    // Composed in the permission-aware provider, registered by the identity module.
+    const provider = apiSourceOf('identity', 'permission-aware-modules.provider.ts');
     const module = apiSourceOf('identity', 'identity.module.ts');
 
-    expect(module).toContain(
+    expect(provider).toContain(
       "import { workflowModuleFor } from '../workflow/workflow.composition.js'",
     );
-    expect(module).toContain('senders.recruitment, permissions)');
+    expect(provider).toMatch(
+      /workflowModuleFor\(\s*unitOfWork,\s*senders\.payroll,\s*senders\.recruitment,\s*permissions,\s*integrations\.notifications,?\s*\)/,
+    );
     expect(module).toContain('registry.register(permissionAware.workflow)');
   });
 
