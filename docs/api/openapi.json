@@ -3246,6 +3246,60 @@
         "tags": ["identity"]
       }
     },
+    "/api/v1/identity/members/{membershipId}/work-roles": {
+      "get": {
+        "operationId": "WorkRolesController_memberRoles_v1",
+        "parameters": [
+          { "name": "membershipId", "required": true, "in": "path", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "`{ membershipId, identifier, status, roles: [{ key, assignedAt }] }`"
+          },
+          "403": { "description": "Requires identity.membership.manage, or `work.mfa_required`." }
+        },
+        "summary": "The Munaxa Work roles one member holds",
+        "tags": ["identity"]
+      }
+    },
+    "/api/v1/identity/members/{membershipId}/work-roles/{roleKey}": {
+      "put": {
+        "operationId": "WorkRolesController_give_v1",
+        "parameters": [
+          {
+            "name": "membershipId",
+            "required": true,
+            "in": "path",
+            "schema": { "type": "string" }
+          },
+          { "name": "roleKey", "required": true, "in": "path", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "`{ membershipId, role, changed }`" },
+          "403": { "description": "Requires identity.membership.manage, or `work.mfa_required`." }
+        },
+        "summary": "Give a member a Munaxa Work role (idempotent)",
+        "tags": ["identity"]
+      },
+      "delete": {
+        "operationId": "WorkRolesController_take_v1",
+        "parameters": [
+          {
+            "name": "membershipId",
+            "required": true,
+            "in": "path",
+            "schema": { "type": "string" }
+          },
+          { "name": "roleKey", "required": true, "in": "path", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "`{ membershipId, role, changed }`" },
+          "403": { "description": "Requires identity.membership.manage, or `work.mfa_required`." }
+        },
+        "summary": "Take a Munaxa Work role away from a member (idempotent)",
+        "tags": ["identity"]
+      }
+    },
     "/api/v1/identity/members/search": {
       "get": {
         "operationId": "MembersController_search_v1",
@@ -3290,6 +3344,18 @@
           "404": { "description": "No such record in this tenant." }
         },
         "summary": "Withdraw a portal. The record survives, revoked",
+        "tags": ["identity"]
+      }
+    },
+    "/api/v1/identity/work-roles": {
+      "get": {
+        "operationId": "WorkRolesController_roles_v1",
+        "parameters": [],
+        "responses": {
+          "200": { "description": "`{ roles: [{ key, name, description, requiresMfa }] }`" },
+          "403": { "description": "Requires identity.membership.manage, or `work.mfa_required`." }
+        },
+        "summary": "The Munaxa Work roles an administrator can give in this organisation",
         "tags": ["identity"]
       }
     },
