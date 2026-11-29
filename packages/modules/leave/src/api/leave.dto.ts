@@ -58,11 +58,11 @@ export class PortionBody {
   public readonly endLocal?: string;
 }
 
-export class RaiseRequestBody {
-  @ApiProperty()
-  @IsUUID()
-  public readonly employmentId!: string;
-
+/**
+ * Everything an employee chooses about their own request. Whose leave it is is not among them: the
+ * self-service route resolves it from the authenticated membership (`leave.raise-own-request`).
+ */
+export class OwnRequestBody {
   @ApiProperty()
   @IsUUID()
   public readonly leaveTypeId!: string;
@@ -108,12 +108,6 @@ export class RaiseRequestBody {
   @IsUUID()
   public readonly delegationId?: string;
 
-  @ApiPropertyOptional({ description: 'A reference. Leave stores no bytes and verifies nothing.' })
-  @IsOptional()
-  @IsString()
-  @Length(0, MAX_REFERENCE)
-  public readonly attachmentReference?: string;
-
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()
@@ -130,6 +124,20 @@ export class RaiseRequestBody {
   @IsOptional()
   @IsObject()
   public readonly metadata?: Record<string, string>;
+}
+
+/** The register's form: an administrator raising leave for a named employment. */
+export class RaiseRequestBody extends OwnRequestBody {
+  @ApiProperty()
+  @IsUUID()
+  public readonly employmentId!: string;
+
+  /** Register only: an employee's own request carries none (self-service-commands.ts). */
+  @ApiPropertyOptional({ description: 'A reference. Leave stores no bytes and verifies nothing.' })
+  @IsOptional()
+  @IsString()
+  @Length(0, MAX_REFERENCE)
+  public readonly attachmentReference?: string;
 }
 
 export class DecideBody extends VersionedBody {

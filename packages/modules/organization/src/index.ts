@@ -24,6 +24,11 @@ export type {
 } from './application/organization-ports.js';
 export type { OrganizationDependencies } from './application/organization-dependencies.js';
 export type { CommandSender } from './application/transfer.use-case.js';
+export type {
+  ReadWorkingCalendar,
+  WorkingCalendarDayView,
+  WorkingCalendarView,
+} from './application/working-calendar-query.js';
 export { NoAssignmentsYet } from './application/no-assignments.js';
 export { postgresOrganizationStores } from './infrastructure/organization-stores.js';
 
