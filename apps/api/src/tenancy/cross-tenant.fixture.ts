@@ -66,7 +66,7 @@ const signer = new TokenService({
   audience: ['munaxa-work'],
 });
 
-/** A real ES256 access token for `sub` in `organisation`, with a fresh session. */
+/** A real ES256 access token for `sub` in `organisation`, with a fresh, two-step-verified session. */
 export const mintToken = (
   sub: string,
   organisation: string,
@@ -77,6 +77,10 @@ export const mintToken = (
     tenantId: organisation as never,
     tokenVersion: 1,
     sessionId: `sess_${randomUUID()}` as never,
+    // A session that passed a second factor: these suites prove tenancy, and the H-5 withholding of
+    // sensitive grants from a password-only session has its own spec (ADR-0081).
+    authMethods: ['pwd', 'otp'],
+    mfaSatisfied: true,
     permissions: grants,
   });
 
@@ -93,7 +97,20 @@ export const startIdentityStandIn = async (
     try {
       const claims = signer.verifyAccessToken(token);
       if (claims.sid !== undefined && !revoked.has(claims.sid)) {
-        body = { active: true, sub: claims.sub, tid: claims.tid, sid: claims.sid, exp: claims.exp };
+        // The current contract (Identity ADR-0009, Work ADR-0081): asked for Work's grants, answer
+        // them. This harness keeps them in the token it signed, where Identity keeps them in its
+        // database; Work reads only the answer.
+        const asked =
+          new URL(incoming.url ?? '/', 'http://identity.invalid').searchParams.get('grants') ===
+          'munaxa-work';
+        body = {
+          active: true,
+          sub: claims.sub,
+          tid: claims.tid,
+          sid: claims.sid,
+          exp: claims.exp,
+          ...(asked ? { grants: claims.perms ?? [] } : {}),
+        };
       }
     } catch {
       // inactive

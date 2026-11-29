@@ -7,6 +7,7 @@ import { UnauthenticatedPort, type PlatformAuthenticationPort } from '@work/kern
 import {
   PlatformTokenAuthenticationPort,
   type AccessTokenVerifier,
+  type GrantSource,
 } from './platform-token-authentication.js';
 import type { DroppedGrant } from './platform-grants.js';
 import {
@@ -84,12 +85,29 @@ export const sessionStatusFor = (
   configuration.revocation.kind === 'disabled'
     ? SESSION_STATUS_UNCHECKED
     : new IdentitySessionStatus({
-        url: configuration.revocation.url,
+        url: withGrantsQuestion(configuration.revocation.url),
         cacheMs: configuration.revocation.cacheMs,
         timeoutMs: configuration.revocation.timeoutMs,
         ...(hooks.fetch === undefined ? {} : { fetch: hooks.fetch }),
         ...(hooks.onUnavailable === undefined ? {} : { onUnavailable: hooks.onUnavailable }),
       });
+
+/**
+ * The audience Identity answers Work grants for (`GET /api/auth/introspect?grants=munaxa-work`,
+ * Identity ADR-0009). Identity answers only when the token's own `aud` contains it.
+ */
+export const WORK_GRANTS_AUDIENCE = 'munaxa-work';
+
+/** The introspection URL, asking for this session's Work grants as well (ADR-0081). */
+export const withGrantsQuestion = (introspectionUrl: string): string => {
+  const url = new URL(introspectionUrl);
+  url.searchParams.set('grants', WORK_GRANTS_AUDIENCE);
+  return url.toString();
+};
+
+/** The grant source a deployment configured (`PLATFORM_AUTH_TOKEN_GRANTS`). */
+export const grantSourceOf = (environment: Environment): GrantSource =>
+  environment.PLATFORM_AUTH_TOKEN_GRANTS === 'accept' ? 'introspection-or-token' : 'introspection';
 
 /**
  * Chooses the port. Deterministic, total, and dependent on nothing but the environment.
@@ -116,6 +134,7 @@ export const authenticationPortFor = (
         createVerifier(configuration),
         onDroppedGrant,
         sessionStatusFor(configuration, hooks),
+        grantSourceOf(environment),
       );
 };
 

@@ -1,0 +1,89 @@
+# ADR-0081 — Work's grants come from Identity's introspection answer, and sensitive permissions need a second factor
+
+**Status** Accepted by implementation (the owner may revisit)
+**Date** 2026-11-29
+**Author** Munaxa Work engineering
+**Approval** Pending an independent security review of this change and munaxa-identity ADR-0009
+**Refines** [ADR-0076](0076-cross-product-authorization-contract.md) and [ADR-0080](0080-grants-are-bound-to-their-organisation-and-sessions-are-checked.md)
+**Relates to** munaxa-identity ADR-0009 (the same decision, from Identity's side), its `docs/runbooks/organisation-roles.md`
+
+## Context
+
+The new-customer walkthrough of 29 Nov 2026 found, among others:
+
+- **C-3 / H-2 / MW-012.** Every grant a person held travelled in the access token's `perms`, in one
+  `__Host-mx_session` cookie. Browsers silently drop a cookie over 4,096 bytes, and about 86 Work
+  grants fit; Work declares 287 and an HR administrator needs about 200. Two roles signed a person
+  out with no error.
+- **L-2.** A role could be taken away only with SQL and an Identity restart, and a customer
+  administrator could not give or take one at all.
+- **H-5.** Pay, payroll, national identifiers, documents and member administration were usable on a
+  password alone.
+
+Work already asks Identity about every token it accepts (ADR-0080), at most 5 s apart per token.
+
+## Decision
+
+1. **Grants come from introspection.** Work asks `GET /api/auth/introspect?grants=munaxa-work` and
+   takes `grants` from the answer. They pass `workGrantsFrom` and the Work catalogue exactly as
+   token grants did (ADR-0076); an answer whose `grants` is not a list of strings is malformed and
+   refuses the request; no answer refuses the request (as ADR-0080 already did). Identity issues
+   tokens without Work grants (its `IDENTITY_TOKEN_PRODUCT_GRANTS=omit`), so the cookie no longer
+   grows with a person's roles, and a role given or taken away is seen within the 5 s session-check
+   window with no restart and no new sign-in.
+2. **Token grants only by name.** `PLATFORM_AUTH_TOKEN_GRANTS=refuse` (the default) ignores `perms`
+   entirely. `accept` reads `perms` when Identity's answer carries no `grants` — for the rollout
+   only, while an Identity that predates ADR-0009 is still deployed — and never in addition to them.
+   A deployment with the session check disabled (development only, ADR-0080) reads `perms`.
+3. **A second factor for sensitive permissions (H-5).** `isMfaSensitive`
+   (`apps/api/src/identity/mfa-sensitive-permissions.ts`) names them by rule over the catalogue:
+   everything in `compensation`, `payroll` and `document` except a person's own (`-own`) and
+   `document.type.read`; `people.export`, `people.import`, `people.person.read-sensitive`,
+   `people.identifier.*`; and `identity.{membership,user,invitation,delegation,employment-link,portal}.manage`.
+   The tenant middleware withholds them from a session whose token does not say `mfa: true`; the
+   rest of the person's grants are unaffected and `currentGrants()` is the usable set.
+   `WORK_SENSITIVE_PERMISSIONS_MFA=off` lifts this on a laptop and is refused in production.
+   Identity lists the roles that hold such permissions in `MFA_PRIVILEGED_ROLES`, so their holders
+   are asked for the factor at sign-in; the two lists are checked against each other by Identity's
+   `work-grant-transport.integration.test.ts`.
+4. **A refusal says why.** A 403 for a permission that was withheld for want of a second factor is
+   Problem Details with `type: https://munaxa.com/problems/work/mfa-required`,
+   `code: work.mfa_required` and `mfa: { signIn: "/api/auth/login", enrol: "/api/auth/mfa/enroll" }`
+   (Identity's routes, on the shared origin). A deliberate `HttpException` may carry its own `code`,
+   which the filter passes through when it is a short lower-case name.
+5. **The company administrator gives and takes roles through Work** (C-3, L-2):
+   `/api/v1/identity/work-roles` and `/api/v1/identity/members/{membershipId}/work-roles[/{roleKey}]`.
+   Work requires `identity.membership.manage` (so a second factor), resolves the membership to its
+   Platform account inside the current tenant (`identity.member-platform-account`; another tenant's
+   member is 404 before Identity is asked), and forwards the administrator's **own** bearer token to
+   Identity's organisation role API, which decides again: fresh grants, same organisation, MFA,
+   `work-` roles only, audit, cookie size, last administrator. Work holds no credential for it.
+
+## Consequences
+
+- Identity being unavailable refuses Work requests, as it already did; it is now also on the
+  authorization path.
+- **Rollout order.** Deploy this Work with `PLATFORM_AUTH_TOKEN_GRANTS=accept`, then Identity with
+  ADR-0009, then set `refuse`. A Work without this change against that Identity sees no grants.
+- **Testing changes** when Identity's `MFA_PRIVILEGED_ROLES` gains the Work roles: the Testing
+  personas that reach sensitive data must set up two-step verification at their next sign-in.
+- A role edited to carry, say, payroll without being listed as privileged still cannot reach payroll
+  on a password: Work withholds it whatever role conferred it.
+- Handlers that refuse in their own words, or answer 404 rather than 403, do not get the
+  `work.mfa_required` code; every module's `handler-result.ts` uses the `Requires X.` wording.
+
+## Not decided here
+
+- **One audience per product (L-6).** Tokens still carry every configured audience. Issuing per
+  product is a change to Identity's shared session design (its ADR-0009 follow-up). The risk is low:
+  Work's grants are no longer in the token at all, and Identity answers them only for `munaxa-work`.
+- **A product credential for introspection**, so the grant answer is given only to Work's backend.
+
+## Alternatives considered
+
+- **Compact role names in the token.** Work would hold the role catalogue and still not see a change
+  before the token expired. Rejected.
+- **Work reads Identity's database.** Ownership violation. Rejected (as in ADR-0080).
+- **A `@munaxa/auth` change.** Not needed: `perms` is optional and introspection is Identity's route.
+- **Trust Identity's MFA enrolment alone.** A role is Identity's word and a permission is Work's; a
+  role not listed as privileged would reach payroll on a password. Rejected.

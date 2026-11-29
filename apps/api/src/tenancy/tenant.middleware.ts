@@ -1,11 +1,17 @@
-import { Inject, Injectable, Logger, type NestMiddleware } from '@nestjs/common';
+import { Inject, Injectable, Logger, Optional, type NestMiddleware } from '@nestjs/common';
 import type { NextFunction, Request, Response } from 'express';
 import { runInContext, type ExecutionContext, type PlatformAuthenticationPort } from '@work/kernel';
 import type { IdentityRequestContext, TenantMembershipDirectory } from '@work/identity';
+import type { Environment } from '@work/config';
 
 import type { CorrelatedRequest } from '../observability/correlation.middleware.js';
 import { AUTHENTICATION_PORT, MEMBERSHIP_DIRECTORY } from '../identity/identity.tokens.js';
 import { runWithGrants } from '../identity/request-grants.js';
+import { ENVIRONMENT } from '../configuration/environment.provider.js';
+import {
+  grantsForSession,
+  type MfaWithheldRequest,
+} from '../identity/mfa-sensitive-permissions.js';
 
 import { actorFor, resolveForPrincipal } from './tenant-resolution.js';
 
@@ -42,6 +48,10 @@ export class TenantMiddleware implements NestMiddleware {
   public constructor(
     @Inject(AUTHENTICATION_PORT) private readonly authentication: PlatformAuthenticationPort,
     @Inject(MEMBERSHIP_DIRECTORY) private readonly directory: TenantMembershipDirectory,
+    // Optional only so unit tests can build the middleware bare; absent, the requirement holds.
+    @Optional()
+    @Inject(ENVIRONMENT)
+    private readonly environment?: Pick<Environment, 'WORK_SENSITIVE_PERMISSIONS_MFA'>,
   ) {}
 
   public async use(request: Request, response: Response, next: NextFunction): Promise<void> {
@@ -102,10 +112,22 @@ export class TenantMiddleware implements NestMiddleware {
     // the two are established together and end together. It carries the permissions the adapter
     // already reduced to exact Work names; a principal Platform granted nothing gets an empty set,
     // which refuses every operation while the request still runs as a properly resolved member.
+    // Sensitive grants are withheld from a session that did not pass a second factor (H-5); they
+    // are remembered on the request only so a refusal can say so.
+    const { usable, withheld } = grantsForSession(principal.permissions ?? [], {
+      requirement: this.environment?.WORK_SENSITIVE_PERMISSIONS_MFA ?? 'required',
+      ...(principal.mfaSatisfied === undefined ? {} : { mfaSatisfied: principal.mfaSatisfied }),
+    });
+    const remembering = request as Request & MfaWithheldRequest;
+    remembering.mfaWithheld = withheld;
     runInContext(context, () => {
-      runWithGrants(new Set(principal.permissions ?? []), () => {
-        next();
-      });
+      runWithGrants(
+        usable,
+        () => {
+          next();
+        },
+        withheld,
+      );
     });
   }
 }

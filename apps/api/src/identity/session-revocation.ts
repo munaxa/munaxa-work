@@ -36,9 +36,18 @@ export interface SessionClaims {
   readonly exp: number;
 }
 
+/**
+ * What Identity said about a session. `grants` is present only when Identity answered them
+ * (`?grants=munaxa-work`, ADR-0081): the session's current Platform grants, still untranslated.
+ */
+export type SessionAnswer =
+  { readonly active: false } | { readonly active: true; readonly grants?: readonly string[] };
+
 export interface SessionStatus {
   /** True only when Identity said, recently enough, that this exact session is live. */
   isActive(token: string, claims: SessionClaims): Promise<boolean>;
+  /** The same question, with the grants Identity answered alongside it. */
+  inspect(token: string, claims: SessionClaims): Promise<SessionAnswer>;
 }
 
 export type UnavailableReason =
@@ -65,6 +74,7 @@ export interface IdentitySessionStatusOptions {
 
 interface Entry {
   readonly active: boolean;
+  readonly grants?: readonly string[];
   /** On the monotonic clock: when the question this answers was sent. */
   readonly askedAt: number;
   /** Epoch milliseconds: the token's own expiry. Nothing is kept past it. */
@@ -73,25 +83,35 @@ interface Entry {
 
 interface InFlight {
   readonly startedAt: number;
-  readonly answer: Promise<boolean | undefined>;
+  readonly answer: Promise<SessionAnswer | undefined>;
 }
 
 const DEFAULT_MAX_ENTRIES = 10_000;
+const INACTIVE: SessionAnswer = { active: false };
 
 const digestOf = (token: string): string => createHash('sha256').update(token).digest('base64url');
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
+const isStringList = (value: unknown): value is readonly string[] =>
+  Array.isArray(value) && value.every((entry) => typeof entry === 'string');
+
 /**
  * Identity's answer about this token, or why it is not one. An "active" about anything but this
- * token's own subject, organisation and session is not an answer to the question that was asked.
+ * token's own subject, organisation and session is not an answer to the question that was asked,
+ * and `grants`, when present, must be a list of strings or the whole answer is malformed.
  */
-const answerFrom = (body: unknown, claims: SessionClaims): boolean | 'malformed' | 'mismatch' => {
+const answerFrom = (
+  body: unknown,
+  claims: SessionClaims,
+): SessionAnswer | 'malformed' | 'mismatch' => {
   if (!isRecord(body) || typeof body.active !== 'boolean') return 'malformed';
-  if (!body.active) return false;
+  if (!body.active) return INACTIVE;
   const same = body.sub === claims.sub && body.tid === claims.tid && body.sid === claims.sid;
-  return same ? true : 'mismatch';
+  if (!same) return 'mismatch';
+  if (body.grants === undefined) return { active: true };
+  return isStringList(body.grants) ? { active: true, grants: body.grants } : 'malformed';
 };
 
 export class IdentitySessionStatus implements SessionStatus {
@@ -119,6 +139,10 @@ export class IdentitySessionStatus implements SessionStatus {
   }
 
   public async isActive(token: string, claims: SessionClaims): Promise<boolean> {
+    return (await this.inspect(token, claims)).active;
+  }
+
+  public async inspect(token: string, claims: SessionClaims): Promise<SessionAnswer> {
     const key = digestOf(token);
     const now = this.#monotonic();
     const cached = this.#cached(key, now);
@@ -129,34 +153,47 @@ export class IdentitySessionStatus implements SessionStatus {
     // `now - cacheMs`, which is the guarantee.
     const pending = this.#inFlight.get(key);
     if (pending !== undefined && now - pending.startedAt <= this.#cacheMs) {
-      return (await pending.answer) === true;
+      return (await pending.answer) ?? INACTIVE;
     }
 
     const answer = this.#ask(token, claims);
     this.#inFlight.set(key, { startedAt: now, answer });
     try {
-      const active = await answer;
-      if (active !== undefined) this.#remember(key, active, now, claims.exp);
-      // A negative recorded meanwhile (by a later question about the same token) wins.
-      return active === true && this.#entries.get(key)?.active !== false;
+      return this.#settle(key, await answer, now, claims.exp);
     } finally {
       if (this.#inFlight.get(key)?.answer === answer) this.#inFlight.delete(key);
     }
   }
 
+  /** Remembers an answer and says what it means now; a negative recorded meanwhile wins. */
+  #settle(
+    key: string,
+    answered: SessionAnswer | undefined,
+    askedAt: number,
+    expiresAt: number,
+  ): SessionAnswer {
+    if (answered === undefined) return INACTIVE;
+    this.#remember(key, answered, askedAt, expiresAt);
+    return this.#entries.get(key)?.active === false ? INACTIVE : answered;
+  }
+
   /** A remembered answer still usable at `now`, or `undefined` to ask. A negative never lapses. */
-  #cached(key: string, now: number): boolean | undefined {
+  #cached(key: string, now: number): SessionAnswer | undefined {
     const cached = this.#entries.get(key);
     if (cached === undefined) return undefined;
-    if (!cached.active) return false;
+    if (!cached.active) return INACTIVE;
     const age = now - cached.askedAt;
-    if (age >= 0 && age < this.#cacheMs && this.#now() < cached.expiresAt) return true;
+    if (age >= 0 && age < this.#cacheMs && this.#now() < cached.expiresAt) {
+      return cached.grants === undefined
+        ? { active: true }
+        : { active: true, grants: cached.grants };
+    }
     this.#entries.delete(key);
     return undefined;
   }
 
-  /** `true`, `false`, or `undefined` for "Identity could not say", which refuses and is not kept. */
-  async #ask(token: string, claims: SessionClaims): Promise<boolean | undefined> {
+  /** An answer, or `undefined` for "Identity could not say", which refuses and is not kept. */
+  async #ask(token: string, claims: SessionClaims): Promise<SessionAnswer | undefined> {
     const response = await this.#request(token);
     if (typeof response === 'string') return this.#unavailable(response);
 
@@ -173,7 +210,7 @@ export class IdentitySessionStatus implements SessionStatus {
       return this.#unavailable('malformed');
     }
     const answer = answerFrom(body, claims);
-    return typeof answer === 'boolean' ? answer : this.#unavailable(answer);
+    return typeof answer === 'string' ? this.#unavailable(answer) : answer;
   }
 
   async #request(token: string): Promise<Response | 'timeout' | 'network'> {
@@ -191,13 +228,18 @@ export class IdentitySessionStatus implements SessionStatus {
     }
   }
 
-  #remember(key: string, active: boolean, askedAt: number, exp: number): void {
+  #remember(key: string, answer: SessionAnswer, askedAt: number, exp: number): void {
     const existing = this.#entries.get(key);
     if (existing !== undefined && !existing.active) return;
-    if (active && this.#monotonic() - askedAt >= this.#cacheMs) return;
+    if (answer.active && this.#monotonic() - askedAt >= this.#cacheMs) return;
 
     this.#entries.delete(key);
-    this.#entries.set(key, { active, askedAt, expiresAt: exp * 1_000 });
+    this.#entries.set(key, {
+      active: answer.active,
+      ...(answer.active && answer.grants !== undefined ? { grants: answer.grants } : {}),
+      askedAt,
+      expiresAt: exp * 1_000,
+    });
     this.#evict();
   }
 
@@ -224,4 +266,5 @@ export class IdentitySessionStatus implements SessionStatus {
 /** For a deployment that configured the check off. Accepts everything a signature accepts. */
 export const SESSION_STATUS_UNCHECKED: SessionStatus = {
   isActive: () => Promise.resolve(true),
+  inspect: () => Promise.resolve({ active: true }),
 };

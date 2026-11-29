@@ -10,6 +10,7 @@ import { ConcurrencyException, NotEntitledException } from '@work/kernel';
 import type { Response } from 'express';
 
 import type { CorrelatedRequest } from '../observability/correlation.middleware.js';
+import type { MfaWithheldRequest } from '../identity/mfa-sensitive-permissions.js';
 
 /**
  * RFC 9457 Problem Details. Every error leaves the API in this shape, and nothing internal
@@ -29,7 +30,25 @@ export interface ProblemDetails {
   readonly errors?: Readonly<Record<string, readonly string[]>>;
   /** For a `402`: the shared licensing contract's reason, so a client can say what to buy. */
   readonly reason?: string;
+  /** A stable machine code for a refusal a client acts on, such as `work.mfa_required`. */
+  readonly code?: string;
+  /** For `work.mfa_required`: where the person goes next, on Identity's origin (ADR-0004). */
+  readonly mfa?: { readonly signIn: string; readonly enrol: string };
 }
+
+/**
+ * The refusal of a permission the person holds but this session may not use without a second
+ * factor (H-5, ADR-0081). The client sends the person to sign in again; Identity asks for, or first
+ * sets up, two-step verification for a privileged role at sign-in.
+ */
+export const MFA_REQUIRED_CODE = 'work.mfa_required';
+export const MFA_REQUIRED_TYPE = 'https://munaxa.com/problems/work/mfa-required';
+const MFA_NEXT_STEPS = { signIn: '/api/auth/login', enrol: '/api/auth/mfa/enroll' } as const;
+const MFA_REQUIRED_DETAIL =
+  'This needs two-step verification. Sign in again and complete two-step verification to continue.';
+/** The one wording every module's `handler-result.ts` uses for a missing permission. */
+const REQUIRES = /^Requires ([a-z0-9.-]+)\.$/;
+const CODE = /^[a-z][a-z0-9_.]{0,63}$/;
 
 const PROBLEM_CONTENT_TYPE = 'application/problem+json';
 /** Below this, the client caused it and may see why. At or above it, we did, and may not. */
@@ -76,6 +95,24 @@ const statusOf = (exception: unknown): number => {
   return HttpStatus.INTERNAL_SERVER_ERROR;
 };
 
+/** A deliberate exception may name its own machine code (the Identity role proxy does). */
+const codeFrom = (exception: unknown): string | undefined => {
+  if (!(exception instanceof HttpException)) return undefined;
+  const response = exception.getResponse();
+  if (typeof response !== 'object' || response === null || !('code' in response)) return undefined;
+  const { code } = response;
+  return typeof code === 'string' && CODE.test(code) ? code : undefined;
+};
+
+/** True when this is a permission refusal for a grant withheld only for want of a second factor. */
+const refusedForMfa = (exception: unknown, withheld: ReadonlySet<string> | undefined): boolean => {
+  if (!(exception instanceof HttpException) || exception.getStatus() !== 403) return false;
+  if (codeFrom(exception) === MFA_REQUIRED_CODE) return true;
+  if (withheld === undefined || withheld.size === 0) return false;
+  const permission = REQUIRES.exec(detailFrom(exception) ?? '')?.[1];
+  return permission !== undefined && withheld.has(permission);
+};
+
 const detailOf = (exception: unknown): string | undefined => {
   if (exception instanceof HttpException) return detailFrom(exception);
   if (exception instanceof ConcurrencyException) {
@@ -91,7 +128,7 @@ export class ProblemDetailsFilter implements ExceptionFilter {
 
   public catch(exception: unknown, host: ArgumentsHost): void {
     const context = host.switchToHttp();
-    const request = context.getRequest<CorrelatedRequest>();
+    const request = context.getRequest<CorrelatedRequest & MfaWithheldRequest>();
     const response = context.getResponse<Response>();
 
     const status = statusOf(exception);
@@ -101,15 +138,19 @@ export class ProblemDetailsFilter implements ExceptionFilter {
     // unexpected, and its detail stays in the log. A stale write is the exception: the client is
     // told the row moved on, and nothing about the row is disclosed in saying so. A licence
     // refusal's message and reason are written for the customer (ADR-0079).
+    const mfaRequired = refusedForMfa(exception, request.mfaWithheld);
+    const code = mfaRequired ? MFA_REQUIRED_CODE : codeFrom(exception);
     const problem: ProblemDetails = {
-      type: 'about:blank',
+      type: mfaRequired ? MFA_REQUIRED_TYPE : 'about:blank',
       title: titleFor(status),
       status,
-      detail: detailOf(exception),
+      detail: mfaRequired ? MFA_REQUIRED_DETAIL : detailOf(exception),
       instance: request.originalUrl,
       requestId: request.requestId,
       correlationId: request.correlationId,
       ...(notEntitled === undefined ? {} : { reason: notEntitled.reason }),
+      ...(code === undefined ? {} : { code }),
+      ...(mfaRequired ? { mfa: MFA_NEXT_STEPS } : {}),
     };
 
     if (status >= SERVER_ERROR_STATUS) {

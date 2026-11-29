@@ -132,6 +132,10 @@ describe('the session check (WK-02)', () => {
           asked.push({ token, claims });
           return answer();
         },
+        inspect: async (token: string, claims: unknown) => {
+          asked.push({ token, claims });
+          return (await answer()) ? { active: true as const } : { active: false as const };
+        },
       },
     };
   };

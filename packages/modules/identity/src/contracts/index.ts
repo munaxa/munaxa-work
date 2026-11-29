@@ -35,6 +35,7 @@ export type {
   DelegationView,
   EmploymentLinkView,
   InvitationView,
+  MemberPlatformAccountView,
   MembershipRecipientView,
   MembershipStandingView,
   PortalAssignmentView,

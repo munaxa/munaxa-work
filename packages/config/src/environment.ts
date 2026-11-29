@@ -124,6 +124,22 @@ export const environmentSchema = z.object({
     .min(100)
     .max(10_000)
     .default(2_000),
+  /**
+   * Where a principal's Work grants come from (MW-012, ADR-0081). Identity answers them on the
+   * session check (`GET /api/auth/introspect?grants=munaxa-work`) and no longer puts them in the
+   * token. `refuse` (default): an answer without grants confers nothing. `accept`: for the rollout
+   * only, an answer without grants (an Identity that predates ADR-0009 there) falls back to the
+   * token's `perms`; turn it off once Identity is upgraded. Grants that Identity *did* answer are
+   * always used and the token's are then ignored.
+   */
+  PLATFORM_AUTH_TOKEN_GRANTS: z.enum(['refuse', 'accept']).default('refuse'),
+  /**
+   * Whether sensitive permissions (people identifiers, compensation, payroll, documents, member and
+   * role administration) need a session that passed a second factor (H-5, ADR-0081). `required`
+   * is the default and the only value production accepts; `off` is for a laptop whose Identity has
+   * no MFA key ring.
+   */
+  WORK_SENSITIVE_PERMISSIONS_MFA: z.enum(['required', 'off']).default('required'),
 
   /**
    * Where entitlements come from — `NONE` (default, nothing gated, as before; refused in
@@ -263,6 +279,7 @@ const refineEnvironment = (environment: Environment): readonly string[] => [
   ...licensingIssues(environment),
   ...hardeningIssues(environment),
   ...integrationIssues(environment),
+  ...sensitiveMfaIssues(environment),
 ];
 
 /** M-5: the switches that exist for a developer machine and must never reach production. */
@@ -299,6 +316,13 @@ const integrationIssues = (environment: Environment): readonly string[] => {
   }
   return issues;
 };
+
+const sensitiveMfaIssues = (environment: Environment): readonly string[] =>
+  environment.NODE_ENV === 'production' && environment.WORK_SENSITIVE_PERMISSIONS_MFA === 'off'
+    ? [
+        'WORK_SENSITIVE_PERMISSIONS_MFA: "off" is refused in production. Identifiers, pay, payroll, documents and member administration require two-step verification.',
+      ]
+    : [];
 
 const licensingIssues = (environment: Environment): readonly string[] => {
   const licensing = readLicensing(environment);

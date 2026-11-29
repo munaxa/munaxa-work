@@ -5,7 +5,11 @@ import type {
 } from '@work/kernel';
 
 import { workGrantsFrom, type DroppedGrant } from './platform-grants.js';
-import { SESSION_STATUS_UNCHECKED, type SessionStatus } from './session-revocation.js';
+import {
+  SESSION_STATUS_UNCHECKED,
+  type SessionAnswer,
+  type SessionStatus,
+} from './session-revocation.js';
 import { WORK_PERMISSION_CATALOGUE } from './work-permission-catalogue.js';
 
 /**
@@ -28,7 +32,9 @@ import { WORK_PERMISSION_CATALOGUE } from './work-permission-catalogue.js';
  * - **The session must still be live.** A verified token is also checked against Identity's
  *   session state (`SessionStatus`, WK-02), so signing out, revoking a session, a password reset
  *   or a lockdown ends Work access within the configured window rather than at token expiry.
- * - **The grant claim is translated, never trusted verbatim.** See `platform-grants.ts`.
+ * - **Grants come from Identity's session answer (ADR-0081).** Identity no longer puts Work
+ *   grants in the token (MW-012); they arrive with the session check, and are translated exactly
+ *   as the claim used to be, never trusted verbatim. See `platform-grants.ts` and `GrantSource`.
  * - **Nothing about the token reaches a log or an error.** A token in a log is a credential in
  *   a log, and it stays valid until it expires.
  */
@@ -143,10 +149,7 @@ const assuranceOf = (
   ...(typeof claims.mfa === 'boolean' ? { mfaSatisfied: claims.mfa } : {}),
 });
 
-const principalFrom = (
-  claims: VerifiedAccessToken,
-  onDropped?: (dropped: DroppedGrant) => void,
-): PlatformPrincipal | undefined => {
+const principalFrom = (claims: VerifiedAccessToken): PlatformPrincipal | undefined => {
   if (!hasRequiredClaims(claims)) return undefined;
 
   return {
@@ -156,11 +159,34 @@ const principalFrom = (
     sessionId: claims.sid,
     ...assuranceOf(claims),
     authenticatedAt: new Date(claims.iat * 1_000),
-    // Translated here rather than downstream, so that a wildcard or another product's namespace is
-    // refused at the one point that still holds the raw grant — and so nothing past this line has
-    // ever seen a permission name Work does not declare (ADR-0076).
-    permissions: [...workGrantsFrom(claims.perms, WORK_PERMISSION_CATALOGUE, onDropped)],
   };
+};
+
+/**
+ * Where a principal's grants are read from (MW-012, ADR-0081).
+ *
+ * - `introspection`: only from Identity's session answer (`grants`). An answer without them
+ *   confers nothing. The default, and the only safe reading once Identity omits Work grants from
+ *   the token.
+ * - `introspection-or-token`: the rollout fallback (`PLATFORM_AUTH_TOKEN_GRANTS=accept`). Grants
+ *   Identity answered still win; only an answer with none falls back to the token's `perms`.
+ *
+ * A deployment that checks no session at all (`PLATFORM_AUTH_REVOCATION_CHECK=disabled`, refused
+ * in production) has no answer to read, so its grants are the token's whatever this says.
+ */
+export type GrantSource = 'introspection' | 'introspection-or-token';
+
+/**
+ * The raw Platform grants to translate: Identity's answer when it gave one, else the token's when
+ * that is allowed, else none.
+ */
+const rawGrantsFor = (
+  answer: SessionAnswer,
+  claims: VerifiedAccessToken,
+  tokenAllowed: boolean,
+): unknown => {
+  if (answer.active && answer.grants !== undefined) return answer.grants;
+  return tokenAllowed ? claims.perms : [];
 };
 
 export class PlatformTokenAuthenticationPort implements PlatformAuthenticationPort {
@@ -179,6 +205,7 @@ export class PlatformTokenAuthenticationPort implements PlatformAuthenticationPo
     private readonly verifier: AccessTokenVerifier,
     private readonly onDropped?: (dropped: DroppedGrant) => void,
     private readonly sessions: SessionStatus = SESSION_STATUS_UNCHECKED,
+    private readonly grantSource: GrantSource = 'introspection',
   ) {}
 
   /**
@@ -193,9 +220,9 @@ export class PlatformTokenAuthenticationPort implements PlatformAuthenticationPo
     if (verified === undefined) return undefined;
 
     const { token, claims, principal } = verified;
-    let active: boolean;
+    let answer: SessionAnswer;
     try {
-      active = await this.sessions.isActive(token, {
+      answer = await this.sessions.inspect(token, {
         sub: principal.platformUserId,
         tid: principal.platformTenantId ?? '',
         sid: principal.sessionId ?? '',
@@ -205,7 +232,24 @@ export class PlatformTokenAuthenticationPort implements PlatformAuthenticationPo
       // A revocation check that cannot answer refuses. Never "assume still signed in".
       return undefined;
     }
-    return active ? principal : undefined;
+    if (!answer.active) return undefined;
+
+    const tokenAllowed =
+      this.sessions === SESSION_STATUS_UNCHECKED || this.grantSource === 'introspection-or-token';
+    return {
+      ...principal,
+      // Translated here rather than downstream, so that a wildcard or another product's namespace
+      // is refused at the one point that still holds the raw grant — and so nothing past this line
+      // has ever seen a permission name Work does not declare (ADR-0076). The same translation and
+      // catalogue apply whether Identity answered the grants or the token carried them.
+      permissions: [
+        ...workGrantsFrom(
+          rawGrantsFor(answer, claims, tokenAllowed),
+          WORK_PERMISSION_CATALOGUE,
+          this.onDropped,
+        ),
+      ],
+    };
   }
 
   private verified(credentials: PresentedCredentials | undefined):
@@ -224,7 +268,7 @@ export class PlatformTokenAuthenticationPort implements PlatformAuthenticationPo
 
     try {
       const claims = this.verifier.verifyAccessToken(token);
-      const principal = principalFrom(claims, this.onDropped);
+      const principal = principalFrom(claims);
       return principal === undefined ? undefined : { token, claims, principal };
     } catch {
       // Swallowed on purpose, and this is the one place it is right to. Platform's verifier
