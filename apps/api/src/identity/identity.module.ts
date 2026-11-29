@@ -64,14 +64,12 @@ import {
   compensationModuleFor,
 } from '../compensation/compensation.composition.js';
 import { DeferredPayrollDispatcher, payrollModuleFor } from '../payroll/payroll.composition.js';
-import { documentsModuleFor } from '../documents/documents.composition.js';
-import { lettersModuleFor } from '../letters/letters.composition.js';
-import { performanceModuleFor } from '../performance/performance.composition.js';
-import { learningModuleFor } from '../learning/learning.composition.js';
-import { careerModuleFor } from '../career/career.composition.js';
-import { relationsModuleFor } from '../relations/relations.composition.js';
 import { assetsModuleFor } from '../assets/assets.composition.js';
-import { workflowModuleFor } from '../workflow/workflow.composition.js';
+import { integrationsProvider } from '../integrations/integrations.provider.js';
+import {
+  permissionAwareModulesProvider,
+  type PermissionAwareModules,
+} from './permission-aware-modules.provider.js';
 
 import {
   AUTHENTICATION_PORT,
@@ -79,7 +77,6 @@ import {
   DISPATCHER,
   MEMBERSHIP_DIRECTORY,
   MODULE_REGISTRY,
-  EMPLOYMENT_MODULE,
   PEOPLE_MODULE,
   PERMISSION_AWARE_MODULES,
   PERMISSION_CHECKER,
@@ -171,33 +168,8 @@ import { LicensingGate } from '../licensing/licensing.gate.js';
         peopleModuleFor(unitOfWork, permissions, environment, logger.logger, senders.people),
     },
     employmentModuleProvider,
-    {
-      provide: PERMISSION_AWARE_MODULES,
-      inject: [
-        UNIT_OF_WORK,
-        PERMISSION_CHECKER,
-        DEFERRED_SENDERS,
-        PEOPLE_MODULE,
-        EMPLOYMENT_MODULE,
-      ],
-      useFactory: (
-        unitOfWork: UnitOfWork,
-        permissions: PermissionChecker,
-        senders: DeferredSenders,
-        people: WorkModule,
-        employment: WorkModule,
-      ): PermissionAwareModules => ({
-        people,
-        employment,
-        documents: documentsModuleFor(unitOfWork, senders.payroll, permissions),
-        letters: lettersModuleFor(unitOfWork, senders.payroll, permissions),
-        performance: performanceModuleFor(unitOfWork, senders.payroll, permissions),
-        learning: learningModuleFor(unitOfWork, senders.payroll, permissions),
-        career: careerModuleFor(unitOfWork, senders.payroll, permissions),
-        workflow: workflowModuleFor(unitOfWork, senders.payroll, senders.recruitment, permissions),
-        relations: relationsModuleFor(unitOfWork, senders.payroll, permissions),
-      }),
-    },
+    integrationsProvider,
+    permissionAwareModulesProvider,
     {
       provide: MODULE_REGISTRY,
       inject: [
@@ -344,18 +316,6 @@ export class IdentityModule {}
  * One object rather than four providers, so the factories that need them stay inside the
  * five-parameter budget — a list any longer is one somebody eventually passes in the wrong order.
  */
-interface PermissionAwareModules {
-  readonly people: WorkModule;
-  readonly employment: WorkModule;
-  readonly documents: WorkModule;
-  readonly letters: WorkModule;
-  readonly performance: WorkModule;
-  readonly learning: WorkModule;
-  readonly career: WorkModule;
-  readonly workflow: WorkModule;
-  readonly relations: WorkModule;
-}
-
 type DeferredSenders = {
   readonly organization: DeferredCommandSender;
   readonly people: DeferredPeopleSender;

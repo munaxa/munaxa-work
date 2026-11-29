@@ -103,6 +103,14 @@ export const respondingStorage = (): RecordingStorage => {
       requested.push(request.storageReference);
       return Promise.resolve(`signed-url-double:${request.storageReference}`);
     },
+    uploadSlot: (request) =>
+      Promise.resolve({
+        storageReference: 'tenants/double/documents/slot',
+        url: 'upload-double:',
+        fields: { 'Content-Type': request.declaredMediaType },
+        expiresInSeconds: 300,
+        maxBytes: 1_024,
+      }),
   };
 };
 

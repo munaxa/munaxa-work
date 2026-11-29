@@ -47,7 +47,13 @@ export type {
   ReconciliationFinding,
   SignedUrlRequest,
   StorageAccessPort,
+  UploadSlot,
+  UploadSlotRequest,
 } from './application/documents-ports.js';
+export type {
+  RequestUploadSlotCommand,
+  UploadSlotAnswer,
+} from './application/upload-slot.use-case.js';
 
 export { postgresDocumentsStores } from './infrastructure/documents-stores.js';
 export { inMemoryDocumentsStores } from './application/in-memory-stores.js';
@@ -62,6 +68,7 @@ export { inMemoryDocumentsStores } from './application/in-memory-stores.js';
  * segment.
  */
 export { DocumentsDispatcher } from './api/documents-dispatcher.js';
+export { DocumentUploadSlotController } from './api/upload-slot.controller.js';
 export { DocumentTypeController } from './api/document-type.controller.js';
 export { DocumentController } from './api/document.controller.js';
 export { DocumentVersionController } from './api/version.controller.js';
