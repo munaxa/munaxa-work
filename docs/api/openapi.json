@@ -2505,6 +2505,26 @@
         "tags": ["documents"]
       }
     },
+    "/api/v1/documents/upload-slots": {
+      "post": {
+        "operationId": "DocumentUploadSlotController_requestSlot_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/UploadSlotBody" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Send the file to `url` as multipart/form-data with every entry of `fields` and then the file as `file`, within `expiresInSeconds` and at most `maxBytes`. Then add the version with `storageReference`."
+          },
+          "403": { "description": "The caller lacks the permission the operation requires." }
+        },
+        "summary": "A one-time upload slot: a storage key minted for this tenant and a short-lived form upload for it. `available: false` when the deployment has no file storage",
+        "tags": ["documents"]
+      }
+    },
     "/api/v1/employments": {
       "get": {
         "operationId": "EmploymentsController_search_v1",
@@ -14162,6 +14182,11 @@
           "evidenceDocumentId": { "type": "string" }
         },
         "required": ["expectedVersion"]
+      },
+      "UploadSlotBody": {
+        "type": "object",
+        "properties": { "declaredMediaType": { "type": "string", "example": "application/pdf" } },
+        "required": ["declaredMediaType"]
       },
       "VerifyBody": {
         "type": "object",

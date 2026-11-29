@@ -3,6 +3,7 @@ import {
   DocumentAccessController,
   DocumentController,
   DocumentTypeController,
+  DocumentUploadSlotController,
   DocumentVersionController,
   DocumentsDispatcher,
 } from '@work/documents';
@@ -33,6 +34,8 @@ import { IdentityModule } from '../identity/identity.module.js';
   // begins with a parameter segment. An API test asserts the resolution rather than trusting this
   // comment.
   controllers: [
+    // H-6. First: its one route is the literal `documents/upload-slots`.
+    DocumentUploadSlotController,
     DocumentTypeController,
     DocumentController,
     DocumentVersionController,

@@ -10,6 +10,7 @@ import {
   IsUUID,
   Matches,
   Max,
+  MaxLength,
   Min,
   ValidateNested,
 } from 'class-validator';
@@ -315,4 +316,13 @@ export class AuthorizeDownloadBody {
   @IsOptional()
   @IsUUID()
   public readonly documentVersionId?: string;
+}
+
+/** Asking for an upload slot (H-6). The media type the file will be sent with, and nothing else. */
+export class UploadSlotBody {
+  @ApiProperty({ example: 'application/pdf' })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(127)
+  public readonly declaredMediaType!: string;
 }
