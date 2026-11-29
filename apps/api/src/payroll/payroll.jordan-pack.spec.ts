@@ -86,10 +86,11 @@ describe('Jordan pack in the payroll calculation', () => {
           deductionCode: 'jo-income-tax',
           deductionSource: 'statutory',
           amount: { amountMinor: 12_500n },
-          detail: { statutory: { explanationEn: expect.stringContaining('Monthly exemption') } },
         },
       ],
     });
+    const tax = outcome.ok ? outcome.value.results[0]?.deductions[1] : undefined;
+    expect(tax?.detail.statutory?.explanationEn).toContain('Monthly exemption');
   });
 
   it('leaves a non-Jordanian entity untouched', () => {

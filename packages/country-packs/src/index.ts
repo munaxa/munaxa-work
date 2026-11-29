@@ -33,6 +33,8 @@ export {
   type WithholdingResult,
 } from './jordan/income-tax.js';
 export { socialSecurity, type SscResult } from './jordan/social-security.js';
+/** The twenty hand-computed examples the handbook prints and the test suite asserts. */
+export { WORKED_EXAMPLES, type WorkedExample } from './jordan/worked-examples.js';
 export {
   calculateJordanPayslip,
   type JordanPayslip,
