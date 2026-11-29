@@ -247,6 +247,18 @@ export const startFakeWorkApi = async ({
     return ok({ status: body.status });
   });
 
+  // Identity: admitting an existing account, as membership-lifecycle.use-case.ts answers it.
+  route('POST', `${V}/identity/members`, (_, body) => {
+    if (table('members').some((member) => member.platformUserId === body.platformUserId)) {
+      return {
+        status: 422,
+        body: { status: 422, detail: 'identity.rejection.membership_not_rejoinable' },
+      };
+    }
+    const member = add('members', { membershipId: randomUUID(), ...body, status: 'active' });
+    return ok({ membershipId: member.membershipId, status: member.status });
+  });
+
   // People and Employment
   route('GET', `${V}/people`, (_, __, query) =>
     paged(

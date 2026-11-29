@@ -216,3 +216,70 @@ describe('the command', () => {
     }
   });
 });
+
+describe('--admit-member', () => {
+  const SUB = 'ae62eef5-cf65-43c8-83e2-7786d2d5ae87';
+
+  test('admits the account once, and a second run finds it present', async () => {
+    const fake = await startFakeWorkApi();
+    try {
+      const first = await load(fake, ['--employees', '20', '--admit-member', SUB]);
+      assert.equal(fake.count('members'), 1);
+      assert.ok(
+        first.lines.includes(`admitted membership of account ${SUB}`),
+        first.lines.join('\n'),
+      );
+      const second = await load(fake, ['--employees', '20', '--admit-member', SUB.toUpperCase()]);
+      assert.equal(fake.count('members'), 1);
+      assert.equal(second.summary.created, 0, second.lines.join('\n'));
+      assert.ok(second.lines.includes(`membership of account ${SUB} already present`));
+    } finally {
+      await fake.close();
+    }
+  });
+
+  test('a dry run does not admit', async () => {
+    const fake = await startFakeWorkApi();
+    try {
+      const { summary } = await load(fake, [
+        '--employees',
+        '20',
+        '--dry-run',
+        '--admit-member',
+        SUB,
+      ]);
+      assert.equal(fake.count('members'), 0);
+      assert.equal(writesIn(fake.requests).length, 0);
+      assert.ok(summary.unverifiable >= 1);
+    } finally {
+      await fake.close();
+    }
+  });
+
+  test('refuses anything that is not a UUID', () => {
+    for (const bad of [undefined, '', 'operator@example.test', `${SUB}x`]) {
+      const argv = bad === undefined ? ['--admit-member'] : ['--admit-member', bad];
+      assert.throws(
+        () => loadConfig({ WORK_BASE_URL: 'http://localhost:1', LOADER_TOKEN_FILE: '/t' }, argv),
+        ConfigurationError,
+      );
+    }
+  });
+
+  test('any other refusal still fails the run', async () => {
+    const fake = await startFakeWorkApi();
+    try {
+      const fetch = async (url, init) =>
+        String(url).endsWith('/api/v1/identity/members')
+          ? new Response(JSON.stringify({ detail: 'forbidden' }), { status: 403 })
+          : globalThis.fetch(url, init);
+      await assert.rejects(
+        load(fake, ['--employees', '20', '--admit-member', SUB], { fetch }),
+        /403/,
+      );
+      assert.equal(fake.count('people'), 0);
+    } finally {
+      await fake.close();
+    }
+  });
+});
