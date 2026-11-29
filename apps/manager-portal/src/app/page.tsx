@@ -39,6 +39,17 @@ const problemOf = (outcome: ApiOutcome<unknown>): AccessProblem | undefined => {
 const itemsOf = <TItem,>(outcome: ApiOutcome<Paged<TItem>>): readonly TItem[] =>
   outcome.kind === 'ok' ? outcome.value.items : [];
 
+/**
+ * A reason from the address bar, shown only when it is one of our own catalogue keys. Anything
+ * else is dropped, so a crafted link cannot put its own words inside a trusted alert.
+ */
+const knownReason = (reason: string | undefined, t: Translate): string => {
+  if (reason === undefined || !/^[a-z]+(\.[a-z_]+)+$/.test(reason)) return '';
+  const text = t(reason);
+
+  return text === reason ? '' : text;
+};
+
 const Notice = ({
   notice,
   reason,
@@ -52,12 +63,7 @@ const Notice = ({
     return <Alert tone="success" title={t(`team.notices.${notice}`)} />;
   }
   if (notice === 'failed') {
-    return (
-      <Alert
-        tone="danger"
-        title={t('team.failed', { reason: reason === undefined ? '' : t(reason) })}
-      />
-    );
+    return <Alert tone="danger" title={t('team.failed', { reason: knownReason(reason, t) })} />;
   }
   return null;
 };

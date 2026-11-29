@@ -14,7 +14,7 @@ import {
 } from './cancellation.use-case.js';
 import { notFound, refusedBy } from './leave-context.js';
 import { LeavePermissions } from './leave-permissions.js';
-import { audienceOf, inTeam } from './self-service-queries.js';
+import { audienceOf, teamOf } from './self-service-queries.js';
 import type { LeaveRejection } from '../domain/leave-rejection.js';
 import type { Decision } from '../domain/leave-vocabulary.js';
 import type { LeaveDependencies } from './leave-dependencies.js';
@@ -34,8 +34,16 @@ import type { LeaveDependencies } from './leave-dependencies.js';
  * own team, the domain refuses a decider equal to the requester, and the database refuses the row.
  */
 
-/** The fields of a leave request an employee chooses. Everything but whose it is. */
-export type OwnRequestFields = Omit<RaiseLeaveRequestCommand, 'commandName' | 'employmentId'>;
+/**
+ * The fields of a leave request an employee chooses. Everything but whose it is, and no attachment
+ * reference: Leave verifies nothing about a reference, so on a self-service request any string
+ * would satisfy a type that requires a document. Those requests go through HR until Documents can
+ * vouch for the file (security review M1).
+ */
+export type OwnRequestFields = Omit<
+  RaiseLeaveRequestCommand,
+  'commandName' | 'employmentId' | 'attachmentReference'
+>;
 
 export interface RaiseOwnLeaveRequest extends Command, OwnRequestFields {
   readonly commandName: 'leave.raise-own-request';
@@ -52,7 +60,13 @@ export const raiseOwnLeaveRequestHandler = (
 
     if (own === undefined) return refusedBy<LeaveRequestRaised>(noEmployment());
 
-    const { commandName: _own, ...fields } = command;
+    // Dropped here as well as at the edge: a caller that reaches the dispatcher another way must
+    // not get an unverified reference counted as a document either.
+    const {
+      commandName: _own,
+      attachmentReference: _unverified,
+      ...fields
+    } = command as RaiseOwnLeaveRequest & { readonly attachmentReference?: string };
 
     return raiseLeaveRequestHandler(dependencies).handle({
       ...fields,
@@ -127,9 +141,12 @@ export const decideTeamLeaveRequestHandler = (
   permission: LeavePermissions.approveTeam,
 
   handle: async (command) => {
+    // The team first, then the request: both outcomes cost the same reads, so the time a refusal
+    // takes does not say whether the identifier exists (security review L1).
+    const team = await teamOf(dependencies);
     const employmentId = await employmentOf(dependencies, command.leaveRequestId);
 
-    if (employmentId === undefined || !(await inTeam(dependencies, employmentId))) {
+    if (employmentId === undefined || !team.includes(employmentId)) {
       return notFound<LeaveRequestDecided>('leave request');
     }
 

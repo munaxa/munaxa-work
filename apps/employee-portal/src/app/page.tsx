@@ -4,7 +4,14 @@ import type { ReactNode } from 'react';
 import { apiGet, signInUrl, type ApiOutcome } from '../shell/api';
 import { AccessState, type AccessProblem } from '../shell/access-state';
 import { BASE_PATH } from '../shell/base-path';
-import { directionOf, isLanguage, named, translator, type Language } from '../shell/locale';
+import {
+  directionOf,
+  isLanguage,
+  named,
+  translator,
+  type Language,
+  type Translate,
+} from '../shell/locale';
 import { PortalHeader } from '../shell/portal-header';
 import { Balances } from '../leave/balances';
 import { RequestForm } from '../leave/request-form';
@@ -43,6 +50,17 @@ const itemsOf = <TItem,>(outcome: ApiOutcome<Paged<TItem>>): readonly TItem[] =>
 const NOTICES = new Set(['sent', 'approved', 'withdrawn']);
 
 /** What the reader was told after a write: what happened, or why it did not. */
+/**
+ * A reason from the address bar, shown only when it is one of our own catalogue keys. Anything
+ * else is dropped, so a crafted link cannot put its own words inside a trusted alert.
+ */
+const knownReason = (reason: string | undefined, t: Translate): string => {
+  if (reason === undefined || !/^[a-z]+(\.[a-z_]+)+$/.test(reason)) return '';
+  const text = t(reason);
+
+  return text === reason ? '' : text;
+};
+
 const Notice = ({
   notice,
   reason,
@@ -56,12 +74,7 @@ const Notice = ({
     return <Alert tone="success" title={t(`mine.notices.${notice}`)} />;
   }
   if (notice === 'failed') {
-    return (
-      <Alert
-        tone="danger"
-        title={t('mine.failed', { reason: reason === undefined ? '' : t(reason) })}
-      />
-    );
+    return <Alert tone="danger" title={t('mine.failed', { reason: knownReason(reason, t) })} />;
   }
   return null;
 };

@@ -156,9 +156,10 @@ describe('leave against the organization working week', () => {
     expect(reasonOf(refused)).toContain('working_week_needs_contracted_hours');
   });
 
-  it('still refuses by name when Attendance cannot be asked and no calendar applies', async () => {
+  it('never lets the calendar stand in for an Attendance outage', async () => {
     const configuration = await newTenant();
 
+    configuration.harness.calendar.works(SUNDAY_TO_THURSDAY);
     configuration.harness.attendance.unknown();
 
     expect(reasonOf(await raise(configuration))).toContain('no_working_pattern');

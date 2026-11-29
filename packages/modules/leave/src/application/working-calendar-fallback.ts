@@ -10,8 +10,8 @@ import type { EmploymentForLeave, WorkingDay, WorkingDays } from './leave-ports.
  * now counts against it.
  *
  * **Attendance still wins wherever it has an answer.** Only a date Attendance reports as
- * `unscheduled` (no roster entry and no schedule assignment), or every date when Attendance cannot
- * be asked, is filled from the calendar. A rota, a shift pattern or a one-off roster entry is never
+ * `unscheduled` (no roster entry and no schedule assignment) is filled from the calendar; when
+ * Attendance cannot be asked at all, nothing is filled. A rota, a shift pattern or a one-off roster entry is never
  * overridden. Attendance's own timesheets are untouched: this is how Leave counts, not a schedule.
  *
  * **A day's length comes from the contract, divided by the calendar's own week.** Contracted weekly
@@ -64,18 +64,19 @@ export const withWorkingCalendar = async (
   answer: WorkingDays,
   range: { readonly from: string; readonly to: string },
 ): Promise<CalendarOutcome> => {
-  const known = answer.known ? answer.days : [];
+  // Attendance unreachable is not "nothing scheduled": the dates may be on a rota nobody could
+  // read, so the calendar never stands in for an outage and `no_working_pattern` still refuses.
+  if (!answer.known) return { kind: 'unchanged', answer };
 
-  if (answer.known && !known.some(isUnscheduled)) return { kind: 'unchanged', answer };
+  const known = answer.days;
+
+  if (!known.some(isUnscheduled)) return { kind: 'unchanged', answer };
 
   const calendar = await port.calendarFor(employment.unitId, range.from, range.to);
 
   if (calendar === undefined || calendar.days.length === 0) {
-    // Attendance unreachable keeps its own refusal (`no_working_pattern`); only a reachable
-    // Attendance with nothing scheduled is a tenant that has stated no working week.
-    return answer.known && known.every(isUnscheduled)
-      ? { kind: 'no-working-week' }
-      : { kind: 'unchanged', answer };
+    // Nothing scheduled anywhere is a tenant that has stated no working week.
+    return known.every(isUnscheduled) ? { kind: 'no-working-week' } : { kind: 'unchanged', answer };
   }
 
   const minutes = dayMinutes(employment, calendar);

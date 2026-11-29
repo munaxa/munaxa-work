@@ -29,7 +29,8 @@ export class LeaveWorkingCalendarDirectory implements WorkingCalendarPort {
       const result: Result<WorkingCalendarView, HandlerFailure> = await runWithServiceGrant(
         {
           module: 'leave',
-          operation: 'leave.raise-request',
+          // Raising and deciding both count the duration, so the label names the reading itself.
+          operation: 'leave.count-working-days',
           permits: [CALENDAR_READ],
           reason:
             'reading the working week and public holidays a leave duration is counted against',

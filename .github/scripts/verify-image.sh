@@ -2,7 +2,7 @@
 # Checks a built Work image before anyone relies on it: in CI on every pull request, and in the
 # publish workflows on the image about to be pushed.
 #
-#   verify-image.sh <image ref> <api|migrate|admin>
+#   verify-image.sh <image ref> <api|migrate|admin|employee-portal|manager-portal>
 #
 # It reads the image only; it needs no credential and sends nothing anywhere. It fails on the first
 # problem and prints what it found.
@@ -26,8 +26,8 @@
 #   Also: libssl3 and libcrypto3 at or above 3.5.9-r1, and no npm, npx, corepack, yarn or pnpm.
 set -euo pipefail
 
-REF="${1:?usage: verify-image.sh <image ref> <api|migrate|admin>}"
-TARGET="${2:?usage: verify-image.sh <image ref> <api|migrate|admin>}"
+REF="${1:?usage: verify-image.sh <image ref> <api|migrate|admin|employee-portal|manager-portal>}"
+TARGET="${2:?usage: verify-image.sh <image ref> <api|migrate|admin|employee-portal|manager-portal>}"
 ZLIB_FIXED="1.4-r0"
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 
@@ -36,7 +36,8 @@ in_image() { docker run --rm --entrypoint sh "$REF" -c "$1"; }
 
 case "$TARGET" in
   api|migrate) DOCKERFILE="$ROOT/apps/api/Dockerfile" ;;
-  admin) DOCKERFILE="$ROOT/apps/admin/Dockerfile" ;;
+  # The web apps: Next.js, no database, no Prisma engine.
+  admin|employee-portal|manager-portal) DOCKERFILE="$ROOT/apps/$TARGET/Dockerfile" ;;
   *) fail "unknown target '$TARGET'" ;;
 esac
 
@@ -90,7 +91,7 @@ const seen=new Set(); for (const l of require("fs").readFileSync("/proc/self/map
   const f=l.split(/\s+/)[5]; if (f && f.startsWith("/") && /\.so(\.|$)|\.node$/.test(f)) seen.add(f); }
 console.log([...seen].join("\n"));'
 engine=""
-if [ "$TARGET" != admin ]; then
+if [ "$TARGET" = api ] || [ "$TARGET" = migrate ]; then
   engine="$(docker run --rm --user 0 --entrypoint sh "$REF" -c "find / -xdev -name 'libquery_engine-linux-musl-openssl-3.0.x.so.node' 2>/dev/null | head -n1")"
   [ -n "$engine" ] || fail "no linux-musl-openssl-3.0.x Prisma engine in the image"
 fi

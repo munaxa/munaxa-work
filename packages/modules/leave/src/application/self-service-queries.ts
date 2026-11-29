@@ -217,13 +217,14 @@ export const readTeamRequestHandler = (
   permission: LeavePermissions.readTeam,
 
   handle: async (query) => {
+    // The team first, so a missing identifier and somebody else's request cost the same reads.
+    const team = await teamOf(dependencies);
     const found = await readRequestHandler(dependencies).handle({
       queryName: 'leave.request',
       leaveRequestId: query.leaveRequestId,
     });
 
-    if (!found.ok) return found;
-    if (!(await inTeam(dependencies, found.value.employmentId))) {
+    if (!found.ok || !team.includes(found.value.employmentId)) {
       return notFound<TeamRequestView>('leave request');
     }
 
@@ -237,16 +238,33 @@ export const readTeamRequestHandler = (
   },
 });
 
-/** Whether an employment reports to the caller today. The one team check every handler shares. */
-export const inTeam = async (
-  dependencies: LeaveDependencies,
-  employmentId: string,
-): Promise<boolean> =>
-  (await audienceOf(dependencies).teamEmployments()).slice(0, MAX_TEAM).includes(employmentId);
+/** The employments reporting to the caller today. The one team read every handler shares. */
+export const teamOf = async (dependencies: LeaveDependencies): Promise<readonly string[]> =>
+  (await audienceOf(dependencies).teamEmployments()).slice(0, MAX_TEAM);
 
-/** A request as a manager sees it: everything but the requester's own words. */
-const forTeam = (view: LeaveRequestView): LeaveRequestView => {
-  const { justification: _withheld, ...rest } = view;
-
-  return rest;
-};
+/**
+ * A request as a manager sees it: an allow-list, so a field added to the view later stays with HR
+ * until somebody decides a manager needs it.
+ *
+ * Withheld: the requester's own words, the reason code and the attachment reference (on sick leave
+ * each of them is close to health data, §30), and who cancelled or what it superseded.
+ */
+const forTeam = (view: LeaveRequestView): LeaveRequestView => ({
+  leaveRequestId: view.leaveRequestId,
+  employmentId: view.employmentId,
+  leaveTypeId: view.leaveTypeId,
+  leavePolicyId: view.leavePolicyId,
+  fromDate: view.fromDate,
+  toDate: view.toDate,
+  totalMinutes: view.totalMinutes,
+  durationBasis: view.durationBasis,
+  state: view.state,
+  requestedBy: view.requestedBy,
+  requestedAt: view.requestedAt,
+  balanceAtRequestMinutes: view.balanceAtRequestMinutes,
+  approvalsRequired: view.approvalsRequired,
+  ...(view.approvedAt === undefined ? {} : { approvedAt: view.approvedAt }),
+  ...(view.cancelledAt === undefined ? {} : { cancelledAt: view.cancelledAt }),
+  version: view.version,
+  days: view.days,
+});

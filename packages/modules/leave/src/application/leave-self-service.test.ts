@@ -228,7 +228,10 @@ describe('a line manager’s team', () => {
     );
 
     expect(team.items.map((item) => item.leaveRequestId)).toEqual([saras]);
-    expect(team.items[0]).not.toHaveProperty('justification');
+    // An allow-list: none of the fields close to health data reaches the manager (§30).
+    for (const withheld of ['justification', 'reasonCode', 'attachmentReference', 'cancelledBy']) {
+      expect(team.items[0]).not.toHaveProperty(withheld);
+    }
   });
 
   it('shows the request routed to the line manager while it waits', async () => {

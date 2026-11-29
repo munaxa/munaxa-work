@@ -108,12 +108,6 @@ export class OwnRequestBody {
   @IsUUID()
   public readonly delegationId?: string;
 
-  @ApiPropertyOptional({ description: 'A reference. Leave stores no bytes and verifies nothing.' })
-  @IsOptional()
-  @IsString()
-  @Length(0, MAX_REFERENCE)
-  public readonly attachmentReference?: string;
-
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()
@@ -137,6 +131,13 @@ export class RaiseRequestBody extends OwnRequestBody {
   @ApiProperty()
   @IsUUID()
   public readonly employmentId!: string;
+
+  /** Register only: an employee's own request carries none (self-service-commands.ts). */
+  @ApiPropertyOptional({ description: 'A reference. Leave stores no bytes and verifies nothing.' })
+  @IsOptional()
+  @IsString()
+  @Length(0, MAX_REFERENCE)
+  public readonly attachmentReference?: string;
 }
 
 export class DecideBody extends VersionedBody {
