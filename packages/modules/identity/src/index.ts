@@ -34,6 +34,7 @@ export {
   type MemberPlatformAccounts,
 } from './application/employee-login.use-case.js';
 export type {
+  AccountMembership,
   EmployeeLoginWithdrawn,
   EmploymentLogin,
   EmploymentLoginEntry,
@@ -41,6 +42,7 @@ export type {
 } from './application/employee-login-withdrawal.use-case.js';
 export type { AcceptInvitation } from './application/accept-invitation.use-case.js';
 export type { AdmitMember } from './application/membership-lifecycle.use-case.js';
+export { EMPLOYMENT_LINK_IS_CALLER } from './application/employment-linking.use-case.js';
 export { unwrapOrThrow } from './api/handler-result.js';
 export { AdmitMemberBody } from './api/identity.dto.js';
 export { postgresIdentityStores } from './infrastructure/identity-stores.js';

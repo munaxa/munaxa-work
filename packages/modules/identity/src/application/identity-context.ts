@@ -54,3 +54,23 @@ export const notFound = <TValue>(resource: string): Result<TValue, HandlerFailur
 
 export const conflicted = <TValue>(reason: string): Result<TValue, HandlerFailure> =>
   err({ kind: 'conflict', reason });
+
+/**
+ * Whether a membership is the caller's own: by the workforce user or the membership the request
+ * resolved to, never by anything the request names (security review 02, S2-2 and P-1). An
+ * administrator never attaches a job to themselves, so a job's own payslips and leave cannot be
+ * reached by giving it to the person reading them.
+ */
+export const isCallersMembership = (membership: {
+  readonly id?: string;
+  readonly workforceUserId: string;
+}): boolean => {
+  const context = currentContext();
+  if (context === undefined || isSystemContext(context)) return false;
+  const userId = 'userId' in context ? context.userId : undefined;
+  const membershipId = 'membershipId' in context ? context.membershipId : undefined;
+  return (
+    (userId !== undefined && membership.workforceUserId === userId) ||
+    (membershipId !== undefined && membership.id === membershipId)
+  );
+};

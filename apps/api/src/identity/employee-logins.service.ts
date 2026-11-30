@@ -14,6 +14,7 @@ import {
 import { currentContext, type PlatformPrincipal } from '@work/kernel';
 import type { Request } from 'express';
 
+import { undoAdd } from './employee-logins.undo.js';
 import {
   type AddLoginInput,
   alreadyInUse,
@@ -100,7 +101,9 @@ export class EmployeeLoginsService {
   ): Promise<void> {
     const own = added.accountId === principal?.platformUserId;
     if (!own && unused(added)) return;
-    await this.undo(call, added);
+    if (!(await undoAdd(this.dispatcher, this.identity, call, added))) {
+      this.record('undo', added.accountId, 'failed');
+    }
     this.record('add', employmentId, 'refused');
     throw own ? isCaller() : alreadyInUse();
   }
@@ -120,7 +123,9 @@ export class EmployeeLoginsService {
         }),
       );
     } catch (error: unknown) {
-      await this.undo(call, added);
+      if (!(await undoAdd(this.dispatcher, this.identity, call, added))) {
+        this.record('undo', added.accountId, 'failed');
+      }
       this.record('add', employmentId, 'refused');
       if (isUniqueViolation(error)) throw hasAnotherLogin();
       throw error;
@@ -180,23 +185,6 @@ export class EmployeeLoginsService {
       membershipId: holder.membershipId,
       ...signInOf(login),
     };
-  }
-
-  /**
-   * Takes back what this request did at Identity when Work will not finish it (S2-2, S2-6): an
-   * account it made is withdrawn (links revoked, roles removed); a role it gave an account that
-   * already existed is removed. Best effort: the refusal stands either way, and a failure is
-   * logged for the operator.
-   */
-  private async undo(call: ReturnType<typeof roleCallFor>, added: AddedLogin): Promise<void> {
-    try {
-      if (added.created) await this.identity.withdrawInvitation(call, added.accountId);
-      else if (added.roleChanged === true) {
-        await this.identity.change('DELETE', call, added.accountId, EMPLOYEE_ROLE);
-      }
-    } catch {
-      this.record('undo', added.accountId, 'failed');
-    }
   }
 
   /** Sign-in address, name and invitation state of up to 100 members of this tenant. */

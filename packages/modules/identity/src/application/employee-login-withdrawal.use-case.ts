@@ -8,6 +8,7 @@ import {
 
 import { EmploymentLink } from '../domain/employment-link.js';
 import { TenantMembership } from '../domain/tenant-membership.js';
+import { isActingMembership } from '../domain/identity-vocabulary.js';
 
 import { notFound, originOfCurrentRequest } from './identity-context.js';
 import { IdentityPermissions } from './identity-permissions.js';
@@ -113,6 +114,38 @@ export const employmentLoginHandler = (
         user === undefined
           ? null
           : { membershipId: holder.id, platformUserId: user.platformUserId },
+      );
+    }),
+});
+
+export interface AccountMembership extends Query {
+  readonly queryName: 'identity.account-membership';
+  readonly platformUserId: string;
+}
+
+/**
+ * Whether an Identity account is an active member of this tenant: the API asks before it undoes
+ * Identity's half of a refused add (review 02 Addendum 1, A1-6), so it never withdraws an account
+ * another request has meanwhile made a member here.
+ */
+export const accountMembershipHandler = (
+  dependencies: IdentityDependencies,
+): QueryHandler<AccountMembership, { readonly membershipId: string } | null> => ({
+  queryName: 'identity.account-membership',
+  permission: IdentityPermissions.membershipManage,
+
+  handle: async (query) =>
+    dependencies.unitOfWork.execute(async (transaction) => {
+      const user = await dependencies.stores.users.byPlatformUserId(
+        transaction,
+        query.platformUserId,
+      );
+      if (user === undefined) return success(null);
+      const membership = await dependencies.stores.memberships.byUser(transaction, user.id);
+      return success(
+        membership === undefined || !isActingMembership(membership.status)
+          ? null
+          : { membershipId: membership.id },
       );
     }),
 });
