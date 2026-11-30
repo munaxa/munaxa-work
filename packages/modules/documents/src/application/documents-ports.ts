@@ -182,10 +182,30 @@ export interface SignedUrlRequest {
   readonly expiresInSeconds: number;
 }
 
+/**
+ * Somewhere a caller may put one file's bytes, once (H-6).
+ *
+ * The storage adapter mints `storageReference`; a caller never chooses it. The caller sends the
+ * bytes to `url` with `fields` as a form upload, then records the version with that reference.
+ */
+export interface UploadSlotRequest {
+  readonly declaredMediaType: string;
+}
+
+export interface UploadSlot {
+  readonly storageReference: string;
+  readonly url: string;
+  readonly fields: Readonly<Record<string, string>>;
+  readonly expiresInSeconds: number;
+  readonly maxBytes: number;
+}
+
 export interface StorageAccessPort {
-  /** False everywhere today. When an adapter exists this becomes true and nothing else changes. */
+  /** True when an object store is wired (`DOCUMENTS_STORAGE=s3`); false otherwise. */
   readonly available: boolean;
   signedUrl(request: SignedUrlRequest): Promise<string | undefined>;
+  /** Where to upload one file. `undefined` when no store is wired. */
+  uploadSlot(request: UploadSlotRequest): Promise<UploadSlot | undefined>;
 }
 
 /**
@@ -197,6 +217,7 @@ export interface StorageAccessPort {
 export const storageUnavailable: StorageAccessPort = {
   available: false,
   signedUrl: () => Promise.resolve(undefined),
+  uploadSlot: () => Promise.resolve(undefined),
 };
 
 export interface Clock {

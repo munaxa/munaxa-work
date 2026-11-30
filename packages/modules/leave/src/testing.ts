@@ -7,4 +7,9 @@
 // runtime requirement of the API and how a fake became one substitution away from serving real
 // requests. Test code is reachable from tests and from nowhere else.
 
-export { FakeAttendance, FakeEmployment, FixedClock } from './application/leave-test-harness.js';
+export {
+  FakeAttendance,
+  FakeAudience,
+  FakeEmployment,
+  FixedClock,
+} from './application/leave-test-harness.js';

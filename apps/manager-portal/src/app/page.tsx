@@ -1,37 +1,157 @@
+import { Alert, Page, Section } from '@munaxa/ui';
 import type { ReactNode } from 'react';
-import { Button, Card, ProductLogo } from '@munaxa/ui';
+
+import { apiGet, signInUrl, type ApiOutcome } from '../shell/api';
+import { AccessState, type AccessProblem } from '../shell/access-state';
+import { BASE_PATH } from '../shell/base-path';
+import {
+  directionOf,
+  isLanguage,
+  translator,
+  type Language,
+  type Translate,
+} from '../shell/locale';
+import { PortalHeader } from '../shell/portal-header';
+import { Members } from '../team/members';
+import { TeamRequests } from '../team/requests';
+import type { EmploymentSummary, LeaveRequestView, LeaveTypeView, Paged } from '../team/views';
+
+interface PageProps {
+  readonly searchParams: Promise<Record<string, string | string[] | undefined>>;
+}
+
+const single = (value: string | string[] | undefined): string | undefined =>
+  Array.isArray(value) ? value[0] : value;
+
+const problemOf = (outcome: ApiOutcome<unknown>): AccessProblem | undefined => {
+  switch (outcome.kind) {
+    case 'ok':
+      return undefined;
+    case 'unauthenticated':
+    case 'no-membership':
+    case 'forbidden':
+      return outcome.kind;
+    default:
+      return 'unavailable';
+  }
+};
+
+const itemsOf = <TItem,>(outcome: ApiOutcome<Paged<TItem>>): readonly TItem[] =>
+  outcome.kind === 'ok' ? outcome.value.items : [];
 
 /**
- * Bootstrap page. It consumes the platform design system and the product API; it owns no
- * business logic and holds no state a domain owns.
- *
- * The Button and Card are here deliberately rather than as decoration: they prove the design
- * system resolves, renders and themes correctly in a real build. A dependency nothing imports
- * is a dependency nobody has verified. `ProductLogo` earns its place the same way — it proves
- * the approved Work artwork is actually being served from this application's `public/`, which
- * a path in a config file does not.
- *
- * The heading was the product's name set as text. This surface is where somebody first sees
- * which product they are in, and that is what the approved lockup is for; the name is the
- * logo's own accessible name, so nothing is lost to a screen reader and nothing is said twice.
- * The lockup says "Munaxa Work"; which surface of it this is belongs to the browser
- * tab rather than to a second line under the mark.
+ * A reason from the address bar, shown only when it is one of our own catalogue keys. Anything
+ * else is dropped, so a crafted link cannot put its own words inside a trusted alert.
  */
-const HomePage = (): ReactNode => (
-  <main className="mx-auto flex min-h-screen max-w-2xl flex-col justify-center gap-6 p-8">
-    <Card className="flex flex-col gap-4 p-6">
-      <h1>
-        <ProductLogo variant="horizontal" height={34} compactBelow="sm" priority />
-      </h1>
-      <p className="text-sm opacity-80">
-        Manager self-service. Team visibility follows the organizational hierarchy and backend
-        permissions.
-      </p>
-      <div>
-        <Button>Continue</Button>
-      </div>
-    </Card>
-  </main>
-);
+const knownReason = (reason: string | undefined, t: Translate): string => {
+  if (reason === undefined || !/^[a-z]+(\.[a-z_]+)+$/.test(reason)) return '';
+  const text = t(reason);
+
+  return text === reason ? '' : text;
+};
+
+const Notice = ({
+  notice,
+  reason,
+  t,
+}: {
+  readonly notice: string | undefined;
+  readonly reason: string | undefined;
+  readonly t: Translate;
+}): ReactNode => {
+  if (notice === 'approved' || notice === 'rejected') {
+    return <Alert tone="success" title={t(`team.notices.${notice}`)} />;
+  }
+  if (notice === 'failed') {
+    return <Alert tone="danger" title={t('team.failed', { reason: knownReason(reason, t) })} />;
+  }
+  return null;
+};
+
+/**
+ * The line manager's home: who reports to them, what is waiting for their decision, and what they
+ * decided lately. Every read is a team route that resolves "my team" from the session on the server.
+ */
+const HomePage = async ({ searchParams }: PageProps): Promise<ReactNode> => {
+  const parameters = await searchParams;
+  const requested = single(parameters['lang']);
+  const language: Language = isLanguage(requested) ? requested : 'en';
+  const t = translator(language);
+  const members = await apiGet<Paged<EmploymentSummary>>('/my-team/leave/members');
+  const problem = problemOf(members);
+
+  return (
+    <main lang={language} dir={directionOf(language)} className="mx-auto max-w-4xl p-4 sm:p-8">
+      <Page gap={6}>
+        <PortalHeader
+          t={t}
+          language={language}
+          basePath={BASE_PATH}
+          signedIn={members.kind !== 'unauthenticated'}
+        />
+        {problem === undefined ? (
+          <Team members={itemsOf(members)} language={language} parameters={parameters} />
+        ) : (
+          <AccessState
+            problem={problem}
+            t={t}
+            signInUrl={signInUrl()}
+            returnTo={`${BASE_PATH}/?lang=${language}`}
+          />
+        )}
+      </Page>
+    </main>
+  );
+};
+
+const Team = async ({
+  members,
+  language,
+  parameters,
+}: {
+  readonly members: readonly EmploymentSummary[];
+  readonly language: Language;
+  readonly parameters: Record<string, string | string[] | undefined>;
+}): Promise<ReactNode> => {
+  const t = translator(language);
+  const [types, requests] = await Promise.all([
+    apiGet<Paged<LeaveTypeView>>('/my-team/leave/types'),
+    apiGet<Paged<LeaveRequestView>>('/my-team/leave/requests'),
+  ]);
+  const all = itemsOf(requests);
+  const lookups = { members, types: itemsOf(types), t, language };
+
+  return (
+    <>
+      <Section
+        title={t('team.heading')}
+        actions={
+          <a className="text-sm underline underline-offset-4" href={`/me/?lang=${language}`}>
+            {t('team.employeePortal')}
+          </a>
+        }
+      >
+        <Members members={members} t={t} language={language} />
+      </Section>
+      <Notice notice={single(parameters['notice'])} reason={single(parameters['reason'])} t={t} />
+      <Section title={t('team.pending')} description={t('team.privacy')}>
+        <TeamRequests
+          requests={all.filter((request) => request.state === 'pending_approval')}
+          decidable
+          empty={t('team.noPending')}
+          lookups={lookups}
+        />
+      </Section>
+      <Section title={t('team.decided')}>
+        <TeamRequests
+          requests={all.filter((request) => request.state !== 'pending_approval').slice(0, 20)}
+          decidable={false}
+          empty={t('team.noDecided')}
+          lookups={lookups}
+        />
+      </Section>
+    </>
+  );
+};
 
 export default HomePage;

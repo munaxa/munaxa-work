@@ -6,6 +6,7 @@ import {
   createDocumentHandler,
   moveDocumentHandler,
 } from './document.use-case.js';
+import { requestUploadSlotHandler } from './upload-slot.use-case.js';
 import {
   authorizeDownloadHandler,
   placeLegalHoldHandler,
@@ -22,7 +23,7 @@ import { ALL_DOCUMENTS_PERMISSIONS, DocumentsPermissions } from './documents-per
 import type { DocumentsDependencies } from './documents-dependencies.js';
 
 /**
- * Documents' module declaration: eight commands, five queries, one navigation entry.
+ * Documents' module declaration: nine commands, five queries, one navigation entry.
  *
  * Registered on the same dispatcher as every other module. **Nothing here subscribes to an event.**
  * The dispatch is at-most-once with no outbox, so a module whose correctness depended on delivery
@@ -69,6 +70,8 @@ const commandsOf = (
     placeLegalHoldHandler(dependencies),
 
     authorizeDownloadHandler(dependencies),
+    // H-6: where to put a file before its version is recorded. Writes nothing.
+    requestUploadSlotHandler(dependencies),
   ] as readonly CommandHandler<Command, unknown>[];
 
 const queriesOf = (dependencies: DocumentsDependencies): readonly QueryHandler<Query, unknown>[] =>

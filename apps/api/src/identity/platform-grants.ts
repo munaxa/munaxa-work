@@ -2,7 +2,7 @@
  * Turning what Platform granted into what Work understands (ADR-0076).
  *
  * Platform's permission grammar is `resource:action` and Work's is dot-separated, and neither can
- * express the other: Platform's segments forbid a dot, so all 285 of Work's names are rejected by
+ * express the other: Platform's segments forbid a dot, so all 287 of Work's names are rejected by
  * its validators. The contract that resolves it keeps each product's vocabulary where it belongs —
  * Work names a permission, Platform carries the grant — and this file is the whole of the
  * translation.
@@ -14,7 +14,7 @@
  * 2. **No pattern.** A grant containing `*` grants nothing here — not the permissions it would
  *    cover, not the module it names, nothing. There is no expansion and no prefix match, because
  *    Work's whole authorization model is that a grant names exactly what it confers.
- * 3. **Mapping.** `ψ` is the exact inverse of `φ`, proven over all 285.
+ * 3. **Mapping.** `ψ` is the exact inverse of `φ`, proven over all 287.
  * 4. **Catalogue.** The result must be a permission Work actually declares. Work owns the
  *    vocabulary, so a grant naming something Work never declared cannot bring it into existence.
  *
@@ -31,7 +31,7 @@ export const WORK_GRANT_NAMESPACE = 'work:';
 /**
  * Platform's own grant grammar, for what follows the namespace: colon-separated segments of
  * `[a-z0-9][a-z0-9_-]*`. Held here rather than imported because `@munaxa/rbac` validates it in a
- * form Work must not use — its `assertValidCheck` throws on every one of Work's 285 names.
+ * form Work must not use — its `assertValidCheck` throws on every one of Work's 287 names.
  */
 const PLATFORM_SEGMENTS = /^[a-z0-9][a-z0-9_-]*(?::[a-z0-9][a-z0-9_-]*)*$/;
 

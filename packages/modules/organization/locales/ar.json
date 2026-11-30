@@ -46,7 +46,8 @@
       "language_tag_malformed": "\"{language}\" ليس رمز لغة صالحًا.",
       "calendar_system_unknown": "\"{calendar}\" ليس تقويمًا يدعمه هذا النظام.",
       "numeral_system_unknown": "\"{numerals}\" ليس نظام أرقام يدعمه هذا النظام.",
-      "invitation_validity_out_of_range": "مدة صلاحية الدعوة بين يوم واحد و{limit} يومًا."
+      "invitation_validity_out_of_range": "مدة صلاحية الدعوة بين يوم واحد و{limit} يومًا.",
+      "calendar_period_out_of_range": "الفترة المطلوبة معكوسة أو غير صحيحة أو أطول من سنة تقريباً."
     },
     "conflict": {
       "unit_type_code_taken": "هناك مستوى آخر يستخدم هذا الرمز.",

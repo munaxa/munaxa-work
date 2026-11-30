@@ -2519,6 +2519,26 @@
         "tags": ["documents"]
       }
     },
+    "/api/v1/documents/upload-slots": {
+      "post": {
+        "operationId": "DocumentUploadSlotController_requestSlot_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/UploadSlotBody" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Send the file to `url` as multipart/form-data with every entry of `fields` and then the file as `file`, within `expiresInSeconds` and at most `maxBytes`. Then add the version with `storageReference`."
+          },
+          "403": { "description": "The caller lacks the permission the operation requires." }
+        },
+        "summary": "A one-time upload slot: a storage key minted for this tenant and a short-lived form upload for it. `available: false` when the deployment has no file storage",
+        "tags": ["documents"]
+      }
+    },
     "/api/v1/employments": {
       "get": {
         "operationId": "EmploymentsController_search_v1",
@@ -4885,6 +4905,245 @@
         },
         "summary": "Publish or retire a version",
         "tags": ["letters"]
+      }
+    },
+    "/api/v1/me/leave/balances": {
+      "get": {
+        "operationId": "MyLeaveController_balances_v1",
+        "parameters": [],
+        "responses": {
+          "200": { "description": "" },
+          "403": { "description": "The caller lacks leave.read-own or leave.request-own." },
+          "404": { "description": "No such request among the caller’s own." },
+          "422": { "description": "A well-formed request the policy refused." }
+        },
+        "summary": "My leave balances",
+        "tags": ["self-service"]
+      }
+    },
+    "/api/v1/me/leave/profile": {
+      "get": {
+        "operationId": "MyLeaveController_profile_v1",
+        "parameters": [],
+        "responses": {
+          "200": { "description": "" },
+          "403": { "description": "The caller lacks leave.read-own or leave.request-own." },
+          "404": { "description": "No such request among the caller’s own." },
+          "422": { "description": "A well-formed request the policy refused." }
+        },
+        "summary": "Who I am here: my employment, my line manager, my team size",
+        "tags": ["self-service"]
+      }
+    },
+    "/api/v1/me/leave/requests": {
+      "get": {
+        "operationId": "MyLeaveController_list_v1",
+        "parameters": [],
+        "responses": {
+          "200": { "description": "A page of the caller’s own requests." },
+          "403": { "description": "The caller lacks leave.read-own or leave.request-own." },
+          "404": { "description": "No such request among the caller’s own." },
+          "422": { "description": "A well-formed request the policy refused." }
+        },
+        "summary": "My leave requests",
+        "tags": ["self-service"]
+      },
+      "post": {
+        "operationId": "MyLeaveController_raise_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/OwnRequestBody" } }
+          }
+        },
+        "responses": {
+          "201": { "description": "" },
+          "403": { "description": "The caller lacks leave.read-own or leave.request-own." },
+          "404": { "description": "No such request among the caller’s own." },
+          "422": { "description": "A well-formed request the policy refused." }
+        },
+        "summary": "Raise a request for my own employment. A draft until submitted",
+        "tags": ["self-service"]
+      }
+    },
+    "/api/v1/me/leave/requests/{leaveRequestId}": {
+      "get": {
+        "operationId": "MyLeaveController_read_v1",
+        "parameters": [
+          {
+            "name": "leaveRequestId",
+            "required": true,
+            "in": "path",
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": { "description": "" },
+          "403": { "description": "The caller lacks leave.read-own or leave.request-own." },
+          "404": { "description": "No such request among the caller’s own." },
+          "422": { "description": "A well-formed request the policy refused." }
+        },
+        "summary": "One of my requests",
+        "tags": ["self-service"]
+      }
+    },
+    "/api/v1/me/leave/requests/{leaveRequestId}/submission": {
+      "post": {
+        "operationId": "MyLeaveController_submit_v1",
+        "parameters": [
+          {
+            "name": "leaveRequestId",
+            "required": true,
+            "in": "path",
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/VersionedBody" } }
+          }
+        },
+        "responses": {
+          "201": { "description": "" },
+          "403": { "description": "The caller lacks leave.read-own or leave.request-own." },
+          "404": { "description": "No such request among the caller’s own." },
+          "422": { "description": "A well-formed request the policy refused." }
+        },
+        "summary": "Submit my request for approval",
+        "tags": ["self-service"]
+      }
+    },
+    "/api/v1/me/leave/requests/{leaveRequestId}/withdrawal": {
+      "post": {
+        "operationId": "MyLeaveController_withdraw_v1",
+        "parameters": [
+          {
+            "name": "leaveRequestId",
+            "required": true,
+            "in": "path",
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/VersionedBody" } }
+          }
+        },
+        "responses": {
+          "201": { "description": "" },
+          "403": { "description": "The caller lacks leave.read-own or leave.request-own." },
+          "404": { "description": "No such request among the caller’s own." },
+          "422": { "description": "A well-formed request the policy refused." }
+        },
+        "summary": "Take back my undecided request",
+        "tags": ["self-service"]
+      }
+    },
+    "/api/v1/me/leave/types": {
+      "get": {
+        "operationId": "MyLeaveController_types_v1",
+        "parameters": [],
+        "responses": {
+          "200": { "description": "" },
+          "403": { "description": "The caller lacks leave.read-own or leave.request-own." },
+          "404": { "description": "No such request among the caller’s own." },
+          "422": { "description": "A well-formed request the policy refused." }
+        },
+        "summary": "The published leave types I may ask for",
+        "tags": ["self-service"]
+      }
+    },
+    "/api/v1/my-team/leave/members": {
+      "get": {
+        "operationId": "TeamLeaveController_members_v1",
+        "parameters": [],
+        "responses": {
+          "200": { "description": "" },
+          "403": { "description": "The caller lacks leave.read-team or leave.approve-team." },
+          "404": { "description": "No such request among the caller’s direct reports." },
+          "422": { "description": "A well-formed request the domain refused." }
+        },
+        "summary": "My direct reports, by name and employment number",
+        "tags": ["self-service"]
+      }
+    },
+    "/api/v1/my-team/leave/requests": {
+      "get": {
+        "operationId": "TeamLeaveController_list_v1",
+        "parameters": [],
+        "responses": {
+          "200": { "description": "Requests, earliest start first." },
+          "403": { "description": "The caller lacks leave.read-team or leave.approve-team." },
+          "404": { "description": "No such request among the caller’s direct reports." },
+          "422": { "description": "A well-formed request the domain refused." }
+        },
+        "summary": "My direct reports’ leave requests. No justification text",
+        "tags": ["self-service"]
+      }
+    },
+    "/api/v1/my-team/leave/requests/{leaveRequestId}": {
+      "get": {
+        "operationId": "TeamLeaveController_read_v1",
+        "parameters": [
+          {
+            "name": "leaveRequestId",
+            "required": true,
+            "in": "path",
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": { "description": "" },
+          "403": { "description": "The caller lacks leave.read-team or leave.approve-team." },
+          "404": { "description": "No such request among the caller’s direct reports." },
+          "422": { "description": "A well-formed request the domain refused." }
+        },
+        "summary": "One direct report’s request, with its approval chain",
+        "tags": ["self-service"]
+      }
+    },
+    "/api/v1/my-team/leave/requests/{leaveRequestId}/decision": {
+      "post": {
+        "operationId": "TeamLeaveController_decide_v1",
+        "parameters": [
+          {
+            "name": "leaveRequestId",
+            "required": true,
+            "in": "path",
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/DecideBody" } }
+          }
+        },
+        "responses": {
+          "201": { "description": "" },
+          "403": { "description": "The caller lacks leave.read-team or leave.approve-team." },
+          "404": { "description": "No such request among the caller’s direct reports." },
+          "422": { "description": "A well-formed request the domain refused." }
+        },
+        "summary": "Approve or reject a direct report’s request",
+        "tags": ["self-service"]
+      }
+    },
+    "/api/v1/my-team/leave/types": {
+      "get": {
+        "operationId": "TeamLeaveController_types_v1",
+        "parameters": [],
+        "responses": {
+          "200": { "description": "" },
+          "403": { "description": "The caller lacks leave.read-team or leave.approve-team." },
+          "404": { "description": "No such request among the caller’s direct reports." },
+          "422": { "description": "A well-formed request the domain refused." }
+        },
+        "summary": "The published leave types, to name a team request by its type",
+        "tags": ["self-service"]
       }
     },
     "/api/v1/onboarding/export": {
@@ -12879,6 +13138,36 @@
         },
         "required": ["requisitionId", "title"]
       },
+      "OwnRequestBody": {
+        "type": "object",
+        "properties": {
+          "leaveTypeId": { "type": "string" },
+          "fromDate": { "type": "string" },
+          "toDate": { "type": "string" },
+          "portions": {
+            "description": "Per-date portions. A date not named here is a full day.",
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/PortionBody" }
+          },
+          "reasonCode": { "type": "string" },
+          "justification": {
+            "type": "string",
+            "description": "The requester's own words. Sensitive; bounded; never logged."
+          },
+          "replacementEmploymentId": {
+            "type": "string",
+            "description": "Who covers the work. Not who covers the authority."
+          },
+          "delegationId": {
+            "type": "string",
+            "description": "A reference to Identity's delegation. Never created here."
+          },
+          "contactDuringAbsence": { "type": "string" },
+          "addressDuringAbsence": { "type": "string" },
+          "metadata": { "type": "object" }
+        },
+        "required": ["leaveTypeId", "fromDate", "toDate"]
+      },
       "PayRangeBody": {
         "type": "object",
         "properties": {
@@ -13029,7 +13318,6 @@
       "RaiseRequestBody": {
         "type": "object",
         "properties": {
-          "employmentId": { "type": "string" },
           "leaveTypeId": { "type": "string" },
           "fromDate": { "type": "string" },
           "toDate": { "type": "string" },
@@ -13051,15 +13339,16 @@
             "type": "string",
             "description": "A reference to Identity's delegation. Never created here."
           },
+          "contactDuringAbsence": { "type": "string" },
+          "addressDuringAbsence": { "type": "string" },
+          "metadata": { "type": "object" },
+          "employmentId": { "type": "string" },
           "attachmentReference": {
             "type": "string",
             "description": "A reference. Leave stores no bytes and verifies nothing."
-          },
-          "contactDuringAbsence": { "type": "string" },
-          "addressDuringAbsence": { "type": "string" },
-          "metadata": { "type": "object" }
+          }
         },
-        "required": ["employmentId", "leaveTypeId", "fromDate", "toDate"]
+        "required": ["leaveTypeId", "fromDate", "toDate", "employmentId"]
       },
       "RatingLevelBody": {
         "type": "object",
@@ -14184,6 +14473,11 @@
           "evidenceDocumentId": { "type": "string" }
         },
         "required": ["expectedVersion"]
+      },
+      "UploadSlotBody": {
+        "type": "object",
+        "properties": { "declaredMediaType": { "type": "string", "example": "application/pdf" } },
+        "required": ["declaredMediaType"]
       },
       "VerifyBody": {
         "type": "object",

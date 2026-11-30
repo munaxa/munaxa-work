@@ -32,12 +32,22 @@
 export const LeavePermissions = {
   /** Leave requests, balances and calendars across the tenant. */
   read: 'leave.read',
-  /** An employee's own leave. The portal's permission; Phase 18 wires it to a person. */
+  /** An employee's own leave. Resolved to the caller's own employment server-side, never from the wire. */
   readOwn: 'leave.read-own',
   /** Submitting on behalf of somebody else — an HR administrator acting for an employee. */
   request: 'leave.request',
-  /** Submitting their own. Phase 18. */
+  /** Submitting, and taking back, their own. Resolved to the caller's own employment server-side. */
   requestOwn: 'leave.request-own',
+  /**
+   * A line manager's view of their direct reports' leave, and of nobody else's.
+   *
+   * Separate from `read` because `read` is the whole register. "My team" is resolved on the server
+   * from the caller's own primary employment and Employment's reporting line, never from anything
+   * the caller sends, and the team view withholds the requester's justification (§30).
+   */
+  readTeam: 'leave.read-team',
+  /** Deciding a direct report's request. Never anybody else's, and never one's own. */
+  approveTeam: 'leave.approve-team',
 
   /** Amending, withdrawing or moving a request administratively. */
   manage: 'leave.manage',
