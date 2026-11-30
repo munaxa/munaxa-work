@@ -119,6 +119,28 @@ Refusals, besides the general ones below:
 
 ---
 
+## A new customer
+
+Munaxa sets a customer up with two operator commands and no chosen password (walkthrough H-1;
+Identity's `docs/runbooks/new-work-customer.md`):
+
+1. Identity: `operator-cli work-customer-create --organisation <key> --confirm-organisation <key>
+   --organisation-name "<name>" --owner-email <address> --owner-name "<name>" --locale ar|en`, dry
+   run first, then with `--apply --reference <ticket>`. It makes the organisation, the Munaxa Work
+   roles and the owner's account with `work-org-admin`, and emails the owner a link to choose their
+   password. It prints the next command.
+2. Work, as the database owner: the printed `pnpm db:bootstrap --platform-user-id <owner sub>
+   --platform-tenant-id <organisation id> --confirm-organisation <organisation id> --issuer
+   <issuer> --dry-run`, then without `--dry-run`. It binds the new Work tenant to that organisation
+   (ADR-0080) and admits the owner. Run it where `PLATFORM_AUTH_ISSUER` is set, so the issuer is
+   checked.
+
+The owner then chooses a password from the email, sets up two-step verification at first sign-in
+(their role is privileged), and adds everybody else from the product: employees with "Adding an
+employee's login", roles on the roles screen.
+
+---
+
 ## Removing access
 
 Three different acts, and the difference matters:
