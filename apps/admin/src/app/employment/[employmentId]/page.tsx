@@ -31,6 +31,7 @@ import { Isolated, Status } from '../../../employment/record-frame';
 import { ManageEmployment, manageChoices } from '../../../employment/manage';
 import { AddLoginCard } from '../../../access/login-sections';
 import { loadEmploymentLogin } from '../../../access/sign-ins';
+import { StatutoryLink } from '../../../payroll/statutory-form';
 import { AccessState } from '../../../shell/access-state';
 import { FlashBanner } from '../../../shell/form-kit';
 import { accessOf } from '../../../shell/screen-access';
@@ -212,6 +213,12 @@ const EmployeeRecordPage = async ({ params, searchParams }: PageProps): Promise<
           profile={context.profile}
           login={login}
           back={context.back}
+        />
+        <StatutoryLink
+          t={context.t}
+          language={language}
+          employmentId={employment.employmentId}
+          grants={context.profile?.grants}
         />
 
         <RecordBody t={t} language={language} record={record} access={access} />
