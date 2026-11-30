@@ -2974,7 +2974,7 @@
         ],
         "responses": {
           "200": {
-            "description": "`{ employmentId, hasLogin: false }` or `{ employmentId, hasLogin: true, membershipId, email, displayName, emailVerified, invitationPending, accountStatus }`"
+            "description": "`{ employmentId, hasLogin: false }` or `{ employmentId, hasLogin: true, membershipId, memberStatus, email, displayName, emailVerified, invitationPending, accountStatus }`"
           },
           "403": { "description": "Requires the permission named, or `work.mfa_required`." }
         },
