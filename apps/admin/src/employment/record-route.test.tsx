@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { RECORD_TABS } from './record-tabs';
 import employeeRecordPage from '../app/employment/[employmentId]/page';
 
 import {
@@ -86,23 +87,30 @@ const answerEverything = (): void => {
   });
 };
 
-const render = async (lang?: string): Promise<string> =>
+const render = async (lang?: string, tab?: string): Promise<string> =>
   renderToStaticMarkup(
     (await employeeRecordPage({
       params: Promise.resolve({ employmentId: EMPLOYMENT_ID }),
-      searchParams: Promise.resolve(lang === undefined ? {} : { lang }),
+      searchParams: Promise.resolve({
+        ...(lang === undefined ? {} : { lang }),
+        ...(tab === undefined ? {} : { tab }),
+      }),
     })) as ReactNode,
   );
+
+/** The profile is in tabs since the redesign (step 4); every tab together is the whole record. */
+const renderEveryTab = async (): Promise<string> =>
+  (await Promise.all(RECORD_TABS.map((tab) => render(undefined, tab)))).join('');
 
 afterEach(() => {
   vi.unstubAllGlobals();
 });
 
 describe('the employee record route', () => {
-  it('puts one value from every module on one page', async () => {
+  it('puts one value from every module on the profile, across its tabs', async () => {
     answerEverything();
 
-    const markup = await render();
+    const markup = await renderEveryTab();
 
     for (const value of [
       'Layla Haddad', // people
@@ -190,5 +198,18 @@ describe('the employee record route', () => {
     expect(asked.filter((url) => !url.endsWith('/session/me'))).toEqual([
       `${BASE}/employments/${EMPLOYMENT_ID}`,
     ]);
+  });
+});
+
+describe('the employee profile tabs', () => {
+  it("shows only the chosen tab, and links every tab with the reader's language", async () => {
+    answerEverything();
+
+    const leave = await render(undefined, 'leave');
+
+    expect(leave).toContain('Annual leave');
+    expect(leave).not.toContain('LT-00841');
+    for (const tab of RECORD_TABS) expect(leave).toContain(`tab=${tab}&amp;lang=en`);
+    expect(leave).toContain('aria-current="page"');
   });
 });

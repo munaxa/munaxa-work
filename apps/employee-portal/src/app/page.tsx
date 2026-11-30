@@ -149,13 +149,6 @@ const Signedin = async ({
             ? undefined
             : t('portal.employmentNumber', { number: profile.employment.employmentNumber })
         }
-        actions={
-          profile.directReports > 0 ? (
-            <a className="text-sm underline underline-offset-4" href={`/team/?lang=${language}`}>
-              {t('portal.managerPortal')}
-            </a>
-          ) : undefined
-        }
       >
         <p className="text-sm opacity-80">
           {managerName === undefined
@@ -163,18 +156,59 @@ const Signedin = async ({
             : t('portal.manager', { name: managerName })}
         </p>
       </Section>
+      <QuickTiles t={t} language={language} manager={profile.directReports > 0} />
       <Notice notice={single(parameters['notice'])} reason={single(parameters['reason'])} t={t} />
       <Section title={t('mine.balances')}>
         <Balances balances={itemsOf(balances)} types={itemsOf(types)} t={t} language={language} />
       </Section>
-      <Section title={t('mine.newRequest')}>
-        <RequestForm types={itemsOf(types)} t={t} language={language} />
-      </Section>
-      <Section title={t('mine.requests')}>
-        <Requests requests={itemsOf(requests)} types={itemsOf(types)} t={t} language={language} />
-      </Section>
+      <div id="new-request" className="scroll-mt-4">
+        <Section title={t('mine.newRequest')}>
+          <RequestForm types={itemsOf(types)} t={t} language={language} />
+        </Section>
+      </div>
+      <div id="my-requests" className="scroll-mt-4">
+        <Section title={t('mine.requests')}>
+          <Requests requests={itemsOf(requests)} types={itemsOf(types)} t={t} language={language} />
+        </Section>
+      </div>
       <MyPayslips t={t} language={language} />
     </>
+  );
+};
+
+/**
+ * The things an employee opens most, large enough for a thumb on a phone (redesign step 6 of 6).
+ * Each is a link to a place on this page or to the team portal; none acts on its own.
+ */
+const QuickTiles = ({
+  t,
+  language,
+  manager,
+}: {
+  readonly t: Translate;
+  readonly language: Language;
+  readonly manager: boolean;
+}): ReactNode => {
+  const tiles = [
+    { key: 'request', href: `#new-request` },
+    { key: 'requests', href: `#my-requests` },
+    ...(manager ? [{ key: 'team', href: `/team/?lang=${language}` }] : []),
+  ];
+  return (
+    <nav aria-label={t('portal.quick.label')}>
+      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        {tiles.map((tile) => (
+          <li key={tile.key}>
+            <a
+              href={tile.href}
+              className="flex min-h-16 items-center rounded-2xl border border-border bg-card px-4 py-3 text-sm font-semibold text-foreground shadow-sm hover:border-primary hover:text-primary"
+            >
+              {t(`portal.quick.${tile.key}`)}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
   );
 };
 

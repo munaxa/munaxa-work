@@ -27,6 +27,19 @@ import {
   ShiftsSection,
 } from '../../attendance/configuration';
 import { CorrectionsSection } from '../../attendance/punches';
+import { recalculateAttendance } from '../../attendance/actions';
+import {
+  FixThese,
+  RecalculationNotice,
+  ViewTabs,
+  viewOf,
+  type View,
+} from '../../attendance/workspace';
+import { InlineAction, FlashBanner } from '../../shell/form-kit';
+import { FLASH_PARAMETER, readFlash } from '../../shell/form-result';
+import { currentProfile, holds } from '../../shell/session-profile';
+import type { AttendanceRegister } from '../../attendance/api';
+import type { Translate } from '../../shell/locale';
 
 /**
  * Attendance, as work rather than as ten cards.
@@ -48,10 +61,57 @@ import { CorrectionsSection } from '../../attendance/punches';
  *
  * **`?lang=ar`** switches language *and* direction together.
  *
- * **It offers no control.** Recording a punch, resolving an exception, deciding a correction,
- * recalculating, approving and locking a day are writes, and a request from this portal carries no
- * principal, so a button here would post unauthenticated and answer 401.
+ * **Redesigned 2026-11-30 (owner-approved, step 3 of 6).** The sections sit behind four views
+ * (`?view=`), the open exceptions stay beside them, and a banner says when days await
+ * recalculation. Recalculating is the one write offered here, as the signed-in person and only to
+ * a role holding `attendance.recalculate`; it posts a form, so no loading boundary may wrap this
+ * page (see `shell/loading-boundaries.test.ts`).
  */
+
+/** The sections behind one view. */
+const ViewBody = ({
+  t,
+  language,
+  view,
+  register,
+}: {
+  readonly t: Translate;
+  readonly language: Language;
+  readonly view: View;
+  readonly register: AttendanceRegister;
+}): ReactNode => {
+  switch (view) {
+    case 'days':
+      return (
+        <Stack gap={8}>
+          <DaysSection t={t} language={language} days={register.days} />
+          <ReconciliationSection
+            t={t}
+            language={language}
+            reconciliation={register.reconciliation}
+          />
+        </Stack>
+      );
+    case 'corrections':
+      return <CorrectionsSection t={t} language={language} corrections={register.corrections} />;
+    case 'setup':
+      return (
+        <Stack gap={8}>
+          <RosterSection
+            t={t}
+            language={language}
+            roster={register.roster}
+            shifts={register.shifts}
+          />
+          <ShiftsSection t={t} language={language} shifts={register.shifts} />
+          <SchedulesSection t={t} language={language} schedules={register.schedules} />
+          <ImportsSection t={t} language={language} imports={register.imports} />
+        </Stack>
+      );
+    default:
+      return <ExceptionsSection t={t} language={language} exceptions={register.exceptions} />;
+  }
+};
 
 export const metadata: Metadata = { title: 'Attendance' };
 
@@ -67,11 +127,26 @@ const AttendancePage = async ({ searchParams }: PageProps): Promise<ReactNode> =
   const requested = single(parameters['lang']);
   const language: Language = isLanguage(requested) ? requested : 'en';
   const t = attendanceTranslator(language);
-  const register = await loadAttendanceRegister(todayIn(new Date()));
+  const view = viewOf(single(parameters['view']));
+  const back = `/attendance?view=${view}&lang=${language}`;
+  const [register, profile, flash] = await Promise.all([
+    loadAttendanceRegister(todayIn(new Date())),
+    currentProfile(),
+    readFlash(single(parameters[FLASH_PARAMETER])),
+  ]);
   // H-3: when nothing answered, say why — signed out, not permitted, or unavailable — rather than
   // always "not signed in".
   const access = registerAnsweredNothing(register) ? await accessOf('/attendance/shifts') : 'ok';
   const screen = adminTranslator(language)('admin.nav.attendance');
+  const recalculate = holds(profile, 'attendance.recalculate') ? (
+    <InlineAction
+      action={recalculateAttendance}
+      back={back}
+      fields={{}}
+      label={t('admin.attendanceView.recalculate')}
+      variant="default"
+    />
+  ) : null;
 
   return (
     <div dir={directionOf(language)} lang={language}>
@@ -80,32 +155,25 @@ const AttendancePage = async ({ searchParams }: PageProps): Promise<ReactNode> =
           title={t('attendance.label.attendance')}
           description={t('attendance.label.attendanceLead')}
         />
+        <FlashBanner flash={flash} language={language} />
 
         {registerAnsweredNothing(register) ? (
           <AccessState state={access} language={language} screen={screen} />
         ) : (
           <>
             <AttendanceOverview t={t} dashboard={register.dashboard} />
-
-            <Stack gap={8}>
-              <ExceptionsSection t={t} language={language} exceptions={register.exceptions} />
-              <DaysSection t={t} language={language} days={register.days} />
-              <ReconciliationSection
-                t={t}
-                language={language}
-                reconciliation={register.reconciliation}
-              />
-              <CorrectionsSection t={t} language={language} corrections={register.corrections} />
-              <RosterSection
-                t={t}
-                language={language}
-                roster={register.roster}
-                shifts={register.shifts}
-              />
-              <ShiftsSection t={t} language={language} shifts={register.shifts} />
-              <SchedulesSection t={t} language={language} schedules={register.schedules} />
-              <ImportsSection t={t} language={language} imports={register.imports} />
-            </Stack>
+            <RecalculationNotice
+              t={t}
+              awaiting={register.dashboard?.awaitingRecalculation}
+              action={recalculate}
+            />
+            <ViewTabs t={t} language={language} current={view} />
+            <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+              <div className="min-w-0">
+                <ViewBody t={t} language={language} view={view} register={register} />
+              </div>
+              <FixThese t={t} language={language} exceptions={register.exceptions} />
+            </div>
           </>
         )}
 

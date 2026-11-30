@@ -30,6 +30,12 @@
       "forbidden": "You do not have access to do that.",
       "missing": "That request no longer exists.",
       "unavailable": "Munaxa Work did not answer. Please try again."
+    },
+    "quick": {
+      "label": "Quick links",
+      "request": "Request leave",
+      "requests": "My requests",
+      "team": "My team"
     }
   },
   "mine": {

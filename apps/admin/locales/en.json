@@ -534,7 +534,8 @@
       },
       "invitationSent": "Invitation sent again. Older links no longer work.",
       "invitationWithdrawn": "Invitation withdrawn. Their Munaxa Work roles were removed and their membership and job link ended.",
-      "statutorySaved": "Payroll profile saved. The next payroll run uses it."
+      "statutorySaved": "Payroll profile saved. The next payroll run uses it.",
+      "attendanceRecalculated": "The stale days are being recalculated."
     },
     "unit": {
       "day": {
@@ -697,6 +698,29 @@
         "child3": "Enter the amount in dinars, for example 1500 or 1,500.250.",
         "reportedWage": "Enter the amount in dinars, for example 1500 or 1,500.250."
       }
+    },
+    "attendanceView": {
+      "views": "Attendance views",
+      "view": {
+        "exceptions": "Exceptions",
+        "days": "Days",
+        "corrections": "Corrections",
+        "setup": "Shifts and rota"
+      },
+      "awaiting": "{count} days changed after they were calculated and need recalculating.",
+      "recalculate": "Recalculate now",
+      "fixThese": "Fix these",
+      "allExceptions": "All {count} exceptions"
+    },
+    "recordTabs": {
+      "label": "Profile sections",
+      "overview": "Overview",
+      "job": "Job and contract",
+      "leave": "Leave",
+      "attendance": "Attendance",
+      "documents": "Documents and letters",
+      "growth": "Career and learning",
+      "company": "Conduct and assets"
     }
   }
 }

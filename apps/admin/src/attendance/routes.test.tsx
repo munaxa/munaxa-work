@@ -1,9 +1,9 @@
+import { existsSync } from 'node:fs';
 import type { ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import attendancePage from '../app/attendance/page';
-import attendanceLoading from '../app/attendance/loading';
 import dayPage from '../app/attendance/days/[employmentId]/[attendanceDate]/page';
 import dayNotFound from '../app/attendance/days/[employmentId]/[attendanceDate]/not-found';
 import { DESTINATIONS, isCurrent } from '../shell/navigation';
@@ -65,10 +65,13 @@ const answerWith = (status: number): void => {
 
 const markupOf = (node: ReactNode): string => renderToStaticMarkup(node);
 
-const attendance = async (lang?: string): Promise<string> =>
+const attendance = async (lang?: string, view?: string): Promise<string> =>
   markupOf(
     (await attendancePage({
-      searchParams: Promise.resolve(lang === undefined ? {} : { lang }),
+      searchParams: Promise.resolve({
+        ...(lang === undefined ? {} : { lang }),
+        ...(view === undefined ? {} : { view }),
+      }),
     })) as ReactNode,
   );
 
@@ -85,22 +88,24 @@ afterEach(() => {
 });
 
 describe('the attendance register route', () => {
-  it('puts the counts, the exception queue and the definitions on one page', async () => {
+  it('opens on the counts and the exception queue, with the definitions one view away', async () => {
     answerEverything();
 
     const markup = await attendance();
 
     expect(markup).toContain('412');
     expect(markup).toContain(en('attendance.exception.late_arrival'));
-    expect(markup).toContain('Day shift A');
+    expect(markup).not.toContain('Day shift A');
+    expect(markup).toContain('/attendance?view=setup&amp;lang=en');
     expect(markup).toContain(`/attendance/days/${EMPLOYMENT_A}/${ON_DATE}?lang=en`);
     expect(markup).toContain('dir="ltr"');
+    expect(await attendance('en', 'setup')).toContain('Day shift A');
   });
 
   it('renders right to left in Arabic, and switches the language with it', async () => {
     answerEverything();
 
-    const markup = await attendance('ar');
+    const markup = await attendance('ar', 'setup');
 
     expect(markup).toContain('dir="rtl"');
     expect(markup).toContain('lang="ar"');
@@ -125,11 +130,12 @@ describe('the attendance register route', () => {
     expect(isCurrent(destination, '/leave')).toBe(false);
   });
 
-  it('holds the layout still while it waits, and shows no placeholder figure', () => {
-    const markup = markupOf(attendanceLoading());
-
-    expect(markup).toContain('aria-busy="true"');
-    expect(markup.replaceAll(/<[^>]*>/g, '')).toBe('');
+  /**
+   * Redesign step 3: the register offers "Recalculate now", a form, and a loading boundary above a
+   * page with a form drops the redirect back to it (Next 15.5). So the register has none.
+   */
+  it('has no loading boundary, because it posts a form', () => {
+    expect(existsSync('src/app/attendance/loading.tsx')).toBe(false);
   });
 });
 
