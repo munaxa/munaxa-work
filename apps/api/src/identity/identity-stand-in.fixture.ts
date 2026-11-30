@@ -21,6 +21,9 @@ export const keys = generateKeyPairSync('ec', {
   privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
 });
 
+/** What a signed-in stand-in account holds unless a test changes it. */
+const DEFAULT_GRANTS: readonly string[] = ['work:organization:tenant-settings:read'];
+
 /** Identity's side: signs, keeps sessions, and answers introspection. */
 export class IdentityStandIn {
   public readonly minted = new TokenService({
@@ -30,11 +33,19 @@ export class IdentityStandIn {
     issuer: ISSUER,
     audience: [AUDIENCE],
   });
-  public readonly accounts = new Map<string, { tid: string; ver: number; active: boolean }>();
+  public readonly accounts = new Map<
+    string,
+    { tid: string; ver: number; active: boolean; grants: readonly string[] }
+  >();
   public readonly sessions = new Map<string, { sub: string; tid: string; revoked: boolean }>();
   /** refresh token → { sid, used } */
   public readonly refreshTokens = new Map<string, { sid: string; used: boolean }>();
   public mode: 'up' | 'unavailable' | 'slow' = 'up';
+  /**
+   * `current`: Identity ADR-0009 — no Work grant in the token, grants answered on introspection
+   * when asked. `legacy`: an Identity before it — grants in the token, never answered.
+   */
+  public contract: 'current' | 'legacy' = 'current';
   public introspections = 0;
   private server: Server | undefined;
   public url = '';
@@ -65,22 +76,39 @@ export class IdentityStandIn {
     path: string,
   ): Promise<{ status: number; body: unknown }> {
     this.introspections += 1;
-    if (path !== '/api/auth/introspect') return { status: 404, body: {} };
+    const url = new URL(path, 'http://identity.invalid');
+    if (url.pathname !== '/api/auth/introspect') return { status: 404, body: {} };
+    const grantsAsked = url.searchParams.get('grants') === AUDIENCE;
     if (this.mode === 'unavailable') return { status: 503, body: { code: 'AUTH_UNAVAILABLE' } };
     if (this.mode === 'slow') await new Promise((resolve) => setTimeout(resolve, 1_000));
     const token = /^Bearer (\S+)$/.exec(authorization ?? '')?.[1];
     if (token === undefined) return { status: 200, body: { active: false } };
     try {
-      const claims = this.minted.verifyAccessToken(token);
       return {
         status: 200,
-        body: this.isLive(claims)
-          ? { active: true, sub: claims.sub, tid: claims.tid, sid: claims.sid, exp: claims.exp }
-          : { active: false },
+        body: this.introspected(this.minted.verifyAccessToken(token), grantsAsked),
       };
     } catch {
       return { status: 200, body: { active: false } };
     }
+  }
+
+  /** The introspection body for a verified token, with grants when asked under the current contract. */
+  private introspected(
+    claims: { sub: string; tid?: string; sid?: string; ver?: number; exp?: number },
+    grantsAsked: boolean,
+  ): Record<string, unknown> {
+    if (!this.isLive(claims)) return { active: false };
+    return {
+      active: true,
+      sub: claims.sub,
+      tid: claims.tid,
+      sid: claims.sid,
+      exp: claims.exp,
+      ...(grantsAsked && this.contract === 'current'
+        ? { grants: this.accounts.get(claims.sub)?.grants ?? [] }
+        : {}),
+    };
   }
 
   /** Identity's `resolvePrincipal`, in miniature: account active, version current, session live. */
@@ -98,7 +126,9 @@ export class IdentityStandIn {
   }
 
   public signIn(sub: string, tid = 'org-a'): { access: string; refresh: string; sid: string } {
-    if (!this.accounts.has(sub)) this.accounts.set(sub, { tid, ver: 1, active: true });
+    if (!this.accounts.has(sub)) {
+      this.accounts.set(sub, { tid, ver: 1, active: true, grants: DEFAULT_GRANTS });
+    }
     const sid = `sess_${randomUUID()}`;
     this.sessions.set(sid, { sub, tid, revoked: false });
     return { access: this.mint(sub, sid), refresh: this.newRefresh(sid), sid };
@@ -150,7 +180,7 @@ export class IdentityStandIn {
       sessionId: sid as never,
       authMethods: ['pwd', 'otp'],
       mfaSatisfied: true,
-      permissions: ['work:organization:tenant-settings:read'],
+      permissions: this.contract === 'legacy' ? (account?.grants ?? DEFAULT_GRANTS) : [],
       ...(ttlMs === undefined ? {} : { ttl: ttlMs }),
     }).token;
   }

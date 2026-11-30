@@ -45,6 +45,8 @@ const vouchingFor = (claims: Record<string, unknown>): AccessTokenVerifier => ({
     exp: 1_780_000_900,
     tid: 'org-a',
     sid: 'sess-1',
+    // A session that passed a second factor, so the sensitive grants below are usable (H-5).
+    mfa: true,
     ...claims,
   }),
 });

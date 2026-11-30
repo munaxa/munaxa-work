@@ -18,6 +18,7 @@ import {
 } from './identity-queries.js';
 import { membershipRecipientHandler } from './membership-recipient.query.js';
 import { membershipStandingHandler } from './membership-standing.query.js';
+import { memberPlatformAccountHandler } from './member-platform-account.query.js';
 import { inviteMemberHandler, revokeInvitationHandler } from './invite-member.use-case.js';
 import { admitMemberHandler, changeMembershipHandler } from './membership-lifecycle.use-case.js';
 import { reviseProfileHandler, revisePreferenceHandler } from './member-profile.use-case.js';
@@ -65,6 +66,7 @@ export const identityModule = (dependencies: IdentityDependencies): WorkModule =
     primaryEmploymentForMembershipHandler(dependencies),
     membershipStandingHandler(dependencies),
     membershipRecipientHandler(dependencies),
+    memberPlatformAccountHandler(dependencies),
   ] as readonly QueryHandler<Query, unknown>[],
 
   eventHandlers: [onMembershipEnded(dependencies)],

@@ -325,6 +325,9 @@ const vouchingFor = (perms: readonly string[]): AccessTokenVerifier => ({
     exp: 1_780_000_900,
     tid: 'org-a',
     sid: 'sess-persona',
+    // Identity asks every privileged persona for a second factor at sign-in (ADR-0009, H-5), so
+    // the persona's session has passed one; without it Work withholds the sensitive grants.
+    mfa: true,
     perms,
   }),
 });

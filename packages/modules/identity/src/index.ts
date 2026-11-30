@@ -24,6 +24,7 @@ export type {
   TenantSettingsPort,
 } from './application/identity-ports.js';
 export type { IdentityDependencies } from './application/identity-dependencies.js';
+export type { MemberPlatformAccount } from './application/member-platform-account.query.js';
 export { postgresIdentityStores } from './infrastructure/identity-stores.js';
 export { PostgresMembershipDirectory } from './infrastructure/membership-directory.js';
 export { PostgresNotificationAddressBook } from './infrastructure/notification-address-book.js';
