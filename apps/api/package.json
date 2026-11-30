@@ -31,6 +31,7 @@
     "@work/career": "workspace:*",
     "@work/compensation": "workspace:*",
     "@work/config": "workspace:*",
+    "@work/country-packs": "workspace:*",
     "@work/documents": "workspace:*",
     "@work/employment": "workspace:*",
     "@work/identity": "workspace:*",
