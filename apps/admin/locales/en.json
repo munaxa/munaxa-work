@@ -711,6 +711,16 @@
       "recalculate": "Recalculate now",
       "fixThese": "Fix these",
       "allExceptions": "All {count} exceptions"
+    },
+    "recordTabs": {
+      "label": "Profile sections",
+      "overview": "Overview",
+      "job": "Job and contract",
+      "leave": "Leave",
+      "attendance": "Attendance",
+      "documents": "Documents and letters",
+      "growth": "Career and learning",
+      "company": "Conduct and assets"
     }
   }
 }

@@ -38,6 +38,12 @@ import { accessOf } from '../../../shell/screen-access';
 import type { ApiState } from '../../../shell/api-request';
 import { pageContext } from '../../../shell/page-context';
 import { formatDate } from '../../../shell/format';
+import {
+  RecordTabs,
+  initialsOf,
+  recordTabOf,
+  type RecordTab,
+} from '../../../employment/record-tabs';
 
 /**
  * One employee, as an HR administrator needs to see them.
@@ -101,37 +107,83 @@ const answeredNothing = (record: EmployeeRecord): boolean =>
  * adapter — the record says so once. Twelve headings each carrying the same apology is what that
  * state used to look like, and it read as a broken screen rather than a locked one.
  */
+/** The sections behind one tab of the profile (redesign step 4). */
+const TabSections = ({
+  t,
+  language,
+  record,
+  tab,
+}: {
+  readonly t: ReturnType<typeof recordTranslator>;
+  readonly language: Language;
+  readonly record: EmployeeRecord;
+  readonly tab: RecordTab;
+}): ReactNode => {
+  switch (tab) {
+    case 'job':
+      return (
+        <>
+          <PlacementSection t={t} language={language} record={record} />
+          <ContractsSection t={t} record={record} />
+        </>
+      );
+    case 'leave':
+      return <LeaveSection t={t} language={language} record={record} />;
+    case 'attendance':
+      return <AttendanceSection t={t} record={record} />;
+    case 'documents':
+      return (
+        <>
+          <DocumentsSection t={t} language={language} record={record} />
+          <LettersSection t={t} record={record} />
+        </>
+      );
+    case 'growth':
+      return (
+        <>
+          <CareerSection t={t} record={record} />
+          <LearningSection t={t} record={record} />
+        </>
+      );
+    case 'company':
+      return (
+        <>
+          <RelationsSection t={t} record={record} />
+          <AssetsSection t={t} record={record} />
+        </>
+      );
+    default:
+      return (
+        <>
+          <IdentitySection t={t} language={language} record={record} />
+          <PlacementSection t={t} language={language} record={record} />
+        </>
+      );
+  }
+};
+
 const RecordBody = ({
   t,
   language,
   record,
   access,
+  tab,
 }: {
   readonly t: ReturnType<typeof recordTranslator>;
   readonly language: Language;
   readonly record: EmployeeRecord;
   readonly access: ApiState;
+  readonly tab: RecordTab;
 }): ReactNode =>
   answeredNothing(record) ? (
     // H-3: why nothing answered, from the record's own main read, rather than "not signed in".
     <AccessState state={access} language={language} screen={t('admin.record.title')} />
   ) : (
     <Stack gap={8}>
-      <IdentitySection t={t} language={language} record={record} />
-      <PlacementSection t={t} language={language} record={record} />
-      <ContractsSection t={t} record={record} />
-      <DocumentsSection t={t} language={language} record={record} />
-      <LettersSection t={t} record={record} />
-      <LeaveSection t={t} language={language} record={record} />
-      <AttendanceSection t={t} record={record} />
-      <CareerSection t={t} record={record} />
-      <LearningSection t={t} record={record} />
-      <RelationsSection t={t} record={record} />
-      <AssetsSection t={t} record={record} />
+      <TabSections t={t} language={language} record={record} tab={tab} />
     </Stack>
   );
 
-/** The person's name, the date the record is read as of, and the job's status. */
 const RecordHeader = ({
   t,
   language,
@@ -150,7 +202,19 @@ const RecordHeader = ({
         {t('admin.record.backToDirectory')}
       </a>
     }
-    title={nameIn(employment.personName, language) ?? short(employment.personId)}
+    title={
+      <span className="flex items-center gap-4">
+        {initialsOf(nameIn(employment.personName, language)) === undefined ? null : (
+          <span
+            aria-hidden="true"
+            className="grid size-14 shrink-0 place-items-center rounded-full bg-accent font-display text-xl font-semibold text-accent-foreground"
+          >
+            {initialsOf(nameIn(employment.personName, language))}
+          </span>
+        )}
+        <span>{nameIn(employment.personName, language) ?? short(employment.personId)}</span>
+      </span>
+    }
     description={
       <>
         {t('admin.label.asOf')}: <Isolated>{formatDate(employment.asOf, language)}</Isolated>
@@ -164,6 +228,46 @@ const RecordHeader = ({
   />
 );
 
+/** What can be done to the job, its sign-in and its payroll profile: on the Overview tab. */
+const OverviewActions = ({
+  context,
+  language,
+  employment,
+  choices,
+  login,
+}: {
+  readonly context: Awaited<ReturnType<typeof pageContext>>;
+  readonly language: Language;
+  readonly employment: EmploymentView;
+  readonly choices: Awaited<ReturnType<typeof manageChoices>>;
+  readonly login: Awaited<ReturnType<typeof loadEmploymentLogin>>;
+}): ReactNode => (
+  <>
+    <ManageEmployment
+      t={context.t}
+      employment={employment}
+      profile={context.profile}
+      back={context.back}
+      choices={choices}
+    />
+    {/* C-1: the employee's own sign-in, from the job it belongs to (munaxa-work#73). */}
+    <AddLoginCard
+      t={context.t}
+      language={language}
+      employment={employment}
+      profile={context.profile}
+      login={login}
+      back={context.back}
+    />
+    <StatutoryLink
+      t={context.t}
+      language={language}
+      employmentId={employment.employmentId}
+      grants={context.profile?.grants}
+    />
+  </>
+);
+
 const EmployeeRecordPage = async ({ params, searchParams }: PageProps): Promise<ReactNode> => {
   const { employmentId } = await params;
   const context = await pageContext(
@@ -172,6 +276,7 @@ const EmployeeRecordPage = async ({ params, searchParams }: PageProps): Promise<
   );
   const { language } = context;
   const asOf = context.parameter('asOf');
+  const tab = recordTabOf(context.parameter('tab'));
   const t = recordTranslator(language);
 
   const employment = await loadEmployment(employmentId, asOf);
@@ -197,31 +302,25 @@ const EmployeeRecordPage = async ({ params, searchParams }: PageProps): Promise<
 
         <EmploymentSummary t={t} language={language} record={record} />
 
-        <ManageEmployment
-          t={context.t}
-          employment={employment}
-          profile={context.profile}
-          back={context.back}
-          choices={choices}
-        />
-
-        {/* C-1: the employee's own sign-in, from the job it belongs to (munaxa-work#73). */}
-        <AddLoginCard
-          t={context.t}
-          language={language}
-          employment={employment}
-          profile={context.profile}
-          login={login}
-          back={context.back}
-        />
-        <StatutoryLink
+        <RecordTabs
           t={context.t}
           language={language}
           employmentId={employment.employmentId}
-          grants={context.profile?.grants}
+          current={tab}
+          asOf={asOf}
         />
 
-        <RecordBody t={t} language={language} record={record} access={access} />
+        {tab !== 'overview' ? null : (
+          <OverviewActions
+            context={context}
+            language={language}
+            employment={employment}
+            choices={choices}
+            login={login}
+          />
+        )}
+
+        <RecordBody t={t} language={language} record={record} access={access} tab={tab} />
 
         <BoundariesNote t={t} />
       </Page>
