@@ -13,6 +13,10 @@ import { DESTINATIONS, isCurrent } from '../shell/navigation';
 import { performanceTranslator } from './locale';
 import { CYCLE, GOAL_A, REVIEW_A, aCycle, aFullRegister, aGoal } from './performance.fixture';
 import { aReviewDetail, anEmployment } from './review.fixture';
+import { translator as adminTranslator } from '../shell/locale';
+
+/** H-3: a screen nobody could read now says why, in the shell's own words. */
+const unescaped = (markup: string): string => markup.replaceAll('&#x27;', "'");
 
 /**
  * All three routes, end to end: a request in, Performance's answers, and the HTML a browser gets.
@@ -87,7 +91,7 @@ describe('the performance register route', () => {
     answerWith(401);
     const markup = html(await performancePage({ searchParams: params({}) }));
 
-    expect(markup).toContain(en('performance.label.nothingReadable'));
+    expect(unescaped(markup)).toContain(adminTranslator('en')('admin.access.signedOut.title'));
     expect(markup).not.toContain(en('performance.label.ratingScales'));
   });
 

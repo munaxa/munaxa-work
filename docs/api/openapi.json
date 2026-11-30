@@ -919,6 +919,20 @@
         "tags": ["attendance"]
       }
     },
+    "/api/v1/audit/identifier-disclosures": {
+      "get": {
+        "operationId": "IdentifierDisclosuresController_list_v1",
+        "parameters": [
+          { "name": "personId", "required": true, "in": "query", "schema": { "type": "string" } },
+          { "name": "from", "required": true, "in": "query", "schema": { "type": "string" } },
+          { "name": "to", "required": true, "in": "query", "schema": { "type": "string" } },
+          { "name": "page", "required": true, "in": "query", "schema": { "type": "string" } },
+          { "name": "size", "required": true, "in": "query", "schema": { "type": "string" } }
+        ],
+        "responses": { "200": { "description": "" } },
+        "tags": ["IdentifierDisclosures"]
+      }
+    },
     "/api/v1/career/development-items/{developmentItemId}/status": {
       "post": {
         "operationId": "CareerDevelopmentItemController_move_v1",
@@ -9410,6 +9424,14 @@
         },
         "summary": "How many violations of one category fall in the configured window",
         "tags": ["relations"]
+      }
+    },
+    "/api/v1/session/me": {
+      "get": {
+        "operationId": "SessionProfileController_me_v1",
+        "parameters": [],
+        "responses": { "200": { "description": "" } },
+        "tags": ["SessionProfile"]
       }
     },
     "/api/v1/session/tenants": {

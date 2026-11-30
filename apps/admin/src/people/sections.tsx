@@ -36,16 +36,19 @@ export const RegisterSection = ({
   people,
   unavailable,
   asOf,
+  actionsFor,
 }: SectionProps & {
   readonly people: readonly PersonView[];
   readonly unavailable: boolean;
   readonly asOf: string | undefined;
+  /** What the reader may do to one person, when the page offers anything (C-2, L-7). */
+  readonly actionsFor?: (person: PersonView) => ReactNode;
 }): ReactNode => (
   <Card className="flex flex-col gap-3 p-6">
     <div className="flex items-baseline justify-between gap-4">
       <h2 className="text-lg font-medium">{t('people.label.register')}</h2>
       <span className="text-xs opacity-60">
-        {t('people.label.asOf')}: {asOf ?? '—'}
+        {t('people.label.asOf')}: {asOf ?? t('people.label.today')}
       </span>
     </div>
     <p className="text-sm opacity-70">{t('people.hint.nameHasHistory')}</p>
@@ -68,6 +71,7 @@ export const RegisterSection = ({
             {person.sensitiveWithheld ? (
               <span className="text-xs opacity-60">{t('people.hint.sensitiveWithheld')}</span>
             ) : null}
+            {actionsFor === undefined ? null : actionsFor(person)}
           </li>
         ))}
       </ul>

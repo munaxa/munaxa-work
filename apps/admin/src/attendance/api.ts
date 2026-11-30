@@ -223,7 +223,9 @@ export const loadDayDetail = async (snapshot: AttendanceDaySnapshot): Promise<Da
   const { employmentId } = snapshot.day;
 
   const [employment, shifts, corrections] = await Promise.all([
-    read<EmploymentView>(`/employments/${employmentId}`),
+    read<{ readonly employment?: EmploymentView }>(`/employments/${employmentId}`).then(
+      (body) => body?.employment,
+    ),
     read<readonly ShiftView[]>('/attendance/shifts'),
     read<Paged<CorrectionView>>(`/attendance/corrections?employmentId=${employmentId}&${PAGE}`),
   ]);

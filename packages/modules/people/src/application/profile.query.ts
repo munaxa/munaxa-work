@@ -137,7 +137,8 @@ const sectionsFor = async (
     const showValues = held.has(PeoplePermissions.identifierReadValue);
 
     if (showValues)
-      recordDisclosures(
+      await recordDisclosures(
+        transaction,
         dependencies,
         personId,
         rows.map((r) => r.identifierType),
@@ -212,21 +213,19 @@ const remainingSections = async (
  * "this actor read this person's passport" is the fact, and reading two passports of one kind in
  * one request is one disclosure.
  */
-const recordDisclosures = (
+const recordDisclosures = async (
+  transaction: Transaction,
   dependencies: PeopleDependencies,
   personId: string,
   identifierTypes: readonly string[],
-): void => {
+): Promise<void> => {
   const origin = originOfCurrentRequest();
   const at = dependencies.clock.now();
 
   for (const identifierType of [...new Set(identifierTypes)]) {
-    dependencies.disclosure.recordDisclosure({
-      tenantId: currentTenant(),
-      actor: origin.actor,
-      personId,
-      identifierType,
-      at,
-    });
+    await dependencies.disclosure.recordDisclosure(
+      { tenantId: currentTenant(), actor: origin.actor, personId, identifierType, at },
+      transaction,
+    );
   }
 };

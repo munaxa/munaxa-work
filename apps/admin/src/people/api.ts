@@ -1,5 +1,5 @@
 import type { DuplicateCandidateView, PersonView } from '@work/people/contracts';
-import { apiRead } from '../shell/api-request';
+import { apiOutcome, apiRead, type ApiState } from '../shell/api-request';
 
 /**
  * Reading the register from the API.
@@ -10,18 +10,18 @@ import { apiRead } from '../shell/api-request';
  * redaction is expressed, so a screen written against them cannot accidentally render a field the
  * API withheld.
  *
- * **What this cannot do yet, and why.** Every business endpoint returns 401 until Platform's
- * authentication adapter is supplied; this repository authenticates nobody, by design (ADR-0032).
- * So these calls are written against the real contract and fail closed: an unreachable or
- * unauthorized API renders the empty state rather than an error page, because "not signed in yet"
- * is the expected condition today rather than a fault.
+ * **Every call fails closed.** An unreachable API or a refusal renders an explanation rather than
+ * an error page, and the register read's own answer is kept so the page can say which it was:
+ * signed out, not a member, not permitted, or unavailable (H-3).
  */
 
 export interface RegisterForDisplay {
   readonly people: readonly PersonView[];
   readonly duplicates: readonly DuplicateCandidateView[];
-  /** True when the API could not be reached or refused the caller — the ordinary state today. */
+  /** True when the API could not be reached or refused the caller. */
   readonly unavailable: boolean;
+  /** What the register read answered, so the page can say *why* it is empty (H-3). */
+  readonly state: ApiState;
 }
 
 /**
@@ -44,13 +44,14 @@ export const loadRegister = async (asOf?: string): Promise<RegisterForDisplay> =
   // Issued together rather than in sequence: two round trips one after another is twice the
   // latency for a page that needs both before it renders anything.
   const [people, duplicates] = await Promise.all([
-    read<Page<PersonView>>(query),
+    apiOutcome<Page<PersonView>>(`/people${query}`),
     read<Page<DuplicateCandidateView>>('/duplicates?status=pending'),
   ]);
 
   return {
-    people: people?.items ?? [],
+    people: people.kind === 'ok' ? people.value.items : [],
     duplicates: duplicates?.items ?? [],
-    unavailable: people === undefined,
+    unavailable: people.kind !== 'ok',
+    state: people.kind,
   };
 };

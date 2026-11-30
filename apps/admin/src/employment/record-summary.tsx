@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 
-import type { Language } from '../shell/locale';
+import { formatDate } from '../shell/format';
+import type { Language, Translate } from '../shell/locale';
 
 import { Fact, Facts, Isolated, orDash, type SectionProps, type Tone } from './record-frame';
 import { nameIn } from './locale';
@@ -31,6 +32,16 @@ const EMPLOYMENT_TONE: Readonly<Record<string, Tone>> = {
   pending_approval: 'default',
 };
 
+/**
+ * An employment type reads as the label the "New job" screen offered for it. A code the company
+ * stored some other way (an import, a country pack) has no label here and is shown as stored.
+ */
+export const employmentTypeLabel = (t: Translate, code: string): string => {
+  const key = `admin.employment.types.${code}`;
+  const label = t(key);
+  return label === key ? code : label;
+};
+
 export const employmentTone = (status: string): Tone => EMPLOYMENT_TONE[status] ?? 'muted';
 
 export const EmploymentSummary = ({
@@ -53,19 +64,25 @@ export const EmploymentSummary = ({
       />
       <Fact
         label={t('employment.label.employmentType')}
-        value={<Isolated>{employment.employmentTypeCode}</Isolated>}
+        value={<Isolated>{employmentTypeLabel(t, employment.employmentTypeCode)}</Isolated>}
       />
       <Fact
         label={t('employment.label.originalHireDate')}
-        value={<Isolated>{employment.originalHireDate}</Isolated>}
+        value={<Isolated>{formatDate(employment.originalHireDate, language)}</Isolated>}
       />
       <Fact
         label={t('employment.label.startDate')}
-        value={<Isolated>{employment.startDate}</Isolated>}
+        value={<Isolated>{formatDate(employment.startDate, language)}</Isolated>}
       />
       <Fact
         label={t('employment.label.endDate')}
-        value={<Isolated>{orDash(employment.endDate)}</Isolated>}
+        value={
+          <Isolated>
+            {employment.endDate === undefined
+              ? orDash(undefined)
+              : formatDate(employment.endDate, language)}
+          </Isolated>
+        }
       />
       <Fact
         label={t('employment.label.manager')}

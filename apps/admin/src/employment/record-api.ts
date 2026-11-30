@@ -125,11 +125,24 @@ export interface EmployeeRecord {
  * an identifier the API would not resolve is twelve refusals to render nothing with. It also keeps
  * the "no such employment" page a single round trip rather than fifteen.
  */
+/**
+ * What `GET /employments/{id}` answers: the employment as it stood on a date, wrapped with its
+ * timelines. The record wants only the employment itself; the timelines are read separately and
+ * paged.
+ */
+export interface EmploymentSnapshotBody {
+  readonly employment?: EmploymentView;
+}
+
 export const loadEmployment = async (
   employmentId: string,
   asOf?: string,
 ): Promise<EmploymentView | undefined> =>
-  read<EmploymentView>(`/employments/${employmentId}${asOf === undefined ? '' : `?asOf=${asOf}`}`);
+  (
+    await read<EmploymentSnapshotBody>(
+      `/employments/${employmentId}${asOf === undefined ? '' : `?asOf=${asOf}`}`,
+    )
+  )?.employment;
 
 /**
  * Everything else, in one round of parallel requests.

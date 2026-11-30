@@ -201,7 +201,7 @@
       "scopedToCycle": "Scoped to the cycle above by the server, never filtered here.",
       "selfNotCounted": "Recorded and readable. It does not contribute to the calculated score.",
       "snapshotFrozen": "The snapshot is what a completed rating can still be explained from. It holds copied values, not live references.",
-      "unauthenticated": "Not signed in, or this workspace is not permitted for you. The server decides; this screen only reports what it was told.",
+      "unauthenticated": "Nothing here could be read for your account. You may need to sign in again, or your role may not include this screen. Your HR administrator can check.",
       "weightsTotal": "Component weights are basis points and must total 10,000 — one whole.",
       "withheld": "Withheld — you hold the permission to see that this exists, but not to read it."
     },

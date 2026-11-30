@@ -1,3 +1,4 @@
+import { formatDate } from '../shell/format';
 import type { ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
@@ -289,7 +290,7 @@ describe('the employee record', () => {
     const markup = html(<EmploymentSummary t={ar} language="ar" record={aFullRecord()} />);
 
     expect(markup).toContain('<bdi>EMP-000417</bdi>');
-    expect(markup).toContain('<bdi>2021-03-01</bdi>');
+    expect(markup).toContain(`<bdi>${formatDate('2021-03-01', 'ar')}</bdi>`);
   });
 
   it('says that sensitive fields were withheld rather than rendering them blank', () => {

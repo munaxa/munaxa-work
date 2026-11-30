@@ -2,8 +2,8 @@ import type { ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import leavePage from '../app/leave/page';
-import leaveLoading from '../app/leave/loading';
+import leavePage from '../app/leave/(register)/page';
+import leaveLoading from '../app/leave/(register)/loading';
 import requestPage from '../app/leave/requests/[leaveRequestId]/page';
 import requestNotFound from '../app/leave/requests/[leaveRequestId]/not-found';
 import standingPage from '../app/leave/balances/[employmentId]/page';
@@ -12,6 +12,10 @@ import { DESTINATIONS } from '../shell/navigation';
 import { leaveTranslator } from './locale';
 import { ANNUAL, EMPLOYMENT_A, REQUEST_A, aFullRegister } from './leave.fixture';
 import { aFullStanding, aRequestDetail } from './detail.fixture';
+import { translator as adminTranslator } from '../shell/locale';
+
+/** H-3: a screen nobody could read now says why, in the shell's own words. */
+const unescaped = (markup: string): string => markup.replaceAll('&#x27;', "'");
 
 /**
  * All three routes, end to end: a request in, Leave's answers, and the HTML a browser gets.
@@ -123,7 +127,7 @@ describe('the leave register route', () => {
 
     const markup = await leave();
 
-    expect(markup).toContain(en('leave.label.nothingReadable'));
+    expect(unescaped(markup)).toContain(adminTranslator('en')('admin.access.signedOut.title'));
     expect(markup).not.toContain(en('leave.label.noRequests'));
   });
 
@@ -150,7 +154,8 @@ describe('the leave request route', () => {
 
     const markup = await request();
 
-    expect(markup).toContain('<bdi>2026-09-01</bdi>');
+    // M-2: a civil date reads day, month, year.
+    expect(markup).toContain('<bdi>01/09/2026</bdi>');
     expect(markup).toContain(en('leave.label.approvalChain'));
     expect(markup).toContain('Layla Haddad');
     expect(markup).toContain(`/leave/balances/${EMPLOYMENT_A}?lang=en`);
@@ -169,7 +174,8 @@ describe('the leave request route', () => {
     answerWith(403);
     const markup = await request();
 
-    expect(markup).toContain(en('admin.notice.sectionWithheld'));
+    // H-3: refused is said as refused, naming the screen, and never as "not found".
+    expect(unescaped(markup)).toContain(adminTranslator('en')('admin.access.withheld.detail'));
     expect(markup).not.toContain(en('leave.label.requestNotFound'));
   });
 

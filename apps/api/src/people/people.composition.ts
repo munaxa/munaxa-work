@@ -1,5 +1,6 @@
 import {
   HmacIdentifierDigest,
+  LedgerDisclosureLog,
   StructuredDisclosureLog,
   peopleModule,
   postgresPeopleStores,
@@ -64,9 +65,10 @@ export class DeferredPeopleSender implements CommandSender {
  *
  * - the **digest key**, which is validated configuration (`PII_MATCH_SECRET`), refused in
  *   production if it is the shipped development default;
- * - the **disclosure log**, which writes through the application's own structured logger, so a
- *   record of somebody being shown a national identifier reaches the same pipeline every other
- *   log line does and can be alerted on without this module knowing what the pipeline is.
+ * - the **disclosure log**, which writes a row to the `identifier_disclosure` ledger in the read's
+ *   own transaction (M-8) and also through the application's structured logger, so a record of
+ *   somebody being shown a national identifier is queryable by the company and still reaches the
+ *   pipeline every other log line does.
  *
  * The `permissions` checker is the same one the pipeline uses. A *read* in this module assembles
  * its answer from what the caller holds — a caller with `people.person.read` and nothing else gets
@@ -86,9 +88,11 @@ export const peopleModuleFor = (
       stores: postgresPeopleStores(),
       permissions,
       digest: new HmacIdentifierDigest(environment.PII_MATCH_SECRET),
-      disclosure: new StructuredDisclosureLog((record) => {
-        logger.info(record, 'A government identifier value was disclosed.');
-      }),
+      disclosure: new LedgerDisclosureLog(
+        new StructuredDisclosureLog((record) => {
+          logger.info(record, 'A government identifier value was disclosed.');
+        }),
+      ),
       clock: systemClock,
     },
     sender,
