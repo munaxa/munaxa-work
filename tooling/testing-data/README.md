@@ -135,6 +135,59 @@ GET /api/v1/payroll/periods                  syn-<YYYY-MM>, status open
   *unit* with that id (`apps/api/src/payroll/payroll-period-sources.ts`). The loader passes the
   legal entity id, as the field's name says.
 
+## The demo starter company (`--dataset demo`)
+
+The Work counterpart of munaxa-docs `seed:demo` (owner request, 30 Nov 2026): instead of
+"Alfa Synthetic" placeholders, a small believable company to learn and show Work with. Same loader,
+same safety: opt-in (only with `--dataset demo`), local or `.test.munaxa.com` hosts only, through
+the Work API as an ordinary signed-in administrator, check-before-create, `--dry-run` writes
+nothing, and a second run creates nothing.
+
+```sh
+node tooling/testing-data/load-synthetic.mjs --dataset demo --dry-run
+node tooling/testing-data/load-synthetic.mjs --dataset demo                # December 2026 payroll period
+node tooling/testing-data/load-synthetic.mjs --dataset demo --period 2027-01   # opens another month
+```
+
+What it creates (`demo-company.mjs` for the configuration, `demo-dataset.mjs` for the people):
+
+- **Munaxa Demo Company** (JO, JOD) with six departments: Management, Human Resources, Finance,
+  Sales, Operations, Information Technology; fourteen positions budgeted there (General Manager,
+  HR Manager, Accountant, Sales Representative, Warehouse Officer, Software Developer, ...).
+- **Working week** Sunday to Thursday (`company-week`, the code the admin setup screen keeps) with
+  2026's fixed-date public holidays. A tenant that already has a calendar keeps it untouched.
+- **24 employees** with ordinary Jordanian names in English and Arabic, hired 2016 to 2026, active,
+  each with a 40-hour open-ended contract, a department and position, and a manager (department
+  staff report to their manager, managers to the General Manager).
+- **Leave:** annual leave (14 days, 21 after five years' service, Labour Law Art. 61) needing one
+  approval, and sick leave (14 days, Art. 65) recorded by HR without approval, up to a year back;
+  2026 balances for everyone; three approved sick-leave records and three annual-leave requests
+  waiting in managers' queues.
+- **Attendance:** office hours 08:00 to 16:00 with a 30-minute break, the Sunday-to-Thursday
+  schedule, everyone assigned.
+- **Pay:** basic salary, housing allowance (20% of basic) and transport allowance (JOD 40, managers
+  100) on a standard plan; a Jordan payroll profile for every job (resident, Jordanian, private
+  sector Social Security); a monthly payroll group with the December 2026 period open, so a payroll
+  run calculates Social Security and income tax for all 24.
+
+The people are invented and every e-mail is at `example.test`; no identifier of any kind is
+generated. Codes start `demo-`, person numbers `demo-p-`, employee numbers `DEMO-1001`... Load
+**one dataset per tenant**: both assign a pay plan tenant-wide and Compensation refuses a salary
+when two apply, so the loader refuses (exit 2, before any write) a tenant that holds the other
+dataset's plan. `--employees` is refused with the demo dataset (it has exactly 24).
+
+The dates are fixed (2026 leave year, December 2026 requests and period) so a rerun finds every
+record again. Both leave policies allow a year's back-dating, so a load after those dates still
+completes. In 2027 or later, pass `--period` with the current month so the payroll run has people
+in it (an employment activated now is not active in a period that ended before today).
+
+Verified on 30 Nov 2026 against the API built from `346ca8b`, locally, with the production role
+split (as in the synthetic verification below): dry run `402 to create`, first run `435 created,
+0 already present`, second run `0 created, 409 already present`; a December 2026 payroll run then
+calculated 24 results with 0 exceptions (gross JOD 33,110.000, Social Security and income tax
+lines on each payslip). The real API's rate limit (1,000 calls a minute per person) is waited out:
+a 429 is retried after the `Retry-After` the API names, up to five times.
+
 ## The API collection
 
 `work-api.http` walks workflows A to J (organization, employee lifecycle, recruitment, onboarding,

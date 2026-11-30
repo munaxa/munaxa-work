@@ -233,3 +233,37 @@ export const employees = (count = DEFAULT_EMPLOYEES) => {
     };
   });
 };
+
+/**
+ * The synthetic dataset in the shape load-steps.mjs reads (shared with demo-dataset.mjs): one leave
+ * type, one salary component, one deduction, no reporting lines, statutory profiles or leave
+ * requests. The loader's behaviour for this dataset is unchanged.
+ */
+export const SYNTHETIC_DATASET = {
+  name: 'synthetic',
+  prefix: PREFIX,
+  currency: CURRENCY,
+  effectiveFrom: EFFECTIVE_FROM,
+  unitTypes: UNIT_TYPES,
+  company: COMPANY,
+  departments: DEPARTMENTS,
+  legalEntity: LEGAL_ENTITY,
+  positions: POSITIONS.map((position) => ({ ...position, budgetedHeadcount: BUDGETED_HEADCOUNT })),
+  leave: [{ type: LEAVE_TYPE, policy: LEAVE_POLICY, minutesFor: () => ENTITLEMENT_MINUTES }],
+  attendancePolicy: ATTENDANCE_POLICY,
+  shift: SHIFT,
+  shiftSegments: SHIFT_SEGMENTS,
+  schedule: SCHEDULE,
+  components: [
+    { definition: COMPONENT, mandatory: true, amountFor: (employee) => employee.baseSalaryMinor },
+  ],
+  plan: PLAN,
+  payrollGroup: PAYROLL_GROUP,
+  deductions: [DEDUCTION],
+  defaultPeriod: '2026-12',
+  payrollPeriod,
+  defaultEmployees: DEFAULT_EMPLOYEES,
+  roster: employees,
+  entitlementDate: () => EFFECTIVE_FROM,
+  leaveRequests: [],
+};

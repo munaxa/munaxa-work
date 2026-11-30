@@ -1,9 +1,11 @@
 #!/usr/bin/env node
 /**
- * Loads the synthetic Testing dataset into one Work tenant through the Work API (MW-004).
+ * Loads a Testing dataset into one Work tenant through the Work API (MW-004): the synthetic one
+ * (default) or, with `--dataset demo`, the demo starter company (demo-dataset.mjs).
  * See tooling/testing-data/README.md. Node built-ins only.
  *
- *   node tooling/testing-data/load-synthetic.mjs [--dry-run] [--employees 30] [--period 2026-12]
+ *   node tooling/testing-data/load-synthetic.mjs [--dataset synthetic|demo] [--dry-run]
+ *     [--employees 30] [--period 2026-12]
  *     [--target-confirm=<host>] [--skip-attendance-policy] [--admit-member <sub>]...
  *
  * Idempotent: every record is looked up by a deterministic key before it is created, so a second
@@ -22,22 +24,17 @@
 import { readFileSync, statSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
+import { DEMO_DATASET } from './demo-dataset.mjs';
+import { peopleSteps } from './employee-steps.mjs';
+import { calendarSteps } from './calendar-steps.mjs';
 import {
   attendanceSteps,
   compensationSteps,
   leaveSteps,
-  money,
   organizationSteps,
   payrollSteps,
-  V1,
 } from './load-steps.mjs';
-import {
-  DEFAULT_EMPLOYEES,
-  EFFECTIVE_FROM,
-  ENTITLEMENT_MINUTES,
-  employees,
-  payrollPeriod,
-} from './synthetic-dataset.mjs';
+import { SYNTHETIC_DATASET } from './synthetic-dataset.mjs';
 import { ConfigurationError, accessToken, passwordOf } from './credentials.mjs';
 import { TargetRefusedError, guardTargets } from './target-guard.mjs';
 import { ApiError, createWorkClient, sanitize } from './work-client.mjs';
@@ -45,13 +42,15 @@ import { admitMembers, memberSub } from './admit-members.mjs';
 
 export { ConfigurationError, accessToken, passwordOf };
 
-const DEFAULT_PERIOD = '2026-12';
+/** `--dataset synthetic` (the default) or `--dataset demo` (demo-dataset.mjs). */
+export const DATASETS = { synthetic: SYNTHETIC_DATASET, demo: DEMO_DATASET };
 
 export const parseArguments = (argv) => {
   const options = {
     dryRun: false,
-    employees: DEFAULT_EMPLOYEES,
-    period: DEFAULT_PERIOD,
+    dataset: 'synthetic',
+    employees: undefined,
+    period: undefined,
     targetConfirm: undefined,
     skipAttendancePolicy: false,
     admitMembers: [],
@@ -66,13 +65,22 @@ export const parseArguments = (argv) => {
         throw new ConfigurationError('--target-confirm needs a host.');
     } else if (argument === '--employees') options.employees = Number(argv[(index += 1)]);
     else if (argument === '--period') options.period = argv[(index += 1)];
+    else if (argument === '--dataset') options.dataset = argv[(index += 1)];
     else if (argument === '--admit-member') {
       const sub = memberSub(argv[(index += 1)]);
       if (!options.admitMembers.includes(sub)) options.admitMembers.push(sub);
     } else throw new ConfigurationError(`Unknown argument ${argument}.`);
   }
-  employees(options.employees);
-  payrollPeriod(options.period);
+  const dataset = DATASETS[options.dataset];
+  if (dataset === undefined) {
+    throw new ConfigurationError(
+      `Unknown dataset ${options.dataset}; use ${Object.keys(DATASETS).join(' or ')}.`,
+    );
+  }
+  options.employees ??= dataset.defaultEmployees;
+  options.period ??= dataset.defaultPeriod;
+  dataset.roster(options.employees);
+  dataset.payrollPeriod(options.period);
   return options;
 };
 
@@ -131,117 +139,6 @@ const withId = (record) => {
   return key === undefined ? record : { ...record, id: record[key] };
 };
 
-/** Every person, employment and per-employment record, after the shared configuration. */
-const employeeSteps = async (context, shared, roster) => {
-  const { api, ensure, isPlanned } = context;
-  for (const employee of roster) {
-    const tag = employee.personNumber;
-    const person = await ensure(`person ${tag}`, {
-      find: async () =>
-        (await api.list(`${V1}/people`, { term: employee.personNumber })).find(
-          (one) => one.personNumber === employee.personNumber,
-        ),
-      create: () =>
-        api.post(`${V1}/people`, {
-          personNumber: employee.personNumber,
-          legalName: employee.legalName,
-          dateOfBirth: employee.dateOfBirth,
-          effectiveFrom: EFFECTIVE_FROM,
-        }),
-    });
-    const personId = person.record.personId;
-    await ensure(`work e-mail of ${tag}`, {
-      find: async () =>
-        isPlanned(person)
-          ? undefined
-          : ((await api.get(`${V1}/people/${personId}/profile`))?.contacts ?? []).find(
-              (contact) => contact.value === employee.email,
-            ),
-      create: () =>
-        api.post(`${V1}/people/${personId}/contacts`, {
-          channel: 'email',
-          purpose: 'work',
-          value: employee.email,
-          isPrimary: true,
-          effectiveFrom: EFFECTIVE_FROM,
-        }),
-    });
-    const employment = await ensure(`employment ${employee.externalEmployeeNumber}`, {
-      find: async () =>
-        isPlanned(person) ? undefined : (await api.list(`${V1}/employments`, { personId }))[0],
-      create: () =>
-        api.post(`${V1}/employments`, {
-          personId,
-          externalEmployeeNumber: employee.externalEmployeeNumber,
-          employmentTypeCode: employee.employmentTypeCode,
-          startDate: employee.startDate,
-        }),
-    });
-    const employmentId = employment.record.employmentId;
-    await ensure(`assignment of ${employee.externalEmployeeNumber}`, {
-      find: async () =>
-        isPlanned(employment)
-          ? undefined
-          : (await api.list(`${V1}/employments/${employmentId}/assignments`))[0],
-      create: () =>
-        api.post(`${V1}/employments/${employmentId}/assignments`, {
-          unitId: shared.departments[employee.departmentCode].record.id,
-          positionId: shared.positions[employee.positionCode].record.id,
-          assignmentType: 'primary',
-          fte: 1,
-          effectiveFrom: employee.startDate,
-        }),
-    });
-    await ensure(`leave entitlement of ${employee.externalEmployeeNumber}`, {
-      find: async () =>
-        isPlanned(employment) || isPlanned(shared.leaveType)
-          ? undefined
-          : (
-              await api.list(`${V1}/leave/entitlements`, {
-                employmentId,
-                leaveTypeId: shared.leaveType.record.leaveTypeId,
-              })
-            )[0],
-      create: () =>
-        api.post(`${V1}/leave/entitlements`, {
-          employmentId,
-          leaveTypeId: shared.leaveType.record.leaveTypeId,
-          onDate: EFFECTIVE_FROM,
-          grantedMinutes: ENTITLEMENT_MINUTES,
-          source: 'opening',
-        }),
-    });
-    // Attendance lists no assignments; an existing one is refused as an overlap (409).
-    await ensure(`schedule assignment of ${employee.externalEmployeeNumber}`, {
-      find: async () => undefined,
-      create: () =>
-        api.post(`${V1}/attendance/schedules/${shared.schedule.record.scheduleId}/assignments`, {
-          employmentId,
-          effectiveFrom: employee.startDate,
-        }),
-      conflictMeansExists: true,
-    });
-    await ensure(`base salary of ${employee.externalEmployeeNumber}`, {
-      find: async () =>
-        isPlanned(employment) || isPlanned(shared.component)
-          ? undefined
-          : (
-              await api.list(`${V1}/compensation/recurring`, {
-                employmentId,
-                componentId: shared.component.record.componentId,
-              })
-            )[0],
-      create: () =>
-        api.post(`${V1}/compensation/recurring`, {
-          employmentId,
-          componentId: shared.component.record.componentId,
-          amount: money(employee.baseSalaryMinor),
-          effectiveFrom: employee.startDate,
-        }),
-    });
-  }
-};
-
 /**
  * Runs the load. `io`: fetch, write (one line), readFile. Returns the counts; throws on the first
  * request that fails, after printing what was done up to then.
@@ -253,6 +150,8 @@ export const runLoader = async (config, io) => {
     token,
     tenantId: config.tenantId,
     fetch: io.fetch,
+    ...(io.sleep ? { sleep: io.sleep } : {}),
+    onWait: (seconds) => io.write(`rate limited; waiting ${seconds} s as the API asked`),
   });
   const writes = [];
   // A dry run's client cannot write: the guard is here, not in each step.
@@ -315,12 +214,29 @@ export const runLoader = async (config, io) => {
       throw error;
     }
   };
+  const dataset = DATASETS[config.dataset];
   const context = {
     api,
     ensure,
+    dataset,
     isPlanned: (entry) => entry?.planned === true,
     options: { skipAttendancePolicy: config.skipAttendancePolicy },
   };
+
+  // Both datasets assign a pay plan tenant-wide, and Compensation refuses a salary when two plans
+  // apply (plan_assignment_ambiguous). One dataset per tenant, then: refuse before any write.
+  const otherPlans = Object.values(DATASETS)
+    .filter((other) => other !== dataset)
+    .map((other) => other.plan.code);
+  const foreign = (await api.list(`/api/v1/compensation/plans`)).find((plan) =>
+    otherPlans.includes(plan.code),
+  );
+  if (foreign !== undefined) {
+    throw new ConfigurationError(
+      `This tenant already holds pay plan ${foreign.code} from another dataset; load one dataset ` +
+        'per tenant (two tenant-wide pay plans make every salary ambiguous).',
+    );
+  }
 
   await admitMembers(api, config.admitMembers, {
     dryRun: config.dryRun,
@@ -329,17 +245,18 @@ export const runLoader = async (config, io) => {
   });
 
   const organization = await organizationSteps(context);
-  const { leaveType } = await leaveSteps(context);
+  await calendarSteps(context);
+  const { leaveTypes } = await leaveSteps(context);
   const { schedule } = await attendanceSteps(context);
-  const { component } = await compensationSteps(context);
+  const { components } = await compensationSteps(context);
   await payrollSteps(context, {
     legalEntity: organization.legalEntity,
-    period: payrollPeriod(config.period),
+    period: dataset.payrollPeriod(config.period),
   });
-  await employeeSteps(
+  await peopleSteps(
     context,
-    { ...organization, leaveType, schedule, component },
-    employees(config.employees),
+    { ...organization, leaveTypes, schedule, components },
+    dataset.roster(config.employees),
   );
 
   io.write(

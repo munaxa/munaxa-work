@@ -42,7 +42,7 @@ export const guardTargets = (urls, confirmedHost) => {
     const host = hostOf(url);
     if (isProduction(host)) {
       throw new TargetRefusedError(
-        `${host} is a Munaxa host outside ${TESTING_SUFFIX} (production); the synthetic ` +
+        `${host} is a Munaxa host outside ${TESTING_SUFFIX} (production); the testing-data ` +
           'loader never runs against it, confirmed or not.',
       );
     }

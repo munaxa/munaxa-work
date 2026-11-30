@@ -1,5 +1,5 @@
 /**
- * The small Work API client the synthetic loader uses: bearer token, optional tenant header, JSON,
+ * The small Work API client the testing-data loader uses: bearer token, optional tenant header, JSON,
  * and the three list shapes the API answers with (a bare array, `{ items, totalPages }` paging and
  * `{ items }` limit/offset paging). Node built-ins only.
  */
@@ -37,8 +37,42 @@ export const itemsOf = (body) => {
   return [];
 };
 
-export const createWorkClient = ({ baseUrl, token, tenantId, fetch, timeoutMs = 30_000 }) => {
+/** How many times a 429 is waited out before the run fails. */
+export const RATE_LIMIT_RETRIES = 5;
+const MAX_WAIT_SECONDS = 65;
+const realSleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** Seconds the API asked us to wait (`Retry-After`), bounded; 10 s when it named none. */
+const retryAfterSeconds = (response) => {
+  const asked = Number(response.headers?.get?.('retry-after'));
+  return Number.isFinite(asked) && asked > 0 ? Math.min(asked, MAX_WAIT_SECONDS) : 10;
+};
+
+export const createWorkClient = ({
+  baseUrl,
+  token,
+  tenantId,
+  fetch,
+  timeoutMs = 30_000,
+  sleep = realSleep,
+  onWait = () => {},
+}) => {
+  /**
+   * The API limits each signed-in person to a number of calls a minute (1,000 by default) and a
+   * loader run makes more than that. A 429 is refused before anything is processed, so the same
+   * request is sent again after the wait the API names, writes included.
+   */
   const request = async (method, path, body) => {
+    for (let attempt = 0; ; attempt += 1) {
+      const answer = await send(method, path, body);
+      if (answer.status !== 429 || attempt >= RATE_LIMIT_RETRIES) return answer.read();
+      const seconds = retryAfterSeconds(answer.response);
+      onWait(seconds);
+      await sleep(seconds * 1000);
+    }
+  };
+
+  const send = async (method, path, body) => {
     const headers = { accept: 'application/json', authorization: `Bearer ${token}` };
     if (tenantId) headers[TENANT_HEADER] = tenantId;
     if (body !== undefined) headers['content-type'] = 'application/json';
@@ -49,8 +83,14 @@ export const createWorkClient = ({ baseUrl, token, tenantId, fetch, timeoutMs = 
       signal: AbortSignal.timeout(timeoutMs),
     });
     const text = await response.text();
-    if (!response.ok) throw new ApiError(method, path, response.status, detailOf(text));
-    return text === '' ? undefined : JSON.parse(text);
+    return {
+      status: response.status,
+      response,
+      read: () => {
+        if (!response.ok) throw new ApiError(method, path, response.status, detailOf(text));
+        return text === '' ? undefined : JSON.parse(text);
+      },
+    };
   };
 
   /** Every item of a list, following whichever paging the route uses. */
@@ -75,6 +115,15 @@ export const createWorkClient = ({ baseUrl, token, tenantId, fetch, timeoutMs = 
 
   return {
     get: (path) => request('GET', path),
+    /** A record that may not exist yet: undefined on 404. */
+    getOptional: async (path) => {
+      try {
+        return await request('GET', path);
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 404) return undefined;
+        throw error;
+      }
+    },
     post: (path, body) => request('POST', path, body ?? {}),
     put: (path, body) => request('PUT', path, body ?? {}),
     list,
