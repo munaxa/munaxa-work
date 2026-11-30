@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { ConfigurationError, loadEnvironment } from './environment.js';
+import { tokenGrantIssues, tokenGrantsOpen } from './grant-source.js';
 
 /** Where Work grants come from, and the second factor for sensitive ones (MW-012, H-5). */
 const valid = { DATABASE_URL: 'postgresql://user:pass@localhost:5432/work' };
@@ -28,6 +29,7 @@ describe('the grant source (ADR-0081)', () => {
 
 describe('the rollout fallback in production (review M-6, L-3)', () => {
   const accepting = { ...production, PLATFORM_AUTH_TOKEN_GRANTS: 'accept' };
+  const soon = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10);
 
   it('needs a last day', () => {
     expect(() => loadEnvironment(accepting)).toThrow(/PLATFORM_AUTH_TOKEN_GRANTS_UNTIL: required/);
@@ -35,7 +37,7 @@ describe('the rollout fallback in production (review M-6, L-3)', () => {
 
   it('runs until that day and is refused after it', () => {
     expect(
-      loadEnvironment({ ...accepting, PLATFORM_AUTH_TOKEN_GRANTS_UNTIL: '2999-12-31' })
+      loadEnvironment({ ...accepting, PLATFORM_AUTH_TOKEN_GRANTS_UNTIL: soon })
         .PLATFORM_AUTH_TOKEN_GRANTS,
     ).toBe('accept');
     expect(() =>
@@ -78,5 +80,33 @@ describe('two-step verification for sensitive permissions (H-5)', () => {
     const act = (): unknown =>
       loadEnvironment({ ...production, WORK_SENSITIVE_PERMISSIONS_MFA: 'off' });
     expect(act).toThrow(/WORK_SENSITIVE_PERMISSIONS_MFA/);
+  });
+});
+
+describe('the rollout window, after start (review N-2)', () => {
+  const accepting = {
+    NODE_ENV: 'production',
+    PLATFORM_AUTH_TOKEN_GRANTS: 'accept',
+    PLATFORM_AUTH_TOKEN_GRANTS_UNTIL: '2027-01-31',
+  };
+
+  it('is open through its last day and closed the day after, without a restart', () => {
+    expect(tokenGrantsOpen(accepting, '2027-01-31')).toBe(true);
+    expect(tokenGrantsOpen(accepting, '2027-02-01')).toBe(false);
+    expect(
+      tokenGrantsOpen({ ...accepting, PLATFORM_AUTH_TOKEN_GRANTS: 'refuse' }, '2026-12-01'),
+    ).toBe(false);
+  });
+
+  it('may be set at most 90 days ahead, so a far date is not a way to leave it on', () => {
+    expect(tokenGrantIssues(accepting, '2026-11-30')).toEqual([]);
+    expect(
+      tokenGrantIssues(
+        { ...accepting, PLATFORM_AUTH_TOKEN_GRANTS_UNTIL: '9999-12-31' },
+        '2026-11-30',
+      ),
+    ).toEqual([
+      expect.stringMatching(/more than 90 days ahead; the latest allowed today is 2027-02-28/),
+    ]);
   });
 });

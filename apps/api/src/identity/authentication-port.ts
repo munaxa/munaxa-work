@@ -1,6 +1,6 @@
 import { AsymmetricSigner } from '@munaxa/crypto';
 import { TokenService } from '@munaxa/auth';
-import { platformAuthenticationFrom } from '@work/config';
+import { platformAuthenticationFrom, tokenGrantsOpen } from '@work/config';
 import type { Environment, PlatformAuthenticationConfiguration } from '@work/config';
 import { UnauthenticatedPort, type PlatformAuthenticationPort } from '@work/kernel';
 
@@ -107,9 +107,14 @@ export const withGrantsQuestion = (introspectionUrl: string): string => {
   return url.toString();
 };
 
-/** The grant source a deployment configured (`PLATFORM_AUTH_TOKEN_GRANTS`). */
-export const grantSourceOf = (environment: Environment): GrantSource =>
-  environment.PLATFORM_AUTH_TOKEN_GRANTS === 'accept' ? 'introspection-or-token' : 'introspection';
+/**
+ * The grant source a deployment configured (`PLATFORM_AUTH_TOKEN_GRANTS`), as it stands `today`.
+ * Asked per request (review N-2): once `PLATFORM_AUTH_TOKEN_GRANTS_UNTIL` has passed, a running
+ * process answers `introspection` from that day on, rather than reading token grants until it is
+ * restarted.
+ */
+export const grantSourceOf = (environment: Environment, today?: string): GrantSource =>
+  tokenGrantsOpen(environment, today) ? 'introspection-or-token' : 'introspection';
 
 /**
  * Chooses the port. Deterministic, total, and dependent on nothing but the environment.
@@ -136,7 +141,7 @@ export const authenticationPortFor = (
         createVerifier(configuration),
         onDroppedGrant,
         sessionStatusFor(configuration, hooks),
-        grantSourceOf(environment),
+        () => grantSourceOf(environment),
         hooks.onTokenGrants,
       );
 };

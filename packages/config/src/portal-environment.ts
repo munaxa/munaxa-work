@@ -14,6 +14,13 @@ import { ConfigurationError } from './environment.js';
  * it a portal would need either an exception in the lint layer or a raw environment read, and
  * both are how "configuration is validated in one place" stops being true.
  */
+/** The sign-in URL, saying it was Munaxa Work that sent the person (M-7). */
+export const signInForWork = (value: string): string => {
+  const url = new URL(value);
+  if (!url.searchParams.has('product')) url.searchParams.set('product', 'work');
+  return url.toString();
+};
+
 export const portalEnvironmentSchema = z.object({
   /** Where the product's API lives. A URL, validated, so a typo fails at startup. */
   WORK_API_URL: z.string().url().default('http://127.0.0.1:3000'),
@@ -28,8 +35,12 @@ export const portalEnvironmentSchema = z.object({
    *
    * Optional, because no such service is deployed yet. Unset, the portal says so plainly instead
    * of offering a button that goes nowhere.
+   *
+   * Every link to it says which product sent the person (`product=work`, walkthrough M-7), so
+   * Identity's page is titled "Munaxa Work" and remembers the organisation. Added here, once, so
+   * no sign-in, sign-out or refresh link can leave it out.
    */
-  PLATFORM_SIGN_IN_URL: z.string().url().optional(),
+  PLATFORM_SIGN_IN_URL: z.string().url().transform(signInForWork).optional(),
 
   /**
    * The origin browsers use for this portal, such as `https://work.example.com`.

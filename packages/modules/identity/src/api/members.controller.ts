@@ -1,6 +1,5 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Query } from '@nestjs/common';
 import {
-  ApiBadRequestResponse,
   ApiForbiddenResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
@@ -17,12 +16,9 @@ import type {
   MemberDescription,
   SearchMembers,
 } from '../application/identity-queries.js';
-import type {
-  AdmitMember,
-  ChangeMembership,
-} from '../application/membership-lifecycle.use-case.js';
+import type { ChangeMembership } from '../application/membership-lifecycle.use-case.js';
 
-import { AdmitMemberBody, ChangeMembershipBody, PageQuery, SearchQuery } from './identity.dto.js';
+import { ChangeMembershipBody, PageQuery, SearchQuery } from './identity.dto.js';
 import { IdentityDispatcher } from './identity-dispatcher.js';
 import { unwrapOrThrow } from './handler-result.js';
 
@@ -30,6 +26,9 @@ const DEFAULT_PAGE_SIZE = 25;
 
 /**
  * The member register.
+ *
+ * Admitting a known account (`POST /identity/members`) is in the API's own
+ * `MemberAdmissionController`, because it asks Identity about the account first (walkthrough M-4).
  *
  * Transport only: it validates the shape, sends a command or asks a query, and translates the
  * answer. It checks no permission — the pipeline does that centrally, before validation, so an
@@ -80,20 +79,6 @@ export class MembersController {
         queryName: 'identity.describe-member',
         membershipId,
       } satisfies DescribeMember),
-    );
-  }
-
-  @Post()
-  @ApiOperation({ summary: 'Admit somebody whose Platform account is already known' })
-  @ApiOkResponse({ description: 'The membership, admitted or readmitted.' })
-  @ApiBadRequestResponse({ description: 'The request was malformed.' })
-  @ApiUnprocessableEntityResponse({ description: 'A business rule refused it.' })
-  public async admit(@Body() body: AdmitMemberBody): Promise<unknown> {
-    return unwrapOrThrow(
-      await this.dispatcher.send({
-        commandName: 'identity.admit-member',
-        platformUserId: body.platformUserId,
-      } satisfies AdmitMember),
     );
   }
 

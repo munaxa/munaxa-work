@@ -6,6 +6,7 @@ export {
   ConfigurationError,
 } from './environment.js';
 export type { Environment } from './environment.js';
+export { tokenGrantsOpen, TOKEN_GRANTS_MAX_DAYS } from './grant-source.js';
 export {
   readPlatformAuthentication,
   PLATFORM_AUTHENTICATION_ALGORITHMS,

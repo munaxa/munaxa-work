@@ -22,9 +22,11 @@ import { TENANT_PAGE } from './session-continuity';
  * browser, and no screen consults a permission to decide what the server will allow.
  */
 
-/** Identity's sign-in on this origin, which asks for the second step (ADR-0081). */
-/** Identity's sign-in, which asks for (or first sets up) the second factor the session lacks. */
-export const MFA_SIGN_IN = '/api/auth/login';
+/**
+ * Identity's sign-in on this origin, which asks for (or first sets up) the second factor the
+ * session lacks (ADR-0081), on a page titled for Munaxa Work (walkthrough M-7).
+ */
+export const MFA_SIGN_IN = '/api/auth/login?product=work&reason=mfa';
 
 /** The sign-in destination, or nothing when no Platform service is configured. */
 const signInUrl = (): string | undefined => loadPortalProcessEnvironment().PLATFORM_SIGN_IN_URL;

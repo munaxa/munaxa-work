@@ -41,7 +41,18 @@ export interface SessionClaims {
  * (`?grants=munaxa-work`, ADR-0081): the session's current Platform grants, still untranslated.
  */
 export type SessionAnswer =
-  { readonly active: false } | { readonly active: true; readonly grants?: readonly string[] };
+  | { readonly active: false }
+  | {
+      readonly active: true;
+      readonly grants?: readonly string[];
+      /**
+       * The account's sign-in address, present only when Identity also said it is checked
+       * (`email_verified: true`: a used invitation or reset link, an operator's confirmation, or
+       * company sign-in). An unchecked address is dropped here and never reaches a principal, so
+       * nothing in Work can match an invitation to an address nobody proved they own.
+       */
+      readonly email?: string;
+    };
 
 export interface SessionStatus {
   /** True only when Identity said, recently enough, that this exact session is live. */
@@ -75,6 +86,7 @@ export interface IdentitySessionStatusOptions {
 interface Entry {
   readonly active: boolean;
   readonly grants?: readonly string[];
+  readonly email?: string;
   /** On the monotonic clock: when the question this answers was sent. */
   readonly askedAt: number;
   /** Epoch milliseconds: the token's own expiry. Nothing is kept past it. */
@@ -110,9 +122,28 @@ const answerFrom = (
   if (!body.active) return INACTIVE;
   const same = body.sub === claims.sub && body.tid === claims.tid && body.sid === claims.sid;
   if (!same) return 'mismatch';
-  if (body.grants === undefined) return { active: true };
-  return isStringList(body.grants) ? { active: true, grants: body.grants } : 'malformed';
+  return liveAnswerFrom(body);
 };
+
+/** The parts of a live answer Work keeps: well-formed grants, and a checked address. */
+const liveAnswerFrom = (body: Record<string, unknown>): SessionAnswer | 'malformed' => {
+  if (body.grants !== undefined && !isStringList(body.grants)) return 'malformed';
+  const email = checkedEmailOf(body);
+  return {
+    active: true,
+    ...(body.grants === undefined ? {} : { grants: body.grants }),
+    ...(email === undefined ? {} : { email }),
+  };
+};
+
+/** An address-shaped `email` that Identity said is checked, or nothing (walkthrough C-1). */
+const checkedEmailOf = (body: Record<string, unknown>): string | undefined =>
+  body.email_verified === true &&
+  typeof body.email === 'string' &&
+  body.email.length <= 254 &&
+  /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email)
+    ? body.email.trim().toLowerCase()
+    : undefined;
 
 export class IdentitySessionStatus implements SessionStatus {
   readonly #url: string;
@@ -184,9 +215,11 @@ export class IdentitySessionStatus implements SessionStatus {
     if (!cached.active) return INACTIVE;
     const age = now - cached.askedAt;
     if (age >= 0 && age < this.#cacheMs && this.#now() < cached.expiresAt) {
-      return cached.grants === undefined
-        ? { active: true }
-        : { active: true, grants: cached.grants };
+      return {
+        active: true,
+        ...(cached.grants === undefined ? {} : { grants: cached.grants }),
+        ...(cached.email === undefined ? {} : { email: cached.email }),
+      };
     }
     this.#entries.delete(key);
     return undefined;
@@ -237,6 +270,7 @@ export class IdentitySessionStatus implements SessionStatus {
     this.#entries.set(key, {
       active: answer.active,
       ...(answer.active && answer.grants !== undefined ? { grants: answer.grants } : {}),
+      ...(answer.active && answer.email !== undefined ? { email: answer.email } : {}),
       askedAt,
       expiresAt: exp * 1_000,
     });

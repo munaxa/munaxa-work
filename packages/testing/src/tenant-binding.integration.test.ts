@@ -242,6 +242,49 @@ describeWithDatabase('tenant-to-organisation binding (WK-01)', () => {
     });
   });
 
+  describe('the bound tenant, for a person who is a member nowhere yet (ADR-0082)', () => {
+    const boundTenant = async (organisation: string, issuer = ISSUER) =>
+      (
+        await runtime.query<{ tenant_id: string | null }>(
+          'select app_bound_tenant_of($1::varchar, $2::varchar) as tenant_id',
+          [issuer, organisation],
+        )
+      ).rows[0]?.tenant_id;
+
+    it('answers the tenant bound to the organisation, as the runtime role, with no tenant context', async () => {
+      const a = await newTenant();
+      const orgA = org('accept');
+      await bind(provisioner, a, orgA);
+
+      expect(await boundTenant(orgA)).toBe(a);
+    });
+
+    it('answers nothing for an unbound organisation, another issuer, a tenant id, or a deleted binding', async () => {
+      const a = await newTenant();
+      const orgA = org('accept-2');
+      await bind(provisioner, a, orgA);
+
+      expect(await boundTenant(org('accept-unbound'))).toBeNull();
+      expect(await boundTenant(orgA, OTHER_ISSUER)).toBeNull();
+      expect(await boundTenant(a)).toBeNull();
+      await inTenant(provisioner, a, () =>
+        provisioner.query(
+          `update tenant_platform_binding set deleted_at = now(), deleted_by = 'test' where tenant_id = $1`,
+          [a],
+        ),
+      );
+      expect(await boundTenant(orgA)).toBeNull();
+    });
+
+    it('is owned by the resolver', async () => {
+      const owner = await admin.query<{ rolname: string }>(
+        `select r.rolname from pg_proc p join pg_roles r on r.oid = p.proowner
+          where p.proname = 'app_bound_tenant_of'`,
+      );
+      expect(owner.rows).toEqual([{ rolname: 'work_membership_resolver' }]);
+    });
+  });
+
   describe('the binding is one-to-one', () => {
     it('refuses binding one organisation to a second tenant', async () => {
       const a = await newTenant();

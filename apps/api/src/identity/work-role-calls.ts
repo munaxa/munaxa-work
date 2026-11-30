@@ -5,6 +5,8 @@ import {
   Logger,
   UnauthorizedException,
 } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
+
 import { currentContext } from '@work/kernel';
 import type { Request } from 'express';
 
@@ -39,8 +41,21 @@ export interface WorkRolesLimiter {
 
 const SHARED: WorkRolesLimiter = { store: new SlidingWindowRateLimiter(10_000), now: Date.now };
 
-/** Identity's identifier grammar; a caller-chosen correlation id outside it is not forwarded. */
-const CORRELATION_ID = /^[A-Za-z0-9._:@-]{1,128}$/;
+/**
+ * The correlation id Identity's audit records for this request: minted by Work, once per request,
+ * never the caller's (review N-4). A caller's `x-correlation-id` could otherwise be reused to make
+ * unrelated Identity audit events look joined. Work's own log line carries both, so the caller's id
+ * still finds the Identity record.
+ */
+interface IdentityCorrelated {
+  identityCorrelationId?: string;
+}
+
+export const identityCorrelationOf = (request: Request): string => {
+  const marked = request as Request & IdentityCorrelated;
+  marked.identityCorrelationId ??= `work:${randomUUID()}`;
+  return marked.identityCorrelationId;
+};
 
 /** The administrator's own token, exactly as Work's adapter already verified it. */
 const bearerOf = (request: Request): string => {
@@ -72,11 +87,7 @@ export const roleCallFor = (request: Request, limiter: WorkRolesLimiter = SHARED
       HttpStatus.TOO_MANY_REQUESTS,
     );
   }
-  const correlationId = context?.correlationId;
-  return {
-    bearer,
-    ...(correlationId !== undefined && CORRELATION_ID.test(correlationId) ? { correlationId } : {}),
-  };
+  return { bearer, correlationId: identityCorrelationOf(request) };
 };
 
 /** A role is given only to a membership that may act (review L-4). */
@@ -97,12 +108,19 @@ export const codeOf = (error: unknown): string => {
 
 /**
  * Work's own record of a role change it forwarded: who in which tenant asked, for which
- * membership, and what came of it. The correlation id is the one sent to Identity, which puts it
- * on its own audit event, so the two records join. Carries no token and no name.
+ * membership, and what came of it. `identityCorrelationId` is the one sent to Identity, which
+ * puts it on its own audit event, so the two records join; `correlationId` is the caller's.
+ * Carries no token and no name.
  */
 export const roleChangeLogger =
   (logger = new Logger('WorkRoleAdministration')) =>
-  (method: 'PUT' | 'DELETE', membershipId: string, role: string, outcome: string): void => {
+  (
+    method: 'PUT' | 'DELETE',
+    membershipId: string,
+    role: string,
+    outcome: string,
+    identityCorrelationId?: string,
+  ): void => {
     const context = currentContext();
     const tenantScoped = context !== undefined && 'tenantId' in context;
     logger.log(
@@ -116,6 +134,7 @@ export const roleChangeLogger =
         action: method === 'PUT' ? 'give' : 'take-away',
         outcome,
         correlationId: context?.correlationId,
+        identityCorrelationId,
       }),
     );
   };

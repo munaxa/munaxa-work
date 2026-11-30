@@ -2944,6 +2944,44 @@
         "tags": ["identity"]
       }
     },
+    "/api/v1/identity/employee-logins": {
+      "post": {
+        "operationId": "EmployeeLoginsController_add_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/AddEmployeeLoginBody" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "`201` when made now, `200` when it already existed: `{ membershipId, accountId, employmentId, login, emailVerified, role, created }`"
+          },
+          "403": { "description": "Requires the permission named, or `work.mfa_required`." }
+        },
+        "summary": "Give an employee a Munaxa sign-in, invited to choose their password",
+        "tags": ["identity"]
+      }
+    },
+    "/api/v1/identity/employments/{employmentId}/login": {
+      "get": {
+        "operationId": "EmployeeLoginsController_employmentLogin_v1",
+        "parameters": [
+          { "name": "employmentId", "required": true, "in": "path", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "`{ employmentId, hasLogin: false }` or `{ employmentId, hasLogin: true, membershipId, email, displayName, emailVerified, invitationPending, accountStatus }`"
+          },
+          "403": { "description": "Requires the permission named, or `work.mfa_required`." }
+        },
+        "summary": "Whether this job has a login, and whose (\"Signs in as …\")",
+        "tags": ["identity"]
+      }
+    },
     "/api/v1/identity/employments/{linkId}": {
       "delete": {
         "operationId": "EmploymentLinkController_unlinkEmployment_v1",
@@ -3052,19 +3090,40 @@
     },
     "/api/v1/identity/invitations/{invitationId}/acceptance": {
       "post": {
-        "operationId": "InvitationsController_accept_v1",
+        "operationId": "InvitationAcceptanceController_accept_v1",
         "parameters": [
           { "name": "invitationId", "required": true, "in": "path", "schema": { "type": "string" } }
         ],
         "responses": {
           "200": { "description": "The workforce user and the membership that now exist." },
-          "401": { "description": "No authenticated Platform principal." },
-          "403": { "description": "The caller lacks the permission the operation requires." },
+          "401": { "description": "Not signed in, or no checked address on the account." },
           "422": {
             "description": "Withdrawn, lapsed, already accepted, or addressed to somebody else."
           }
         },
-        "summary": "Accept an invitation as the authenticated Platform user",
+        "summary": "Accept an invitation as the authenticated person, member or not",
+        "tags": ["identity"]
+      }
+    },
+    "/api/v1/identity/member-sign-ins": {
+      "get": {
+        "operationId": "EmployeeLoginsController_signIns_v1",
+        "parameters": [
+          {
+            "name": "membershipIds",
+            "required": true,
+            "in": "query",
+            "description": "Up to 100 membership ids of this tenant, comma-separated.",
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "`{ members: [{ membershipId, membershipStatus, email, displayName, emailVerified, invitationPending, accountStatus }] }`"
+          },
+          "403": { "description": "Requires the permission named, or `work.mfa_required`." }
+        },
+        "summary": "Members' sign-in address, name and invitation state, from Identity",
         "tags": ["identity"]
       }
     },
@@ -3094,7 +3153,7 @@
         "tags": ["identity"]
       },
       "post": {
-        "operationId": "MembersController_admit_v1",
+        "operationId": "MemberAdmissionController_admit_v1",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -3105,10 +3164,11 @@
         "responses": {
           "200": { "description": "The membership, admitted or readmitted." },
           "400": { "description": "The request was malformed." },
-          "403": { "description": "The caller lacks the permission the operation requires." },
-          "422": { "description": "A business rule refused it." }
+          "422": {
+            "description": "`work.platform_account_unknown`, or a business rule refused it."
+          }
         },
-        "summary": "Admit somebody whose Platform account is already known",
+        "summary": "Admit somebody whose Identity account in this organisation is known",
         "tags": ["identity"]
       }
     },
@@ -3192,6 +3252,34 @@
           "404": { "description": "No such record in this tenant." }
         },
         "summary": "Attach a job to a member. Concurrent employment is supported",
+        "tags": ["identity"]
+      }
+    },
+    "/api/v1/identity/members/{membershipId}/login-invitation": {
+      "post": {
+        "operationId": "EmployeeLoginsController_resend_v1",
+        "parameters": [
+          { "name": "membershipId", "required": true, "in": "path", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "`{ membershipId, invitation: \"sent\" }`" },
+          "403": { "description": "Requires the permission named, or `work.mfa_required`." }
+        },
+        "summary": "Send the login invitation again (unused invitations only)",
+        "tags": ["identity"]
+      },
+      "delete": {
+        "operationId": "EmployeeLoginsController_withdraw_v1",
+        "parameters": [
+          { "name": "membershipId", "required": true, "in": "path", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "`{ membershipId, invitation: \"withdrawn\", rolesRemoved, membershipEnded, linksEnded }`"
+          },
+          "403": { "description": "Requires the permission named, or `work.mfa_required`." }
+        },
+        "summary": "Withdraw an unused login invitation; its links stop working",
         "tags": ["identity"]
       }
     },
@@ -10352,6 +10440,29 @@
           "targetDate": { "type": "string", "example": "2026-12-31" }
         },
         "required": ["category", "kind", "title"]
+      },
+      "AddEmployeeLoginBody": {
+        "type": "object",
+        "properties": {
+          "employmentId": {
+            "type": "string",
+            "description": "The employment in this tenant the login is for."
+          },
+          "email": {
+            "type": "string",
+            "description": "The person's own work email address. Their sign-in."
+          },
+          "displayName": {
+            "type": "string",
+            "description": "The name Identity shows administrators. Printable text, at most 200 characters."
+          },
+          "locale": {
+            "type": "string",
+            "enum": ["en", "ar"],
+            "description": "The language the invitation is in."
+          }
+        },
+        "required": ["employmentId", "email"]
       },
       "AddGroupMemberBody": {
         "type": "object",
