@@ -14,7 +14,7 @@
 
 export const PLATFORM_SESSION_COOKIE = '__Host-mx_session';
 /** The organisation chosen in the administration portal, honoured here when present. */
-export const TENANT_SELECTION_COOKIE = 'munaxa_work_tenant';
+export const TENANT_SELECTION_COOKIE = '__Host-munaxa_work_tenant';
 export const TENANT_HEADER = 'x-munaxa-tenant';
 export const REFRESH_ATTEMPT_COOKIE = 'munaxa_work_portal_refresh_attempt';
 export const REFRESH_ATTEMPT_SECONDS = 60;
