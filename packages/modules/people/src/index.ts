@@ -36,6 +36,7 @@ export {
   HmacIdentifierDigest,
   StructuredDisclosureLog,
 } from './infrastructure/identifier-digest.js';
+export { LedgerDisclosureLog } from './infrastructure/disclosure-ledger.js';
 
 // Transport — the controllers the API mounts.
 export { PeopleDispatcher } from './api/people-dispatcher.js';

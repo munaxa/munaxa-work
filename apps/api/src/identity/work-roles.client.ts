@@ -1,0 +1,262 @@
+import { HttpException, HttpStatus } from '@nestjs/common';
+import type { PlatformAuthenticationConfiguration } from '@work/config';
+
+/**
+ * Identity's organisation role routes, as Work's API calls them for a company administrator
+ * (Work ADR-0081, Identity ADR-0009; contract in Identity's `docs/runbooks/organisation-roles.md`).
+ *
+ * **Work owns no role.** A Work role is Identity's: Identity stores it, decides who may give it
+ * (fresh, from its own database, not from the token), audits the change, refuses one that would
+ * make the person's session cookie too large, and refuses an administrator who would remove their
+ * own last administration role. This client forwards the administrator's own bearer token, so
+ * Identity decides as that person and nobody else.
+ *
+ * **Work also says it is Work** (review M-4). A token on its own is something every service the
+ * person used has seen; with `IDENTITY_PRODUCT_CREDENTIAL` configured, every call also carries
+ * Work's product credential (`x-munaxa-product-credential`), and an Identity that requires one
+ * refuses a caller without it. The credential is a deployment secret and never logged.
+ *
+ * **What Work adds is the tenant.** The account is never taken from the caller: it is found from a
+ * membership of the current tenant (`identity.member-platform-account`) before this is called.
+ *
+ * **Every failure is a refusal, never a guess.** A timeout, a network error, an unreadable body or
+ * an answer Identity does not document is `503 work.identity_unavailable`.
+ */
+
+export interface WorkRoleDefinition {
+  readonly key: string;
+  readonly name: string;
+  readonly description: string | null;
+  /** Holding it makes Identity ask for a second factor at the person's next sign-in. */
+  readonly requiresMfa: boolean;
+}
+
+export interface MemberWorkRoles {
+  readonly accountId: string;
+  readonly identifier: string;
+  readonly status: string;
+  readonly roles: readonly { readonly key: string; readonly assignedAt: string }[];
+}
+
+/** One administrator's call: their own token, and the correlation id Identity's audit carries. */
+export interface WorkRoleCall {
+  readonly bearer: string;
+  readonly correlationId?: string;
+}
+
+export interface WorkRoleChange {
+  readonly accountId: string;
+  readonly role: string;
+  /** False when it was already held (give) or already not held (take away). */
+  readonly changed: boolean;
+}
+
+/** Identity's refusal codes, and what Work answers for each. Anything else is unavailability. */
+const REFUSALS: Readonly<Record<string, readonly [number, string, string]>> = {
+  AUTH_UNAUTHENTICATED: [401, 'work.session_inactive', 'Your session has ended. Sign in again.'],
+  AUTH_MFA_REQUIRED: [
+    403,
+    'work.mfa_required',
+    'Changing roles needs two-step verification. Sign in again with it.',
+  ],
+  AUTH_FORBIDDEN: [
+    403,
+    'work.role_administration_forbidden',
+    'Your account does not administer Munaxa Work roles.',
+  ],
+  INVALID_REQUEST: [400, 'work.invalid_request', 'The role key is not valid.'],
+  ACCOUNT_NOT_FOUND: [404, 'work.member_not_found', 'No such member.'],
+  ROLE_NOT_FOUND: [404, 'work.role_not_found', 'No such Munaxa Work role.'],
+  ACCOUNT_DISABLED: [
+    409,
+    'work.member_account_disabled',
+    "The member's sign-in account is not active, so no role can be given.",
+  ],
+  LAST_ADMINISTRATOR: [
+    409,
+    'work.last_administrator',
+    'This would leave the organisation without an administrator.',
+  ],
+  SELF_ASSIGNMENT: [
+    403,
+    'work.self_assignment_refused',
+    'You cannot give yourself a role. Ask another administrator.',
+  ],
+  SEGREGATION_OF_DUTIES: [
+    409,
+    'work.segregation_of_duties',
+    'This member would then both prepare and approve the same work. Remove the other role first.',
+  ],
+  REAUTHENTICATION_REQUIRED: [
+    403,
+    'work.reauthentication_required',
+    'Giving this role needs you to confirm it is you. Verify again and retry.',
+  ],
+  PRODUCT_CREDENTIAL_REQUIRED: [
+    503,
+    'work.role_administration_unavailable',
+    'Role administration is not set up for this deployment.',
+  ],
+  ORGANISATION_API_DISABLED: [
+    503,
+    'work.role_administration_unavailable',
+    'Role administration is not set up for this deployment.',
+  ],
+  ROLE_ASSIGNMENT_TOO_LARGE: [
+    422,
+    'work.role_assignment_too_large',
+    'This member already holds too many roles to add another. Remove one first.',
+  ],
+};
+
+const unavailable = (): HttpException =>
+  new HttpException(
+    {
+      message: 'Identity could not answer. Try again shortly.',
+      code: 'work.identity_unavailable',
+    },
+    HttpStatus.SERVICE_UNAVAILABLE,
+  );
+
+const refusalFrom = (status: number, body: unknown): HttpException => {
+  if (status === Number(HttpStatus.TOO_MANY_REQUESTS)) {
+    return new HttpException(
+      { message: 'Too many requests. Try again shortly.', code: 'work.rate_limited' },
+      HttpStatus.TOO_MANY_REQUESTS,
+    );
+  }
+  const code =
+    typeof body === 'object' && body !== null && 'code' in body && typeof body.code === 'string'
+      ? body.code
+      : undefined;
+  const mapped = code === undefined ? undefined : REFUSALS[code];
+  if (mapped === undefined) return unavailable();
+  const [answer, workCode, message] = mapped;
+  return new HttpException({ message, code: workCode }, answer);
+};
+
+const isString = (value: unknown): value is string => typeof value === 'string';
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+const definitionsFrom = (body: unknown): readonly WorkRoleDefinition[] | undefined => {
+  if (!isRecord(body) || !Array.isArray(body.roles)) return undefined;
+  const roles: WorkRoleDefinition[] = [];
+  for (const role of body.roles as unknown[]) {
+    if (!isRecord(role) || !isString(role.key) || !isString(role.name)) return undefined;
+    if (typeof role.requiresMfa !== 'boolean') return undefined;
+    const description = isString(role.description) ? role.description : null;
+    roles.push({ key: role.key, name: role.name, description, requiresMfa: role.requiresMfa });
+  }
+  return roles;
+};
+
+const memberRolesFrom = (body: unknown): MemberWorkRoles | undefined => {
+  if (!isRecord(body) || !Array.isArray(body.roles)) return undefined;
+  const { accountId, identifier, status } = body;
+  if (!isString(accountId) || !isString(identifier) || !isString(status)) return undefined;
+  const roles: { key: string; assignedAt: string }[] = [];
+  for (const role of body.roles as unknown[]) {
+    if (!isRecord(role) || !isString(role.key) || !isString(role.assignedAt)) return undefined;
+    roles.push({ key: role.key, assignedAt: role.assignedAt });
+  }
+  return { accountId, identifier, status, roles };
+};
+
+const changeFrom = (body: unknown): WorkRoleChange | undefined =>
+  isRecord(body) &&
+  isString(body.accountId) &&
+  isString(body.role) &&
+  typeof body.changed === 'boolean'
+    ? { accountId: body.accountId, role: body.role, changed: body.changed }
+    : undefined;
+
+/** Identity's own grammar for a role key; anything else never leaves Work. */
+export const WORK_ROLE_KEY = /^work-[a-z0-9-]{1,59}$/;
+
+/**
+ * Where Identity's organisation role routes for Work are, from the deployment's configuration:
+ * beside the introspection route (`…/api/auth/introspect` → `…/api/auth/organisation/…`), whether
+ * or not that URL was written with a trailing slash (review I-4), or at the issuer without one.
+ */
+export const workRolesBaseFrom = (configuration: PlatformAuthenticationConfiguration): string => {
+  if (configuration.revocation.kind !== 'introspect') {
+    return new URL('/api/auth/organisation/products/work/', configuration.issuer).toString();
+  }
+  const introspection = new URL(configuration.revocation.url);
+  introspection.pathname = introspection.pathname.replace(/\/+$/, '');
+  introspection.search = '';
+  introspection.hash = '';
+  return new URL('organisation/products/work/', introspection).toString();
+};
+
+export const PRODUCT_CREDENTIAL_HEADER = 'x-munaxa-product-credential';
+
+export class IdentityWorkRolesClient {
+  public constructor(
+    private readonly base: string,
+    private readonly timeoutMs: number,
+    private readonly send: typeof fetch = globalThis.fetch,
+    /** Work's product credential, when the deployment configured one (M-4). */
+    private readonly productCredential?: string,
+  ) {}
+
+  public async roles(call: WorkRoleCall): Promise<readonly WorkRoleDefinition[]> {
+    return this.call('GET', 'roles', call, definitionsFrom);
+  }
+
+  public async memberRoles(call: WorkRoleCall, accountId: string): Promise<MemberWorkRoles> {
+    return this.call(
+      'GET',
+      `members/${encodeURIComponent(accountId)}/roles`,
+      call,
+      memberRolesFrom,
+    );
+  }
+
+  public async change(
+    method: 'PUT' | 'DELETE',
+    call: WorkRoleCall,
+    accountId: string,
+    role: string,
+  ): Promise<WorkRoleChange> {
+    const path = `members/${encodeURIComponent(accountId)}/roles/${encodeURIComponent(role)}`;
+    return this.call(method, path, call, changeFrom);
+  }
+
+  private headersFor(call: WorkRoleCall): Record<string, string> {
+    return {
+      authorization: `Bearer ${call.bearer}`,
+      accept: 'application/json',
+      ...(call.correlationId === undefined ? {} : { 'x-correlation-id': call.correlationId }),
+      ...(this.productCredential === undefined
+        ? {}
+        : { [PRODUCT_CREDENTIAL_HEADER]: this.productCredential }),
+    };
+  }
+
+  private async call<T>(
+    method: string,
+    path: string,
+    call: WorkRoleCall,
+    read: (body: unknown) => T | undefined,
+  ): Promise<T> {
+    let response: Response;
+    let body: unknown;
+    try {
+      response = await this.send(new URL(path, this.base), {
+        method,
+        headers: this.headersFor(call),
+        redirect: 'error',
+        signal: AbortSignal.timeout(this.timeoutMs),
+      });
+      body = await response.json();
+    } catch {
+      throw unavailable();
+    }
+    if (!response.ok) throw refusalFrom(response.status, body);
+    const value = read(body);
+    if (value === undefined) throw unavailable();
+    return value;
+  }
+}

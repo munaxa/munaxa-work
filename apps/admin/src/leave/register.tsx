@@ -44,7 +44,25 @@ import type { Listing, Reconciliation } from './api';
 
 export interface RegisterProps extends LeaveProps {
   readonly language: Language;
+  /**
+   * Employment to person's name, from Employment's own read as the same reader (M-2). Leave holds
+   * no names, so the page asks Employment once and passes the answer down; an employment the reader
+   * may not name stays its identifier.
+   */
+  readonly people?: ReadonlyMap<string, string>;
 }
+
+/** The person behind an employment when the reader may know it, else the identifier. */
+const Who = ({
+  people,
+  employmentId,
+}: {
+  readonly people: ReadonlyMap<string, string> | undefined;
+  readonly employmentId: string;
+}): ReactNode => {
+  const name = people?.get(employmentId);
+  return name === undefined ? <Identifier value={reference(employmentId)} /> : <Cell>{name}</Cell>;
+};
 
 /** The five figures the register opens with, each one counted by the server. */
 export const LeaveOverview = ({
@@ -89,6 +107,7 @@ const RequestRow = ({
   t,
   language,
   request,
+  people,
 }: RegisterProps & { readonly request: LeaveRequestView }): ReactNode => (
   <Row>
     <Cell>
@@ -99,7 +118,7 @@ const RequestRow = ({
         {t('leave.label.open')}
       </a>
     </Cell>
-    <Identifier value={reference(request.employmentId)} />
+    <Who people={people} employmentId={request.employmentId} />
     <When>
       <Isolated>{day(request.fromDate)}</Isolated>
     </When>
@@ -125,6 +144,7 @@ export const RequestsSection = ({
   t,
   language,
   requests,
+  people,
 }: RegisterProps & { readonly requests: Listing<LeaveRequestView> | undefined }): ReactNode => {
   const title = t('leave.label.requests');
 
@@ -149,7 +169,13 @@ export const RequestsSection = ({
         numeric={[4]}
       >
         {requests.items.map((request) => (
-          <RequestRow key={request.leaveRequestId} t={t} language={language} request={request} />
+          <RequestRow
+            key={request.leaveRequestId}
+            t={t}
+            language={language}
+            request={request}
+            {...(people === undefined ? {} : { people })}
+          />
         ))}
       </Rows>
       <Note t={t} message="leave.notice.requestsAreServerOrdered" />
@@ -162,6 +188,7 @@ const BalanceRow = ({
   language,
   balance,
   names,
+  people,
 }: RegisterProps & {
   readonly balance: LeaveBalanceView;
   readonly names: ReadonlyMap<string, string>;
@@ -175,7 +202,7 @@ const BalanceRow = ({
         {t('leave.label.open')}
       </a>
     </Cell>
-    <Identifier value={reference(balance.employmentId)} />
+    <Who people={people} employmentId={balance.employmentId} />
     <Named name={names.get(balance.leaveTypeId)} value={reference(balance.leaveTypeId)} />
     <When>
       <Isolated>{day(balance.leaveYearStart)}</Isolated>
@@ -204,6 +231,7 @@ export const BalancesSection = ({
   language,
   balances,
   names,
+  people,
 }: RegisterProps & {
   readonly balances: Listing<LeaveBalanceView> | undefined;
   readonly names: ReadonlyMap<string, string>;
@@ -239,6 +267,7 @@ export const BalancesSection = ({
             language={language}
             balance={balance}
             names={names}
+            {...(people === undefined ? {} : { people })}
           />
         ))}
       </Rows>

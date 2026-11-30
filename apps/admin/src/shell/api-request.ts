@@ -49,10 +49,16 @@ export type ApiOutcome<TValue> =
   | { readonly kind: 'no-membership' }
   /** A member of this tenant, without the permission the operation requires. */
   | { readonly kind: 'forbidden' }
+  /** Permitted, but the data is sensitive and this session has not passed two-step verification. */
+  | { readonly kind: 'mfa-required' }
   /** No such record — or one the owning module answers 404 for deliberately. */
   | { readonly kind: 'missing' }
-  /** The API did not answer, or answered with a fault of its own. Not the caller's doing. */
-  | { readonly kind: 'unavailable' };
+  /**
+   * The API did not answer, or answered with a fault of its own. Not the caller's doing. `code` is
+   * the Problem Details code when the API gave one, so a screen can tell "not set up here" from
+   * "down for a moment".
+   */
+  | { readonly kind: 'unavailable'; readonly code?: string };
 
 /** The states a screen renders, which is the outcome vocabulary minus the value. */
 export type ApiState = ApiOutcome<unknown>['kind'];
@@ -74,6 +80,26 @@ const refusalFrom = async (response: Response): Promise<'unauthenticated' | 'no-
     return 'unauthenticated';
   }
 };
+
+/** The code Work answers when sensitive data needs a session that passed two-step verification. */
+export const MFA_REQUIRED = 'work.mfa_required';
+
+/** Reads a Problem Details `code`, or nothing. Never throws: a refusal is still a refusal. */
+export const problemCodeOf = async (response: Response): Promise<string | undefined> => {
+  try {
+    const body = (await response.json()) as { readonly code?: unknown };
+    return typeof body.code === 'string' ? body.code : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
+/**
+ * A 403 is two different things to the person: a role that does not include this, which only HR can
+ * change, or a session that has not passed two-step verification, which they can fix themselves.
+ */
+const forbiddenFrom = async (response: Response): Promise<'forbidden' | 'mfa-required'> =>
+  (await problemCodeOf(response)) === MFA_REQUIRED ? 'mfa-required' : 'forbidden';
 
 /**
  * The headers one request carries.
@@ -115,9 +141,10 @@ export const apiOutcome = async <TValue>(path: string): Promise<ApiOutcome<TValu
 
     if (response.ok) return { kind: 'ok', value: (await response.json()) as TValue };
     if (response.status === 401) return { kind: await refusalFrom(response) };
-    if (response.status === 403) return { kind: 'forbidden' };
+    if (response.status === 403) return { kind: await forbiddenFrom(response) };
     if (response.status === 404) return { kind: 'missing' };
-    return { kind: 'unavailable' };
+    const code = await problemCodeOf(response);
+    return code === undefined ? { kind: 'unavailable' } : { kind: 'unavailable', code };
   } catch {
     // The API was unreachable. Not a refusal, and saying so is what stops an outage from reading
     // as "you have no permission".

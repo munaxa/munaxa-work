@@ -86,7 +86,7 @@
       "attendanceLead": "What happened today, what is wrong with it, and what people are measured against.",
       "awaitingRecalculation": "Awaiting recalculation",
       "backToAttendance": "Back to attendance",
-      "boundaries": "What Attendance does not hold",
+      "boundaries": "Not covered on this screen",
       "boundary": {
         "employment": "No employment fact. No employee number, no status, no contracted hours, no manager and no person — ask Employment, as at a date.",
         "leave": "No leave. Where the record says the leave state is unknown, it means nobody could be asked — not that no leave exists.",
@@ -225,7 +225,7 @@
       "minutesAsPublished": "Every figure is the minutes the module published. Nothing here converts minutes to hours or sums a column.",
       "noDeviceStatus": "No device or synchronization state is published by this product. A punch that never arrived is indistinguishable from one that was never made, and this screen does not guess.",
       "recalculationIsApi": "Recalculating a stale day is an API call an operator or a scheduler makes, not a control on this screen.",
-      "unauthenticated": "No principal is authenticated: this deployment has no Platform authentication adapter, so every business read answers 401.",
+      "unauthenticated": "Nothing here could be read for your account. You may need to sign in again, or your role may not include this screen. Your HR administrator can check.",
       "verdictsAreTheDomains": "Every flag, its minutes and its severity are the module's own verdict, calculated against the shift and the policy in force. Nothing on this screen decides whether somebody was late.",
       "windowIsADefault": "The range is a default for a list, not an attendance date. Which civil date a punch belongs to is decided by the schedule's zone, in the domain."
     },

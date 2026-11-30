@@ -1,4 +1,3 @@
-import type { EmploymentView } from '@work/employment/contracts';
 import { apiRead } from '../shell/api-request';
 import type {
   ApplicationSnapshot,
@@ -11,6 +10,7 @@ import type {
   RequisitionView,
   VacancyView,
 } from '@work/recruitment/contracts';
+import { employmentOf, type EmploymentSnapshotBody } from '../shell/employment-snapshot';
 
 /**
  * Reading the hiring pipeline from the API.
@@ -162,12 +162,16 @@ export const loadRequisitionDetail = async (
   const requisition = snapshot.requisition;
   const [pipelines, requestedBy, hiringManager] = await Promise.all([
     pipelinesFor(snapshot.vacancies),
-    read<EmploymentView>(`/employments/${requisition.requestedByEmploymentId}`),
+    read<EmploymentSnapshotBody>(`/employments/${requisition.requestedByEmploymentId}`).then(
+      employmentOf,
+    ),
     // Asked only when the requisition names one: a requisition with no hiring manager must not cost
     // a request, and `undefined` in means `undefined` out.
     requisition.hiringManagerEmploymentId === undefined
       ? Promise.resolve(undefined)
-      : read<EmploymentView>(`/employments/${requisition.hiringManagerEmploymentId}`),
+      : read<EmploymentSnapshotBody>(`/employments/${requisition.hiringManagerEmploymentId}`).then(
+          employmentOf,
+        ),
   ]);
 
   return {

@@ -27,6 +27,10 @@ import {
   aReconciliationRecord,
   aResult,
 } from './payroll.fixture';
+import { translator as adminTranslator } from '../shell/locale';
+
+/** H-3: a screen nobody could read now says why, in the shell's own words. */
+const unescaped = (markup: string): string => markup.replaceAll('&#x27;', "'");
 
 /**
  * All three routes, end to end: a request in, Payroll's answers, and the HTML a browser gets.
@@ -135,8 +139,7 @@ describe('the payroll workspace route', () => {
 
     const markup = await workspace();
 
-    expect(markup).toContain(en('payroll.label.nothingReadable'));
-    expect(markup).toContain(en('payroll.notice.unauthenticated'));
+    expect(unescaped(markup)).toContain(adminTranslator('en')('admin.access.signedOut.title'));
     expect(markup).not.toContain(en('payroll.label.noRuns'));
   });
 });

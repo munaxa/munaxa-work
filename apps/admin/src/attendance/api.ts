@@ -11,6 +11,7 @@ import type {
   ScheduleView,
   ShiftView,
 } from '@work/attendance/contracts';
+import { employmentOf, type EmploymentSnapshotBody } from '../shell/employment-snapshot';
 
 /**
  * Reading attendance from the API.
@@ -223,7 +224,7 @@ export const loadDayDetail = async (snapshot: AttendanceDaySnapshot): Promise<Da
   const { employmentId } = snapshot.day;
 
   const [employment, shifts, corrections] = await Promise.all([
-    read<EmploymentView>(`/employments/${employmentId}`),
+    read<EmploymentSnapshotBody>(`/employments/${employmentId}`).then(employmentOf),
     read<readonly ShiftView[]>('/attendance/shifts'),
     read<Paged<CorrectionView>>(`/attendance/corrections?employmentId=${employmentId}&${PAGE}`),
   ]);

@@ -16,6 +16,8 @@ import { PortalHeader } from '../shell/portal-header';
 import { Balances } from '../leave/balances';
 import { RequestForm } from '../leave/request-form';
 import { Requests } from '../leave/requests';
+import { Payslips } from '../payroll/payslips';
+import type { OwnPayslipSummary } from '../payroll/views';
 import type {
   LeaveBalanceView,
   LeaveRequestView,
@@ -80,7 +82,8 @@ const Notice = ({
 };
 
 /**
- * The employee's home: who they are here, their balances, asking for leave, and their requests.
+ * The employee's home: who they are here, their balances, asking for leave, their requests, and
+ * their finalized payslips (hidden for a role without `payroll.read-own`).
  *
  * Everything on it is the reader's own, because every read below is a self-service route that
  * resolves "own" from the session on the server. The page cannot be pointed at somebody else.
@@ -170,7 +173,32 @@ const Signedin = async ({
       <Section title={t('mine.requests')}>
         <Requests requests={itemsOf(requests)} types={itemsOf(types)} t={t} language={language} />
       </Section>
+      <MyPayslips t={t} language={language} />
     </>
+  );
+};
+
+/** The reader's payslips. Hidden for a role without `payroll.read-own`, rather than an error. */
+const MyPayslips = async ({
+  t,
+  language,
+}: {
+  readonly t: Translate;
+  readonly language: Language;
+}): Promise<ReactNode> => {
+  const payslips = await apiGet<{ readonly items: readonly OwnPayslipSummary[] }>(
+    '/me/payroll/payslips',
+  );
+
+  if (payslips.kind === 'forbidden') return null;
+  return (
+    <Section title={t('payslips.heading')}>
+      <Payslips
+        payslips={payslips.kind === 'ok' ? payslips.value.items : []}
+        t={t}
+        language={language}
+      />
+    </Section>
   );
 };
 

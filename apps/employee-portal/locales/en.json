@@ -55,5 +55,33 @@
       "approved": "Your request was approved.",
       "withdrawn": "Your request was withdrawn."
     }
+  },
+  "payslips": {
+    "heading": "My payslips",
+    "none": "No finalized payslip yet. Your payslip appears here once payroll is finalized.",
+    "period": "Period",
+    "paymentDate": "Paid on",
+    "gross": "Gross pay",
+    "deductions": "Deductions",
+    "net": "Net pay",
+    "amount": "Amount",
+    "earnings": "Earnings",
+    "deductionLines": "Deductions",
+    "title": "Payslip {period}",
+    "covers": "For {from} to {to}, paid on {paid}.",
+    "back": "Back to my page",
+    "notFound": "This payslip was not found among your own finalized payslips.",
+    "contributionWage": "Wage subject to Social Security: {amount}",
+    "employeeRate": "Your rate: {rate}%",
+    "employerRate": "Employer's rate: {rate}%",
+    "employerContribution": "Paid by your employer, on top of your pay: {amount}",
+    "flagged": "Flagged for payroll review",
+    "employerNote": "Amounts paid by your employer are shown for your information. They are not deducted from your pay and are not part of net pay.",
+    "codes": {
+      "salary": "Basic salary",
+      "jo-ssc-employee": "Social Security (your share)",
+      "jo-income-tax": "Income tax",
+      "jo-national-contribution": "National contribution"
+    }
   }
 }

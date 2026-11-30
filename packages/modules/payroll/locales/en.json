@@ -62,7 +62,7 @@
       "oneResultPerCurrency": "One result per employment per currency. Payroll never totals across currencies, and nothing here adds a column.",
       "definitionsArePerGroup": "Deduction definitions belong to a payroll group. Payroll publishes no tenant-wide read of them, so these are one group's.",
       "noteNeedsAdjustPermission": "An adjustment's note is published only to a caller who may make one. An absent note is a boundary rather than a missing value.",
-      "boundaryWrites": "Calculating, approving, finalizing, reversing and adjusting are API capabilities the server decides. This screen reads and offers none of them, because a request from this portal carries no authenticated principal.",
+      "boundaryWrites": "Calculating, approving and finalizing payroll are not available from this screen yet.",
       "boundaryNames": "Payroll holds no name, no bank account and no national identifier. An employment is shown as the identifier Payroll stores, and this screen resolves none of them to a person.",
       "boundaryFigures": "Reading a run is not reading a salary. A caller who may see that a run covered a thousand people may still not see what any of them was paid.",
       "boundaryTotals": "Gross, deductions and net are three figures the module calculated and froze. None is derived from the others here, and no column of lines is summed.",
@@ -162,7 +162,7 @@
       "noPosting": "Accounting output is prepared only. No ledger exists in this product and nothing is posted.",
       "noStatutory": "No country pack is configured, so no statutory line is calculated.",
       "staleRun": "A source changed after this run was calculated. Recalculate before approving.",
-      "unauthenticated": "Sign-in is not available in this deployment, so payroll data cannot be shown.",
+      "unauthenticated": "Nothing here could be read for your account. You may need to sign in again, or your role may not include this screen. Your HR administrator can check.",
       "unresolvedExceptions": "Resolve every exception before finalizing."
     }
   }

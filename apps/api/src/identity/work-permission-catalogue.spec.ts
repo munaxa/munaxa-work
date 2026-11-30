@@ -3,6 +3,7 @@ import { existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
+import { isMfaSensitive } from './mfa-sensitive-permissions.js';
 import { platformGrantFor } from './platform-grants.js';
 import { WORK_PERMISSION_CATALOGUE, workPermissionCatalogue } from './work-permission-catalogue.js';
 
@@ -88,6 +89,15 @@ describe('the generated artifact', () => {
 
   it('is deterministic across runs', () => {
     expect(emitted()).toEqual(emitted());
+  });
+
+  it('emits, on request, exactly the permissions that need a second factor (ADR-0081)', () => {
+    expect(emitted('--mfa-sensitive', '--work')).toEqual(
+      workPermissionCatalogue().filter(isMfaSensitive),
+    );
+    expect(emitted('--mfa-sensitive')).toEqual(
+      workPermissionCatalogue().filter(isMfaSensitive).map(platformGrantFor),
+    );
   });
 
   it('carries permission names and nothing else', () => {

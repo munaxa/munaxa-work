@@ -7,6 +7,13 @@ import {
   REFRESH_ATTEMPT_SECONDS,
   sessionDecision,
 } from './shell/session-continuity';
+import {
+  LANGUAGE_COOKIE,
+  LANGUAGE_HEADER,
+  LANGUAGE_SOURCE_HEADER,
+  PATH_HEADER,
+  languageDecision,
+} from './shell/language-choice';
 
 /** `host[:port]`: letters, digits, dots and hyphens only, so no userinfo, path or second host. */
 const HOST_HEADER = /^[a-z0-9-]+(?:\.[a-z0-9-]+)*(?::\d{1,5})?$/;
@@ -49,7 +56,24 @@ export const middleware = (request: NextRequest): NextResponse => {
   });
 
   if (decision.kind === 'pass') {
-    const passing = NextResponse.next();
+    // M-3: an address that names no language is sent to one naming the remembered language, and
+    // the root layout is told which language it is rendering so `<html lang dir>` can match.
+    const language = languageDecision({
+      method: request.method,
+      pathname: request.nextUrl.pathname,
+      search: request.nextUrl.search,
+      cookie: request.cookies.get(LANGUAGE_COOKIE)?.value,
+    });
+    if (language.redirectTo !== undefined) {
+      const moved = NextResponse.redirect(new URL(language.redirectTo, publicOrigin(request)), 307);
+      moved.headers.set('cache-control', 'no-store');
+      return moved;
+    }
+    const headers = new Headers(request.headers);
+    headers.set(LANGUAGE_HEADER, language.language);
+    headers.set(LANGUAGE_SOURCE_HEADER, language.source);
+    headers.set(PATH_HEADER, `${request.nextUrl.pathname}${request.nextUrl.search}`);
+    const passing = NextResponse.next({ request: { headers } });
     // Cleared with the attributes it was set with: `cookies.delete` sends a bare cookie (no
     // `Secure`, `HttpOnly` or `SameSite`), which a browser may refuse to let replace this one.
     if (decision.clearAttempt === true)

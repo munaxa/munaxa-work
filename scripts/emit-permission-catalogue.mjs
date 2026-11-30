@@ -21,10 +21,16 @@
  * Usage:
  *   node scripts/emit-permission-catalogue.mjs            # JSON to stdout
  *   node scripts/emit-permission-catalogue.mjs --work     # Work's own names instead
+ *   node scripts/emit-permission-catalogue.mjs --mfa-sensitive
+ *       # only the permissions a session may use after a second factor (ADR-0081), from the rule
+ *       # in apps/api/src/identity/mfa-sensitive-permissions.ts itself, so Identity can check its
+ *       # privileged roles against Work's answer rather than a copy of it
  */
 
+import { execFileSync } from 'node:child_process';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const MODULES = join(ROOT, 'packages/modules');
@@ -63,9 +69,31 @@ const declaredPermissions = () => {
   return [...permissions].sort();
 };
 
-const work = declaredPermissions();
-const emitWorkNames = process.argv.includes('--work');
+/**
+ * The rule is TypeScript with no imports, so Node reads it with its own type stripping. The flag has
+ * to be given when Node starts, so the script runs itself once more with it rather than asking
+ * every caller to remember it.
+ */
+const RULE = join(ROOT, 'apps/api/src/identity/mfa-sensitive-permissions.ts');
+const STRIP = '--experimental-strip-types';
 
-process.stdout.write(
-  `${JSON.stringify(emitWorkNames ? work : work.map(platformGrantFor), undefined, 2)}\n`,
-);
+const sensitiveOnly = process.argv.includes('--mfa-sensitive');
+if (sensitiveOnly && !process.execArgv.includes(STRIP)) {
+  process.stdout.write(
+    execFileSync(
+      process.execPath,
+      [STRIP, '--no-warnings', fileURLToPath(import.meta.url), ...process.argv.slice(2)],
+      { encoding: 'utf8' },
+    ),
+  );
+} else {
+  const declared = declaredPermissions();
+  const work = sensitiveOnly
+    ? declared.filter((await import(pathToFileURL(RULE).href)).isMfaSensitive)
+    : declared;
+  const emitWorkNames = process.argv.includes('--work');
+
+  process.stdout.write(
+    `${JSON.stringify(emitWorkNames ? work : work.map(platformGrantFor), undefined, 2)}\n`,
+  );
+}

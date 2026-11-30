@@ -13,6 +13,7 @@ import type {
   LedgerEntryView,
   ProjectedBalanceView,
 } from '@work/leave/contracts';
+import { employmentOf, type EmploymentSnapshotBody } from '../shell/employment-snapshot';
 
 /**
  * Reading leave from the API.
@@ -198,7 +199,7 @@ export const loadRequestDetail = async (request: LeaveRequestView): Promise<Requ
   const [approvals, types, employment] = await Promise.all([
     read<LeaveApprovalChainView>(`/leave/requests/${request.leaveRequestId}/approval-chain`),
     read<{ readonly items: readonly LeaveTypeView[] }>('/leave/types'),
-    read<EmploymentView>(`/employments/${request.employmentId}`),
+    read<EmploymentSnapshotBody>(`/employments/${request.employmentId}`).then(employmentOf),
   ]);
 
   return { request, approvals, types: itemsOf(types), employment };
@@ -245,7 +246,7 @@ export const loadStanding = async (
       read<Paged<LeaveAdjustmentView>>(`/leave/adjustments?${forEmployment}${narrowed}&${PAGE}`),
       read<Paged<LeaveRequestView>>(`/leave/requests?${forEmployment}${narrowed}&${PAGE}`),
       read<{ readonly items: readonly LeaveTypeView[] }>('/leave/types'),
-      read<EmploymentView>(`/employments/${employmentId}`),
+      read<EmploymentSnapshotBody>(`/employments/${employmentId}`).then(employmentOf),
       selected.leaveTypeId === undefined
         ? undefined
         : outcome<ProjectedBalanceView>(

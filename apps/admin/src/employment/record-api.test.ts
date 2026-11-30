@@ -166,8 +166,7 @@ describe('reading one employee', () => {
   it('resolves the manager to a name, and only the manager', async () => {
     const manager = '01900000-0000-7000-8000-00000000e002';
     answerOnly(`/api/v1/employments/${manager}`, {
-      ...anEmployment(),
-      personName: { en: 'Omar Nasser', ar: 'عمر ناصر' },
+      employment: { ...anEmployment(), personName: { en: 'Omar Nasser', ar: 'عمر ناصر' } },
     });
 
     const record = await loadRecord({ ...anEmployment(), managerEmploymentId: manager });

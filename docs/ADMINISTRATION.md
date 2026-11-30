@@ -57,6 +57,80 @@ that already existed, and there is nothing to review later.
 audit row naming them survive it. That is deliberate: a system that could erase them could not
 answer for itself afterwards.
 
+## Giving and taking Munaxa Work roles
+
+What a member may do comes from their **roles**, which Identity keeps. A company administrator
+(holding `identity.membership.manage`, which needs two-step verification) changes them here; the
+change reaches the member within five seconds, with no restart and no new sign-in (ADR-0081).
+
+| Method and path (under `/api/v1/identity`)        | Success (200)                                                                 |
+| ------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `GET /work-roles`                                 | `{ "roles": [{ "key", "name", "description" \| null, "requiresMfa" }] }`       |
+| `GET /members/{membershipId}/work-roles`          | `{ "membershipId", "identifier", "status", "roles": [{ "key", "assignedAt" }] }` |
+| `PUT /members/{membershipId}/work-roles/{roleKey}`    | `{ "membershipId", "role", "changed" }` (`false`: already held)          |
+| `DELETE /members/{membershipId}/work-roles/{roleKey}` | `{ "membershipId", "role", "changed" }` (`false`: was not held)          |
+
+`membershipId` is the member's id in this organisation (from `GET /members`); `identifier` is their
+sign-in email; `roleKey` starts with `work-`. `requiresMfa` means the member will be asked to set up
+two-step verification at their next sign-in.
+
+What Identity refuses, whoever asks (security review of 29 Nov 2026):
+
+- **Your own roles.** You cannot give yourself a role you do not hold; another administrator must.
+  You can still take one of yours away, unless it would leave the organisation with no administrator.
+- **Preparing and approving the same thing.** One member cannot hold both a role that prepares pay
+  or payroll and one that approves, finalises or pays it.
+- **A privileged role on an old sign-in.** Giving a role that needs two-step verification asks you to
+  confirm it is you first (Identity's "verify again", valid for a few minutes).
+- **The last administrator.** No removal, by anybody, may leave the organisation without one.
+
+Work also refuses to give a role to a membership that is suspended or ended (taking one away still
+works), allows one administrator 60 role calls a minute, and logs every change it forwarded as
+`work.role_administration` with the correlation id Identity's own audit record carries.
+
+Refusals are Problem Details with a `code`:
+
+| Status | `code`                               | Meaning                                                              |
+| ------ | ------------------------------------ | -------------------------------------------------------------------- |
+| 400    | (none) / `work.invalid_request`      | Not a membership id, or not a Work role key                          |
+| 401    | `work.session_inactive`              | The session ended while asking; sign in again                        |
+| 403    | `work.mfa_required`                  | This session has not passed two-step verification (see below)        |
+| 403    | (none), `Requires identity.membership.manage.` | You do not administer members                              |
+| 403    | `work.role_administration_forbidden` | Identity says your account does not administer Work roles            |
+| 403    | `work.self_assignment_refused`       | You cannot give yourself a role; ask another administrator           |
+| 403    | `work.reauthentication_required`     | Verify again (Identity's step-up), then retry                        |
+| 404    | (none) / `work.member_not_found`     | No such member **in this organisation**                              |
+| 404    | `work.role_not_found`                | No such Work role in this organisation                               |
+| 409    | `work.member_account_disabled`       | Their sign-in account is not active, so no role can be given         |
+| 409    | `work.member_not_active`             | The membership is suspended or ended, so no role can be given        |
+| 409    | `work.segregation_of_duties`         | They would both prepare and approve the same work                    |
+| 409    | `work.last_administrator`            | It would leave the organisation without an administrator             |
+| 422    | `work.role_assignment_too_large`     | They hold too many roles to add another; remove one first            |
+| 429    | `work.rate_limited`                  | Try again shortly                                                    |
+| 503    | `work.identity_unavailable`          | Identity could not answer; try again shortly                         |
+| 503    | `work.role_administration_unavailable` | Role administration is not set up for this deployment              |
+
+### Two-step verification for sensitive work
+
+Pay, payroll, documents, disciplinary relations, national identifiers and personal details, leave
+records, offers, letters that state salary, every export and import, approval routing,
+organisation-wide performance and talent, and member administration need a session that passed
+two-step verification, whatever role grants them. Without it, the request is refused:
+
+```json
+{
+  "type": "https://munaxa.com/problems/work/mfa-required",
+  "title": "Forbidden",
+  "status": 403,
+  "code": "work.mfa_required",
+  "detail": "This needs two-step verification. Sign in again and complete two-step verification to continue.",
+  "mfa": { "signIn": "/api/auth/login", "enrol": "/api/auth/mfa/enroll" }
+}
+```
+
+Send the person to `mfa.signIn`: Identity asks for (or first sets up) the second factor for the
+roles that need it. Everything else they hold keeps working meanwhile.
+
 ---
 
 ## Portals are not permissions

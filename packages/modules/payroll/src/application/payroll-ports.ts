@@ -148,6 +148,17 @@ export interface ResultStore {
     runId: string,
     employmentId: string,
   ): Promise<readonly PayrollResultState[]>;
+  /**
+   * One employment's **finalized** results, most recent first, at most `limit`.
+   *
+   * What the employee portal lists as "my payslips". Only finalized figures: a draft calculation is
+   * not yet what somebody will be paid, and showing it would announce a figure that may change.
+   */
+  finalizedForEmployment(
+    transaction: Transaction,
+    employmentId: string,
+    limit: number,
+  ): Promise<readonly PayrollResultState[]>;
   insertMany(transaction: Transaction, results: readonly PayrollResultState[]): Promise<void>;
   /** Removes the results of a run **that is not finalized**, so a recalculation can replace them. */
   clearRun(transaction: Transaction, runId: string): Promise<void>;

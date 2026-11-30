@@ -186,6 +186,14 @@ describe('what an answer meant', () => {
     expect(await apiOutcome('/people')).toEqual({ kind: 'forbidden' });
   });
 
+  it('asks for two-step verification when that, not the role, is what is missing', async () => {
+    // Work answers 403 with `code: work.mfa_required` for sensitive data read by a session that has
+    // not passed the second step (ADR-0081). The person can fix that themselves; HR cannot.
+    vi.stubGlobal('fetch', answering(403, { code: 'work.mfa_required' }));
+
+    expect(await apiOutcome('/compensation/adjustments')).toEqual({ kind: 'mfa-required' });
+  });
+
   it('is missing when there is no such record', async () => {
     vi.stubGlobal('fetch', answering(404));
 

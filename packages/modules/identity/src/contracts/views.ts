@@ -119,6 +119,14 @@ export interface MembershipStandingView {
   readonly active: boolean;
 }
 
+/** The Platform account behind one membership, for administering its Work roles (ADR-0081). */
+export interface MemberPlatformAccountView {
+  readonly membershipId: string;
+  readonly platformUserId: string;
+  /** Whether the membership may act (`isActingMembership`); a role is given only when it may. */
+  readonly active: boolean;
+}
+
 /**
  * Who a membership is, for the one purpose of addressing them.
  *

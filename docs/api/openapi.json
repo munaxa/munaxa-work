@@ -919,6 +919,20 @@
         "tags": ["attendance"]
       }
     },
+    "/api/v1/audit/identifier-disclosures": {
+      "get": {
+        "operationId": "IdentifierDisclosuresController_list_v1",
+        "parameters": [
+          { "name": "personId", "required": true, "in": "query", "schema": { "type": "string" } },
+          { "name": "from", "required": true, "in": "query", "schema": { "type": "string" } },
+          { "name": "to", "required": true, "in": "query", "schema": { "type": "string" } },
+          { "name": "page", "required": true, "in": "query", "schema": { "type": "string" } },
+          { "name": "size", "required": true, "in": "query", "schema": { "type": "string" } }
+        ],
+        "responses": { "200": { "description": "" } },
+        "tags": ["IdentifierDisclosures"]
+      }
+    },
     "/api/v1/career/development-items/{developmentItemId}/status": {
       "post": {
         "operationId": "CareerDevelopmentItemController_move_v1",
@@ -3246,6 +3260,60 @@
         "tags": ["identity"]
       }
     },
+    "/api/v1/identity/members/{membershipId}/work-roles": {
+      "get": {
+        "operationId": "WorkRolesController_memberRoles_v1",
+        "parameters": [
+          { "name": "membershipId", "required": true, "in": "path", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "`{ membershipId, identifier, status, roles: [{ key, assignedAt }] }`"
+          },
+          "403": { "description": "Requires identity.membership.manage, or `work.mfa_required`." }
+        },
+        "summary": "The Munaxa Work roles one member holds",
+        "tags": ["identity"]
+      }
+    },
+    "/api/v1/identity/members/{membershipId}/work-roles/{roleKey}": {
+      "put": {
+        "operationId": "WorkRolesController_give_v1",
+        "parameters": [
+          {
+            "name": "membershipId",
+            "required": true,
+            "in": "path",
+            "schema": { "type": "string" }
+          },
+          { "name": "roleKey", "required": true, "in": "path", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "`{ membershipId, role, changed }`" },
+          "403": { "description": "Requires identity.membership.manage, or `work.mfa_required`." }
+        },
+        "summary": "Give a member a Munaxa Work role (idempotent)",
+        "tags": ["identity"]
+      },
+      "delete": {
+        "operationId": "WorkRolesController_take_v1",
+        "parameters": [
+          {
+            "name": "membershipId",
+            "required": true,
+            "in": "path",
+            "schema": { "type": "string" }
+          },
+          { "name": "roleKey", "required": true, "in": "path", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "`{ membershipId, role, changed }`" },
+          "403": { "description": "Requires identity.membership.manage, or `work.mfa_required`." }
+        },
+        "summary": "Take a Munaxa Work role away from a member (idempotent)",
+        "tags": ["identity"]
+      }
+    },
     "/api/v1/identity/members/search": {
       "get": {
         "operationId": "MembersController_search_v1",
@@ -3290,6 +3358,18 @@
           "404": { "description": "No such record in this tenant." }
         },
         "summary": "Withdraw a portal. The record survives, revoked",
+        "tags": ["identity"]
+      }
+    },
+    "/api/v1/identity/work-roles": {
+      "get": {
+        "operationId": "WorkRolesController_roles_v1",
+        "parameters": [],
+        "responses": {
+          "200": { "description": "`{ roles: [{ key, name, description, requiresMfa }] }`" },
+          "403": { "description": "Requires identity.membership.manage, or `work.mfa_required`." }
+        },
+        "summary": "The Munaxa Work roles an administrator can give in this organisation",
         "tags": ["identity"]
       }
     },
@@ -5042,6 +5122,39 @@
         "tags": ["self-service"]
       }
     },
+    "/api/v1/me/payroll/payslips": {
+      "get": {
+        "operationId": "MyPayslipsController_list_v1",
+        "parameters": [],
+        "responses": {
+          "200": { "description": "At most sixty. Every amount is an exact decimal string." },
+          "403": { "description": "The caller lacks payroll.read-own." },
+          "404": { "description": "No such finalized payslip among the caller’s own." }
+        },
+        "summary": "My finalized payslips, most recent first",
+        "tags": ["self-service"]
+      }
+    },
+    "/api/v1/me/payroll/payslips/{payrollResultId}": {
+      "get": {
+        "operationId": "MyPayslipsController_read_v1",
+        "parameters": [
+          {
+            "name": "payrollResultId",
+            "required": true,
+            "in": "path",
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": { "description": "" },
+          "403": { "description": "The caller lacks payroll.read-own." },
+          "404": { "description": "No such finalized payslip among the caller’s own." }
+        },
+        "summary": "One of my payslips, every line with how it was worked out",
+        "tags": ["self-service"]
+      }
+    },
     "/api/v1/my-team/leave/members": {
       "get": {
         "operationId": "TeamLeaveController_members_v1",
@@ -5619,6 +5732,16 @@
       }
     },
     "/api/v1/organization/calendars": {
+      "get": {
+        "operationId": "CalendarReadsController_list_v1",
+        "parameters": [],
+        "responses": {
+          "200": { "description": "The calendars, by code." },
+          "403": { "description": "The caller lacks the permission the operation requires." }
+        },
+        "summary": "Every organization calendar, with its working week",
+        "tags": ["organization"]
+      },
       "post": {
         "operationId": "CalendarsController_define_v1",
         "parameters": [],
@@ -6361,6 +6484,22 @@
           "404": { "description": "No such record in this tenant." }
         },
         "summary": "Move a unit through its lifecycle. Closing never deletes it",
+        "tags": ["organization"]
+      }
+    },
+    "/api/v1/organization/working-calendar": {
+      "get": {
+        "operationId": "CalendarReadsController_workingCalendar_v1",
+        "parameters": [
+          { "name": "from", "required": true, "in": "query", "schema": { "type": "string" } },
+          { "name": "to", "required": true, "in": "query", "schema": { "type": "string" } },
+          { "name": "unitId", "required": true, "in": "query", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "The calendar that applies, and each date in the range." },
+          "403": { "description": "The caller lacks the permission the operation requires." }
+        },
+        "summary": "The working week and holidays in force for a unit (or tenant-wide), date by date",
         "tags": ["organization"]
       }
     },
@@ -9669,6 +9808,14 @@
         },
         "summary": "How many violations of one category fall in the configured window",
         "tags": ["relations"]
+      }
+    },
+    "/api/v1/session/me": {
+      "get": {
+        "operationId": "SessionProfileController_me_v1",
+        "parameters": [],
+        "responses": { "200": { "description": "" } },
+        "tags": ["SessionProfile"]
       }
     },
     "/api/v1/session/tenants": {

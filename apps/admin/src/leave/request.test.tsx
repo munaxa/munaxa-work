@@ -13,6 +13,7 @@ import {
 import { ApprovalSection } from './approval';
 import { ANNUAL, EMPLOYMENT_A } from './leave.fixture';
 import { aRequestDetail, anUnapprovedChain } from './detail.fixture';
+import { durationText } from '../shell/format';
 
 /**
  * One leave request, asserted against the markup.
@@ -38,8 +39,9 @@ const escaped = (text: string): string =>
     .replaceAll("'", '&#x27;');
 
 /** A duration as the page renders it: isolated, and pinned left-to-right so a sign leads. */
+/** M-2: a published duration as people read it, in days (and hours) of an eight-hour day. */
 const minutesOf = (t: typeof en, value: number): string =>
-  `<bdi dir="ltr">${t('leave.label.minutes').replace('{minutes}', String(value))}</bdi>`;
+  `<bdi dir="ltr">${durationText(value, t)}</bdi>`;
 
 const page = (t: typeof en, language: 'en' | 'ar'): string => {
   const detail = aRequestDetail();
@@ -58,9 +60,9 @@ describe('one leave request', () => {
   it('renders the dates the domain decided, not a range this screen expanded', () => {
     const markup = html(<DaysSection t={en} request={aRequestDetail().request} />);
 
-    expect(markup).toContain('<bdi>2026-09-01</bdi>');
-    expect(markup).toContain('<bdi>2026-09-02</bdi>');
-    expect(markup).toContain('<bdi>2026-09-03</bdi>');
+    expect(markup).toContain('<bdi>01/09/2026</bdi>');
+    expect(markup).toContain('<bdi>02/09/2026</bdi>');
+    expect(markup).toContain('<bdi>03/09/2026</bdi>');
     expect(markup).toContain(en('leave.portion.full_day'));
     expect(markup).toContain(en('leave.label.expected'));
   });
@@ -175,7 +177,7 @@ describe('one leave request', () => {
   it('isolates every identifier, date and duration inside Arabic text', () => {
     const markup = page(ar, 'ar');
 
-    expect(markup).toContain(`<bdi>2026-09-01</bdi>`);
+    expect(markup).toContain(`<bdi>01/09/2026</bdi>`);
     expect(markup).toContain(minutesOf(ar, 1440));
     expect(markup).toContain('<bdi>1 / 1</bdi>');
   });

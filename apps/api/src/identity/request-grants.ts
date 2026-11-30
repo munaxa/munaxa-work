@@ -27,7 +27,13 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 /** Nobody holds anything. The value outside a request, and the value for a caller with no grants. */
 const NOTHING: ReadonlySet<string> = new Set();
 
-const storage = new AsyncLocalStorage<ReadonlySet<string>>();
+interface RequestGrants {
+  readonly grants: ReadonlySet<string>;
+  /** Held, but withheld from this session until it passes a second factor (H-5, ADR-0081). */
+  readonly withheld: ReadonlySet<string>;
+}
+
+const storage = new AsyncLocalStorage<RequestGrants>();
 
 /**
  * Runs `work` with exactly these Work permissions in force.
@@ -35,8 +41,19 @@ const storage = new AsyncLocalStorage<ReadonlySet<string>>();
  * The set is the adapter's output: already namespaced, already mapped, already checked against the
  * declared catalogue. Nothing downstream interprets it — the checker asks whether a name is in it.
  */
-export const runWithGrants = <TResult>(grants: ReadonlySet<string>, work: () => TResult): TResult =>
-  storage.run(grants, work);
+export const runWithGrants = <TResult>(
+  grants: ReadonlySet<string>,
+  work: () => TResult,
+  withheld: ReadonlySet<string> = NOTHING,
+): TResult => storage.run({ grants, withheld }, work);
 
 /** What the current request holds. Empty outside a request, which refuses everything. */
-export const currentGrants = (): ReadonlySet<string> => storage.getStore() ?? NOTHING;
+export const currentGrants = (): ReadonlySet<string> => storage.getStore()?.grants ?? NOTHING;
+
+/**
+ * What the person holds but this session may not use until it passes a second factor. Never
+ * consulted to grant anything: it only lets a refusal say *why*, so the client can send the person
+ * to set up or use two-step verification rather than to their administrator.
+ */
+export const currentMfaWithheld = (): ReadonlySet<string> =>
+  storage.getStore()?.withheld ?? NOTHING;

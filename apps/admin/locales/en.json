@@ -10,7 +10,9 @@
       "expand": "Expand navigation",
       "language": "Language",
       "english": "English",
-      "arabic": "العربية"
+      "arabic": "العربية",
+      "signOut": "Sign out",
+      "signedInAs": "Signed in as"
     },
     "group": {
       "workforce": "Workforce",
@@ -36,13 +38,35 @@
       "learning": "Learning",
       "workflow": "Workflow configuration",
       "approvals": "Approvals",
-      "assets": "Assets"
+      "assets": "Assets",
+      "audit": "Audit",
+      "access": "Roles and access"
     },
     "home": {
       "title": "Munaxa Work",
-      "lead": "Enterprise HR administration. Every screen below reads the product API and shows what it returned.",
+      "lead": "Your company's people, jobs, leave and pay in one place.",
       "screens": "Screens",
-      "openDirectory": "Open the workforce directory"
+      "openDirectory": "Open the workforce directory",
+      "greeting": "Welcome, {name}",
+      "getStarted": "Get started",
+      "start": {
+        "organization": {
+          "title": "Set up your company",
+          "lead": "Language and time zone, then branches, departments and positions."
+        },
+        "people": {
+          "title": "Add your people",
+          "lead": "Name, ID and contact details for each person."
+        },
+        "employment": {
+          "title": "Give each person a job",
+          "lead": "Start date, department, position and manager."
+        },
+        "leave": {
+          "title": "Set up leave",
+          "lead": "Leave types, approval rules and everyone's days."
+        }
+      }
     },
     "record": {
       "title": "Employee record",
@@ -66,16 +90,16 @@
       "nothingReadable": "Nothing on this record could be read."
     },
     "notice": {
-      "readOnly": "This portal reads; it writes nothing. Every change is an API capability the server decides.",
-      "sectionWithheld": "This section was withheld: the API did not answer for this caller.",
-      "eachSectionIsItsOwnPermission": "Each section is a separate request under its own permission, so a section may be withheld while its neighbours are not.",
-      "identifiersNotNames": "Where a name belongs to another module and was not returned, a shortened identifier is shown rather than a name this screen invented.",
-      "noDocumentContent": "Document content is not stored by this product: there is no storage adapter, so nothing here can be opened or downloaded.",
-      "notSignedIn": "No principal is authenticated: this deployment has no Platform authentication adapter, so every read fails closed and every section is empty.",
-      "noOffboarding": "Offboarding, final settlement, loans and benefits are not built.",
-      "noSelfService": "This record is the administrator's view. Employee and manager self-service are not built.",
-      "noPerformanceRead": "Performance publishes no per-employment review read: the module holds that confirming a review exists for a named employment is itself a disclosure, so this record does not ask for one.",
-      "noCompensationOnRecord": "Salary and compensation are not on this record. Compensation publishes per-employment reads and putting them on the record everybody opens is a decision nobody has taken."
+      "readOnly": "This screen shows records; changes are made where each record is managed.",
+      "sectionWithheld": "You do not have access to this section.",
+      "eachSectionIsItsOwnPermission": "Each section has its own permission, so you may see some sections and not others.",
+      "identifiersNotNames": "Where a name isn't available to you, a short reference number is shown instead.",
+      "noDocumentContent": "Document files can't be opened here yet.",
+      "notSignedIn": "You may need to sign in, or this record is not one you can see.",
+      "noOffboarding": "Offboarding, final settlement, loans and benefits aren't available yet.",
+      "noSelfService": "This is the HR view of the record.",
+      "noPerformanceRead": "Performance reviews aren't shown on this record; open Performance to see them.",
+      "noCompensationOnRecord": "Salary isn't shown on this record; open Compensation to see it."
     },
     "label": {
       "employmentId": "Employment",
@@ -97,43 +121,49 @@
       "approval": "Approval",
       "backToQueue": "Back to approvals",
       "notFound": "No approval with this identifier was returned.",
-      "boundaries": "What this screen does not do",
-      "decidingIsApi": "Approving and rejecting are API capabilities the server decides. This screen reads; it offers no decision control, because a request from this portal carries no authenticated principal.",
-      "subjectIsOpaque": "A subject is a type and an identifier. Workflow never interprets what a requisition is, and neither does this screen; describing one in business terms means asking the module that owns it.",
-      "membershipsAreIdentifiers": "A membership is shown in full and never as a name: no module publishes a lookup from a membership to a person.",
-      "onlyRecruitmentRaises": "Recruitment is the only module that currently raises approvals. Leave, payroll, compensation and attendance publish their own approval records and do not yet route through this engine.",
-      "nothingExpires": "Nothing expires, escalates or is reminded on its own. Every figure here was counted by the server; none is computed on this screen.",
-      "portVocabulary": "The same approval as a requesting module sees it, in the approval port’s own five-state vocabulary.",
+      "boundaries": "Not covered on this screen",
+      "decidingIsApi": "You can approve or reject a step that is waiting for you. Your permission is checked each time.",
+      "subjectIsOpaque": "Open the request itself, for example the job opening, to see its full details.",
+      "membershipsAreIdentifiers": "People who approved are shown by their account reference.",
+      "onlyRecruitmentRaises": "Job openings come here for approval. Leave requests are approved on the Leave screen.",
+      "nothingExpires": "Approvals don't expire and no reminders are sent automatically.",
+      "portVocabulary": "The same approval, as the requesting screen shows it.",
       "decisions": "Decisions"
     },
     "access": {
-      "signIn": "Sign in with Munaxa Platform",
-      "signInUnconfigured": "This deployment has no Munaxa Platform sign-in configured yet, so there is nowhere to sign in. An administrator sets PLATFORM_SIGN_IN_URL once Platform's authentication service is available.",
+      "signIn": "Sign in",
+      "signInUnconfigured": "Sign-in is not available on this site yet. Contact your Munaxa administrator.",
       "ok": {
         "title": "Nothing to show",
         "detail": "This view has no records yet."
       },
       "signedOut": {
-        "title": "You are not signed in",
-        "detail": "Munaxa Platform authenticates you, and Munaxa Work reads what it vouches for. Sign in to continue."
+        "title": "You're signed out",
+        "detail": "Your session has ended or you haven't signed in yet. Sign in to continue."
       },
       "noMembership": {
-        "title": "No workspace for this account",
-        "detail": "You are signed in, but this account is not an active member of a Munaxa Work tenant. Signing in again will not change that — an administrator has to admit the account."
+        "title": "This account isn't part of a company in Munaxa Work",
+        "detail": "You are signed in, but your account hasn't been added to your company's Munaxa Work yet. Ask your HR administrator to add you."
       },
       "withheld": {
-        "title": "Withheld",
-        "detail": "You are a member of this workspace, but you do not hold the permission this view requires. Permissions are granted in Munaxa Platform."
+        "title": "You don't have access to this screen",
+        "detail": "You are signed in, but your role doesn't include this. Ask your HR administrator if you need it.",
+        "titleFor": "You don't have access to {screen}"
       },
       "notFound": {
         "title": "Not found",
-        "detail": "There is no such record, or it belongs to another workspace."
+        "detail": "This record doesn't exist, or it isn't one you can see."
       },
       "unavailable": {
-        "title": "Munaxa Work is unavailable",
-        "detail": "The service did not answer. This is not a problem with your account or your permissions."
+        "title": "Munaxa Work isn't responding",
+        "detail": "This isn't a problem with your account. Try again in a few minutes."
       },
-      "chooseTenant": "Choose a workspace"
+      "chooseTenant": "Choose a company",
+      "mfaRequired": {
+        "title": "Turn on two-step verification",
+        "detail": "This information is protected. Sign in again with two-step verification to see it; if you have not set it up yet, you will be asked to.",
+        "action": "Continue with two-step verification"
+      }
     },
     "session": {
       "refreshing": "Renewing your session…",
@@ -149,6 +179,394 @@
       "none": "This account is not an active member of any workspace this session can reach.",
       "unavailable": "The list of workspaces could not be loaded. Try again in a moment.",
       "signedOut": "Sign in to choose a workspace."
+    },
+    "approvalDecision": {
+      "title": "Your decision",
+      "notAddressed": "This step is not waiting for you, so there is nothing for you to decide here."
+    },
+    "audit": {
+      "title": "Audit",
+      "lead": "Who saw a national ID or passport number, who changed pay by hand and who changed a leave balance by hand. Records here cannot be edited or deleted.",
+      "withheld": "You don't have permission to see this record.",
+      "shown": "Showing the latest {shown} of {total}.",
+      "disclosures": {
+        "title": "Identity numbers viewed",
+        "lead": "Each time someone was shown a person's national ID, passport or other official number.",
+        "empty": "Nobody has viewed an identity number yet."
+      },
+      "pay": {
+        "title": "Pay changes made by hand",
+        "lead": "Every manual change to pay, with who asked for it.",
+        "empty": "No pay has been changed by hand."
+      },
+      "leave": {
+        "title": "Leave balance changes made by hand",
+        "lead": "Every manual change to a leave balance, with who made it and why.",
+        "empty": "No leave balance has been changed by hand."
+      },
+      "column": {
+        "when": "When",
+        "who": "By",
+        "person": "Person",
+        "identifier": "Number type",
+        "employee": "Employee",
+        "change": "Change",
+        "effective": "Effective",
+        "approval": "Approval",
+        "amount": "Amount",
+        "reason": "Reason"
+      }
+    },
+    "employment": {
+      "add": "Give someone a job",
+      "addLead": "Record a person's job: when it starts, what kind it is and where they work.",
+      "addSubmit": "Create job",
+      "back": "Back to jobs",
+      "person": "Person",
+      "noPeople": "Add the person first, on the People screen.",
+      "noUnits": "Set up your company's departments first, under Organisation setup.",
+      "type": "Type of job",
+      "types": {
+        "full-time": "Full time",
+        "part-time": "Part time",
+        "fixed-term": "Fixed term",
+        "temporary": "Temporary",
+        "intern": "Intern"
+      },
+      "startDate": "Start date",
+      "externalNumber": "Employee number",
+      "externalNumberHint": "Leave empty to have one given automatically.",
+      "job": "Job",
+      "unit": "Department",
+      "position": "Position",
+      "manage": "Manage this job",
+      "activate": "Start this job",
+      "suspend": "Suspend",
+      "statusHint": "A new job starts as pending. Start it when the person begins work.",
+      "place": "Department and position",
+      "placeLead": "Where this person works. A change keeps the previous placement in the history.",
+      "transfer": "Move to another department",
+      "manager": "Manager",
+      "managerLead": "Who this person reports to. Their manager can then approve their leave.",
+      "managerJob": "Manager",
+      "end": "End this job",
+      "endLead": "Records the last day of work. The person's history is kept.",
+      "endSubmit": "End job",
+      "endDate": "Last day",
+      "endReasonLabel": "Reason",
+      "endReason": {
+        "resignation": "Resignation",
+        "termination": "Termination",
+        "end-of-contract": "End of contract",
+        "retirement": "Retirement",
+        "other": "Other"
+      },
+      "contractType": "Contract",
+      "contractTypes": {
+        "indefinite": "Open-ended",
+        "fixed-term": "Fixed term"
+      },
+      "weeklyHours": "Weekly hours",
+      "weeklyHoursHint": "Hours in a normal week, for example 40 for eight hours over five days. A day of leave is these hours spread over the working week."
+    },
+    "form": {
+      "choose": "Choose…",
+      "optional": "None",
+      "code": "Short code",
+      "effectiveFrom": "From",
+      "inEnglish": "English",
+      "inArabic": "Arabic",
+      "note": "Note",
+      "save": "Save",
+      "readOnly": "You can view this page but not change it. Ask your HR administrator if something needs to change."
+    },
+    "leaveDecision": {
+      "title": "Decide this request",
+      "comment": "Comment for the employee",
+      "approve": "Approve",
+      "reject": "Reject",
+      "withdraw": "Withdraw request",
+      "cancel": "Cancel approved leave"
+    },
+    "leaveRequest": {
+      "title": "Request leave for someone",
+      "lead": "Files the request and sends it for approval. Working days and the balance are checked when it is sent.",
+      "details": "Request",
+      "from": "First day",
+      "to": "Last day",
+      "reason": "Reason",
+      "reasonHint": "Optional, unless the leave type asks for one.",
+      "submit": "Send for approval"
+    },
+    "leaveSetup": {
+      "title": "Leave setup",
+      "lead": "Set up the kinds of leave your company offers, the rules for approving them, and how many days each person has.",
+      "back": "Back to leave",
+      "types": "Leave types",
+      "noTypes": "No leave types yet. Add one below, for example Annual leave.",
+      "policies": "Approval rules",
+      "noPolicies": "No approval rules yet.",
+      "publish": "Make available",
+      "applyToCompany": "Apply to the whole company",
+      "companyWide": "applies to everyone",
+      "newType": "Add a leave type",
+      "newTypeLead": "Counted in working days. Make it available once it is right; it cannot be edited after that.",
+      "addType": "Add leave type",
+      "typeName": "Name",
+      "codeHint": "A short unique code, for example annual. Letters are made lowercase and spaces become hyphens.",
+      "paid": "Pay",
+      "paidYes": "Paid",
+      "paidNo": "Unpaid",
+      "requiresAttachment": "A document must be attached (for example a medical note)",
+      "newPolicy": "Add an approval rule",
+      "newPolicyLead": "Who must approve a request for this leave type, and from when the rule applies.",
+      "addPolicy": "Add rule",
+      "type": "Leave type",
+      "needPublishedType": "Make a leave type available first, under Leave setup.",
+      "policyName": "Rule name",
+      "approvals": "Approvals needed",
+      "approvalsHint": "1 means the person's manager approves.",
+      "grant": "Give leave days",
+      "grantLead": "How many days a person has for the leave year.",
+      "grantSubmit": "Give days",
+      "employee": "Employee",
+      "days": "Days",
+      "year": "Leave year containing",
+      "yearHint": "Any date in the leave year the days are for.",
+      "source": "Why",
+      "sources": {
+        "opening": "Opening balance",
+        "statutory": "Legal entitlement",
+        "adjustment": "Correction"
+      }
+    },
+    "org": {
+      "setup": "Set up your company",
+      "setupLead": "Six steps, in this order. Each one can be changed later.",
+      "back": "Back to organisation",
+      "steps": "Steps",
+      "step": {
+        "settings": "Company defaults",
+        "levels": "Levels",
+        "units": "Departments and branches",
+        "registration": "Legal registration",
+        "positions": "Positions",
+        "week": "Working week"
+      },
+      "stepDone": "Done",
+      "stepToDo": "To do",
+      "settings": "Company defaults",
+      "settingsLead": "The language, calendar and time zone everyone starts with.",
+      "language": "Language",
+      "calendar": "Calendar",
+      "timeZone": "Time zone",
+      "numerals": "Numbers",
+      "invitationDays": "Invitations stay open for (days)",
+      "defaultPortals": "New staff can use",
+      "levels": "Levels",
+      "levelsLead": "The kinds of unit in your structure, for example Company, Branch, Department.",
+      "addLevel": "Add level",
+      "levelName": "Level name",
+      "codeHint": "A short unique code, for example HQ or OPS.",
+      "ordinal": "Order",
+      "ordinalHint": "1 is the top of the structure.",
+      "allowedAtRoot": "Can be the top of the structure",
+      "carriesLegalEntity": "Holds the company's legal registration",
+      "units": "Departments and branches",
+      "unitsLead": "Create your company first, then the branches and departments under it.",
+      "needLevel": "Add a level first.",
+      "addUnit": "Add unit",
+      "level": "Level",
+      "unitName": "Name",
+      "parent": "Part of",
+      "noParent": "Nothing (top of the structure)",
+      "parentHint": "Leave empty for the company itself.",
+      "registration": "Legal registration",
+      "registrationLead": "The registered name and numbers that appear on contracts and payslips.",
+      "registeredUnit": "Unit",
+      "registeredName": "Registered name",
+      "country": "Country code",
+      "registrationNumber": "Registration number",
+      "taxIdentifier": "Tax number",
+      "currency": "Currency",
+      "register": "Save registration",
+      "positions": "Positions",
+      "positionsLead": "The roles people can hold, for example Driver or Accountant.",
+      "addPosition": "Add position",
+      "positionTitle": "Title",
+      "family": "Group",
+      "grade": "Grade",
+      "week": "Working week and public holidays",
+      "weekLead": "The days people normally work. Leave is counted in these days, so nobody can take leave until this is set.",
+      "workingDays": "Working days",
+      "weekFrom": "Applies from",
+      "weekday": {
+        "1": "Monday",
+        "2": "Tuesday",
+        "3": "Wednesday",
+        "4": "Thursday",
+        "5": "Friday",
+        "6": "Saturday",
+        "7": "Sunday"
+      },
+      "holidays": "Upcoming public holidays",
+      "noHolidays": "No public holidays recorded yet.",
+      "addHoliday": "Add public holiday",
+      "holidayDate": "Date",
+      "holidayName": "Holiday name",
+      "removeHoliday": "Remove"
+    },
+    "people": {
+      "lead": "Everyone your company employs or has employed.",
+      "add": "Add a person",
+      "addLead": "Their legal name and, if you have them, their ID and contact details. You can give them a job next.",
+      "addSubmit": "Add person",
+      "back": "Back to people",
+      "identity": "Person",
+      "legalName": "Legal name",
+      "preferredName": "Preferred name",
+      "personNumber": "Person number",
+      "personNumberHint": "Leave empty to have one given automatically.",
+      "dateOfBirth": "Date of birth",
+      "nationalId": "National ID number",
+      "nationalIdHint": "Stored protected. Each time someone views it, it is recorded in Audit.",
+      "issuingCountry": "Issuing country",
+      "workEmail": "Work email",
+      "mobile": "Mobile",
+      "mobileHint": "With the country code, for example +962 7…",
+      "acknowledgeDuplicates": "Add even if this looks like someone already here",
+      "draftHint": "New, not yet active",
+      "activate": "Activate",
+      "giveJob": "Give a job"
+    },
+    "problem": {
+      "signedOut": "Your session has ended. Sign in again and try once more.",
+      "notLicensed": "Your company's Munaxa Work subscription does not allow this right now.",
+      "forbidden": "You don't have permission to do this. Ask your HR administrator.",
+      "notFound": "That record no longer exists, or you can't see it.",
+      "conflict": "Someone changed this while you were working on it. Look again and retry.",
+      "invalid": "Some of the details could not be accepted. Check them and try again.",
+      "tooMany": "Too many attempts. Wait a minute and try again.",
+      "unavailable": "Munaxa Work could not complete this just now. Try again in a moment.",
+      "mfaRequired": "This change needs two-step verification. Sign in again with it turned on, then try once more.",
+      "reauthenticate": "For this role, confirm it is you first: sign in again, then try once more.",
+      "selfAssignment": "You cannot give yourself a role. Ask another administrator.",
+      "segregation": "One person cannot both prepare and approve the same pay or payroll work. Take the other role away first.",
+      "lastAdministrator": "This would leave the company with no administrator. Give the role to someone else first.",
+      "memberNotActive": "This person is suspended or has left, so they cannot be given a role.",
+      "accountDisabled": "This person cannot sign in at the moment, so they cannot be given a role.",
+      "tooManyRoles": "This person holds too many roles to add another. Take one away first.",
+      "rolesUnavailable": "Role changes are not available yet.",
+      "rolesForbidden": "Your account does not manage roles for this company."
+    },
+    "result": {
+      "approvalDecided": "Your decision has been recorded.",
+      "employmentCreated": "The job has been created.",
+      "employmentEnded": "The job has been ended.",
+      "employmentPlaced": "Department and position saved.",
+      "employmentStatusChanged": "The job's status has been changed.",
+      "entitlementGranted": "Leave days given.",
+      "leaveCancelled": "The leave has been cancelled.",
+      "leaveDecided": "Your decision has been recorded.",
+      "leavePolicyAssigned": "The rule now applies to the whole company.",
+      "leavePolicyDefined": "Approval rule added.",
+      "leavePublished": "Now available.",
+      "leaveRequested": "The request has been sent for approval.",
+      "leaveTypeDefined": "Leave type added. Make it available when it is ready.",
+      "leaveWithdrawn": "The request has been withdrawn.",
+      "legalEntityRegistered": "Legal registration saved.",
+      "managerSet": "Manager saved.",
+      "personCreated": "Person added.",
+      "personStatusChanged": "Status changed.",
+      "positionDefined": "Position added.",
+      "settingsSaved": "Company defaults saved.",
+      "unitCreated": "Unit added.",
+      "unitTypeDefined": "Level added.",
+      "workingWeekSaved": "Working week saved.",
+      "holidayRecorded": "Public holiday added.",
+      "holidayRemoved": "Public holiday removed.",
+      "roleGiven": "Role given.",
+      "roleTaken": "Role taken away."
+    },
+    "unit": {
+      "day": {
+        "zero": "days",
+        "one": "day",
+        "two": "days",
+        "few": "days",
+        "many": "days",
+        "other": "days"
+      },
+      "hour": {
+        "zero": "hours",
+        "one": "hour",
+        "two": "hours",
+        "few": "hours",
+        "many": "hours",
+        "other": "hours"
+      },
+      "minute": {
+        "zero": "minutes",
+        "one": "minute",
+        "two": "minutes",
+        "few": "minutes",
+        "many": "minutes",
+        "other": "minutes"
+      }
+    },
+    "value": {
+      "calendar": {
+        "gregorian": "Gregorian",
+        "hijri": "Hijri"
+      },
+      "language": {
+        "ar": "Arabic",
+        "en": "English"
+      },
+      "numerals": {
+        "western": "0 1 2 3",
+        "arabic-indic": "٠ ١ ٢ ٣"
+      },
+      "portal": {
+        "employee": "Employee app",
+        "manager": "Manager app"
+      },
+      "definition": {
+        "draft": "Draft",
+        "published": "Available",
+        "superseded": "Replaced"
+      }
+    },
+    "roles": {
+      "title": "Roles and access",
+      "lead": "Everyone who can sign in to Munaxa Work here, and what each of them may do. Choose a person to change their roles.",
+      "member": "Person",
+      "jobTitle": "Job title",
+      "status": "Status",
+      "joined": "Joined",
+      "unnamed": "(no name on profile)",
+      "noMembers": "Nobody has joined yet. Invite people from their job record.",
+      "memberStatus": {
+        "active": "Active",
+        "suspended": "Suspended",
+        "ended": "Left",
+        "invited": "Invited"
+      },
+      "previous": "Previous",
+      "next": "Next",
+      "back": "Back to roles and access",
+      "memberTitle": "Member",
+      "memberLead": "Their Munaxa Work roles.",
+      "rolesTitle": "Munaxa Work roles",
+      "rolesLead": "Each role is given or taken away on its own. Changes take effect within a few seconds, with no new sign-in.",
+      "noRoles": "No roles are offered for this company yet.",
+      "held": "Has this role",
+      "needsMfa": "Needs two-step verification: they will be asked to set it up at their next sign-in.",
+      "since": "Since",
+      "give": "Give role",
+      "take": "Take away",
+      "notSetUpTitle": "Role changes are not available yet",
+      "notSetUpDetail": "Roles for this company are managed by Munaxa and cannot be changed from here yet. Nothing is wrong with your account."
     }
   }
 }

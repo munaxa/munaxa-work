@@ -7,6 +7,7 @@ import { UnauthenticatedPort, type PlatformAuthenticationPort } from '@work/kern
 import {
   PlatformTokenAuthenticationPort,
   type AccessTokenVerifier,
+  type GrantSource,
 } from './platform-token-authentication.js';
 import type { DroppedGrant } from './platform-grants.js';
 import {
@@ -67,6 +68,8 @@ export const platformAccessTokenVerifier: AccessTokenVerifierFactory = (configur
 export interface SessionStatusHooks {
   /** The `fetch` introspection sends with. Bound only by tests. */
   readonly fetch?: typeof fetch;
+  /** Told each time `accept` fell back to a token's own grants (ADR-0081, review L-3). */
+  readonly onTokenGrants?: () => void;
   /** Told why Identity could not answer a revocation check. Never told the token. */
   readonly onUnavailable?: (reason: UnavailableReason) => void;
 }
@@ -84,12 +87,29 @@ export const sessionStatusFor = (
   configuration.revocation.kind === 'disabled'
     ? SESSION_STATUS_UNCHECKED
     : new IdentitySessionStatus({
-        url: configuration.revocation.url,
+        url: withGrantsQuestion(configuration.revocation.url),
         cacheMs: configuration.revocation.cacheMs,
         timeoutMs: configuration.revocation.timeoutMs,
         ...(hooks.fetch === undefined ? {} : { fetch: hooks.fetch }),
         ...(hooks.onUnavailable === undefined ? {} : { onUnavailable: hooks.onUnavailable }),
       });
+
+/**
+ * The audience Identity answers Work grants for (`GET /api/auth/introspect?grants=munaxa-work`,
+ * Identity ADR-0009). Identity answers only when the token's own `aud` contains it.
+ */
+export const WORK_GRANTS_AUDIENCE = 'munaxa-work';
+
+/** The introspection URL, asking for this session's Work grants as well (ADR-0081). */
+export const withGrantsQuestion = (introspectionUrl: string): string => {
+  const url = new URL(introspectionUrl);
+  url.searchParams.set('grants', WORK_GRANTS_AUDIENCE);
+  return url.toString();
+};
+
+/** The grant source a deployment configured (`PLATFORM_AUTH_TOKEN_GRANTS`). */
+export const grantSourceOf = (environment: Environment): GrantSource =>
+  environment.PLATFORM_AUTH_TOKEN_GRANTS === 'accept' ? 'introspection-or-token' : 'introspection';
 
 /**
  * Chooses the port. Deterministic, total, and dependent on nothing but the environment.
@@ -116,6 +136,8 @@ export const authenticationPortFor = (
         createVerifier(configuration),
         onDroppedGrant,
         sessionStatusFor(configuration, hooks),
+        grantSourceOf(environment),
+        hooks.onTokenGrants,
       );
 };
 
@@ -128,8 +150,16 @@ export const authenticationPortFor = (
 export const loggedAuthenticationPortFor = (
   environment: Environment,
   warn: (fields: Record<string, unknown>, message: string) => void,
-): PlatformAuthenticationPort =>
-  authenticationPortFor(
+  now: () => number = Date.now,
+): PlatformAuthenticationPort => {
+  if (environment.PLATFORM_AUTH_TOKEN_GRANTS === 'accept') {
+    // Said on every start while the rollout bridge is on, so it is noticed and turned off.
+    warn(
+      { until: environment.PLATFORM_AUTH_TOKEN_GRANTS_UNTIL ?? null },
+      'PLATFORM_AUTH_TOKEN_GRANTS=accept: token grants are read when Identity answers none; set refuse once Identity answers grants (ADR-0081)',
+    );
+  }
+  return authenticationPortFor(
     environment,
     platformAccessTokenVerifier,
     (dropped) => {
@@ -139,5 +169,23 @@ export const loggedAuthenticationPortFor = (
       onUnavailable: (reason) => {
         warn({ reason }, 'session revocation check unavailable; refused');
       },
+      onTokenGrants: tokenGrantReporter(warn, now),
     },
   );
+};
+
+/** At most one line a minute, carrying how many requests used token grants since the last one. */
+export const tokenGrantReporter = (
+  warn: (fields: Record<string, unknown>, message: string) => void,
+  now: () => number = Date.now,
+): (() => void) => {
+  let uses = 0;
+  let last = -Infinity;
+  return () => {
+    uses += 1;
+    if (now() - last < 60_000) return;
+    warn({ uses }, 'Work grants were read from a token because Identity answered none (accept)');
+    uses = 0;
+    last = now();
+  };
+};

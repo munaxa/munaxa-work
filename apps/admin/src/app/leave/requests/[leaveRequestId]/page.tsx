@@ -1,10 +1,10 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { notFound } from 'next/navigation';
-import { EmptyState, Page, PageHeader, Stack } from '@munaxa/ui';
+import { Page, PageHeader, Stack } from '@munaxa/ui';
 
 import { loadRequest, loadRequestDetail } from '../../../../leave/api';
-import { directionOf, isLanguage, leaveTranslator, type Language } from '../../../../leave/locale';
+import { directionOf, leaveTranslator } from '../../../../leave/locale';
 import { Isolated, Term } from '../../../../leave/frame';
 import { day } from '../../../../leave/exact';
 import {
@@ -15,6 +15,13 @@ import {
 } from '../../../../leave/request';
 import { ApprovalSection } from '../../../../leave/approval';
 import { REQUEST_TONE } from '../../../../leave/tones';
+import { DecisionPanel } from '../../../../leave/decide';
+import { AccessState } from '../../../../shell/access-state';
+import { FlashBanner } from '../../../../shell/form-kit';
+import { pageContext } from '../../../../shell/page-context';
+import { accessOf } from '../../../../shell/screen-access';
+import type { ApiState } from '../../../../shell/api-request';
+import type { Language } from '../../../../shell/locale';
 
 /**
  * One leave request, opened.
@@ -39,41 +46,65 @@ interface PageProps {
   readonly searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
-const single = (value: string | string[] | undefined): string | undefined =>
-  Array.isArray(value) ? value[0] : value;
+const BackToLeave = ({
+  t,
+  language,
+}: {
+  readonly t: (key: string) => string;
+  readonly language: Language;
+}): ReactNode => (
+  <a
+    href={`/leave?lang=${language}`}
+    className="text-xs text-muted-foreground underline underline-offset-4"
+  >
+    {t('leave.label.backToLeave')}
+  </a>
+);
+
+/** A request the reader may not see: said once, naming the screen, with the way back. */
+const Refused = ({
+  language,
+  back,
+  state,
+}: {
+  readonly language: Language;
+  readonly back: ReactNode;
+  readonly state: ApiState;
+}): ReactNode => {
+  const t = leaveTranslator(language);
+  return (
+    <div dir={directionOf(language)} lang={language}>
+      <Page width="wide">
+        <PageHeader above={back} title={t('leave.label.request')} />
+        <AccessState state={state} language={language} screen={t('leave.label.request')} />
+        <RequestBoundaries t={t} />
+      </Page>
+    </div>
+  );
+};
 
 const LeaveRequestPage = async ({ params, searchParams }: PageProps): Promise<ReactNode> => {
   const { leaveRequestId } = await params;
-  const parameters = await searchParams;
-  const requested = single(parameters['lang']);
-  const language: Language = isLanguage(requested) ? requested : 'en';
+  const context = await pageContext(
+    `/leave/requests/${encodeURIComponent(leaveRequestId)}`,
+    searchParams,
+  );
+  const { language } = context;
   const t = leaveTranslator(language);
 
   const answer = await loadRequest(leaveRequestId);
 
   if (answer.kind === 'missing') notFound();
 
-  const back = (
-    <a
-      href={`/leave?lang=${language}`}
-      className="text-xs text-muted-foreground underline underline-offset-4"
-    >
-      {t('leave.label.backToLeave')}
-    </a>
-  );
+  const back = <BackToLeave t={t} language={language} />;
 
   if (answer.kind === 'refused') {
     return (
-      <div dir={directionOf(language)} lang={language}>
-        <Page width="wide">
-          <PageHeader above={back} title={t('leave.label.request')} />
-          <EmptyState
-            title={t('admin.notice.sectionWithheld')}
-            description={t('leave.notice.unauthenticated')}
-          />
-          <RequestBoundaries t={t} />
-        </Page>
-      </div>
+      <Refused
+        language={language}
+        back={back}
+        state={await accessOf(`/leave/requests/${encodeURIComponent(leaveRequestId)}`)}
+      />
     );
   }
 
@@ -97,7 +128,16 @@ const LeaveRequestPage = async ({ params, searchParams }: PageProps): Promise<Re
           }
         />
 
+        <FlashBanner flash={context.flash} language={language} />
+
         <RequestSummary t={t} language={language} detail={detail} />
+
+        <DecisionPanel
+          t={context.t}
+          request={request}
+          profile={context.profile}
+          back={context.back}
+        />
 
         <Stack gap={8}>
           <DaysSection t={t} request={request} />

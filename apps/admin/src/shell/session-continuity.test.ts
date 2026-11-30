@@ -224,7 +224,7 @@ describe('the tenant selection', () => {
 
   it('is written HttpOnly, Secure, SameSite=Lax on the whole site', () => {
     expect(tenantSelectionHeader(A)).toMatch(
-      /^munaxa_work_tenant=01920000-0000-7000-8000-0000000000aa; Path=\/; Max-Age=\d+; Secure; HttpOnly; SameSite=Lax$/,
+      /^__Host-munaxa_work_tenant=01920000-0000-7000-8000-0000000000aa; Path=\/; Max-Age=\d+; Secure; HttpOnly; SameSite=Lax$/,
     );
     expect(tenantSelectionHeader(undefined)).toContain('Max-Age=0');
   });

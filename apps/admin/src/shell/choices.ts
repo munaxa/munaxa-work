@@ -1,0 +1,98 @@
+import type { EmploymentView } from '@work/employment/contracts';
+import type { LeaveTypeView } from '@work/leave/contracts';
+import type {
+  OrganizationUnitTypeView,
+  OrganizationUnitView,
+  PositionView,
+} from '@work/organization/contracts';
+import type { PersonView } from '@work/people/contracts';
+
+import { apiRead } from './api-request';
+import type { Choice } from './form-kit';
+import type { Language } from './locale';
+
+/**
+ * The lists a form offers to choose from: units, positions, people, jobs, leave types.
+ *
+ * Each is one bounded read as the signed-in person. A list the person may not read is simply
+ * empty, and the form then says there is nothing to choose rather than offering identifiers to type:
+ * the walkthrough found people admitted by raw identifiers nobody could see anywhere (C-1), and a
+ * form that asks for one repeats that.
+ *
+ * The bound is the API's: it clamps a page, and a company with more than a page of units searches
+ * by name instead. Choices are labelled in the reader's language with the code beside it, because
+ * two departments called "Operations" in two branches are told apart by their codes.
+ */
+
+const PAGE = 'page=1&size=100';
+
+interface Paged<TItem> {
+  readonly items: readonly TItem[];
+}
+
+const nameIn = (
+  name:
+    { readonly en?: string; readonly ar?: string } | Readonly<Record<string, string>> | undefined,
+  language: Language,
+): string | undefined => {
+  if (name === undefined) return undefined;
+  const record = name as Readonly<Record<string, string | undefined>>;
+  const preferred = record[language];
+  if (preferred !== undefined && preferred.trim() !== '') return preferred;
+  return record[language === 'ar' ? 'en' : 'ar'];
+};
+
+const labelled = (name: string | undefined, code: string): string =>
+  name === undefined || name === '' ? code : `${name} (${code})`;
+
+const itemsOf = <TItem>(answer: Paged<TItem> | readonly TItem[] | undefined): readonly TItem[] =>
+  answer === undefined ? [] : Array.isArray(answer) ? answer : (answer as Paged<TItem>).items;
+
+export const unitChoices = async (language: Language): Promise<Choice[]> =>
+  itemsOf(await apiRead<Paged<OrganizationUnitView>>(`/organization/units?${PAGE}`))
+    .filter((unit) => unit.status !== 'closed')
+    .map((unit) => ({ value: unit.id, label: labelled(nameIn(unit.name, language), unit.code) }));
+
+export const unitTypeChoices = async (language: Language): Promise<Choice[]> =>
+  itemsOf(await apiRead<readonly OrganizationUnitTypeView[]>('/organization/unit-types'))
+    .filter((type) => type.status !== 'closed' && type.status !== 'inactive')
+    .map((type) => ({ value: type.id, label: labelled(nameIn(type.name, language), type.code) }));
+
+export const positionChoices = async (language: Language): Promise<Choice[]> =>
+  itemsOf(await apiRead<Paged<PositionView>>(`/organization/positions?${PAGE}`))
+    .filter((position) => position.status !== 'closed')
+    .map((position) => ({
+      value: position.id,
+      label: labelled(nameIn(position.title, language), position.code),
+    }));
+
+export const personChoices = async (language: Language): Promise<Choice[]> =>
+  itemsOf(await apiRead<Paged<PersonView>>('/people'))
+    .filter((person) => person.status !== 'archived' && person.status !== 'merged')
+    .map((person) => ({
+      value: person.personId,
+      label: labelled(nameIn(person.legalName, language), person.personNumber),
+    }));
+
+/** Jobs, named by the person when the reader may read people, else by the employment number. */
+export const employmentChoices = async (language: Language): Promise<Choice[]> =>
+  itemsOf(await apiRead<Paged<EmploymentView>>(`/employments?${PAGE}`))
+    .filter((employment) => employment.status !== 'ended')
+    .map((employment) => ({
+      value: employment.employmentId,
+      label: labelled(nameIn(employment.personName, language), employment.employmentNumber),
+    }));
+
+export const leaveTypeChoices = async (language: Language, status?: string): Promise<Choice[]> =>
+  itemsOf(await apiRead<{ readonly items: readonly LeaveTypeView[] }>('/leave/types'))
+    .filter((type) => status === undefined || type.status === status)
+    .map((type) => ({ value: type.leaveTypeId, label: labelled(type.name[language], type.code) }));
+
+/** Employment to the person's name, for screens of modules that hold no names (M-2). */
+export const employmentNames = async (language: Language): Promise<ReadonlyMap<string, string>> =>
+  new Map(
+    itemsOf(await apiRead<Paged<EmploymentView>>(`/employments?${PAGE}`)).flatMap((employment) => {
+      const name = nameIn(employment.personName, language);
+      return name === undefined ? [] : [[employment.employmentId, name] as const];
+    }),
+  );

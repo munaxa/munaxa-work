@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { assertFailedWith, assertSucceeded } from '@work/testing';
 
+import type { OrganizationCalendarView } from '../contracts/views.js';
 import type { WorkingCalendarView } from './working-calendar-query.js';
 import {
   JANUARY,
@@ -157,5 +158,31 @@ describe('the working calendar', () => {
           'rejected',
         );
       }
+    }));
+
+  it('lists the calendars with their working week, so setup can tell one exists', async () =>
+    asTenant(TENANT_A, async () => {
+      const harness = harnessFor(TENANT_A);
+      const calendarId = await calendar(harness, 'JO', SUNDAY_TO_THURSDAY);
+
+      const listed = assertSucceeded(
+        await ask<readonly OrganizationCalendarView[]>(harness, {
+          queryName: 'organization.list-calendars',
+        }),
+      );
+
+      expect(listed).toEqual([
+        {
+          id: calendarId,
+          code: 'JO',
+          name: bilingual('JO', 'JO'),
+          timeZone: 'Asia/Amman',
+          // Stored in weekday order, whatever order the week was given in.
+          workingDays: [1, 2, 3, 4, 7],
+          status: 'active',
+          effectiveFrom: new Date('2026-01-01T00:00:00.000Z'),
+          version: 1,
+        },
+      ]);
     }));
 });
