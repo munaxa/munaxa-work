@@ -249,6 +249,26 @@ const HeaderActions = ({
   </div>
 );
 
+/** The phone menu: the same dark rail, opened over the page. */
+const Drawer = ({
+  t,
+  session,
+  pathname,
+  language,
+  groups,
+}: {
+  readonly t: Translate;
+  readonly session: ShellSession;
+  readonly pathname: string;
+  readonly language: Language;
+  readonly groups: NavigationGroup[];
+}): ReactNode => (
+  <NavigationDrawer label={t('admin.shell.navigation')} brand={Brand(false)} className={RAIL}>
+    <CompanyCard t={t} session={session} pathname={pathname} language={language} />
+    <SidebarNav groups={groups} label={t('admin.shell.mainNavigation')} collapsed={false} />
+  </NavigationDrawer>
+);
+
 /**
  * The application shell: the sidebar, the drawer, the language switch and the page.
  *
@@ -298,18 +318,13 @@ export const WorkspaceShell = ({
             </Sidebar>
           }
           drawer={
-            <NavigationDrawer
-              label={t('admin.shell.navigation')}
-              brand={Brand(false)}
-              className={RAIL}
-            >
-              <CompanyCard t={t} session={session} pathname={pathname} language={language} />
-              <SidebarNav
-                groups={groups}
-                label={t('admin.shell.mainNavigation')}
-                collapsed={false}
-              />
-            </NavigationDrawer>
+            <Drawer
+              t={t}
+              session={session}
+              pathname={pathname}
+              language={language}
+              groups={groups}
+            />
           }
           topBar={
             <TopBar
