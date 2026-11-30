@@ -123,6 +123,9 @@ export const ANNUAL_LEAVE = {
     code: `${PREFIX}-annual-policy`,
     name: { en: 'Annual leave policy', ar: 'سياسة الإجازة السنوية' },
     approvalsRequired: 1,
+    // The demo's requests carry fixed December 2026 dates (so a rerun finds them); allowing a
+    // year's back-dating keeps a load after those dates working (review M-1).
+    limits: { maximumBackdateDays: 365 },
   },
   // Labour Law Art. 61: 14 days a year, 21 after five years with the same employer.
   minutesFor: (employee) => (yearsOfService(employee) >= 5 ? 21 : 14) * DAY_MINUTES,

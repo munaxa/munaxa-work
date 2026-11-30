@@ -93,6 +93,8 @@ describe('--dataset demo', () => {
           ['demo-sick-policy', 0],
         ],
       );
+      // Fixed request dates stay loadable for a year after they pass (review M-1).
+      assert.ok(policies.every((r) => r.body.limits?.maximumBackdateDays === 365));
       assert.ok(sick > 0 && sick < LEAVE_REQUESTS.length);
     } finally {
       await fake.close();
