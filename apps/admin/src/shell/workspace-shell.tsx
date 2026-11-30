@@ -303,7 +303,6 @@ export const WorkspaceShell = ({
           skipLinkLabel={t('admin.shell.skipToContent')}
           sidebar={
             <Sidebar
-              variant="flush"
               brand={Brand}
               collapseLabel={t('admin.shell.collapse')}
               expandLabel={t('admin.shell.expand')}
