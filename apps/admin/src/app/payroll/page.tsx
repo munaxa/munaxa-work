@@ -1,6 +1,9 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
-import { EmptyState, Page, PageHeader, Stack } from '@munaxa/ui';
+import { Page, PageHeader, Stack } from '@munaxa/ui';
+import { AccessState } from '../../shell/access-state';
+import { translator as adminTranslator } from '../../shell/locale';
+import { accessOf } from '../../shell/screen-access';
 
 import { loadPayrollWorkspace } from '../../payroll/api';
 import { directionOf, isLanguage, payrollTranslator, type Language } from '../../payroll/locale';
@@ -50,6 +53,10 @@ const PayrollPage = async ({ searchParams }: PageProps): Promise<ReactNode> => {
   const language: Language = isLanguage(requested) ? requested : 'en';
   const t = payrollTranslator(language);
   const workspace = await loadPayrollWorkspace();
+  // H-3: when nothing answered, say why — signed out, not permitted, or unavailable — rather than
+  // always "not signed in".
+  const access = answeredNothing(workspace) ? await accessOf('/payroll/dashboard') : 'ok';
+  const screen = adminTranslator(language)('admin.nav.payroll');
 
   return (
     <div dir={directionOf(language)} lang={language}>
@@ -60,10 +67,7 @@ const PayrollPage = async ({ searchParams }: PageProps): Promise<ReactNode> => {
         />
 
         {answeredNothing(workspace) ? (
-          <EmptyState
-            title={t('payroll.label.nothingReadable')}
-            description={t('payroll.notice.unauthenticated')}
-          />
+          <AccessState state={access} language={language} screen={screen} />
         ) : (
           <>
             <PayrollOverview t={t} dashboard={workspace.dashboard} />

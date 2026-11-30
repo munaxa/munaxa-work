@@ -1,6 +1,9 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
-import { EmptyState, Page, PageHeader, Stack } from '@munaxa/ui';
+import { Page, PageHeader, Stack } from '@munaxa/ui';
+import { AccessState } from '../../shell/access-state';
+import { translator as adminTranslator } from '../../shell/locale';
+import { accessOf } from '../../shell/screen-access';
 
 import { loadPerformanceRegister, registerAnsweredNothing } from '../../performance/api';
 import {
@@ -82,6 +85,12 @@ const PerformancePage = async ({ searchParams }: PageProps): Promise<ReactNode> 
   const language: Language = isLanguage(requested) ? requested : 'en';
   const t = performanceTranslator(language);
   const register = await loadPerformanceRegister();
+  // H-3: when nothing answered, say why — signed out, not permitted, or unavailable — rather than
+  // always "not signed in".
+  const access = registerAnsweredNothing(register)
+    ? await accessOf('/performance/rating-scales')
+    : 'ok';
+  const screen = adminTranslator(language)('admin.nav.performance');
   const props = { t, language };
 
   return (
@@ -93,10 +102,7 @@ const PerformancePage = async ({ searchParams }: PageProps): Promise<ReactNode> 
         />
 
         {registerAnsweredNothing(register) ? (
-          <EmptyState
-            title={t('performance.label.nothingReadable')}
-            description={t('performance.notice.unauthenticated')}
-          />
+          <AccessState state={access} language={language} screen={screen} />
         ) : (
           <>
             <CycleSummary {...props} cycle={register.cycle} />

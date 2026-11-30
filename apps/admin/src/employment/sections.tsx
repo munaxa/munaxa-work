@@ -4,7 +4,7 @@ import type { EmploymentHistoryView, EmploymentView } from '@work/employment/con
 
 import { dateOf, nameIn, type Language } from './locale';
 import { Isolated, Status } from './record-frame';
-import { employmentTone } from './record-summary';
+import { employmentTone, employmentTypeLabel } from './record-summary';
 
 /**
  * The sections of the employment screen, one component each.
@@ -87,7 +87,7 @@ const WorkforceRow = ({
         </Status>
       </TD>
       <TD>
-        <Isolated>{employment.employmentTypeCode}</Isolated>
+        <Isolated>{employmentTypeLabel(t, employment.employmentTypeCode)}</Isolated>
       </TD>
       <TD>
         <Isolated>{employment.startDate}</Isolated>

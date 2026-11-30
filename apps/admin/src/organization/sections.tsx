@@ -119,12 +119,27 @@ export const LegalEntitiesSection = ({
   </Card>
 );
 
+/**
+ * A stored code shown as words (M-2): `gregorian`, `western`, `ar` are values, not what a person
+ * reads. `valueOf` is the portal catalogue's lookup, falling back to the code itself when a company
+ * stored one the catalogue does not name (a BCP 47 tag such as `ar-JO`, say).
+ */
+const shown = (valueOf: Translate | undefined, kind: string, code: string): string => {
+  if (valueOf === undefined) return code;
+  const primary = kind === 'language' ? (code.toLowerCase().split('-')[0] ?? code) : code;
+  const key = `admin.value.${kind}.${primary}`;
+  const label = valueOf(key);
+  return label === key ? code : label;
+};
+
 export const SettingsSection = ({
   t,
   settings,
+  valueOf,
 }: {
   readonly t: Translate;
   readonly settings: TenantSettingsView | undefined;
+  readonly valueOf?: Translate;
 }): ReactNode => (
   <Card className="flex flex-col gap-3 p-6">
     <h2 className="text-lg font-medium">{t('organization.label.settings')}</h2>
@@ -133,13 +148,13 @@ export const SettingsSection = ({
     ) : (
       <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
         <dt className="opacity-70">{t('organization.label.language')}</dt>
-        <dd>{settings.language}</dd>
+        <dd>{shown(valueOf, 'language', settings.language)}</dd>
         <dt className="opacity-70">{t('organization.label.calendar')}</dt>
-        <dd>{settings.calendar}</dd>
+        <dd>{shown(valueOf, 'calendar', settings.calendar)}</dd>
         <dt className="opacity-70">{t('organization.label.timeZone')}</dt>
         <dd>{settings.timeZone}</dd>
         <dt className="opacity-70">{t('organization.label.numerals')}</dt>
-        <dd>{settings.numerals}</dd>
+        <dd>{shown(valueOf, 'numerals', settings.numerals)}</dd>
         <dt className="opacity-70">{t('organization.label.invitationValidityDays')}</dt>
         <dd>{settings.invitationValidityDays}</dd>
       </dl>

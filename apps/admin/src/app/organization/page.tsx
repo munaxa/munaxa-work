@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 
 import { loadOrganization } from '../../organization/api';
+import { translator as adminTranslator } from '../../shell/locale';
+import { currentProfile, holds } from '../../shell/session-profile';
 import { directionOf, isLanguage, translator, type Language } from '../../organization/locale';
 import {
   LegalEntitiesSection,
@@ -41,6 +43,15 @@ const OrganizationPage = async ({ searchParams }: PageProps): Promise<ReactNode>
   const asOf = single(parameters['asOf']);
   const t = translator(language);
   const organization = await loadOrganization(asOf);
+  const admin = adminTranslator(language);
+  const profile = await currentProfile();
+  const canSetUp = [
+    'organization.tenant-settings.manage',
+    'organization.unit-type.manage',
+    'organization.unit.manage',
+    'organization.legal-entity.manage',
+    'organization.position.manage',
+  ].some((permission) => holds(profile, permission));
 
   return (
     <div
@@ -52,6 +63,16 @@ const OrganizationPage = async ({ searchParams }: PageProps): Promise<ReactNode>
         <h1 className="text-2xl font-semibold">{t('organization.label.structure')}</h1>
         <p className="text-sm opacity-80">{t('organization.hint.unlimitedDepth')}</p>
         <p className="text-sm opacity-80">{t('organization.hint.noEmployees')}</p>
+        {canSetUp ? (
+          <p>
+            <a
+              href={`/organization/setup?lang=${language}`}
+              className="inline-block rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground"
+            >
+              {admin('admin.org.setup')}
+            </a>
+          </p>
+        ) : null}
       </header>
 
       <StructureSection
@@ -63,7 +84,7 @@ const OrganizationPage = async ({ searchParams }: PageProps): Promise<ReactNode>
       />
       <UnitTypesSection t={t} language={language} unitTypes={organization.unitTypes} />
       <LegalEntitiesSection t={t} language={language} legalEntities={organization.legalEntities} />
-      <SettingsSection t={t} settings={organization.settings} />
+      <SettingsSection t={t} settings={organization.settings} valueOf={admin} />
     </div>
   );
 };

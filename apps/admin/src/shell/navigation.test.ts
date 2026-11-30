@@ -1,7 +1,13 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
-import { DESTINATIONS, NAVIGATION, isCurrent } from './navigation';
+import {
+  DESTINATIONS,
+  NAVIGATION,
+  SCREEN_PERMISSIONS,
+  isCurrent,
+  navigationFor,
+} from './navigation';
 import { LANGUAGES, directionOf, otherThan, translator } from './locale';
 
 /**
@@ -13,12 +19,23 @@ import { LANGUAGES, directionOf, otherThan, translator } from './locale';
  * them — and the way to avoid trading one for the other is to assert that the two agree.
  */
 
+/**
+ * A route's page, directly under its folder or inside a route group such as `(register)`. A group
+ * changes no address; it scopes a `loading.tsx` to the pages that may use one.
+ */
+const pageExists = (href: string): boolean => {
+  const folder = `src/app${href}`;
+  if (existsSync(`${folder}/page.tsx`)) return true;
+  if (!existsSync(folder)) return false;
+  return readdirSync(folder).some(
+    (entry) => entry.startsWith('(') && existsSync(`${folder}/${entry}/page.tsx`),
+  );
+};
+
 describe('the navigation map', () => {
   it('names a real page for every destination', () => {
     for (const destination of DESTINATIONS) {
-      const page = `src/app${destination.href}/page.tsx`;
-
-      expect([destination.key, existsSync(page)]).toEqual([destination.key, true]);
+      expect([destination.key, pageExists(destination.href)]).toEqual([destination.key, true]);
     }
   });
 
@@ -111,5 +128,59 @@ describe('the portal chrome', () => {
 
   it('returns the key itself when a catalogue is missing one, rather than an empty label', () => {
     expect(translator('en')('admin.nav.thereIsNoSuchScreen')).toBe('admin.nav.thereIsNoSuchScreen');
+  });
+});
+
+/**
+ * Every permission the menu hides a screen behind is one a module actually declares.
+ *
+ * Read from the modules' permission files on disk rather than imported, because the portal may not
+ * depend on module internals. A misspelt permission here would hide a screen from everybody.
+ */
+describe('the permission behind each screen', () => {
+  const modules = '../../packages/modules';
+  const declared = new Set(
+    readdirSync(modules).flatMap((module) => {
+      const folder = `${modules}/${module}/src/application`;
+      if (!existsSync(folder)) return [];
+      return readdirSync(folder)
+        .filter((file) => file.endsWith('-permissions.ts'))
+        .flatMap((file) =>
+          [...readFileSync(`${folder}/${file}`, 'utf8').matchAll(/:\s*'([a-z0-9.-]+)'/g)].map(
+            (match) => match[1] ?? '',
+          ),
+        );
+    }),
+  );
+
+  it('is declared by a module, for every destination', () => {
+    for (const destination of DESTINATIONS) {
+      expect(destination.permissions.length).toBeGreaterThan(0);
+      for (const permission of destination.permissions)
+        expect([destination.key, permission, declared.has(permission)]).toEqual([
+          destination.key,
+          permission,
+          true,
+        ]);
+    }
+    expect(Object.keys(SCREEN_PERMISSIONS).sort()).toEqual(
+      DESTINATIONS.map((entry) => entry.key).sort(),
+    );
+  });
+
+  it('hides what the person cannot open, and drops a section left empty', () => {
+    const menu = navigationFor(['leave.read', 'workflow.approval.read-own']);
+
+    expect(menu.map((section) => section.key)).toEqual(['operations', 'governance']);
+    expect(menu[0]?.destinations.map((entry) => entry.key)).toEqual(['approvals', 'leave']);
+    expect(menu[1]?.destinations.map((entry) => entry.key)).toEqual(['audit']);
+  });
+
+  it('shows nothing to somebody who holds no Work permission', () => {
+    expect(navigationFor([])).toEqual([]);
+  });
+
+  it('shows the whole menu when the grants are not known, so each screen explains itself', () => {
+    expect(navigationFor(undefined)).toEqual(NAVIGATION);
   });
 });

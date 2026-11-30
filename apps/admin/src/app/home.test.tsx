@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { browserCookies, signedIn } from '../test/setup';
 import { translator } from '../shell/locale';
@@ -63,10 +63,13 @@ describe('the home screen', () => {
     expect(markup).toContain('href="/people?lang=en"');
   });
 
-  it('says the product writes nothing', async () => {
+  it('offers no set-up step to a reader whose grants are unknown', async () => {
+    // "Get started" lists only the steps the person's role can do (C-2). With no profile there are
+    // no grants to show a step for, so the card is absent rather than full of links that refuse.
     const markup = await render();
 
-    expect(markup).toContain(escaped(en('admin.notice.readOnly')));
+    expect(markup).not.toContain(escaped(en('admin.home.getStarted')));
+    expect(markup).toContain(escaped(en('admin.home.title')));
   });
 
   it('shows a reader with no session the way in, not the workspace', async () => {
@@ -96,5 +99,52 @@ describe('the home screen', () => {
     for (const control of ['<form', '<button', '<input', '<select', 'onclick']) {
       expect([control, markup.includes(control)]).toEqual([control, false]);
     }
+  });
+
+  describe('for a person whose role is known', () => {
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
+    const profile = (grants: readonly string[]): void => {
+      vi.stubGlobal('fetch', (input: string) =>
+        Promise.resolve(
+          input.endsWith('/session/me')
+            ? new Response(
+                JSON.stringify({
+                  tenantId: 't-1',
+                  membershipId: 'm-1',
+                  grants,
+                  displayName: { en: 'Lina Khoury', ar: 'لينا خوري' },
+                  organizationName: { en: 'Nour Logistics', ar: 'نور للخدمات اللوجستية' },
+                }),
+                { status: 200, headers: { 'content-type': 'application/json' } },
+              )
+            : new Response('', { status: 404 }),
+        ),
+      );
+    };
+
+    it('greets them by name, names the company and lists the set-up steps they can do', async () => {
+      profile(['organization.unit.manage', 'people.person.manage', 'people.person.read']);
+
+      const markup = await render();
+
+      expect(markup).toContain('Welcome, Lina Khoury');
+      expect(markup).toContain('Nour Logistics');
+      expect(markup).toContain('href="/organization/setup?lang=en"');
+      expect(markup).toContain('href="/people/new?lang=en"');
+      // Not permitted to set up leave, so the step is not offered.
+      expect(markup).not.toContain('href="/leave/setup?lang=en"');
+    });
+
+    it('links only to the screens their role can open', async () => {
+      profile(['people.person.read']);
+
+      const markup = await render();
+
+      expect(markup).toContain('href="/people?lang=en"');
+      expect(markup).not.toContain('href="/payroll?lang=en"');
+    });
   });
 });

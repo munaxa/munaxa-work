@@ -90,6 +90,7 @@
       "certification": "Certification"
     },
     "label": {
+      "today": "Today",
       "register": "People",
       "person": "Person",
       "personNumber": "Number",
@@ -123,7 +124,7 @@
     "empty": {
       "register": "No people yet.",
       "duplicates": "No duplicates awaiting review.",
-      "unavailable": "The register could not be read. You may not be signed in yet."
+      "unavailable": "Nothing here could be read for your account. You may need to sign in again, or your role may not include this screen. Your HR administrator can check."
     }
   }
 }
