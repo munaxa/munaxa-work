@@ -40,6 +40,8 @@ import {
 } from './structure-queries.js';
 import { configureTenantSettingsHandler } from './tenant-settings.use-case.js';
 import { exportStructureHandler } from './export.use-case.js';
+import { readWorkingCalendarHandler } from './working-calendar-query.js';
+import { listCalendarsHandler } from './calendar-list-query.js';
 import { importStructureHandler } from './transfer.use-case.js';
 import { defineUnitTypeHandler, retireUnitTypeHandler } from './unit-type.use-case.js';
 import {
@@ -170,4 +172,6 @@ const queriesOf = (
     listPlacementHistoryHandler(dependencies),
 
     exportStructureHandler(dependencies),
+    readWorkingCalendarHandler(dependencies),
+    listCalendarsHandler(dependencies),
   ] as readonly QueryHandler<Query, unknown>[];

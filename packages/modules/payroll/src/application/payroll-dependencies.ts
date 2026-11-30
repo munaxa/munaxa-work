@@ -23,10 +23,11 @@ import type {
  * payroll does not make somebody a reader of the employment register, the attendance log, the leave
  * ledger or the compensation record.
  *
- * `countryRules` is the extension point for statutory calculation and **nothing implements it**.
- * The only adapter that ships is `noCountryRules`, which returns nothing for every country, and
- * that is the correct behaviour for a product with no country pack — a payroll with no statutory
- * lines rather than one calculated from a guess at somebody's tax law (ADR-0067).
+ * `countryRules` is the extension point for statutory calculation. The API composes the country
+ * packs of `@work/country-packs` (Jordan first); `noCountryRules` returns nothing for every country
+ * and is what tests and pack-less compositions use (ADR-0067). A pack that cannot produce a
+ * required figure reports a blocker, which becomes a payroll exception rather than a payslip
+ * silently missing its tax.
  *
  * Deliberately absent:
  *

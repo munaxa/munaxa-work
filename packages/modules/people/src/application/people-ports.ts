@@ -161,22 +161,25 @@ export interface IdentifierDigestPort {
  * Where the module records that somebody was shown a government identifier's value.
  *
  * Reading a passport number is not the same event as reading a person's name, and a system that
- * cannot say who read one cannot answer the question an investigation actually asks. The default
- * adapter writes a structured record; a durable, queryable disclosure ledger belongs to Phase 21,
- * which owns temporal audit generally, and that limitation is stated in the debt register rather
- * than implied.
+ * cannot say who read one cannot answer the question an investigation actually asks. The
+ * production adapter writes a row to the `identifier_disclosure` ledger inside the read's own
+ * transaction (M-8), so the company can ask afterwards; the structured log adapter remains for
+ * pipelines that alert on it.
  *
  * It takes the *kind* of identifier and the person, never the value. A disclosure log that held
  * the numbers would be a second copy of the thing it exists to protect.
  */
 export interface DisclosurePort {
-  recordDisclosure(disclosure: {
-    readonly tenantId: string;
-    readonly actor: string;
-    readonly personId: string;
-    readonly identifierType: string;
-    readonly at: Date;
-  }): void;
+  recordDisclosure(
+    disclosure: {
+      readonly tenantId: string;
+      readonly actor: string;
+      readonly personId: string;
+      readonly identifierType: string;
+      readonly at: Date;
+    },
+    transaction?: Transaction,
+  ): void | Promise<void>;
 }
 
 /** The clock, injected so effective dates and audit instants are testable. */

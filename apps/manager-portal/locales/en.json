@@ -1,0 +1,55 @@
+{
+  "portal": {
+    "title": "My team",
+    "greeting": "Hello, {name}",
+    "greetingAnonymous": "Hello",
+    "switchLanguage": "العربية",
+    "signOut": "Sign out",
+    "state": {
+      "unauthenticated": "You are not signed in.",
+      "signIn": "Sign in",
+      "noSignIn": "Sign-in is not available here yet. Ask your administrator.",
+      "noMembership": "Your sign-in is not part of any organisation in Munaxa Work. Ask your HR administrator to add you.",
+      "forbidden": "You do not have access to the manager portal. Ask your HR administrator for the manager role.",
+      "unavailable": "Munaxa Work is not answering right now. Please try again in a minute."
+    },
+    "session": {
+      "refreshing": "Checking your session...",
+      "noScript": "Your session needs to be renewed.",
+      "continue": "Continue"
+    },
+    "failure": {
+      "unauthenticated": "Your session has ended. Sign in again.",
+      "no-membership": "Your sign-in is not part of this organisation.",
+      "forbidden": "You do not have access to do that.",
+      "missing": "That request no longer exists.",
+      "unavailable": "Munaxa Work did not answer. Please try again."
+    }
+  },
+  "team": {
+    "heading": "My team",
+    "members": "People who report to me",
+    "noMembers": "Nobody reports to you in Munaxa Work yet. If that is wrong, ask your HR administrator to record your team.",
+    "pending": "Waiting for my decision",
+    "noPending": "Nothing is waiting for your decision.",
+    "decided": "Recently decided",
+    "noDecided": "No decisions yet.",
+    "person": "Person",
+    "type": "Leave type",
+    "from": "From",
+    "to": "To",
+    "daysHeading": "Days",
+    "stateHeading": "Status",
+    "approve": "Approve",
+    "reject": "Reject",
+    "comment": "Comment (optional)",
+    "privacy": "You see the dates and the type. The employee’s own note stays with HR.",
+    "unknownPerson": "Someone in your team",
+    "employeePortal": "Open my own leave",
+    "failed": "That did not work. {reason}",
+    "notices": {
+      "approved": "The request was approved.",
+      "rejected": "The request was rejected."
+    }
+  }
+}

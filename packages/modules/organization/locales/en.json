@@ -46,7 +46,8 @@
       "language_tag_malformed": "\"{language}\" is not a language tag.",
       "calendar_system_unknown": "\"{calendar}\" is not a calendar this product supports.",
       "numeral_system_unknown": "\"{numerals}\" is not a numeral system this product supports.",
-      "invitation_validity_out_of_range": "An invitation must stay open for between one and {limit} days."
+      "invitation_validity_out_of_range": "An invitation must stay open for between one and {limit} days.",
+      "calendar_period_out_of_range": "The period asked for is reversed, malformed or longer than about a year."
     },
     "conflict": {
       "unit_type_code_taken": "Another level already uses that code.",

@@ -117,6 +117,19 @@ export interface CalculationDetailView {
   readonly minutes?: number;
   readonly roundingMode?: string;
   readonly statutorySourceCode?: string;
+  /** A country pack's record of how it produced the line, including the employer's share. */
+  readonly statutory?: {
+    readonly packId: string;
+    readonly packVersion: string;
+    readonly ruleIds: readonly string[];
+    readonly explanationEn: string;
+    readonly explanationAr: string;
+    readonly warnings: readonly string[];
+    readonly contributionWageMinor?: string;
+    readonly employeeRateBasisPoints?: number;
+    readonly employerRateBasisPoints?: number;
+    readonly employerContributionMinor?: string;
+  };
 }
 
 export interface EarningLineView {

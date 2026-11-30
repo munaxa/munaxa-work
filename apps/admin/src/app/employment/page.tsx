@@ -4,6 +4,10 @@ import { Page, PageHeader } from '@munaxa/ui';
 import { loadWorkforce } from '../../employment/api';
 import { directionOf, isLanguage, translator, type Language } from '../../employment/locale';
 import { BoundariesSection, TimelineSection, WorkforceSection } from '../../employment/sections';
+import { AccessState } from '../../shell/access-state';
+import { translator as adminTranslator } from '../../shell/locale';
+import { accessOf } from '../../shell/screen-access';
+import { currentProfile, holds } from '../../shell/session-profile';
 
 /**
  * The employment administration screen.
@@ -40,6 +44,10 @@ const EmploymentPage = async ({ searchParams }: PageProps): Promise<ReactNode> =
   const asOf = single(parameters['asOf']);
   const t = translator(language);
   const workforce = await loadWorkforce(asOf);
+  const admin = adminTranslator(language);
+  // H-3: an empty directory says why — not permitted, signed out, or unavailable.
+  const access = workforce.unavailable ? await accessOf('/employments?page=1&size=1') : 'ok';
+  const canCreate = holds(await currentProfile(), 'employment.employment.manage');
 
   return (
     <div dir={directionOf(language)} lang={language}>
@@ -47,7 +55,21 @@ const EmploymentPage = async ({ searchParams }: PageProps): Promise<ReactNode> =
         <PageHeader
           title={t('employment.label.workforce')}
           description={t('employment.hint.everyRowOpens')}
+          actions={
+            canCreate ? (
+              <a
+                href={`/employment/new?lang=${language}`}
+                className="rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground"
+              >
+                {admin('admin.employment.add')}
+              </a>
+            ) : undefined
+          }
         />
+
+        {access !== 'ok' ? (
+          <AccessState state={access} language={language} screen={admin('admin.nav.employment')} />
+        ) : null}
 
         <WorkforceSection
           t={t}

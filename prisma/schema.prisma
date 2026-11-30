@@ -3636,6 +3636,29 @@ model DocumentAccessEvent {
   @@map("document_access_event")
 }
 
+/// Who was shown a government identifier's value, and when (M-8). The kind, never the value.
+/// Immutable: a trigger refuses every update and delete.
+model IdentifierDisclosure {
+  id              String    @id @default(dbgenerated("app_uuid_v7()")) @db.Uuid
+  tenant_id       String    @db.Uuid
+  person_id       String    @db.Uuid
+  identifier_type String    @db.VarChar(64)
+  actor           String    @db.VarChar(255)
+  disclosed_at    DateTime  @db.Timestamptz(6)
+  created_at      DateTime  @db.Timestamptz(6)
+  created_by      String    @db.VarChar(255)
+  updated_at      DateTime  @db.Timestamptz(6)
+  updated_by      String    @db.VarChar(255)
+  deleted_at      DateTime? @db.Timestamptz(6)
+  deleted_by      String?   @db.VarChar(255)
+  version         Int
+
+  @@index([tenant_id, disclosed_at(sort: Desc)], map: "identifier_disclosure_recent_idx")
+  @@index([tenant_id, person_id, disclosed_at(sort: Desc)], map: "identifier_disclosure_person_idx")
+  @@index([tenant_id, actor, disclosed_at(sort: Desc)], map: "identifier_disclosure_actor_idx")
+  @@map("identifier_disclosure")
+}
+
 /// A letter a tenant may issue. Identity only; the authored content lives in its versions.
 model LetterTemplate {
   id                   String    @id @default(dbgenerated("app_uuid_v7()")) @db.Uuid

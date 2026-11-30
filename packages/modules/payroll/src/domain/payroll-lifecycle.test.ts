@@ -49,6 +49,57 @@ describe('country rules', () => {
     expect(result?.net.amountMinor).toBe(950_000n);
   });
 
+  it('records a pack blocker as an exception and produces no result for the block', () => {
+    const port: CountryRulePort = {
+      apply: () => ({
+        earnings: [],
+        deductions: [],
+        blockers: [{ code: 'example_rule_missing', detail: { message: 'no rule' } }],
+      }),
+    };
+    const outcome = calculateEmployment(aRequest({ countryRules: port, countryCode: 'JO' }));
+
+    expect(outcome.ok && outcome.value.results).toEqual([]);
+    expect(outcome.ok && outcome.value.exceptions[0]).toEqual({
+      code: 'example_rule_missing',
+      detail: { message: 'no rule', currencyCode: 'JOD' },
+    });
+  });
+
+  it('carries a pack’s statutory detail onto the line unchanged', () => {
+    const statutory = {
+      packId: 'example',
+      packVersion: '1',
+      ruleIds: ['R-1'],
+      explanationEn: 'why',
+      explanationAr: 'لماذا',
+      warnings: [],
+      employerContributionMinor: '1000',
+    };
+    const port: CountryRulePort = {
+      apply: () => ({
+        earnings: [],
+        deductions: [
+          {
+            code: 'example-contribution',
+            payrollTreatmentCode: 'statutory',
+            amount: jod(50_000n),
+            calculationReason: 'example',
+            statutorySourceCode: 'example-article-1',
+            statutory,
+          },
+        ],
+      }),
+    };
+    const result = onlyResult(
+      calculateEmployment(aRequest({ countryRules: port, countryCode: 'JO' })),
+    );
+
+    expect(result?.deductions[0]?.detail.statutory).toEqual(statutory);
+    // The employer's share is recorded, never deducted: net is gross less the line amount only.
+    expect(result?.net.amountMinor).toBe(950_000n);
+  });
+
   it('ignores a pack entirely when the group names no country', () => {
     const port: CountryRulePort = {
       apply: () => ({

@@ -8,6 +8,8 @@ import {
   LeaveRequestController,
   LeaveRunController,
   LeaveTypeController,
+  MyLeaveController,
+  TeamLeaveController,
 } from '@work/leave';
 import { Dispatcher } from '@work/kernel';
 
@@ -43,6 +45,9 @@ import { IdentityModule } from '../identity/identity.module.js';
     LeaveRunController,
     LeaveTypeController,
     LeavePolicyController,
+    // `me/leave` and `my-team/leave` own prefixes nobody else declares, so their position is free.
+    MyLeaveController,
+    TeamLeaveController,
   ],
   providers: [
     {

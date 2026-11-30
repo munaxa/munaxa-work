@@ -1,6 +1,9 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
-import { EmptyState, Page, PageHeader, Stack } from '@munaxa/ui';
+import { Page, PageHeader, Stack } from '@munaxa/ui';
+import { AccessState } from '../../shell/access-state';
+import { translator as adminTranslator } from '../../shell/locale';
+import { accessOf } from '../../shell/screen-access';
 
 import { loadAttendanceRegister, registerAnsweredNothing } from '../../attendance/api';
 import {
@@ -65,6 +68,10 @@ const AttendancePage = async ({ searchParams }: PageProps): Promise<ReactNode> =
   const language: Language = isLanguage(requested) ? requested : 'en';
   const t = attendanceTranslator(language);
   const register = await loadAttendanceRegister(todayIn(new Date()));
+  // H-3: when nothing answered, say why — signed out, not permitted, or unavailable — rather than
+  // always "not signed in".
+  const access = registerAnsweredNothing(register) ? await accessOf('/attendance/shifts') : 'ok';
+  const screen = adminTranslator(language)('admin.nav.attendance');
 
   return (
     <div dir={directionOf(language)} lang={language}>
@@ -75,10 +82,7 @@ const AttendancePage = async ({ searchParams }: PageProps): Promise<ReactNode> =
         />
 
         {registerAnsweredNothing(register) ? (
-          <EmptyState
-            title={t('attendance.label.nothingReadable')}
-            description={t('attendance.notice.unauthenticated')}
-          />
+          <AccessState state={access} language={language} screen={screen} />
         ) : (
           <>
             <AttendanceOverview t={t} dashboard={register.dashboard} />

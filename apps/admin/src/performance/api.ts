@@ -14,6 +14,7 @@ import type {
   ReviewView,
   TalentPlacementView,
 } from '@work/performance/contracts';
+import { employmentOf, type EmploymentSnapshotBody } from '../shell/employment-snapshot';
 
 /**
  * Reading performance from the API.
@@ -263,8 +264,12 @@ export const loadEmployments = async (
   managerId: string | undefined,
 ): Promise<SubjectEmployments> => {
   const [subject, manager] = await Promise.all([
-    subjectId === undefined ? undefined : read<EmploymentView>(`/employments/${subjectId}`),
-    managerId === undefined ? undefined : read<EmploymentView>(`/employments/${managerId}`),
+    subjectId === undefined
+      ? undefined
+      : read<EmploymentSnapshotBody>(`/employments/${subjectId}`).then(employmentOf),
+    managerId === undefined
+      ? undefined
+      : read<EmploymentSnapshotBody>(`/employments/${managerId}`).then(employmentOf),
   ]);
 
   return { subject, manager };

@@ -1,8 +1,16 @@
 import type { ReactNode } from 'react';
+import type { PersonView } from '@work/people/contracts';
 
+import { changePersonStatus } from '../../people/actions';
 import { loadRegister } from '../../people/api';
-import { directionOf, isLanguage, translator, type Language } from '../../people/locale';
+import { directionOf, translator } from '../../people/locale';
+import type { Language, Translate } from '../../shell/locale';
 import { BoundariesSection, DuplicatesSection, RegisterSection } from '../../people/sections';
+import { AccessState } from '../../shell/access-state';
+import { HeaderLinks } from '../../shell/header-links';
+import { FlashBanner, InlineAction } from '../../shell/form-kit';
+import { pageContext, type SearchParameters } from '../../shell/page-context';
+import { holds } from '../../shell/session-profile';
 
 /**
  * The people administration screen.
@@ -13,33 +21,82 @@ import { BoundariesSection, DuplicatesSection, RegisterSection } from '../../peo
  * reimplemented the redaction would be a second, weaker answer to a question the API already
  * decided.
  *
- * Three things on this page are the phase's claims made visible:
+ * **It can now change things (C-2).** An HR officer adds a person from here (`/people/new`),
+ * activates a draft record once its details are right (L-7: a new record starts as a draft, which
+ * the screen now explains and offers to activate), and goes on to give the person a job. Each control
+ * appears only for somebody whose permissions the API would accept, and the API still decides.
  *
  * **`?asOf=`** renders the register as at a date. A person's legal name has a history, so "who is
  * this person" is a question about a date rather than about now (ADR-0037).
  *
- * **`?lang=ar`** switches language *and* direction together. Direction follows language and is
- * never a separate control — separating them is how a page ends up left-aligned in Arabic.
+ * **`?lang=ar`** switches language *and* direction together.
  *
  * **Nothing sensitive is on it.** No date of birth, no identifier — not even the masked form — and
- * no note. A register listing is a screen somebody leaves open on a shared desk. Where a field was
- * withheld, the page says so rather than rendering a blank that reads as missing data.
+ * no note. A register listing is a screen somebody leaves open on a shared desk.
  */
 
 interface PageProps {
-  readonly searchParams: Promise<Record<string, string | string[] | undefined>>;
+  readonly searchParams: Promise<SearchParameters>;
 }
 
-const single = (value: string | string[] | undefined): string | undefined =>
-  Array.isArray(value) ? value[0] : value;
+/** What can be done to one person from the register: activate a draft (L-7), give them a job. */
+const PersonActions = ({
+  t,
+  language,
+  back,
+  person,
+  canManage,
+  canEmploy,
+}: {
+  readonly t: Translate;
+  readonly language: Language;
+  readonly back: string;
+  readonly person: PersonView;
+  readonly canManage: boolean;
+  readonly canEmploy: boolean;
+}): ReactNode => {
+  const draft = person.status === 'draft';
+  const employable = person.status !== 'archived' && person.status !== 'merged';
+  return (
+    <div className="flex flex-wrap items-center gap-2 pt-1">
+      {draft ? (
+        <span className="text-xs text-muted-foreground">{t('admin.people.draftHint')}</span>
+      ) : null}
+      {canManage && draft ? (
+        <InlineAction
+          action={changePersonStatus}
+          back={back}
+          fields={{
+            personId: person.personId,
+            status: 'active',
+            expectedVersion: String(person.version),
+          }}
+          label={t('admin.people.activate')}
+        />
+      ) : null}
+      {canEmploy && employable ? (
+        <a
+          className="text-sm underline underline-offset-4"
+          href={`/employment/new?personId=${encodeURIComponent(person.personId)}&lang=${language}`}
+        >
+          {t('admin.people.giveJob')}
+        </a>
+      ) : null}
+    </div>
+  );
+};
 
 const PeoplePage = async ({ searchParams }: PageProps): Promise<ReactNode> => {
-  const parameters = await searchParams;
-  const requested = single(parameters['lang']);
-  const language: Language = isLanguage(requested) ? requested : 'en';
-  const asOf = single(parameters['asOf']);
+  const context = await pageContext('/people', searchParams);
+  const { language, t: admin, profile, back } = context;
+  const asOf = context.parameter('asOf');
   const t = translator(language);
   const register = await loadRegister(asOf);
+  const canManage = holds(profile, 'people.person.manage');
+  const canEmploy = holds(profile, 'employment.employment.manage');
+
+  const can = { t: admin, language, back, canManage, canEmploy };
+  const actionsFor = (person: PersonView): ReactNode => <PersonActions {...can} person={person} />;
 
   return (
     <div
@@ -47,20 +104,44 @@ const PeoplePage = async ({ searchParams }: PageProps): Promise<ReactNode> => {
       lang={language}
       className="mx-auto flex max-w-4xl flex-col gap-6 p-8"
     >
-      <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">{t('people.label.register')}</h1>
-        <p className="text-sm opacity-80">{t('people.hint.identityIsPermanent')}</p>
+      <header className="flex flex-wrap items-start justify-between gap-4">
+        <div className="flex flex-col gap-1">
+          <h1 className="text-2xl font-semibold">{t('people.label.register')}</h1>
+          <p className="text-sm opacity-80">{admin('admin.people.lead')}</p>
+        </div>
+        <HeaderLinks
+          links={[
+            canManage && {
+              href: `/people/new?lang=${language}`,
+              label: admin('admin.people.add'),
+              primary: true,
+            },
+          ]}
+        />
       </header>
 
-      <RegisterSection
-        t={t}
-        language={language}
-        people={register.people}
-        unavailable={register.unavailable}
-        asOf={asOf}
-      />
-      <DuplicatesSection t={t} duplicates={register.duplicates} />
-      <BoundariesSection t={t} />
+      <FlashBanner flash={context.flash} language={language} />
+
+      {register.state === 'ok' ? (
+        <>
+          <RegisterSection
+            t={t}
+            language={language}
+            people={register.people}
+            unavailable={register.unavailable}
+            asOf={asOf}
+            actionsFor={actionsFor}
+          />
+          <DuplicatesSection t={t} duplicates={register.duplicates} />
+          <BoundariesSection t={t} />
+        </>
+      ) : (
+        <AccessState
+          state={register.state}
+          language={language}
+          screen={admin('admin.nav.people')}
+        />
+      )}
     </div>
   );
 };

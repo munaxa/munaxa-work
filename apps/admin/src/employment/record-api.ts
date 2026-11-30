@@ -14,6 +14,7 @@ import type { IssuedLetterView } from '@work/letters/contracts';
 import type { PersonProfileView } from '@work/people/contracts';
 import type { ViolationView } from '@work/relations/contracts';
 import { apiRead } from '../shell/api-request';
+import { employmentOf, type EmploymentSnapshotBody } from '../shell/employment-snapshot';
 
 /**
  * One employee, read from eleven modules.
@@ -129,7 +130,11 @@ export const loadEmployment = async (
   employmentId: string,
   asOf?: string,
 ): Promise<EmploymentView | undefined> =>
-  read<EmploymentView>(`/employments/${employmentId}${asOf === undefined ? '' : `?asOf=${asOf}`}`);
+  employmentOf(
+    await read<EmploymentSnapshotBody>(
+      `/employments/${employmentId}${asOf === undefined ? '' : `?asOf=${asOf}`}`,
+    ),
+  );
 
 /**
  * Everything else, in one round of parallel requests.
@@ -178,7 +183,9 @@ export const loadRecord = async (
     // manager must not cost a request, and `undefined` in means `undefined` out.
     employment.managerEmploymentId === undefined
       ? Promise.resolve(undefined)
-      : read<EmploymentView>(`/employments/${employment.managerEmploymentId}${dated}`),
+      : read<EmploymentSnapshotBody>(`/employments/${employment.managerEmploymentId}${dated}`).then(
+          employmentOf,
+        ),
   ]);
 
   return {

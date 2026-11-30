@@ -10,6 +10,10 @@ import { DESTINATIONS, isCurrent } from '../shell/navigation';
 
 import { attendanceTranslator } from './locale';
 import { EMPLOYMENT_A, ON_DATE, aDayDetail, aFullRegister, aSnapshot } from './attendance.fixture';
+import { translator as adminTranslator } from '../shell/locale';
+
+/** H-3: a screen nobody could read now says why, in the shell's own words. */
+const unescaped = (markup: string): string => markup.replaceAll('&#x27;', "'");
 
 /**
  * Both routes, end to end: a request in, Attendance's answers, and the HTML a browser gets.
@@ -43,7 +47,7 @@ const ANSWERS: readonly (readonly [string, () => unknown])[] = [
   ['/attendance/roster', () => register.roster],
   ['/attendance/shifts', () => register.shifts],
   ['/attendance/schedules', () => register.schedules],
-  ['/employments/', () => detail.employment],
+  ['/employments/', () => ({ employment: detail.employment, assignments: [] })],
 ];
 
 const answerEverything = (): void => {
@@ -108,7 +112,7 @@ describe('the attendance register route', () => {
 
     const markup = await attendance();
 
-    expect(markup).toContain(en('attendance.label.nothingReadable'));
+    expect(unescaped(markup)).toContain(adminTranslator('en')('admin.access.signedOut.title'));
     expect(markup).not.toContain(en('attendance.label.noDays'));
   });
 

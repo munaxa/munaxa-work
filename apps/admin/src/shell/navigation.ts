@@ -9,12 +9,12 @@
  * 1. **Nothing publishes it.** No route exposes the registry, so a portal could not read it without
  *    the API growing an endpoint for the purpose — speculative architecture for a consumer that
  *    does not yet exist in the shape it will finally take.
- * 2. **It would render empty.** Each entry carries the permission that reveals it, and this
- *    deployment grants none (`PlatformPermissionChecker` holds an empty set until Platform supplies
- *    a checker). A permission-filtered sidebar today is a sidebar with nothing in it.
+ * 2. **The grants arrive another way.** The signed-in person's Work permissions are read from
+ *    `GET /session/me`, and the menu leaves out any screen whose permission they do not hold
+ *    (`navigationFor`). The permission each screen needs is listed below and checked against the
+ *    modules' own declarations by a test, so the two cannot drift apart unnoticed.
  *
- * So the frame lists **the screens this portal actually has**, which is a presentation fact it owns,
- * and permission-aware filtering arrives with the authorization adapter rather than being faked now.
+ * So the frame lists **the screens this portal actually has**, which is a presentation fact it owns.
  * Nine of the registry's thirty-two declared paths have no screen behind them; none of them is
  * listed here, because a navigation item that leads nowhere is worse than one that is missing.
  */
@@ -23,6 +23,12 @@ export interface NavigationDestination {
   /** Stable key, and the catalogue key's last segment. */
   readonly key: string;
   readonly href: string;
+  /**
+   * The Work permissions that open the screen: the one its module's own navigation entry declares
+   * (any one of them, for a screen that gathers several modules). A person holding none would only
+   * be refused, so the menu leaves the item out (H-3).
+   */
+  readonly permissions: readonly string[];
 }
 
 export interface NavigationSection {
@@ -30,7 +36,37 @@ export interface NavigationSection {
   readonly destinations: readonly NavigationDestination[];
 }
 
-const destination = (key: string): NavigationDestination => ({ key, href: `/${key}` });
+/**
+ * The permission each screen's main read requires, copied from each module's `NavigationEntry`
+ * (`packages/modules/<module>/src/application/<module>-module.ts`). `navigation.test.ts` checks the
+ * two lists agree, so a renamed permission cannot silently hide a screen from everybody.
+ */
+export const SCREEN_PERMISSIONS: Readonly<Record<string, string | readonly string[]>> = {
+  people: 'people.person.read',
+  employment: 'employment.employment.read',
+  organization: 'organization.hierarchy.read',
+  recruitment: 'recruitment.requisition.read',
+  onboarding: 'onboarding.read',
+  approvals: 'workflow.approval.read-own',
+  attendance: 'attendance.read',
+  leave: 'leave.read',
+  compensation: 'compensation.read',
+  payroll: 'payroll.read',
+  assets: 'assets.asset.read',
+  performance: 'performance.cycle.read',
+  career: 'career.path.read',
+  learning: 'learning.catalogue.read',
+  documents: 'document.read',
+  letters: 'letter.read',
+  workflow: 'workflow.definition.read',
+  audit: ['people.identifier.read-value', 'compensation.read', 'leave.read', 'document.read'],
+};
+
+const destination = (key: string): NavigationDestination => ({
+  key,
+  href: `/${key}`,
+  permissions: [SCREEN_PERMISSIONS[key] ?? key].flat(),
+});
 
 export const NAVIGATION: readonly NavigationSection[] = [
   {
@@ -66,9 +102,32 @@ export const NAVIGATION: readonly NavigationSection[] = [
     key: 'governance',
     // `workflow` is the *configuration* of approval processes — definitions, versions, groups,
     // routing. The approvals somebody is being asked to answer are `approvals`, in Operations.
-    destinations: [destination('documents'), destination('letters'), destination('workflow')],
+    destinations: [
+      destination('documents'),
+      destination('letters'),
+      destination('workflow'),
+      // Who read what and who changed what (M-8). Each section is behind its own module's
+      // permission, so the item shows for anybody who can read at least one of them.
+      destination('audit'),
+    ],
   },
 ];
+
+/**
+ * The menu one person sees: every section with the destinations they can open, and no empty
+ * section. With no grants known (signed out, or the API did not answer) the full menu is shown,
+ * because each screen then explains its own state, which is more useful than an empty sidebar.
+ */
+export const navigationFor = (grants: readonly string[] | undefined): NavigationSection[] => {
+  if (grants === undefined) return [...NAVIGATION];
+  const held = new Set(grants);
+  return NAVIGATION.map((section) => ({
+    key: section.key,
+    destinations: section.destinations.filter((entry) =>
+      entry.permissions.some((permission) => held.has(permission)),
+    ),
+  })).filter((section) => section.destinations.length > 0);
+};
 
 /** Every destination, flattened — what a "which screen am I on" check reads. */
 export const DESTINATIONS: readonly NavigationDestination[] = NAVIGATION.flatMap(

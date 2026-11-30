@@ -9,6 +9,7 @@ import { HealthModule } from './health/health.module.js';
 import { IdentityModule } from './identity/identity.module.js';
 import { SessionModule } from './tenancy/session.module.js';
 import { WorkRolesModule } from './identity/work-roles.module.js';
+import { AuditModule } from './audit/audit.module.js';
 import { OrganizationModule } from './organization/organization.module.js';
 import { PeopleModule } from './people/people.module.js';
 import { EmploymentModule } from './employment/employment.module.js';
@@ -66,6 +67,7 @@ import { loggingOptions } from './observability/logging.js';
     HealthModule,
     SessionModule,
     WorkRolesModule,
+    AuditModule,
   ],
   providers: [
     environmentProvider,

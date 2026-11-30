@@ -8,6 +8,28 @@ import type {
 } from './payroll-vocabulary.js';
 
 /**
+ * What a pack records about how it produced a line, persisted with the line and shown on the payslip.
+ *
+ * Every value is a string or a number so it survives `jsonb` unchanged. `employerContributionMinor`
+ * is an amount the **employer** pays on top of the salary (a Social Security share, say): it is
+ * recorded beside the employee's deduction so a payslip can show it, and it is never part of the
+ * line's amount or of net pay.
+ */
+export interface StatutoryLineDetail {
+  readonly packId: string;
+  readonly packVersion: string;
+  readonly ruleIds: readonly string[];
+  readonly explanationEn: string;
+  readonly explanationAr: string;
+  /** Review-level conditions the administrator should look at; blocking ones never reach a line. */
+  readonly warnings: readonly string[];
+  readonly contributionWageMinor?: string;
+  readonly employeeRateBasisPoints?: number;
+  readonly employerRateBasisPoints?: number;
+  readonly employerContributionMinor?: string;
+}
+
+/**
  * The lines a payslip is made of, and the explanation each one carries.
  *
  * `detail` is the field that makes ADR-0064's promise keepable. A line that says "127.500 JOD"
@@ -32,6 +54,8 @@ export interface CalculationDetail {
   readonly roundingMode?: RoundingMode;
   /** A country pack's own identifier for the rule that produced this line. Never interpreted. */
   readonly statutorySourceCode?: string;
+  /** How a country pack produced the line: rules, explanation, employer share. */
+  readonly statutory?: StatutoryLineDetail;
 }
 
 export interface EarningLine {

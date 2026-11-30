@@ -1,16 +1,15 @@
 import type { MoneyAmount } from './money-amount.js';
-import type { DeductionLine, EarningLine } from './payroll-lines.js';
+import type { DeductionLine, EarningLine, StatutoryLineDetail } from './payroll-lines.js';
 import type { EmploymentSnapshot } from './payroll-snapshot.js';
 import type { RoundingMode } from './payroll-vocabulary.js';
 
 /**
- * The seam between a generic payroll engine and a jurisdiction's law — **and nothing implements it**.
+ * The seam between a generic payroll engine and a jurisdiction's law.
  *
- * `packages/country-packs` is an empty stub reserved for Phase 11.1. No rate, threshold, bracket,
- * formula or authority name appears anywhere in this module: not Jordanian, Saudi or UAE law, not
- * GOSI, not Mudad, not Muqeem, not WPS, not a tax rate, not a social-security rate, not a minimum
- * wage, not an end-of-service formula. A tenant with no pack gets a payroll with no statutory
- * lines, which is a correct generic payroll rather than a broken one (ADR-0067).
+ * Packs live in `packages/country-packs` (Jordan is the first). No rate, threshold, bracket,
+ * formula or authority name appears anywhere in this module: the law is the pack's, and this module
+ * only folds a pack's lines in. A tenant with no pack gets a payroll with no statutory lines, which
+ * is a correct generic payroll rather than a broken one (ADR-0067).
  *
  * Four properties make the interface worth defining before anything satisfies it:
  *
@@ -50,6 +49,19 @@ export interface CountryRuleLine {
   readonly calculationReason: string;
   readonly statutorySourceCode: string;
   readonly priority?: number;
+  readonly statutory?: StatutoryLineDetail;
+}
+
+/**
+ * A reason the pack could not produce a statutory figure it should have produced.
+ *
+ * Reported as a payroll exception, and the employment gets **no result** for the currency: a payslip
+ * without the income tax the law requires looks exactly like a correct payslip, and a run carrying
+ * an unresolved exception cannot be finalized.
+ */
+export interface CountryRuleBlocker {
+  readonly code: string;
+  readonly detail?: Readonly<Record<string, string>>;
 }
 
 /**
@@ -66,7 +78,10 @@ export interface CountryRuleOutput {
   readonly deductions: readonly CountryRuleLine[];
   readonly netFloor?: MoneyAmount;
   readonly roundingOverride?: RoundingMode;
+  readonly blockers?: readonly CountryRuleBlocker[];
 }
+
+export type { StatutoryLineDetail } from './payroll-lines.js';
 
 export interface CountryRulePort {
   /** The pack in force for a country at a version, or nothing where none is configured. */
@@ -74,11 +89,11 @@ export interface CountryRulePort {
 }
 
 /**
- * The only implementation that ships: **none**.
+ * The port that applies no statutory rule for any country.
  *
- * It returns nothing for every country, which is the correct behaviour for a product with no
- * country pack, and it is what every test asserts against — a payroll calculated with no statutory
- * line, rather than one calculated with a plausible-looking guess at somebody's tax law.
+ * The default for tests and for any composition that has not chosen a pack: a payroll calculated
+ * with no statutory line, rather than one calculated with a plausible-looking guess at somebody's
+ * tax law. Country packs (`@work/country-packs`) are composed in by the API.
  */
 export const noCountryRules: CountryRulePort = {
   apply: () => undefined,

@@ -11,8 +11,9 @@ import { instantOf, leaveYearFor, type LeaveYear } from '../domain/leave-year.js
 import { accept, refuse, type LeaveResult } from '../domain/leave-rejection.js';
 import { permits, type RequestFacts } from '../domain/eligibility.js';
 import { resolvePolicy, ruleSatisfiedBy } from './policy-resolution.js';
+import { noWorkingCalendar, withWorkingCalendar } from './working-calendar-fallback.js';
 import type { LeavePolicyState } from '../domain/leave-policy.js';
-import type { EmploymentForLeave } from './leave-ports.js';
+import type { EmploymentForLeave, WorkingDays } from './leave-ports.js';
 import type { LeaveDependencies } from './leave-dependencies.js';
 
 /**
@@ -100,9 +101,11 @@ export const planRequest = async (
 /**
  * The day breakdown, computed against whichever basis the policy configured.
  *
- * Under `working_days` this is Attendance's answer and nothing else. Under `calendar_days` the
- * expectations are still asked for — a date Attendance knows about uses its real length rather than
- * a nominal one — and the fallback length comes from the employment's contracted hours.
+ * Under `working_days` this is Attendance's answer, with the dates Attendance left unscheduled
+ * filled from the organization's working week and holidays (M-1, `working-calendar-fallback.ts`).
+ * Under `calendar_days` the expectations are still asked for — a date Attendance knows about uses
+ * its real length rather than a nominal one — and the fallback length comes from the employment's
+ * contracted hours.
  */
 const computeBreakdown = async (
   dependencies: LeaveDependencies,
@@ -110,17 +113,11 @@ const computeBreakdown = async (
   policy: LeavePolicyState,
   input: PlanInput,
 ): Promise<LeaveResult<Breakdown>> => {
-  const answer = await dependencies.workingDays.expectedWorkingDays(
-    employment.employmentId,
-    input.fromDate,
-    input.toDate,
-  );
+  const answer = await workingPattern(dependencies, employment, policy, input);
 
-  if (policy.durationBasis === 'working_days' && !answer.known) {
-    return refuse('no_working_pattern');
-  }
+  if (!answer.ok) return answer;
 
-  const expectations: readonly ExpectedDay[] = answer.known ? answer.days : [];
+  const expectations: readonly ExpectedDay[] = answer.value.known ? answer.value.days : [];
   const standard = standardDayMinutes(employment);
 
   return breakdownOf({
@@ -133,6 +130,41 @@ const computeBreakdown = async (
     halfDayPermitted: policy.halfDayPermitted,
     hourlyPermitted: policy.hourlyPermitted,
   });
+};
+
+/**
+ * Which dates the employment works, or the refusal that names what is missing.
+ *
+ * Each refusal points at the one step that fixes it: no working week anywhere
+ * (`no_working_week`), a working week but no contracted hours to give a day its length
+ * (`working_week_needs_contracted_hours`), or Attendance unreachable (`no_working_pattern`).
+ * Under `calendar_days` none of them applies, because every date is counted anyway.
+ */
+const workingPattern = async (
+  dependencies: LeaveDependencies,
+  employment: EmploymentForLeave,
+  policy: LeavePolicyState,
+  input: PlanInput,
+): Promise<LeaveResult<WorkingDays>> => {
+  const scheduled = await dependencies.workingDays.expectedWorkingDays(
+    employment.employmentId,
+    input.fromDate,
+    input.toDate,
+  );
+  const outcome = await withWorkingCalendar(
+    dependencies.workingCalendar ?? noWorkingCalendar,
+    employment,
+    scheduled,
+    { from: input.fromDate, to: input.toDate },
+  );
+  const answer = 'answer' in outcome ? outcome.answer : scheduled;
+
+  if (policy.durationBasis !== 'working_days') return accept(answer);
+  if (outcome.kind === 'no-working-week') return refuse('no_working_week');
+  if (outcome.kind === 'needs-contracted-hours') {
+    return refuse('working_week_needs_contracted_hours');
+  }
+  return answer.known ? accept(answer) : refuse('no_working_pattern');
 };
 
 const DAYS_PER_WORKING_WEEK = 5;

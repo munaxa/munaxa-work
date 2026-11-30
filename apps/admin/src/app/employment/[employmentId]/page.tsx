@@ -1,9 +1,9 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { notFound } from 'next/navigation';
-import { EmptyState, Page, PageHeader, Stack } from '@munaxa/ui';
+import { Page, PageHeader, Stack } from '@munaxa/ui';
 
-import { directionOf, isLanguage, type Language } from '../../../shell/locale';
+import { directionOf, type Language } from '../../../shell/locale';
 import { loadEmployment, loadRecord, type EmployeeRecord } from '../../../employment/record-api';
 import { nameIn } from '../../../employment/locale';
 import { recordTranslator, short } from '../../../employment/record-locale';
@@ -27,6 +27,13 @@ import {
   RelationsSection,
 } from '../../../employment/record-governance';
 import { Isolated, Status } from '../../../employment/record-frame';
+import { ManageEmployment, manageChoices } from '../../../employment/manage';
+import { AccessState } from '../../../shell/access-state';
+import { FlashBanner } from '../../../shell/form-kit';
+import { accessOf } from '../../../shell/screen-access';
+import type { ApiState } from '../../../shell/api-request';
+import { pageContext } from '../../../shell/page-context';
+import { formatDate } from '../../../shell/format';
 
 /**
  * One employee, as an HR administrator needs to see them.
@@ -61,9 +68,6 @@ interface PageProps {
   readonly searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
-const single = (value: string | string[] | undefined): string | undefined =>
-  Array.isArray(value) ? value[0] : value;
-
 /**
  * Whether a single module answered anything at all.
  *
@@ -97,16 +101,16 @@ const RecordBody = ({
   t,
   language,
   record,
+  access,
 }: {
   readonly t: ReturnType<typeof recordTranslator>;
   readonly language: Language;
   readonly record: EmployeeRecord;
+  readonly access: ApiState;
 }): ReactNode =>
   answeredNothing(record) ? (
-    <EmptyState
-      title={t('admin.record.nothingReadable')}
-      description={t('admin.notice.notSignedIn')}
-    />
+    // H-3: why nothing answered, from the record's own main read, rather than "not signed in".
+    <AccessState state={access} language={language} screen={t('admin.record.title')} />
   ) : (
     <Stack gap={8}>
       <IdentitySection t={t} language={language} record={record} />
@@ -125,10 +129,12 @@ const RecordBody = ({
 
 const EmployeeRecordPage = async ({ params, searchParams }: PageProps): Promise<ReactNode> => {
   const { employmentId } = await params;
-  const parameters = await searchParams;
-  const requested = single(parameters['lang']);
-  const language: Language = isLanguage(requested) ? requested : 'en';
-  const asOf = single(parameters['asOf']);
+  const context = await pageContext(
+    `/employment/${encodeURIComponent(employmentId)}`,
+    searchParams,
+  );
+  const { language } = context;
+  const asOf = context.parameter('asOf');
   const t = recordTranslator(language);
 
   const employment = await loadEmployment(employmentId, asOf);
@@ -137,7 +143,13 @@ const EmployeeRecordPage = async ({ params, searchParams }: PageProps): Promise<
   // thirteen refusals. `notFound()` renders the route's own `not-found.tsx`.
   if (employment === undefined) notFound();
 
-  const record = await loadRecord(employment, asOf);
+  const [record, choices] = await Promise.all([
+    loadRecord(employment, asOf),
+    manageChoices(context.profile, language),
+  ]);
+  const access: ApiState = answeredNothing(record)
+    ? await accessOf(`/employments/${encodeURIComponent(employmentId)}/history`)
+    : 'ok';
   const name = nameIn(employment.personName, language);
 
   return (
@@ -155,7 +167,7 @@ const EmployeeRecordPage = async ({ params, searchParams }: PageProps): Promise<
           title={name ?? short(employment.personId)}
           description={
             <>
-              {t('admin.label.asOf')}: <Isolated>{employment.asOf}</Isolated>
+              {t('admin.label.asOf')}: <Isolated>{formatDate(employment.asOf, language)}</Isolated>
             </>
           }
           actions={
@@ -165,9 +177,19 @@ const EmployeeRecordPage = async ({ params, searchParams }: PageProps): Promise<
           }
         />
 
+        <FlashBanner flash={context.flash} language={language} />
+
         <EmploymentSummary t={t} language={language} record={record} />
 
-        <RecordBody t={t} language={language} record={record} />
+        <ManageEmployment
+          t={context.t}
+          employment={employment}
+          profile={context.profile}
+          back={context.back}
+          choices={choices}
+        />
+
+        <RecordBody t={t} language={language} record={record} access={access} />
 
         <BoundariesNote t={t} />
       </Page>

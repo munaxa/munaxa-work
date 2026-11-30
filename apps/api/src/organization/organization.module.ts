@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import {
   AdministrationController,
+  CalendarReadsController,
   CalendarsController,
   CentersController,
   EstablishmentController,
@@ -39,6 +40,7 @@ import { IdentityModule } from '../identity/identity.module.js';
     CentersController,
     PositionsController,
     EstablishmentController,
+    CalendarReadsController,
     CalendarsController,
     AdministrationController,
   ],

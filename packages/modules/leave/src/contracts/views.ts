@@ -211,6 +211,18 @@ export interface LeaveApprovalChainView {
   readonly approvalsRequired: number;
   readonly steps: readonly LeaveApprovalStepView[];
   readonly completedAt?: Date;
+  /**
+   * Where an undecided request is waiting: the requester's primary line manager today, by
+   * employment. Present only while the request is `pending_approval` and a manager is recorded.
+   * That manager decides through the team route; an administrator holding `leave.approve` may still
+   * decide through the register. Additive: absent means nobody is recorded to route to.
+   */
+  readonly pendingWith?: LeavePendingWithView;
+}
+
+export interface LeavePendingWithView {
+  readonly role: 'line_manager';
+  readonly managerEmploymentId: string;
 }
 
 export interface LeaveAdjustmentView {

@@ -1,0 +1,32 @@
+import { ProductLogo } from '@munaxa/ui';
+import type { ReactNode } from 'react';
+
+import { SignOut } from './sign-out';
+import { otherThan, type Language, type Translate } from './locale';
+
+/** The portal's header: the product, the reader's language switch, and sign-out. */
+export const PortalHeader = ({
+  t,
+  language,
+  basePath,
+  signedIn,
+}: {
+  readonly t: Translate;
+  readonly language: Language;
+  readonly basePath: string;
+  readonly signedIn: boolean;
+}): ReactNode => (
+  <header className="flex flex-wrap items-center justify-between gap-3">
+    <ProductLogo variant="horizontal" height={30} compactBelow="sm" priority />
+    <nav className="flex items-center gap-2" aria-label={t('portal.title')}>
+      <a
+        className="text-sm underline underline-offset-4"
+        href={`${basePath}/?lang=${otherThan(language)}`}
+        lang={otherThan(language)}
+      >
+        {t('portal.switchLanguage')}
+      </a>
+      {signedIn ? <SignOut label={t('portal.signOut')} home={`${basePath}/`} /> : null}
+    </nav>
+  </header>
+);
