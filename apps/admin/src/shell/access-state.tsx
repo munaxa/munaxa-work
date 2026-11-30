@@ -22,6 +22,9 @@ import { TENANT_PAGE } from './session-continuity';
  * browser, and no screen consults a permission to decide what the server will allow.
  */
 
+/** Identity's sign-in on this origin, which asks for the second step (ADR-0081). */
+const MFA_SIGN_IN = '/api/auth/login';
+
 /** The sign-in destination, or nothing when no Platform service is configured. */
 const signInUrl = (): string | undefined => loadPortalProcessEnvironment().PLATFORM_SIGN_IN_URL;
 
@@ -36,6 +39,10 @@ const KEYS: Record<ApiState, { readonly title: string; readonly detail: string }
     detail: 'admin.access.noMembership.detail',
   },
   forbidden: { title: 'admin.access.withheld.title', detail: 'admin.access.withheld.detail' },
+  'mfa-required': {
+    title: 'admin.access.mfaRequired.title',
+    detail: 'admin.access.mfaRequired.detail',
+  },
   missing: { title: 'admin.access.notFound.title', detail: 'admin.access.notFound.detail' },
   unavailable: {
     title: 'admin.access.unavailable.title',
@@ -46,6 +53,8 @@ const KEYS: Record<ApiState, { readonly title: string; readonly detail: string }
 export interface AccessStateProps {
   readonly state: ApiState;
   readonly language: Language;
+  /** The screen's name in the reader's language, so a refusal can say what it refuses (H-3). */
+  readonly screen?: string;
 }
 
 /**
@@ -54,10 +63,16 @@ export interface AccessStateProps {
  * Server-rendered like everything else in this portal, so the sign-in destination is read from the
  * server's configuration and never shipped to the browser as a variable somebody could rewrite.
  */
-export const AccessState = ({ state, language }: AccessStateProps): ReactNode => {
+export const AccessState = ({ state, language, screen }: AccessStateProps): ReactNode => {
   const t = translator(language);
   const keys = KEYS[state];
   const destination = signInUrl();
+  // H-3: a refusal names the screen it refuses, and says who can change it. A 403 is never shown
+  // as a sign-in problem: the person is signed in, and telling them otherwise sends them in a loop.
+  const title =
+    state === 'forbidden' && screen !== undefined
+      ? t('admin.access.withheld.titleFor').replace('{screen}', screen)
+      : t(keys.title);
 
   return (
     <section
@@ -66,7 +81,7 @@ export const AccessState = ({ state, language }: AccessStateProps): ReactNode =>
       role="status"
       className="mx-auto flex max-w-2xl flex-col gap-2 p-8"
     >
-      <h2 className="text-lg font-medium">{t(keys.title)}</h2>
+      <h2 className="text-lg font-medium">{title}</h2>
       <p className="text-sm leading-relaxed opacity-80">{t(keys.detail)}</p>
 
       {state === 'unauthenticated' &&
@@ -83,6 +98,16 @@ export const AccessState = ({ state, language }: AccessStateProps): ReactNode =>
             </a>
           </p>
         ))}
+
+      {state === 'mfa-required' && (
+        // Work's contract: send the person through Identity's sign-in, which asks for the second
+        // step (or offers to set it up) and comes back with a verified session.
+        <p className="text-sm">
+          <a className="underline underline-offset-4" href={MFA_SIGN_IN}>
+            {t('admin.access.mfaRequired.action')}
+          </a>
+        </p>
+      )}
 
       {state === 'no-membership' && (
         // Signed in, and no tenant resolved: either a member of nothing, or this browser's choice

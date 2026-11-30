@@ -92,7 +92,7 @@
       "identifiersNotNames": "Employments, positions and units are shown by identifier. Resolving one to a person is another module’s read, behind another module’s permission, and this screen has not asked.",
       "noNineBoxHere": "No nine-box placement or potential band is shown against a nomination, because Career holds none.",
       "positionsAreReferences": "A position shown here is one a succession plan already names. Nothing here says it is a critical position, and Career has no way to ask.",
-      "unauthenticated": "The API did not answer this request. Nobody is signed in yet, so this is the expected state today rather than a fault.",
+      "unauthenticated": "Nothing here could be read for your account. You may need to sign in again, or your role may not include this screen. Your HR administrator can check.",
       "withheld": "The API refused this listing. The caller does not hold the permission it requires, which is a boundary rather than an outage."
     },
     "rejection": {

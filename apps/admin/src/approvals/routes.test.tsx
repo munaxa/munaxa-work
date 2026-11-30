@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import approvalsPage from '../app/approvals/page';
+import approvalsPage from '../app/approvals/(queue)/page';
 import approvalPage from '../app/approvals/[instanceId]/page';
 
 import { approvalsTranslator } from './locale';
@@ -129,9 +129,12 @@ describe('the approval route', () => {
     });
 
     await approval();
+    // The caller's own profile (`/session/me`, for the header and the decision panel) is not a
+    // read about this approval, so it is left out of the order being asserted.
+    const about = asked.filter((url) => !url.endsWith('/session/me'));
 
-    expect(asked[0]).toBe(`${BASE}/instances/${INSTANCE}`);
-    expect(asked).toHaveLength(3);
+    expect(about[0]).toBe(`${BASE}/instances/${INSTANCE}`);
+    expect(about).toHaveLength(3);
   });
 
   it('puts the chain, the branch, the decisions and the timeline on one page', async () => {
@@ -171,6 +174,8 @@ describe('the approval route', () => {
     });
 
     await expect(approval()).rejects.toThrow();
-    expect(asked).toEqual([`${BASE}/instances/${INSTANCE}`]);
+    expect(asked.filter((url) => !url.endsWith('/session/me'))).toEqual([
+      `${BASE}/instances/${INSTANCE}`,
+    ]);
   });
 });

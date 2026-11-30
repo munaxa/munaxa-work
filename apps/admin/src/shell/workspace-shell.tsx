@@ -14,8 +14,16 @@ import {
   type NavigationGroup,
 } from '@munaxa/ui';
 
-import { NAVIGATION, isCurrent } from './navigation';
-import { directionOf, isLanguage, otherThan, translator, type Language } from './locale';
+import { isCurrent, navigationFor } from './navigation';
+import {
+  directionOf,
+  isLanguage,
+  otherThan,
+  translator,
+  type Language,
+  type Translate,
+} from './locale';
+import { SignOutButton } from './sign-out-button';
 
 /**
  * The frame every Admin screen sits inside.
@@ -44,22 +52,52 @@ import { directionOf, isLanguage, otherThan, translator, type Language } from '.
  * workspace's naming rule refuses — a rule is changed by an ADR, never worked around, and a soft
  * navigation is not worth an ADR. When one is taken, this file is the only place that changes.
  *
- * **It offers no control that does nothing.** There is no search box, no notification bell and no
- * user menu, and the design system ships all three: search has no endpoint, notifications are
- * recorded and never delivered, and no principal is authenticated, so each would be a control that
- * lies. The collapse toggle and the drawer are real, because they do what they appear to do.
+ * **It offers no control that does nothing.** There is no search box and no notification bell:
+ * search has no endpoint and notifications are not delivered to this portal. The header says who is
+ * signed in and for which company, and offers signing out (H-3), because all three are real.
+ *
+ * **The menu is the person's own.** It lists only the screens the person's Work permissions open
+ * (`navigationFor`); a screen they would only be refused from is left out. That is a courtesy, not
+ * the check: the API refuses the same requests whether or not the menu showed the way.
  */
+
+/** What the frame knows about the person, read once on the server by the root layout. */
+export interface ShellSession {
+  readonly signedIn: boolean;
+  readonly displayName?: { readonly en?: string; readonly ar?: string };
+  readonly organizationName?: { readonly en?: string; readonly ar?: string };
+  /** The person's Work permissions, or nothing when the API did not say. */
+  readonly grants?: readonly string[];
+  /** Where signing out lands: the sign-in page, or this portal's home. */
+  readonly signOutDestination: string;
+}
+
+const nameIn = (
+  name: { readonly en?: string; readonly ar?: string } | undefined,
+  language: Language,
+): string | undefined => {
+  const chosen = language === 'ar' ? (name?.ar ?? name?.en) : (name?.en ?? name?.ar);
+  return chosen === undefined || chosen.trim() === '' ? undefined : chosen;
+};
 
 /** Keeps the reader on the same screen and changes only the language. */
 const withLanguage = (pathname: string, language: Language): string =>
   `${pathname}?lang=${language}`;
 
+/**
+ * Switching language goes through `/session/language`, which remembers the choice in this browser
+ * (M-3) and sends the reader back to the same screen in the other language.
+ */
+const switchTo = (pathname: string, language: Language): string =>
+  `/session/language?to=${language}&back=${encodeURIComponent(pathname)}`;
+
 const groupsFor = (
   t: (key: string) => string,
   pathname: string,
   language: Language,
+  grants: readonly string[] | undefined,
 ): NavigationGroup[] =>
-  NAVIGATION.map((section) => ({
+  navigationFor(grants).map((section) => ({
     id: section.key,
     title: t(`admin.group.${section.key}`),
     items: section.destinations.map((entry) => ({
@@ -97,7 +135,7 @@ const LanguageSwitch = ({
   readonly target: string;
 }): ReactNode => (
   <a
-    href={withLanguage(pathname, otherThan(language))}
+    href={switchTo(pathname, otherThan(language))}
     hrefLang={otherThan(language)}
     lang={otherThan(language)}
     aria-label={`${label}: ${target}`}
@@ -105,6 +143,58 @@ const LanguageSwitch = ({
   >
     {target}
   </a>
+);
+
+/** Who is signed in and for which company (H-3), shown beside the language switch. */
+const Identity = ({
+  t,
+  session,
+  language,
+}: {
+  readonly t: Translate;
+  readonly session: ShellSession;
+  readonly language: Language;
+}): ReactNode => {
+  const person = nameIn(session.displayName, language);
+  const company = nameIn(session.organizationName, language);
+  if (!session.signedIn || (person === undefined && company === undefined)) return null;
+  return (
+    <p className="hidden flex-col text-end text-xs leading-tight sm:flex">
+      {person === undefined ? null : (
+        <span className="font-medium text-foreground">
+          <span className="sr-only">{t('admin.shell.signedInAs')} </span>
+          {person}
+        </span>
+      )}
+      {company === undefined ? null : <span className="text-muted-foreground">{company}</span>}
+    </p>
+  );
+};
+
+/** The top bar's right-hand side: the person, the language switch, and signing out. */
+const HeaderActions = ({
+  t,
+  session,
+  pathname,
+  language,
+}: {
+  readonly t: Translate;
+  readonly session: ShellSession;
+  readonly pathname: string;
+  readonly language: Language;
+}): ReactNode => (
+  <div className="flex items-center gap-2">
+    <Identity t={t} session={session} language={language} />
+    <LanguageSwitch
+      pathname={pathname}
+      language={language}
+      label={t('admin.shell.language')}
+      target={t(otherThan(language) === 'ar' ? 'admin.shell.arabic' : 'admin.shell.english')}
+    />
+    {session.signedIn ? (
+      <SignOutButton label={t('admin.shell.signOut')} destination={session.signOutDestination} />
+    ) : null}
+  </div>
 );
 
 /**
@@ -118,13 +208,21 @@ const LanguageSwitch = ({
  * the 1.3.0 this repository used to pin, the rail was an unnamed `complementary` and the prop did
  * not exist to pass.
  */
-export const WorkspaceShell = ({ children }: { readonly children: ReactNode }): ReactNode => {
+export const WorkspaceShell = ({
+  children,
+  session,
+  fallbackLanguage = 'en',
+}: {
+  readonly children: ReactNode;
+  readonly session: ShellSession;
+  /** The remembered or company language, used when the address names none. */
+  readonly fallbackLanguage?: Language;
+}): ReactNode => {
   const pathname = usePathname() ?? '/';
   const requested = useSearchParams()?.get('lang') ?? undefined;
-  const language: Language = isLanguage(requested) ? requested : 'en';
+  const language: Language = isLanguage(requested) ? requested : fallbackLanguage;
   const t = translator(language);
-  const groups = groupsFor(t, pathname, language);
-  const other = otherThan(language);
+  const groups = groupsFor(t, pathname, language, session.grants);
 
   return (
     <div lang={language} dir={directionOf(language)}>
@@ -137,6 +235,10 @@ export const WorkspaceShell = ({ children }: { readonly children: ReactNode }): 
               collapseLabel={t('admin.shell.collapse')}
               expandLabel={t('admin.shell.expand')}
               railLabel={t('admin.shell.workspace')}
+              // L-3: the rail's scrolling column is a flex child with the default minimum height,
+              // so on a short screen it grew past the rail and the last items were cut off rather
+              // than scrolled. A zero minimum lets it shrink and scroll.
+              className="[&_.overflow-y-auto]:min-h-0"
             >
               <SidebarNav groups={groups} label={t('admin.shell.mainNavigation')} />
             </Sidebar>
@@ -154,12 +256,7 @@ export const WorkspaceShell = ({ children }: { readonly children: ReactNode }): 
             <TopBar
               sticky
               actions={
-                <LanguageSwitch
-                  pathname={pathname}
-                  language={language}
-                  label={t('admin.shell.language')}
-                  target={t(other === 'ar' ? 'admin.shell.arabic' : 'admin.shell.english')}
-                />
+                <HeaderActions t={t} session={session} pathname={pathname} language={language} />
               }
             >
               <SidebarTrigger label={t('admin.shell.openNavigation')} />

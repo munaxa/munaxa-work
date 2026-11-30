@@ -20,6 +20,10 @@ import {
   anEmployment,
   anIssuedLetter,
 } from './record.fixture';
+import { translator as adminTranslator } from '../shell/locale';
+
+/** H-3: a screen nobody could read now says why, in the shell's own words. */
+const unescaped = (markup: string): string => markup.replaceAll('&#x27;', "'");
 
 /**
  * The record route, end to end: a request in, twelve module responses, and the HTML a browser gets.
@@ -48,7 +52,10 @@ const ANSWERS: readonly (readonly [string, () => unknown])[] = [
   ['/assignments', () => ({ items: [anAssignment()] })],
   ['/reporting-lines', () => ({ items: [aReportingLine()] })],
   ['/contracts', () => ({ items: [aContract()] })],
-  ['/employments/', anEmployment],
+  [
+    '/employments/',
+    () => ({ asOf: '2026-03-15T00:00:00.000Z', employment: anEmployment(), assignments: [] }),
+  ],
   ['/people/', aProfile],
   ['/documents', () => ({ items: [aDocument()] })],
   ['/letters/issued', () => ({ items: [anIssuedLetter()] })],
@@ -147,7 +154,7 @@ describe('the employee record route', () => {
     vi.stubGlobal('fetch', (input: string) =>
       Promise.resolve(
         /\/employments\/[^/?]+(\?|$)/.test(input)
-          ? new Response(JSON.stringify(anEmployment()), {
+          ? new Response(JSON.stringify({ employment: anEmployment(), assignments: [] }), {
               status: 200,
               headers: { 'content-type': 'application/json' },
             })
@@ -159,7 +166,7 @@ describe('the employee record route', () => {
     const withheld = markup.split('This section was withheld').length - 1;
 
     expect(withheld).toBe(0);
-    expect(markup).toContain('Nothing on this record could be read.');
+    expect(unescaped(markup)).toContain(adminTranslator('en')('admin.access.signedOut.title'));
     // The employment's own facts still stand: the reader knows who they are looking at.
     expect(markup).toContain('EMP-000417');
   });
@@ -179,6 +186,9 @@ describe('the employee record route', () => {
 
     await expect(render()).rejects.toThrow();
     // The employment is resolved first and on its own; nothing else was asked once it refused.
-    expect(asked).toEqual([`${BASE}/employments/${EMPLOYMENT_ID}`]);
+    // The reader's own profile (`/session/me`) is about the reader, not another employment.
+    expect(asked.filter((url) => !url.endsWith('/session/me'))).toEqual([
+      `${BASE}/employments/${EMPLOYMENT_ID}`,
+    ]);
   });
 });

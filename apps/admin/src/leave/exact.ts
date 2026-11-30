@@ -1,3 +1,4 @@
+import { durationText, formatDateTime } from '../shell/format';
 import type { Language } from './locale';
 
 /**
@@ -39,18 +40,18 @@ import type { Language } from './locale';
 /** An absent value. A dash rather than an empty cell, which reads as a rendering fault. */
 export const DASH = '—';
 
-const locale = (language: Language): string => (language === 'ar' ? 'ar' : 'en-GB');
-
 /** A civil date, exactly as the module stored it. */
-export const day = (value: string | undefined): string => value ?? DASH;
+/** A civil date as people write it in Jordan, day/month/year (M-2). */
+export const day = (value: string | undefined): string => {
+  if (value === undefined) return DASH;
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
+  return match === null ? value : `${match[3] ?? ''}/${match[2] ?? ''}/${match[1] ?? ''}`;
+};
 
 /** An instant, in the reader's language and pinned to UTC. */
 export const instant = (value: Date | string | undefined, language: Language): string =>
-  value === undefined
-    ? DASH
-    : new Date(value).toLocaleString(locale(language), { timeZone: 'UTC' });
+  value === undefined ? DASH : formatDateTime(value, language);
 
-/** A whole count, sequence or version the API reported, as text. */
 export const count = (value: number | undefined): string =>
   value === undefined ? DASH : String(value);
 
@@ -63,18 +64,10 @@ export const count = (value: number | undefined): string =>
  * ledger nobody can read.
  */
 export const minutes = (t: (key: string) => string, value: number | undefined): string =>
-  value === undefined ? DASH : t('leave.label.minutes').replace('{minutes}', String(value));
+  // M-2: Leave publishes minutes against an eight-hour day; people read days. Shown as "5 days",
+  // never as "2400 min". Nothing is summed or derived here.
+  value === undefined ? DASH : durationText(value, t);
 
-/**
- * A reference to something another module owns, in full and never shortened.
- *
- * Leave holds no name for anybody: no person, no employee number, no employment status (ADR-0051).
- * So an employment on a request, a balance, a ledger entry or an adjustment is an identifier and
- * stays one. Shortening it to eight characters — which every screen in this product outside the two
- * most recent slices still does — makes two employments created inside the same 65-second window
- * render identically, and on this screen the employment is the subject of every row of every
- * section.
- */
 export const reference = (value: string | undefined): string => value ?? DASH;
 
 /**

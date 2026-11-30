@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { notFound } from 'next/navigation';
 import { Page, PageHeader, Stack } from '@munaxa/ui';
 
-import { directionOf, isLanguage, type Language } from '../../../shell/locale';
+import { directionOf } from '../../../shell/locale';
 import { loadApproval, loadInstance } from '../../../approvals/api';
 import { approvalsTranslator } from '../../../approvals/locale';
 import { Isolated, Term } from '../../../approvals/frame';
@@ -16,6 +16,9 @@ import {
   instanceTone,
 } from '../../../approvals/detail';
 import { PortStatusSection, TimelineSection } from '../../../approvals/timeline';
+import { ApprovalDecision } from '../../../approvals/decide';
+import { FlashBanner } from '../../../shell/form-kit';
+import { pageContext } from '../../../shell/page-context';
 
 /**
  * One approval, opened.
@@ -41,14 +44,10 @@ interface PageProps {
   readonly searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
-const single = (value: string | string[] | undefined): string | undefined =>
-  Array.isArray(value) ? value[0] : value;
-
 const ApprovalPage = async ({ params, searchParams }: PageProps): Promise<ReactNode> => {
   const { instanceId } = await params;
-  const parameters = await searchParams;
-  const requested = single(parameters['lang']);
-  const language: Language = isLanguage(requested) ? requested : 'en';
+  const context = await pageContext(`/approvals/${encodeURIComponent(instanceId)}`, searchParams);
+  const { language } = context;
   const t = approvalsTranslator(language);
 
   const detail = await loadInstance(instanceId);
@@ -88,7 +87,16 @@ const ApprovalPage = async ({ params, searchParams }: PageProps): Promise<ReactN
           }
         />
 
+        <FlashBanner flash={context.flash} language={language} />
+
         <ApprovalSummary t={t} language={language} detail={detail} />
+
+        <ApprovalDecision
+          t={context.t}
+          detail={detail}
+          profile={context.profile}
+          back={context.back}
+        />
 
         <Stack gap={8}>
           <ChainSection t={t} language={language} steps={detail.steps} />

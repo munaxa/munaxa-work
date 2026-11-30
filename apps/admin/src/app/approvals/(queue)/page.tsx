@@ -2,15 +2,15 @@ import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { Page, PageHeader, Stack } from '@munaxa/ui';
 
-import { directionOf, isLanguage, type Language } from '../../shell/locale';
-import { loadApprovals } from '../../approvals/api';
-import { approvalsTranslator } from '../../approvals/locale';
+import { directionOf, isLanguage, type Language } from '../../../shell/locale';
+import { loadApprovals } from '../../../approvals/api';
+import { approvalsTranslator } from '../../../approvals/locale';
 import {
   BoundariesNote,
   DecidedSection,
   QueueSummary,
   WaitingSection,
-} from '../../approvals/queue';
+} from '../../../approvals/queue';
 
 /**
  * Approvals, as work rather than as configuration.

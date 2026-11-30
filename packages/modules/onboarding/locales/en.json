@@ -112,7 +112,7 @@
       "empty": "Nothing here yet.",
       "noPlan": "No plan has been applied, so this onboarding has no tasks.",
       "noPlansConfigured": "No onboarding plans have been configured. This product ships none — what a joiner is asked to do is yours to decide.",
-      "boundaries": "What Onboarding does not hold",
+      "boundaries": "Not covered on this screen",
       "boundaryEmployment": "No employment fact. Status, unit, position, manager and employee number belong to Employment and Organization, read as at a date.",
       "boundaryIdentity": "No person's identity. Onboarding never creates a person or an employment; it references the ones the hire created.",
       "boundaryDocuments": "No documents. A document task records a reference; nothing here stores a file.",

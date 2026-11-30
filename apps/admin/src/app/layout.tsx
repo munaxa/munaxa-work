@@ -1,9 +1,21 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 
+import { headers } from 'next/headers';
+import { redirect } from 'next/navigation';
 import { BrandProvider, brandIcons, brandOpenGraphImage, productBrands } from '@munaxa/ui';
+import { loadPortalProcessEnvironment } from '@work/config';
 
-import { WorkspaceShell } from '../shell/workspace-shell';
+import {
+  LANGUAGE_HEADER,
+  LANGUAGE_SOURCE_HEADER,
+  PATH_HEADER,
+  chooseLanguage,
+} from '../shell/language-choice';
+import { directionOf, isLanguage, type Language } from '../shell/locale';
+import { isSignedIn } from '../shell/platform-session';
+import { loadSessionProfile, portalLanguageOf } from '../shell/session-profile';
+import { WorkspaceShell, type ShellSession } from '../shell/workspace-shell';
 
 import './globals.css';
 
@@ -68,27 +80,72 @@ export const viewport: Viewport = {
 /**
  * The document shell.
  *
- * `lang` and `dir` on `<html>` are the document's defaults and nothing more. The reader's language
- * arrives as `?lang=` on the request, which a layout in the App Router cannot see, so the pair that
- * actually follows the reader is set by `WorkspaceShell` on the element wrapping the navigation and
- * the content — where it applies to the frame as well as the page. Direction is never chosen
- * separately from language, in either place.
+ * `lang` and `dir` on `<html>` follow the page's language (M-3): the middleware reads it from
+ * `?lang=` or from the language this browser remembered, and passes it here in a request header,
+ * because a layout in the App Router cannot see the query string. Screen readers announce the
+ * document's language from `<html>`, so an Arabic page must not say `lang="en"` there.
+ *
+ * The first time a signed-in person arrives with no language chosen anywhere, the person's own
+ * language preference, or else the company's default language, decides it once, through the same
+ * language route a reader's own switch uses, so the choice is then remembered in this browser.
+ *
+ * The header (name, company, sign-out) and the menu (only what the person can open) are read here
+ * once, from `GET /session/me`, and handed to the client frame as plain values. No token reaches
+ * the browser: the frame is told a name and a list of permission names, nothing else.
  *
  * `BrandProvider` declares the product once, beside the theme `globals.css` imports. Every
  * `ProductLogo` below reads it rather than being handed a file, so this application cannot show the
  * School or Docs mark.
- *
- * `WorkspaceShell` is what makes the fifteen screens one application: before it, no page linked to
- * any other and the only navigation was the address bar.
  */
-const RootLayout = ({ children }: { readonly children: ReactNode }): ReactNode => (
-  <html lang="en" dir="ltr">
-    <body className="bg-background text-foreground">
-      <BrandProvider product="work">
-        <WorkspaceShell>{children}</WorkspaceShell>
-      </BrandProvider>
-    </body>
-  </html>
-);
+const shellSession = async (): Promise<{
+  readonly session: ShellSession;
+  readonly configured: Language | undefined;
+}> => {
+  const signInUrl = loadPortalProcessEnvironment().PLATFORM_SIGN_IN_URL;
+  const base = { signOutDestination: signInUrl ?? '/' };
+  if (!(await isSignedIn()))
+    return { session: { ...base, signedIn: false }, configured: undefined };
+
+  const answer = await loadSessionProfile();
+  if (answer.kind !== 'ok') return { session: { ...base, signedIn: true }, configured: undefined };
+  const { profile } = answer;
+  return {
+    session: {
+      ...base,
+      signedIn: true,
+      grants: profile.grants,
+      ...(profile.displayName === undefined ? {} : { displayName: profile.displayName }),
+      ...(profile.organizationName === undefined
+        ? {}
+        : { organizationName: profile.organizationName }),
+    },
+    configured:
+      portalLanguageOf(profile.preferredLanguage) ?? portalLanguageOf(profile.tenantLanguage),
+  };
+};
+
+const RootLayout = async ({ children }: { readonly children: ReactNode }): Promise<ReactNode> => {
+  const requestHeaders = await headers();
+  const named = requestHeaders.get(LANGUAGE_HEADER) ?? undefined;
+  const source = requestHeaders.get(LANGUAGE_SOURCE_HEADER);
+  const { session, configured } = await shellSession();
+
+  if (source === 'none' && configured === 'ar') {
+    redirect(chooseLanguage('ar', requestHeaders.get(PATH_HEADER) ?? '/'));
+  }
+  const language: Language = isLanguage(named) ? named : 'en';
+
+  return (
+    <html lang={language} dir={directionOf(language)}>
+      <body className="bg-background text-foreground">
+        <BrandProvider product="work">
+          <WorkspaceShell session={session} fallbackLanguage={language}>
+            {children}
+          </WorkspaceShell>
+        </BrandProvider>
+      </body>
+    </html>
+  );
+};
 
 export default RootLayout;

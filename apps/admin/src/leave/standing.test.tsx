@@ -17,6 +17,7 @@ import { RequestsSection } from './register';
 import { standingAnsweredNothing } from './api';
 import { ANNUAL, EMPLOYMENT_A, SICK, TYPES } from './leave.fixture';
 import { aFullStanding, aRefusedStanding, anEmptyStanding } from './detail.fixture';
+import { durationText } from '../shell/format';
 
 /**
  * One employment's leave standing.
@@ -45,8 +46,9 @@ const escaped = (text: string): string =>
     .replaceAll("'", '&#x27;');
 
 /** A duration as the page renders it: isolated, and pinned left-to-right so a sign leads. */
+/** M-2: a published duration as people read it, in days (and hours) of an eight-hour day. */
 const minutesOf = (t: typeof en, value: number): string =>
-  `<bdi dir="ltr">${t('leave.label.minutes').replace('{minutes}', String(value))}</bdi>`;
+  `<bdi dir="ltr">${durationText(value, t)}</bdi>`;
 
 const page = (
   t: typeof en,
@@ -266,8 +268,8 @@ describe("one employment's leave standing", () => {
       />,
     );
 
-    expect(markup).toContain('<bdi dir="ltr">-480 ');
-    expect(markup).not.toContain('<bdi>-480 ');
+    expect(markup).toContain('<bdi dir="ltr">-1 ');
+    expect(markup).not.toContain('<bdi>-1 ');
   });
 
   /** A leave type is named from the read the page already made, and never looked up per row. */
