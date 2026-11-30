@@ -114,6 +114,7 @@ export class PostgresSnapshotRepository implements SnapshotStore {
       'compensation_facts',
       'attendance_facts',
       'leave_facts',
+      'statutory_facts',
       'employment_version',
       'compensation_digest',
       'compensation_version',
@@ -195,6 +196,7 @@ const payloads = (snapshot: EmploymentSnapshot): readonly unknown[] => [
   jsonOrNull(snapshot.compensation === undefined ? undefined : serialized(snapshot.compensation)),
   jsonOrNull(snapshot.attendance),
   jsonOrNull(snapshot.leave),
+  jsonOrNull(snapshot.statutoryProfiles),
 ];
 
 /**

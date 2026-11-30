@@ -329,3 +329,28 @@ export class AdjustmentBody {
   @IsString()
   public readonly retroactiveOfRunId?: string;
 }
+
+/**
+ * An employee's statutory profile for one country. The document's shape is the country pack's,
+ * checked by its own validator; a malformed one answers 400 naming the fields.
+ */
+export class RecordStatutoryProfileBody {
+  @ApiProperty({
+    example: {
+      residency: 'resident',
+      nationality: 'jordanian',
+      familyStatusCertificateFiled: false,
+      claimsDependantsExemption: false,
+      ssc: { category: 'private_sector' },
+    },
+  })
+  @IsObject()
+  public readonly profile!: Record<string, unknown>;
+
+  /** The version last read. Absent when recording the first; a stale one answers 409. */
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  public readonly expectedVersion?: number;
+}

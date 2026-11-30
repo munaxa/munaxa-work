@@ -1,5 +1,6 @@
 import { calculateJordanPayslip, type JordanPayslip, type MonthlyComponent } from './payslip.js';
 import { DEFAULT_PROFILE, type JordanEmployeeProfile } from './profile.js';
+import { jordanProfileFromDocument } from './profile-document.js';
 
 /**
  * The Jordan pack as Payroll's `CountryRulePort`.
@@ -27,6 +28,12 @@ export interface PortInput {
   readonly currencyExponent: number;
   readonly snapshot: {
     readonly employmentId: string;
+    /** The profile versions recorded for this employment, captured into the run's snapshot. */
+    readonly statutoryProfiles?: readonly {
+      readonly countryCode: string;
+      readonly profileVersion: number;
+      readonly profile: Readonly<Record<string, unknown>>;
+    }[];
     readonly compensation?: {
       readonly currencies: readonly {
         readonly currencyCode: string;
@@ -84,7 +91,8 @@ export interface JordanCountryRuleOptions {
   /**
    * The employee's statutory profile for the period (residency, family-status certificate,
    * documented exemptions, SSC category, reported SSC wage). Pure lookup over data the caller has
-   * already loaded. Absent means the default profile: personal exemption only, private sector.
+   * already loaded. When this option is absent the pack reads the `JO` profile captured into the
+   * run's snapshot; with neither, the default profile: personal exemption only, private sector.
    */
   readonly profileFor?: (
     employmentId: string,
@@ -112,7 +120,11 @@ export const jordanCountryRules = (
     if (input.currencyCode !== 'JOD' || input.currencyExponent !== 3) return undefined;
 
     const profile =
-      options.profileFor?.(input.snapshot.employmentId, input.periodEnd) ?? DEFAULT_PROFILE;
+      options.profileFor === undefined
+        ? recordedProfile(input)
+        : (options.profileFor(input.snapshot.employmentId, input.periodEnd) ?? DEFAULT_PROFILE);
+    if (profile === 'unreadable') return unreadableProfile(input);
+
     const payslip = calculateJordanPayslip({
       periodStart: input.periodStart,
       periodEnd: input.periodEnd,
@@ -143,6 +155,37 @@ export const jordanCountryRules = (
     return { earnings: [], deductions: linesOf(payslip) };
   },
 });
+
+/**
+ * The `JO` profile from the snapshot, the default when nothing was recorded, or `unreadable` when a
+ * recorded document no longer passes the parser. Unreadable is refused rather than defaulted: the
+ * default would quietly drop an exemption somebody recorded.
+ */
+const recordedProfile = (input: PortInput): JordanEmployeeProfile | 'unreadable' => {
+  const recorded = input.snapshot.statutoryProfiles?.find((entry) => entry.countryCode === 'JO');
+  if (recorded === undefined) return DEFAULT_PROFILE;
+  return jordanProfileFromDocument(recorded.profile) ?? 'unreadable';
+};
+
+const unreadableProfile = (input: PortInput): PortOutput => {
+  const version = input.snapshot.statutoryProfiles?.find((e) => e.countryCode === 'JO');
+  return {
+    earnings: [],
+    deductions: [],
+    blockers: [
+      {
+        code: 'jo_statutory_profile_unreadable',
+        detail: {
+          message:
+            "The employee's recorded Jordan statutory profile is no longer valid. Record it again.",
+          messageAr: 'الملف الضريبي والضماني المسجل للموظف لم يعد صالحاً. يرجى تسجيله من جديد.',
+          profileVersion: String(version?.profileVersion ?? ''),
+          packVersion: JORDAN_PACK_VERSION,
+        },
+      },
+    ],
+  };
+};
 
 const money = (amountMinor: bigint): Money => ({
   amountMinor,

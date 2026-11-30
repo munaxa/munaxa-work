@@ -7,6 +7,7 @@ import type {
   EmploymentSnapshot,
   LeaveFacts,
 } from '../domain/payroll-snapshot.js';
+import type { StatutoryProfileFacts } from '../domain/statutory-profile.js';
 import type { StoredDigests } from '../application/payroll-ports.js';
 import { asNumber, orNull, type RowValues } from './row-writer.js';
 
@@ -131,6 +132,8 @@ export interface SnapshotRow {
   readonly compensation_facts: SerializedCompensation | null;
   readonly attendance_facts: SerializedAttendance | null;
   readonly leave_facts: LeaveFacts | null;
+  /** Absent on rows written before profiles existed: the column was added later, nullable. */
+  readonly statutory_facts?: readonly StatutoryProfileFacts[] | null;
   readonly employment_version: number | null;
   readonly compensation_digest: string | null;
   readonly compensation_version: number | null;
@@ -193,6 +196,9 @@ export const snapshotState = (row: SnapshotRow): EmploymentSnapshot => ({
         attendance: { ...row.attendance_facts, frozenAt: new Date(row.attendance_facts.frozenAt) },
       }),
   ...present('leave', row.leave_facts),
+  ...(row.statutory_facts === null || row.statutory_facts === undefined
+    ? {}
+    : { statutoryProfiles: row.statutory_facts }),
   capturedAt: row.captured_at,
 });
 

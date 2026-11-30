@@ -5,6 +5,7 @@ import { APP_GUARD } from '@nestjs/core';
 import type { INestApplication } from '@nestjs/common';
 import { Pool } from 'pg';
 import { loadEnvironment } from '@work/config';
+import { parseJordanProfile } from '@work/country-packs';
 import {
   Dispatcher,
   InProcessEventDispatcher,
@@ -20,6 +21,7 @@ import {
   PayrollDispatcher,
   PayrollResultController,
   PayrollRunController,
+  PayrollStatutoryProfileController,
   attendanceUnavailable,
   leaveUnavailable,
   noCountryRules,
@@ -74,6 +76,7 @@ const PAYROLL_TABLES = [
   'payroll_deduction_line',
   'payroll_earning_line',
   'payroll_result',
+  'payroll_statutory_profile',
   'payroll_input_snapshot',
   'payroll_run',
   'payroll_period',
@@ -214,6 +217,7 @@ const moduleFor = (
         }),
     },
     countryRules: noCountryRules,
+    statutoryProfiles: { JO: parseJordanProfile },
     clock: { now: () => new Date('2026-07-01T09:00:00Z') },
   });
 
@@ -234,6 +238,7 @@ const nestFor = async (
       PayrollResultController,
       PayrollDecisionController,
       PayrollAdjustmentController,
+      PayrollStatutoryProfileController,
       PayrollRunController,
     ],
     providers: [
