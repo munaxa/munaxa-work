@@ -1,5 +1,5 @@
 /**
- * An in-memory fake of the Work API routes the synthetic loader uses, on node:http. It mirrors the
+ * An in-memory fake of the Work API routes the testing-data loader uses (both datasets), on node:http. It mirrors the
  * behaviour the loader depends on, as observed against the real API at 8a975f6: creates answer an
  * acknowledgement (`{ <thing>Id, code }`) rather than the view, definitions start as drafts and
  * publish with `expectedVersion`, Leave and Compensation refuse to assign a draft, a shift needs a
@@ -11,6 +11,8 @@
 
 import { createServer } from 'node:http';
 import { randomUUID } from 'node:crypto';
+
+import { addDemoRoutes } from './fake-demo-routes.fixture.mjs';
 
 export const FAKE_TOKEN = 'fake-loader-token-0123456789';
 
@@ -286,7 +288,7 @@ export const startFakeWorkApi = async ({
     paged(byQuery(table('employments'), query, ['personId'])),
   );
   route('POST', `${V}/employments`, (_, body) =>
-    ok(add('employments', { employmentId: randomUUID(), ...body })),
+    ok(add('employments', { employmentId: randomUUID(), status: 'draft', version: 1, ...body })),
   );
   route('GET', `${V}/employments/([^/]+)/assignments`, (match) =>
     ok(table('assignments').filter((a) => a.employmentId === match[1])),
@@ -294,6 +296,8 @@ export const startFakeWorkApi = async ({
   route('POST', `${V}/employments/([^/]+)/assignments`, (match, body) =>
     ok(add('assignments', { assignmentId: randomUUID(), employmentId: match[1], ...body })),
   );
+
+  addDemoRoutes({ route, table, add, one, ok, conflict, byQuery, V });
 
   const server = createServer(async (request, response) => {
     let text = '';

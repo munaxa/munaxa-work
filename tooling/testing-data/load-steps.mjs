@@ -1,5 +1,6 @@
 /**
- * What the synthetic loader creates, in dependency order, each as check-before-create.
+ * What the loader creates (from the dataset in `context.dataset`: synthetic-dataset.mjs or
+ * demo-dataset.mjs), in dependency order, each as check-before-create.
  *
  * Every record is found by a deterministic natural key (a code, a person number, an employment's
  * person, an entitlement's employment and leave type) before anything is written, so a second run
@@ -9,26 +10,6 @@
  * stops halfway is completed by the next one rather than duplicated.
  */
 
-import {
-  ATTENDANCE_POLICY,
-  BUDGETED_HEADCOUNT,
-  COMPANY,
-  COMPONENT,
-  DEDUCTION,
-  DEPARTMENTS,
-  EFFECTIVE_FROM,
-  LEAVE_POLICY,
-  LEAVE_TYPE,
-  LEGAL_ENTITY,
-  PAYROLL_GROUP,
-  PLAN,
-  POSITIONS,
-  SCHEDULE,
-  SHIFT,
-  SHIFT_SEGMENTS,
-  UNIT_TYPES,
-  CURRENCY,
-} from './synthetic-dataset.mjs';
 import { ApiError, itemsOf } from './work-client.mjs';
 
 const V1 = '/api/v1';
@@ -36,10 +17,10 @@ const byCode = (code) => (record) => record.code === code;
 const isDraft = (record) => record?.status === 'draft';
 /** The optimistic-lock version of a record, which a just-created definition holds at 1. */
 const versionOf = (record) => (typeof record?.version === 'number' ? record.version : 1);
-const money = (amountMinor) => ({
+const money = (currency, amountMinor) => ({
   amountMinor,
-  currencyCode: CURRENCY.code,
-  currencyExponent: CURRENCY.exponent,
+  currencyCode: currency.code,
+  currencyExponent: currency.exponent,
 });
 
 const isServerError = (error) => error instanceof ApiError && error.status >= 500;
@@ -83,9 +64,10 @@ const findPosition = async (api, position, department, isPlanned) => {
   }
 };
 
-export const organizationSteps = async ({ api, ensure, isPlanned }) => {
+export const organizationSteps = async ({ api, ensure, isPlanned, dataset }) => {
+  const EFFECTIVE_FROM = dataset.effectiveFrom;
   const unitTypes = {};
-  for (const type of UNIT_TYPES) {
+  for (const type of dataset.unitTypes) {
     unitTypes[type.code] = await ensure(`unit type ${type.code}`, {
       find: async () => (await api.list(`${V1}/organization/unit-types`)).find(byCode(type.code)),
       create: () => api.post(`${V1}/organization/unit-types`, type),
@@ -104,9 +86,10 @@ export const organizationSteps = async ({ api, ensure, isPlanned }) => {
         }),
     });
 
-  const company = await unit(COMPANY);
+  const company = await unit(dataset.company);
   const departments = {};
-  for (const department of DEPARTMENTS) departments[department.code] = await unit(department);
+  for (const department of dataset.departments)
+    departments[department.code] = await unit(department);
 
   // A placement is found in the hierarchy: a unit that appears there is placed.
   const place = async (child, parent) =>
@@ -125,7 +108,7 @@ export const organizationSteps = async ({ api, ensure, isPlanned }) => {
   await place(company);
   for (const department of Object.values(departments)) await place(department, company);
 
-  const legalEntity = await ensure(`legal entity ${LEGAL_ENTITY.registrationNumber}`, {
+  const legalEntity = await ensure(`legal entity ${dataset.legalEntity.registrationNumber}`, {
     find: async () =>
       isPlanned(company)
         ? undefined
@@ -134,13 +117,13 @@ export const organizationSteps = async ({ api, ensure, isPlanned }) => {
           ),
     create: () =>
       api.post(`${V1}/organization/units/${company.record.id}/legal-entity`, {
-        ...LEGAL_ENTITY,
+        ...dataset.legalEntity,
         effectiveFrom: EFFECTIVE_FROM,
       }),
   });
 
   const positions = {};
-  for (const { departmentCode, ...position } of POSITIONS) {
+  for (const { departmentCode, budgetedHeadcount, ...position } of dataset.positions) {
     const department = departments[departmentCode];
     const entry = await ensure(`position ${position.code}`, {
       find: () => findPosition(api, position, department, isPlanned),
@@ -159,7 +142,7 @@ export const organizationSteps = async ({ api, ensure, isPlanned }) => {
         api.post(`${V1}/organization/establishment`, {
           positionId: entry.record.id,
           unitId: department.record.id,
-          budgetedHeadcount: BUDGETED_HEADCOUNT,
+          budgetedHeadcount,
           effectiveFrom: EFFECTIVE_FROM,
         }),
     });
@@ -176,42 +159,62 @@ const publish = ({ api, ensure }, label, entry, path) =>
       })
     : entry;
 
-export const leaveSteps = async (context) => {
-  const { api, ensure } = context;
-  const leaveType = await ensure(`leave type ${LEAVE_TYPE.code}`, {
-    find: async () => (await api.list(`${V1}/leave/types`)).find(byCode(LEAVE_TYPE.code)),
-    create: () => api.post(`${V1}/leave/types`, LEAVE_TYPE),
+/** One leave type with its policy, published and assigned tenant-wide. */
+const leaveTypeSteps = async (context, { type, policy: policyDefinition }) => {
+  const { api, ensure, dataset } = context;
+  const leaveType = await ensure(`leave type ${type.code}`, {
+    find: async () => (await api.list(`${V1}/leave/types`)).find(byCode(type.code)),
+    create: () => api.post(`${V1}/leave/types`, type),
   });
   await publish(
     context,
-    LEAVE_TYPE.code,
+    type.code,
     leaveType,
     `${V1}/leave/types/${leaveType.record.leaveTypeId}/publication`,
   );
 
-  const policy = await ensure(`leave policy ${LEAVE_POLICY.code}`, {
-    find: async () => (await api.list(`${V1}/leave/policies`)).find(byCode(LEAVE_POLICY.code)),
+  const policy = await ensure(`leave policy ${policyDefinition.code}`, {
+    find: async () => (await api.list(`${V1}/leave/policies`)).find(byCode(policyDefinition.code)),
     create: () =>
       api.post(`${V1}/leave/policies`, {
-        ...LEAVE_POLICY,
+        ...policyDefinition,
         leaveTypeId: leaveType.record.leaveTypeId,
-        effectiveFrom: EFFECTIVE_FROM,
+        effectiveFrom: dataset.effectiveFrom,
       }),
   });
   const policyPath = `${V1}/leave/policies/${policy.record.leavePolicyId}`;
   // A policy is assigned once published: Leave refuses an assignment of a draft.
-  await publish(context, LEAVE_POLICY.code, policy, `${policyPath}/publication`);
-  await ensure(`leave policy ${LEAVE_POLICY.code} tenant assignment`, {
+  await publish(context, policyDefinition.code, policy, `${policyPath}/publication`);
+  await ensure(`leave policy ${policyDefinition.code} tenant assignment`, {
     find: async () =>
       (policy.record.assignments ?? []).find((assignment) => assignment.scope === 'tenant'),
     create: () =>
-      api.post(`${policyPath}/assignments`, { scope: 'tenant', effectiveFrom: EFFECTIVE_FROM }),
+      api.post(`${policyPath}/assignments`, {
+        scope: 'tenant',
+        effectiveFrom: dataset.effectiveFrom,
+      }),
   });
-  return { leaveType };
+  return leaveType;
+};
+
+/** Every leave type of the dataset; returns them by code, in dataset order. */
+export const leaveSteps = async (context) => {
+  const leaveTypes = {};
+  for (const entry of context.dataset.leave) {
+    leaveTypes[entry.type.code] = await leaveTypeSteps(context, entry);
+  }
+  return { leaveTypes };
 };
 
 export const attendanceSteps = async (context) => {
-  const { api, ensure } = context;
+  const { api, ensure, dataset } = context;
+  const {
+    attendancePolicy: ATTENDANCE_POLICY,
+    shift: SHIFT,
+    shiftSegments: SHIFT_SEGMENTS,
+    schedule: SCHEDULE,
+    effectiveFrom: EFFECTIVE_FROM,
+  } = dataset;
   const findShift = async () =>
     (await api.list(`${V1}/attendance/shifts`)).find(byCode(SHIFT.code));
   const existingShift = await findShift();
@@ -284,69 +287,82 @@ export const attendanceSteps = async (context) => {
 };
 
 export const compensationSteps = async (context) => {
-  const { api, ensure } = context;
-  const component = await ensure(`component ${COMPONENT.code}`, {
-    find: async () =>
-      (await api.list(`${V1}/compensation/components`)).find(byCode(COMPONENT.code)),
-    create: () => api.post(`${V1}/compensation/components`, COMPONENT),
-  });
-  await publish(
-    context,
-    COMPONENT.code,
-    component,
-    `${V1}/compensation/components/${component.record.componentId}/publication`,
-  );
+  const { api, ensure, dataset } = context;
+  const components = {};
+  for (const { definition } of dataset.components) {
+    const component = await ensure(`component ${definition.code}`, {
+      find: async () =>
+        (await api.list(`${V1}/compensation/components`)).find(byCode(definition.code)),
+      create: () => api.post(`${V1}/compensation/components`, definition),
+    });
+    await publish(
+      context,
+      definition.code,
+      component,
+      `${V1}/compensation/components/${component.record.componentId}/publication`,
+    );
+    components[definition.code] = component;
+  }
 
+  const PLAN = dataset.plan;
   const plan = await ensure(`plan ${PLAN.code}`, {
     find: async () => (await api.list(`${V1}/compensation/plans`)).find(byCode(PLAN.code)),
     create: () => api.post(`${V1}/compensation/plans`, PLAN),
   });
   const planPath = `${V1}/compensation/plans/${plan.record.compensationPlanId}`;
-  await ensure(`plan ${PLAN.code} permits ${COMPONENT.code}`, {
-    find: async () =>
-      (plan.record.components ?? []).find(
-        (one) => one.componentId === component.record.componentId,
-      ),
-    create: () =>
-      api.post(`${planPath}/components`, {
-        componentId: component.record.componentId,
-        mandatory: true,
-      }),
-  });
+  for (const { definition, mandatory } of dataset.components) {
+    const component = components[definition.code];
+    await ensure(`plan ${PLAN.code} permits ${definition.code}`, {
+      find: async () =>
+        (plan.record.components ?? []).find(
+          (one) => one.componentId === component.record.componentId,
+        ),
+      create: () =>
+        api.post(`${planPath}/components`, {
+          componentId: component.record.componentId,
+          mandatory,
+        }),
+    });
+  }
   // Components are permitted on the draft; the plan is assigned once published.
   await publish(context, PLAN.code, plan, `${planPath}/publication`);
   await ensure(`plan ${PLAN.code} tenant assignment`, {
     find: async () => (plan.record.assignments ?? []).find((one) => one.scope === 'tenant'),
     create: () =>
-      api.post(`${planPath}/assignments`, { scope: 'tenant', effectiveFrom: EFFECTIVE_FROM }),
+      api.post(`${planPath}/assignments`, {
+        scope: 'tenant',
+        effectiveFrom: dataset.effectiveFrom,
+      }),
   });
-  return { component };
+  return { components };
 };
 
 export const payrollSteps = async (context, { legalEntity, period }) => {
-  const { api, ensure, isPlanned } = context;
+  const { api, ensure, isPlanned, dataset } = context;
+  const PAYROLL_GROUP = dataset.payrollGroup;
   const group = await ensure(`payroll group ${PAYROLL_GROUP.code}`, {
     find: async () => (await api.list(`${V1}/payroll/groups`)).find(byCode(PAYROLL_GROUP.code)),
     create: () =>
       api.post(`${V1}/payroll/groups`, { ...PAYROLL_GROUP, legalEntityId: legalEntity.record.id }),
   });
-  const { fixedAmountMinor, ...deduction } = DEDUCTION;
-  await ensure(`deduction ${DEDUCTION.code}`, {
-    find: async () =>
-      isPlanned(group)
-        ? undefined
-        : (
-            await api.list(`${V1}/payroll/deduction-definitions`, {
-              payrollGroupId: group.record.payrollGroupId,
-            })
-          ).find(byCode(DEDUCTION.code)),
-    create: () =>
-      api.post(`${V1}/payroll/deduction-definitions`, {
-        ...deduction,
-        payrollGroupId: group.record.payrollGroupId,
-        fixedAmount: money(fixedAmountMinor),
-      }),
-  });
+  for (const { fixedAmountMinor, ...deduction } of dataset.deductions) {
+    await ensure(`deduction ${deduction.code}`, {
+      find: async () =>
+        isPlanned(group)
+          ? undefined
+          : (
+              await api.list(`${V1}/payroll/deduction-definitions`, {
+                payrollGroupId: group.record.payrollGroupId,
+              })
+            ).find(byCode(deduction.code)),
+      create: () =>
+        api.post(`${V1}/payroll/deduction-definitions`, {
+          ...deduction,
+          payrollGroupId: group.record.payrollGroupId,
+          fixedAmount: money(dataset.currency, fixedAmountMinor),
+        }),
+    });
+  }
   const opened = await ensure(`payroll period ${period.code}`, {
     find: async () =>
       (await api.list(`${V1}/payroll/periods`)).find(
@@ -365,6 +381,7 @@ export const payrollSteps = async (context, { legalEntity, period }) => {
         }),
     });
   }
+  return { group };
 };
 
-export { money, V1 };
+export { isDraft, money, V1, versionOf };
