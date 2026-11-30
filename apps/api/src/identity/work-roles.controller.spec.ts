@@ -194,15 +194,16 @@ describe('giving and taking a Work role', () => {
       role: 'work-hr-admin',
       changed: true,
     });
-    expect(staged.asked).toEqual([
+    expect(staged.asked.map(({ correlation: _, ...rest }) => rest)).toEqual([
       {
         method: 'PUT',
         url: `${BASE}members/platform-sara/roles/work-hr-admin`,
         authorization: 'Bearer the-admins-own-token',
-        correlation: CORRELATION,
         credential: CREDENTIAL,
       },
     ]);
+    // Work's own id, never the caller's (review N-4).
+    expect(staged.asked[0]?.correlation).toMatch(/^work:[0-9a-f-]{36}$/);
   });
 
   it('gives no role to a membership that may not act, and still takes one away (L-4)', async () => {

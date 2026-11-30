@@ -107,9 +107,36 @@ const REFUSALS: Readonly<Record<string, readonly [number, string, string]>> = {
     'work.role_assignment_too_large',
     'This member already holds too many roles to add another. Remove one first.',
   ],
+  // The account routes (walkthrough C-1).
+  INVALID_EMAIL: [400, 'work.invalid_email', 'That is not an email address a login can use.'],
+  // One answer for three reasons Identity does not distinguish, so neither does Work.
+  ACCOUNT_UNAVAILABLE: [
+    409,
+    'work.login_unavailable',
+    'This address cannot be given a login here. Use the person’s own work address.',
+  ],
+  ACCOUNT_IN_USE: [
+    409,
+    'work.login_in_use',
+    'This person has already chosen a password, so there is no invitation to send or withdraw.',
+  ],
+  INVITED_RECENTLY: [
+    429,
+    'work.invited_recently',
+    'An invitation went to this address a few minutes ago. Wait ten minutes before sending another.',
+  ],
+  INVITATION_NOT_SENT: [
+    503,
+    'work.invitation_not_sent',
+    'The invitation email could not be sent. Try again shortly.',
+  ],
 };
 
-const unavailable = (): HttpException =>
+export const isString = (value: unknown): value is string => typeof value === 'string';
+export const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+export const unavailable = (): HttpException =>
   new HttpException(
     {
       message: 'Identity could not answer. Try again shortly.',
@@ -119,7 +146,8 @@ const unavailable = (): HttpException =>
   );
 
 const refusalFrom = (status: number, body: unknown): HttpException => {
-  if (status === Number(HttpStatus.TOO_MANY_REQUESTS)) {
+  const named = isRecord(body) && body.code === 'INVITED_RECENTLY';
+  if (status === Number(HttpStatus.TOO_MANY_REQUESTS) && !named) {
     return new HttpException(
       { message: 'Too many requests. Try again shortly.', code: 'work.rate_limited' },
       HttpStatus.TOO_MANY_REQUESTS,
@@ -134,10 +162,6 @@ const refusalFrom = (status: number, body: unknown): HttpException => {
   const [answer, workCode, message] = mapped;
   return new HttpException({ message, code: workCode }, answer);
 };
-
-const isString = (value: unknown): value is string => typeof value === 'string';
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const definitionsFrom = (body: unknown): readonly WorkRoleDefinition[] | undefined => {
   if (!isRecord(body) || !Array.isArray(body.roles)) return undefined;
@@ -224,10 +248,11 @@ export class IdentityWorkRolesClient {
     return this.call(method, path, call, changeFrom);
   }
 
-  private headersFor(call: WorkRoleCall): Record<string, string> {
+  private headersFor(call: WorkRoleCall, json: boolean): Record<string, string> {
     return {
       authorization: `Bearer ${call.bearer}`,
       accept: 'application/json',
+      ...(json ? { 'content-type': 'application/json' } : {}),
       ...(call.correlationId === undefined ? {} : { 'x-correlation-id': call.correlationId }),
       ...(this.productCredential === undefined
         ? {}
@@ -235,18 +260,20 @@ export class IdentityWorkRolesClient {
     };
   }
 
-  private async call<T>(
+  protected async call<T>(
     method: string,
     path: string,
     call: WorkRoleCall,
     read: (body: unknown) => T | undefined,
+    payload?: Readonly<Record<string, unknown>>,
   ): Promise<T> {
     let response: Response;
     let body: unknown;
     try {
       response = await this.send(new URL(path, this.base), {
         method,
-        headers: this.headersFor(call),
+        headers: this.headersFor(call, payload !== undefined),
+        ...(payload === undefined ? {} : { body: JSON.stringify(payload) }),
         redirect: 'error',
         signal: AbortSignal.timeout(this.timeoutMs),
       });

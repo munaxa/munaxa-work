@@ -27,7 +27,9 @@ const SessionRefreshPage = async ({ searchParams }: PageProps): Promise<ReactNod
   const returnTo = safeReturnTo(single(parameters['returnTo']));
   const signInUrl = loadPortalProcessEnvironment().PLATFORM_SIGN_IN_URL;
   const fallback =
-    signInUrl === undefined ? returnTo : `${signInUrl}?returnTo=${encodeURIComponent(returnTo)}`;
+    signInUrl === undefined
+      ? returnTo
+      : `${signInUrl}${signInUrl.includes('?') ? '&' : '?'}returnTo=${encodeURIComponent(returnTo)}`;
 
   return (
     <section className="mx-auto flex max-w-2xl flex-col gap-2 p-8">
