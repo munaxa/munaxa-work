@@ -7,36 +7,156 @@ looks wrong.
 
 ## Getting somebody into the product
 
-There are two routes, and which one applies depends on whether the person already has a Munaxa
-Platform account.
+There are three routes. For an employee whose employment is already recorded, use the first: it
+is the one screen that does the whole job.
 
-**They do not, or you do not know.** Invite them by email address.
+**An employee who needs a login.** Add their login from the employment (below, "Adding an
+employee's login"). Munaxa creates or links their sign-in in your organisation, emails them a link
+to choose their own password, and makes them a member linked to that employment with the employee
+portal open. Nobody, including you, chooses or sees their password.
+
+**Somebody without a recorded employment.** Invite them by email address.
 
 ```
 POST /api/v1/identity/invitations
 { "email": "sara.haddad@example.com", "portals": ["employee", "manager"] }
 ```
 
-They receive a link, sign into Platform (creating an account there if they need to), and accept.
-Munaxa Work learns who they are from the account Platform vouched for — never from the link. An
-invitation that reaches the wrong person is therefore worth very little: whoever follows it still
-has to be somebody Platform authenticated, and the address on their account still has to be the
-address you invited.
+They sign in to Munaxa (with an account in your organisation) and accept:
+
+```
+POST /api/v1/identity/invitations/{invitationId}/acceptance
+```
+
+Acceptance works for somebody who is not a member yet: the organisation is the one their sign-in
+belongs to, never one the request names, and an invitation of another organisation is "not found".
+The address they accept with is the one Munaxa **checked** (a used invitation or reset link, an
+operator's confirmation, or company sign-in); an account whose address nobody has checked is refused
+with `401 work.email_not_verified`. Munaxa Work learns who they are from the account Identity
+vouched for, never from the link, and the checked address must be the address you invited.
 
 Invitations lapse after `INVITATION_VALIDITY_DAYS` (14 by default). Only one can be open per
 address per organization; inviting somebody again while one is open is refused, so resend rather
 than reissue.
 
-**They already have a Platform account and you know its identifier.** Admit them directly.
+**They already have a Munaxa account in your organisation and you know its identifier.** Admit
+them directly.
 
 ```
 POST /api/v1/identity/members
 { "platformUserId": "…" }
 ```
 
+Work asks Identity about the identifier first, as you, in your organisation. An identifier Identity
+does not know there, knows as disabled, or that is not identifier-shaped is the same
+`422 work.platform_account_unknown`, so the answer says nothing about other organisations. Two
+requests admitting the same person at once: the second is `409 work.member_conflict`, never a 500.
+
 The same call readmits somebody who previously left. It is the same person and the same
 membership record, revived — not a second identity, which is what you would otherwise be forced
 to create for a rehire.
+
+### Adding an employee's login
+
+Contract for the admin screen (walkthrough C-1, [ADR-0082](adr/0082-an-administrator-adds-an-employee-login-through-work.md)).
+Writes need `identity.membership.manage`, which is sensitive, so a session with a second factor
+(`403 work.mfa_required` otherwise). Reads need `identity.membership.read`. Every call forwards your
+own sign-in to Identity, which decides again as you, in your organisation, and audits it; Work
+records `work.employee_login` with the outcome and the correlation id it sent to Identity.
+
+| Method and path | Body or query | Success |
+| --- | --- | --- |
+| `POST /api/v1/identity/employee-logins` | `{ "employmentId", "email", "displayName"?, "locale"?: "en" \| "ar" }` | `201` made now, `200` already there: `{ "membershipId", "accountId", "employmentId", "login", "emailVerified", "role": "work-employee", "created" }` |
+| `POST /api/v1/identity/members/{membershipId}/login-invitation` | none | `200` `{ "membershipId", "invitation": "sent" }` |
+| `DELETE /api/v1/identity/members/{membershipId}/login-invitation` | none | `200` `{ "membershipId", "invitation": "withdrawn", "rolesRemoved": [...], "membershipEnded", "linksEnded" }` |
+| `GET /api/v1/identity/member-sign-ins?membershipIds=a,b` | up to 100 membership ids | `200` `{ "members": [{ "membershipId", "membershipStatus", "email", "displayName", "emailVerified", "invitationPending", "accountStatus" }] }` |
+| `GET /api/v1/identity/employments/{employmentId}/login` | none | `200` `{ "employmentId", "hasLogin": false }`, or `{ "employmentId", "hasLogin": true, "membershipId", "email", "displayName", "emailVerified", "invitationPending", "accountStatus" }` |
+
+What `POST employee-logins` does, in order, each step idempotent so a retry finishes the job:
+
+1. Never your own account: your own address is refused before Identity is asked
+   (`403 work.self_assignment_refused`), and so is any address Identity answers with your account.
+   The employment must exist in this organisation (`404 work.employment_not_found`).
+2. If the employment already has a login: for the **same** address (compared without case) the
+   answer is what the first request made, and nothing is sent; for a **different** address,
+   `409 work.employment_has_login`, before Identity is asked, so no account is made and no email
+   sent. One employment, one login.
+3. Identity adds the sign-in in your organisation with the role `work-employee`, and emails the
+   person a link in their language (Arabic or English) to choose their password. Anything more than
+   `work-employee` is given on the roles screen.
+4. **Only an account nobody uses yet is linked here.** If the address already signs in to Munaxa
+   (`exists`, or an existing company sign-in account), Work takes back the role this request gave
+   and answers `409 work.login_in_use_elsewhere`: linking a job to somebody who already signs in
+   would hand them that job's own payslips and leave without their say. Link such a person from
+   their member record instead (`identity.employment-link.manage`), where the change is explicit.
+5. In one transaction Work admits that account (or readmits a former member), links it to the
+   employment (as the primary job only when they hold no other job), opens the employee portal and
+   seeds your organisation's language defaults. The link's audit event names you as the actor.
+   If Work refuses at this step (another administrator linked the job a moment earlier), an account
+   this request made is withdrawn again at Identity, so no account, role or live link is left over.
+
+`login` is Identity's word for what happened: `invited` (new account, email sent), `reinvited`
+(an unused invitation, a fresh link sent, older links stopped working), `already-invited` (emailed
+in the last 10 minutes, nothing sent), `company-sign-in` (a new account your company sign-in owns;
+no password, no email). `exists` is only ever the answer to a retry of a login that was made here
+and has since been used. `emailVerified` is false until the person uses the link.
+
+`displayName` is printable text up to 200 characters, without control characters. Nothing you type
+appears in the email; the email names your organisation.
+
+Resend and withdraw are for an invitation nobody has used. Resending stops every earlier link.
+Withdrawing stops every link and takes the Work roles away at Identity, then ends the membership and
+unlinks the job in Work, so the job has no login and a corrected address can be added. If the person
+chose a password in the meantime, Identity refuses (`409 work.login_in_use`) and nothing changes.
+A company may add at most 200 new accounts a day (`429 work.login_daily_limit`).
+
+The job card asks `GET employments/{employmentId}/login` to show "Signs in as …": it needs
+`identity.membership.read` (no second factor, like the member list), and answers `hasLogin: false`
+for a job without a login, for one of another organisation, and for one that does not exist.
+`member-sign-ins` leaves memberships of other organisations out, and shows `null` email and name for
+a member Identity does not answer about.
+
+Refusals, besides the general ones below:
+
+| Status | Code | Meaning |
+| --- | --- | --- |
+| 400 | `work.invalid_email` | Identity will not send an invitation to that address |
+| 403 | `work.mfa_required` | Sign in again with two-step verification |
+| 403 | `work.self_assignment_refused` | You cannot add a login for your own address |
+| 404 | `work.employment_not_found` | No such employment here |
+| 404 | (none) | No such membership here (resend, withdraw) |
+| 409 | `work.employment_has_login` | This employment already has a login for a different person |
+| 409 | `work.login_unavailable` | This address cannot be added here: it is disabled here, already signs in elsewhere, or another organisation's company sign-in owns it. One answer for all three, by design |
+| 409 | `work.login_in_use` | Resend or withdraw for somebody who has already chosen a password |
+| 409 | `work.login_in_use_elsewhere` | The address already signs in to Munaxa; link the job from the member's record instead |
+| 429 | `work.invited_recently` | An email went to this address in the last 10 minutes |
+| 429 | `work.login_daily_limit` | Your organisation has added its 200 new logins for today |
+| 429 | `work.rate_limited` | More than 60 calls a minute from you, or Identity's own limit |
+| 503 | `work.invitation_not_sent` | Email cannot be delivered on this deployment |
+| 503 | `work.identity_unavailable` | Identity could not answer; retry. Nothing half-done stays wrong: a retry completes it |
+| 503 | `work.role_administration_unavailable` | Identity's organisation API is off, or Work's product credential is not set |
+
+---
+
+## A new customer
+
+Munaxa sets a customer up with two operator commands and no chosen password (walkthrough H-1;
+Identity's `docs/runbooks/new-work-customer.md`):
+
+1. Identity: `operator-cli work-customer-create --organisation <key> --confirm-organisation <key>
+   --organisation-name "<name>" --owner-email <address> --owner-name "<name>" --locale ar|en`, dry
+   run first, then with `--apply --reference <ticket>`. It makes the organisation, the Munaxa Work
+   roles and the owner's account with `work-org-admin`, and emails the owner a link to choose their
+   password. It prints the next command.
+2. Work, as the database owner: the printed `pnpm db:bootstrap --platform-user-id <owner sub>
+   --platform-tenant-id <organisation id> --confirm-organisation <organisation id> --issuer
+   <issuer> --dry-run`, then without `--dry-run`. It binds the new Work tenant to that organisation
+   (ADR-0080) and admits the owner. Run it where `PLATFORM_AUTH_ISSUER` is set, so the issuer is
+   checked.
+
+The owner then chooses a password from the email, sets up two-step verification at first sign-in
+(their role is privileged), and adds everybody else from the product: employees with "Adding an
+employee's login", roles on the roles screen.
 
 ---
 
@@ -124,7 +244,7 @@ two-step verification, whatever role grants them. Without it, the request is ref
   "status": 403,
   "code": "work.mfa_required",
   "detail": "This needs two-step verification. Sign in again and complete two-step verification to continue.",
-  "mfa": { "signIn": "/api/auth/login", "enrol": "/api/auth/mfa/enroll" }
+  "mfa": { "signIn": "/api/auth/login?product=work&reason=mfa", "enrol": "/api/auth/mfa/enroll" }
 }
 ```
 

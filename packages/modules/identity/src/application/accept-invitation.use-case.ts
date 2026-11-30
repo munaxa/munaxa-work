@@ -12,6 +12,7 @@ import { TenantMembership } from '../domain/tenant-membership.js';
 import { UserPreference } from '../domain/user-preference.js';
 import { WorkforceUser } from '../domain/workforce-user.js';
 import type { IdentityResult } from '../domain/identity-rejection.js';
+import type { PortalKey } from '../domain/identity-vocabulary.js';
 
 import { currentTenant, notFound, originOfCurrentRequest, refusedBy } from './identity-context.js';
 import { IdentityPermissions } from './identity-permissions.js';
@@ -96,10 +97,7 @@ export const acceptInvitationHandler = (
         dependencies,
         transaction,
         { origin, occurredAt: now },
-        {
-          membership: membership.value,
-          invitation,
-        },
+        { membership: membership.value, portals: invitation.portals },
       );
       await seedPreferences(dependencies, transaction, membership.value, origin, now);
 
@@ -118,7 +116,7 @@ export const acceptInvitationHandler = (
  * a second customer is the same person (AD-005), and creating a second workforce user for them
  * would split their delegations and their audit history down the middle.
  */
-const resolveUser = async (
+export const resolveUser = async (
   dependencies: IdentityDependencies,
   transaction: Transaction,
   platformUserId: string,
@@ -151,7 +149,7 @@ const resolveUser = async (
 };
 
 /** Admits, or readmits somebody who had left. A rehire is the same person, not a new one. */
-const admit = async (
+export const admit = async (
   dependencies: IdentityDependencies,
   transaction: Transaction,
   user: WorkforceUser,
@@ -183,20 +181,20 @@ const admit = async (
 };
 
 /**
- * Opens the portals the invitation named. Re-granting a portal the member already has revoked
+ * Opens the portals named (an invitation's, or the employee portal for a new login). Re-granting a portal the member already has revoked
  * reinstates the existing row rather than adding a second: "who could reach the admin portal
  * last March" must have one answer.
  */
-const openPortals = async (
+export const openPortals = async (
   dependencies: IdentityDependencies,
   transaction: Transaction,
   when: { readonly origin: EventOrigin; readonly occurredAt: Date },
-  what: { readonly membership: TenantMembership; readonly invitation: Invitation },
+  what: { readonly membership: TenantMembership; readonly portals: readonly PortalKey[] },
 ): Promise<void> => {
   const { origin, occurredAt: now } = when;
-  const { membership, invitation } = what;
+  const { membership, portals } = what;
 
-  for (const portal of invitation.portals) {
+  for (const portal of portals) {
     const existing = await dependencies.stores.portals.forMembershipAndPortal(
       transaction,
       membership.id,
@@ -226,7 +224,7 @@ const openPortals = async (
 };
 
 /** The tenant's defaults, which the member may then change. Nothing here is hardcoded (00B). */
-const seedPreferences = async (
+export const seedPreferences = async (
   dependencies: IdentityDependencies,
   transaction: Transaction,
   membership: TenantMembership,

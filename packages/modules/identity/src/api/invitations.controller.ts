@@ -1,31 +1,17 @@
-import {
-  Body,
-  Controller,
-  Delete,
-  Get,
-  Param,
-  ParseUUIDPipe,
-  Post,
-  Query,
-  Req,
-} from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
 import {
   ApiForbiddenResponse,
   ApiOkResponse,
   ApiOperation,
   ApiTags,
-  ApiUnauthorizedResponse,
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
-import { UnauthorizedException } from '@nestjs/common';
 import type { PagedResult } from '@work/kernel';
 
 import type { InvitationView } from '../contracts/views.js';
 import type { ListInvitations } from '../application/identity-queries.js';
-import type { AcceptInvitation } from '../application/accept-invitation.use-case.js';
 import type { InviteMember, RevokeInvitation } from '../application/invite-member.use-case.js';
 
-import type { AuthenticatedRequest } from './authenticated-request.js';
 import { InviteMemberBody, PageQuery, ReasonedChangeBody } from './identity.dto.js';
 import { IdentityDispatcher } from './identity-dispatcher.js';
 import { unwrapOrThrow } from './handler-result.js';
@@ -34,6 +20,9 @@ const DEFAULT_PAGE_SIZE = 25;
 
 @ApiTags('identity')
 @ApiForbiddenResponse({ description: 'The caller lacks the permission the operation requires.' })
+// Accepting one (`POST …/:invitationId/acceptance`) is in the API's own
+// `InvitationAcceptanceController`: the person accepting is not a member yet, so it runs before any
+// tenant is resolved and finds the tenant from the token's organisation (walkthrough C-1).
 @Controller({ path: 'identity/invitations', version: '1' })
 export class InvitationsController {
   public constructor(private readonly dispatcher: IdentityDispatcher) {}
@@ -65,46 +54,6 @@ export class InvitationsController {
         email: body.email,
         ...(body.portals === undefined ? {} : { portals: body.portals }),
       } satisfies InviteMember),
-    );
-  }
-
-  /**
-   * Accepts an invitation, on behalf of whoever Platform authenticated.
-   *
-   * The identity of the acceptor comes from the principal and from nowhere else — not from the
-   * body, not from a header, not from the invitation. Whoever follows an intercepted invitation
-   * link still has to be somebody Platform vouched for, and the address on their account still
-   * has to be the address that was invited.
-   */
-  @Post(':invitationId/acceptance')
-  @ApiOperation({ summary: 'Accept an invitation as the authenticated Platform user' })
-  @ApiOkResponse({ description: 'The workforce user and the membership that now exist.' })
-  @ApiUnauthorizedResponse({ description: 'No authenticated Platform principal.' })
-  @ApiUnprocessableEntityResponse({
-    description: 'Withdrawn, lapsed, already accepted, or addressed to somebody else.',
-  })
-  public async accept(
-    @Param('invitationId', ParseUUIDPipe) invitationId: string,
-    @Req() request: AuthenticatedRequest,
-  ): Promise<unknown> {
-    const { principal } = request;
-
-    if (principal === undefined) throw new UnauthorizedException();
-
-    // An invitation is addressed to a person. Without an address on the Platform account there
-    // is nothing to check the acceptor against, and accepting anyway would let any authenticated
-    // account claim any open invitation.
-    if (principal.email === undefined) {
-      throw new UnauthorizedException('The Platform account asserts no address.');
-    }
-
-    return unwrapOrThrow(
-      await this.dispatcher.send({
-        commandName: 'identity.accept-invitation',
-        invitationId,
-        platformUserId: principal.platformUserId,
-        principalEmail: principal.email,
-      } satisfies AcceptInvitation),
     );
   }
 

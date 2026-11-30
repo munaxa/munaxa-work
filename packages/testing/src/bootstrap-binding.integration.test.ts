@@ -82,9 +82,12 @@ describeWithDatabase('pnpm db:bootstrap binds the tenant to its organisation (AD
     await admin.query(
       `grant select, insert, update, delete on workforce_user, tenant_membership, tenant_platform_binding to ${ROLE}`,
     );
-    // No grant for `app_memberships_of`: EXECUTE is PUBLIC by default and stays that way, and
-    // since ADR-0077 the function is owned by `work_membership_resolver`, so a migration role
-    // could not grant on it anyway.
+    // No grant for `app_memberships_of`: EXECUTE is PUBLIC by default and stays that way (ADR-0033).
+    // `app_bound_memberships_of` is not PUBLIC (review 02, S2-3): the role bootstrap runs as is
+    // given it, as the migration gives it to the migration role a deployment bootstraps with.
+    await admin.query(
+      `grant execute on function app_bound_memberships_of(varchar, varchar, varchar) to ${ROLE}`,
+    );
     await admin.query(`grant execute on function app_current_tenant() to ${ROLE}`);
 
     const url = new URL(CONNECTION ?? '');

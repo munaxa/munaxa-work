@@ -1,0 +1,86 @@
+import { ConflictException, ForbiddenException } from '@nestjs/common';
+import {
+  EMPLOYEE_LOGIN_IS_CALLER,
+  EMPLOYMENT_HAS_ANOTHER_LOGIN,
+  unwrapOrThrow,
+} from '@work/identity';
+import type { HandlerFailure, PlatformPrincipal, Result } from '@work/kernel';
+import type { Request } from 'express';
+
+import type { AddedLogin, LoginDirectoryEntry } from './identity-accounts.client.js';
+
+/** Refusals and small rules of "Add employee login" (walkthrough C-1, security review 02). */
+
+export interface AddLoginInput {
+  readonly employmentId: string;
+  readonly email: string;
+  readonly displayName?: string;
+  readonly locale?: 'en' | 'ar';
+}
+
+export const forbidden = (permission: string): ForbiddenException =>
+  new ForbiddenException(`Requires ${permission}.`);
+
+export const hasAnotherLogin = (): ConflictException =>
+  new ConflictException({
+    message: 'This employment already has a login for a different person.',
+    code: 'work.employment_has_login',
+  });
+
+/** The caller's own account: never given somebody else's job (security review 02, S2-2). */
+export const isCaller = (): ForbiddenException =>
+  new ForbiddenException({
+    message: 'You cannot add a login for your own account.',
+    code: 'work.self_assignment_refused',
+  });
+
+/** An account somebody already signs in with is never attached here without their say (S2-2). */
+export const alreadyInUse = (): ConflictException =>
+  new ConflictException({
+    message:
+      'This address already signs in to Munaxa. Link the job to that member from their record instead.',
+    code: 'work.login_in_use_elsewhere',
+  });
+
+/** A refusal from the kernel pipeline, in the module's own translation, codes kept. */
+export const unwrap = <T>(result: Result<T, HandlerFailure>): T => {
+  if (!result.ok && result.error.kind === 'conflict') {
+    if (result.error.reason === EMPLOYMENT_HAS_ANOTHER_LOGIN) throw hasAnotherLogin();
+    if (result.error.reason === EMPLOYEE_LOGIN_IS_CALLER) throw isCaller();
+  }
+  return unwrapOrThrow(result);
+};
+
+export const principalOf = (request: Request): PlatformPrincipal | undefined =>
+  (request as Request & { principal?: PlatformPrincipal }).principal;
+
+export const sameAddress = (a: string | undefined, b: string): boolean =>
+  a !== undefined && a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/** Nobody has used this account: the person proves the address by choosing a password. */
+export const unused = (added: AddedLogin): boolean =>
+  added.result === 'invited' ||
+  added.result === 'reinvited' ||
+  added.result === 'already-invited' ||
+  (added.result === 'company-sign-in' && added.created);
+
+/** Postgres unique violation: two requests raced; the loser is told so, never a 500 (M-4). */
+export const isUniqueViolation = (error: unknown): boolean =>
+  typeof error === 'object' && error !== null && 'code' in error && error.code === '23505';
+
+export const signInOf = (login: LoginDirectoryEntry | undefined): Record<string, unknown> =>
+  login === undefined
+    ? {
+        email: null,
+        displayName: null,
+        emailVerified: false,
+        invitationPending: false,
+        accountStatus: null,
+      }
+    : {
+        email: login.email,
+        displayName: login.displayName,
+        emailVerified: login.emailVerified,
+        invitationPending: login.invitationPending,
+        accountStatus: login.status,
+      };

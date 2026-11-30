@@ -28,3 +28,23 @@ describe('WORK_PUBLIC_ORIGIN', () => {
     expect(() => loadPortalEnvironment({ WORK_PUBLIC_ORIGIN: value })).toThrow(ConfigurationError);
   });
 });
+
+/** Every sign-in link says Munaxa Work sent the person (walkthrough M-7). */
+describe('PLATFORM_SIGN_IN_URL', () => {
+  it('carries product=work, keeping what the URL already says', () => {
+    expect(
+      loadPortalEnvironment({ PLATFORM_SIGN_IN_URL: 'https://id.example.com/api/auth/sign-in' })
+        .PLATFORM_SIGN_IN_URL,
+    ).toBe('https://id.example.com/api/auth/sign-in?product=work');
+    expect(
+      loadPortalEnvironment({
+        PLATFORM_SIGN_IN_URL:
+          'https://id.example.com/api/auth/sign-in?organization=nour&product=work',
+      }).PLATFORM_SIGN_IN_URL,
+    ).toBe('https://id.example.com/api/auth/sign-in?organization=nour&product=work');
+  });
+
+  it('is absent when unset', () => {
+    expect(loadPortalEnvironment({}).PLATFORM_SIGN_IN_URL).toBeUndefined();
+  });
+});

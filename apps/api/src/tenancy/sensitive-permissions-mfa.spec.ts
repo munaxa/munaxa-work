@@ -112,7 +112,7 @@ describe('a session that did not pass a second factor', () => {
       type: 'https://munaxa.com/problems/work/mfa-required',
       status: 403,
       code: 'work.mfa_required',
-      mfa: { signIn: '/api/auth/login', enrol: '/api/auth/mfa/enroll' },
+      mfa: { signIn: '/api/auth/login?product=work&reason=mfa', enrol: '/api/auth/mfa/enroll' },
     });
   });
 

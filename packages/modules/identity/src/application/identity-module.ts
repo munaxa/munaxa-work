@@ -1,6 +1,14 @@
 import type { Command, CommandHandler, Query, QueryHandler, WorkModule } from '@work/kernel';
 
 import { acceptInvitationHandler } from './accept-invitation.use-case.js';
+import {
+  addEmployeeLoginHandler,
+  memberPlatformAccountsHandler,
+} from './employee-login.use-case.js';
+import {
+  employmentLoginHandler,
+  withdrawEmployeeLoginHandler,
+} from './employee-login-withdrawal.use-case.js';
 import { createDelegationHandler, revokeDelegationHandler } from './delegation.use-case.js';
 import {
   linkEmploymentHandler,
@@ -44,6 +52,8 @@ export const identityModule = (dependencies: IdentityDependencies): WorkModule =
     revokeInvitationHandler(dependencies),
     acceptInvitationHandler(dependencies),
     admitMemberHandler(dependencies),
+    addEmployeeLoginHandler(dependencies),
+    withdrawEmployeeLoginHandler(dependencies),
     changeMembershipHandler(dependencies),
     grantPortalHandler(dependencies),
     revokePortalHandler(dependencies),
@@ -67,6 +77,8 @@ export const identityModule = (dependencies: IdentityDependencies): WorkModule =
     membershipStandingHandler(dependencies),
     membershipRecipientHandler(dependencies),
     memberPlatformAccountHandler(dependencies),
+    memberPlatformAccountsHandler(dependencies),
+    employmentLoginHandler(dependencies),
   ] as readonly QueryHandler<Query, unknown>[],
 
   eventHandlers: [onMembershipEnded(dependencies)],

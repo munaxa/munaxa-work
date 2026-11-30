@@ -86,6 +86,10 @@ describeWithDatabase('pnpm db:bootstrap guard (MW-005)', () => {
       `grant select, insert, update, delete on workforce_user, tenant_membership, tenant_platform_binding to ${ROLE}`,
     );
     await admin.query(`grant execute on function app_current_tenant() to ${ROLE}`);
+    // Not PUBLIC (review 02, S2-3): the role bootstrap runs as holds it, as a deployment's does.
+    await admin.query(
+      `grant execute on function app_bound_memberships_of(varchar, varchar, varchar) to ${ROLE}`,
+    );
     const url = new URL(CONNECTION ?? '');
     url.username = ROLE;
     url.password = PASSWORD;
