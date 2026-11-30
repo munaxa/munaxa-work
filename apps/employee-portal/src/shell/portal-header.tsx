@@ -17,7 +17,7 @@ export const PortalHeader = ({
   readonly basePath: string;
   readonly signedIn: boolean;
 }): ReactNode => (
-  <header className="flex flex-wrap items-center justify-between gap-3">
+  <header className="dark work-band flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3 sm:px-5">
     <ProductLogo variant="horizontal" height={30} compactBelow="sm" priority />
     <nav className="flex items-center gap-2" aria-label={t('portal.title')}>
       <a

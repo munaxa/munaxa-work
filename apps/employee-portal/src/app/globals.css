@@ -18,3 +18,36 @@
  * all three rendered at once.
  */
 @source '../../node_modules/@munaxa/platform/dist';
+
+/*
+ * The 2026-11-30 redesign (owner-approved, step 6 of 6): the same quiet page, rounder cards and
+ * burgundy header band as the admin screens, set through the theme's own variables so every
+ * design-system component follows without a fork.
+ */
+:root:not(.dark) {
+  --background: #f6f4f5;
+}
+
+:root {
+  --radius: 0.625rem;
+  --radius-xl: 1rem;
+  --shadow-card: 0 1px 2px rgb(59 13 34 / 0.04), 0 0 0 1px var(--border) inset;
+}
+
+/* The header band is the theme's dark variant on burgundy: white text at 16.6:1. */
+.work-band.dark {
+  --card: #3b0d22;
+  --card-foreground: #ffffff;
+  --background: #3b0d22;
+  --foreground: #ffffff;
+  --muted: rgb(255 255 255 / 0.1);
+  --muted-foreground: #e8cfdb;
+  --primary: #ffffff;
+  --primary-foreground: #3b0d22;
+  --accent: rgb(255 255 255 / 0.12);
+  --accent-foreground: #ffffff;
+  --border: rgb(255 255 255 / 0.12);
+  --ring: #ffffff;
+  background-color: var(--card);
+  color: var(--foreground);
+}
