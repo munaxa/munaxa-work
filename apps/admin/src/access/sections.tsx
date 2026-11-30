@@ -26,7 +26,29 @@ const STATUS_TONE: Readonly<Record<string, 'success' | 'warning' | 'muted'>> = {
 
 export const memberName = (t: Translate, language: Language, member: Member): string =>
   (member.displayName === undefined ? undefined : nameIn(member.displayName, language)) ??
+  member.signIn?.displayName ??
   t('admin.roles.unnamed');
+
+/** The address a member signs in with, and whether their invitation is still unused. */
+const SignInCell = ({
+  t,
+  member,
+}: {
+  readonly t: Translate;
+  readonly member: Member;
+}): ReactNode => (
+  <TD>
+    <bdi dir="ltr" className="font-mono text-xs">
+      {member.signIn?.email ?? '—'}
+    </bdi>
+    {member.signIn?.invitationPending === true ? (
+      <>
+        {' '}
+        <Badge tone="warning">{t('admin.login.state.pending')}</Badge>
+      </>
+    ) : null}
+  </TD>
+);
 
 export const MembersTable = ({
   t,
@@ -44,6 +66,7 @@ export const MembersTable = ({
       <THead>
         <TR>
           <TH>{t('admin.roles.member')}</TH>
+          <TH>{t('admin.roles.email')}</TH>
           <TH>{t('admin.roles.jobTitle')}</TH>
           <TH>{t('admin.roles.status')}</TH>
           <TH>{t('admin.roles.joined')}</TH>
@@ -60,6 +83,7 @@ export const MembersTable = ({
                 {memberName(t, language, member)}
               </a>
             </TD>
+            <SignInCell t={t} member={member} />
             <TD>
               {member.jobTitle === undefined ? '—' : (nameIn(member.jobTitle, language) ?? '—')}
             </TD>
