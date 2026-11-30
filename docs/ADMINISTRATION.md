@@ -305,11 +305,18 @@ rows whatever the data**, so never read an empty answer from a plain session as 
 - one organisation: inside a transaction, `select set_config('app.tenant_id', '<tenant id>', true);`
   first, then the query; or
 - every organisation, as the migration owner, in a transaction that is always rolled back (FORCE
-  comes back with the rollback). The `alter` statements lock both tables until the rollback, so run
-  it as one script, not by hand line by line:
+  comes back with the rollback). The `alter` statements take an exclusive lock on both tables until
+  the rollback, and `tenant_membership` is read on every signed-in Work request, so while this
+  transaction is open all of Work waits. Run it only as one script (`psql -v ON_ERROR_STOP=1 -f`),
+  never by hand line by line, preferably outside working hours, and keep the timeouts below so a
+  stuck or forgotten session cannot hold the locks (Addendum 4, L-D). When one organisation is
+  enough, use the `set_config` form above instead: it takes no locks.
 
 ```sql
 begin;
+set local lock_timeout = '2s';
+set local statement_timeout = '30s';
+set local idle_in_transaction_session_timeout = '10s';
 alter table employment_link no force row level security;
 alter table tenant_membership no force row level security;
 -- the query
