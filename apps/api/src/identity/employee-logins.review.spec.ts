@@ -98,6 +98,7 @@ describe('the job card: GET /identity/employments/{employmentId}/login', () => {
       employmentId: EMPLOYMENT,
       hasLogin: true,
       membershipId,
+      memberStatus: 'active',
       email: OMAR.email,
       displayName: 'Omar Haddad',
       emailVerified: false,

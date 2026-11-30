@@ -88,11 +88,14 @@ export interface EmploymentLogin extends Query {
 export interface EmploymentLoginEntry {
   readonly membershipId: string;
   readonly platformUserId: string;
+  /** `active`, or `suspended` / `ended` for a holder who still holds the job (I-β). */
+  readonly membershipStatus: string;
 }
 
 /**
- * Who signs in as this job, for the job card (admin screens): the active membership linked to one
- * employment of this tenant and its Identity account, or nothing. Guarded by
+ * Who signs in as this job, for the job card (admin screens): the membership live-linked to one
+ * employment of this tenant, with its status (a suspended or ended holder still holds the job,
+ * Addendum 3, I-β), and its Identity account, or nothing. Guarded by
  * `identity.membership.read`, like the member list it summarises; an employment of another
  * tenant, or none, answers nothing.
  */
@@ -104,7 +107,7 @@ export const employmentLoginHandler = (
 
   handle: async (query) =>
     dependencies.unitOfWork.execute(async (transaction) => {
-      const [holder] = await dependencies.stores.memberships.activeForEmployment(
+      const holder = await dependencies.stores.memberships.holderOfEmployment(
         transaction,
         query.employmentId,
       );
@@ -113,7 +116,11 @@ export const employmentLoginHandler = (
       return success(
         user === undefined
           ? null
-          : { membershipId: holder.id, platformUserId: user.platformUserId },
+          : {
+              membershipId: holder.id,
+              platformUserId: user.platformUserId,
+              membershipStatus: holder.status,
+            },
       );
     }),
 });

@@ -143,6 +143,12 @@ const membershipStore = (
         })
         .sort((left, right) => left.id.localeCompare(right.id)),
     ),
+  holderOfEmployment: (_: Transaction, employmentId) => {
+    const link = links
+      .all()
+      .find((held) => held.employmentId === employmentId && held.status === 'linked');
+    return Promise.resolve(link === undefined ? undefined : rows.byId(link.membershipId));
+  },
   byUser: (_: Transaction, workforceUserId) =>
     Promise.resolve(rows.all().find((row) => row.workforceUserId === workforceUserId)),
   list: (_: Transaction, query) =>
@@ -197,11 +203,13 @@ const employmentLinkStore = (
         ),
     ),
   insert: (_: Transaction, state) => {
-    // `employment_link_one_holder_key`, as PostgreSQL raises it (Addendum 2, L-2).
+    // `employment_link_one_holder_key`, as PostgreSQL raises it (Addendum 2, L-2): per tenant,
+    // live links only. A link state carries no `deleted_at`; nothing here soft-deletes a link.
     const held = rows
-      .all()
+      .every()
       .some(
         (row) =>
+          row.tenantId === state.tenantId &&
           row.employmentId === state.employmentId &&
           row.status === 'linked' &&
           state.status === 'linked',

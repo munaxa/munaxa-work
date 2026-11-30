@@ -18,9 +18,11 @@ import { undoAdd } from './employee-logins.undo.js';
 import {
   type AddLoginInput,
   alreadyInUse,
+  concurrentChange,
   forbidden,
   hasAnotherLogin,
   isCaller,
+  isJobTaken,
   isUniqueViolation,
   principalOf,
   sameAddress,
@@ -127,7 +129,8 @@ export class EmployeeLoginsService {
         this.record('undo', added.accountId, 'failed');
       }
       this.record('add', employmentId, 'refused');
-      if (isUniqueViolation(error)) throw hasAnotherLogin();
+      if (isJobTaken(error)) throw hasAnotherLogin();
+      if (isUniqueViolation(error)) throw concurrentChange();
       throw error;
     }
   }
@@ -183,6 +186,8 @@ export class EmployeeLoginsService {
       employmentId,
       hasLogin: true,
       membershipId: holder.membershipId,
+      // A suspended or ended holder still holds the job until it is unlinked (I-β).
+      memberStatus: holder.membershipStatus,
       ...signInOf(login),
     };
   }

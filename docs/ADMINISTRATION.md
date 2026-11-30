@@ -294,7 +294,29 @@ the same job at the same moment cannot both succeed: the second gets the `409` a
 The index counts a link whoever holds it, so a job still linked to a suspended or departed member
 must be unlinked from them before it is given to someone else. The migration that adds the index
 (`20261130170000_employment_link_one_holder`) stops, changing nothing, if any job already has two
-live links; an operator lists them with:
+live links. Prisma then records it as failed: once the duplicates are resolved, run
+`prisma migrate resolve --rolled-back 20261130170000_employment_link_one_holder` and deploy again.
+
+**Running these queries so they see every organisation (Addendum 3, L-B).** Both tables are under
+FORCE ROW LEVEL SECURITY, which binds the migration owner too, and no role in the deployment
+bypasses it. Run as the migration owner with no tenant in context, the queries below return **no
+rows whatever the data**, so never read an empty answer from a plain session as "none". Either:
+
+- one organisation: inside a transaction, `select set_config('app.tenant_id', '<tenant id>', true);`
+  first, then the query; or
+- every organisation, as the migration owner, in a transaction that is always rolled back (FORCE
+  comes back with the rollback). The `alter` statements lock both tables until the rollback, so run
+  it as one script, not by hand line by line:
+
+```sql
+begin;
+alter table employment_link no force row level security;
+alter table tenant_membership no force row level security;
+-- the query
+rollback;
+```
+
+The jobs with more than one live link:
 
 ```sql
 select tenant_id, employment_id, array_agg(membership_id order by linked_at) as holders
@@ -324,11 +346,13 @@ select el.tenant_id, el.employment_id, el.id as link_id, m.id as membership_id, 
  order by el.tenant_id, el.created_at;
 ```
 
-Run it as the migration owner (it reads every organisation). A row is not proof of misuse: a
+Run it as described above, for one organisation or every one. A row is not proof of misuse: a
 person setting up their own organisation may link their own job. It is the list to review with
 each organisation, starting with rows whose `other_holders` is not empty. Work does not hold
 Identity's roles, so whether the creator was an administrator at the time is answered from
-Identity's audit (`authz.role.*`) for that person.
+Identity's audit (`authz.role.*`) for that person. It lists only links the holder made
+themselves: two administrators who linked each other's jobs are not in it, and are found from the
+link events' actor in the audit.
 
 Every link change's audit event names the administrator who made it.
 

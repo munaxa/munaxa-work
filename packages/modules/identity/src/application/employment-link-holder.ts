@@ -1,14 +1,13 @@
-import type { Transaction } from '@work/kernel';
+import type { HandlerFailure, Result } from '@work/kernel';
 
-import type { EmploymentLinkState } from '../domain/employment-link.js';
-
-import type { IdentityDependencies } from './identity-dependencies.js';
+import { conflicted } from './identity-context.js';
 
 /**
  * The partial unique index that keeps one live holder per job in a tenant (security review 02,
  * Addendum 2, L-2; migration `20261130170000_employment_link_one_holder`). Linking a job and adding
- * an employee login both read the holders first, but two requests at once both read "nobody":
- * the index is what refuses the second insert.
+ * an employee login both read the holders first, but two requests at once both read "nobody",
+ * and a holder whose membership is suspended or ended is not in that read at all: the index is
+ * what refuses the second insert.
  */
 export const ONE_HOLDER_INDEX = 'employment_link_one_holder_key';
 
@@ -20,19 +19,20 @@ export const isAnotherHolder = (error: unknown): boolean =>
   (error as { readonly constraint?: unknown }).constraint === ONE_HOLDER_INDEX;
 
 /**
- * Inserts a new live link; false when the job turned out to have another holder after all. The
- * transaction is then aborted, so the caller returns its refusal and the unit of work rolls back.
+ * Runs a whole unit of work and answers the index's refusal as `reason`, **outside** it
+ * (Addendum 3, L-A). The violation is left to propagate out of the transaction, so the unit of
+ * work rolls back everything the handler wrote before the insert (a demoted primary, an admitted
+ * membership) and dispatches none of the events it collected. Catching it inside would leave
+ * PostgreSQL's transaction aborted and hand the unit of work a normal result to "commit".
  */
-export const insertHeldLink = async (
-  dependencies: IdentityDependencies,
-  transaction: Transaction,
-  link: EmploymentLinkState,
-): Promise<boolean> => {
+export const refusingAnotherHolder = async <TValue>(
+  reason: string,
+  work: () => Promise<Result<TValue, HandlerFailure>>,
+): Promise<Result<TValue, HandlerFailure>> => {
   try {
-    await dependencies.stores.employmentLinks.insert(transaction, link);
-    return true;
+    return await work();
   } catch (error: unknown) {
-    if (isAnotherHolder(error)) return false;
+    if (isAnotherHolder(error)) return conflicted<TValue>(reason);
     throw error;
   }
 };

@@ -96,6 +96,28 @@ export class TenantMembershipRepository
     return rows.map(toState);
   }
 
+  /** The live-linked holder of one employment, whatever its membership status (I-β). */
+  public async holderOfEmployment(
+    transaction: Transaction,
+    employmentId: string,
+  ): Promise<TenantMembershipState | undefined> {
+    const rows = await transaction.execute<MembershipRow>(
+      `select ${COLUMNS.split(', ')
+        .map((column) => `m.${column}`)
+        .join(', ')}
+         from tenant_membership m
+         join employment_link el
+           on el.membership_id = m.id and el.tenant_id = m.tenant_id
+        where m.tenant_id = $1 and el.employment_id = $2
+          and el.status = 'linked' and el.deleted_at is null and m.deleted_at is null
+        order by m.id
+        limit 1`,
+      [transaction.tenantId, employmentId],
+    );
+    const row = rows[0];
+    return row === undefined ? undefined : toState(row);
+  }
+
   /** This person's membership of the tenant in context. At most one exists, by unique index. */
   public async byUser(
     transaction: Transaction,

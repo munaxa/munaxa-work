@@ -68,6 +68,26 @@ export const unused = (added: AddedLogin): boolean =>
 export const isUniqueViolation = (error: unknown): boolean =>
   typeof error === 'object' && error !== null && 'code' in error && error.code === '23505';
 
+/**
+ * The unique indexes that mean "this job is already someone's" (Addendum 3, I-α): the one-holder
+ * index (L-2) and the older per-membership key. Any other unique violation is another race.
+ */
+const JOB_TAKEN = new Set([
+  'employment_link_one_holder_key',
+  'employment_link_membership_employment_key',
+]);
+
+export const isJobTaken = (error: unknown): boolean =>
+  isUniqueViolation(error) &&
+  JOB_TAKEN.has(String((error as { readonly constraint?: unknown }).constraint));
+
+/** Another request changed this member at the same moment (a race on a different unique index). */
+export const concurrentChange = (): ConflictException =>
+  new ConflictException({
+    message: 'Another request changed this member a moment ago. Try again.',
+    code: 'work.member_conflict',
+  });
+
 export const signInOf = (login: LoginDirectoryEntry | undefined): Record<string, unknown> =>
   login === undefined
     ? {

@@ -1,7 +1,15 @@
-import { uuidV7 } from '@work/kernel';
+import { runInContext, uuidV7, type DomainEvent, type EventDispatcher } from '@work/kernel';
+import { PostgresUnitOfWork } from '@work/persistence';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
+import {
+  EMPLOYMENT_HAS_ANOTHER_LOGIN,
+  addEmployeeLoginHandler,
+} from '../application/employee-login.use-case.js';
 import { isAnotherHolder, ONE_HOLDER_INDEX } from '../application/employment-link-holder.js';
+import { linkEmploymentHandler } from '../application/employment-linking.use-case.js';
+import type { IdentityDependencies } from '../application/identity-dependencies.js';
+import { ConfiguredTenantSettingsForTest } from '../application/test-settings.js';
 import type { EmploymentLinkState } from '../domain/employment-link.js';
 
 import {
@@ -112,5 +120,109 @@ suite('one live holder per job, in PostgreSQL', () => {
       [JOB],
     );
     expect(live.rows.map((row) => row.tenant_id).sort()).toStrictEqual([TENANT_A, TENANT_B].sort());
+  });
+
+  /**
+   * The index's refusal rolls the handler's whole transaction back (review 02 Addendum 3, L-A).
+   * The holder is suspended, so the handlers' own read does not see them and the insert reaches
+   * the index: what the handler wrote before it must not survive, and none of its events may be
+   * dispatched.
+   */
+  describe('a refusal by the index, through the real unit of work', () => {
+    const published: DomainEvent[] = [];
+    const recording: EventDispatcher = {
+      register: () => undefined,
+      dispatch: (events) => {
+        published.push(...events);
+        return Promise.resolve();
+      },
+    };
+    const dependencies = (): IdentityDependencies => ({
+      unitOfWork: new PostgresUnitOfWork(fixture.application, recording),
+      stores: fixture.stores,
+      settings: new ConfiguredTenantSettingsForTest(),
+      clock: { now: () => new Date() },
+    });
+    const asAdministrator = <T>(work: () => Promise<T>): Promise<T> =>
+      runInContext(
+        { tenantId: TENANT_A, correlationId: uuidV7(), actor: 'user:admin', userId: uuidV7() },
+        work,
+      );
+    const refused = {
+      ok: false,
+      error: { kind: 'conflict', reason: EMPLOYMENT_HAS_ANOTHER_LOGIN },
+    };
+
+    const suspendedHolder = async (): Promise<void> => {
+      const holder = await member(TENANT_A);
+      await insert(TENANT_A, linkOf(TENANT_A, holder));
+      await fixture.admin.query(`update tenant_membership set status = 'suspended' where id = $1`, [
+        holder,
+      ]);
+    };
+
+    beforeEach(() => {
+      published.length = 0;
+    });
+
+    it('linking: the incumbent primary is not demoted, and its event is not dispatched', async () => {
+      await suspendedHolder();
+      const taker = await member(TENANT_A);
+      const own = { ...linkOf(TENANT_A, taker), employmentId: uuidV7() };
+      await insert(TENANT_A, own);
+
+      const result = await asAdministrator(() =>
+        linkEmploymentHandler(dependencies()).handle({
+          commandName: 'identity.link-employment',
+          membershipId: taker,
+          employmentId: JOB,
+          isPrimary: true,
+        }),
+      );
+
+      expect(result).toEqual(refused);
+      expect(published).toEqual([]);
+      const links = await fixture.admin.query<{ employment_id: string; is_primary: boolean }>(
+        `select employment_id, is_primary from employment_link where membership_id = $1`,
+        [taker],
+      );
+      expect(links.rows).toEqual([{ employment_id: own.employmentId, is_primary: true }]);
+    });
+
+    it('adding a login: the person is not admitted, and nothing is dispatched', async () => {
+      await suspendedHolder();
+      const platformUserId = `platform-${uuidV7()}`;
+
+      const result = await asAdministrator(() =>
+        addEmployeeLoginHandler(dependencies()).handle({
+          commandName: 'identity.add-employee-login',
+          platformUserId,
+          employmentId: JOB,
+        }),
+      );
+
+      expect(result).toEqual(refused);
+      expect(published).toEqual([]);
+      const admitted = await fixture.admin.query(
+        `select m.id from tenant_membership m join workforce_user u on u.id = m.workforce_user_id
+          where u.platform_user_id = $1`,
+        [platformUserId],
+      );
+      expect(admitted.rows).toEqual([]);
+    });
+  });
+
+  it('the job card names a suspended holder, who still holds the job (I-β)', async () => {
+    await insert(TENANT_A, linkOf(TENANT_A, await member(TENANT_A)));
+    await fixture.admin.query(`update tenant_membership set status = 'suspended'`);
+    const holder = await fixture.asTenant(TENANT_A, (transaction) =>
+      fixture.stores.memberships.holderOfEmployment(transaction, JOB),
+    );
+    expect(holder?.status).toBe('suspended');
+    expect(
+      await fixture.asTenant(TENANT_A, (transaction) =>
+        fixture.stores.memberships.holderOfEmployment(transaction, uuidV7()),
+      ),
+    ).toBeUndefined();
   });
 });

@@ -101,7 +101,11 @@ describe('identity.withdraw-employee-login and identity.employment-login', () =>
         assertSucceeded(
           await ask(harness, { queryName: 'identity.employment-login', employmentId }),
         ),
-      ).toEqual({ membershipId: added.membershipId, platformUserId: 'platform-omar' });
+      ).toEqual({
+        membershipId: added.membershipId,
+        platformUserId: 'platform-omar',
+        membershipStatus: 'active',
+      });
 
       const withdraw = () =>
         send(harness, {
