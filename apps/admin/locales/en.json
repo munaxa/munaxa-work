@@ -457,7 +457,19 @@
       "accountDisabled": "This person cannot sign in at the moment, so they cannot be given a role.",
       "tooManyRoles": "This person holds too many roles to add another. Take one away first.",
       "rolesUnavailable": "Role changes are not available yet.",
-      "rolesForbidden": "Your account does not manage roles for this company."
+      "rolesForbidden": "Your account does not manage roles for this company.",
+      "invalidEmail": "Munaxa can't send an invitation to that address. Check it and try again.",
+      "employmentNotFound": "This job no longer exists.",
+      "employmentHasLogin": "This job already has a login for a different address.",
+      "loginUnavailable": "This address can't be used here.",
+      "loginInUse": "This person has already set their password, so there is no invitation to change.",
+      "memberConflict": "This person is already a member in a state that does not allow this. Check their status on Roles and access.",
+      "accountUnknown": "Munaxa could not find this sign-in account. Try again.",
+      "invitedRecently": "An invitation went to this address in the last 10 minutes. Wait a little before sending another.",
+      "invitationNotSent": "Invitation emails can't be sent from this setup yet.",
+      "identityUnavailable": "Munaxa sign-in did not answer. Try again. Nothing was left half done.",
+      "loginInUseElsewhere": "This address already signs in to Munaxa with another account, so it was not added to this job.",
+      "loginDailyLimit": "Your company has added its 200 new logins for today. Try again tomorrow."
     },
     "result": {
       "approvalDecided": "Your decision has been recorded.",
@@ -486,7 +498,16 @@
       "holidayRecorded": "Public holiday added.",
       "holidayRemoved": "Public holiday removed.",
       "roleGiven": "Role given.",
-      "roleTaken": "Role taken away."
+      "roleTaken": "Role taken away.",
+      "login": {
+        "invited": "Invitation sent. They choose their own password from the email.",
+        "reinvited": "A fresh invitation was sent. Older links no longer work.",
+        "alreadyInvited": "An invitation went to this address in the last few minutes, so nothing new was sent.",
+        "exists": "This address already signs in here. It is now linked to this job, and no email was sent.",
+        "companySignIn": "Your company sign-in handles this address, so no password or email is needed. It is now linked to this job."
+      },
+      "invitationSent": "Invitation sent again. Older links no longer work.",
+      "invitationWithdrawn": "Invitation withdrawn. Their Munaxa Work roles were removed and their membership and job link ended."
     },
     "unit": {
       "day": {
@@ -566,7 +587,33 @@
       "give": "Give role",
       "take": "Take away",
       "notSetUpTitle": "Role changes are not available yet",
-      "notSetUpDetail": "Roles for this company are managed by Munaxa and cannot be changed from here yet. Nothing is wrong with your account."
+      "notSetUpDetail": "Roles for this company are managed by Munaxa and cannot be changed from here yet. Nothing is wrong with your account.",
+      "email": "Sign-in address"
+    },
+    "login": {
+      "title": "Employee login",
+      "lead": "Give this employee their own sign-in to Munaxa Work. They get an email in the language you choose with a link to set their own password. They start with the employee portal only. Give more on their roles page.",
+      "email": "Work email address",
+      "emailHint": "The address they will sign in with. Nobody else can see or set their password.",
+      "displayName": "Name in the email greeting",
+      "displayNameHint": "Optional. How Munaxa addresses them when they first sign in.",
+      "locale": "Language of the email",
+      "localeAr": "Arabic",
+      "localeEn": "English",
+      "submit": "Send invitation",
+      "signInTitle": "Sign-in",
+      "signInLead": "The address this person signs in with.",
+      "noEmail": "(no address on record)",
+      "state": {
+        "pending": "Invitation not used yet",
+        "active": "Signs in",
+        "unknown": "Not confirmed"
+      },
+      "resend": "Send the invitation again",
+      "withdraw": "Withdraw invitation",
+      "withdrawNote": "Withdrawing stops every link already sent, takes their Munaxa Work roles away and ends their membership and job link. You can add the login again later.",
+      "signsInAs": "Signs in as",
+      "manage": "Sign-in and roles"
     }
   }
 }

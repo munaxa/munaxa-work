@@ -1,5 +1,7 @@
 import { apiOutcome, type ApiOutcome } from '../shell/api-request';
 
+import { loadSignIns, type MemberSignIn } from './sign-ins';
+
 /**
  * What the Roles screens read (walkthrough C-1 follow-up): the members of this company, the Munaxa
  * Work roles Identity offers, and the roles one member holds.
@@ -38,6 +40,8 @@ export interface Member {
   readonly joinedAt?: string;
   readonly displayName?: Readonly<Record<string, string>>;
   readonly jobTitle?: Readonly<Record<string, string>>;
+  /** How they sign in, when the reader may see it (munaxa-work#73). */
+  readonly signIn?: MemberSignIn;
 }
 
 interface Membership {
@@ -61,8 +65,13 @@ interface Page<TItem> {
 
 export const PAGE_SIZE = 25;
 
-const memberOf = (membership: Membership, description: Description | undefined): Member => ({
+const memberOf = (
+  membership: Membership,
+  description: Description | undefined,
+  signIn?: MemberSignIn,
+): Member => ({
   id: membership.id,
+  ...(signIn === undefined ? {} : { signIn }),
   status: membership.status,
   ...(membership.joinedAt === undefined ? {} : { joinedAt: membership.joinedAt }),
   ...(description?.profile?.displayName === undefined
@@ -96,11 +105,16 @@ export const loadMembers = async (page: number): Promise<ApiOutcome<MemberList>>
   );
   if (listed.kind !== 'ok') return listed;
   const memberships = listed.value.items ?? [];
-  const descriptions = await Promise.all(memberships.map((membership) => describe(membership.id)));
+  const [descriptions, signIns] = await Promise.all([
+    Promise.all(memberships.map((membership) => describe(membership.id))),
+    loadSignIns(memberships.map((membership) => membership.id)),
+  ]);
   return {
     kind: 'ok',
     value: {
-      members: memberships.map((membership, index) => memberOf(membership, descriptions[index])),
+      members: memberships.map((membership, index) =>
+        memberOf(membership, descriptions[index], signIns.get(membership.id)),
+      ),
       total: listed.value.total ?? memberships.length,
     },
   };
@@ -108,22 +122,25 @@ export const loadMembers = async (page: number): Promise<ApiOutcome<MemberList>>
 
 export interface MemberAccess {
   readonly member: Member | undefined;
+  readonly signIn: MemberSignIn | undefined;
   readonly catalogue: ApiOutcome<{ readonly roles: readonly WorkRole[] }>;
   readonly held: ApiOutcome<MemberRoles>;
 }
 
 /** One member, the roles on offer, and the roles they hold: three reads, together. */
 export const loadMemberAccess = async (membershipId: string): Promise<MemberAccess> => {
-  const [description, catalogue, held] = await Promise.all([
+  const [description, catalogue, held, signIns] = await Promise.all([
     describe(membershipId),
     apiOutcome<{ readonly roles: readonly WorkRole[] }>('/identity/work-roles'),
     apiOutcome<MemberRoles>(`/identity/members/${membershipId}/work-roles`),
+    loadSignIns([membershipId]),
   ]);
   return {
     member:
       description?.membership === undefined
         ? undefined
-        : memberOf(description.membership, description),
+        : memberOf(description.membership, description, signIns.get(membershipId)),
+    signIn: signIns.get(membershipId),
     catalogue,
     held,
   };
