@@ -1,0 +1,63 @@
+name: Preview screenshots
+
+# Renders the redesigned screens with sample data and photographs them. Lives only on the
+# working branch; it is not proposed for main.
+on:
+  push:
+    branches: [claude/project-thread-jye7oj]
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  shoot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: '10.33.0'
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: '22'
+          cache: pnpm
+          registry-url: 'https://npm.pkg.github.com'
+          scope: '@munaxa'
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.PLATFORM_PACKAGES_TOKEN || secrets.GITHUB_TOKEN }}
+      - name: Build the two apps (for their stylesheets)
+        run: pnpm turbo run build --filter=@work/admin --filter=@work/employee-portal
+      - name: Render the screens with sample data
+        run: |
+          set -e
+          OUT="$GITHUB_WORKSPACE/shots/site"
+          mkdir -p "$OUT/me"
+          (cd apps/admin && PREVIEW_OUT="$OUT" pnpm exec vitest run --config preview/vitest.config.ts)
+          (cd apps/employee-portal && PREVIEW_OUT="$OUT/me" pnpm exec vitest run --config preview/vitest.config.ts)
+          cat apps/admin/.next/static/css/*.css > "$OUT/admin.css"
+          cat apps/employee-portal/.next/static/css/*.css > "$OUT/me/portal.css"
+          cp -r apps/admin/public/. "$OUT/"
+          mkdir -p "$OUT/_next" "$OUT/me/_next"
+          cp -r apps/admin/.next/static "$OUT/_next/static"
+          cp -r apps/employee-portal/public/. "$OUT/me/"
+          cp -r apps/employee-portal/.next/static "$OUT/me/_next/static"
+          ls -R "$OUT" | head -50
+      - name: Photograph them
+        run: |
+          set -e
+          pip install playwright==1.49.1
+          python -m playwright install --with-deps chromium
+          (cd shots/site && python -m http.server 8080 >/dev/null 2>&1 &)
+          sleep 2
+          python apps/admin/preview/shoot.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: screenshots
+          path: shots
