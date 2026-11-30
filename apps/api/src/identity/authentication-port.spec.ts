@@ -6,7 +6,12 @@ import { ConfigurationError, loadEnvironment, type Environment } from '@work/con
 import { UnauthenticatedPort } from '@work/kernel';
 import { describe, expect, it } from 'vitest';
 
-import { authenticationPortFor, platformAccessTokenVerifier } from './authentication-port.js';
+import {
+  authenticationPortFor,
+  loggedAuthenticationPortFor,
+  platformAccessTokenVerifier,
+  tokenGrantReporter,
+} from './authentication-port.js';
 import {
   PlatformTokenAuthenticationPort,
   type AccessTokenVerifier,
@@ -241,3 +246,35 @@ describe('the Platform verifier this repository ships', () => {
 });
 
 const base64url = (value: string): string => Buffer.from(value).toString('base64url');
+
+describe('reporting the accept fallback (review L-3)', () => {
+  it('says so at most once a minute, with how many requests used token grants', () => {
+    const lines: Record<string, unknown>[] = [];
+    let clock = 0;
+    const report = tokenGrantReporter(
+      (fields) => lines.push(fields),
+      () => clock,
+    );
+    report();
+    report();
+    report();
+    clock = 61_000;
+    report();
+    expect(lines).toEqual([{ uses: 1 }, { uses: 3 }]);
+  });
+
+  it('warns at start while accept is configured, and not otherwise', () => {
+    const lines: string[] = [];
+    const warn = (_: Record<string, unknown>, message: string): void => {
+      lines.push(message);
+    };
+    const base = { DATABASE_URL: 'postgresql://user:pass@localhost:5432/work' };
+    loggedAuthenticationPortFor(loadEnvironment(base), warn);
+    expect(lines).toEqual([]);
+    loggedAuthenticationPortFor(
+      loadEnvironment({ ...base, PLATFORM_AUTH_TOKEN_GRANTS: 'accept' }),
+      warn,
+    );
+    expect(lines).toEqual([expect.stringContaining('PLATFORM_AUTH_TOKEN_GRANTS=accept')]);
+  });
+});

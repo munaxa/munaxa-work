@@ -74,6 +74,20 @@ change reaches the member within five seconds, with no restart and no new sign-i
 sign-in email; `roleKey` starts with `work-`. `requiresMfa` means the member will be asked to set up
 two-step verification at their next sign-in.
 
+What Identity refuses, whoever asks (security review of 29 Nov 2026):
+
+- **Your own roles.** You cannot give yourself a role you do not hold; another administrator must.
+  You can still take one of yours away, unless it would leave the organisation with no administrator.
+- **Preparing and approving the same thing.** One member cannot hold both a role that prepares pay
+  or payroll and one that approves, finalises or pays it.
+- **A privileged role on an old sign-in.** Giving a role that needs two-step verification asks you to
+  confirm it is you first (Identity's "verify again", valid for a few minutes).
+- **The last administrator.** No removal, by anybody, may leave the organisation without one.
+
+Work also refuses to give a role to a membership that is suspended or ended (taking one away still
+works), allows one administrator 60 role calls a minute, and logs every change it forwarded as
+`work.role_administration` with the correlation id Identity's own audit record carries.
+
 Refusals are Problem Details with a `code`:
 
 | Status | `code`                               | Meaning                                                              |
@@ -83,17 +97,24 @@ Refusals are Problem Details with a `code`:
 | 403    | `work.mfa_required`                  | This session has not passed two-step verification (see below)        |
 | 403    | (none), `Requires identity.membership.manage.` | You do not administer members                              |
 | 403    | `work.role_administration_forbidden` | Identity says your account does not administer Work roles            |
+| 403    | `work.self_assignment_refused`       | You cannot give yourself a role; ask another administrator           |
+| 403    | `work.reauthentication_required`     | Verify again (Identity's step-up), then retry                        |
 | 404    | (none) / `work.member_not_found`     | No such member **in this organisation**                              |
 | 404    | `work.role_not_found`                | No such Work role in this organisation                               |
 | 409    | `work.member_account_disabled`       | Their sign-in account is not active, so no role can be given         |
-| 409    | `work.last_administrator`            | You cannot remove your own last administration role                  |
+| 409    | `work.member_not_active`             | The membership is suspended or ended, so no role can be given        |
+| 409    | `work.segregation_of_duties`         | They would both prepare and approve the same work                    |
+| 409    | `work.last_administrator`            | It would leave the organisation without an administrator             |
 | 422    | `work.role_assignment_too_large`     | They hold too many roles to add another; remove one first            |
 | 429    | `work.rate_limited`                  | Try again shortly                                                    |
 | 503    | `work.identity_unavailable`          | Identity could not answer; try again shortly                         |
+| 503    | `work.role_administration_unavailable` | Role administration is not set up for this deployment              |
 
 ### Two-step verification for sensitive work
 
-Pay, payroll, national identifiers, documents and member administration need a session that passed
+Pay, payroll, documents, disciplinary relations, national identifiers and personal details, leave
+records, offers, letters that state salary, every export and import, approval routing,
+organisation-wide performance and talent, and member administration need a session that passed
 two-step verification, whatever role grants them. Without it, the request is refused:
 
 ```json

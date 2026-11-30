@@ -26,6 +26,44 @@ describe('the grant source (ADR-0081)', () => {
   });
 });
 
+describe('the rollout fallback in production (review M-6, L-3)', () => {
+  const accepting = { ...production, PLATFORM_AUTH_TOKEN_GRANTS: 'accept' };
+
+  it('needs a last day', () => {
+    expect(() => loadEnvironment(accepting)).toThrow(/PLATFORM_AUTH_TOKEN_GRANTS_UNTIL: required/);
+  });
+
+  it('runs until that day and is refused after it', () => {
+    expect(
+      loadEnvironment({ ...accepting, PLATFORM_AUTH_TOKEN_GRANTS_UNTIL: '2999-12-31' })
+        .PLATFORM_AUTH_TOKEN_GRANTS,
+    ).toBe('accept');
+    expect(() =>
+      loadEnvironment({ ...accepting, PLATFORM_AUTH_TOKEN_GRANTS_UNTIL: '2020-01-01' }),
+    ).toThrow(/"accept" ended on 2020-01-01/);
+  });
+
+  it('takes only a date, and asks nothing of a deployment that refuses token grants', () => {
+    expect(() =>
+      loadEnvironment({ ...accepting, PLATFORM_AUTH_TOKEN_GRANTS_UNTIL: 'next month' }),
+    ).toThrow(ConfigurationError);
+    expect(loadEnvironment(production).PLATFORM_AUTH_TOKEN_GRANTS).toBe('refuse');
+  });
+});
+
+describe("Work's product credential for Identity (review M-4)", () => {
+  it('is optional, and is never a short string', () => {
+    expect(loadEnvironment(valid).IDENTITY_PRODUCT_CREDENTIAL).toBeUndefined();
+    expect(
+      loadEnvironment({ ...valid, IDENTITY_PRODUCT_CREDENTIAL: 'c'.repeat(32) })
+        .IDENTITY_PRODUCT_CREDENTIAL,
+    ).toBe('c'.repeat(32));
+    expect(() => loadEnvironment({ ...valid, IDENTITY_PRODUCT_CREDENTIAL: 'short' })).toThrow(
+      ConfigurationError,
+    );
+  });
+});
+
 describe('two-step verification for sensitive permissions (H-5)', () => {
   it('is required by default, in every environment', () => {
     expect(loadEnvironment(valid).WORK_SENSITIVE_PERMISSIONS_MFA).toBe('required');

@@ -45,7 +45,7 @@ const vouchingFor = (claims: Record<string, unknown>): AccessTokenVerifier => ({
     exp: 1_780_000_900,
     tid: 'org-a',
     sid: 'sess-mfa',
-    perms: ['work:payroll:read', 'work:payroll:read-own', 'work:leave:read'],
+    perms: ['work:payroll:read', 'work:payroll:read-own', 'work:leave:read-team'],
     ...claims,
   }),
 });
@@ -99,7 +99,7 @@ describe('a session that did not pass a second factor', () => {
       const seen = await asSession(claims);
       expect(seen.payroll).toBe(false);
       expect(seen.own).toBe(true);
-      expect(seen.grants).toEqual(['payroll.read-own', 'leave.read']);
+      expect(seen.grants).toEqual(['payroll.read-own', 'leave.read-team']);
       expect(seen.withheld).toEqual(['payroll.read']);
     }
   });

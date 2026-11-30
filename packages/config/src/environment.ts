@@ -5,6 +5,7 @@ import {
   readPlatformAuthentication,
   type PlatformAuthenticationConfiguration,
 } from './platform-authentication.js';
+import { tokenGrantIssues } from './grant-source.js';
 
 /**
  * Environment variables are strings, and `z.coerce.boolean()` is the wrong tool for them: it
@@ -133,6 +134,22 @@ export const environmentSchema = z.object({
    * always used and the token's are then ignored.
    */
   PLATFORM_AUTH_TOKEN_GRANTS: z.enum(['refuse', 'accept']).default('refuse'),
+  /**
+   * The last day `accept` may run in production (`YYYY-MM-DD`, UTC). Required with `accept` when
+   * `NODE_ENV=production`, and refused once it has passed, so the rollout fallback cannot be left on
+   * by being forgotten (security review M-6, L-3).
+   */
+  PLATFORM_AUTH_TOKEN_GRANTS_UNTIL: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, 'a date, YYYY-MM-DD')
+    .optional(),
+  /**
+   * Identity's credential for Work, sent with every call Work makes to Identity's organisation role
+   * API so Identity can tell Work's backend from any other holder of a user's token (security
+   * review M-4; Identity's `IDENTITY_PRODUCT_CREDENTIAL_WORK`). A secret: from the deployment's
+   * secret store, never a file in the repository.
+   */
+  IDENTITY_PRODUCT_CREDENTIAL: z.string().min(32).optional(),
   /**
    * Whether sensitive permissions (people identifiers, compensation, payroll, documents, member and
    * role administration) need a session that passed a second factor (H-5, ADR-0081). `required`
@@ -280,6 +297,7 @@ const refineEnvironment = (environment: Environment): readonly string[] => [
   ...hardeningIssues(environment),
   ...integrationIssues(environment),
   ...sensitiveMfaIssues(environment),
+  ...tokenGrantIssues(environment),
 ];
 
 /** M-5: the switches that exist for a developer machine and must never reach production. */

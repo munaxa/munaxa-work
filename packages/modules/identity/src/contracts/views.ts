@@ -123,6 +123,8 @@ export interface MembershipStandingView {
 export interface MemberPlatformAccountView {
   readonly membershipId: string;
   readonly platformUserId: string;
+  /** Whether the membership may act (`isActingMembership`); a role is given only when it may. */
+  readonly active: boolean;
 }
 
 /**

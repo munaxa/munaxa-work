@@ -8,7 +8,8 @@ import { ENVIRONMENT, environmentProvider } from '../configuration/environment.p
 import { DISPATCHER } from './identity.tokens.js';
 import { IdentityModule } from './identity.module.js';
 import { IdentityWorkRolesClient, workRolesBaseFrom } from './work-roles.client.js';
-import { WORK_ROLES_CLIENT, WorkRolesController } from './work-roles.controller.js';
+import { WORK_ROLES_CLIENT } from './work-role-calls.js';
+import { WorkRolesController } from './work-roles.controller.js';
 
 /**
  * The company administrator's Work role routes (ADR-0081): Identity's organisation role API,
@@ -39,6 +40,8 @@ import { WORK_ROLES_CLIENT, WorkRolesController } from './work-roles.controller.
             ? 'http://identity.invalid/'
             : workRolesBaseFrom(configuration),
           environment.PLATFORM_AUTH_INTROSPECTION_TIMEOUT_MS,
+          undefined,
+          environment.IDENTITY_PRODUCT_CREDENTIAL,
         );
       },
     },

@@ -206,6 +206,11 @@ export class PlatformTokenAuthenticationPort implements PlatformAuthenticationPo
     private readonly onDropped?: (dropped: DroppedGrant) => void,
     private readonly sessions: SessionStatus = SESSION_STATUS_UNCHECKED,
     private readonly grantSource: GrantSource = 'introspection',
+    /**
+     * Told each time an answer without grants fell back to the token's `perms` (`accept` only).
+     * Those grants are frozen until the token expires, so every use is worth seeing (review L-3).
+     */
+    private readonly onTokenGrants?: () => void,
   ) {}
 
   /**
@@ -234,8 +239,7 @@ export class PlatformTokenAuthenticationPort implements PlatformAuthenticationPo
     }
     if (!answer.active) return undefined;
 
-    const tokenAllowed =
-      this.sessions === SESSION_STATUS_UNCHECKED || this.grantSource === 'introspection-or-token';
+    const tokenAllowed = this.tokenGrantsAllowed(answer);
     return {
       ...principal,
       // Translated here rather than downstream, so that a wildcard or another product's namespace
@@ -250,6 +254,17 @@ export class PlatformTokenAuthenticationPort implements PlatformAuthenticationPo
         ),
       ],
     };
+  }
+
+  /**
+   * Whether the token's own `perms` may stand in for grants Identity did not answer. Only with no
+   * session check at all, or under `accept`; each fallback under `accept` is reported (review L-3).
+   */
+  private tokenGrantsAllowed(answer: SessionAnswer): boolean {
+    if (this.sessions === SESSION_STATUS_UNCHECKED) return true;
+    if (this.grantSource !== 'introspection-or-token') return false;
+    if (!answer.active || answer.grants === undefined) this.onTokenGrants?.();
+    return true;
   }
 
   private verified(credentials: PresentedCredentials | undefined):

@@ -13,6 +13,7 @@ import {
   harnessFor,
   harnessWithStores,
   joinedMemberAs,
+  send,
   type Harness,
 } from './identity-test-harness.js';
 import { IdentityPermissions } from './identity-permissions.js';
@@ -43,9 +44,33 @@ describe('the Platform account behind a membership', () => {
       expect(assertSucceeded(await accountOf(harness, member.membershipId))).toStrictEqual({
         membershipId: member.membershipId,
         platformUserId: 'platform-lina',
+        active: true,
       });
     });
   });
+
+  /** Review L-4: the API gives a role only to a membership that may act, so it must be told. */
+  it.each(['suspend', 'end'] as const)(
+    'says a membership may not act once it is %sed',
+    async (transition) => {
+      const harness = harnessFor(TENANT_A);
+
+      await asTenant(TENANT_A, async () => {
+        const member = await joinedMemberAs(harness, 'lina@example.com', 'platform-lina');
+        assertSucceeded(
+          await send(harness, {
+            commandName: 'identity.change-membership',
+            membershipId: member.membershipId,
+            transition,
+            expectedVersion: 1,
+            reason: 'For the test',
+          }),
+        );
+
+        expect(assertSucceeded(await accountOf(harness, member.membershipId)).active).toBe(false);
+      });
+    },
+  );
 
   it("answers another tenant's membership exactly as one that names nobody", async () => {
     const harness = harnessFor(TENANT_A);

@@ -6,11 +6,11 @@ import {
   Get,
   Inject,
   NotFoundException,
+  Optional,
   Param,
   ParseUUIDPipe,
   Put,
   Req,
-  UnauthorizedException,
 } from '@nestjs/common';
 import { ApiForbiddenResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
@@ -22,13 +22,16 @@ import type { Request } from 'express';
 
 import { PlatformPermissionChecker } from './permission-checker.js';
 import {
-  IdentityWorkRolesClient,
-  WORK_ROLE_KEY,
-  type WorkRoleDefinition,
-} from './work-roles.client.js';
-
-export const WORK_ROLES_CLIENT = Symbol('WORK_ROLES_CLIENT');
-const MANAGE = 'identity.membership.manage';
+  MANAGE,
+  WORK_ROLES_CLIENT,
+  WORK_ROLES_LIMITER,
+  codeOf,
+  memberNotActive,
+  roleCallFor,
+  roleChangeLogger,
+  type WorkRolesLimiter,
+} from './work-role-calls.js';
+import { IdentityWorkRolesClient, WORK_ROLE_KEY } from './work-roles.client.js';
 
 /**
  * A company administrator gives and takes a member's Munaxa Work roles (C-3, L-2; ADR-0081).
@@ -45,20 +48,20 @@ const MANAGE = 'identity.membership.manage';
 @Controller({ path: 'identity', version: '1' })
 export class WorkRolesController {
   private readonly checker = new PlatformPermissionChecker();
+  private readonly record = roleChangeLogger();
 
   public constructor(
     @Inject(IdentityDispatcher) private readonly dispatcher: IdentityDispatcher,
     @Inject(WORK_ROLES_CLIENT) private readonly identity: IdentityWorkRolesClient,
+    @Optional() @Inject(WORK_ROLES_LIMITER) private readonly limiter?: WorkRolesLimiter,
   ) {}
 
   @Get('work-roles')
   @ApiOperation({ summary: 'The Munaxa Work roles an administrator can give in this organisation' })
   @ApiOkResponse({ description: '`{ roles: [{ key, name, description, requiresMfa }] }`' })
-  public async roles(
-    @Req() request: Request,
-  ): Promise<{ readonly roles: readonly WorkRoleDefinition[] }> {
+  public async roles(@Req() request: Request): Promise<unknown> {
     await this.administering();
-    return { roles: await this.identity.roles(bearerOf(request)) };
+    return { roles: await this.identity.roles(roleCallFor(request, this.limiter)) };
   }
 
   @Get('members/:membershipId/work-roles')
@@ -70,8 +73,9 @@ export class WorkRolesController {
     @Param('membershipId', ParseUUIDPipe) membershipId: string,
     @Req() request: Request,
   ): Promise<unknown> {
+    const call = roleCallFor(request, this.limiter);
     const account = await this.accountOf(membershipId);
-    const held = await this.identity.memberRoles(bearerOf(request), account.platformUserId);
+    const held = await this.identity.memberRoles(call, account.platformUserId);
     return { membershipId, identifier: held.identifier, status: held.status, roles: held.roles };
   }
 
@@ -104,14 +108,21 @@ export class WorkRolesController {
     request: Request,
   ): Promise<unknown> {
     if (!WORK_ROLE_KEY.test(roleKey)) throw new BadRequestException('roleKey: is not a Work role');
+    const call = roleCallFor(request, this.limiter);
     const account = await this.accountOf(membershipId);
-    const result = await this.identity.change(
-      method,
-      bearerOf(request),
-      account.platformUserId,
-      roleKey,
-    );
-    return { membershipId, role: result.role, changed: result.changed };
+    // Review L-4: only a membership that may act is given a role; taking one away stays open.
+    if (method === 'PUT' && !account.active) {
+      this.record(method, membershipId, roleKey, 'refused:work.member_not_active');
+      throw memberNotActive();
+    }
+    try {
+      const result = await this.identity.change(method, call, account.platformUserId, roleKey);
+      this.record(method, membershipId, roleKey, result.changed ? 'changed' : 'unchanged');
+      return { membershipId, role: result.role, changed: result.changed };
+    } catch (error: unknown) {
+      this.record(method, membershipId, roleKey, `refused:${codeOf(error)}`);
+      throw error;
+    }
   }
 
   private async administering(): Promise<void> {
@@ -132,13 +143,3 @@ export class WorkRolesController {
     throw new NotFoundException('No such membership.');
   }
 }
-
-/** The administrator's own token, exactly as Work's adapter already verified it. */
-const bearerOf = (request: Request): string => {
-  const header: string | undefined = request.get('authorization');
-  const [scheme, value] = header?.split(' ') ?? [];
-  if (scheme?.toLowerCase() !== 'bearer' || value === undefined || value === '') {
-    throw new UnauthorizedException('A bearer token is required.');
-  }
-  return value;
-};

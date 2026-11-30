@@ -35,11 +35,21 @@ Work already asks Identity about every token it accepts (ADR-0080), at most 5 s 
    entirely. `accept` reads `perms` when Identity's answer carries no `grants` — for the rollout
    only, while an Identity that predates ADR-0009 is still deployed — and never in addition to them.
    A deployment with the session check disabled (development only, ADR-0080) reads `perms`.
-3. **A second factor for sensitive permissions (H-5).** `isMfaSensitive`
-   (`apps/api/src/identity/mfa-sensitive-permissions.ts`) names them by rule over the catalogue:
-   everything in `compensation`, `payroll` and `document` except a person's own (`-own`) and
-   `document.type.read`; `people.export`, `people.import`, `people.person.read-sensitive`,
-   `people.identifier.*`; and `identity.{membership,user,invitation,delegation,employment-link,portal}.manage`.
+3. **A second factor for sensitive permissions (H-5; widened after the security review, M-1).**
+   `isMfaSensitive` (`apps/api/src/identity/mfa-sensitive-permissions.ts`) names them by rule over
+   the catalogue, close to deny by default for an HR product: a person's own (`-own`,
+   `-about-self`) and their team's (`-team`) are never sensitive; every `export` and `import` is;
+   so is every permission in `compensation`, `payroll`, `document` and `relations` except the three
+   reads of configuration (`document.type.read`, `relations.category.read`,
+   `relations.ladder.read`); `people` is sensitive except the directory entry itself
+   (`people.person.read`, `people.person.manage`), tags, capabilities and preferences; and these
+   named areas: identity administration (`*.manage`), `leave.read`, `leave.approve`,
+   `letter.include-salary`, `recruitment.offer.*`, `workflow.definition.manage`,
+   `workflow.group.manage`, `performance.review.read-all`, `performance.talent.*` and
+   `performance.calibrate`. The spec asserts the rule's properties and the exact list (83 today).
+   `scripts/emit-permission-catalogue.mjs --mfa-sensitive` prints that list; Identity keeps it as
+   `artifacts/work-mfa-sensitive-permissions.json` and derives `WORK_PRIVILEGED_ROLES` from it (a
+   role is privileged when it holds any of them), so the two cannot drift.
    The tenant middleware withholds them from a session whose token does not say `mfa: true`; the
    rest of the person's grants are unaffected and `currentGrants()` is the usable set.
    `WORK_SENSITIVE_PERMISSIONS_MFA=off` lifts this on a laptop and is refused in production.
@@ -57,14 +67,27 @@ Work already asks Identity about every token it accepts (ADR-0080), at most 5 s 
    Platform account inside the current tenant (`identity.member-platform-account`; another tenant's
    member is 404 before Identity is asked), and forwards the administrator's **own** bearer token to
    Identity's organisation role API, which decides again: fresh grants, same organisation, MFA,
-   `work-` roles only, audit, cookie size, last administrator. Work holds no credential for it.
+   `work-` roles only, audit, cookie size, last administrator. After the security review Identity
+   also refuses self-assignment, preparer-with-approver pairs, and a privileged role without a
+   recent step-up; Work additionally refuses to give a role to a membership that may not act
+   (L-4), limits each administrator to 60 calls a minute (L-1), forwards its correlation id and
+   logs `work.role_administration` for every change (L-5), and, with `IDENTITY_PRODUCT_CREDENTIAL`
+   configured, sends Work's product credential (`x-munaxa-product-credential`) so Identity can tell
+   Work's backend from any other holder of the person's token (M-4).
 
 ## Consequences
 
 - Identity being unavailable refuses Work requests, as it already did; it is now also on the
   authorization path.
-- **Rollout order.** Deploy this Work with `PLATFORM_AUTH_TOKEN_GRANTS=accept`, then Identity with
-  ADR-0009, then set `refuse`. A Work without this change against that Identity sees no grants.
+- **Rollout order.** Platform's stack sets Work `PLATFORM_AUTH_TOKEN_GRANTS=accept` and Identity
+  `IDENTITY_TOKEN_PRODUCT_GRANTS=embed` explicitly for non-production, so either image can land
+  first; a follow-up sets `refuse` and `omit` once both are deployed. In production `accept` needs
+  `PLATFORM_AUTH_TOKEN_GRANTS_UNTIL` and refuses to start after that day; every start with it logs
+  a warning, and every fallback to a token's grants is logged (at most one line a minute, with a
+  count), since those grants cannot be revoked before the token expires (review M-6, L-3).
+- **Production needs Identity's MFA.** Work refuses `WORK_SENSITIVE_PERMISSIONS_MFA=off` in
+  production, so production Identity must run `MFA_POLICY=privileged` with the Work roles listed;
+  Platform's `prod.tfvars` sets it.
 - **Testing changes** when Identity's `MFA_PRIVILEGED_ROLES` gains the Work roles: the Testing
   personas that reach sensitive data must set up two-step verification at their next sign-in.
 - A role edited to carry, say, payroll without being listed as privileged still cannot reach payroll
@@ -78,6 +101,8 @@ Work already asks Identity about every token it accepts (ADR-0080), at most 5 s 
   product is a change to Identity's shared session design (its ADR-0009 follow-up). The risk is low:
   Work's grants are no longer in the token at all, and Identity answers them only for `munaxa-work`.
 - **A product credential for introspection**, so the grant answer is given only to Work's backend.
+  The role routes take one (M-4); introspection, which answers only about the token's own session,
+  does not yet.
 
 ## Alternatives considered
 

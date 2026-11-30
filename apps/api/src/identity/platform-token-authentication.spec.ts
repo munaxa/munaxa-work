@@ -252,3 +252,62 @@ describe('claims that verified but say nothing usable', () => {
     expect(await port.authenticate(bearer('a-token'))).toBeUndefined();
   });
 });
+
+describe('where grants come from (ADR-0081, review L-3)', () => {
+  const TOKEN_GRANT = 'work:people:person:read';
+  const ANSWERED_GRANT = 'work:leave:read';
+  const answering = (grants?: readonly string[]) => ({
+    isActive: () => Promise.resolve(true),
+    inspect: () =>
+      Promise.resolve(
+        grants === undefined ? { active: true as const } : { active: true as const, grants },
+      ),
+  });
+  const withPerms = { ...CLAIMS, perms: [TOKEN_GRANT] };
+
+  it('reads only what Identity answered by default, and nothing from the token', async () => {
+    const answered = new PlatformTokenAuthenticationPort(
+      verifying(withPerms),
+      undefined,
+      answering([ANSWERED_GRANT]),
+    );
+    expect((await answered.authenticate(bearer('t')))?.permissions).toEqual(['leave.read']);
+
+    const silent = new PlatformTokenAuthenticationPort(
+      verifying(withPerms),
+      undefined,
+      answering(),
+    );
+    expect((await silent.authenticate(bearer('t')))?.permissions).toEqual([]);
+  });
+
+  it('falls back to the token only under accept, and says so each time', async () => {
+    let told = 0;
+    const port = new PlatformTokenAuthenticationPort(
+      verifying(withPerms),
+      undefined,
+      answering(),
+      'introspection-or-token',
+      () => {
+        told += 1;
+      },
+    );
+    expect((await port.authenticate(bearer('t')))?.permissions).toEqual(['people.person.read']);
+    expect(told).toBe(1);
+  });
+
+  it('still prefers what Identity answered under accept, and is then not told', async () => {
+    let told = 0;
+    const port = new PlatformTokenAuthenticationPort(
+      verifying(withPerms),
+      undefined,
+      answering([ANSWERED_GRANT]),
+      'introspection-or-token',
+      () => {
+        told += 1;
+      },
+    );
+    expect((await port.authenticate(bearer('t')))?.permissions).toEqual(['leave.read']);
+    expect(told).toBe(0);
+  });
+});

@@ -19,7 +19,14 @@ import { grantsForSession } from './mfa-sensitive-permissions.js';
 import { PlatformPermissionChecker } from './permission-checker.js';
 import { runWithGrants } from './request-grants.js';
 import { IdentityWorkRolesClient, workRolesBaseFrom } from './work-roles.client.js';
-import { WORK_ROLES_CLIENT, WorkRolesController } from './work-roles.controller.js';
+import { SlidingWindowRateLimiter } from '../security/rate-limiter.js';
+
+import {
+  WORK_ROLE_CALLS_PER_MINUTE,
+  WORK_ROLES_CLIENT,
+  WORK_ROLES_LIMITER,
+} from './work-role-calls.js';
+import { WorkRolesController } from './work-roles.controller.js';
 
 /**
  * The company administrator's Work role routes (ADR-0081), through the real controller, pipeline,
@@ -39,6 +46,8 @@ interface Asked {
   readonly method: string;
   readonly url: string;
   readonly authorization: string | null;
+  readonly correlation: string | null;
+  readonly credential: string | null;
 }
 
 /** Identity, answering `status` and `body` to everything, and remembering each question. */
@@ -48,6 +57,8 @@ const identityAnswering = (status: number, body: unknown, asked: Asked[]): typeo
       method: init.method ?? 'GET',
       url: input.toString(),
       authorization: new Headers(init.headers).get('authorization'),
+      correlation: new Headers(init.headers).get('x-correlation-id'),
+      credential: new Headers(init.headers).get('x-munaxa-product-credential'),
     });
     return Promise.resolve(Response.json(body, { status }));
   }) as typeof fetch;
@@ -56,8 +67,12 @@ interface Stage {
   readonly application: INestApplication;
   readonly membershipId: string;
   readonly neighbourId: string;
+  readonly suspendedId: string;
   readonly asked: Asked[];
 }
+
+const CORRELATION = 'corr-work-1';
+const CREDENTIAL = 'w'.repeat(40);
 
 const stage = async (
   answer: { status: number; body: unknown },
@@ -97,6 +112,19 @@ const stage = async (
     );
   const membershipId = await admit(TENANT, 'platform-sara');
   const neighbourId = await admit(OTHER_TENANT, 'platform-jasmine');
+  const suspendedId = await admit(TENANT, 'platform-former');
+  await runInContext({ tenantId: TENANT, correlationId: uuidV7(), actor: 'user:seed' }, () =>
+    runWithGrants(new Set(['identity.membership.manage']), async () => {
+      const suspended = await build(TENANT).send({
+        commandName: 'identity.change-membership',
+        membershipId: suspendedId,
+        transition: 'suspend',
+        expectedVersion: 1,
+        reason: 'For the test',
+      });
+      if (!suspended.ok) throw new Error('seed failed');
+    }),
+  );
 
   const asked: Asked[] = [];
   const testing = await Test.createTestingModule({
@@ -109,7 +137,12 @@ const stage = async (
           BASE,
           1_000,
           identityAnswering(answer.status, answer.body, asked),
+          CREDENTIAL,
         ),
+      },
+      {
+        provide: WORK_ROLES_LIMITER,
+        useValue: { store: new SlidingWindowRateLimiter(), now: () => 1_000_000 },
       },
       { provide: APP_GUARD, useClass: AuthenticatedTenantGuard },
     ],
@@ -124,7 +157,7 @@ const stage = async (
       });
       const remembering = incoming;
       remembering.mfaWithheld = withheld;
-      runInContext({ tenantId: TENANT, correlationId: uuidV7(), actor: 'user:admin' }, () =>
+      runInContext({ tenantId: TENANT, correlationId: CORRELATION, actor: 'user:admin' }, () =>
         runWithGrants(usable, next, withheld),
       );
     },
@@ -132,7 +165,7 @@ const stage = async (
   configureApplication(application, environment);
   await application.init();
   open.push(application);
-  return { application, membershipId, neighbourId, asked };
+  return { application, membershipId, neighbourId, suspendedId, asked };
 };
 
 let open: INestApplication[] = [];
@@ -166,8 +199,42 @@ describe('giving and taking a Work role', () => {
         method: 'PUT',
         url: `${BASE}members/platform-sara/roles/work-hr-admin`,
         authorization: 'Bearer the-admins-own-token',
+        correlation: CORRELATION,
+        credential: CREDENTIAL,
       },
     ]);
+  });
+
+  it('gives no role to a membership that may not act, and still takes one away (L-4)', async () => {
+    const staged = await stage(
+      { status: 200, body: { accountId: 'platform-former', role: 'work-hr-admin', changed: true } },
+      ADMIN,
+    );
+    const path = `/api/v1/identity/members/${staged.suspendedId}/work-roles/work-hr-admin`;
+    const given = await request(server(staged)).put(path).set(TOKEN);
+    expect([given.status, (given.body as { code?: string }).code]).toEqual([
+      409,
+      'work.member_not_active',
+    ]);
+    expect(staged.asked).toEqual([]);
+
+    const taken = await request(server(staged)).delete(path).set(TOKEN);
+    expect(taken.status).toBe(200);
+    expect(staged.asked.map((asked) => asked.method)).toEqual(['DELETE']);
+  });
+
+  it('limits one administrator, before Identity is asked (L-1)', async () => {
+    const staged = await stage({ status: 200, body: { roles: [] } }, ADMIN);
+    for (let call = 0; call < WORK_ROLE_CALLS_PER_MINUTE; call += 1) {
+      const allowed = await request(server(staged)).get('/api/v1/identity/work-roles').set(TOKEN);
+      expect(allowed.status).toBe(200);
+    }
+    const refused = await request(server(staged)).get('/api/v1/identity/work-roles').set(TOKEN);
+    expect([refused.status, (refused.body as { code?: string }).code]).toEqual([
+      429,
+      'work.rate_limited',
+    ]);
+    expect(staged.asked).toHaveLength(WORK_ROLE_CALLS_PER_MINUTE);
   });
 
   it("answers another tenant's member as not found, and never asks Identity", async () => {
@@ -218,6 +285,12 @@ describe('giving and taking a Work role', () => {
 describe("Identity's answers", () => {
   it.each([
     [409, 'LAST_ADMINISTRATOR', 409, 'work.last_administrator'],
+    [403, 'SELF_ASSIGNMENT', 403, 'work.self_assignment_refused'],
+    [409, 'SEGREGATION_OF_DUTIES', 409, 'work.segregation_of_duties'],
+    [403, 'REAUTHENTICATION_REQUIRED', 403, 'work.reauthentication_required'],
+    [401, 'PRODUCT_CREDENTIAL_REQUIRED', 503, 'work.role_administration_unavailable'],
+    [404, 'ORGANISATION_API_DISABLED', 503, 'work.role_administration_unavailable'],
+    [429, 'RATE_LIMITED', 429, 'work.rate_limited'],
     [422, 'ROLE_ASSIGNMENT_TOO_LARGE', 422, 'work.role_assignment_too_large'],
     [404, 'ROLE_NOT_FOUND', 404, 'work.role_not_found'],
     [404, 'ACCOUNT_NOT_FOUND', 404, 'work.member_not_found'],
@@ -259,6 +332,12 @@ describe("where Identity's routes are", () => {
       workRolesBaseFrom({
         ...base,
         revocation: { kind: 'introspect', url: 'https://id.example.test/api/auth/introspect' },
+      } as never),
+    ).toBe('https://id.example.test/api/auth/organisation/products/work/');
+    expect(
+      workRolesBaseFrom({
+        ...base,
+        revocation: { kind: 'introspect', url: 'https://id.example.test/api/auth/introspect/' },
       } as never),
     ).toBe('https://id.example.test/api/auth/organisation/products/work/');
     expect(workRolesBaseFrom({ ...base, revocation: { kind: 'disabled' } } as never)).toBe(

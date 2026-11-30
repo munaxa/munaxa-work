@@ -9,7 +9,12 @@ import type { PlatformAuthenticationConfiguration } from '@work/config';
  * (fresh, from its own database, not from the token), audits the change, refuses one that would
  * make the person's session cookie too large, and refuses an administrator who would remove their
  * own last administration role. This client forwards the administrator's own bearer token, so
- * Identity decides as that person and nobody else; Work holds no credential of its own for this.
+ * Identity decides as that person and nobody else.
+ *
+ * **Work also says it is Work** (review M-4). A token on its own is something every service the
+ * person used has seen; with `IDENTITY_PRODUCT_CREDENTIAL` configured, every call also carries
+ * Work's product credential (`x-munaxa-product-credential`), and an Identity that requires one
+ * refuses a caller without it. The credential is a deployment secret and never logged.
  *
  * **What Work adds is the tenant.** The account is never taken from the caller: it is found from a
  * membership of the current tenant (`identity.member-platform-account`) before this is called.
@@ -31,6 +36,12 @@ export interface MemberWorkRoles {
   readonly identifier: string;
   readonly status: string;
   readonly roles: readonly { readonly key: string; readonly assignedAt: string }[];
+}
+
+/** One administrator's call: their own token, and the correlation id Identity's audit carries. */
+export interface WorkRoleCall {
+  readonly bearer: string;
+  readonly correlationId?: string;
 }
 
 export interface WorkRoleChange {
@@ -64,7 +75,32 @@ const REFUSALS: Readonly<Record<string, readonly [number, string, string]>> = {
   LAST_ADMINISTRATOR: [
     409,
     'work.last_administrator',
-    'You cannot remove your own last administration role.',
+    'This would leave the organisation without an administrator.',
+  ],
+  SELF_ASSIGNMENT: [
+    403,
+    'work.self_assignment_refused',
+    'You cannot give yourself a role. Ask another administrator.',
+  ],
+  SEGREGATION_OF_DUTIES: [
+    409,
+    'work.segregation_of_duties',
+    'This member would then both prepare and approve the same work. Remove the other role first.',
+  ],
+  REAUTHENTICATION_REQUIRED: [
+    403,
+    'work.reauthentication_required',
+    'Giving this role needs you to confirm it is you. Verify again and retry.',
+  ],
+  PRODUCT_CREDENTIAL_REQUIRED: [
+    503,
+    'work.role_administration_unavailable',
+    'Role administration is not set up for this deployment.',
+  ],
+  ORGANISATION_API_DISABLED: [
+    503,
+    'work.role_administration_unavailable',
+    'Role administration is not set up for this deployment.',
   ],
   ROLE_ASSIGNMENT_TOO_LARGE: [
     422,
@@ -138,46 +174,71 @@ const changeFrom = (body: unknown): WorkRoleChange | undefined =>
 /** Identity's own grammar for a role key; anything else never leaves Work. */
 export const WORK_ROLE_KEY = /^work-[a-z0-9-]{1,59}$/;
 
-/** Where Identity's organisation role routes for Work are, from the deployment's configuration. */
-export const workRolesBaseFrom = (configuration: PlatformAuthenticationConfiguration): string =>
-  configuration.revocation.kind === 'introspect'
-    ? new URL('organisation/products/work/', configuration.revocation.url).toString()
-    : new URL('/api/auth/organisation/products/work/', configuration.issuer).toString();
+/**
+ * Where Identity's organisation role routes for Work are, from the deployment's configuration:
+ * beside the introspection route (`…/api/auth/introspect` → `…/api/auth/organisation/…`), whether
+ * or not that URL was written with a trailing slash (review I-4), or at the issuer without one.
+ */
+export const workRolesBaseFrom = (configuration: PlatformAuthenticationConfiguration): string => {
+  if (configuration.revocation.kind !== 'introspect') {
+    return new URL('/api/auth/organisation/products/work/', configuration.issuer).toString();
+  }
+  const introspection = new URL(configuration.revocation.url);
+  introspection.pathname = introspection.pathname.replace(/\/+$/, '');
+  introspection.search = '';
+  introspection.hash = '';
+  return new URL('organisation/products/work/', introspection).toString();
+};
+
+export const PRODUCT_CREDENTIAL_HEADER = 'x-munaxa-product-credential';
 
 export class IdentityWorkRolesClient {
   public constructor(
     private readonly base: string,
     private readonly timeoutMs: number,
     private readonly send: typeof fetch = globalThis.fetch,
+    /** Work's product credential, when the deployment configured one (M-4). */
+    private readonly productCredential?: string,
   ) {}
 
-  public async roles(bearer: string): Promise<readonly WorkRoleDefinition[]> {
-    return this.call('GET', 'roles', bearer, definitionsFrom);
+  public async roles(call: WorkRoleCall): Promise<readonly WorkRoleDefinition[]> {
+    return this.call('GET', 'roles', call, definitionsFrom);
   }
 
-  public async memberRoles(bearer: string, accountId: string): Promise<MemberWorkRoles> {
+  public async memberRoles(call: WorkRoleCall, accountId: string): Promise<MemberWorkRoles> {
     return this.call(
       'GET',
       `members/${encodeURIComponent(accountId)}/roles`,
-      bearer,
+      call,
       memberRolesFrom,
     );
   }
 
   public async change(
     method: 'PUT' | 'DELETE',
-    bearer: string,
+    call: WorkRoleCall,
     accountId: string,
     role: string,
   ): Promise<WorkRoleChange> {
     const path = `members/${encodeURIComponent(accountId)}/roles/${encodeURIComponent(role)}`;
-    return this.call(method, path, bearer, changeFrom);
+    return this.call(method, path, call, changeFrom);
+  }
+
+  private headersFor(call: WorkRoleCall): Record<string, string> {
+    return {
+      authorization: `Bearer ${call.bearer}`,
+      accept: 'application/json',
+      ...(call.correlationId === undefined ? {} : { 'x-correlation-id': call.correlationId }),
+      ...(this.productCredential === undefined
+        ? {}
+        : { [PRODUCT_CREDENTIAL_HEADER]: this.productCredential }),
+    };
   }
 
   private async call<T>(
     method: string,
     path: string,
-    bearer: string,
+    call: WorkRoleCall,
     read: (body: unknown) => T | undefined,
   ): Promise<T> {
     let response: Response;
@@ -185,7 +246,7 @@ export class IdentityWorkRolesClient {
     try {
       response = await this.send(new URL(path, this.base), {
         method,
-        headers: { authorization: `Bearer ${bearer}`, accept: 'application/json' },
+        headers: this.headersFor(call),
         redirect: 'error',
         signal: AbortSignal.timeout(this.timeoutMs),
       });
