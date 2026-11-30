@@ -1,0 +1,134 @@
+import { apiOutcome, type ApiOutcome } from '../shell/api-request';
+
+/**
+ * What the Roles screens read (walkthrough C-1 follow-up): the members of this company, the Munaxa
+ * Work roles Identity offers, and the roles one member holds.
+ *
+ * Roles are Identity's, reached through Work's `/identity/work-roles` routes, which forward the
+ * administrator's own session (munaxa-work#67). Members and their names are Work's own membership
+ * records. Every read is the signed-in person's, so somebody who does not administer members is
+ * refused by the API, not by this screen.
+ */
+
+export const ROLES_PERMISSION = 'identity.membership.manage';
+export const ROLES_UNAVAILABLE = 'work.role_administration_unavailable';
+
+export interface WorkRole {
+  readonly key: string;
+  readonly name: string;
+  readonly description: string | null;
+  readonly requiresMfa: boolean;
+}
+
+export interface HeldRole {
+  readonly key: string;
+  readonly assignedAt?: string;
+}
+
+export interface MemberRoles {
+  readonly membershipId: string;
+  readonly identifier?: string;
+  readonly status?: string;
+  readonly roles: readonly HeldRole[];
+}
+
+export interface Member {
+  readonly id: string;
+  readonly status: string;
+  readonly joinedAt?: string;
+  readonly displayName?: Readonly<Record<string, string>>;
+  readonly jobTitle?: Readonly<Record<string, string>>;
+}
+
+interface Membership {
+  readonly id: string;
+  readonly status: string;
+  readonly joinedAt?: string;
+}
+
+interface Description {
+  readonly membership?: Membership;
+  readonly profile?: {
+    readonly displayName?: Readonly<Record<string, string>>;
+    readonly jobTitle?: Readonly<Record<string, string>>;
+  };
+}
+
+interface Page<TItem> {
+  readonly items?: readonly TItem[];
+  readonly total?: number;
+}
+
+export const PAGE_SIZE = 25;
+
+const memberOf = (membership: Membership, description: Description | undefined): Member => ({
+  id: membership.id,
+  status: membership.status,
+  ...(membership.joinedAt === undefined ? {} : { joinedAt: membership.joinedAt }),
+  ...(description?.profile?.displayName === undefined
+    ? {}
+    : { displayName: description.profile.displayName }),
+  ...(description?.profile?.jobTitle === undefined
+    ? {}
+    : { jobTitle: description.profile.jobTitle }),
+});
+
+const describe = async (membershipId: string): Promise<Description | undefined> => {
+  const answer = await apiOutcome<Description>(`/identity/members/${membershipId}`);
+  return answer.kind === 'ok' ? answer.value : undefined;
+};
+
+export interface MemberList {
+  readonly members: readonly Member[];
+  readonly total: number;
+}
+
+/**
+ * One page of members, each with the name on their business profile.
+ *
+ * The membership list carries no names (Identity keeps them on the profile), so each row is
+ * described once. A page is 25, so this is 25 reads in parallel, and none of them counts against
+ * the role-call limit.
+ */
+export const loadMembers = async (page: number): Promise<ApiOutcome<MemberList>> => {
+  const listed = await apiOutcome<Page<Membership>>(
+    `/identity/members?page=${String(page)}&pageSize=${String(PAGE_SIZE)}`,
+  );
+  if (listed.kind !== 'ok') return listed;
+  const memberships = listed.value.items ?? [];
+  const descriptions = await Promise.all(memberships.map((membership) => describe(membership.id)));
+  return {
+    kind: 'ok',
+    value: {
+      members: memberships.map((membership, index) => memberOf(membership, descriptions[index])),
+      total: listed.value.total ?? memberships.length,
+    },
+  };
+};
+
+export interface MemberAccess {
+  readonly member: Member | undefined;
+  readonly catalogue: ApiOutcome<{ readonly roles: readonly WorkRole[] }>;
+  readonly held: ApiOutcome<MemberRoles>;
+}
+
+/** One member, the roles on offer, and the roles they hold: three reads, together. */
+export const loadMemberAccess = async (membershipId: string): Promise<MemberAccess> => {
+  const [description, catalogue, held] = await Promise.all([
+    describe(membershipId),
+    apiOutcome<{ readonly roles: readonly WorkRole[] }>('/identity/work-roles'),
+    apiOutcome<MemberRoles>(`/identity/members/${membershipId}/work-roles`),
+  ]);
+  return {
+    member:
+      description?.membership === undefined
+        ? undefined
+        : memberOf(description.membership, description),
+    catalogue,
+    held,
+  };
+};
+
+/** Identity's organisation API is not configured here yet: say so, rather than show a fault. */
+export const notSetUp = (answer: ApiOutcome<unknown>): boolean =>
+  answer.kind === 'unavailable' && answer.code === ROLES_UNAVAILABLE;
