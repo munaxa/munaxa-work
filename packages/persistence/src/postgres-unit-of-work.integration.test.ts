@@ -9,7 +9,7 @@ import {
 } from '@work/kernel';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
-import { PostgresUnitOfWork } from './postgres-unit-of-work.js';
+import { PostgresUnitOfWork, TransactionRolledBackException } from './postgres-unit-of-work.js';
 
 /**
  * Proves the three properties a Unit of Work exists to guarantee, against a real database:
@@ -132,6 +132,56 @@ describeWithDatabase('PostgresUnitOfWork', () => {
 
     expect(published).toHaveLength(0);
     expect(after.rows[0]?.count).toBe(before.rows[0]?.count);
+  });
+
+  /**
+   * Work that catches a failed statement and returns normally leaves PostgreSQL's transaction
+   * aborted; `commit` then answers ROLLBACK without an error. That is a failure: nothing is
+   * written and nothing is published (review 02 Addendum 3, L-A).
+   */
+  it('treats a commit PostgreSQL answers with ROLLBACK as a failure, and publishes nothing', async () => {
+    dispatcher.register(recorder('probe.created'));
+    const id = uuidV7();
+
+    await expect(
+      runInContext(context, async () =>
+        unitOfWork.execute(async (transaction) => {
+          transaction.collect([anEvent('probe.created')]);
+          await transaction.execute('insert into uow_probe values ($1, $2)', [id, tenantId]);
+          await transaction
+            .execute('insert into uow_probe values ($1, $2)', [id, tenantId])
+            .catch(() => undefined);
+          return 'refused, but returned normally';
+        }),
+      ),
+    ).rejects.toBeInstanceOf(TransactionRolledBackException);
+
+    const rows = await pool.query('select id from uow_probe where id = $1', [id]);
+
+    expect(published).toHaveLength(0);
+    expect(rows.rows).toHaveLength(0);
+  });
+
+  it('returns a refusal from work whose transaction was aborted, and publishes nothing', async () => {
+    dispatcher.register(recorder('probe.created'));
+    const id = uuidV7();
+
+    const result = await runInContext(context, async () =>
+      unitOfWork.execute(async (transaction) => {
+        transaction.collect([anEvent('probe.created')]);
+        await transaction.execute('insert into uow_probe values ($1, $2)', [id, tenantId]);
+        await transaction
+          .execute('insert into uow_probe values ($1, $2)', [id, tenantId])
+          .catch(() => undefined);
+        return { ok: false, error: { kind: 'conflict', reason: 'taken' } };
+      }),
+    );
+
+    const rows = await pool.query('select id from uow_probe where id = $1', [id]);
+
+    expect(result).toEqual({ ok: false, error: { kind: 'conflict', reason: 'taken' } });
+    expect(published).toHaveLength(0);
+    expect(rows.rows).toHaveLength(0);
   });
 
   it('does not publish before the commit — a handler cannot observe an uncommitted write', async () => {

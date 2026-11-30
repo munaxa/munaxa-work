@@ -87,14 +87,12 @@ suite('career repository exactness', () => {
      */
     it('refuses an impossible day rather than rolling it into the next month', async () => {
       for (const impossible of ['2026-02-30', '2026-04-31', '2025-02-29']) {
+        // The error leaves the unit of work, which rolls back: work that caught it and returned
+        // would hand the unit of work an aborted transaction to commit (review 02 Addendum 3, L-A).
         const refused = await inA(async (transaction) => {
           const state = { ...aPlan(), startedOn: impossible };
 
-          try {
-            await fixture.stores.plans.insertIfAbsent(transaction, state);
-          } catch (error: unknown) {
-            return refusalOf(error);
-          }
+          await fixture.stores.plans.insertIfAbsent(transaction, state);
           return 'accepted';
         }).catch((error: unknown) => refusalOf(error));
 

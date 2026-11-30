@@ -4,7 +4,8 @@ import request from 'supertest';
 import { EMPLOYMENT_HAS_ANOTHER_LOGIN, type IdentityDispatcher } from '@work/identity';
 import { err, runInContext, success, uuidV7 } from '@work/kernel';
 import type { Request } from 'express';
-import { afterEach, describe, expect, it } from 'vitest';
+import { Logger } from '@nestjs/common';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
   ADMIN,
@@ -97,6 +98,7 @@ describe('the job card: GET /identity/employments/{employmentId}/login', () => {
       employmentId: EMPLOYMENT,
       hasLogin: true,
       membershipId,
+      memberStatus: 'active',
       email: OMAR.email,
       displayName: 'Omar Haddad',
       emailVerified: false,
@@ -172,7 +174,12 @@ describe('S2-7: withdrawing ends the login in Work too', () => {
 });
 
 describe('S2-6: an account this request made is withdrawn when Work refuses', () => {
-  const service = (refusal: unknown, created: boolean, memberHere: unknown = null) => {
+  const service = (
+    refusal: unknown,
+    created: boolean,
+    memberHere: unknown = null,
+    membership: unknown = success(memberHere),
+  ) => {
     const calls: string[] = [];
     const identity = {
       addLogin: () =>
@@ -195,7 +202,7 @@ describe('S2-6: an account this request made is withdrawn when Work refuses', ()
           query.queryName === 'employment.read-employment'
             ? success({})
             : query.queryName === 'identity.account-membership'
-              ? success(memberHere)
+              ? membership
               : success([]),
         ),
       send: () => Promise.resolve(refusal),
@@ -239,5 +246,27 @@ describe('S2-6: an account this request made is withdrawn when Work refuses', ()
       asAdmin(() => logins.add(incoming, { employmentId: EMPLOYMENT, email: OMAR.email })),
     ).rejects.toMatchObject({ status: 409 });
     expect(calls).toEqual([]);
+  });
+
+  it('L-3: an undo whose membership check failed is recorded as failed, not as done', async () => {
+    const logged = vi.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
+    try {
+      const { logins, calls } = service(
+        err({ kind: 'conflict', reason: EMPLOYMENT_HAS_ANOTHER_LOGIN }),
+        true,
+        null,
+        err({ kind: 'unavailable', reason: 'identity.store_unavailable' }),
+      );
+      await expect(
+        asAdmin(() => logins.add(incoming, { employmentId: EMPLOYMENT, email: OMAR.email })),
+      ).rejects.toMatchObject({ status: 409 });
+      expect(calls).toEqual([]);
+      const events = logged.mock.calls.map(([line]) => JSON.parse(String(line)) as object);
+      expect(events).toContainEqual(
+        expect.objectContaining({ action: 'undo', subject: 'acct-new', outcome: 'failed' }),
+      );
+    } finally {
+      logged.mockRestore();
+    }
   });
 });

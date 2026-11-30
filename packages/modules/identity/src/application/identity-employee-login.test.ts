@@ -7,11 +7,13 @@ import {
   EMPLOYMENT_HAS_ANOTHER_LOGIN,
 } from './employee-login.use-case.js';
 import { EMPLOYMENT_LINK_IS_CALLER } from './employment-linking.use-case.js';
+import { inMemoryIdentityStores } from './in-memory-stores.js';
 import {
   TENANT_A,
   asTenant,
   ask,
   harnessFor,
+  harnessWithStores,
   joinedMemberAs,
   send,
   type Harness,
@@ -99,7 +101,11 @@ describe('identity.withdraw-employee-login and identity.employment-login', () =>
         assertSucceeded(
           await ask(harness, { queryName: 'identity.employment-login', employmentId }),
         ),
-      ).toEqual({ membershipId: added.membershipId, platformUserId: 'platform-omar' });
+      ).toEqual({
+        membershipId: added.membershipId,
+        platformUserId: 'platform-omar',
+        membershipStatus: 'active',
+      });
 
       const withdraw = () =>
         send(harness, {
@@ -211,6 +217,34 @@ describe('identity.link-employment and make-employment-primary (review 02 Addend
       expect(await jobsOf(harness, other.membershipId)).toEqual([]);
       // Anyone else's own, unheld job is still linked as before.
       assertSucceeded(await linkJob(harness, other.membershipId, uuidV7()));
+    });
+  });
+
+  /**
+   * Two requests at once both read "nobody holds it" (Addendum 2, L-2). Here the read is made to
+   * answer that, as it would for the request that read before the other inserted: the one-holder
+   * index refuses the insert, and both handlers answer the same refusal as the read would have.
+   */
+  it('refuses the second holder even when its read raced the first, for linking and adding', async () => {
+    const stores = inMemoryIdentityStores();
+    const racing = harnessWithStores(TENANT_A, {
+      ...stores,
+      memberships: { ...stores.memberships, activeForEmployment: () => Promise.resolve([]) },
+    });
+    const refused = {
+      ok: false,
+      error: { kind: 'conflict', reason: EMPLOYMENT_HAS_ANOTHER_LOGIN },
+    };
+    const cfoJob = uuidV7();
+    await asTenant(TENANT_A, async () => {
+      const cfo = await joinedMemberAs(racing, 'cfo@nour.example', 'platform-cfo');
+      const other = await joinedMemberAs(racing, 'omar@nour.example', 'platform-omar');
+      assertSucceeded(await linkJob(racing, cfo.membershipId, cfoJob));
+
+      expect(await linkJob(racing, other.membershipId, cfoJob)).toEqual(refused);
+      expect(await addLogin(racing, 'platform-omar', cfoJob)).toEqual(refused);
+      expect(await addLogin(racing, 'platform-new', cfoJob)).toEqual(refused);
+      expect(await jobsOf(racing, other.membershipId)).toEqual([]);
     });
   });
 });

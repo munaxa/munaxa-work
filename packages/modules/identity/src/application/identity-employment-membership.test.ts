@@ -167,15 +167,16 @@ describe('the memberships that hold one employment', () => {
   /**
    * Two holders come back as two, in a stable order, and Identity picks neither.
    *
-   * `employment_link` is unique per `(membership, employment)` pair, so nothing prevents one job
-   * being linked to two memberships. Collapsing them to the first here would be a routing rule
-   * invented inside a read by whoever wrote the `limit 1` — so both are returned and the choosing
-   * is left to a caller with approval to choose.
+   * The database no longer stores two live links for one job (`employment_link_one_holder_key`,
+   * review 02 Addendum 2, L-2), so this state exists only in this fake. The read still does not
+   * collapse a list to its first row: that would be a routing rule invented inside a read by
+   * whoever wrote the `limit 1`, so both are returned and the choosing is left to a caller with
+   * approval to choose.
    */
   it('returns every holder, in a stable order, and chooses none of them', async () => {
     const first = await memberHolding(harness, EMPLOYMENT, 'platform-sara');
-    // A second holder can no longer be linked (review 02 Addendum 1, P-1), but rows written before
-    // that rule may hold one: the query still answers them all. Linked elsewhere, then moved.
+    // A second holder can no longer be linked (Addendum 1, P-1; Addendum 2, L-2), so the fake is
+    // made to hold one: linked elsewhere, then moved, which the fake's update allows.
     const second = await memberHolding(harness, OTHER_EMPLOYMENT, 'platform-omar');
     await asTenant(TENANT_A, () =>
       harness.work.execute(async (transaction) => {

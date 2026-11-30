@@ -58,6 +58,16 @@ export interface TenantMembershipStore {
     transaction: Transaction,
     employmentId: string,
   ): Promise<readonly TenantMembershipState[]>;
+  /**
+   * The membership one employment is live-linked to, whatever that membership's status: at most
+   * one, by `employment_link_one_holder_key` (review 02 Addendum 2, L-2). The job card's answer
+   * (Addendum 3, I-β): a job still linked to a suspended or ended member has a holder, and adding
+   * another login to it is refused, so the card says so rather than "no login".
+   */
+  holderOfEmployment(
+    transaction: Transaction,
+    employmentId: string,
+  ): Promise<TenantMembershipState | undefined>;
   byUser(
     transaction: Transaction,
     workforceUserId: string,

@@ -10,6 +10,7 @@ import {
 import { EmploymentLink } from '../domain/employment-link.js';
 
 import { EMPLOYMENT_HAS_ANOTHER_LOGIN } from './employee-login.use-case.js';
+import { refusingAnotherHolder } from './employment-link-holder.js';
 import {
   conflicted,
   currentTenant,
@@ -31,7 +32,9 @@ import type { IdentityDependencies } from './identity-dependencies.js';
  * carries its holder's own payslips and leave, so an administrator cannot link a job to their own
  * membership or make one of their own links primary (`identity.employment_link_is_caller`), and a
  * job another active member already holds is not linked to a second person
- * (`identity.employment_has_another_login`). Every change's event names the administrator.
+ * (`identity.employment_has_another_login`). Two requests at once cannot both win: a partial unique
+ * index allows one live link per job, and losing to it is the same refusal (Addendum 2, L-2).
+ * Every change's event names the administrator.
  */
 
 /** The membership a link would change is the caller's own (P-1). */
@@ -62,48 +65,52 @@ export const linkEmploymentHandler = (
       : [{ field: 'employmentId', message: 'must be an employment identifier' }],
 
   handle: async (command) =>
-    dependencies.unitOfWork.execute(async (transaction) => {
-      const membership = await dependencies.stores.memberships.byId(
-        transaction,
-        command.membershipId,
-      );
+    refusingAnotherHolder(EMPLOYMENT_HAS_ANOTHER_LOGIN, () =>
+      dependencies.unitOfWork.execute(async (transaction) => {
+        const membership = await dependencies.stores.memberships.byId(
+          transaction,
+          command.membershipId,
+        );
 
-      if (membership === undefined) return notFound('membership');
-      if (isCallersMembership(membership)) return conflicted(EMPLOYMENT_LINK_IS_CALLER);
-      const holders = await dependencies.stores.memberships.activeForEmployment(
-        transaction,
-        command.employmentId,
-      );
-      if (holders.some((holder) => holder.id !== membership.id)) {
-        return conflicted(EMPLOYMENT_HAS_ANOTHER_LOGIN);
-      }
+        if (membership === undefined) return notFound('membership');
+        if (isCallersMembership(membership)) return conflicted(EMPLOYMENT_LINK_IS_CALLER);
+        const holders = await dependencies.stores.memberships.activeForEmployment(
+          transaction,
+          command.employmentId,
+        );
+        if (holders.some((holder) => holder.id !== membership.id)) {
+          return conflicted(EMPLOYMENT_HAS_ANOTHER_LOGIN);
+        }
 
-      const origin = originOfCurrentRequest();
-      const now = dependencies.clock.now();
+        const origin = originOfCurrentRequest();
+        const now = dependencies.clock.now();
 
-      // "Exactly one primary" is an invariant across links, so the incumbent is demoted in the
-      // same transaction. Doing it afterwards would leave a window with two primaries, and a
-      // payroll grouping run in that window would produce a wrong answer nobody could reproduce.
-      if (command.isPrimary) {
-        await demoteIncumbent(dependencies, transaction, command.membershipId, origin, now);
-      }
+        // "Exactly one primary" is an invariant across links, so the incumbent is demoted in the
+        // same transaction. Doing it afterwards would leave a window with two primaries, and a
+        // payroll grouping run in that window would produce a wrong answer nobody could reproduce.
+        if (command.isPrimary) {
+          await demoteIncumbent(dependencies, transaction, command.membershipId, origin, now);
+        }
 
-      const link = EmploymentLink.link(
-        {
-          tenantId: currentTenant(),
-          membershipId: command.membershipId,
-          employmentId: command.employmentId,
-          isPrimary: command.isPrimary,
-        },
-        origin,
-        now,
-      );
+        const link = EmploymentLink.link(
+          {
+            tenantId: currentTenant(),
+            membershipId: command.membershipId,
+            employmentId: command.employmentId,
+            isPrimary: command.isPrimary,
+          },
+          origin,
+          now,
+        );
 
-      await dependencies.stores.employmentLinks.insert(transaction, link.snapshot());
-      transaction.collect(link.pullEvents());
+        // The read above can lose a race, and does not see a suspended or ended holder; the
+        // one-holder index sees both, and its refusal rolls the whole transaction back (L-2, L-A).
+        await dependencies.stores.employmentLinks.insert(transaction, link.snapshot());
+        transaction.collect(link.pullEvents());
 
-      return success({ linkId: link.id, isPrimary: link.isPrimary, status: link.currentStatus });
-    }),
+        return success({ linkId: link.id, isPrimary: link.isPrimary, status: link.currentStatus });
+      }),
+    ),
 });
 
 export interface UnlinkEmployment extends Command {

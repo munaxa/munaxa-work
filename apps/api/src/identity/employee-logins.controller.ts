@@ -111,7 +111,7 @@ export class EmployeeLoginsController {
   @ApiOperation({ summary: 'Whether this job has a login, and whose ("Signs in as …")' })
   @ApiOkResponse({
     description:
-      '`{ employmentId, hasLogin: false }` or `{ employmentId, hasLogin: true, membershipId, email, displayName, emailVerified, invitationPending, accountStatus }`',
+      '`{ employmentId, hasLogin: false }` or `{ employmentId, hasLogin: true, membershipId, memberStatus, email, displayName, emailVerified, invitationPending, accountStatus }`',
   })
   public async employmentLogin(
     @Param('employmentId', ParseUUIDPipe) employmentId: string,

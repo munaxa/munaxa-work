@@ -300,42 +300,24 @@ suite('the Workflow API, routing and service levels', () => {
   });
 
   /**
-   * Two people hold the manager's employment, so the approval does not start (B-1).
-   *
-   * The refusal is a 422 — the request is well formed and the organization is ambiguous — and the
-   * whole start is refused, so nothing exists afterwards for anybody to find.
+   * Two people can no longer hold the manager's employment (B-1; review 02 Addendum 2, L-2):
+   * `employment_link_one_holder_key` refuses the second live link, so the ambiguous start cannot
+   * be reached over the real tables. The refusal itself is still covered by the reporting-line
+   * adapter's suite.
    */
   describe('when the manager is ambiguous', () => {
-    it('refuses the start and writes nothing at all', async () => {
-      await seedReportingLine(fixture.owner, {
-        tenantId: TENANT_A,
-        requesterMembershipId: REQUESTER,
-        requesterEmploymentId: REQUESTER_EMPLOYMENT,
-        line: {
-          managerEmploymentId: MANAGER_EMPLOYMENT,
-          managerMembershipIds: [MANAGER, DEPUTY],
-        },
-      });
-
-      const definitionId = await publishedStep({ routeToRequestersManager: true });
-      const refused = await start(definitionId, 'subject-6');
-
-      expect(refused.status).toBe(422);
-      expect(JSON.stringify(refused.body)).toContain('manager-membership-ambiguous');
-
-      const found = must(await get(application, '/instances?subjectId=subject-6'), 'searching');
-
-      expect((found as { total: number }).total).toBe(0);
-
-      const rows = await fixture.rowsIn(TENANT_A, 'select id from workflow_step');
-      const timeline = await fixture.rowsIn(TENANT_A, 'select id from workflow_history');
-
-      expect(rows).toStrictEqual([]);
-      expect(timeline).toStrictEqual([]);
-
-      const queue = must(await get(asManager, '/approvals/pending'), 'the queue');
-
-      expect((queue as { total: number }).total).toBe(0);
+    it('cannot be seeded: the database keeps one holder per job', async () => {
+      await expect(
+        seedReportingLine(fixture.owner, {
+          tenantId: TENANT_A,
+          requesterMembershipId: REQUESTER,
+          requesterEmploymentId: REQUESTER_EMPLOYMENT,
+          line: {
+            managerEmploymentId: MANAGER_EMPLOYMENT,
+            managerMembershipIds: [MANAGER, DEPUTY],
+          },
+        }),
+      ).rejects.toMatchObject({ code: '23505', constraint: 'employment_link_one_holder_key' });
     });
   });
 });

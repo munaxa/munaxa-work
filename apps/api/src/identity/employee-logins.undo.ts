@@ -12,7 +12,8 @@ const EMPLOYEE_ROLE = 'work-employee';
  * removed); a role it gave an account that already existed is removed. Never an account another
  * request has meanwhile made a member of this tenant (Addendum 1, A1-6): that one is left alone,
  * and so is one whose membership cannot be checked. Best effort: false when Identity could not be
- * reached, for the caller to log; the refusal stands either way.
+ * reached or the membership could not be checked, for the caller to record as a failed undo; the
+ * refusal stands either way.
  */
 export const undoAdd = async (
   dispatcher: IdentityDispatcher,
@@ -26,9 +27,10 @@ export const undoAdd = async (
         { readonly membershipId: string } | null,
         AccountMembership
       >({ queryName: 'identity.account-membership', platformUserId: added.accountId });
-      if (member.ok && member.value === null) {
-        await identity.withdrawInvitation(call, added.accountId);
-      }
+      // Unchecked is not undone, and not reported as undone either (Addendum 2, L-3): the
+      // caller records the failed undo for an operator to look at.
+      if (!member.ok) return false;
+      if (member.value === null) await identity.withdrawInvitation(call, added.accountId);
     } else if (added.roleChanged === true) {
       await identity.change('DELETE', call, added.accountId, EMPLOYEE_ROLE);
     }

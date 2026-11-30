@@ -4,8 +4,10 @@ import {
   type Command,
   type CommandHandler,
   type EventOrigin,
+  type HandlerFailure,
   type Query,
   type QueryHandler,
+  type Result,
   type Transaction,
 } from '@work/kernel';
 
@@ -16,6 +18,7 @@ import type { IdentityResult } from '../domain/identity-rejection.js';
 import { isActingMembership } from '../domain/identity-vocabulary.js';
 
 import { admit, openPortals, resolveUser, seedPreferences } from './accept-invitation.use-case.js';
+import { refusingAnotherHolder } from './employment-link-holder.js';
 import {
   conflicted,
   isCallersMembership,
@@ -39,7 +42,7 @@ import type { IdentityDependencies } from './identity-dependencies.js';
  *
  * **One login per employment.** An employment already linked to an active membership of another
  * account is refused (`conflict`): two people signing in as one employee is the mistake this
- * screen exists to prevent.
+ * screen exists to prevent. Concurrent requests are decided by the one-holder index (L-2).
  *
  * **Never the caller's own account** (Work security review 02, S2-2): an administrator cannot give
  * themselves somebody else's job, and with it that job's own payslips and leave. The API refuses an
@@ -82,51 +85,53 @@ export const addEmployeeLoginHandler = (
       : [{ field: 'employmentId', message: 'must be an employment identifier' }]),
   ],
 
+  // The one-holder index's refusal rolls the whole transaction back, admission included (L-A).
   handle: async (command) =>
-    dependencies.unitOfWork.execute(async (transaction) => {
-      const now = dependencies.clock.now();
-      const origin = originOfCurrentRequest();
-      const user = await resolveUser(
-        dependencies,
-        transaction,
-        command.platformUserId,
+    refusingAnotherHolder(EMPLOYMENT_HAS_ANOTHER_LOGIN, () => addLogin(dependencies, command)),
+});
+
+/** The handler's one transaction: resolve, refuse, admit, link, open the portal, seed defaults. */
+const addLogin = (
+  dependencies: IdentityDependencies,
+  command: AddEmployeeLogin,
+): Promise<Result<EmployeeLoginAdded, HandlerFailure>> =>
+  dependencies.unitOfWork.execute(async (transaction) => {
+    const now = dependencies.clock.now();
+    const origin = originOfCurrentRequest();
+    const user = await resolveUser(dependencies, transaction, command.platformUserId, origin, now);
+    if (!user.ok) return refusedBy(user.error);
+    const refusal = await refusalFor(dependencies, transaction, user.value, command.employmentId);
+    if (refusal !== undefined) return conflicted(refusal);
+
+    const member = await membershipFor(dependencies, transaction, user.value, origin, now);
+    if (!member.ok) return refusedBy(member.error);
+    const { membership, changed: admitted } = member.value;
+
+    const existing = (
+      await dependencies.stores.employmentLinks.forMembership(transaction, membership.id)
+    ).find((link) => link.employmentId === command.employmentId && link.status === 'linked');
+    const linkId =
+      existing?.id ??
+      (await link(dependencies, transaction, membership, command.employmentId, {
         origin,
         now,
-      );
-      if (!user.ok) return refusedBy(user.error);
-      const refusal = await refusalFor(dependencies, transaction, user.value, command.employmentId);
-      if (refusal !== undefined) return conflicted(refusal);
+      }));
 
-      const member = await membershipFor(dependencies, transaction, user.value, origin, now);
-      if (!member.ok) return refusedBy(member.error);
-      const { membership, changed: admitted } = member.value;
+    await openPortals(
+      dependencies,
+      transaction,
+      { origin, occurredAt: now },
+      { membership, portals: ['employee'] },
+    );
+    await seedPreferences(dependencies, transaction, membership, origin, now);
 
-      const existing = (
-        await dependencies.stores.employmentLinks.forMembership(transaction, membership.id)
-      ).find((link) => link.employmentId === command.employmentId && link.status === 'linked');
-      const linkId =
-        existing?.id ??
-        (await link(dependencies, transaction, membership, command.employmentId, {
-          origin,
-          now,
-        }));
-
-      await openPortals(
-        dependencies,
-        transaction,
-        { origin, occurredAt: now },
-        { membership, portals: ['employee'] },
-      );
-      await seedPreferences(dependencies, transaction, membership, origin, now);
-
-      return success({
-        membershipId: membership.id,
-        employmentId: command.employmentId,
-        linkId,
-        changed: admitted || existing === undefined,
-      });
-    }),
-});
+    return success({
+      membershipId: membership.id,
+      employmentId: command.employmentId,
+      linkId,
+      changed: admitted || existing === undefined,
+    });
+  });
 
 /** Why this account may not take this job: it is the caller's, or someone else holds the job. */
 const refusalFor = async (
@@ -168,7 +173,10 @@ const membershipFor = async (
     : admitted;
 };
 
-/** Links the employment; primary only when the member holds no other job at all (S2-2). */
+/**
+ * Links the employment; primary only when the member holds no other job at all (S2-2). The
+ * one-holder index may refuse the insert (L-2); the handler maps that outside the transaction.
+ */
 const link = async (
   dependencies: IdentityDependencies,
   transaction: Transaction,
