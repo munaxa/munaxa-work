@@ -18,3 +18,37 @@
  * all three rendered at once.
  */
 @source '../../node_modules/@munaxa/platform/dist';
+
+/*
+ * The 2026-11-30 redesign (owner-approved), set as theme variables so every platform component
+ * keeps its own states. The page is a soft grey so white cards read as surfaces; the rail is deep
+ * burgundy (`--primary-950` family) with a white current item. The rail also carries `.dark`
+ * (see `shell/workspace-shell.tsx`), whose roles these refine; the doubled class outranks it.
+ *
+ * Contrast, measured against the rail `#3b0d22`: text `#ffffff` 16.6:1, secondary text `#e8cfdb`
+ * 11.4:1, current item `#3b0d22` on `#ffffff` 16.6:1.
+ */
+:root:not(.dark) {
+  --background: #f6f4f5;
+}
+
+.work-rail.dark {
+  --card: #3b0d22;
+  --card-foreground: #ffffff;
+  --background: #3b0d22;
+  --foreground: #ffffff;
+  --muted: rgb(255 255 255 / 0.1);
+  --muted-foreground: #e8cfdb;
+  --primary: #ffffff;
+  --primary-foreground: #3b0d22;
+  --border: rgb(255 255 255 / 0.12);
+  --ring: #ffffff;
+  background-color: var(--card);
+  color: var(--foreground);
+}
+
+/* The rail is one burgundy surface: the platform's floating inner card loses its outline here. */
+.work-rail.dark > div {
+  border-color: transparent;
+  box-shadow: none;
+}

@@ -70,9 +70,19 @@ const destination = (key: string): NavigationDestination => ({
   permissions: [SCREEN_PERMISSIONS[key] ?? key].flat(),
 });
 
+/**
+ * The groups of the 2026-11-30 redesign (owner-approved): the reader's own work first, then People,
+ * Time and pay, Growth and Company — the words an HR team uses, not the module names.
+ */
 export const NAVIGATION: readonly NavigationSection[] = [
   {
-    key: 'workforce',
+    // Untitled in the rail, beside Home: the only destination whose content is addressed to the
+    // reader personally, and a queue somebody has to go looking for is not work.
+    key: 'start',
+    destinations: [destination('approvals')],
+  },
+  {
+    key: 'people',
     destinations: [
       destination('people'),
       destination('employment'),
@@ -82,31 +92,26 @@ export const NAVIGATION: readonly NavigationSection[] = [
     ],
   },
   {
-    key: 'operations',
+    key: 'timeAndPay',
     destinations: [
-      // Approvals first: it is the only destination in this portal whose content is addressed to
-      // the reader personally, and a queue somebody has to go looking for is not work.
-      destination('approvals'),
       destination('attendance'),
       destination('leave'),
-      destination('compensation'),
       destination('payroll'),
-      // Assets sits in Operations rather than Governance because issuing a laptop and getting it
-      // back is daily work, like attendance and leave, not a record somebody files.
-      destination('assets'),
+      destination('compensation'),
     ],
   },
   {
-    key: 'talent',
+    key: 'growth',
     destinations: [destination('performance'), destination('career'), destination('learning')],
   },
   {
-    key: 'governance',
+    key: 'company',
     // `workflow` is the *configuration* of approval processes — definitions, versions, groups,
-    // routing. The approvals somebody is being asked to answer are `approvals`, in Operations.
+    // routing. The approvals somebody is being asked to answer are `approvals`, at the top.
     destinations: [
       destination('documents'),
       destination('letters'),
+      destination('assets'),
       destination('workflow'),
       // Who read what and who changed what (M-8). Each section is behind its own module's
       // permission, so the item shows for anybody who can read at least one of them.
@@ -115,6 +120,9 @@ export const NAVIGATION: readonly NavigationSection[] = [
     ],
   },
 ];
+
+/** The group shown without a heading, at the top of the rail beside Home. */
+export const UNTITLED_GROUP = 'start';
 
 /**
  * The menu one person sees: every section with the destinations they can open, and no empty

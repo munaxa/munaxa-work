@@ -146,5 +146,55 @@ describe('the home screen', () => {
       expect(markup).toContain('href="/people?lang=en"');
       expect(markup).not.toContain('href="/payroll?lang=en"');
     });
+
+    /** The redesign's "Needs your decision": the reader's own queue, each item opening its page. */
+    it('lists what is waiting for their decision, each linking to its approval', async () => {
+      vi.stubGlobal('fetch', (input: string) => {
+        if (input.endsWith('/session/me')) {
+          return Promise.resolve(
+            new Response(
+              JSON.stringify({
+                tenantId: 't-1',
+                membershipId: 'm-1',
+                grants: ['workflow.approval.read-own'],
+                displayName: { en: 'Lina Khoury' },
+              }),
+              { status: 200, headers: { 'content-type': 'application/json' } },
+            ),
+          );
+        }
+        if (input.includes('/workflow/approvals/pending')) {
+          return Promise.resolve(
+            new Response(
+              JSON.stringify({
+                items: [
+                  {
+                    stepId: 's-1',
+                    instanceId: 'i-1',
+                    ordinal: 1,
+                    subjectType: 'leave.request',
+                    subjectId: 'l-1',
+                    definitionCode: 'annual-leave',
+                    startedOn: '2026-11-30T08:00:00Z',
+                    version: 1,
+                  },
+                ],
+                total: 3,
+              }),
+              { status: 200, headers: { 'content-type': 'application/json' } },
+            ),
+          );
+        }
+        return Promise.resolve(new Response('', { status: 404 }));
+      });
+
+      const markup = await render();
+
+      expect(markup).toContain(escaped(en('admin.home.decisions')));
+      expect(markup).toContain('href="/approvals/i-1?lang=en"');
+      expect(markup).toContain(escaped(en('admin.home.subject.leave.request')));
+      // The figure is the server's total, not the length of the page shown.
+      expect(markup).toContain('>3<');
+    });
   });
 });

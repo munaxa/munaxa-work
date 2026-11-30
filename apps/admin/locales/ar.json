@@ -16,14 +16,15 @@
       "signedInAs": "مسجّل الدخول باسم"
     },
     "group": {
-      "workforce": "القوى العاملة",
-      "operations": "العمليات",
-      "talent": "المواهب",
-      "governance": "الحوكمة"
+      "start": "عملك",
+      "people": "الموظفون",
+      "timeAndPay": "الوقت والرواتب",
+      "growth": "التطوير",
+      "company": "الشركة"
     },
     "nav": {
       "home": "الرئيسية",
-      "people": "الأشخاص",
+      "people": "الموظفون",
       "employment": "التوظيف",
       "organization": "الهيكل التنظيمي",
       "recruitment": "الاستقطاب",
@@ -66,6 +67,30 @@
         "leave": {
           "title": "إعداد الإجازات",
           "lead": "أنواع الإجازات وقواعد الموافقة وأيام كل موظف."
+        }
+      },
+      "today": "اليوم",
+      "action": {
+        "addEmployee": "إضافة موظف",
+        "newJob": "وظيفة جديدة",
+        "payroll": "فتح الرواتب"
+      },
+      "figure": {
+        "waiting": "بانتظارك",
+        "present": "في العمل اليوم",
+        "late": "متأخرون اليوم",
+        "exceptions": "حضور يحتاج إلى تصحيح"
+      },
+      "decisions": "بانتظار قرارك",
+      "allApprovals": "كل الموافقات",
+      "noDecisions": "لا شيء بانتظارك.",
+      "review": "مراجعة",
+      "subject": {
+        "leave": {
+          "request": "طلب إجازة"
+        },
+        "recruitment": {
+          "requisition": "طلب توظيف"
         }
       }
     },

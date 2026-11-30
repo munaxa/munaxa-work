@@ -16,14 +16,15 @@
       "signedInAs": "Signed in as"
     },
     "group": {
-      "workforce": "Workforce",
-      "operations": "Operations",
-      "talent": "Talent",
-      "governance": "Governance"
+      "start": "Your work",
+      "people": "People",
+      "timeAndPay": "Time and pay",
+      "growth": "Growth",
+      "company": "Company"
     },
     "nav": {
       "home": "Home",
-      "people": "People",
+      "people": "Employees",
       "employment": "Employment",
       "organization": "Organization",
       "recruitment": "Recruitment",
@@ -66,6 +67,30 @@
         "leave": {
           "title": "Set up leave",
           "lead": "Leave types, approval rules and everyone's days."
+        }
+      },
+      "today": "Today",
+      "action": {
+        "addEmployee": "Add employee",
+        "newJob": "New job",
+        "payroll": "Open payroll"
+      },
+      "figure": {
+        "waiting": "Waiting for you",
+        "present": "At work today",
+        "late": "Late today",
+        "exceptions": "Attendance to fix"
+      },
+      "decisions": "Needs your decision",
+      "allApprovals": "All approvals",
+      "noDecisions": "Nothing is waiting for you.",
+      "review": "Review",
+      "subject": {
+        "leave": {
+          "request": "Leave request"
+        },
+        "recruitment": {
+          "requisition": "Hiring request"
         }
       }
     },
