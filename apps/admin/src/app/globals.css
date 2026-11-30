@@ -32,6 +32,17 @@
   --background: #f6f4f5;
 }
 
+/*
+ * Step 5: every screen takes the redesign's surfaces from these few variables rather than from
+ * per-screen classes. Cards and tables (platform `rounded-xl`) open up to 16px, controls to 10px,
+ * and the card shadow becomes the flat outline the design uses on the grey page.
+ */
+:root {
+  --radius: 0.625rem;
+  --radius-xl: 1rem;
+  --shadow-card: 0 1px 2px rgb(59 13 34 / 0.04), 0 0 0 1px var(--border) inset;
+}
+
 .work-rail.dark {
   --card: #3b0d22;
   --card-foreground: #ffffff;
