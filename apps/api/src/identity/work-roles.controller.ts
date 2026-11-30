@@ -112,15 +112,17 @@ export class WorkRolesController {
     const account = await this.accountOf(membershipId);
     // Review L-4: only a membership that may act is given a role; taking one away stays open.
     if (method === 'PUT' && !account.active) {
-      this.record(method, membershipId, roleKey, 'refused:work.member_not_active');
+      const refused = 'refused:work.member_not_active';
+      this.record(method, membershipId, roleKey, refused, call.correlationId);
       throw memberNotActive();
     }
     try {
       const result = await this.identity.change(method, call, account.platformUserId, roleKey);
-      this.record(method, membershipId, roleKey, result.changed ? 'changed' : 'unchanged');
+      const outcome = result.changed ? 'changed' : 'unchanged';
+      this.record(method, membershipId, roleKey, outcome, call.correlationId);
       return { membershipId, role: result.role, changed: result.changed };
     } catch (error: unknown) {
-      this.record(method, membershipId, roleKey, `refused:${codeOf(error)}`);
+      this.record(method, membershipId, roleKey, `refused:${codeOf(error)}`, call.correlationId);
       throw error;
     }
   }

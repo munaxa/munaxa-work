@@ -111,6 +111,12 @@ const ensureApplicationRole = async (admin: Pool, role: string): Promise<string>
   await admin.query(
     `grant select, insert, update, delete on ${IDENTITY_TABLES.join(', ')} to ${role}`,
   );
+  // The bound resolvers are not PUBLIC (security review 02, S2-3): the runtime role is granted
+  // them by the migration, and so is this stand-in for it.
+  await admin.query(
+    `grant execute on function app_bound_memberships_of(varchar, varchar, varchar),
+       app_bound_tenant_of(varchar, varchar) to ${role}`,
+  );
 
   const url = new URL(CONNECTION ?? '');
   url.username = role;

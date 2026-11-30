@@ -1,0 +1,118 @@
+import {
+  success,
+  type Command,
+  type CommandHandler,
+  type Query,
+  type QueryHandler,
+} from '@work/kernel';
+
+import { EmploymentLink } from '../domain/employment-link.js';
+import { TenantMembership } from '../domain/tenant-membership.js';
+
+import { notFound, originOfCurrentRequest } from './identity-context.js';
+import { IdentityPermissions } from './identity-permissions.js';
+import type { IdentityDependencies } from './identity-dependencies.js';
+
+/**
+ * The rest of "Add employee login" (walkthrough C-1, ADR-0082): withdrawing it in Work, and the job
+ * card's read. Kept beside `employee-login.use-case.ts`, which adds it.
+ */
+
+export interface WithdrawEmployeeLogin extends Command {
+  readonly commandName: 'identity.withdraw-employee-login';
+  readonly membershipId: string;
+}
+
+export interface EmployeeLoginWithdrawn {
+  readonly membershipId: string;
+  readonly linksEnded: number;
+  readonly membershipEnded: boolean;
+}
+
+const WITHDRAWN = 'employee login withdrawn';
+
+/**
+ * The Work half of withdrawing an unused login (S2-7): the API has already withdrawn it at
+ * Identity, which refuses once the person has chosen a password. In one transaction every job
+ * the membership holds is unlinked and the membership ends, so the employment has no holder and
+ * a corrected address can be added. Repeating it changes nothing.
+ */
+export const withdrawEmployeeLoginHandler = (
+  dependencies: IdentityDependencies,
+): CommandHandler<WithdrawEmployeeLogin, EmployeeLoginWithdrawn> => ({
+  commandName: 'identity.withdraw-employee-login',
+  permission: IdentityPermissions.membershipManage,
+
+  handle: async (command) =>
+    dependencies.unitOfWork.execute(async (transaction) => {
+      const state = await dependencies.stores.memberships.byId(transaction, command.membershipId);
+      if (state === undefined) return notFound('membership');
+      const origin = originOfCurrentRequest();
+      const now = dependencies.clock.now();
+      let linksEnded = 0;
+      for (const existing of await dependencies.stores.employmentLinks.forMembership(
+        transaction,
+        state.id,
+      )) {
+        if (existing.status !== 'linked') continue;
+        const held = EmploymentLink.rehydrate(existing);
+        if (!held.unlink(WITHDRAWN, origin, now).ok) continue;
+        await dependencies.stores.employmentLinks.update(
+          transaction,
+          held.snapshot(),
+          existing.version,
+        );
+        transaction.collect(held.pullEvents());
+        linksEnded += 1;
+      }
+      const membership = TenantMembership.rehydrate(state);
+      const ended = state.status !== 'ended' && membership.end(WITHDRAWN, origin, now).ok;
+      if (ended) {
+        await dependencies.stores.memberships.update(
+          transaction,
+          membership.snapshot(),
+          state.version,
+        );
+        transaction.collect(membership.pullEvents());
+      }
+      return success({ membershipId: state.id, linksEnded, membershipEnded: ended });
+    }),
+});
+
+export interface EmploymentLogin extends Query {
+  readonly queryName: 'identity.employment-login';
+  readonly employmentId: string;
+}
+
+export interface EmploymentLoginEntry {
+  readonly membershipId: string;
+  readonly platformUserId: string;
+}
+
+/**
+ * Who signs in as this job, for the job card (admin screens): the active membership linked to one
+ * employment of this tenant and its Identity account, or nothing. Guarded by
+ * `identity.membership.read`, like the member list it summarises; an employment of another
+ * tenant, or none, answers nothing.
+ */
+export const employmentLoginHandler = (
+  dependencies: IdentityDependencies,
+): QueryHandler<EmploymentLogin, EmploymentLoginEntry | null> => ({
+  queryName: 'identity.employment-login',
+  permission: IdentityPermissions.membershipRead,
+
+  handle: async (query) =>
+    dependencies.unitOfWork.execute(async (transaction) => {
+      const [holder] = await dependencies.stores.memberships.activeForEmployment(
+        transaction,
+        query.employmentId,
+      );
+      if (holder === undefined) return success(null);
+      const user = await dependencies.stores.users.byId(transaction, holder.workforceUserId);
+      return success(
+        user === undefined
+          ? null
+          : { membershipId: holder.id, platformUserId: user.platformUserId },
+      );
+    }),
+});

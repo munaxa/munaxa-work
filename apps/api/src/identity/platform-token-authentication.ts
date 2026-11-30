@@ -109,10 +109,11 @@ const isNonEmptyString = (value: unknown): value is string =>
  * organisation cannot follow them into another Work tenant where they are an ordinary member
  * (WK-01). A token without `tid`, or without `sid`, `exp`, is not a principal at all.
  *
- * **`email` is left absent.** Platform's `UserPrincipal` publishes no email claim, and the
- * field is optional on `PlatformPrincipal` for exactly this reason. Reading some other claim
- * that looks like an address, or deriving one from `sub`, would put an unverified identifier
- * where invitation acceptance checks an authenticated one.
+ * **`email` is never read from the token.** Platform's `UserPrincipal` publishes no email claim,
+ * and reading some other claim that looks like an address, or deriving one from `sub`, would put
+ * an unverified identifier where invitation acceptance checks an authenticated one. It is set in
+ * `authenticate` from Identity's introspection answer, and only when Identity said the address is
+ * checked (`email_verified`, walkthrough C-1); otherwise it stays absent.
  */
 const isFiniteNumber = (value: unknown): value is number =>
   typeof value === 'number' && Number.isFinite(value);
@@ -205,7 +206,8 @@ export class PlatformTokenAuthenticationPort implements PlatformAuthenticationPo
     private readonly verifier: AccessTokenVerifier,
     private readonly onDropped?: (dropped: DroppedGrant) => void,
     private readonly sessions: SessionStatus = SESSION_STATUS_UNCHECKED,
-    private readonly grantSource: GrantSource = 'introspection',
+    /** A function is asked on every request, so a dated rollout window closes on time (N-2). */
+    private readonly grantSource: GrantSource | (() => GrantSource) = 'introspection',
     /**
      * Told each time an answer without grants fell back to the token's `perms` (`accept` only).
      * Those grants are frozen until the token expires, so every use is worth seeing (review L-3).
@@ -242,6 +244,7 @@ export class PlatformTokenAuthenticationPort implements PlatformAuthenticationPo
     const tokenAllowed = this.tokenGrantsAllowed(answer);
     return {
       ...principal,
+      ...(answer.email === undefined ? {} : { email: answer.email }),
       // Translated here rather than downstream, so that a wildcard or another product's namespace
       // is refused at the one point that still holds the raw grant — and so nothing past this line
       // has ever seen a permission name Work does not declare (ADR-0076). The same translation and
@@ -262,7 +265,8 @@ export class PlatformTokenAuthenticationPort implements PlatformAuthenticationPo
    */
   private tokenGrantsAllowed(answer: SessionAnswer): boolean {
     if (this.sessions === SESSION_STATUS_UNCHECKED) return true;
-    if (this.grantSource !== 'introspection-or-token') return false;
+    const source = typeof this.grantSource === 'function' ? this.grantSource() : this.grantSource;
+    if (source !== 'introspection-or-token') return false;
     if (!answer.active || answer.grants === undefined) this.onTokenGrants?.();
     return true;
   }

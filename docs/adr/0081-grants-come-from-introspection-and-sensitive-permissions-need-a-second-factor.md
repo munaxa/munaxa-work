@@ -58,7 +58,7 @@ Work already asks Identity about every token it accepts (ADR-0080), at most 5 s 
    `work-grant-transport.integration.test.ts`.
 4. **A refusal says why.** A 403 for a permission that was withheld for want of a second factor is
    Problem Details with `type: https://munaxa.com/problems/work/mfa-required`,
-   `code: work.mfa_required` and `mfa: { signIn: "/api/auth/login", enrol: "/api/auth/mfa/enroll" }`
+   `code: work.mfa_required` and `mfa: { signIn: "/api/auth/login?product=work&reason=mfa", enrol: "/api/auth/mfa/enroll" }`
    (Identity's routes, on the shared origin). A deliberate `HttpException` may carry its own `code`,
    which the filter passes through when it is a short lower-case name.
 5. **The company administrator gives and takes roles through Work** (C-3, L-2):
@@ -92,6 +92,17 @@ Work already asks Identity about every token it accepts (ADR-0080), at most 5 s 
   personas that reach sensitive data must set up two-step verification at their next sign-in.
 - A role edited to carry, say, payroll without being listed as privileged still cannot reach payroll
   on a password: Work withholds it whatever role conferred it.
+- **Team reads stay on a password (review N-6), deliberately.** `-team` permissions are never
+  sensitive, so a manager's password alone reads their team's leave, including a request's
+  `justification`, and their team's performance reviews (`leave.read-team`,
+  `performance.review.read-team`). A manager approves their team's leave from a phone, often
+  without a second factor, and the reads are scoped to their own reports. The owner accepts this;
+  company-wide reads (`leave.read`, `performance.review.read-all`) need the factor. Revisit by
+  redacting `justification` for team reads without MFA if a customer asks.
+- **The rollout window is checked per request (review N-2).** `accept` closes on the day after
+  `PLATFORM_AUTH_TOKEN_GRANTS_UNTIL` in a running process, which then reads only Identity's
+  answer, as `refuse` does; it does not wait for a restart. The date may be at most 90 days ahead
+  of the day the process starts, so a far date cannot leave it on.
 - Handlers that refuse in their own words, or answer 404 rather than 403, do not get the
   `work.mfa_required` code; every module's `handler-result.ts` uses the `Requires X.` wording.
 

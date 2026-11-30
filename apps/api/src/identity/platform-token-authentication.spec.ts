@@ -153,6 +153,23 @@ describe('the session check (WK-02)', () => {
     ]);
   });
 
+  it('carries the address Identity checked, and only that one (walkthrough C-1)', async () => {
+    const checked = {
+      isActive: () => Promise.resolve(true),
+      inspect: () => Promise.resolve({ active: true as const, email: 'omar@nour.example' }),
+    };
+    const port = new PlatformTokenAuthenticationPort(verifying(CLAIMS), undefined, checked);
+    expect((await port.authenticate(bearer('a-token')))?.email).toBe('omar@nour.example');
+
+    const live = sessions(() => Promise.resolve(true));
+    const unchecked = new PlatformTokenAuthenticationPort(
+      verifying(CLAIMS),
+      undefined,
+      live.status,
+    );
+    expect((await unchecked.authenticate(bearer('a-token')))?.email).toBeUndefined();
+  });
+
   it('is no principal when Identity says the session has ended', async () => {
     const ended = sessions(() => Promise.resolve(false));
     const port = new PlatformTokenAuthenticationPort(verifying(CLAIMS), undefined, ended.status);
@@ -294,6 +311,19 @@ describe('where grants come from (ADR-0081, review L-3)', () => {
     );
     expect((await port.authenticate(bearer('t')))?.permissions).toEqual(['people.person.read']);
     expect(told).toBe(1);
+  });
+
+  it('closes the fallback on the day it ends, without a restart (review N-2)', async () => {
+    let source: 'introspection' | 'introspection-or-token' = 'introspection-or-token';
+    const port = new PlatformTokenAuthenticationPort(
+      verifying(withPerms),
+      undefined,
+      answering(),
+      () => source,
+    );
+    expect((await port.authenticate(bearer('t')))?.permissions).toEqual(['people.person.read']);
+    source = 'introspection';
+    expect((await port.authenticate(bearer('t')))?.permissions).toEqual([]);
   });
 
   it('still prefers what Identity answered under accept, and is then not told', async () => {
