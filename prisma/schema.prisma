@@ -3177,6 +3177,7 @@ model PayrollInputSnapshot {
   compensation_facts       Json?
   attendance_facts         Json?
   leave_facts              Json?
+  statutory_facts          Json?
   employment_version       Int?
   compensation_digest      String?   @db.VarChar(16)
   compensation_version     Int?
@@ -3198,6 +3199,30 @@ model PayrollInputSnapshot {
 
   @@unique([tenant_id, payroll_run_id, employment_id], map: "payroll_input_snapshot_unique_idx")
   @@map("payroll_input_snapshot")
+}
+
+/// An employee's statutory profile for one country: the facts a country pack reads (tax residency,
+/// exemptions, social security category). Append-only: one row per version, a trigger refuses
+/// every update and delete.
+model PayrollStatutoryProfile {
+  id              String    @id @default(dbgenerated("app_uuid_v7()")) @db.Uuid
+  tenant_id       String    @db.Uuid
+  employment_id   String    @db.Uuid
+  country_code    String    @db.Char(2)
+  profile_version Int
+  profile         Json
+  recorded_at     DateTime  @db.Timestamptz(6)
+  recorded_by     String    @db.VarChar(255)
+  created_at      DateTime  @db.Timestamptz(6)
+  created_by      String    @db.VarChar(255)
+  updated_at      DateTime  @db.Timestamptz(6)
+  updated_by      String    @db.VarChar(255)
+  deleted_at      DateTime? @db.Timestamptz(6)
+  deleted_by      String?   @db.VarChar(255)
+  version         Int
+
+  @@unique([tenant_id, employment_id, country_code, profile_version], map: "payroll_statutory_profile_version_idx")
+  @@map("payroll_statutory_profile")
 }
 
 /// One result per run, employment and currency. Nothing is ever totalled across currencies.

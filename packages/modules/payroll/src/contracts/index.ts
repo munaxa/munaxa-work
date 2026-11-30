@@ -29,6 +29,7 @@ export type {
   PayrollResultView,
   PayrollRunView,
   PayslipView,
+  StatutoryProfileView,
 } from './views.js';
 
 export type { MoneyAmountView } from '../domain/money-amount.js';

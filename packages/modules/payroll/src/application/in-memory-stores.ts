@@ -6,6 +6,7 @@ import {
   type Tables,
 } from './in-memory-tables.js';
 import { figureStores } from './in-memory-figures.js';
+import { inMemoryStatutoryProfiles } from './in-memory-statutory.js';
 import type { Transaction } from '@work/kernel';
 
 import type { PayrollStores } from './payroll-ports.js';
@@ -34,6 +35,7 @@ export const inMemoryPayrollStores = (): PayrollStores => {
     ...recordStores(tables),
     ...decisionStores(tables),
     ...figureStores(tables),
+    statutoryProfiles: inMemoryStatutoryProfiles(),
   };
 };
 

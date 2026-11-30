@@ -12,6 +12,10 @@ import { approveRunHandler, reverseApprovalHandler } from './decision.use-case.j
 import { finalizeRunHandler, reverseRunHandler } from './finalization.use-case.js';
 import { recordAdjustmentHandler } from './adjustment.use-case.js';
 import {
+  readStatutoryProfileHandler,
+  recordStatutoryProfileHandler,
+} from './statutory-profile.use-case.js';
+import {
   listDeductionsHandler,
   listPayrollGroupsHandler,
   listPeriodsHandler,
@@ -38,7 +42,7 @@ import { ALL_PAYROLL_PERMISSIONS, PayrollPermissions } from './payroll-permissio
 import type { PayrollDependencies } from './payroll-dependencies.js';
 
 /**
- * Payroll's module declaration: eleven commands, eighteen queries, one navigation entry.
+ * Payroll's module declaration: thirteen commands, twenty queries, one navigation entry.
  *
  * Registered on the same dispatcher as every other module. Nothing here subscribes to an event —
  * the module has no `eventHandlers` at all, and that is deliberate: the dispatch is at-most-once
@@ -86,6 +90,9 @@ const commandsOf = (
     reverseRunHandler(dependencies),
 
     recordAdjustmentHandler(dependencies),
+
+    // The employee facts a country pack reads, one append-only version per change.
+    recordStatutoryProfileHandler(dependencies),
   ] as readonly CommandHandler<Command, unknown>[];
 
 const queriesOf = (dependencies: PayrollDependencies): readonly QueryHandler<Query, unknown>[] =>
@@ -116,4 +123,7 @@ const queriesOf = (dependencies: PayrollDependencies): readonly QueryHandler<Que
     // The two outputs, each behind its own permission.
     readAccountingOutputHandler(dependencies),
     readPaymentInstructionsHandler(dependencies),
+
+    // A named employee's statutory facts, behind `payroll.read-result` like their pay.
+    readStatutoryProfileHandler(dependencies),
   ] as readonly QueryHandler<Query, unknown>[];

@@ -62,6 +62,7 @@ const PAYROLL_TABLES = [
   'payroll_deduction_line',
   'payroll_earning_line',
   'payroll_result',
+  'payroll_statutory_profile',
   'payroll_input_snapshot',
   'payroll_run',
   'payroll_period',

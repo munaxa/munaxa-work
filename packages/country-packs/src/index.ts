@@ -24,6 +24,12 @@ export { JORDAN_SOURCES, jordanSource } from './jordan/sources.js';
 export * as jordanRules from './jordan/rules.js';
 export { COMPONENT_CLASSES, classifyComponent, type ComponentClass } from './jordan/components.js';
 export { DEFAULT_PROFILE, type JordanEmployeeProfile } from './jordan/profile.js';
+export {
+  SSC_CATEGORIES,
+  jordanProfileFromDocument,
+  parseJordanProfile,
+  type JordanProfileCheck,
+} from './jordan/profile-document.js';
 export { exemptionsFor, type ExemptionLine, type ExemptionResult } from './jordan/exemptions.js';
 export {
   annualLiability,

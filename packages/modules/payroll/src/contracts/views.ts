@@ -295,3 +295,16 @@ export interface PayrollDashboardView {
   readonly finalizedThisMonth: number;
   readonly groupsConfigured: number;
 }
+
+/**
+ * An employee's current statutory profile for one country. `profile` is the country pack's own
+ * document (for Jordan, `JordanEmployeeProfile` with amounts as strings of fils), returned as stored.
+ */
+export interface StatutoryProfileView {
+  readonly employmentId: string;
+  readonly countryCode: string;
+  readonly profileVersion: number;
+  readonly profile: Readonly<Record<string, unknown>>;
+  readonly recordedAt: string;
+  readonly recordedBy: string;
+}

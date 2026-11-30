@@ -6554,6 +6554,53 @@
         "tags": ["payroll"]
       }
     },
+    "/api/v1/payroll/employments/{employmentId}/statutory-profiles/{countryCode}": {
+      "get": {
+        "operationId": "PayrollStatutoryProfileController_read_v1",
+        "parameters": [
+          {
+            "name": "employmentId",
+            "required": true,
+            "in": "path",
+            "schema": { "type": "string" }
+          },
+          { "name": "countryCode", "required": true, "in": "path", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "The latest version, with who recorded it and when." },
+          "403": { "description": "The caller lacks the permission the operation requires." },
+          "404": { "description": "Nothing recorded: the country pack’s default applies." }
+        },
+        "summary": "An employee’s current statutory profile for one country",
+        "tags": ["payroll"]
+      },
+      "put": {
+        "operationId": "PayrollStatutoryProfileController_record_v1",
+        "parameters": [
+          {
+            "name": "employmentId",
+            "required": true,
+            "in": "path",
+            "schema": { "type": "string" }
+          },
+          { "name": "countryCode", "required": true, "in": "path", "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/RecordStatutoryProfileBody" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "" },
+          "403": { "description": "The caller lacks the permission the operation requires." }
+        },
+        "summary": "Record a new version of an employee’s statutory profile",
+        "tags": ["payroll"]
+      }
+    },
     "/api/v1/payroll/groups": {
       "get": {
         "operationId": "PayrollConfigurationController_groups_v1",
@@ -14019,6 +14066,23 @@
           "note": { "type": "string" }
         },
         "required": ["expectedVersion", "outcome"]
+      },
+      "RecordStatutoryProfileBody": {
+        "type": "object",
+        "properties": {
+          "profile": {
+            "type": "object",
+            "example": {
+              "residency": "resident",
+              "nationality": "jordanian",
+              "familyStatusCertificateFiled": false,
+              "claimsDependantsExemption": false,
+              "ssc": { "category": "private_sector" }
+            }
+          },
+          "expectedVersion": { "type": "number" }
+        },
+        "required": ["profile"]
       },
       "RecordViolationBody": {
         "type": "object",
