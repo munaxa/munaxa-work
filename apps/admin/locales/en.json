@@ -341,7 +341,7 @@
     },
     "org": {
       "setup": "Set up your company",
-      "setupLead": "Five steps, in this order. Each one can be changed later.",
+      "setupLead": "Six steps, in this order. Each one can be changed later.",
       "back": "Back to organisation",
       "steps": "Steps",
       "step": {
