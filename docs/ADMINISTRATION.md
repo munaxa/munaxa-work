@@ -203,7 +203,7 @@ two-step verification, whatever role grants them. Without it, the request is ref
   "status": 403,
   "code": "work.mfa_required",
   "detail": "This needs two-step verification. Sign in again and complete two-step verification to continue.",
-  "mfa": { "signIn": "/api/auth/login", "enrol": "/api/auth/mfa/enroll" }
+  "mfa": { "signIn": "/api/auth/login?product=work&reason=mfa", "enrol": "/api/auth/mfa/enroll" }
 }
 ```
 

@@ -58,7 +58,7 @@ Work already asks Identity about every token it accepts (ADR-0080), at most 5 s 
    `work-grant-transport.integration.test.ts`.
 4. **A refusal says why.** A 403 for a permission that was withheld for want of a second factor is
    Problem Details with `type: https://munaxa.com/problems/work/mfa-required`,
-   `code: work.mfa_required` and `mfa: { signIn: "/api/auth/login", enrol: "/api/auth/mfa/enroll" }`
+   `code: work.mfa_required` and `mfa: { signIn: "/api/auth/login?product=work&reason=mfa", enrol: "/api/auth/mfa/enroll" }`
    (Identity's routes, on the shared origin). A deliberate `HttpException` may carry its own `code`,
    which the filter passes through when it is a short lower-case name.
 5. **The company administrator gives and takes roles through Work** (C-3, L-2):
