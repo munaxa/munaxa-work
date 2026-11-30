@@ -192,6 +192,15 @@ const HeaderActions = ({
       target={t(otherThan(language) === 'ar' ? 'admin.shell.arabic' : 'admin.shell.english')}
     />
     {session.signedIn ? (
+      // Identity's organisation switcher (Identity ADR-0010), on this same origin.
+      <a
+        className="text-sm underline underline-offset-4"
+        href={`/api/auth/organisations?lang=${language}&returnTo=${encodeURIComponent(pathname)}`}
+      >
+        {t('admin.shell.switchOrganisation')}
+      </a>
+    ) : null}
+    {session.signedIn ? (
       <SignOutButton label={t('admin.shell.signOut')} destination={session.signOutDestination} />
     ) : null}
   </div>
