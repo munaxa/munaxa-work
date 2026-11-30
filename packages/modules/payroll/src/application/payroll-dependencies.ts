@@ -1,6 +1,7 @@
 import type { UnitOfWork } from '@work/kernel';
 
 import type { CountryRulePort } from '../domain/country-rule.js';
+import type { StatutoryProfileValidators } from '../domain/statutory-profile.js';
 import type { PayrollAudiencePort } from './payroll-audience-port.js';
 import type { PayrollStores } from './payroll-ports.js';
 import type {
@@ -52,9 +53,14 @@ export interface PayrollDependencies {
   readonly attendance: AttendanceSourcePort;
   readonly leave: LeaveSourcePort;
   readonly organization: OrganizationSourcePort;
-  /** Inert in Phase 11. `noCountryRules` is the only implementation that ships. */
+  /** The statutory extension point; see above. */
   readonly countryRules: CountryRulePort;
   readonly clock: Clock;
   /** Who "me" is for the employee's own payslips. Absent, nobody is, and the list is empty. */
   readonly audience?: PayrollAudiencePort;
+  /**
+   * The countries whose statutory profile can be recorded, each with the pack's validator. A
+   * country without one is refused rather than stored unread.
+   */
+  readonly statutoryProfiles?: StatutoryProfileValidators;
 }

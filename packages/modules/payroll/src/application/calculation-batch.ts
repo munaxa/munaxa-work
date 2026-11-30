@@ -59,12 +59,16 @@ export const calculateBatch = async (
   transaction: Transaction,
   request: BatchRequest,
 ): Promise<BatchOutcome> => {
-  const captured = await captureSnapshots(dependencies, {
-    group: request.group,
-    period: request.period,
-    employmentIds: request.employmentIds,
-    capturedAt: request.moment,
-  });
+  const captured = await captureSnapshots(
+    dependencies,
+    {
+      group: request.group,
+      period: request.period,
+      employmentIds: request.employmentIds,
+      capturedAt: request.moment,
+    },
+    transaction,
+  );
   const selected = select(request, captured);
   const outcome = computeAll(dependencies, request, selected.snapshots);
   const exceptions = [...selected.exceptions, ...outcome.exceptions];

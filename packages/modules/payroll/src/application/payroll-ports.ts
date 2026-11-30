@@ -14,6 +14,7 @@ import type { AccountingLine, PaymentInstruction } from '../domain/payroll-outpu
 import type { PayrollPeriodState } from '../domain/payroll-period.js';
 import type { PayrollRunState } from '../domain/payroll-run.js';
 import type { EmploymentSnapshot } from '../domain/payroll-snapshot.js';
+import type { StatutoryProfileFacts, StatutoryProfileRecord } from '../domain/statutory-profile.js';
 
 /**
  * What the application layer needs from persistence, stated as interfaces it owns.
@@ -85,6 +86,24 @@ export interface RunStore {
 export interface CostAllocation {
   readonly costCenterId?: string;
   readonly unitId?: string;
+}
+
+/**
+ * Statutory profiles: **append and read, never update**. A new version is a new row; `append`
+ * answers `false` when that version already exists, which is a concurrent edit the caller refuses.
+ */
+export interface StatutoryProfileStore {
+  current(
+    transaction: Transaction,
+    employmentId: string,
+    countryCode: string,
+  ): Promise<StatutoryProfileRecord | undefined>;
+  /** The latest version per country for each employment, for a whole batch in one statement. */
+  currentFor(
+    transaction: Transaction,
+    employmentIds: readonly string[],
+  ): Promise<ReadonlyMap<string, readonly StatutoryProfileFacts[]>>;
+  append(transaction: Transaction, record: StatutoryProfileRecord): Promise<boolean>;
 }
 
 export interface SnapshotStore {
@@ -312,4 +331,5 @@ export interface PayrollStores {
   readonly accounting: AccountingStore;
   readonly payments: PaymentStore;
   readonly dashboard: DashboardStore;
+  readonly statutoryProfiles: StatutoryProfileStore;
 }
