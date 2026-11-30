@@ -5,6 +5,7 @@
     "greetingAnonymous": "Hello",
     "switchLanguage": "العربية",
     "signOut": "Sign out",
+    "switchOrganisation": "Switch organisation",
     "state": {
       "unauthenticated": "You are not signed in.",
       "signIn": "Sign in",

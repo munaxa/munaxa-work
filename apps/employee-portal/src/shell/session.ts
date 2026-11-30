@@ -22,6 +22,14 @@ export const REFRESH_ATTEMPT_SECONDS = 60;
 export const IDENTITY_REFRESH_PATH = '/api/auth/refresh';
 /** Identity's sign-out, on this host's root. A POST, so a link cannot sign anybody out. */
 export const IDENTITY_LOGOUT_PATH = '/api/auth/logout';
+
+/**
+ * Identity's organisation switcher (Identity ADR-0010): one account can belong to several
+ * organisations, and this page moves the session to another, then back to `returnTo`. A link, not a
+ * form: the page itself asks, one button per organisation, and its POST is Identity's own.
+ */
+export const organisationSwitchHref = (language: string, returnTo: string): string =>
+  `/api/auth/organisations?lang=${encodeURIComponent(language)}&returnTo=${encodeURIComponent(returnTo)}`;
 export const REFRESH_PAGE = '/session/refresh';
 const EXPIRY_MARGIN_MS = 30_000;
 

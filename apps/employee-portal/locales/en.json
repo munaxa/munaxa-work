@@ -8,6 +8,7 @@
     "noManager": "No line manager is recorded for you yet.",
     "switchLanguage": "العربية",
     "signOut": "Sign out",
+    "switchOrganisation": "Switch organisation",
     "managerPortal": "Open my team",
     "state": {
       "unauthenticated": "You are not signed in.",
