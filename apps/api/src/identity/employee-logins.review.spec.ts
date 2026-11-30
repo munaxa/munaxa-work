@@ -172,7 +172,7 @@ describe('S2-7: withdrawing ends the login in Work too', () => {
 });
 
 describe('S2-6: an account this request made is withdrawn when Work refuses', () => {
-  const service = (refusal: unknown, created: boolean) => {
+  const service = (refusal: unknown, created: boolean, memberHere: unknown = null) => {
     const calls: string[] = [];
     const identity = {
       addLogin: () =>
@@ -192,7 +192,11 @@ describe('S2-6: an account this request made is withdrawn when Work refuses', ()
     const dispatcher = {
       ask: (query: { queryName: string }) =>
         Promise.resolve(
-          query.queryName === 'employment.read-employment' ? success({}) : success([]),
+          query.queryName === 'employment.read-employment'
+            ? success({})
+            : query.queryName === 'identity.account-membership'
+              ? success(memberHere)
+              : success([]),
         ),
       send: () => Promise.resolve(refusal),
     } as unknown as IdentityDispatcher;
@@ -219,6 +223,17 @@ describe('S2-6: an account this request made is withdrawn when Work refuses', ()
     const { logins, calls } = service(
       err({ kind: 'conflict', reason: EMPLOYMENT_HAS_ANOTHER_LOGIN }),
       false,
+    );
+    await expect(
+      asAdmin(() => logins.add(incoming, { employmentId: EMPLOYMENT, email: OMAR.email })),
+    ).rejects.toMatchObject({ status: 409 });
+    expect(calls).toEqual([]);
+  });
+  it('A1-6: leaves alone an account another request has meanwhile made a member here', async () => {
+    const { logins, calls } = service(
+      err({ kind: 'conflict', reason: EMPLOYMENT_HAS_ANOTHER_LOGIN }),
+      true,
+      { membershipId: 'membership-from-r2' },
     );
     await expect(
       asAdmin(() => logins.add(incoming, { employmentId: EMPLOYMENT, email: OMAR.email })),

@@ -174,7 +174,22 @@ describe('the memberships that hold one employment', () => {
    */
   it('returns every holder, in a stable order, and chooses none of them', async () => {
     const first = await memberHolding(harness, EMPLOYMENT, 'platform-sara');
-    const second = await memberHolding(harness, EMPLOYMENT, 'platform-omar');
+    // A second holder can no longer be linked (review 02 Addendum 1, P-1), but rows written before
+    // that rule may hold one: the query still answers them all. Linked elsewhere, then moved.
+    const second = await memberHolding(harness, OTHER_EMPLOYMENT, 'platform-omar');
+    await asTenant(TENANT_A, () =>
+      harness.work.execute(async (transaction) => {
+        const [link] = await harness.stores.employmentLinks.forMembership(
+          transaction,
+          second.membershipId,
+        );
+        await harness.stores.employmentLinks.update(
+          transaction,
+          { ...link!, employmentId: EMPLOYMENT },
+          link!.version,
+        );
+      }),
+    );
     const found = (await holdersOf(harness, EMPLOYMENT)) as readonly TenantMembershipView[];
 
     expect(found.map((row) => row.id)).toStrictEqual(

@@ -9,7 +9,15 @@ import {
 
 import { EmploymentLink } from '../domain/employment-link.js';
 
-import { currentTenant, notFound, originOfCurrentRequest, refusedBy } from './identity-context.js';
+import { EMPLOYMENT_HAS_ANOTHER_LOGIN } from './employee-login.use-case.js';
+import {
+  conflicted,
+  currentTenant,
+  isCallersMembership,
+  notFound,
+  originOfCurrentRequest,
+  refusedBy,
+} from './identity-context.js';
 import { IdentityPermissions } from './identity-permissions.js';
 import type { IdentityDependencies } from './identity-dependencies.js';
 
@@ -18,7 +26,16 @@ import type { IdentityDependencies } from './identity-dependencies.js';
  *
  * The employment itself belongs to Phase 5 and is referenced by identifier only. This module
  * never asks what the job is, and it never deletes a person because a job ended (AD-008).
+ *
+ * **Never to the caller, never someone else's job** (security review 02 Addendum 1, P-1): a job
+ * carries its holder's own payslips and leave, so an administrator cannot link a job to their own
+ * membership or make one of their own links primary (`identity.employment_link_is_caller`), and a
+ * job another active member already holds is not linked to a second person
+ * (`identity.employment_has_another_login`). Every change's event names the administrator.
  */
+
+/** The membership a link would change is the caller's own (P-1). */
+export const EMPLOYMENT_LINK_IS_CALLER = 'identity.employment_link_is_caller';
 
 export interface LinkEmployment extends Command {
   readonly commandName: 'identity.link-employment';
@@ -52,6 +69,14 @@ export const linkEmploymentHandler = (
       );
 
       if (membership === undefined) return notFound('membership');
+      if (isCallersMembership(membership)) return conflicted(EMPLOYMENT_LINK_IS_CALLER);
+      const holders = await dependencies.stores.memberships.activeForEmployment(
+        transaction,
+        command.employmentId,
+      );
+      if (holders.some((holder) => holder.id !== membership.id)) {
+        return conflicted(EMPLOYMENT_HAS_ANOTHER_LOGIN);
+      }
 
       const origin = originOfCurrentRequest();
       const now = dependencies.clock.now();
@@ -140,6 +165,9 @@ export const makeEmploymentPrimaryHandler = (
       const existing = await dependencies.stores.employmentLinks.byId(transaction, command.linkId);
 
       if (existing === undefined) return notFound('employment link');
+      const owner = await dependencies.stores.memberships.byId(transaction, existing.membershipId);
+      if (owner === undefined) return notFound('membership');
+      if (isCallersMembership(owner)) return conflicted(EMPLOYMENT_LINK_IS_CALLER);
 
       const origin = originOfCurrentRequest();
       const now = dependencies.clock.now();

@@ -2,7 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { runInContext, uuidV7 } from '@work/kernel';
 import { assertSucceeded } from '@work/testing';
 
-import { EMPLOYEE_LOGIN_IS_CALLER } from './employee-login.use-case.js';
+import {
+  EMPLOYEE_LOGIN_IS_CALLER,
+  EMPLOYMENT_HAS_ANOTHER_LOGIN,
+} from './employee-login.use-case.js';
+import { EMPLOYMENT_LINK_IS_CALLER } from './employment-linking.use-case.js';
 import {
   TENANT_A,
   asTenant,
@@ -135,5 +139,78 @@ describe('identity.withdraw-employee-login and identity.employment-login', () =>
         ask(reader, { queryName: 'identity.employment-login', employmentId: uuidV7() }),
       ),
     ).toEqual({ ok: true, value: null });
+  });
+});
+
+describe('identity.link-employment and make-employment-primary (review 02 Addendum 1, P-1)', () => {
+  const as = <T>(
+    member: { workforceUserId: string; membershipId: string },
+    work: () => Promise<T>,
+  ) =>
+    runInContext(
+      {
+        tenantId: TENANT_A,
+        correlationId: uuidV7(),
+        actor: `user:${member.workforceUserId}`,
+        userId: member.workforceUserId,
+        membershipId: member.membershipId,
+      },
+      work,
+    );
+  const linkJob = (harness: Harness, membershipId: string, employmentId: string) =>
+    send<{ linkId: string }>(harness, {
+      commandName: 'identity.link-employment',
+      membershipId,
+      employmentId,
+      isPrimary: true,
+    });
+
+  it("refuses linking a job to the caller's own membership, and making their own link primary", async () => {
+    const harness = harnessFor(TENANT_A);
+    const { lina, sara } = await asTenant(TENANT_A, async () => ({
+      lina: await joinedMemberAs(harness, 'lina@nour.example', 'platform-lina'),
+      sara: await joinedMemberAs(harness, 'sara@nour.example', 'platform-sara'),
+    }));
+    const cfoJob = uuidV7();
+
+    expect(await as(lina, () => linkJob(harness, lina.membershipId, cfoJob))).toEqual({
+      ok: false,
+      error: { kind: 'conflict', reason: EMPLOYMENT_LINK_IS_CALLER },
+    });
+    await asTenant(TENANT_A, async () => {
+      expect(await jobsOf(harness, lina.membershipId)).toEqual([]);
+    });
+
+    // A link another administrator made for Lina: she cannot promote it herself either.
+    const own = assertSucceeded(
+      await as(sara, () => linkJob(harness, lina.membershipId, uuidV7())),
+    );
+    expect(
+      await as(lina, () =>
+        send(harness, {
+          commandName: 'identity.make-employment-primary',
+          linkId: own.linkId,
+          expectedVersion: 1,
+        }),
+      ),
+    ).toEqual({ ok: false, error: { kind: 'conflict', reason: EMPLOYMENT_LINK_IS_CALLER } });
+  });
+
+  it('refuses giving a job another active member holds to a second person', async () => {
+    const harness = harnessFor(TENANT_A);
+    const cfoJob = uuidV7();
+    await asTenant(TENANT_A, async () => {
+      const cfo = await joinedMemberAs(harness, 'cfo@nour.example', 'platform-cfo');
+      const other = await joinedMemberAs(harness, 'omar@nour.example', 'platform-omar');
+      assertSucceeded(await linkJob(harness, cfo.membershipId, cfoJob));
+
+      expect(await linkJob(harness, other.membershipId, cfoJob)).toEqual({
+        ok: false,
+        error: { kind: 'conflict', reason: EMPLOYMENT_HAS_ANOTHER_LOGIN },
+      });
+      expect(await jobsOf(harness, other.membershipId)).toEqual([]);
+      // Anyone else's own, unheld job is still linked as before.
+      assertSucceeded(await linkJob(harness, other.membershipId, uuidV7()));
+    });
   });
 });

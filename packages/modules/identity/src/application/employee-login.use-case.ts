@@ -1,5 +1,4 @@
 import {
-  currentContext,
   isUuidV7,
   success,
   type Command,
@@ -17,7 +16,12 @@ import type { IdentityResult } from '../domain/identity-rejection.js';
 import { isActingMembership } from '../domain/identity-vocabulary.js';
 
 import { admit, openPortals, resolveUser, seedPreferences } from './accept-invitation.use-case.js';
-import { conflicted, originOfCurrentRequest, refusedBy } from './identity-context.js';
+import {
+  conflicted,
+  isCallersMembership,
+  originOfCurrentRequest,
+  refusedBy,
+} from './identity-context.js';
 import { IdentityPermissions } from './identity-permissions.js';
 import type { IdentityDependencies } from './identity-dependencies.js';
 
@@ -63,12 +67,6 @@ export const EMPLOYMENT_HAS_ANOTHER_LOGIN = 'identity.employment_has_another_log
 /** The account Identity answered is the caller's own (S2-2). */
 export const EMPLOYEE_LOGIN_IS_CALLER = 'identity.employee_login_is_caller';
 
-/** The workforce user acting, when a person is: the middleware's, never a request field. */
-const callerUserId = (): string | undefined => {
-  const context = currentContext();
-  return context !== undefined && 'userId' in context ? context.userId : undefined;
-};
-
 export const addEmployeeLoginHandler = (
   dependencies: IdentityDependencies,
 ): CommandHandler<AddEmployeeLogin, EmployeeLoginAdded> => ({
@@ -96,15 +94,8 @@ export const addEmployeeLoginHandler = (
         now,
       );
       if (!user.ok) return refusedBy(user.error);
-      if (user.value.id === callerUserId()) return conflicted(EMPLOYEE_LOGIN_IS_CALLER);
-
-      const holders = await dependencies.stores.memberships.activeForEmployment(
-        transaction,
-        command.employmentId,
-      );
-      if (holders.some((holder) => holder.workforceUserId !== user.value.id)) {
-        return conflicted(EMPLOYMENT_HAS_ANOTHER_LOGIN);
-      }
+      const refusal = await refusalFor(dependencies, transaction, user.value, command.employmentId);
+      if (refusal !== undefined) return conflicted(refusal);
 
       const member = await membershipFor(dependencies, transaction, user.value, origin, now);
       if (!member.ok) return refusedBy(member.error);
@@ -136,6 +127,23 @@ export const addEmployeeLoginHandler = (
       });
     }),
 });
+
+/** Why this account may not take this job: it is the caller's, or someone else holds the job. */
+const refusalFor = async (
+  dependencies: IdentityDependencies,
+  transaction: Transaction,
+  user: WorkforceUser,
+  employmentId: string,
+): Promise<string | undefined> => {
+  if (isCallersMembership({ workforceUserId: user.id })) return EMPLOYEE_LOGIN_IS_CALLER;
+  const holders = await dependencies.stores.memberships.activeForEmployment(
+    transaction,
+    employmentId,
+  );
+  return holders.some((holder) => holder.workforceUserId !== user.id)
+    ? EMPLOYMENT_HAS_ANOTHER_LOGIN
+    : undefined;
+};
 
 /** The person's membership here: reused when active, admitted or readmitted otherwise. */
 const membershipFor = async (

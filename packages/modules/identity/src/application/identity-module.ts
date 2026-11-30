@@ -6,6 +6,7 @@ import {
   memberPlatformAccountsHandler,
 } from './employee-login.use-case.js';
 import {
+  accountMembershipHandler,
   employmentLoginHandler,
   withdrawEmployeeLoginHandler,
 } from './employee-login-withdrawal.use-case.js';
@@ -79,6 +80,7 @@ export const identityModule = (dependencies: IdentityDependencies): WorkModule =
     memberPlatformAccountHandler(dependencies),
     memberPlatformAccountsHandler(dependencies),
     employmentLoginHandler(dependencies),
+    accountMembershipHandler(dependencies),
   ] as readonly QueryHandler<Query, unknown>[],
 
   eventHandlers: [onMembershipEnded(dependencies)],

@@ -77,7 +77,12 @@ The new-customer walkthrough of 29 Nov 2026 found:
     and `app_bound_tenant_of` are recreated with `search_path = pg_catalog, public, pg_temp` and
     schema-qualified tables (migration 20261130140000); the two bound ones are no longer PUBLIC and
     are granted to `work_app` and the migration role.
-11. **Correlation (review N-4).** Work mints its own correlation id for each call to Identity
+11. **Addendum 1 follow-ups.** The same caller rule now guards `identity.link-employment` and
+    `identity.make-employment-primary` (P-1): never the caller's own membership
+    (`identity.employment_link_is_caller`), and never a job another active member holds
+    (`identity.employment_has_another_login`). The undo of a refused add leaves alone an account
+    another request has meanwhile made a member (A1-6, `identity.account-membership`).
+12. **Correlation (review N-4).** Work mints its own correlation id for each call to Identity
    (`work:<uuid>`), once per request, and logs it beside the request's own correlation id; a
    client's `x-correlation-id` never reaches Identity's audit.
 

@@ -93,7 +93,9 @@ What `POST employee-logins` does, in order, each step idempotent so a retry fini
    employment (as the primary job only when they hold no other job), opens the employee portal and
    seeds your organisation's language defaults. The link's audit event names you as the actor.
    If Work refuses at this step (another administrator linked the job a moment earlier), an account
-   this request made is withdrawn again at Identity, so no account, role or live link is left over.
+   this request made is withdrawn again at Identity, so no account, role or live link is left over,
+   unless another request has meanwhile made that account a member here, in which case it is left
+   alone.
 
 `login` is Identity's word for what happened: `invited` (new account, email sent), `reinvited`
 (an unused invitation, a fresh link sent, older links stopped working), `already-invited` (emailed
@@ -274,6 +276,18 @@ second automatically steps the first down; the database refuses to hold two, so 
 
 Detaching a job never removes the person. Somebody who leaves one of two jobs still works here,
 and somebody who leaves their only job still has a leave balance to be paid out.
+
+A job carries its holder's own payslips and leave, so linking is guarded (security review 02,
+Addendum 1, P-1). `POST /api/v1/identity/members/{membershipId}/employments` and
+`PATCH /api/v1/identity/employments/{linkId}/primary` (`identity.employment-link.manage`) refuse,
+changing nothing:
+
+| Status | Reason | Meaning |
+| --- | --- | --- |
+| 409 | `identity.employment_link_is_caller` | The membership is your own: another administrator links your jobs and makes one your main job |
+| 409 | `identity.employment_has_another_login` | Another active member already holds this job; unlink it from them first |
+
+Every link change's audit event names the administrator who made it.
 
 ---
 
