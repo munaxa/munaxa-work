@@ -40,6 +40,13 @@ const resultStores = (tables: Tables): Pick<PayrollStores, 'results'> => {
             (result) => result.payrollRunId === runId && result.employmentId === employmentId,
           ),
         ),
+      finalizedForEmployment: (_transaction, employmentId, limit) =>
+        Promise.resolve(
+          [...results.values()]
+            .filter((result) => result.finalized && result.employmentId === employmentId)
+            .reverse()
+            .slice(0, limit),
+        ),
       insertMany: (_transaction, batch) => {
         for (const result of batch) {
           // `payroll_result_unique_idx`, in memory. Without it a recalculation that forgot to

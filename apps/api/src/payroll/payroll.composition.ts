@@ -12,6 +12,7 @@ import {
 
 import type { Asking } from './asking.js';
 import { PayrollCompensationSource, PayrollEmploymentSource } from './payroll-sources.js';
+import { PayrollAudienceDirectory } from './payroll-audience.js';
 import {
   PayrollAttendanceSource,
   PayrollLeaveSource,
@@ -97,4 +98,6 @@ export const payrollModuleFor = (
     // private-sector, which can over-withhold but never under-withhold (see the pack's README).
     countryRules: jordanCountryRules(),
     clock: systemClock,
+    // Who "me" is for the employee portal's payslips, from the verified membership only.
+    audience: new PayrollAudienceDirectory(dispatcher),
   });
