@@ -18,7 +18,11 @@ export const PortalHeader = ({
   readonly signedIn: boolean;
 }): ReactNode => (
   <header className="dark work-band flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3 sm:px-5">
-    <ProductLogo variant="horizontal" height={30} compactBelow="sm" priority />
+    {/*
+     * The full lockup at every width: the compact symbol has no version for a dark surface, so on
+     * the burgundy band a phone would show burgundy on burgundy. The lockup's on-dark image fits.
+     */}
+    <ProductLogo variant="horizontal" height={30} priority />
     <nav className="flex items-center gap-2" aria-label={t('portal.title')}>
       <a
         className="text-sm underline underline-offset-4"
