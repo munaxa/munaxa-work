@@ -507,7 +507,8 @@
         "companySignIn": "Your company sign-in handles this address, so no password or email is needed. It is now linked to this job."
       },
       "invitationSent": "Invitation sent again. Older links no longer work.",
-      "invitationWithdrawn": "Invitation withdrawn. Their Munaxa Work roles were removed and their membership and job link ended."
+      "invitationWithdrawn": "Invitation withdrawn. Their Munaxa Work roles were removed and their membership and job link ended.",
+      "statutorySaved": "Payroll profile saved. The next payroll run uses it."
     },
     "unit": {
       "day": {
@@ -614,6 +615,62 @@
       "withdrawNote": "Withdrawing stops every link already sent, takes their Munaxa Work roles away and ends their membership and job link. You can add the login again later.",
       "signsInAs": "Signs in as",
       "manage": "Sign-in and roles"
+    },
+    "statutory": {
+      "title": "Jordan payroll profile",
+      "link": "Jordan payroll profile (tax and Social Security)",
+      "back": "Back to the employee record",
+      "defaultApplies": "Nothing is recorded for this job yet, so payroll applies the default: a resident Jordanian in the private sector with the personal exemption only. The default can only withhold too much, never too little.",
+      "recorded": "Version {version}, saved {when}. The next payroll run uses it. Runs already calculated keep the version they used.",
+      "formTitle": "Tax and Social Security details",
+      "formLead": "What income tax and Social Security need to know that the contract does not say. Each save is kept as a new version.",
+      "save": "Save profile",
+      "tax": "Income tax",
+      "residency": "Residency for tax",
+      "residencyValue": {
+        "resident": "Resident (183 days or more in Jordan in the year)",
+        "non_resident": "Non-resident"
+      },
+      "nationality": "Nationality",
+      "nationalityValue": {
+        "jordanian": "Jordanian",
+        "non_jordanian": "Not Jordanian"
+      },
+      "certificate": "The family status certificate is on file with us",
+      "dependants": "Claims the dependants exemption through this employer",
+      "share": "Share of the dependants exemption (%)",
+      "shareHint": "Only when two people share it. Leave blank for the whole exemption.",
+      "resideInJordan": "The dependants live in Jordan (for a non-resident Jordanian)",
+      "costs": "Documented costs and disability",
+      "costsLead": "Yearly medical, education, rent, housing-loan interest or Murabaha costs, in dinars, backed by invoices in the person's name. Up to three children count.",
+      "costTaxpayer": "Employee",
+      "costSpouse": "Spouse",
+      "costChild": "Child",
+      "disabilityPersons": "People with a Higher Council disability certificate",
+      "fullyExempt": "The employee is fully exempt because of disability",
+      "ssc": "Social Security",
+      "sscCategory": "Social Security category",
+      "sscCategoryValue": {
+        "private_sector": "Private sector",
+        "public_sector_civil": "Public sector (civil)",
+        "military_security": "Military and security",
+        "retirement_law_member": "Covered by a retirement law",
+        "small_new_firm_under_28": "New small firm, employee under 28"
+      },
+      "hazardous": "Works in a hazardous occupation",
+      "reportedWage": "Wage reported to Social Security for the year (JOD)",
+      "reportedWageHint": "The January wage reported to Social Security. Leave blank to work it out from the current pay.",
+      "grandfathered": "Keeps the 2009 contribution ceiling",
+      "invalid": {
+        "dependantsSharePercent": "The share must be a number from 0 to 100.",
+        "certifiedDisabilityPersons": "The number of people must be a whole number from 0 to 20.",
+        "taxpayer": "Enter the amount in dinars, for example 1500 or 1,500.250.",
+        "spouse": "Enter the amount in dinars, for example 1500 or 1,500.250.",
+        "child1": "Enter the amount in dinars, for example 1500 or 1,500.250.",
+        "child2": "Enter the amount in dinars, for example 1500 or 1,500.250.",
+        "child3": "Enter the amount in dinars, for example 1500 or 1,500.250.",
+        "reportedWage": "Enter the amount in dinars, for example 1500 or 1,500.250."
+      }
     }
   }
 }
