@@ -43,6 +43,15 @@ export type {
 } from './application/cross-module-ports.js';
 
 export type { PayrollDependencies } from './application/payroll-dependencies.js';
+export { noPayrollAudience } from './application/payroll-audience-port.js';
+export type { PayrollAudiencePort } from './application/payroll-audience-port.js';
+export { MAX_OWN_PAYSLIPS } from './application/self-service-queries.js';
+export type {
+  OwnPayslipSummary,
+  OwnPayslipsView,
+  ReadMyPayslip,
+  ReadMyPayslips,
+} from './application/self-service-queries.js';
 export type { PayrollStores } from './application/payroll-ports.js';
 
 export { noCountryRules } from './domain/country-rule.js';
@@ -96,3 +105,4 @@ export { PayrollRunController } from './api/run.controller.js';
 export { PayrollDecisionController } from './api/decision.controller.js';
 export { PayrollAdjustmentController } from './api/adjustment.controller.js';
 export { PayrollResultController } from './api/result.controller.js';
+export { MyPayslipsController } from './api/my-payslips.controller.js';

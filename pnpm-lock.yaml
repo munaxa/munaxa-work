@@ -341,6 +341,9 @@ importers:
       '@work/leave':
         specifier: workspace:*
         version: link:../../packages/modules/leave
+      '@work/payroll':
+        specifier: workspace:*
+        version: link:../../packages/modules/payroll
       next:
         specifier: ^15.5.29
         version: 15.5.29(@types/node@22.20.1)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)

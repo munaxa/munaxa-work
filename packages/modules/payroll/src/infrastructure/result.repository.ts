@@ -65,6 +65,22 @@ export class PostgresResultRepository implements ResultStore {
     return rows.map(resultState);
   }
 
+  public async finalizedForEmployment(
+    transaction: Transaction,
+    employmentId: string,
+    limit: number,
+  ): Promise<readonly PayrollResultState[]> {
+    const rows = await transaction.execute<ResultRow>(
+      `select * from payroll_result
+         where tenant_id = $1 and employment_id = $2 and finalized_at is not null
+           and deleted_at is null
+         order by finalized_at desc, currency_code limit $3`,
+      [transaction.tenantId, employmentId, limit],
+    );
+
+    return rows.map(resultState);
+  }
+
   public insertMany(
     transaction: Transaction,
     results: readonly PayrollResultState[],

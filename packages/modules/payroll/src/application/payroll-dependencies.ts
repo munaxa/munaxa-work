@@ -1,6 +1,7 @@
 import type { UnitOfWork } from '@work/kernel';
 
 import type { CountryRulePort } from '../domain/country-rule.js';
+import type { PayrollAudiencePort } from './payroll-audience-port.js';
 import type { PayrollStores } from './payroll-ports.js';
 import type {
   AttendanceSourcePort,
@@ -54,4 +55,6 @@ export interface PayrollDependencies {
   /** Inert in Phase 11. `noCountryRules` is the only implementation that ships. */
   readonly countryRules: CountryRulePort;
   readonly clock: Clock;
+  /** Who "me" is for the employee's own payslips. Absent, nobody is, and the list is empty. */
+  readonly audience?: PayrollAudiencePort;
 }

@@ -81,6 +81,33 @@ describe.skipIf(CONNECTION === undefined)('finalized payroll immutability', () =
     });
   };
 
+  it('lists an employment’s finalized results for its own payslips, and only those', async () => {
+    const frozen = await finalized();
+    const draftEmployment = await fixture.seedEmployment(TENANT_A);
+
+    const [own, other] = await fixture.asTenant(TENANT_A, async (transaction) => {
+      const group = aGroup();
+      const period = aPeriod(group.payrollGroupId);
+      const run = aRun(period);
+
+      await fixture.stores.groups.insert(transaction, group);
+      await fixture.stores.periods.insert(transaction, period);
+      await fixture.stores.runs.insert(transaction, run);
+      await fixture.stores.results.insertMany(transaction, [
+        aResult(run.payrollRunId, draftEmployment),
+      ]);
+
+      return Promise.all([
+        fixture.stores.results.finalizedForEmployment(transaction, frozen.employmentId, 10),
+        fixture.stores.results.finalizedForEmployment(transaction, draftEmployment, 10),
+      ]);
+    });
+
+    expect(own.map((result) => result.payrollResultId)).toEqual([frozen.resultId]);
+    // Calculated but not finalized: not yet what anybody will be paid.
+    expect(other).toEqual([]);
+  });
+
   it('refuses an update of a finalized result, and names why', async () => {
     const frozen = await finalized();
 
