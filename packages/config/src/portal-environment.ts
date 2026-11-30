@@ -30,7 +30,48 @@ export const portalEnvironmentSchema = z.object({
    * of offering a button that goes nowhere.
    */
   PLATFORM_SIGN_IN_URL: z.string().url().optional(),
+
+  /**
+   * The origin browsers use for this portal, such as `https://work.example.com`.
+   *
+   * Behind the load balancer TLS ends before the portal, so neither a request's `Host` nor its
+   * protocol is the portal's own word; every redirect it builds starts from this instead (security
+   * review L5). Only a bare `http(s)` origin is accepted: no path, query, fragment or credentials,
+   * so a typo fails at startup rather than sending people somewhere else. Optional for local runs,
+   * where the portal falls back to a strictly checked `Host`.
+   */
+  WORK_PUBLIC_ORIGIN: z
+    .string()
+    .trim()
+    .optional()
+    .transform((value, context) => {
+      if (value === undefined || value === '') return undefined;
+      const origin = bareOrigin(value);
+
+      if (origin === undefined) {
+        context.addIssue({ code: 'custom', message: 'must be a bare http(s) origin' });
+        return z.NEVER;
+      }
+      return origin;
+    }),
 });
+
+const isBare = (url: URL, value: string): boolean =>
+  ['https:', 'http:'].includes(url.protocol) &&
+  `${url.username}${url.password}${url.search}${url.hash}` === '' &&
+  url.pathname === '/' &&
+  !/[?#]/.test(value);
+
+/** `scheme://host[:port]` with nothing after it, normalized, or undefined. */
+const bareOrigin = (value: string): string | undefined => {
+  try {
+    const url = new URL(value);
+
+    return isBare(url, value) ? url.origin : undefined;
+  } catch {
+    return undefined;
+  }
+};
 
 export type PortalEnvironment = z.infer<typeof portalEnvironmentSchema>;
 

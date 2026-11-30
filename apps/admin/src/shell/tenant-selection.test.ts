@@ -105,7 +105,7 @@ describe('choosing a tenant', () => {
     );
 
     expect(location).toBe('/payroll?lang=ar');
-    expect(written.get('munaxa_work_tenant')).toEqual({
+    expect(written.get('__Host-munaxa_work_tenant')).toEqual({
       value: B,
       options: expect.objectContaining({
         httpOnly: true,
@@ -123,7 +123,7 @@ describe('choosing a tenant', () => {
 
     expect(location).toBe('/session/tenant');
     expect(written.size).toBe(0);
-    expect(deleted).toEqual(['munaxa_work_tenant']);
+    expect(deleted).toEqual(['__Host-munaxa_work_tenant']);
   });
 
   it('remembers nothing when the list cannot be read', async () => {
@@ -147,6 +147,6 @@ describe('choosing a tenant', () => {
   it('forgets the choice on request', async () => {
     const location = await destinationOf(forgetTenant(form({ returnTo: '/people' })));
 
-    expect([location, deleted]).toEqual(['/people', ['munaxa_work_tenant']]);
+    expect([location, deleted]).toEqual(['/people', ['__Host-munaxa_work_tenant']]);
   });
 });

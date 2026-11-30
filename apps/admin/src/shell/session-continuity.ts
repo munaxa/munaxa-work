@@ -24,8 +24,15 @@
 /** Platform's access cookie. The name is `@munaxa/auth`'s `SESSION_COOKIE`, not ours. */
 export const PLATFORM_SESSION_COOKIE = '__Host-mx_session';
 
-/** Which of the caller's tenants this browser chose. A selection, never an authority. */
-export const TENANT_SELECTION_COOKIE = 'munaxa_work_tenant';
+/**
+ * Which of the caller's tenants this browser chose. A selection, never an authority.
+ *
+ * `__Host-` so that only this host can set it: no sibling subdomain can plant a selection, and it
+ * must be `Secure`, `Path=/` and carry no `Domain`, which `PORTAL_COOKIE` already gives it. The
+ * employee and manager portals read the same name. A browser holding the old `munaxa_work_tenant`
+ * simply chooses again.
+ */
+export const TENANT_SELECTION_COOKIE = '__Host-munaxa_work_tenant';
 
 /** Set while a refresh is being attempted, so that a failed one is not retried in a loop. */
 export const REFRESH_ATTEMPT_COOKIE = 'munaxa_work_refresh_attempt';
