@@ -1,6 +1,6 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import type { ReactNode } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
+import { renderToReadableStream } from 'react-dom/server.edge';
 import { describe, it, vi } from 'vitest';
 import { BrandProvider } from '@munaxa/ui';
 
@@ -95,7 +95,11 @@ describe('preview', () => {
     mkdirSync(OUT, { recursive: true });
     for (const lang of ['en', 'ar']) {
       const page = (await homePage({ searchParams: Promise.resolve({ lang }) })) as ReactNode;
-      const markup = renderToStaticMarkup(<BrandProvider product="work">{page}</BrandProvider>);
+      const stream = await renderToReadableStream(
+        <BrandProvider product="work">{page}</BrandProvider>,
+      );
+      await stream.allReady;
+      const markup = await new Response(stream).text();
       writeFileSync(
         `${OUT}/employee-home-${lang}.html`,
         `<!doctype html><html lang="${lang}" dir="${lang === 'ar' ? 'rtl' : 'ltr'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="portal.css"></head><body class="bg-background text-foreground">${markup}</body></html>`,
