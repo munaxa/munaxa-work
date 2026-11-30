@@ -167,12 +167,12 @@ export const jordanProfileFromDocument = (document: unknown): JordanEmployeeProf
   const costs = profile.documentedCosts as Document | undefined;
 
   const engine = defined({
-    residency: profile.residency as JordanEmployeeProfile['residency'],
-    nationality: profile.nationality as JordanEmployeeProfile['nationality'],
-    familyStatusCertificateFiled: profile.familyStatusCertificateFiled as boolean,
-    claimsDependantsExemption: profile.claimsDependantsExemption as boolean,
-    dependantsShareBasisPoints: profile.dependantsShareBasisPoints as number | undefined,
-    dependantsResideInJordan: profile.dependantsResideInJordan as boolean | undefined,
+    residency: profile.residency,
+    nationality: profile.nationality,
+    familyStatusCertificateFiled: profile.familyStatusCertificateFiled,
+    claimsDependantsExemption: profile.claimsDependantsExemption,
+    dependantsShareBasisPoints: profile.dependantsShareBasisPoints,
+    dependantsResideInJordan: profile.dependantsResideInJordan,
     documentedCosts:
       costs === undefined
         ? undefined
@@ -181,13 +181,13 @@ export const jordanProfileFromDocument = (document: unknown): JordanEmployeeProf
             spouseMinor: filsOf(costs.spouseMinor),
             childrenMinor: (costs.childrenMinor as string[] | undefined)?.map((c) => BigInt(c)),
           }),
-    certifiedDisabilityPersons: profile.certifiedDisabilityPersons as number | undefined,
-    fullyExemptDisability: profile.fullyExemptDisability as boolean | undefined,
+    certifiedDisabilityPersons: profile.certifiedDisabilityPersons,
+    fullyExemptDisability: profile.fullyExemptDisability,
     ssc: defined({
-      category: ssc.category as SscCategory,
-      hazardousOccupation: ssc.hazardousOccupation as boolean | undefined,
+      category: ssc.category,
+      hazardousOccupation: ssc.hazardousOccupation,
       reportedContributionWageMinor: filsOf(ssc.reportedContributionWageMinor),
-      grandfathered2009Ceiling: ssc.grandfathered2009Ceiling as boolean | undefined,
+      grandfathered2009Ceiling: ssc.grandfathered2009Ceiling,
     }),
   });
 
