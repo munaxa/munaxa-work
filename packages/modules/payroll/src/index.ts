@@ -56,6 +56,11 @@ export type {
   ReadMyPayslips,
 } from './application/self-service-queries.js';
 export type { PayrollStores } from './application/payroll-ports.js';
+export type {
+  StatutoryProfileCheck,
+  StatutoryProfileFacts,
+  StatutoryProfileValidators,
+} from './domain/statutory-profile.js';
 
 export { noCountryRules } from './domain/country-rule.js';
 export type {
@@ -109,3 +114,4 @@ export { PayrollDecisionController } from './api/decision.controller.js';
 export { PayrollAdjustmentController } from './api/adjustment.controller.js';
 export { PayrollResultController } from './api/result.controller.js';
 export { MyPayslipsController } from './api/my-payslips.controller.js';
+export { PayrollStatutoryProfileController } from './api/statutory-profile.controller.js';

@@ -1,5 +1,6 @@
 import { digestOf, digestOfSet } from './digest.js';
 import type { MoneyAmount } from './money-amount.js';
+import type { StatutoryProfileFacts } from './statutory-profile.js';
 
 /**
  * The immutable record of **what Payroll consumed** — the centre of ADR-0064.
@@ -126,6 +127,11 @@ export interface EmploymentSnapshot {
   readonly compensation?: CompensationFacts;
   readonly attendance?: AttendanceFacts;
   readonly leave?: LeaveFacts;
+  /**
+   * The employee's statutory profiles, one per country, as recorded when the run captured them.
+   * Absent when none is recorded: the country pack then applies its own conservative default.
+   */
+  readonly statutoryProfiles?: readonly StatutoryProfileFacts[];
   readonly capturedAt: Date;
 }
 
@@ -145,7 +151,15 @@ export const snapshotDigest = (snapshot: EmploymentSnapshot): string =>
     stated(snapshot.attendance?.inputsDigest),
     stated(snapshot.attendance?.sequence),
     stated(snapshot.leave?.inputsDigest),
+    // Appended only when present, so the digest of every snapshot taken without a profile is
+    // exactly what it was before profiles existed.
+    ...profileParts(snapshot.statutoryProfiles),
   ]);
+
+const profileParts = (profiles: readonly StatutoryProfileFacts[] | undefined): readonly string[] =>
+  (profiles ?? [])
+    .map((profile) => `${profile.countryCode}:${String(profile.profileVersion)}`)
+    .sort();
 
 /**
  * A source's contribution to the digest, or the word for its absence.

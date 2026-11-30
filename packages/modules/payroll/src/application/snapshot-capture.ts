@@ -1,4 +1,4 @@
-import { evaluateRule, type RuleDefinition } from '@work/kernel';
+import { evaluateRule, type RuleDefinition, type Transaction } from '@work/kernel';
 
 import type { PayrollGroupState } from '../domain/payroll-group.js';
 import type { EmploymentSnapshot } from '../domain/payroll-snapshot.js';
@@ -32,12 +32,18 @@ export interface CaptureRequest {
 export const captureSnapshots = async (
   dependencies: PayrollDependencies,
   request: CaptureRequest,
+  transaction?: Transaction,
 ): Promise<readonly EmploymentSnapshot[]> => {
-  const [employment, compensation, attendance, leave] = await Promise.all([
+  const [employment, compensation, attendance, leave, profiles] = await Promise.all([
     dependencies.employment.factsFor(request.employmentIds, request.period.periodEnd),
     dependencies.compensation.factsFor(request.employmentIds, request.period),
     dependencies.attendance.factsFor(request.employmentIds, request.period),
     dependencies.leave.factsFor(request.employmentIds, request.period),
+    // Payroll's own table, read in the run's transaction: the version recorded now is the one this
+    // run is calculated and explained from. Without a transaction (a read-only preview) none is read.
+    transaction === undefined
+      ? Promise.resolve(new Map<string, never>())
+      : dependencies.stores.statutoryProfiles.currentFor(transaction, request.employmentIds),
   ]);
 
   return request.employmentIds.map((employmentId) => ({
@@ -46,6 +52,7 @@ export const captureSnapshots = async (
     ...present('compensation', found(compensation, employmentId)),
     ...present('attendance', found(attendance, employmentId)),
     ...present('leave', found(leave, employmentId)),
+    ...present('statutoryProfiles', profiles.get(employmentId)),
     capturedAt: request.capturedAt,
   }));
 };

@@ -22,6 +22,7 @@ import {
 } from './line.repository.js';
 import { PostgresRunRepository } from './run.repository.js';
 import { PostgresSnapshotRepository } from './snapshot.repository.js';
+import { PostgresStatutoryProfileRepository } from './statutory-profile.repository.js';
 
 /**
  * The production stores, assembled.
@@ -45,4 +46,5 @@ export const postgresPayrollStores = (): PayrollStores => ({
   accounting: new PostgresAccountingRepository(),
   payments: new PostgresPaymentRepository(),
   dashboard: new PostgresDashboardRepository(),
+  statutoryProfiles: new PostgresStatutoryProfileRepository(),
 });

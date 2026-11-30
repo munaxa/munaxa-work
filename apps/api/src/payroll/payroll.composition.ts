@@ -1,4 +1,4 @@
-import { jordanCountryRules } from '@work/country-packs';
+import { jordanCountryRules, parseJordanProfile } from '@work/country-packs';
 import { payrollModule, postgresPayrollStores, systemClock } from '@work/payroll';
 import {
   type Command,
@@ -93,10 +93,13 @@ export const payrollModuleFor = (
     leave: new PayrollLeaveSource(dispatcher),
     organization: new PayrollOrganizationSource(dispatcher),
     // Statutory rules by the legal entity's country. Jordan is the only pack: it applies to JO
-    // entities paying in JOD and returns nothing for every other country (ADR-0067). Without an
-    // employee statutory profile it grants only the personal exemption and treats the employee as
-    // private-sector, which can over-withhold but never under-withhold (see the pack's README).
+    // entities paying in JOD and returns nothing for every other country (ADR-0067). It reads the
+    // employee's recorded statutory profile from the run's snapshot; with none recorded it grants
+    // only the personal exemption and treats the employee as private-sector, which can
+    // over-withhold but never under-withhold (see the pack's README).
     countryRules: jordanCountryRules(),
+    // The pack's own parser checks a profile before Payroll stores it, and reads it back.
+    statutoryProfiles: { JO: parseJordanProfile },
     clock: systemClock,
     // Who "me" is for the employee portal's payslips, from the verified membership only.
     audience: new PayrollAudienceDirectory(dispatcher),

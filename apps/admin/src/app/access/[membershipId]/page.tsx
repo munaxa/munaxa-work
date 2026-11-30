@@ -4,6 +4,9 @@ import { Page, PageHeader, Stack } from '@munaxa/ui';
 
 import { loadMemberAccess, notSetUp, type MemberAccess } from '../../../access/api';
 import { NotSetUp, RolesSection, memberName } from '../../../access/sections';
+import { SignInSection } from '../../../access/login-sections';
+import { LOGIN_PERMISSION } from '../../../access/sign-ins';
+import { holds } from '../../../shell/session-profile';
 import { AccessState } from '../../../shell/access-state';
 import { FlashBanner } from '../../../shell/form-kit';
 import { directionOf, type Language, type Translate } from '../../../shell/locale';
@@ -32,7 +35,8 @@ const MemberRolesPage = async ({ params, searchParams }: PageProps): Promise<Rea
     access.member === undefined
       ? t('admin.roles.memberTitle')
       : memberName(t, language, access.member);
-  const identifier = access.held.kind === 'ok' ? access.held.value.identifier : undefined;
+  const identifier =
+    access.signIn?.email ?? (access.held.kind === 'ok' ? access.held.value.identifier : undefined);
 
   return (
     <div dir={directionOf(language)} lang={language}>
@@ -44,6 +48,13 @@ const MemberRolesPage = async ({ params, searchParams }: PageProps): Promise<Rea
         </p>
         <PageHeader title={title} description={identifier ?? t('admin.roles.memberLead')} />
         <FlashBanner flash={context.flash} language={language} />
+        <SignInSection
+          t={t}
+          signIn={access.signIn}
+          membershipId={membershipId}
+          back={context.back}
+          canManage={holds(context.profile, LOGIN_PERMISSION)}
+        />
         <MemberRolesBody t={t} language={language} back={context.back} access={access} />
       </Page>
     </div>

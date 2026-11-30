@@ -9,6 +9,7 @@ import {
 import { InMemoryUnitOfWork } from '@work/testing';
 
 import { noCountryRules, type CountryRulePort } from '../domain/country-rule.js';
+import type { StatutoryProfileValidators } from '../domain/statutory-profile.js';
 import type {
   AttendanceFacts,
   CompensationFacts,
@@ -119,6 +120,7 @@ export interface HarnessOptions {
   readonly permissions?: readonly string[];
   readonly countryRules?: CountryRulePort;
   readonly countryCode?: string;
+  readonly statutoryProfiles?: StatutoryProfileValidators;
 }
 
 export const harnessFor = (options: HarnessOptions = {}): Harness => {
@@ -180,6 +182,9 @@ const assembled = (options: HarnessOptions, fakes: Fakes): Harness => {
     leave: leavePort,
     organization: organizationPort,
     countryRules: options.countryRules ?? noCountryRules,
+    ...(options.statutoryProfiles === undefined
+      ? {}
+      : { statutoryProfiles: options.statutoryProfiles }),
     clock,
     audience: { ownEmployment: () => Promise.resolve(me) },
   });
