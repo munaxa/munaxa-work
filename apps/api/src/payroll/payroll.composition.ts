@@ -1,4 +1,5 @@
-import { payrollModule, postgresPayrollStores, systemClock, noCountryRules } from '@work/payroll';
+import { jordanCountryRules } from '@work/country-packs';
+import { payrollModule, postgresPayrollStores, systemClock } from '@work/payroll';
 import {
   type Command,
   type Dispatcher,
@@ -90,8 +91,10 @@ export const payrollModuleFor = (
     attendance: new PayrollAttendanceSource(dispatcher),
     leave: new PayrollLeaveSource(dispatcher),
     organization: new PayrollOrganizationSource(dispatcher),
-    // The only `CountryRulePort` that exists. It returns nothing for every country, which is the
-    // correct behaviour for a product with no country pack (ADR-0067).
-    countryRules: noCountryRules,
+    // Statutory rules by the legal entity's country. Jordan is the only pack: it applies to JO
+    // entities paying in JOD and returns nothing for every other country (ADR-0067). Without an
+    // employee statutory profile it grants only the personal exemption and treats the employee as
+    // private-sector, which can over-withhold but never under-withhold (see the pack's README).
+    countryRules: jordanCountryRules(),
     clock: systemClock,
   });

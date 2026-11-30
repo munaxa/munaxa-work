@@ -202,6 +202,9 @@ importers:
       '@work/config':
         specifier: workspace:*
         version: link:../../packages/config
+      '@work/country-packs':
+        specifier: workspace:*
+        version: link:../../packages/country-packs
       '@work/documents':
         specifier: workspace:*
         version: link:../../packages/modules/documents
