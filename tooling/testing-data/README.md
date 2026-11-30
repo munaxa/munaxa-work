@@ -176,6 +176,11 @@ generated. Codes start `demo-`, person numbers `demo-p-`, employee numbers `DEMO
 when two apply, so the loader refuses (exit 2, before any write) a tenant that holds the other
 dataset's plan. `--employees` is refused with the demo dataset (it has exactly 24).
 
+The dates are fixed (2026 leave year, December 2026 requests and period) so a rerun finds every
+record again. Both leave policies allow a year's back-dating, so a load after those dates still
+completes. In 2027 or later, pass `--period` with the current month so the payroll run has people
+in it (an employment activated now is not active in a period that ended before today).
+
 Verified on 30 Nov 2026 against the API built from `346ca8b`, locally, with the production role
 split (as in the synthetic verification below): dry run `402 to create`, first run `435 created,
 0 already present`, second run `0 created, 409 already present`; a December 2026 payroll run then
