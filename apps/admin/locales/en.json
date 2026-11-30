@@ -68,6 +68,30 @@
           "title": "Set up leave",
           "lead": "Leave types, approval rules and everyone's days."
         }
+      },
+      "today": "Today",
+      "action": {
+        "addEmployee": "Add employee",
+        "newJob": "New job",
+        "payroll": "Open payroll"
+      },
+      "figure": {
+        "waiting": "Waiting for you",
+        "present": "At work today",
+        "late": "Late today",
+        "exceptions": "Attendance to fix"
+      },
+      "decisions": "Needs your decision",
+      "allApprovals": "All approvals",
+      "noDecisions": "Nothing is waiting for you.",
+      "review": "Review",
+      "subject": {
+        "leave": {
+          "request": "Leave request"
+        },
+        "recruitment": {
+          "requisition": "Hiring request"
+        }
       }
     },
     "record": {

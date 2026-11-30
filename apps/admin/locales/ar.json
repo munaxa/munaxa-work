@@ -68,6 +68,30 @@
           "title": "إعداد الإجازات",
           "lead": "أنواع الإجازات وقواعد الموافقة وأيام كل موظف."
         }
+      },
+      "today": "اليوم",
+      "action": {
+        "addEmployee": "إضافة موظف",
+        "newJob": "وظيفة جديدة",
+        "payroll": "فتح الرواتب"
+      },
+      "figure": {
+        "waiting": "بانتظارك",
+        "present": "في العمل اليوم",
+        "late": "متأخرون اليوم",
+        "exceptions": "حضور يحتاج إلى تصحيح"
+      },
+      "decisions": "بانتظار قرارك",
+      "allApprovals": "كل الموافقات",
+      "noDecisions": "لا شيء بانتظارك.",
+      "review": "مراجعة",
+      "subject": {
+        "leave": {
+          "request": "طلب إجازة"
+        },
+        "recruitment": {
+          "requisition": "طلب توظيف"
+        }
       }
     },
     "record": {

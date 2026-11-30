@@ -7,6 +7,8 @@ import { pageContext, type SearchParameters } from '../shell/page-context';
 import { isSignedIn } from '../shell/platform-session';
 import { holds, nameIn, type SessionProfile } from '../shell/session-profile';
 import type { Translate } from '../shell/locale';
+import { todayIn } from '../attendance/exact';
+import { Decisions, QuickActions, TodayFigures, loadHome } from '../home/sections';
 
 /**
  * The portal's home: a greeting, the first steps a new company takes, and the screens this person
@@ -46,8 +48,8 @@ const GetStarted = ({
   const steps = START.filter((step) => holds(profile, step.permission));
   if (steps.length === 0) return null;
   return (
-    <Card className="flex flex-col gap-3 p-6">
-      <h2 className="text-lg font-medium">{t('admin.home.getStarted')}</h2>
+    <Card className="flex flex-col gap-3 rounded-2xl p-5">
+      <h2 className="font-display text-lg font-semibold">{t('admin.home.getStarted')}</h2>
       <ol className="flex flex-col gap-3">
         {steps.map((step, index) => (
           <li key={step.key} className="flex flex-col gap-0.5">
@@ -67,6 +69,37 @@ const GetStarted = ({
   );
 };
 
+/** Every screen the reader can open, grouped as the rail groups them. */
+const ScreenLinks = ({
+  t,
+  language,
+  profile,
+}: {
+  readonly t: Translate;
+  readonly language: string;
+  readonly profile: SessionProfile | undefined;
+}): ReactNode => (
+  <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+    {navigationFor(profile?.grants).map((section) => (
+      <Card key={section.key} className="flex flex-col gap-3 rounded-2xl p-5">
+        <h2 className="font-display text-base font-semibold">{t(`admin.group.${section.key}`)}</h2>
+        <ul className="grid gap-2 sm:grid-cols-2">
+          {section.destinations.map((entry) => (
+            <li key={entry.key}>
+              <a
+                href={`${entry.href}?lang=${language}`}
+                className="text-sm underline underline-offset-4"
+              >
+                {t(`admin.nav.${entry.key}`)}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </Card>
+    ))}
+  </div>
+);
+
 const HomePage = async ({
   searchParams,
 }: {
@@ -78,39 +111,32 @@ const HomePage = async ({
 
   const name = nameIn(profile?.displayName, language);
   const company = nameIn(profile?.organizationName, language);
+  const data = await loadHome(profile, todayIn(new Date()));
 
   return (
-    <div className="mx-auto flex max-w-4xl flex-col gap-6 p-8">
-      <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">
-          {name === undefined
-            ? t('admin.home.title')
-            : t('admin.home.greeting').replace('{name}', name)}
-        </h1>
-        <p className="text-sm opacity-80">
-          {company === undefined ? t('admin.home.lead') : company}
-        </p>
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-6 md:p-8">
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div className="flex flex-col gap-1">
+          <p className="text-sm text-muted-foreground">
+            {company === undefined ? t('admin.home.lead') : company}
+          </p>
+          <h1 className="font-display text-3xl font-semibold tracking-tight">
+            {name === undefined
+              ? t('admin.home.title')
+              : t('admin.home.greeting').replace('{name}', name)}
+          </h1>
+        </div>
+        <QuickActions t={t} language={language} profile={profile} />
       </header>
 
-      <GetStarted t={t} language={language} profile={profile} />
+      <TodayFigures t={t} data={data} />
 
-      {navigationFor(profile?.grants).map((section) => (
-        <Card key={section.key} className="flex flex-col gap-3 p-6">
-          <h2 className="text-lg font-medium">{t(`admin.group.${section.key}`)}</h2>
-          <ul className="grid gap-2 sm:grid-cols-2">
-            {section.destinations.map((entry) => (
-              <li key={entry.key}>
-                <a
-                  href={`${entry.href}?lang=${language}`}
-                  className="text-sm underline underline-offset-4"
-                >
-                  {t(`admin.nav.${entry.key}`)}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </Card>
-      ))}
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <Decisions t={t} language={language} pending={data.pending} />
+        <GetStarted t={t} language={language} profile={profile} />
+      </div>
+
+      <ScreenLinks t={t} language={language} profile={profile} />
     </div>
   );
 };
