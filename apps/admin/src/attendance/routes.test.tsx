@@ -1,9 +1,9 @@
+import { existsSync } from 'node:fs';
 import type { ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import attendancePage from '../app/attendance/page';
-import attendanceLoading from '../app/attendance/loading';
 import dayPage from '../app/attendance/days/[employmentId]/[attendanceDate]/page';
 import dayNotFound from '../app/attendance/days/[employmentId]/[attendanceDate]/not-found';
 import { DESTINATIONS, isCurrent } from '../shell/navigation';
@@ -125,11 +125,12 @@ describe('the attendance register route', () => {
     expect(isCurrent(destination, '/leave')).toBe(false);
   });
 
-  it('holds the layout still while it waits, and shows no placeholder figure', () => {
-    const markup = markupOf(attendanceLoading());
-
-    expect(markup).toContain('aria-busy="true"');
-    expect(markup.replaceAll(/<[^>]*>/g, '')).toBe('');
+  /**
+   * Redesign step 3: the register offers "Recalculate now", a form, and a loading boundary above a
+   * page with a form drops the redirect back to it (Next 15.5). So the register has none.
+   */
+  it('has no loading boundary, because it posts a form', () => {
+    expect(existsSync('src/app/attendance/loading.tsx')).toBe(false);
   });
 });
 
