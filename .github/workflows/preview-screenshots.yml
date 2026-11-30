@@ -47,7 +47,6 @@ jobs:
           cp -r apps/admin/.next/static "$OUT/_next/static"
           cp -r apps/employee-portal/public/. "$OUT/me/"
           cp -r apps/employee-portal/.next/static "$OUT/me/_next/static"
-          ls -R "$OUT" | head -50
       - name: Photograph them
         run: |
           set -e
