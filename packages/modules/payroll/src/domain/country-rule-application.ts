@@ -1,4 +1,4 @@
-import type { CountryRuleLine, CountryRulePort } from './country-rule.js';
+import type { CountryRuleBlocker, CountryRuleLine, CountryRulePort } from './country-rule.js';
 import { totalOf } from './deductions.js';
 import { grossOf } from './earnings.js';
 import { allocated, minus, type MoneyAmount } from './money-amount.js';
@@ -39,6 +39,8 @@ export interface CountryRuleApplication {
 export interface AppliedLines {
   readonly earnings: readonly EarningLine[];
   readonly deductions: readonly DeductionLine[];
+  /** A pack that could not produce a required figure: the employment gets no result. */
+  readonly blockers?: readonly CountryRuleBlocker[];
 }
 
 export const applyCountryRules = (
@@ -62,6 +64,13 @@ export const applyCountryRules = (
 
   if (output === undefined) {
     return accept({ earnings: application.earnings, deductions: application.deductions });
+  }
+  if (output.blockers !== undefined && output.blockers.length > 0) {
+    return accept({
+      earnings: application.earnings,
+      deductions: application.deductions,
+      blockers: output.blockers,
+    });
   }
 
   const earnings = [
@@ -95,7 +104,7 @@ const statutoryEarning = (
   payrollTreatmentCode: line.payrollTreatmentCode,
   amount: line.amount,
   calculationReason: line.calculationReason,
-  detail: { statutorySourceCode: line.statutorySourceCode },
+  detail: statutoryDetail(line),
 });
 
 const statutoryDeduction = (
@@ -111,9 +120,14 @@ const statutoryDeduction = (
   payrollTreatmentCode: line.payrollTreatmentCode,
   amount: line.amount,
   calculationReason: line.calculationReason,
-  detail: { statutorySourceCode: line.statutorySourceCode },
+  detail: statutoryDetail(line),
   priority: line.priority ?? DEFAULT_STATUTORY_PRIORITY,
 });
+
+const statutoryDetail = (line: CountryRuleLine): EarningLine['detail'] =>
+  line.statutory === undefined
+    ? { statutorySourceCode: line.statutorySourceCode }
+    : { statutorySourceCode: line.statutorySourceCode, statutory: line.statutory };
 
 /** Statutory deductions run before voluntary ones unless a pack states otherwise. */
 const DEFAULT_STATUTORY_PRIORITY = 10;

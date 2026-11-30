@@ -13,8 +13,8 @@
  * adapters for a composition without those contracts — they answer "unknown" rather than "nothing",
  * so a missing capability produces a recorded reason instead of a silent zero.
  *
- * `noCountryRules` is exported and is the only `CountryRulePort` that exists. It returns nothing for
- * every country, which is the correct behaviour for a product with no country pack (ADR-0067).
+ * `noCountryRules` is exported for tests and compositions without a pack: it returns nothing for
+ * every country (ADR-0067). Country packs live in `@work/country-packs` and are composed by the API.
  */
 
 export * from './contracts/index.js';
@@ -47,10 +47,12 @@ export type { PayrollStores } from './application/payroll-ports.js';
 
 export { noCountryRules } from './domain/country-rule.js';
 export type {
+  CountryRuleBlocker,
   CountryRuleInput,
   CountryRuleLine,
   CountryRuleOutput,
   CountryRulePort,
+  StatutoryLineDetail,
 } from './domain/country-rule.js';
 
 export { CALCULATION_VERSION } from './domain/payroll-calculation.js';

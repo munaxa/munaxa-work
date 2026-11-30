@@ -111,7 +111,10 @@ const blocksOf = (
 
 interface BlockOutcome {
   readonly result?: PayrollResultState;
-  readonly exceptions: readonly { readonly code: string }[];
+  readonly exceptions: readonly {
+    readonly code: string;
+    readonly detail?: Readonly<Record<string, string>>;
+  }[];
 }
 
 /** One currency block: earnings, deductions, country rules, gross, net, invariants. */
@@ -184,6 +187,16 @@ const withCountryRules = (
   });
 
   if (!applied.ok) return applied;
+  if (applied.value.blockers !== undefined) {
+    return accept({
+      exceptions: applied.value.blockers.map((blocker) => ({
+        code: blocker.code,
+        ...(blocker.detail === undefined
+          ? {}
+          : { detail: { ...blocker.detail, currencyCode: block.currencyCode } }),
+      })),
+    });
+  }
   return settle(request, block, applied.value.earnings, applied.value.deductions);
 };
 

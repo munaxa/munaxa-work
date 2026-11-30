@@ -2,7 +2,7 @@
   "name": "@work/country-packs",
   "version": "0.1.0",
   "private": true,
-  "description": "Statutory content by country. Delivered in Phase 11.1.",
+  "description": "Statutory content by country: effective-dated, source-cited rules and pure calculation engines. Jordan: income tax withholding, national contribution and Social Security.",
   "license": "UNLICENSED",
   "type": "module",
   "main": "./dist/index.js",

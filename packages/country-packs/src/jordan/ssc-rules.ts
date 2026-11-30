@@ -1,0 +1,375 @@
+import type { Rule } from '../core/rules.js';
+
+import { JOD } from './income-tax-rules.js';
+
+/**
+ * Jordan's Social Security figures as effective-dated rules (Social Security Law No. 1 of 2014 and
+ * the Coverage Bylaw of 2015). See `income-tax-rules.ts` for the conventions.
+ */
+
+// ---------------------------------------------------------------------------------------------
+// Social Security (Social Security Law No. 1 of 2014; Coverage Bylaw of 2015)
+// ---------------------------------------------------------------------------------------------
+
+export type SscCategory =
+  | 'private_sector'
+  | 'public_sector_civil'
+  | 'military_security'
+  | 'retirement_law_member'
+  | 'small_new_firm_under_28';
+
+export interface SscBranchRates {
+  readonly employeeOldAgeDisabilityDeath: bigint;
+  readonly employeeUnemployment: bigint;
+  readonly employerOldAgeDisabilityDeath: bigint;
+  readonly employerWorkInjury: bigint;
+  readonly employerMaternity: bigint;
+  readonly employerUnemployment: bigint;
+}
+
+export interface SscScheme {
+  readonly category: SscCategory;
+  /** False where the law excludes the person from SSC contributions altogether. */
+  readonly contributes: boolean;
+  readonly rates: SscBranchRates;
+  readonly ceiling: 'general' | 'military';
+}
+
+const NO_RATES: SscBranchRates = {
+  employeeOldAgeDisabilityDeath: 0n,
+  employeeUnemployment: 0n,
+  employerOldAgeDisabilityDeath: 0n,
+  employerWorkInjury: 0n,
+  employerMaternity: 0n,
+  employerUnemployment: 0n,
+};
+
+export const SSC_SCHEMES: readonly Rule<SscScheme>[] = [
+  {
+    ruleId: 'JO-SSC-001',
+    name: 'Ordinary contributions, private sector',
+    legalCategory: 'social_security',
+    employeeCategory: 'Insured workers of private-sector firms (any nationality, age 16+)',
+    description:
+      'Employee 7.5% = old age, disability and death 6.5% + unemployment 1%. Employer 14.25% = old age, disability and ' +
+      'death 11% + work injury 2% + maternity 0.75% + unemployment 0.5%. Total 21.75%. The employer share is a cost of ' +
+      'the employer and is never deducted from the employee.',
+    formula: 'employee = contribution wage × 7.5%; employer = contribution wage × 14.25%',
+    effectiveFrom: '2018-01-01',
+    citations: [
+      { sourceId: 'JO-SSL', article: 'Articles 24(A), 42(1), 48(A)-(B), 59(A)(1)-(2)' },
+      { sourceId: 'ALWAKEEL-SSC-2022', article: 'Rates by branch' },
+      { sourceId: 'DELOITTE-2026', article: 'Social security contributions' },
+    ],
+    status: 'verified',
+    confidence: 'high',
+    requiresDocumentation: false,
+    configurable: true,
+    notes:
+      'Article 59 stepped the old-age rates up each January "as of 1 January 2014" to 6.5% (employee) and 11% (employer); ' +
+      'both are reached by 1 January 2018 on either reading of the start year, so this rule starts then. Article 33 lets ' +
+      'the Board raise the work-injury rate to 4% for a firm; that firm-specific rate is not modelled.',
+    value: {
+      category: 'private_sector',
+      contributes: true,
+      ceiling: 'general',
+      rates: {
+        employeeOldAgeDisabilityDeath: 650n,
+        employeeUnemployment: 100n,
+        employerOldAgeDisabilityDeath: 1_100n,
+        employerWorkInjury: 200n,
+        employerMaternity: 75n,
+        employerUnemployment: 50n,
+      },
+    },
+  },
+  {
+    ruleId: 'JO-SSC-002',
+    name: 'Contributions, public sector (civil) insured with SSC',
+    legalCategory: 'social_security',
+    employeeCategory:
+      'Employees of ministries, government departments and official or public institutions insured with SSC',
+    description:
+      'Employee 6.5% (old age, disability and death). Employer 13% = 11% old age, disability and death + 2% work injury. ' +
+      'Maternity and unemployment insurance do not apply to government and public-institution employees unless the ' +
+      'Council of Ministers decides otherwise. Total 19.5%.',
+    formula: 'employee = contribution wage × 6.5%; employer = contribution wage × 13%',
+    effectiveFrom: '2018-01-01',
+    citations: [
+      { sourceId: 'JO-SSL', article: 'Article 71 (public sector rates), Articles 43(B) and 49(B)' },
+    ],
+    status: 'verified',
+    confidence: 'medium',
+    requiresDocumentation: true,
+    configurable: true,
+    notes:
+      'Matches the 19.5% public-sector total reported by the press. A Council of Ministers resolution extending maternity ' +
+      'or unemployment insurance to a public body would change this; none was found.',
+    value: {
+      category: 'public_sector_civil',
+      contributes: true,
+      ceiling: 'general',
+      rates: {
+        employeeOldAgeDisabilityDeath: 650n,
+        employeeUnemployment: 0n,
+        employerOldAgeDisabilityDeath: 1_100n,
+        employerWorkInjury: 200n,
+        employerMaternity: 0n,
+        employerUnemployment: 0n,
+      },
+    },
+  },
+  {
+    ruleId: 'JO-SSC-003',
+    name: 'Contributions, Armed Forces and security services',
+    legalCategory: 'social_security',
+    employeeCategory: 'Insured military service persons',
+    description:
+      'Employee 6.5%. The corps pays 18.5% for old age, disability and death, rising 1% each January from 2020 to 20.5%, ' +
+      'plus 2% work injury. Wage ceiling JOD 5,000 linked to inflation.',
+    formula: 'not applied',
+    effectiveFrom: '2018-01-01',
+    citations: [{ sourceId: 'JO-SSL', article: 'Articles 71 and 72(H)(2)' }],
+    status: 'unverified',
+    confidence: 'low',
+    requiresDocumentation: true,
+    configurable: true,
+    notes:
+      'Not applied: the step schedule’s base year, the current indexed ceiling and whether maternity and unemployment ' +
+      'exclusions reach military persons could not be confirmed. Munaxa Work does not serve the Armed Forces; payroll ' +
+      'for this category is refused with a warning.',
+    value: {
+      category: 'military_security',
+      contributes: true,
+      ceiling: 'military',
+      rates: {
+        employeeOldAgeDisabilityDeath: 650n,
+        employeeUnemployment: 0n,
+        employerOldAgeDisabilityDeath: 2_050n,
+        employerWorkInjury: 200n,
+        employerMaternity: 0n,
+        employerUnemployment: 0n,
+      },
+    },
+  },
+  {
+    ruleId: 'JO-SSC-004',
+    name: 'Persons paying contributions under the Civil or Military Retirement Laws',
+    legalCategory: 'social_security',
+    employeeCategory: 'Persons subject to the civil or military retirement pension laws',
+    description: 'Excluded from the Social Security Law; no SSC contribution is deducted or paid.',
+    formula: 'employee = 0; employer = 0',
+    effectiveFrom: '2018-01-01',
+    citations: [{ sourceId: 'JO-SSL', article: 'Article 4(A)(2) and 4(B)(1)' }],
+    status: 'verified',
+    confidence: 'high',
+    requiresDocumentation: true,
+    configurable: false,
+    notes: 'Their pension contributions under the retirement laws are outside this pack.',
+    value: {
+      category: 'retirement_law_member',
+      contributes: false,
+      ceiling: 'general',
+      rates: NO_RATES,
+    },
+  },
+  {
+    ruleId: 'JO-SSC-005',
+    name: 'Old-age exclusion for workers up to 28 in small new firms',
+    legalCategory: 'social_security',
+    employeeCategory:
+      'Workers aged up to 28 in firms of at most 25 workers registered after the amending law, for up to 5 years',
+    description:
+      'The Corporation may exclude such workers from old-age insurance only; the firm still pays 1% for disability and death.',
+    formula: 'not applied',
+    effectiveFrom: '2018-01-01',
+    citations: [{ sourceId: 'JO-SSL', article: 'Article 5(D)' }],
+    status: 'unverified',
+    confidence: 'low',
+    requiresDocumentation: true,
+    configurable: true,
+    notes:
+      'Not applied: the employee and employer rates under the exclusion, and whether the 2019 (Law No. 24) and 2023 ' +
+      '(Law No. 11) amendments changed it, could not be read. A payroll for this category is refused with a warning.',
+    value: {
+      category: 'small_new_firm_under_28',
+      contributes: true,
+      ceiling: 'general',
+      rates: NO_RATES,
+    },
+  },
+];
+
+/** The 5.5% employee rate the owner has seen: confirmed history, never a current rate. */
+export const SSC_HISTORICAL: readonly Rule<SscBranchRates>[] = [
+  {
+    ruleId: 'JO-SSC-H01',
+    name: 'Old-age step-up schedule 2014 to 2017 (private sector)',
+    legalCategory: 'social_security',
+    employeeCategory: 'Private-sector insured workers, 2014 to 2017',
+    description:
+      'The employee old-age, disability and death share started at 5.5% and rose 0.25% each January to 6.5%; the employer ' +
+      'share started at 9% and rose 0.5% each January to 11%. A 5.5% (or 6.5% with unemployment) deduction on an old payslip ' +
+      'is explained by this schedule. No current statutory category with a 5% employee rate was found.',
+    formula: 'historical only',
+    effectiveFrom: '2014-01-01',
+    effectiveTo: '2017-12-31',
+    citations: [{ sourceId: 'JO-SSL', article: 'Article 59(A)(1)-(2)' }],
+    status: 'historical',
+    confidence: 'medium',
+    requiresDocumentation: false,
+    configurable: false,
+    notes:
+      'Whether 2014 is the base year or the first increase is not stated, so per-year figures are not given.',
+    value: {
+      employeeOldAgeDisabilityDeath: 550n,
+      employeeUnemployment: 100n,
+      employerOldAgeDisabilityDeath: 900n,
+      employerWorkInjury: 200n,
+      employerMaternity: 75n,
+      employerUnemployment: 50n,
+    },
+  },
+];
+
+export const SSC_HAZARDOUS_SURCHARGE: readonly Rule<bigint>[] = [
+  {
+    ruleId: 'JO-SSC-010',
+    name: 'Employer surcharge for hazardous occupations',
+    legalCategory: 'social_security',
+    employeeCategory: 'Insured workers in occupations classified hazardous',
+    description:
+      'The employer pays an extra 1% of the insured’s wage on top of its other contributions.',
+    formula: 'employer extra = contribution wage × 1%',
+    effectiveFrom: '2018-01-01',
+    citations: [
+      { sourceId: 'JO-SSL', article: 'Article 64 (early retirement, hazardous professions)' },
+    ],
+    status: 'verified',
+    confidence: 'medium',
+    requiresDocumentation: true,
+    configurable: true,
+    notes: 'Employer cost only; never deducted from the employee.',
+    value: 100n,
+  },
+];
+
+export const SSC_CEILINGS: readonly Rule<bigint>[] = [
+  {
+    ruleId: 'JO-SSC-020-2025',
+    name: 'Maximum monthly wage subject to contributions, 2025',
+    legalCategory: 'social_security',
+    employeeCategory: 'Insured persons under the general ceiling',
+    description: 'JOD 3,668 per month for 2025.',
+    formula: 'contribution wage = min(wage, 3,668)',
+    effectiveFrom: '2025-01-01',
+    effectiveTo: '2025-12-31',
+    citations: [
+      {
+        sourceId: 'JO-SSL',
+        article: 'Article 20(A)-(B) (JOD 3,000 base, adjusted for inflation each January)',
+      },
+      { sourceId: 'JO-SSC-CEILING-2026', article: 'Previous year figure' },
+      { sourceId: 'DELOITTE-2026', article: 'Social security maximum' },
+    ],
+    status: 'corroborated',
+    confidence: 'high',
+    requiresDocumentation: false,
+    configurable: true,
+    notes:
+      'Article 20(B) sets the adjustment in January, so the annual figure applies from 1 January.',
+    value: JOD(3_668),
+  },
+  {
+    ruleId: 'JO-SSC-020',
+    name: 'Maximum monthly wage subject to contributions, 2026',
+    legalCategory: 'social_security',
+    employeeCategory: 'Insured persons under the general ceiling',
+    description: 'JOD 3,733 per month for 2026 (2025 figure adjusted by 1.77% inflation).',
+    formula: 'contribution wage = min(wage, 3,733)',
+    effectiveFrom: '2026-01-01',
+    effectiveTo: '2026-12-31',
+    citations: [
+      { sourceId: 'JO-SSL', article: 'Article 20(A)-(B)' },
+      { sourceId: 'JO-SSC-CEILING-2026', article: 'SSC statement of 14 May 2026' },
+    ],
+    status: 'corroborated',
+    confidence: 'medium',
+    requiresDocumentation: false,
+    configurable: true,
+    notes:
+      'Announced 14 May 2026 "for the current year"; applied from 1 January under Article 20(B). Confirm with SSC whether ' +
+      'January to April 2026 contributions above JOD 3,668 were due retroactively. 2027 needs a new rule; until one is ' +
+      'added, payrolls for 2027 get no SSC line and a warning.',
+    value: JOD(3_733),
+  },
+];
+
+/** The 2009 grandfathered ceiling: written down so the engine can refuse it by name. */
+export const SSC_LEGACY_CEILING: Rule<bigint> = {
+  ruleId: 'JO-SSC-021',
+  name: 'Grandfathered ceiling for persons insured before 15 October 2009 above JOD 5,000',
+  legalCategory: 'social_security',
+  employeeCategory: 'Insured before Law No. 26 of 2009 with a wage above JOD 5,000',
+  description: 'A JOD 5,000 cap, frozen, then indexed once the wage reaches it.',
+  formula: 'not applied',
+  effectiveFrom: '2014-03-01',
+  citations: [{ sourceId: 'JO-SSL', article: 'Article 20(C)' }],
+  status: 'unverified',
+  confidence: 'low',
+  requiresDocumentation: true,
+  configurable: true,
+  notes:
+    'The current indexed amount is not published in any source read; payroll for such a person is refused.',
+  value: JOD(5_000),
+};
+
+export const SSC_PROCEDURE_RULES = [
+  {
+    ruleId: 'JO-SSC-030',
+    name: 'Contribution wage is the January wage for the year',
+    citation: 'Coverage Bylaw 2015, Article 14(أ)-(ب)',
+    status: 'corroborated',
+    text:
+      'Contributions for a calendar year are calculated on the wage subject to contributions paid in January; later ' +
+      'changes are ignored except changes backdated to January. A person joining after January contributes on the wage ' +
+      'of the month of joining, for that whole month.',
+  },
+  {
+    ruleId: 'JO-SSC-031',
+    name: 'A fraction of a month is a full month',
+    citation: 'Social Security Law, Article 21(D)',
+    status: 'verified',
+    text: 'Contributions are paid month by month from the start of employment; a fraction of a month counts as a month.',
+  },
+  {
+    ruleId: 'JO-SSC-032',
+    name: 'Payment deadline',
+    citation: 'Social Security Law, Article 22(A)-(D)',
+    status: 'verified',
+    text:
+      'Employee and employer contributions are paid in the first 15 days of the following month; 1% default interest per ' +
+      'month late; 1% per month fine for missing data; 30% fine for not deducting or not paying on real wages (up to 70% ' +
+      'of fines can be waived).',
+  },
+  {
+    ruleId: 'JO-IT-040',
+    name: 'Withholding remittance and returns',
+    citation: 'Income Tax Law Article 12; Instructions No. 2 of 2019 Articles 5, 6 and 15',
+    status: 'verified',
+    text:
+      'Withheld tax is remitted within 30 days of paying the salary. Monthly lists of employees, salaries and tax withheld ' +
+      'are filed the following month; an annual list within 3 months of year end. The employee files the family-status ' +
+      'certificate on hiring and on every change; the employer sends ISTD a copy within 30 days. Not remitting is treated ' +
+      'as evasion (Article 66).',
+  },
+  {
+    ruleId: 'JO-IT-041',
+    name: 'Annual return deadline',
+    citation: 'Income Tax Law Articles 13, 17(أ) and 18',
+    status: 'corroborated',
+    text:
+      'The tax period is the calendar year; a return and any balance are due by the end of the fourth month after it ' +
+      '(30 April). Whether salary-only employees are exempt from filing depends on a regulation not read.',
+  },
+] as const;
