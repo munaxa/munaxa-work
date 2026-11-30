@@ -5122,6 +5122,39 @@
         "tags": ["self-service"]
       }
     },
+    "/api/v1/me/payroll/payslips": {
+      "get": {
+        "operationId": "MyPayslipsController_list_v1",
+        "parameters": [],
+        "responses": {
+          "200": { "description": "At most sixty. Every amount is an exact decimal string." },
+          "403": { "description": "The caller lacks payroll.read-own." },
+          "404": { "description": "No such finalized payslip among the caller’s own." }
+        },
+        "summary": "My finalized payslips, most recent first",
+        "tags": ["self-service"]
+      }
+    },
+    "/api/v1/me/payroll/payslips/{payrollResultId}": {
+      "get": {
+        "operationId": "MyPayslipsController_read_v1",
+        "parameters": [
+          {
+            "name": "payrollResultId",
+            "required": true,
+            "in": "path",
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": { "description": "" },
+          "403": { "description": "The caller lacks payroll.read-own." },
+          "404": { "description": "No such finalized payslip among the caller’s own." }
+        },
+        "summary": "One of my payslips, every line with how it was worked out",
+        "tags": ["self-service"]
+      }
+    },
     "/api/v1/my-team/leave/members": {
       "get": {
         "operationId": "TeamLeaveController_members_v1",
