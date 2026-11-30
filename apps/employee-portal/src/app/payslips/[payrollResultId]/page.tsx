@@ -7,7 +7,7 @@ import { BASE_PATH } from '../../../shell/base-path';
 import { directionOf, isLanguage, translator, type Language } from '../../../shell/locale';
 import { PortalHeader } from '../../../shell/portal-header';
 import { PayslipDetail } from '../../../payroll/payslip-detail';
-import type { PayslipView } from '../../../payroll/views';
+import type { OwnPayslipView } from '../../../payroll/views';
 
 interface PayslipPageProps {
   readonly params: Promise<{ readonly payrollResultId: string }>;
@@ -27,7 +27,7 @@ const PayslipPage = async ({ params, searchParams }: PayslipPageProps): Promise<
   const language: Language = isLanguage(single) ? single : 'en';
   const t = translator(language);
   const outcome = UUID.test(payrollResultId)
-    ? await apiGet<PayslipView>(`/me/payroll/payslips/${payrollResultId}`)
+    ? await apiGet<OwnPayslipView>(`/me/payroll/payslips/${payrollResultId}`)
     : ({ kind: 'missing' } as const);
   const back = (
     <a className="text-sm underline underline-offset-4" href={`${BASE_PATH}/?lang=${language}`}>

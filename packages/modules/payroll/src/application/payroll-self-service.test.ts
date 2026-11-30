@@ -4,8 +4,7 @@ import { uuidV7 } from '@work/kernel';
 import { ADMIN, APPROVER, calculated, configured, type Configured } from './payroll-scenarios.js';
 import { ask, harnessFor, send, tryAsk } from './payroll-test-harness.js';
 import { PayrollPermissions } from './payroll-permissions.js';
-import type { OwnPayslipsView } from './self-service-queries.js';
-import type { PayslipView } from '../contracts/views.js';
+import type { OwnPayslipView, OwnPayslipsView } from './self-service-queries.js';
 
 /**
  * The employee's own payslips (employee portal). What matters is whose and which: only the
@@ -46,15 +45,18 @@ describe('my payslips', () => {
     expect(list.items[0]?.net.amountMinor).toBe('1000000');
 
     const payslip = await configuration.harness.as(EMPLOYEE, () =>
-      ask<PayslipView>(configuration.harness, {
+      ask<OwnPayslipView>(configuration.harness, {
         queryName: 'payroll.my-payslip',
         payrollResultId: list.items[0]?.payrollResultId,
       }),
     );
 
-    expect(payslip.employmentId).toBe(configuration.employmentId);
-    expect(payslip.finalized).toBe(true);
+    expect(payslip.net.amountMinor).toBe('1000000');
     expect(payslip.earnings.length).toBeGreaterThan(0);
+    // The employee's view leaves out internal identifiers and the calculation digest.
+    expect(payslip).not.toHaveProperty('employmentId');
+    expect(payslip).not.toHaveProperty('snapshotDigest');
+    expect(payslip.earnings[0]).not.toHaveProperty('sourceReference');
   });
 
   it('shows nothing before the run is finalized', async () => {

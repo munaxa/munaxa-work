@@ -47,8 +47,11 @@ export { noPayrollAudience } from './application/payroll-audience-port.js';
 export type { PayrollAudiencePort } from './application/payroll-audience-port.js';
 export { MAX_OWN_PAYSLIPS } from './application/self-service-queries.js';
 export type {
+  OwnPayslipLine,
   OwnPayslipSummary,
+  OwnPayslipView,
   OwnPayslipsView,
+  OwnStatutoryDetail,
   ReadMyPayslip,
   ReadMyPayslips,
 } from './application/self-service-queries.js';

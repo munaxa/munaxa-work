@@ -3,10 +3,10 @@ import type { ReactNode } from 'react';
 
 import type { Language, Translate } from '../shell/locale';
 import { fromMinor, percentOf } from './money';
-import type { DeductionLineView, EarningLineView, PayslipView } from './views';
+import type { OwnPayslipLine, OwnPayslipView, OwnStatutoryDetail } from './views';
 
-type Line = EarningLineView | DeductionLineView;
-type Statutory = NonNullable<Line['detail']['statutory']>;
+type Line = OwnPayslipLine;
+type Statutory = OwnStatutoryDetail;
 
 /** A line's label: our own words for a code we know, the code itself for one we do not. */
 const labelOf = (code: string, t: Translate): string => {
@@ -15,9 +15,6 @@ const labelOf = (code: string, t: Translate): string => {
 
   return text === key ? code : text;
 };
-
-const codeOf = (line: Line): string =>
-  'componentCode' in line ? line.componentCode : line.deductionCode;
 
 /**
  * How a statutory figure was worked out, in the reader's language, as the country pack wrote it.
@@ -68,9 +65,7 @@ const HowWorkedOut = ({
           <li>{t('payslips.employerContribution', { amount: `${employer} ${currency}` })}</li>
         )}
       </ul>
-      {statutory.warnings.length === 0 ? null : (
-        <Badge tone="warning">{t('payslips.flagged')}</Badge>
-      )}
+      {!statutory.flaggedForReview ? null : <Badge tone="warning">{t('payslips.flagged')}</Badge>}
     </div>
   );
 };
@@ -84,7 +79,7 @@ const Lines = ({
 }: {
   readonly title: string;
   readonly lines: readonly Line[];
-  readonly payslip: PayslipView;
+  readonly payslip: OwnPayslipView;
   readonly t: Translate;
   readonly language: Language;
 }): ReactNode => (
@@ -98,12 +93,12 @@ const Lines = ({
       </THead>
       <TBody>
         {lines.map((line) => (
-          <TR key={'earningLineId' in line ? line.earningLineId : line.deductionLineId}>
+          <TR key={line.lineId}>
             <TD>
-              <div>{labelOf(codeOf(line), t)}</div>
-              {line.detail.statutory === undefined ? null : (
+              <div>{labelOf(line.code, t)}</div>
+              {line.statutory === undefined ? null : (
                 <HowWorkedOut
-                  statutory={line.detail.statutory}
+                  statutory={line.statutory}
                   exponent={payslip.currencyExponent}
                   currency={payslip.currencyCode}
                   t={t}
@@ -125,7 +120,7 @@ export const PayslipDetail = ({
   t,
   language,
 }: {
-  readonly payslip: PayslipView;
+  readonly payslip: OwnPayslipView;
   readonly t: Translate;
   readonly language: Language;
 }): ReactNode => (
