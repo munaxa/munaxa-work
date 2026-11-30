@@ -184,9 +184,10 @@ describe('the permission behind each screen', () => {
   it('hides what the person cannot open, and drops a section left empty', () => {
     const menu = navigationFor(['leave.read', 'workflow.approval.read-own']);
 
-    expect(menu.map((section) => section.key)).toEqual(['operations', 'governance']);
-    expect(menu[0]?.destinations.map((entry) => entry.key)).toEqual(['approvals', 'leave']);
-    expect(menu[1]?.destinations.map((entry) => entry.key)).toEqual(['audit']);
+    expect(menu.map((section) => section.key)).toEqual(['start', 'timeAndPay', 'company']);
+    expect(menu[0]?.destinations.map((entry) => entry.key)).toEqual(['approvals']);
+    expect(menu[1]?.destinations.map((entry) => entry.key)).toEqual(['leave']);
+    expect(menu[2]?.destinations.map((entry) => entry.key)).toEqual(['audit']);
   });
 
   it('shows nothing to somebody who holds no Work permission', () => {
