@@ -1,4 +1,5 @@
 import { apiOutcome } from '../shell/api-request';
+import { holds, type SessionProfile } from '../shell/session-profile';
 
 /**
  * How each member signs in (munaxa-work#73): their address, whether they have used the invitation,
@@ -43,6 +44,27 @@ export const loadSignIns = async (
         : [],
     ),
   );
+};
+
+/** Whether a job already has a login, and whose (`GET /identity/employments/{id}/login`). */
+export type EmploymentLogin =
+  | { readonly employmentId: string; readonly hasLogin: false }
+  | ({ readonly employmentId: string; readonly hasLogin: true } & MemberSignIn);
+
+/**
+ * The job's login, asked only of somebody who could add one: nobody else sees the card. When the
+ * read is refused or fails, the card offers the form, and the API's one-login-per-job rule still
+ * holds.
+ */
+export const loadEmploymentLogin = async (
+  employmentId: string,
+  profile: SessionProfile | undefined,
+): Promise<EmploymentLogin | undefined> => {
+  if (!holds(profile, LOGIN_PERMISSION)) return undefined;
+  const answer = await apiOutcome<EmploymentLogin>(
+    `/identity/employments/${encodeURIComponent(employmentId)}/login`,
+  );
+  return answer.kind === 'ok' ? answer.value : undefined;
 };
 
 /** What Identity did when a login was added, as the message key the person reads. */

@@ -92,6 +92,8 @@ const CODE_KEYS: Readonly<Record<string, string>> = {
   'work.employment_has_login': 'admin.problem.employmentHasLogin',
   'work.login_unavailable': 'admin.problem.loginUnavailable',
   'work.login_in_use': 'admin.problem.loginInUse',
+  'work.login_in_use_elsewhere': 'admin.problem.loginInUseElsewhere',
+  'work.login_daily_limit': 'admin.problem.loginDailyLimit',
   'work.member_conflict': 'admin.problem.memberConflict',
   'work.platform_account_unknown': 'admin.problem.accountUnknown',
   'work.invited_recently': 'admin.problem.invitedRecently',

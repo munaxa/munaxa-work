@@ -9,7 +9,7 @@ import type { Language, Translate } from '../shell/locale';
 import { holds, type SessionProfile } from '../shell/session-profile';
 
 import { addLogin, resendInvitation, withdrawInvitation } from './login-actions';
-import { LOGIN_PERMISSION, type MemberSignIn } from './sign-ins';
+import { LOGIN_PERMISSION, type EmploymentLogin, type MemberSignIn } from './sign-ins';
 
 /**
  * Giving an employee a way to sign in, and looking after an invitation nobody has used yet.
@@ -25,15 +25,19 @@ export const AddLoginCard = ({
   language,
   employment,
   profile,
+  login,
   back,
 }: {
   readonly t: Translate;
   readonly language: Language;
   readonly employment: EmploymentView;
   readonly profile: SessionProfile | undefined;
+  readonly login: EmploymentLogin | undefined;
   readonly back: string;
 }): ReactNode => {
-  if (!holds(profile, LOGIN_PERMISSION) || employment.status === 'ended') return null;
+  if (!holds(profile, LOGIN_PERMISSION)) return null;
+  if (login?.hasLogin === true) return <SignsInAs t={t} language={language} login={login} />;
+  if (employment.status === 'ended') return null;
   const personName = nameIn(employment.personName, language);
   return (
     <LoginForm
@@ -45,6 +49,35 @@ export const AddLoginCard = ({
     />
   );
 };
+
+/** The job already has its login: who signs in, and where their sign-in and roles are managed. */
+const SignsInAs = ({
+  t,
+  language,
+  login,
+}: {
+  readonly t: Translate;
+  readonly language: Language;
+  readonly login: MemberSignIn;
+}): ReactNode => (
+  <Section title={t('admin.login.title')}>
+    <p className="flex flex-wrap items-center gap-2 text-sm">
+      {t('admin.login.signsInAs')}{' '}
+      <bdi dir="ltr" className="font-mono">
+        {login.email ?? t('admin.login.noEmail')}
+      </bdi>
+      <Badge tone={TONE[stateOf(login)]}>{t(`admin.login.state.${stateOf(login)}`)}</Badge>
+    </p>
+    <p className="text-sm">
+      <a
+        className="underline underline-offset-4"
+        href={`/access/${encodeURIComponent(login.membershipId)}?lang=${language}`}
+      >
+        {t('admin.login.manage')}
+      </a>
+    </p>
+  </Section>
+);
 
 const LoginForm = ({
   t,

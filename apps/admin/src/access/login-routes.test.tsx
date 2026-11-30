@@ -45,9 +45,11 @@ const EMPLOYMENT_VIEW = {
   version: 1,
 };
 
-const serve = (grants: readonly string[]): void => {
+const serve = (grants: readonly string[], login: unknown = undefined): void => {
   vi.stubGlobal('fetch', (input: string) => {
     const path = input.slice(BASE.length).split('?')[0] ?? '';
+    if (path === `/identity/employments/${EMPLOYMENT}/login` && login !== undefined)
+      return Promise.resolve(json(login));
     if (path === '/session/me')
       return Promise.resolve(json({ tenantId: 't', membershipId: 'm', grants }));
     if (path === '/identity/member-sign-ins') return Promise.resolve(json({ members: [SIGN_IN] }));
@@ -97,6 +99,27 @@ describe('the employee login on the job record', () => {
     expect(markup).toContain('name="email"');
     expect(markup).toContain('value="Sara Haddad"');
     expect(markup).toContain(`value="${EMPLOYMENT}"`);
+  });
+
+  it('says who signs in when the job already has a login', async () => {
+    serve(['identity.membership.manage', 'identity.membership.read'], {
+      employmentId: EMPLOYMENT,
+      hasLogin: true,
+      ...SIGN_IN,
+    });
+
+    const markup = await recordPage();
+
+    expect(markup).toContain(en('admin.login.signsInAs'));
+    expect(markup).toContain('sara@nour.example');
+    expect(markup).toContain(`/access/${MEMBER}?lang=en`);
+    expect(markup).not.toContain('name="email"');
+  });
+
+  it('offers the form when the job has no login yet', async () => {
+    serve(['identity.membership.manage'], { employmentId: EMPLOYMENT, hasLogin: false });
+
+    expect(await recordPage()).toContain('name="email"');
   });
 
   it('is not offered to anybody else', async () => {

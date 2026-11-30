@@ -30,6 +30,7 @@ import {
 import { Isolated, Status } from '../../../employment/record-frame';
 import { ManageEmployment, manageChoices } from '../../../employment/manage';
 import { AddLoginCard } from '../../../access/login-sections';
+import { loadEmploymentLogin } from '../../../access/sign-ins';
 import { AccessState } from '../../../shell/access-state';
 import { FlashBanner } from '../../../shell/form-kit';
 import { accessOf } from '../../../shell/screen-access';
@@ -178,9 +179,10 @@ const EmployeeRecordPage = async ({ params, searchParams }: PageProps): Promise<
   // thirteen refusals. `notFound()` renders the route's own `not-found.tsx`.
   if (employment === undefined) notFound();
 
-  const [record, choices] = await Promise.all([
+  const [record, choices, login] = await Promise.all([
     loadRecord(employment, asOf),
     manageChoices(context.profile, language),
+    loadEmploymentLogin(employment.employmentId, context.profile),
   ]);
   const access: ApiState = answeredNothing(record)
     ? await accessOf(`/employments/${encodeURIComponent(employmentId)}/history`)
@@ -208,6 +210,7 @@ const EmployeeRecordPage = async ({ params, searchParams }: PageProps): Promise<
           language={language}
           employment={employment}
           profile={context.profile}
+          login={login}
           back={context.back}
         />
 

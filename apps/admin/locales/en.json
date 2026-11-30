@@ -467,7 +467,9 @@
       "accountUnknown": "Munaxa could not find this sign-in account. Try again.",
       "invitedRecently": "An invitation went to this address in the last 10 minutes. Wait a little before sending another.",
       "invitationNotSent": "Invitation emails can't be sent from this setup yet.",
-      "identityUnavailable": "Munaxa sign-in did not answer. Try again. Nothing was left half done."
+      "identityUnavailable": "Munaxa sign-in did not answer. Try again. Nothing was left half done.",
+      "loginInUseElsewhere": "This address already signs in to Munaxa with another account, so it was not added to this job.",
+      "loginDailyLimit": "Your company has added its 200 new logins for today. Try again tomorrow."
     },
     "result": {
       "approvalDecided": "Your decision has been recorded.",
@@ -505,7 +507,7 @@
         "companySignIn": "Your company sign-in handles this address, so no password or email is needed. It is now linked to this job."
       },
       "invitationSent": "Invitation sent again. Older links no longer work.",
-      "invitationWithdrawn": "Invitation withdrawn and their Munaxa Work roles removed."
+      "invitationWithdrawn": "Invitation withdrawn. Their Munaxa Work roles were removed and their membership and job link ended."
     },
     "unit": {
       "day": {
@@ -609,7 +611,9 @@
       },
       "resend": "Send the invitation again",
       "withdraw": "Withdraw invitation",
-      "withdrawNote": "Withdrawing stops every link already sent and takes their Munaxa Work roles away. You can add the login again later."
+      "withdrawNote": "Withdrawing stops every link already sent, takes their Munaxa Work roles away and ends their membership and job link. You can add the login again later.",
+      "signsInAs": "Signs in as",
+      "manage": "Sign-in and roles"
     }
   }
 }

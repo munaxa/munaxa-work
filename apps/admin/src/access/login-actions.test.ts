@@ -158,6 +158,9 @@ describe('adding an employee login', () => {
     [429, 'work.invited_recently', 'admin.problem.invitedRecently'],
     [503, 'work.invitation_not_sent', 'admin.problem.invitationNotSent'],
     [403, 'work.mfa_required', 'admin.problem.mfaRequired'],
+    [409, 'work.login_in_use_elsewhere', 'admin.problem.loginInUseElsewhere'],
+    [429, 'work.login_daily_limit', 'admin.problem.loginDailyLimit'],
+    [403, 'work.self_assignment_refused', 'admin.problem.selfAssignment'],
   ])('a %s %s stays on the job with its own sentence', async (status, code, key) => {
     answer(status, { status, code });
 
