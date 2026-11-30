@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { loadPortalProcessEnvironment } from '@work/config';
 
 import {
   PLATFORM_SESSION_COOKIE,
@@ -10,8 +11,17 @@ import {
 
 const HOST_HEADER = /^[a-z0-9-]+(?:\.[a-z0-9-]+)*(?::\d{1,5})?$/;
 
-/** The origin the browser used, so a redirect behind the load balancer is not to localhost. */
-const publicOrigin = (request: NextRequest): string => {
+/**
+ * The origin the browser used, so a redirect behind the load balancer is not to localhost.
+ *
+ * The configured origin, `WORK_PUBLIC_ORIGIN`, wins: behind the load balancer TLS ends before this
+ * service, so neither the request's `Host` nor its protocol is its own word (review L5). Without one (local `next dev` and `next start`), the request's `Host`
+ * is used, checked against a strict pattern, with the scheme Next derived.
+ */
+export const publicOrigin = (request: NextRequest): string =>
+  loadPortalProcessEnvironment().WORK_PUBLIC_ORIGIN ?? hostOrigin(request);
+
+const hostOrigin = (request: NextRequest): string => {
   const host = request.headers.get('host')?.trim().toLowerCase();
 
   if (host === undefined || !HOST_HEADER.test(host)) return request.nextUrl.origin;
@@ -54,5 +64,6 @@ export const middleware = (request: NextRequest): NextResponse => {
 };
 
 export const config = {
-  matcher: ['/((?!_next/static|_next/image|favicon.ico).*)'],
+  // '/' on its own as well: under a base path the catch-all does not match the portal's home page.
+  matcher: ['/', '/((?!_next/static|_next/image|favicon.ico).*)'],
 };

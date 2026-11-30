@@ -98,7 +98,7 @@ describe('an Admin session in a real browser', () => {
     );
 
     expect(seen?.tenant).toBe(TENANT_B);
-    expect(await cookie('munaxa_work_tenant')).toBe(TENANT_B);
+    expect(await cookie('__Host-munaxa_work_tenant')).toBe(TENANT_B);
   });
 
   it('stays signed in, in the chosen tenant, across more than an hour of fifteen-minute tokens', async () => {
@@ -138,7 +138,7 @@ describe('an Admin session in a real browser', () => {
   it('ignores a tenant cookie the browser made up, and refuses to remember one', async () => {
     const forged = '01920000-0000-7000-8000-0000000000ff';
     await page.send('Network.setCookie', {
-      name: 'munaxa_work_tenant',
+      name: '__Host-munaxa_work_tenant',
       value: forged,
       url: origin.origin,
       path: '/',
@@ -161,7 +161,7 @@ describe('an Admin session in a real browser', () => {
     const answered = await page.until<Seen>(PROBE, (s) => s?.state === 'picker');
     expect(answered?.path).toBe('/session/tenant');
 
-    expect(await cookie('munaxa_work_tenant')).toBeUndefined();
+    expect(await cookie('__Host-munaxa_work_tenant')).toBeUndefined();
     expect([TENANT_A, TENANT_B]).not.toContain(forged);
   });
 
