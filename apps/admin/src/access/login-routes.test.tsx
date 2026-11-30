@@ -1,0 +1,141 @@
+import type { ReactNode } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import memberRolesPage from '../app/access/[membershipId]/page';
+import accessPage from '../app/access/page';
+import employeeRecordPage from '../app/employment/[employmentId]/page';
+import { translator } from '../shell/locale';
+
+/**
+ * Where "Add employee login" shows (munaxa-work#73): on the job, for somebody who administers
+ * members, and the sign-in it made on the member's page and in the members list.
+ */
+
+const BASE = 'http://127.0.0.1:3000/api/v1';
+const MEMBER = '0190a000-0000-7000-8000-00000000m001';
+const EMPLOYMENT = '0190a000-0000-7000-8000-00000000e001';
+const en = translator('en');
+const unescaped = (markup: string): string => markup.replaceAll('&#x27;', "'");
+
+const json = (body: unknown): Response =>
+  new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json' } });
+
+const SIGN_IN = {
+  membershipId: MEMBER,
+  membershipStatus: 'active',
+  email: 'sara@nour.example',
+  displayName: 'Sara Haddad',
+  emailVerified: false,
+  invitationPending: true,
+  accountStatus: 'active',
+};
+
+const EMPLOYMENT_VIEW = {
+  employmentId: EMPLOYMENT,
+  employmentNumber: 'EMP-1',
+  personId: '0190a000-0000-7000-8000-00000000p001',
+  personName: { en: 'Sara Haddad', ar: 'سارة حداد' },
+  status: 'active',
+  employmentTypeCode: 'full-time',
+  originalHireDate: '2026-11-01',
+  startDate: '2026-11-01',
+  asOf: '2026-11-30T00:00:00.000Z',
+  metadata: {},
+  version: 1,
+};
+
+const serve = (grants: readonly string[]): void => {
+  vi.stubGlobal('fetch', (input: string) => {
+    const path = input.slice(BASE.length).split('?')[0] ?? '';
+    if (path === '/session/me')
+      return Promise.resolve(json({ tenantId: 't', membershipId: 'm', grants }));
+    if (path === '/identity/member-sign-ins') return Promise.resolve(json({ members: [SIGN_IN] }));
+    if (path === '/identity/members')
+      return Promise.resolve(json({ items: [{ id: MEMBER, status: 'active' }], total: 1 }));
+    if (path === '/identity/work-roles') return Promise.resolve(json({ roles: [] }));
+    if (path === `/identity/members/${MEMBER}/work-roles`)
+      return Promise.resolve(json({ membershipId: MEMBER, roles: [] }));
+    if (path === `/employments/${EMPLOYMENT}`)
+      return Promise.resolve(
+        json({ asOf: EMPLOYMENT_VIEW.asOf, employment: EMPLOYMENT_VIEW, assignments: [] }),
+      );
+    return Promise.resolve(new Response('', { status: 404 }));
+  });
+};
+
+const html = async (node: Promise<unknown>): Promise<string> =>
+  unescaped(renderToStaticMarkup((await node) as ReactNode));
+
+const memberPage = (): Promise<string> =>
+  html(
+    memberRolesPage({
+      params: Promise.resolve({ membershipId: MEMBER }),
+      searchParams: Promise.resolve({}),
+    }),
+  );
+
+const recordPage = (): Promise<string> =>
+  html(
+    employeeRecordPage({
+      params: Promise.resolve({ employmentId: EMPLOYMENT }),
+      searchParams: Promise.resolve({}),
+    }),
+  );
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe('the employee login on the job record', () => {
+  it('is offered to somebody who administers members, with the name filled in', async () => {
+    serve(['identity.membership.manage']);
+
+    const markup = await recordPage();
+
+    expect(markup).toContain(en('admin.login.title'));
+    expect(markup).toContain('name="email"');
+    expect(markup).toContain('value="Sara Haddad"');
+    expect(markup).toContain(`value="${EMPLOYMENT}"`);
+  });
+
+  it('is not offered to anybody else', async () => {
+    serve(['employment.employment.read']);
+
+    expect(await recordPage()).not.toContain(en('admin.login.title'));
+  });
+});
+
+describe('an unused invitation on the member page', () => {
+  it('shows the address with resend and withdraw', async () => {
+    serve(['identity.membership.manage', 'identity.membership.read']);
+
+    const markup = await memberPage();
+
+    expect(markup).toContain('sara@nour.example');
+    expect(markup).toContain(en('admin.login.state.pending'));
+    expect(markup).toContain(en('admin.login.resend'));
+    expect(markup).toContain(en('admin.login.withdraw'));
+  });
+
+  it('shows the address but no buttons to a reader who cannot change it', async () => {
+    serve(['identity.membership.read']);
+
+    const markup = await memberPage();
+
+    expect(markup).toContain('sara@nour.example');
+    expect(markup).not.toContain(en('admin.login.resend'));
+  });
+});
+
+describe('the members list', () => {
+  it('shows each sign-in address, and the name Identity holds when there is no profile', async () => {
+    serve(['identity.membership.manage']);
+
+    const markup = await html(accessPage({ searchParams: Promise.resolve({}) }));
+
+    expect(markup).toContain('sara@nour.example');
+    expect(markup).toContain('Sara Haddad');
+    expect(markup).toContain(en('admin.login.state.pending'));
+  });
+});

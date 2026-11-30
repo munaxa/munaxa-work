@@ -86,6 +86,17 @@ const CODE_KEYS: Readonly<Record<string, string>> = {
   'work.role_assignment_too_large': 'admin.problem.tooManyRoles',
   'work.role_administration_unavailable': 'admin.problem.rolesUnavailable',
   'work.role_administration_forbidden': 'admin.problem.rolesForbidden',
+  // Adding an employee's login (munaxa-work#73).
+  'work.invalid_email': 'admin.problem.invalidEmail',
+  'work.employment_not_found': 'admin.problem.employmentNotFound',
+  'work.employment_has_login': 'admin.problem.employmentHasLogin',
+  'work.login_unavailable': 'admin.problem.loginUnavailable',
+  'work.login_in_use': 'admin.problem.loginInUse',
+  'work.member_conflict': 'admin.problem.memberConflict',
+  'work.platform_account_unknown': 'admin.problem.accountUnknown',
+  'work.invited_recently': 'admin.problem.invitedRecently',
+  'work.invitation_not_sent': 'admin.problem.invitationNotSent',
+  'work.identity_unavailable': 'admin.problem.identityUnavailable',
 };
 
 /** The catalogue key for a refusal: its code's when it has one, else its status's. */

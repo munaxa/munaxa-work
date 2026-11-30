@@ -1,0 +1,156 @@
+import type { ReactNode } from 'react';
+import { Badge, Section } from '@munaxa/ui';
+
+import { FieldRow, FormCard, InlineAction, SelectInput, TextInput } from '../shell/form-kit';
+import type { EmploymentView } from '@work/employment/contracts';
+
+import { nameIn } from '../employment/locale';
+import type { Language, Translate } from '../shell/locale';
+import { holds, type SessionProfile } from '../shell/session-profile';
+
+import { addLogin, resendInvitation, withdrawInvitation } from './login-actions';
+import { LOGIN_PERMISSION, type MemberSignIn } from './sign-ins';
+
+/**
+ * Giving an employee a way to sign in, and looking after an invitation nobody has used yet.
+ *
+ * The form asks only for an address: Identity sends the person a link in their language to choose
+ * their own password, and the login starts with the employee portal alone. Anything more is a role,
+ * given on the member's page this form leads to.
+ */
+
+/** Shown on a job that has not ended, to somebody who administers members. */
+export const AddLoginCard = ({
+  t,
+  language,
+  employment,
+  profile,
+  back,
+}: {
+  readonly t: Translate;
+  readonly language: Language;
+  readonly employment: EmploymentView;
+  readonly profile: SessionProfile | undefined;
+  readonly back: string;
+}): ReactNode => {
+  if (!holds(profile, LOGIN_PERMISSION) || employment.status === 'ended') return null;
+  const personName = nameIn(employment.personName, language);
+  return (
+    <LoginForm
+      t={t}
+      language={language}
+      employmentId={employment.employmentId}
+      personName={personName}
+      back={back}
+    />
+  );
+};
+
+const LoginForm = ({
+  t,
+  language,
+  employmentId,
+  personName,
+  back,
+}: {
+  readonly t: Translate;
+  readonly language: Language;
+  readonly employmentId: string;
+  readonly personName: string | undefined;
+  readonly back: string;
+}): ReactNode => (
+  <FormCard
+    title={t('admin.login.title')}
+    description={t('admin.login.lead')}
+    action={addLogin}
+    back={back}
+    submitLabel={t('admin.login.submit')}
+  >
+    <input type="hidden" name="employmentId" value={employmentId} />
+    <input type="hidden" name="lang" value={language} />
+    <FieldRow>
+      <TextInput
+        name="email"
+        type="email"
+        label={t('admin.login.email')}
+        hint={t('admin.login.emailHint')}
+        dir="ltr"
+        required
+      />
+      <TextInput
+        name="displayName"
+        label={t('admin.login.displayName')}
+        hint={t('admin.login.displayNameHint')}
+        {...(personName === undefined ? {} : { defaultValue: personName })}
+      />
+    </FieldRow>
+    <SelectInput
+      name="locale"
+      label={t('admin.login.locale')}
+      choices={[
+        { value: 'ar', label: t('admin.login.localeAr') },
+        { value: 'en', label: t('admin.login.localeEn') },
+      ]}
+      defaultValue={language}
+      required
+    />
+  </FormCard>
+);
+
+const stateOf = (signIn: MemberSignIn): 'pending' | 'active' | 'unknown' => {
+  if (signIn.invitationPending === true) return 'pending';
+  if (signIn.emailVerified === true) return 'active';
+  return 'unknown';
+};
+
+const TONE = { pending: 'warning', active: 'success', unknown: 'muted' } as const;
+
+/** One member's sign-in: the address, whether it is in use, and what an open invitation allows. */
+export const SignInSection = ({
+  t,
+  signIn,
+  membershipId,
+  back,
+  canManage,
+}: {
+  readonly t: Translate;
+  readonly signIn: MemberSignIn | undefined;
+  readonly membershipId: string;
+  readonly back: string;
+  readonly canManage: boolean;
+}): ReactNode => {
+  if (signIn === undefined) return null;
+  const state = stateOf(signIn);
+  return (
+    <Section title={t('admin.login.signInTitle')} description={t('admin.login.signInLead')}>
+      <div className="flex flex-col gap-3">
+        <p className="flex flex-wrap items-center gap-2 text-sm">
+          <bdi dir="ltr" className="font-mono">
+            {signIn.email ?? t('admin.login.noEmail')}
+          </bdi>
+          <Badge tone={TONE[state]}>{t(`admin.login.state.${state}`)}</Badge>
+        </p>
+        {state === 'pending' && canManage ? (
+          <div className="flex flex-wrap gap-2">
+            <InlineAction
+              action={resendInvitation}
+              back={back}
+              fields={{ membershipId }}
+              label={t('admin.login.resend')}
+            />
+            <InlineAction
+              action={withdrawInvitation}
+              back={back}
+              fields={{ membershipId }}
+              label={t('admin.login.withdraw')}
+              variant="destructive"
+            />
+          </div>
+        ) : null}
+        {state === 'pending' && canManage ? (
+          <p className="text-xs text-muted-foreground">{t('admin.login.withdrawNote')}</p>
+        ) : null}
+      </div>
+    </Section>
+  );
+};

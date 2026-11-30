@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { notFound } from 'next/navigation';
 import { Page, PageHeader, Stack } from '@munaxa/ui';
+import type { EmploymentView } from '@work/employment/contracts';
 
 import { directionOf, type Language } from '../../../shell/locale';
 import { loadEmployment, loadRecord, type EmployeeRecord } from '../../../employment/record-api';
@@ -28,6 +29,7 @@ import {
 } from '../../../employment/record-governance';
 import { Isolated, Status } from '../../../employment/record-frame';
 import { ManageEmployment, manageChoices } from '../../../employment/manage';
+import { AddLoginCard } from '../../../access/login-sections';
 import { AccessState } from '../../../shell/access-state';
 import { FlashBanner } from '../../../shell/form-kit';
 import { accessOf } from '../../../shell/screen-access';
@@ -127,6 +129,39 @@ const RecordBody = ({
     </Stack>
   );
 
+/** The person's name, the date the record is read as of, and the job's status. */
+const RecordHeader = ({
+  t,
+  language,
+  employment,
+}: {
+  readonly t: ReturnType<typeof recordTranslator>;
+  readonly language: Language;
+  readonly employment: EmploymentView;
+}): ReactNode => (
+  <PageHeader
+    above={
+      <a
+        href={`/employment?lang=${language}`}
+        className="text-xs text-muted-foreground underline underline-offset-4"
+      >
+        {t('admin.record.backToDirectory')}
+      </a>
+    }
+    title={nameIn(employment.personName, language) ?? short(employment.personId)}
+    description={
+      <>
+        {t('admin.label.asOf')}: <Isolated>{formatDate(employment.asOf, language)}</Isolated>
+      </>
+    }
+    actions={
+      <Status tone={employmentTone(employment.status)}>
+        {t(`employment.status.${employment.status}`)}
+      </Status>
+    }
+  />
+);
+
 const EmployeeRecordPage = async ({ params, searchParams }: PageProps): Promise<ReactNode> => {
   const { employmentId } = await params;
   const context = await pageContext(
@@ -150,32 +185,10 @@ const EmployeeRecordPage = async ({ params, searchParams }: PageProps): Promise<
   const access: ApiState = answeredNothing(record)
     ? await accessOf(`/employments/${encodeURIComponent(employmentId)}/history`)
     : 'ok';
-  const name = nameIn(employment.personName, language);
-
   return (
     <div dir={directionOf(language)} lang={language}>
       <Page width="wide">
-        <PageHeader
-          above={
-            <a
-              href={`/employment?lang=${language}`}
-              className="text-xs text-muted-foreground underline underline-offset-4"
-            >
-              {t('admin.record.backToDirectory')}
-            </a>
-          }
-          title={name ?? short(employment.personId)}
-          description={
-            <>
-              {t('admin.label.asOf')}: <Isolated>{formatDate(employment.asOf, language)}</Isolated>
-            </>
-          }
-          actions={
-            <Status tone={employmentTone(employment.status)}>
-              {t(`employment.status.${employment.status}`)}
-            </Status>
-          }
-        />
+        <RecordHeader t={t} language={language} employment={employment} />
 
         <FlashBanner flash={context.flash} language={language} />
 
@@ -187,6 +200,15 @@ const EmployeeRecordPage = async ({ params, searchParams }: PageProps): Promise<
           profile={context.profile}
           back={context.back}
           choices={choices}
+        />
+
+        {/* C-1: the employee's own sign-in, from the job it belongs to (munaxa-work#73). */}
+        <AddLoginCard
+          t={context.t}
+          language={language}
+          employment={employment}
+          profile={context.profile}
+          back={context.back}
         />
 
         <RecordBody t={t} language={language} record={record} access={access} />
