@@ -161,21 +161,29 @@ suite('the memberships that hold one employment, in PostgreSQL', () => {
   });
 
   it('excludes an unlinked link and a membership that is not active', async () => {
-    await holder(TENANT_A, EMPLOYMENT, { linkStatus: 'unlinked' });
-    await holder(TENANT_A, EMPLOYMENT, { membershipStatus: 'suspended' });
-    await holder(TENANT_A, EMPLOYMENT, { membershipStatus: 'ended' });
+    // One job each: a job has one live link at most (Addendum 2, L-2), whoever's membership.
+    const [unlinked, suspended, ended] = [uuidV7(), uuidV7(), uuidV7()];
+    await holder(TENANT_A, unlinked, { linkStatus: 'unlinked' });
+    await holder(TENANT_A, suspended, { membershipStatus: 'suspended' });
+    await holder(TENANT_A, ended, { membershipStatus: 'ended' });
 
-    expect(await holdersIn(TENANT_A)).toStrictEqual([]);
+    for (const job of [unlinked, suspended, ended]) {
+      expect(await holdersIn(TENANT_A, job)).toStrictEqual([]);
+    }
   });
 
-  it('returns two holders in identifier order, and picks neither', async () => {
-    const first = await holder(TENANT_A, EMPLOYMENT);
-    const second = await holder(TENANT_A, EMPLOYMENT);
-    const found = await holdersIn(TENANT_A);
+  /**
+   * Two holders of one job can no longer be stored (security review 02, Addendum 2, L-2):
+   * `employment_link_one_holder_key` refuses the second live link, so this query never has two to
+   * choose between. It still returns a list and picks nothing, which the in-memory suite checks.
+   */
+  it('cannot be given two holders of one job: the second live link is refused', async () => {
+    await holder(TENANT_A, EMPLOYMENT);
 
-    expect(found.map((row) => row.id)).toStrictEqual(
-      [first, second].sort((left, right) => left.localeCompare(right)),
-    );
+    await expect(holder(TENANT_A, EMPLOYMENT)).rejects.toMatchObject({
+      code: '23505',
+      constraint: 'employment_link_one_holder_key',
+    });
   });
 
   it('gives the same answer to the same question, asked twice', async () => {
@@ -294,7 +302,8 @@ suite('the memberships that hold one employment, in PostgreSQL', () => {
         return rows.map((row) => row['QUERY PLAN']).join('\n');
       });
 
-      expect(plan).toMatch(/employment_link_employment_idx/);
+      // Either index on (tenant_id, employment_id): the one-holder index (L-2) also covers it.
+      expect(plan).toMatch(/employment_link_(employment_idx|one_holder_key)/);
       expect(plan).toMatch(/Index Cond:.*employment_id/s);
       // Neither table is enumerated, and nothing recurses: one level is all this answers.
       expect(plan).not.toMatch(/Seq Scan/);

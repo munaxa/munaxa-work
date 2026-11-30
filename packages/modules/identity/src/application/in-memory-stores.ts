@@ -196,7 +196,26 @@ const employmentLinkStore = (
           (row) => row.membershipId === membershipId && row.isPrimary && row.status === 'linked',
         ),
     ),
-  insert: (_: Transaction, state) => Promise.resolve(rows.insert(state)),
+  insert: (_: Transaction, state) => {
+    // `employment_link_one_holder_key`, as PostgreSQL raises it (Addendum 2, L-2).
+    const held = rows
+      .all()
+      .some(
+        (row) =>
+          row.employmentId === state.employmentId &&
+          row.status === 'linked' &&
+          state.status === 'linked',
+      );
+    if (held) {
+      return Promise.reject(
+        Object.assign(new Error('duplicate key'), {
+          code: '23505',
+          constraint: 'employment_link_one_holder_key',
+        }),
+      );
+    }
+    return Promise.resolve(rows.insert(state));
+  },
   update: (_: Transaction, state, expected) => Promise.resolve(rows.update(state, expected)),
 });
 

@@ -198,30 +198,23 @@ suite('an approval whose manager cannot be resolved', () => {
     });
 
     /**
-     * Two holders of one job, over the real tables — the case B-1 exists for.
-     *
-     * `employment_link` is unique per `(membership, employment)` pair and `is_primary` is unique per
-     * *membership*, so both of these rows are legal and both people hold this job as their primary.
-     * Nothing in three modules says which of them approves, so the approval stops.
+     * Two holders of one job cannot be stored any more (security review 02, Addendum 2, L-2):
+     * `employment_link_one_holder_key` refuses the second live link, so over the real tables the
+     * ambiguity B-1 guards against does not arise. The guard itself stays, and the reporting-line
+     * adapter's own suite still refuses two holders without choosing either.
      */
-    it('refuses when two people hold the manager’s employment', async () => {
-      await seedReportingLine(harness.owner, {
-        tenantId: TENANT_A,
-        requesterMembershipId: REQUESTER,
-        requesterEmploymentId: REQUESTER_EMPLOYMENT,
-        line: {
-          managerEmploymentId: MANAGER_EMPLOYMENT,
-          managerMembershipIds: [MANAGER, DEPUTY],
-        },
-      });
-
-      const definitionId = await managerProcess();
-      const refused = await start(definitionId, 'requisition-11');
-
-      expect(refused.ok).toBe(false);
-      expect(JSON.stringify(refused)).toContain('manager-membership-ambiguous');
-      // And not the refusal that means nobody holds it — opposite problems, different people.
-      expect(JSON.stringify(refused)).not.toContain('manager-not-a-member');
+    it('cannot be given two people holding the manager’s employment', async () => {
+      await expect(
+        seedReportingLine(harness.owner, {
+          tenantId: TENANT_A,
+          requesterMembershipId: REQUESTER,
+          requesterEmploymentId: REQUESTER_EMPLOYMENT,
+          line: {
+            managerEmploymentId: MANAGER_EMPLOYMENT,
+            managerMembershipIds: [MANAGER, DEPUTY],
+          },
+        }),
+      ).rejects.toMatchObject({ code: '23505', constraint: 'employment_link_one_holder_key' });
     });
 
     /** A requester who holds their own manager's employment is asked to approve their own request. */

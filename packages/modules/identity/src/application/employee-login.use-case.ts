@@ -16,6 +16,7 @@ import type { IdentityResult } from '../domain/identity-rejection.js';
 import { isActingMembership } from '../domain/identity-vocabulary.js';
 
 import { admit, openPortals, resolveUser, seedPreferences } from './accept-invitation.use-case.js';
+import { insertHeldLink } from './employment-link-holder.js';
 import {
   conflicted,
   isCallersMembership,
@@ -39,7 +40,7 @@ import type { IdentityDependencies } from './identity-dependencies.js';
  *
  * **One login per employment.** An employment already linked to an active membership of another
  * account is refused (`conflict`): two people signing in as one employee is the mistake this
- * screen exists to prevent.
+ * screen exists to prevent. Concurrent requests are decided by the one-holder index (L-2).
  *
  * **Never the caller's own account** (Work security review 02, S2-2): an administrator cannot give
  * themselves somebody else's job, and with it that job's own payslips and leave. The API refuses an
@@ -110,6 +111,8 @@ export const addEmployeeLoginHandler = (
           origin,
           now,
         }));
+      // Another request linked the job a moment ago (Addendum 2, L-2).
+      if (linkId === undefined) return conflicted(EMPLOYMENT_HAS_ANOTHER_LOGIN);
 
       await openPortals(
         dependencies,
@@ -168,14 +171,17 @@ const membershipFor = async (
     : admitted;
 };
 
-/** Links the employment; primary only when the member holds no other job at all (S2-2). */
+/**
+ * Links the employment; primary only when the member holds no other job at all (S2-2). Undefined
+ * when the one-holder index found another holder after all (L-2).
+ */
 const link = async (
   dependencies: IdentityDependencies,
   transaction: Transaction,
   membership: TenantMembership,
   employmentId: string,
   { origin, now }: { readonly origin: EventOrigin; readonly now: Date },
-): Promise<string> => {
+): Promise<string | undefined> => {
   const held = (
     await dependencies.stores.employmentLinks.forMembership(transaction, membership.id)
   ).filter((existing) => existing.status === 'linked');
@@ -189,7 +195,7 @@ const link = async (
     origin,
     now,
   );
-  await dependencies.stores.employmentLinks.insert(transaction, created.snapshot());
+  if (!(await insertHeldLink(dependencies, transaction, created.snapshot()))) return undefined;
   transaction.collect(created.pullEvents());
   return created.id;
 };

@@ -206,10 +206,16 @@ suite('routing an approval to the requester’s manager', () => {
 
       const instanceId = (started.value as { instanceId: string }).instanceId;
 
-      // The whole line is replaced: this employment now reports to the approver instead.
+      // The whole line is replaced: the manager's job now belongs to the approver instead, so the
+      // manager's link ends first (one holder per job, review 02 Addendum 2, L-2).
       await harness.owner.query('delete from employment_reporting_line where tenant_id = $1', [
         TENANT_A,
       ]);
+      await harness.owner.query(
+        `update employment_link set status = 'unlinked', unlinked_at = now()
+          where tenant_id = $1 and employment_id = $2 and membership_id = $3`,
+        [TENANT_A, MANAGER_EMPLOYMENT, MANAGER],
+      );
       await seedReportingLine(harness.owner, {
         tenantId: TENANT_A,
         requesterMembershipId: REQUESTER,
