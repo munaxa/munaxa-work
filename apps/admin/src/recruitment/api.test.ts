@@ -176,7 +176,7 @@ describe('reading one requisition', () => {
 
     vi.stubGlobal('fetch', (input: string) => {
       seen.push(input);
-      return Promise.resolve(json({ personName: { en: 'Nadia', ar: 'نادية' } }));
+      return Promise.resolve(json({ employment: { personName: { en: 'Nadia', ar: 'نادية' } } }));
     });
 
     const snapshot = aRequisitionSnapshot();

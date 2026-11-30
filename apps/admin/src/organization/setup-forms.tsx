@@ -34,9 +34,9 @@ interface FormProps {
   readonly back: string;
 }
 
-const STEPS = ['settings', 'levels', 'units', 'registration', 'positions'] as const;
+const STEPS = ['settings', 'levels', 'units', 'registration', 'positions', 'week'] as const;
 
-/** Where the company is in its set-up: five steps, each ticked once the API holds it. */
+/** Where the company is in its set-up: six steps, each ticked once the API holds it. */
 export const SetupSteps = ({
   t,
   done,

@@ -246,7 +246,7 @@
       "no_linked_employment": "Your sign-in is not linked to an employment yet. Ask your HR administrator to link it.",
       "no_policy_assigned": "No published leave policy governs this employment for that leave type.",
       "no_working_pattern": "Nobody can say which days this employment works, so leave cannot be counted in working days.",
-      "no_working_week": "No working week is set for this employee yet. Set the working week and public holidays on an organization calendar (Organization, Calendars), or assign a work schedule in Attendance.",
+      "no_working_week": "No working week is set for this employee yet. Set the working week and public holidays under Organization, Set up your company, or assign a work schedule in Attendance.",
       "working_week_needs_contracted_hours": "A working week is set, but this employee’s contract has no weekly hours, so a day of leave has no length. Record the contracted weekly hours on the employment contract.",
       "not_available_during_probation": "This leave is not available during probation.",
       "only_an_approved_request_is_amended": "Only an approved request is amended. Change an undecided one directly.",

@@ -55,7 +55,10 @@ const ANSWERS: readonly (readonly [string, () => unknown])[] = [
   [`/recruitment/requisitions/${REQUISITION}`, aRequisitionSnapshot],
   [`/recruitment/applications/${APPLICATION}`, anApplicationSnapshot],
   ['/recruitment/candidates/', aCandidateSnapshot],
-  ['/employments/', () => ({ personName: { en: 'Nadia Fakhoury', ar: 'نادية فاخوري' } })],
+  [
+    '/employments/',
+    () => ({ employment: { personName: { en: 'Nadia Fakhoury', ar: 'نادية فاخوري' } } }),
+  ],
 ];
 
 const answerEverything = (): void => {

@@ -5633,6 +5633,16 @@
       }
     },
     "/api/v1/organization/calendars": {
+      "get": {
+        "operationId": "CalendarReadsController_list_v1",
+        "parameters": [],
+        "responses": {
+          "200": { "description": "The calendars, by code." },
+          "403": { "description": "The caller lacks the permission the operation requires." }
+        },
+        "summary": "Every organization calendar, with its working week",
+        "tags": ["organization"]
+      },
       "post": {
         "operationId": "CalendarsController_define_v1",
         "parameters": [],
@@ -6375,6 +6385,22 @@
           "404": { "description": "No such record in this tenant." }
         },
         "summary": "Move a unit through its lifecycle. Closing never deletes it",
+        "tags": ["organization"]
+      }
+    },
+    "/api/v1/organization/working-calendar": {
+      "get": {
+        "operationId": "CalendarReadsController_workingCalendar_v1",
+        "parameters": [
+          { "name": "from", "required": true, "in": "query", "schema": { "type": "string" } },
+          { "name": "to", "required": true, "in": "query", "schema": { "type": "string" } },
+          { "name": "unitId", "required": true, "in": "query", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "The calendar that applies, and each date in the range." },
+          "403": { "description": "The caller lacks the permission the operation requires." }
+        },
+        "summary": "The working week and holidays in force for a unit (or tenant-wide), date by date",
         "tags": ["organization"]
       }
     },

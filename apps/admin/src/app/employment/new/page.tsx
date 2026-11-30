@@ -21,6 +21,9 @@ export const metadata: Metadata = { title: 'Give a person a job' };
 /** Employment type codes a Jordanian company commonly uses. Codes the company owns; labels ours. */
 const EMPLOYMENT_TYPES = ['full-time', 'part-time', 'fixed-term', 'temporary', 'intern'];
 
+/** Contract kinds Jordanian labour law distinguishes; each is an ordinary tenant code. */
+const CONTRACT_TYPES = ['indefinite', 'fixed-term'] as const;
+
 /**
  * Giving a person a job (C-2): the employment, its start date, and where it sits.
  *
@@ -38,6 +41,36 @@ interface JobChoices {
   readonly units: readonly Choice[];
   readonly positions: readonly Choice[];
 }
+
+const ContractFields = ({ t }: { readonly t: Translate }): ReactNode => (
+  <>
+    <FieldRow>
+      <SelectInput
+        name="contractTypeCode"
+        label={t('admin.employment.contractType')}
+        choices={CONTRACT_TYPES.map((value) => ({
+          value,
+          label: t(`admin.employment.contractTypes.${value}`),
+        }))}
+        required
+        defaultValue="indefinite"
+      />
+      <TextInput
+        name="workingHoursPerWeek"
+        type="number"
+        label={t('admin.employment.weeklyHours')}
+        hint={t('admin.employment.weeklyHoursHint')}
+        required
+        defaultValue="40"
+      />
+    </FieldRow>
+    <TextInput
+      name="externalEmployeeNumber"
+      label={t('admin.employment.externalNumber')}
+      hint={t('admin.employment.externalNumberHint')}
+    />
+  </>
+);
 
 const JobFields = ({
   t,
@@ -77,11 +110,7 @@ const JobFields = ({
         defaultValue={today()}
       />
     </FieldRow>
-    <TextInput
-      name="externalEmployeeNumber"
-      label={t('admin.employment.externalNumber')}
-      hint={t('admin.employment.externalNumberHint')}
-    />
+    <ContractFields t={t} />
     <FieldRow>
       <SelectInput
         name="unitId"

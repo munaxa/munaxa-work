@@ -259,7 +259,14 @@
         "end-of-contract": "End of contract",
         "retirement": "Retirement",
         "other": "Other"
-      }
+      },
+      "contractType": "Contract",
+      "contractTypes": {
+        "indefinite": "Open-ended",
+        "fixed-term": "Fixed term"
+      },
+      "weeklyHours": "Weekly hours",
+      "weeklyHoursHint": "Hours in a normal week, for example 40 for eight hours over five days. A day of leave is these hours spread over the working week."
     },
     "form": {
       "choose": "Choose…",
@@ -342,7 +349,8 @@
         "levels": "Levels",
         "units": "Departments and branches",
         "registration": "Legal registration",
-        "positions": "Positions"
+        "positions": "Positions",
+        "week": "Working week"
       },
       "stepDone": "Done",
       "stepToDo": "To do",
@@ -386,7 +394,26 @@
       "addPosition": "Add position",
       "positionTitle": "Title",
       "family": "Group",
-      "grade": "Grade"
+      "grade": "Grade",
+      "week": "Working week and public holidays",
+      "weekLead": "The days people normally work. Leave is counted in these days, so nobody can take leave until this is set.",
+      "workingDays": "Working days",
+      "weekFrom": "Applies from",
+      "weekday": {
+        "1": "Monday",
+        "2": "Tuesday",
+        "3": "Wednesday",
+        "4": "Thursday",
+        "5": "Friday",
+        "6": "Saturday",
+        "7": "Sunday"
+      },
+      "holidays": "Upcoming public holidays",
+      "noHolidays": "No public holidays recorded yet.",
+      "addHoliday": "Add public holiday",
+      "holidayDate": "Date",
+      "holidayName": "Holiday name",
+      "removeHoliday": "Remove"
     },
     "people": {
       "lead": "Everyone your company employs or has employed.",
@@ -444,7 +471,10 @@
       "positionDefined": "Position added.",
       "settingsSaved": "Company defaults saved.",
       "unitCreated": "Unit added.",
-      "unitTypeDefined": "Level added."
+      "unitTypeDefined": "Level added.",
+      "workingWeekSaved": "Working week saved.",
+      "holidayRecorded": "Public holiday added.",
+      "holidayRemoved": "Public holiday removed."
     },
     "unit": {
       "day": {

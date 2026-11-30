@@ -54,7 +54,7 @@ const ANSWERS: readonly (readonly [string, () => unknown])[] = [
   ['/leave/accrual-runs', () => ({ items: register.accrualRuns })],
   ['/leave/entitlements', () => standing.entitlements],
   ['/leave/adjustments', () => standing.adjustments],
-  ['/employments/', () => detail.employment],
+  ['/employments/', () => ({ employment: detail.employment })],
 ];
 
 const answerEverything = (): void => {

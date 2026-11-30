@@ -29,6 +29,7 @@ export type {
   WorkingCalendarDayView,
   WorkingCalendarView,
 } from './application/working-calendar-query.js';
+export type { ListCalendars } from './application/calendar-list-query.js';
 export { NoAssignmentsYet } from './application/no-assignments.js';
 export { postgresOrganizationStores } from './infrastructure/organization-stores.js';
 
@@ -50,6 +51,7 @@ export { CentersController } from './api/centers.controller.js';
 export { PositionsController } from './api/positions.controller.js';
 export { EstablishmentController } from './api/establishment.controller.js';
 export { CalendarsController } from './api/calendars.controller.js';
+export { CalendarReadsController } from './api/calendar-reads.controller.js';
 export { AdministrationController } from './api/administration.controller.js';
 
 /**

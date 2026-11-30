@@ -14,6 +14,7 @@ import type { IssuedLetterView } from '@work/letters/contracts';
 import type { PersonProfileView } from '@work/people/contracts';
 import type { ViolationView } from '@work/relations/contracts';
 import { apiRead } from '../shell/api-request';
+import { employmentOf, type EmploymentSnapshotBody } from '../shell/employment-snapshot';
 
 /**
  * One employee, read from eleven modules.
@@ -125,24 +126,15 @@ export interface EmployeeRecord {
  * an identifier the API would not resolve is twelve refusals to render nothing with. It also keeps
  * the "no such employment" page a single round trip rather than fifteen.
  */
-/**
- * What `GET /employments/{id}` answers: the employment as it stood on a date, wrapped with its
- * timelines. The record wants only the employment itself; the timelines are read separately and
- * paged.
- */
-export interface EmploymentSnapshotBody {
-  readonly employment?: EmploymentView;
-}
-
 export const loadEmployment = async (
   employmentId: string,
   asOf?: string,
 ): Promise<EmploymentView | undefined> =>
-  (
+  employmentOf(
     await read<EmploymentSnapshotBody>(
       `/employments/${employmentId}${asOf === undefined ? '' : `?asOf=${asOf}`}`,
-    )
-  )?.employment;
+    ),
+  );
 
 /**
  * Everything else, in one round of parallel requests.
@@ -191,7 +183,9 @@ export const loadRecord = async (
     // manager must not cost a request, and `undefined` in means `undefined` out.
     employment.managerEmploymentId === undefined
       ? Promise.resolve(undefined)
-      : read<EmploymentView>(`/employments/${employment.managerEmploymentId}${dated}`),
+      : read<EmploymentSnapshotBody>(`/employments/${employment.managerEmploymentId}${dated}`).then(
+          employmentOf,
+        ),
   ]);
 
   return {

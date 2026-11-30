@@ -1,6 +1,6 @@
 'use server';
 
-import { apiSend } from '../shell/api-write';
+import { apiSend, type WriteOutcome } from '../shell/api-write';
 import { backOf, defined, optionalNumber, optionalText, segment, text } from '../shell/form-data';
 import { finish } from '../shell/form-result';
 
@@ -13,6 +13,26 @@ import { finish } from '../shell/form-result';
  * `employment.reporting-line.manage`, `employment.employment.status.change`,
  * `employment.employment.end`); the API decides, and the screen reports what it answered.
  */
+
+/**
+ * The contract that goes with a new job, when the form gave its weekly hours.
+ *
+ * Leave counts a day as the contracted weekly hours spread over the working week, so a job with no
+ * contracted hours cannot take a day of leave. Asking for them with the job, not later on a screen
+ * somebody has to find, is what keeps a new company's first leave request from being refused.
+ */
+const recordContract = async (
+  employmentId: string,
+  form: FormData,
+): Promise<WriteOutcome | undefined> => {
+  const hours = optionalNumber(form, 'workingHoursPerWeek');
+  if (hours === undefined) return undefined;
+  return apiSend('POST', `/employments/${encodeURIComponent(employmentId)}/contracts`, {
+    contractTypeCode: optionalText(form, 'contractTypeCode') ?? 'indefinite',
+    startDate: text(form, 'startDate'),
+    workingHoursPerWeek: hours,
+  });
+};
 
 /** Creates a job for a person and, when the form named one, places it straight away. */
 export const createEmployment = async (form: FormData): Promise<void> => {
@@ -48,6 +68,10 @@ export const createEmployment = async (form: FormData): Promise<void> => {
     // The job exists either way; a refused placement is reported on the job's own record, where
     // the placement form is.
     if (placed.kind !== 'ok') return finish(placed, record, 'admin.result.employmentCreated');
+  }
+  const contract = await recordContract(employmentId, form);
+  if (contract !== undefined && contract.kind !== 'ok') {
+    return finish(contract, record, 'admin.result.employmentCreated');
   }
   return finish(created, back, 'admin.result.employmentCreated', record);
 };

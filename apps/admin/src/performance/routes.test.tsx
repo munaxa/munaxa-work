@@ -53,7 +53,7 @@ const ANSWERS: readonly (readonly [string, () => unknown])[] = [
   ['/performance/talent/matrix', () => register.placements],
   ['/performance/feedback', () => register.feedback],
   ['/performance/reconciliation', () => register.findings],
-  ['/employments/', anEmployment],
+  ['/employments/', () => ({ employment: anEmployment() })],
 ];
 
 const answerEverything = (): void => {
