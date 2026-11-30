@@ -14,7 +14,7 @@ import {
   type NavigationGroup,
 } from '@munaxa/ui';
 
-import { isCurrent, navigationFor } from './navigation';
+import { UNTITLED_GROUP, isCurrent, navigationFor } from './navigation';
 import {
   directionOf,
   isLanguage,
@@ -96,10 +96,10 @@ const groupsFor = (
   pathname: string,
   language: Language,
   grants: readonly string[] | undefined,
-): NavigationGroup[] =>
-  navigationFor(grants).map((section) => ({
+): NavigationGroup[] => {
+  const groups: NavigationGroup[] = navigationFor(grants).map((section) => ({
     id: section.key,
-    title: t(`admin.group.${section.key}`),
+    ...(section.key === UNTITLED_GROUP ? {} : { title: t(`admin.group.${section.key}`) }),
     items: section.destinations.map((entry) => ({
       id: entry.key,
       href: withLanguage(entry.href, language),
@@ -107,6 +107,62 @@ const groupsFor = (
       active: isCurrent(entry, pathname),
     })),
   }));
+
+  // Home leads the rail for everybody: it needs no permission, and it is where the brand goes too.
+  const home = {
+    id: 'home',
+    href: withLanguage('/', language),
+    label: t('admin.nav.home'),
+    active: pathname === '/',
+  };
+  const first = groups[0];
+  if (first?.id === UNTITLED_GROUP) {
+    return [{ ...first, items: [home, ...first.items] }, ...groups.slice(1)];
+  }
+  return [{ id: UNTITLED_GROUP, items: [home] }, ...groups];
+};
+
+/**
+ * The dark rail of the 2026-11-30 redesign.
+ *
+ * `dark` makes the platform components below read the Work theme's dark roles (and `ProductLogo`
+ * pick its light-on-dark mark); `work-rail` then sets the rail's own burgundy surface and a white
+ * current item in `globals.css`. Only the variables change, so every platform state (hover, focus
+ * ring, current page, collapsed) keeps working, and Docs, School and Control are untouched.
+ */
+const RAIL = 'dark work-rail';
+
+/**
+ * Which company the reader is working in, and the way to another (Identity ADR-0010), at the top
+ * of the rail where a company switcher is expected.
+ */
+const CompanyCard = ({
+  t,
+  session,
+  pathname,
+  language,
+}: {
+  readonly t: Translate;
+  readonly session: ShellSession;
+  readonly pathname: string;
+  readonly language: Language;
+}): ReactNode => {
+  const company = nameIn(session.organizationName, language);
+  if (!session.signedIn) return null;
+  return (
+    <div className="mb-4 flex flex-col gap-0.5 rounded-xl bg-muted px-3 py-2.5">
+      {company === undefined ? null : (
+        <span className="truncate text-sm font-semibold text-foreground">{company}</span>
+      )}
+      <a
+        className="text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground"
+        href={`/api/auth/organisations?lang=${language}&returnTo=${encodeURIComponent(pathname)}`}
+      >
+        {t('admin.shell.switchOrganisation')}
+      </a>
+    </div>
+  );
+};
 
 const Brand = (collapsed: boolean): ReactNode => (
   <a href="/" aria-label="Munaxa Work">
@@ -145,7 +201,7 @@ const LanguageSwitch = ({
   </a>
 );
 
-/** Who is signed in and for which company (H-3), shown beside the language switch. */
+/** Who is signed in (H-3), shown beside the language switch. The company is on the rail. */
 const Identity = ({
   t,
   session,
@@ -156,17 +212,13 @@ const Identity = ({
   readonly language: Language;
 }): ReactNode => {
   const person = nameIn(session.displayName, language);
-  const company = nameIn(session.organizationName, language);
-  if (!session.signedIn || (person === undefined && company === undefined)) return null;
+  if (!session.signedIn || person === undefined) return null;
   return (
     <p className="hidden flex-col text-end text-xs leading-tight sm:flex">
-      {person === undefined ? null : (
-        <span className="font-medium text-foreground">
-          <span className="sr-only">{t('admin.shell.signedInAs')} </span>
-          {person}
-        </span>
-      )}
-      {company === undefined ? null : <span className="text-muted-foreground">{company}</span>}
+      <span className="font-medium text-foreground">
+        <span className="sr-only">{t('admin.shell.signedInAs')} </span>
+        {person}
+      </span>
     </p>
   );
 };
@@ -191,15 +243,6 @@ const HeaderActions = ({
       label={t('admin.shell.language')}
       target={t(otherThan(language) === 'ar' ? 'admin.shell.arabic' : 'admin.shell.english')}
     />
-    {session.signedIn ? (
-      // Identity's organisation switcher (Identity ADR-0010), on this same origin.
-      <a
-        className="text-sm underline underline-offset-4"
-        href={`/api/auth/organisations?lang=${language}&returnTo=${encodeURIComponent(pathname)}`}
-      >
-        {t('admin.shell.switchOrganisation')}
-      </a>
-    ) : null}
     {session.signedIn ? (
       <SignOutButton label={t('admin.shell.signOut')} destination={session.signOutDestination} />
     ) : null}
@@ -240,6 +283,7 @@ export const WorkspaceShell = ({
           skipLinkLabel={t('admin.shell.skipToContent')}
           sidebar={
             <Sidebar
+              variant="flush"
               brand={Brand}
               collapseLabel={t('admin.shell.collapse')}
               expandLabel={t('admin.shell.expand')}
@@ -247,13 +291,19 @@ export const WorkspaceShell = ({
               // L-3: the rail's scrolling column is a flex child with the default minimum height,
               // so on a short screen it grew past the rail and the last items were cut off rather
               // than scrolled. A zero minimum lets it shrink and scroll.
-              className="[&_.overflow-y-auto]:min-h-0"
+              className={`${RAIL} [&_.overflow-y-auto]:min-h-0`}
             >
+              <CompanyCard t={t} session={session} pathname={pathname} language={language} />
               <SidebarNav groups={groups} label={t('admin.shell.mainNavigation')} />
             </Sidebar>
           }
           drawer={
-            <NavigationDrawer label={t('admin.shell.navigation')} brand={Brand(false)}>
+            <NavigationDrawer
+              label={t('admin.shell.navigation')}
+              brand={Brand(false)}
+              className={RAIL}
+            >
+              <CompanyCard t={t} session={session} pathname={pathname} language={language} />
               <SidebarNav
                 groups={groups}
                 label={t('admin.shell.mainNavigation')}

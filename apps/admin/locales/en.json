@@ -16,14 +16,15 @@
       "signedInAs": "Signed in as"
     },
     "group": {
-      "workforce": "Workforce",
-      "operations": "Operations",
-      "talent": "Talent",
-      "governance": "Governance"
+      "start": "Your work",
+      "people": "People",
+      "timeAndPay": "Time and pay",
+      "growth": "Growth",
+      "company": "Company"
     },
     "nav": {
       "home": "Home",
-      "people": "People",
+      "people": "Employees",
       "employment": "Employment",
       "organization": "Organization",
       "recruitment": "Recruitment",

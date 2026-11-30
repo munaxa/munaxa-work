@@ -16,14 +16,15 @@
       "signedInAs": "مسجّل الدخول باسم"
     },
     "group": {
-      "workforce": "القوى العاملة",
-      "operations": "العمليات",
-      "talent": "المواهب",
-      "governance": "الحوكمة"
+      "start": "عملك",
+      "people": "الموظفون",
+      "timeAndPay": "الوقت والرواتب",
+      "growth": "التطوير",
+      "company": "الشركة"
     },
     "nav": {
       "home": "الرئيسية",
-      "people": "الأشخاص",
+      "people": "الموظفون",
       "employment": "التوظيف",
       "organization": "الهيكل التنظيمي",
       "recruitment": "الاستقطاب",

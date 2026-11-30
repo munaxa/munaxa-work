@@ -5,6 +5,7 @@ import {
   DESTINATIONS,
   NAVIGATION,
   SCREEN_PERMISSIONS,
+  UNTITLED_GROUP,
   isCurrent,
   navigationFor,
 } from './navigation';
@@ -58,6 +59,18 @@ describe('the navigation map', () => {
 
       expect(t('admin.nav.approvals')).not.toBe(t('admin.nav.workflow'));
     }
+  });
+
+  /** The 2026-11-30 redesign's grouping: the reader's own queue first, then the four HR groups. */
+  it('groups the menu as the approved redesign does', () => {
+    expect(NAVIGATION.map((section) => section.key)).toEqual([
+      UNTITLED_GROUP,
+      'people',
+      'timeAndPay',
+      'growth',
+      'company',
+    ]);
+    expect(NAVIGATION[0]?.destinations.map((entry) => entry.key)).toEqual(['approvals']);
   });
 
   it('uses each key once, and derives the href from it', () => {
