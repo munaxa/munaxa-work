@@ -1,26 +1,36 @@
+import { Inject, Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
 import {
-  ConflictException,
-  ForbiddenException,
-  Inject,
-  Injectable,
-  Logger,
-  NotFoundException,
-  Optional,
-} from '@nestjs/common';
-import {
-  EMPLOYMENT_HAS_ANOTHER_LOGIN,
   IdentityDispatcher,
   unwrapOrThrow,
   type AddEmployeeLogin,
   type EmployeeLoginAdded,
+  type EmployeeLoginWithdrawn,
+  type EmploymentLogin,
+  type EmploymentLoginEntry,
   type MemberPlatformAccountEntry,
   type MemberPlatformAccounts,
+  type WithdrawEmployeeLogin,
 } from '@work/identity';
-import { currentContext, type HandlerFailure, type Result } from '@work/kernel';
+import { currentContext, type PlatformPrincipal } from '@work/kernel';
 import type { Request } from 'express';
 
-import { IdentityAccountsClient, type LoginDirectoryEntry } from './identity-accounts.client.js';
+import {
+  type AddLoginInput,
+  alreadyInUse,
+  forbidden,
+  hasAnotherLogin,
+  isCaller,
+  isUniqueViolation,
+  principalOf,
+  sameAddress,
+  signInOf,
+  unused,
+  unwrap,
+} from './employee-logins.refusals.js';
+import { IdentityAccountsClient, type AddedLogin } from './identity-accounts.client.js';
 import { PlatformPermissionChecker } from './permission-checker.js';
+
+export type { AddLoginInput } from './employee-logins.refusals.js';
 import {
   MANAGE,
   WORK_ROLES_CLIENT,
@@ -32,34 +42,6 @@ import {
 /** The role every new employee login starts with; anything more is given on the roles screen. */
 export const EMPLOYEE_ROLE = 'work-employee';
 
-export interface AddLoginInput {
-  readonly employmentId: string;
-  readonly email: string;
-  readonly displayName?: string;
-  readonly locale?: 'en' | 'ar';
-}
-
-const forbidden = (permission: string): ForbiddenException =>
-  new ForbiddenException(`Requires ${permission}.`);
-
-const hasAnotherLogin = (): ConflictException =>
-  new ConflictException({
-    message: 'This employment already has a login for a different person.',
-    code: 'work.employment_has_login',
-  });
-
-/** A refusal from the kernel pipeline, in the module's own translation, codes kept. */
-const unwrap = <T>(result: Result<T, HandlerFailure>): T => {
-  if (!result.ok && result.error.kind === 'conflict') {
-    if (result.error.reason === EMPLOYMENT_HAS_ANOTHER_LOGIN) throw hasAnotherLogin();
-  }
-  return unwrapOrThrow(result);
-};
-
-/** Postgres unique violation: two requests raced; the loser is told so, never a 500 (M-4). */
-const isUniqueViolation = (error: unknown): boolean =>
-  typeof error === 'object' && error !== null && 'code' in error && error.code === '23505';
-
 /**
  * "Add employee login" and the member list's sign-in details (walkthrough C-1; ADR-0082).
  *
@@ -69,6 +51,9 @@ const isUniqueViolation = (error: unknown): boolean =>
  * link to choose their password; then Work, in one transaction, admits that account, links it to
  * the employment and opens the employee portal. Each step is idempotent, so a retry after any
  * failure finishes the job and duplicates nothing.
+ *
+ * Security review 02: never the caller's own account, and only an account nobody uses yet (S2-2);
+ * Work's refusal undoes Identity's half (S2-6); withdrawing ends the login in Work too (S2-7).
  */
 @Injectable()
 export class EmployeeLoginsService {
@@ -84,26 +69,16 @@ export class EmployeeLoginsService {
   public async add(request: Request, input: AddLoginInput): Promise<Record<string, unknown>> {
     if (!(await this.checker.holds(MANAGE))) throw forbidden(MANAGE);
     const call = roleCallFor(request, this.limiter);
+    const principal = principalOf(request);
+    if (sameAddress(principal?.email, input.email)) throw isCaller();
     await this.employmentExists(input.employmentId);
 
     const existing = await this.existingLogin(call, input);
     if (existing !== undefined) return existing;
 
     const added = await this.identity.addLogin(call, { ...input, role: EMPLOYEE_ROLE });
-    let joined: EmployeeLoginAdded;
-    try {
-      joined = unwrap(
-        await this.dispatcher.send<EmployeeLoginAdded, AddEmployeeLogin>({
-          commandName: 'identity.add-employee-login',
-          platformUserId: added.accountId,
-          employmentId: input.employmentId,
-        }),
-      );
-    } catch (error: unknown) {
-      this.record('add', input.employmentId, 'refused');
-      if (isUniqueViolation(error)) throw hasAnotherLogin();
-      throw error;
-    }
+    await this.refuseTaken(call, added, principal, input.employmentId);
+    const joined = await this.join(call, added, input.employmentId);
     this.record('add', input.employmentId, added.result);
     return {
       membershipId: joined.membershipId,
@@ -114,6 +89,42 @@ export class EmployeeLoginsService {
       role: EMPLOYEE_ROLE,
       created: added.created || joined.changed,
     };
+  }
+
+  /** The caller's own account, or one somebody already uses, is refused and undone (S2-2). */
+  private async refuseTaken(
+    call: ReturnType<typeof roleCallFor>,
+    added: AddedLogin,
+    principal: PlatformPrincipal | undefined,
+    employmentId: string,
+  ): Promise<void> {
+    const own = added.accountId === principal?.platformUserId;
+    if (!own && unused(added)) return;
+    await this.undo(call, added);
+    this.record('add', employmentId, 'refused');
+    throw own ? isCaller() : alreadyInUse();
+  }
+
+  /** Work's half, in one transaction; a refusal undoes what this request did at Identity. */
+  private async join(
+    call: ReturnType<typeof roleCallFor>,
+    added: AddedLogin,
+    employmentId: string,
+  ): Promise<EmployeeLoginAdded> {
+    try {
+      return unwrap(
+        await this.dispatcher.send<EmployeeLoginAdded, AddEmployeeLogin>({
+          commandName: 'identity.add-employee-login',
+          platformUserId: added.accountId,
+          employmentId,
+        }),
+      );
+    } catch (error: unknown) {
+      await this.undo(call, added);
+      this.record('add', employmentId, 'refused');
+      if (isUniqueViolation(error)) throw hasAnotherLogin();
+      throw error;
+    }
   }
 
   public async resend(request: Request, membershipId: string): Promise<Record<string, unknown>> {
@@ -132,8 +143,60 @@ export class EmployeeLoginsService {
     const [account] = await this.accountsOf([membershipId]);
     if (account === undefined) throw new NotFoundException('No such membership.');
     const withdrawn = await this.identity.withdrawInvitation(call, account.platformUserId);
+    const ended = unwrapOrThrow(
+      await this.dispatcher.send<EmployeeLoginWithdrawn, WithdrawEmployeeLogin>({
+        commandName: 'identity.withdraw-employee-login',
+        membershipId,
+      }),
+    );
     this.record('withdraw', membershipId, 'withdrawn');
-    return { membershipId, invitation: 'withdrawn', rolesRemoved: withdrawn.rolesRemoved };
+    return {
+      membershipId,
+      invitation: 'withdrawn',
+      rolesRemoved: withdrawn.rolesRemoved,
+      membershipEnded: ended.membershipEnded,
+      linksEnded: ended.linksEnded,
+    };
+  }
+
+  /** Whether this job has a login, and whose, for the job card ("Signs in as …"). */
+  public async employmentLogin(
+    request: Request,
+    employmentId: string,
+  ): Promise<Record<string, unknown>> {
+    const holder = unwrapOrThrow(
+      await this.dispatcher.ask<EmploymentLoginEntry | null, EmploymentLogin>({
+        queryName: 'identity.employment-login',
+        employmentId,
+      }),
+    );
+    if (holder === null) return { employmentId, hasLogin: false };
+    const [login] = await this.identity.directory(roleCallFor(request, this.limiter), [
+      holder.platformUserId,
+    ]);
+    return {
+      employmentId,
+      hasLogin: true,
+      membershipId: holder.membershipId,
+      ...signInOf(login),
+    };
+  }
+
+  /**
+   * Takes back what this request did at Identity when Work will not finish it (S2-2, S2-6): an
+   * account it made is withdrawn (links revoked, roles removed); a role it gave an account that
+   * already existed is removed. Best effort: the refusal stands either way, and a failure is
+   * logged for the operator.
+   */
+  private async undo(call: ReturnType<typeof roleCallFor>, added: AddedLogin): Promise<void> {
+    try {
+      if (added.created) await this.identity.withdrawInvitation(call, added.accountId);
+      else if (added.roleChanged === true) {
+        await this.identity.change('DELETE', call, added.accountId, EMPLOYEE_ROLE);
+      }
+    } catch {
+      this.record('undo', added.accountId, 'failed');
+    }
   }
 
   /** Sign-in address, name and invitation state of up to 100 members of this tenant. */
@@ -234,20 +297,3 @@ export class EmployeeLoginsService {
     );
   }
 }
-
-const signInOf = (login: LoginDirectoryEntry | undefined): Record<string, unknown> =>
-  login === undefined
-    ? {
-        email: null,
-        displayName: null,
-        emailVerified: false,
-        invitationPending: false,
-        accountStatus: null,
-      }
-    : {
-        email: login.email,
-        displayName: login.displayName,
-        emailVerified: login.emailVerified,
-        invitationPending: login.invitationPending,
-        accountStatus: login.status,
-      };

@@ -57,7 +57,27 @@ The new-customer walkthrough of 29 Nov 2026 found:
 6. **Sign-in links say `product=work` (M-7).** `PLATFORM_SIGN_IN_URL` gains `product=work` when it
    is read, so every sign-in, refresh and sign-out link carries it and Identity titles its page
    "Munaxa Work" and remembers the organisation.
-7. **Correlation (review N-4).** Work mints its own correlation id for each call to Identity
+7. **Only an account nobody uses yet, and never the caller's (security review 02, S2-2).** An
+   administrator's own address is refused before Identity is asked, and the account Identity
+   answers is refused when it is the caller's (`403 work.self_assignment_refused`); the use case
+   refuses the caller's own workforce user again (`identity.employee_login_is_caller`). An account
+   somebody already signs in with (`exists`, or an existing company sign-in account) is not linked:
+   the role the request gave it is taken back and the answer is `409 work.login_in_use_elsewhere`.
+   Linking such a person is done from their member record with `identity.employment-link.manage`,
+   an explicit, separately granted change. A new link is primary only when the member holds no
+   other job, and its event carries the administrator as actor.
+8. **Nothing left over (S2-6, S2-7).** When Work refuses after Identity made an account, Work
+   withdraws it again (links revoked, roles removed). Withdrawing an unused login also ends the
+   membership and unlinks its jobs in Work (`identity.withdraw-employee-login`), so the employment
+   has no holder and a corrected address can be added.
+9. **The job card's read.** `GET /identity/employments/{employmentId}/login`
+   (`identity.membership.read`, query `identity.employment-login`) answers whether a job has a login
+   and, if so, the membership and Identity's sign-in details; nothing for a job of another tenant.
+10. **The resolvers name `pg_temp` last (S2-3).** `app_memberships_of`, `app_bound_memberships_of`
+    and `app_bound_tenant_of` are recreated with `search_path = pg_catalog, public, pg_temp` and
+    schema-qualified tables (migration 20261130140000); the two bound ones are no longer PUBLIC and
+    are granted to `work_app` and the migration role.
+11. **Correlation (review N-4).** Work mints its own correlation id for each call to Identity
    (`work:<uuid>`), once per request, and logs it beside the request's own correlation id; a
    client's `x-correlation-id` never reaches Identity's audit.
 
@@ -82,7 +102,9 @@ The new-customer walkthrough of 29 Nov 2026 found:
 - **Notifying other administrators of a privileged grant (review N-5).** Identity's audit records
   every change; a notification is a product decision for later.
 - **Linking a person who has several employments to more than one in one call.** One employment per
-  call; a second call for the same address links the same account.
+  call; a second call for the same address links the same account while nobody has used it.
+- **A pending link the person accepts.** For an account already in use, this flow refuses rather
+  than asking the person to accept; an acceptance step is a product decision for later.
 
 ## Alternatives considered
 

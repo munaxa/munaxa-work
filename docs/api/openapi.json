@@ -2966,6 +2966,22 @@
         "tags": ["identity"]
       }
     },
+    "/api/v1/identity/employments/{employmentId}/login": {
+      "get": {
+        "operationId": "EmployeeLoginsController_employmentLogin_v1",
+        "parameters": [
+          { "name": "employmentId", "required": true, "in": "path", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "`{ employmentId, hasLogin: false }` or `{ employmentId, hasLogin: true, membershipId, email, displayName, emailVerified, invitationPending, accountStatus }`"
+          },
+          "403": { "description": "Requires the permission named, or `work.mfa_required`." }
+        },
+        "summary": "Whether this job has a login, and whose (\"Signs in as …\")",
+        "tags": ["identity"]
+      }
+    },
     "/api/v1/identity/employments/{linkId}": {
       "delete": {
         "operationId": "EmploymentLinkController_unlinkEmployment_v1",
@@ -3258,7 +3274,9 @@
           { "name": "membershipId", "required": true, "in": "path", "schema": { "type": "string" } }
         ],
         "responses": {
-          "200": { "description": "`{ membershipId, invitation: \"withdrawn\", rolesRemoved }`" },
+          "200": {
+            "description": "`{ membershipId, invitation: \"withdrawn\", rolesRemoved, membershipEnded, linksEnded }`"
+          },
           "403": { "description": "Requires the permission named, or `work.mfa_required`." }
         },
         "summary": "Withdraw an unused login invitation; its links stop working",

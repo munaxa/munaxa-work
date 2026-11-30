@@ -5,6 +5,10 @@ import {
   addEmployeeLoginHandler,
   memberPlatformAccountsHandler,
 } from './employee-login.use-case.js';
+import {
+  employmentLoginHandler,
+  withdrawEmployeeLoginHandler,
+} from './employee-login-withdrawal.use-case.js';
 import { createDelegationHandler, revokeDelegationHandler } from './delegation.use-case.js';
 import {
   linkEmploymentHandler,
@@ -49,6 +53,7 @@ export const identityModule = (dependencies: IdentityDependencies): WorkModule =
     acceptInvitationHandler(dependencies),
     admitMemberHandler(dependencies),
     addEmployeeLoginHandler(dependencies),
+    withdrawEmployeeLoginHandler(dependencies),
     changeMembershipHandler(dependencies),
     grantPortalHandler(dependencies),
     revokePortalHandler(dependencies),
@@ -73,6 +78,7 @@ export const identityModule = (dependencies: IdentityDependencies): WorkModule =
     membershipRecipientHandler(dependencies),
     memberPlatformAccountHandler(dependencies),
     memberPlatformAccountsHandler(dependencies),
+    employmentLoginHandler(dependencies),
   ] as readonly QueryHandler<Query, unknown>[],
 
   eventHandlers: [onMembershipEnded(dependencies)],

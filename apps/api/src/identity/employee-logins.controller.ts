@@ -36,8 +36,9 @@ const validated = (expectedType: new () => object): ValidationPipe =>
  *     POST   /api/v1/identity/members/:membershipId/login-invitation       send the invitation again
  *     DELETE /api/v1/identity/members/:membershipId/login-invitation       withdraw an unused one
  *     GET    /api/v1/identity/member-sign-ins?membershipIds=a,b            email, name, invitation
+ *     GET    /api/v1/identity/employments/:employmentId/login              whether a job has a login
  *
- * Writes need `identity.membership.manage` (sensitive: a second factor); the read needs
+ * Writes need `identity.membership.manage` (sensitive: a second factor); the reads need
  * `identity.membership.read`. Identity decides again as the administrator, in their organisation.
  */
 @ApiTags('identity')
@@ -82,7 +83,10 @@ export class EmployeeLoginsController {
 
   @Delete('members/:membershipId/login-invitation')
   @ApiOperation({ summary: 'Withdraw an unused login invitation; its links stop working' })
-  @ApiOkResponse({ description: '`{ membershipId, invitation: "withdrawn", rolesRemoved }`' })
+  @ApiOkResponse({
+    description:
+      '`{ membershipId, invitation: "withdrawn", rolesRemoved, membershipEnded, linksEnded }`',
+  })
   public async withdraw(
     @Param('membershipId', ParseUUIDPipe) membershipId: string,
     @Req() request: Request,
@@ -101,5 +105,18 @@ export class EmployeeLoginsController {
     @Req() request: Request,
   ): Promise<unknown> {
     return this.logins.directory(request, query.membershipIds.split(','));
+  }
+
+  @Get('employments/:employmentId/login')
+  @ApiOperation({ summary: 'Whether this job has a login, and whose ("Signs in as …")' })
+  @ApiOkResponse({
+    description:
+      '`{ employmentId, hasLogin: false }` or `{ employmentId, hasLogin: true, membershipId, email, displayName, emailVerified, invitationPending, accountStatus }`',
+  })
+  public async employmentLogin(
+    @Param('employmentId', ParseUUIDPipe) employmentId: string,
+    @Req() request: Request,
+  ): Promise<unknown> {
+    return this.logins.employmentLogin(request, employmentId);
   }
 }

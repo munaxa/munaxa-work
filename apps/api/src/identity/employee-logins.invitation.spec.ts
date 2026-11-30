@@ -53,7 +53,13 @@ describe('resending and withdrawing the invitation', () => {
     const withdrawn = await request(staged.server).delete(path).set(TOKEN);
     expect([withdrawn.status, withdrawn.body]).toEqual([
       200,
-      { membershipId, invitation: 'withdrawn', rolesRemoved: ['work-employee'] },
+      {
+        membershipId,
+        invitation: 'withdrawn',
+        rolesRemoved: ['work-employee'],
+        membershipEnded: true,
+        linksEnded: 1,
+      },
     ]);
 
     const unknown = await request(staged.server)

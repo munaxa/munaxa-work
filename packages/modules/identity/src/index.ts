@@ -26,12 +26,19 @@ export type {
 export type { IdentityDependencies } from './application/identity-dependencies.js';
 export type { MemberPlatformAccount } from './application/member-platform-account.query.js';
 export {
+  EMPLOYEE_LOGIN_IS_CALLER,
   EMPLOYMENT_HAS_ANOTHER_LOGIN,
   type AddEmployeeLogin,
   type EmployeeLoginAdded,
   type MemberPlatformAccountEntry,
   type MemberPlatformAccounts,
 } from './application/employee-login.use-case.js';
+export type {
+  EmployeeLoginWithdrawn,
+  EmploymentLogin,
+  EmploymentLoginEntry,
+  WithdrawEmployeeLogin,
+} from './application/employee-login-withdrawal.use-case.js';
 export type { AcceptInvitation } from './application/accept-invitation.use-case.js';
 export type { AdmitMember } from './application/membership-lifecycle.use-case.js';
 export { unwrapOrThrow } from './api/handler-result.js';

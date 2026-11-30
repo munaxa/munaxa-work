@@ -27,6 +27,8 @@ export interface AddedLogin {
   readonly result: LoginResult;
   readonly emailVerified: boolean;
   readonly created: boolean;
+  /** Whether this call gave the role (false: the account held it already). */
+  readonly roleChanged?: boolean;
 }
 
 export interface LoginDirectoryEntry {
@@ -65,6 +67,9 @@ const addedFrom = (body: unknown): AddedLogin | undefined =>
         result: body.result as LoginResult,
         emailVerified: body.emailVerified,
         created: body.created,
+        ...(isRecord(body.role) && typeof body.role.changed === 'boolean'
+          ? { roleChanged: body.role.changed }
+          : {}),
       }
     : undefined;
 

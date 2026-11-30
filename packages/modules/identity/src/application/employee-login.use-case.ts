@@ -1,4 +1,5 @@
 import {
+  currentContext,
   isUuidV7,
   success,
   type Command,
@@ -35,6 +36,12 @@ import type { IdentityDependencies } from './identity-dependencies.js';
  * **One login per employment.** An employment already linked to an active membership of another
  * account is refused (`conflict`): two people signing in as one employee is the mistake this
  * screen exists to prevent.
+ *
+ * **Never the caller's own account** (Work security review 02, S2-2): an administrator cannot give
+ * themselves somebody else's job, and with it that job's own payslips and leave. The API refuses an
+ * account somebody already uses before this runs; this refuses the caller again, by their own
+ * workforce user, whatever the API was told. The new link is primary only when the member holds
+ * no other job, and its event carries the administrator as actor.
  */
 
 export interface AddEmployeeLogin extends Command {
@@ -53,6 +60,14 @@ export interface EmployeeLoginAdded {
 }
 
 export const EMPLOYMENT_HAS_ANOTHER_LOGIN = 'identity.employment_has_another_login';
+/** The account Identity answered is the caller's own (S2-2). */
+export const EMPLOYEE_LOGIN_IS_CALLER = 'identity.employee_login_is_caller';
+
+/** The workforce user acting, when a person is: the middleware's, never a request field. */
+const callerUserId = (): string | undefined => {
+  const context = currentContext();
+  return context !== undefined && 'userId' in context ? context.userId : undefined;
+};
 
 export const addEmployeeLoginHandler = (
   dependencies: IdentityDependencies,
@@ -81,6 +96,7 @@ export const addEmployeeLoginHandler = (
         now,
       );
       if (!user.ok) return refusedBy(user.error);
+      if (user.value.id === callerUserId()) return conflicted(EMPLOYEE_LOGIN_IS_CALLER);
 
       const holders = await dependencies.stores.memberships.activeForEmployment(
         transaction,
@@ -144,7 +160,7 @@ const membershipFor = async (
     : admitted;
 };
 
-/** Links the employment, as the member's primary job when they hold none yet. */
+/** Links the employment; primary only when the member holds no other job at all (S2-2). */
 const link = async (
   dependencies: IdentityDependencies,
   transaction: Transaction,
@@ -152,13 +168,15 @@ const link = async (
   employmentId: string,
   { origin, now }: { readonly origin: EventOrigin; readonly now: Date },
 ): Promise<string> => {
-  const primary = await dependencies.stores.employmentLinks.primaryFor(transaction, membership.id);
+  const held = (
+    await dependencies.stores.employmentLinks.forMembership(transaction, membership.id)
+  ).filter((existing) => existing.status === 'linked');
   const created = EmploymentLink.link(
     {
       tenantId: membership.tenantId,
       membershipId: membership.id,
       employmentId,
-      isPrimary: primary === undefined,
+      isPrimary: held.length === 0,
     },
     origin,
     now,

@@ -68,12 +68,15 @@ records `work.employee_login` with the outcome and the correlation id it sent to
 | --- | --- | --- |
 | `POST /api/v1/identity/employee-logins` | `{ "employmentId", "email", "displayName"?, "locale"?: "en" \| "ar" }` | `201` made now, `200` already there: `{ "membershipId", "accountId", "employmentId", "login", "emailVerified", "role": "work-employee", "created" }` |
 | `POST /api/v1/identity/members/{membershipId}/login-invitation` | none | `200` `{ "membershipId", "invitation": "sent" }` |
-| `DELETE /api/v1/identity/members/{membershipId}/login-invitation` | none | `200` `{ "membershipId", "invitation": "withdrawn", "rolesRemoved": [...] }` |
+| `DELETE /api/v1/identity/members/{membershipId}/login-invitation` | none | `200` `{ "membershipId", "invitation": "withdrawn", "rolesRemoved": [...], "membershipEnded", "linksEnded" }` |
 | `GET /api/v1/identity/member-sign-ins?membershipIds=a,b` | up to 100 membership ids | `200` `{ "members": [{ "membershipId", "membershipStatus", "email", "displayName", "emailVerified", "invitationPending", "accountStatus" }] }` |
+| `GET /api/v1/identity/employments/{employmentId}/login` | none | `200` `{ "employmentId", "hasLogin": false }`, or `{ "employmentId", "hasLogin": true, "membershipId", "email", "displayName", "emailVerified", "invitationPending", "accountStatus" }` |
 
 What `POST employee-logins` does, in order, each step idempotent so a retry finishes the job:
 
-1. The employment must exist in this organisation (`404 work.employment_not_found`).
+1. Never your own account: your own address is refused before Identity is asked
+   (`403 work.self_assignment_refused`), and so is any address Identity answers with your account.
+   The employment must exist in this organisation (`404 work.employment_not_found`).
 2. If the employment already has a login: for the **same** address (compared without case) the
    answer is what the first request made, and nothing is sent; for a **different** address,
    `409 work.employment_has_login`, before Identity is asked, so no account is made and no email
@@ -81,21 +84,35 @@ What `POST employee-logins` does, in order, each step idempotent so a retry fini
 3. Identity adds the sign-in in your organisation with the role `work-employee`, and emails the
    person a link in their language (Arabic or English) to choose their password. Anything more than
    `work-employee` is given on the roles screen.
-4. In one transaction Work admits that account (or readmits a former member), links it to the
-   employment (as the primary job when they hold none), opens the employee portal and seeds your
-   organisation's language defaults.
+4. **Only an account nobody uses yet is linked here.** If the address already signs in to Munaxa
+   (`exists`, or an existing company sign-in account), Work takes back the role this request gave
+   and answers `409 work.login_in_use_elsewhere`: linking a job to somebody who already signs in
+   would hand them that job's own payslips and leave without their say. Link such a person from
+   their member record instead (`identity.employment-link.manage`), where the change is explicit.
+5. In one transaction Work admits that account (or readmits a former member), links it to the
+   employment (as the primary job only when they hold no other job), opens the employee portal and
+   seeds your organisation's language defaults. The link's audit event names you as the actor.
+   If Work refuses at this step (another administrator linked the job a moment earlier), an account
+   this request made is withdrawn again at Identity, so no account, role or live link is left over.
 
 `login` is Identity's word for what happened: `invited` (new account, email sent), `reinvited`
 (an unused invitation, a fresh link sent, older links stopped working), `already-invited` (emailed
-in the last 10 minutes, nothing sent), `exists` (the address already signs in here; linked, not
-changed, no email), `company-sign-in` (your company sign-in owns the domain; no password, no email).
-`emailVerified` is false until the person uses the link.
+in the last 10 minutes, nothing sent), `company-sign-in` (a new account your company sign-in owns;
+no password, no email). `exists` is only ever the answer to a retry of a login that was made here
+and has since been used. `emailVerified` is false until the person uses the link.
 
 `displayName` is printable text up to 200 characters, without control characters. Nothing you type
-appears in the email.
+appears in the email; the email names your organisation.
 
-Resend and withdraw are for an invitation nobody has used. Withdrawing stops every link and takes
-the Work roles away; the membership stays, so adding the login again later links the same account.
+Resend and withdraw are for an invitation nobody has used. Resending stops every earlier link.
+Withdrawing stops every link and takes the Work roles away at Identity, then ends the membership and
+unlinks the job in Work, so the job has no login and a corrected address can be added. If the person
+chose a password in the meantime, Identity refuses (`409 work.login_in_use`) and nothing changes.
+A company may add at most 200 new accounts a day (`429 work.login_daily_limit`).
+
+The job card asks `GET employments/{employmentId}/login` to show "Signs in as …": it needs
+`identity.membership.read` (no second factor, like the member list), and answers `hasLogin: false`
+for a job without a login, for one of another organisation, and for one that does not exist.
 `member-sign-ins` leaves memberships of other organisations out, and shows `null` email and name for
 a member Identity does not answer about.
 
@@ -111,7 +128,9 @@ Refusals, besides the general ones below:
 | 409 | `work.employment_has_login` | This employment already has a login for a different person |
 | 409 | `work.login_unavailable` | This address cannot be added here: it is disabled here, already signs in elsewhere, or another organisation's company sign-in owns it. One answer for all three, by design |
 | 409 | `work.login_in_use` | Resend or withdraw for somebody who has already chosen a password |
+| 409 | `work.login_in_use_elsewhere` | The address already signs in to Munaxa; link the job from the member's record instead |
 | 429 | `work.invited_recently` | An email went to this address in the last 10 minutes |
+| 429 | `work.login_daily_limit` | Your organisation has added its 200 new logins for today |
 | 429 | `work.rate_limited` | More than 60 calls a minute from you, or Identity's own limit |
 | 503 | `work.invitation_not_sent` | Email cannot be delivered on this deployment |
 | 503 | `work.identity_unavailable` | Identity could not answer; retry. Nothing half-done stays wrong: a retry completes it |

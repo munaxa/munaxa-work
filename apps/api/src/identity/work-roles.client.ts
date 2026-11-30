@@ -120,6 +120,11 @@ const REFUSALS: Readonly<Record<string, readonly [number, string, string]>> = {
     'work.login_in_use',
     'This person has already chosen a password, so there is no invitation to send or withdraw.',
   ],
+  NEW_ACCOUNT_LIMIT: [
+    429,
+    'work.login_daily_limit',
+    'This company has added as many new logins as it can today. Try again tomorrow.',
+  ],
   INVITED_RECENTLY: [
     429,
     'work.invited_recently',
@@ -145,18 +150,17 @@ export const unavailable = (): HttpException =>
     HttpStatus.SERVICE_UNAVAILABLE,
   );
 
+/** Identity's own named 429s keep their meaning; any other 429 is a rate limit. */
+const NAMED_LIMITS: ReadonlySet<string> = new Set(['INVITED_RECENTLY', 'NEW_ACCOUNT_LIMIT']);
+
 const refusalFrom = (status: number, body: unknown): HttpException => {
-  const named = isRecord(body) && body.code === 'INVITED_RECENTLY';
-  if (status === Number(HttpStatus.TOO_MANY_REQUESTS) && !named) {
+  const code = isRecord(body) && isString(body.code) ? body.code : undefined;
+  if (status === Number(HttpStatus.TOO_MANY_REQUESTS) && !NAMED_LIMITS.has(code ?? '')) {
     return new HttpException(
       { message: 'Too many requests. Try again shortly.', code: 'work.rate_limited' },
       HttpStatus.TOO_MANY_REQUESTS,
     );
   }
-  const code =
-    typeof body === 'object' && body !== null && 'code' in body && typeof body.code === 'string'
-      ? body.code
-      : undefined;
   const mapped = code === undefined ? undefined : REFUSALS[code];
   if (mapped === undefined) return unavailable();
   const [answer, workCode, message] = mapped;

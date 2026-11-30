@@ -133,10 +133,14 @@ const dispatcherWithEmployments = (): Dispatcher => {
   return dispatcher;
 };
 
-export const stage = async (
-  routes: Route[],
-  session: { grants: readonly string[]; mfa: boolean },
-): Promise<Stage> => {
+export interface Session {
+  readonly grants: readonly string[];
+  readonly mfa: boolean;
+  /** The administrator as Identity vouched for them, as the tenancy middleware attaches it. */
+  readonly principal?: { readonly platformUserId: string; readonly email?: string };
+}
+
+export const stage = async (routes: Route[], session: Session): Promise<Stage> => {
   const dispatcher = dispatcherWithEmployments();
   const asked: Asked[] = [];
   const testing = await Test.createTestingModule({
@@ -162,13 +166,18 @@ export const stage = async (
   }).compile();
   const application = testing.createNestApplication();
   application.use(
-    (incoming: { mfaWithheld?: ReadonlySet<string> }, _: unknown, next: () => void) => {
+    (
+      incoming: { mfaWithheld?: ReadonlySet<string>; principal?: unknown },
+      _: unknown,
+      next: () => void,
+    ) => {
       const { usable, withheld } = grantsForSession(session.grants, {
         requirement: 'required',
         mfaSatisfied: session.mfa,
       });
       const remembering = incoming;
       remembering.mfaWithheld = withheld;
+      if (session.principal !== undefined) remembering.principal = session.principal;
       runInContext({ tenantId: TENANT, correlationId: uuidV7(), actor: 'user:lina' }, () =>
         runWithGrants(usable, next, withheld),
       );
@@ -211,3 +220,32 @@ export const codeOf = (response: request.Response): [number, string | undefined]
   response.status,
   (response.body as { code?: string }).code,
 ];
+
+/** Identity answering an add with an account somebody already uses (`exists`). */
+export const existing =
+  (accountId: string, roleChanged: boolean): Route =>
+  (asked) =>
+    asked.method === 'POST' && asked.path === 'accounts'
+      ? {
+          status: 200,
+          body: {
+            accountId,
+            result: 'exists',
+            emailVerified: true,
+            created: false,
+            role: { key: 'work-employee', changed: roleChanged },
+          },
+        }
+      : undefined;
+
+/** Identity taking a role back, or withdrawing an invitation: whatever Work asks, it confirms. */
+export const undone: Route = (asked) => {
+  if (asked.method === 'DELETE' && asked.path.endsWith('/roles/work-employee')) {
+    return { status: 200, body: { accountId: 'x', role: 'work-employee', changed: true } };
+  }
+  if (asked.method === 'DELETE' && asked.path.endsWith('/invitation')) {
+    const accountId = decodeURIComponent(asked.path.split('/')[1] ?? '');
+    return { status: 200, body: { accountId, revoked: true, rolesRemoved: ['work-employee'] } };
+  }
+  return undefined;
+};
