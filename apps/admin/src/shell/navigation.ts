@@ -60,6 +60,8 @@ export const SCREEN_PERMISSIONS: Readonly<Record<string, string | readonly strin
   letters: 'letter.read',
   workflow: 'workflow.definition.read',
   audit: ['people.identifier.read-value', 'compensation.read', 'leave.read', 'document.read'],
+  // Who may do what: Identity's roles, given and taken by a member administrator (#67).
+  access: 'identity.membership.manage',
 };
 
 const destination = (key: string): NavigationDestination => ({
@@ -109,6 +111,7 @@ export const NAVIGATION: readonly NavigationSection[] = [
       // Who read what and who changed what (M-8). Each section is behind its own module's
       // permission, so the item shows for anybody who can read at least one of them.
       destination('audit'),
+      destination('access'),
     ],
   },
 ];

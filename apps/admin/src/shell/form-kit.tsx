@@ -3,6 +3,7 @@ import { Alert, Button, Card, Field, Input, Select, Textarea } from '@munaxa/ui'
 
 import { Checkbox } from './client-checkbox';
 
+import { MFA_SIGN_IN } from './access-state';
 import type { Flash } from './form-result';
 import { translator, type Language } from './locale';
 import { problemText } from './problem-text';
@@ -232,6 +233,9 @@ export const InlineAction = ({
 );
 
 /** What happened to the last form, said once, on the page the person was sent back to. */
+/** Refusals that signing in again (with the second factor) resolves; the banner links to it. */
+const SIGN_IN_AGAIN = new Set(['admin.problem.mfaRequired', 'admin.problem.reauthenticate']);
+
 export const FlashBanner = ({
   flash,
   language,
@@ -246,6 +250,13 @@ export const FlashBanner = ({
   return (
     <Alert tone={flash.tone} live="status" title={t(flash.message)}>
       {flash.tone === 'danger' && explained !== undefined ? <p>{explained}</p> : null}
+      {SIGN_IN_AGAIN.has(flash.message) ? (
+        <p>
+          <a className="underline underline-offset-4" href={MFA_SIGN_IN}>
+            {t('admin.access.mfaRequired.action')}
+          </a>
+        </p>
+      ) : null}
     </Alert>
   );
 };

@@ -72,6 +72,27 @@ export const problemKey = (status: number): string => {
 };
 
 /**
+ * Refusals whose code says more than their status. Each names what the person can do about it;
+ * a 409 "conflict" for "they would both prepare and approve payroll" would leave them guessing.
+ */
+const CODE_KEYS: Readonly<Record<string, string>> = {
+  [MFA_REQUIRED]: 'admin.problem.mfaRequired',
+  'work.reauthentication_required': 'admin.problem.reauthenticate',
+  'work.self_assignment_refused': 'admin.problem.selfAssignment',
+  'work.segregation_of_duties': 'admin.problem.segregation',
+  'work.last_administrator': 'admin.problem.lastAdministrator',
+  'work.member_not_active': 'admin.problem.memberNotActive',
+  'work.member_account_disabled': 'admin.problem.accountDisabled',
+  'work.role_assignment_too_large': 'admin.problem.tooManyRoles',
+  'work.role_administration_unavailable': 'admin.problem.rolesUnavailable',
+  'work.role_administration_forbidden': 'admin.problem.rolesForbidden',
+};
+
+/** The catalogue key for a refusal: its code's when it has one, else its status's. */
+export const refusalKey = (status: number, code: string | undefined): string =>
+  (code === undefined ? undefined : CODE_KEYS[code]) ?? problemKey(status);
+
+/**
  * Records what happened and sends the person back.
  *
  * `redirect` throws by design (it is how Next.js leaves a server action), so this is always the
@@ -90,10 +111,7 @@ export const finish = async (
       : {
           id,
           tone: 'danger',
-          message:
-            outcome.code === MFA_REQUIRED
-              ? 'admin.problem.mfaRequired'
-              : problemKey(outcome.status),
+          message: refusalKey(outcome.status, outcome.code),
           status: outcome.status,
           ...(outcome.detail === undefined ? {} : { detail: outcome.detail }),
         };

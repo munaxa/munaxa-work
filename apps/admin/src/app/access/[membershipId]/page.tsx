@@ -1,0 +1,93 @@
+import type { Metadata } from 'next';
+import type { ReactNode } from 'react';
+import { Page, PageHeader, Stack } from '@munaxa/ui';
+
+import { loadMemberAccess, notSetUp, type MemberAccess } from '../../../access/api';
+import { NotSetUp, RolesSection, memberName } from '../../../access/sections';
+import { AccessState } from '../../../shell/access-state';
+import { FlashBanner } from '../../../shell/form-kit';
+import { directionOf, type Language, type Translate } from '../../../shell/locale';
+import { pageContext, type SearchParameters } from '../../../shell/page-context';
+
+/**
+ * One member's Munaxa Work roles, with Give and Take away for each role Identity offers.
+ *
+ * No `loading.tsx` here or above: this page saves, and Next 15.5 drops the redirect back to a page
+ * under a loading boundary (`shell/loading-boundaries.test.ts`).
+ */
+
+export const metadata: Metadata = { title: 'Member roles' };
+
+interface PageProps {
+  readonly params: Promise<{ readonly membershipId: string }>;
+  readonly searchParams: Promise<SearchParameters>;
+}
+
+const MemberRolesPage = async ({ params, searchParams }: PageProps): Promise<ReactNode> => {
+  const { membershipId } = await params;
+  const context = await pageContext(`/access/${encodeURIComponent(membershipId)}`, searchParams);
+  const { language, t } = context;
+  const access = await loadMemberAccess(membershipId);
+  const title =
+    access.member === undefined
+      ? t('admin.roles.memberTitle')
+      : memberName(t, language, access.member);
+  const identifier = access.held.kind === 'ok' ? access.held.value.identifier : undefined;
+
+  return (
+    <div dir={directionOf(language)} lang={language}>
+      <Page>
+        <p className="text-sm">
+          <a className="underline underline-offset-4" href={`/access?lang=${language}`}>
+            {t('admin.roles.back')}
+          </a>
+        </p>
+        <PageHeader title={title} description={identifier ?? t('admin.roles.memberLead')} />
+        <FlashBanner flash={context.flash} language={language} />
+        <MemberRolesBody t={t} language={language} back={context.back} access={access} />
+      </Page>
+    </div>
+  );
+};
+
+const MemberRolesBody = ({
+  t,
+  language,
+  back,
+  access,
+}: {
+  readonly t: Translate;
+  readonly language: Language;
+  readonly back: string;
+  readonly access: MemberAccess;
+}): ReactNode => {
+  if (notSetUp(access.catalogue) || notSetUp(access.held)) return <NotSetUp t={t} />;
+  if (access.catalogue.kind !== 'ok') {
+    return (
+      <AccessState
+        state={access.catalogue.kind}
+        language={language}
+        screen={t('admin.nav.access')}
+      />
+    );
+  }
+  if (access.held.kind !== 'ok') {
+    return (
+      <AccessState state={access.held.kind} language={language} screen={t('admin.nav.access')} />
+    );
+  }
+  return (
+    <Stack gap={6}>
+      <RolesSection
+        t={t}
+        language={language}
+        catalogue={access.catalogue.value.roles}
+        held={access.held.value.roles}
+        membershipId={access.held.value.membershipId}
+        back={back}
+      />
+    </Stack>
+  );
+};
+
+export default MemberRolesPage;

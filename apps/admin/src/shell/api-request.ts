@@ -53,8 +53,12 @@ export type ApiOutcome<TValue> =
   | { readonly kind: 'mfa-required' }
   /** No such record — or one the owning module answers 404 for deliberately. */
   | { readonly kind: 'missing' }
-  /** The API did not answer, or answered with a fault of its own. Not the caller's doing. */
-  | { readonly kind: 'unavailable' };
+  /**
+   * The API did not answer, or answered with a fault of its own. Not the caller's doing. `code` is
+   * the Problem Details code when the API gave one, so a screen can tell "not set up here" from
+   * "down for a moment".
+   */
+  | { readonly kind: 'unavailable'; readonly code?: string };
 
 /** The states a screen renders, which is the outcome vocabulary minus the value. */
 export type ApiState = ApiOutcome<unknown>['kind'];
@@ -139,7 +143,8 @@ export const apiOutcome = async <TValue>(path: string): Promise<ApiOutcome<TValu
     if (response.status === 401) return { kind: await refusalFrom(response) };
     if (response.status === 403) return { kind: await forbiddenFrom(response) };
     if (response.status === 404) return { kind: 'missing' };
-    return { kind: 'unavailable' };
+    const code = await problemCodeOf(response);
+    return code === undefined ? { kind: 'unavailable' } : { kind: 'unavailable', code };
   } catch {
     // The API was unreachable. Not a refusal, and saying so is what stops an outage from reading
     // as "you have no permission".

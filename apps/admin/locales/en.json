@@ -39,7 +39,8 @@
       "workflow": "Workflow configuration",
       "approvals": "Approvals",
       "assets": "Assets",
-      "audit": "Audit"
+      "audit": "Audit",
+      "access": "Roles and access"
     },
     "home": {
       "title": "Munaxa Work",
@@ -447,7 +448,16 @@
       "invalid": "Some of the details could not be accepted. Check them and try again.",
       "tooMany": "Too many attempts. Wait a minute and try again.",
       "unavailable": "Munaxa Work could not complete this just now. Try again in a moment.",
-      "mfaRequired": "This change needs two-step verification. Sign in again with it turned on, then try once more."
+      "mfaRequired": "This change needs two-step verification. Sign in again with it turned on, then try once more.",
+      "reauthenticate": "For this role, confirm it is you first: sign in again, then try once more.",
+      "selfAssignment": "You cannot give yourself a role. Ask another administrator.",
+      "segregation": "One person cannot both prepare and approve the same pay or payroll work. Take the other role away first.",
+      "lastAdministrator": "This would leave the company with no administrator. Give the role to someone else first.",
+      "memberNotActive": "This person is suspended or has left, so they cannot be given a role.",
+      "accountDisabled": "This person cannot sign in at the moment, so they cannot be given a role.",
+      "tooManyRoles": "This person holds too many roles to add another. Take one away first.",
+      "rolesUnavailable": "Role changes are not available yet.",
+      "rolesForbidden": "Your account does not manage roles for this company."
     },
     "result": {
       "approvalDecided": "Your decision has been recorded.",
@@ -474,7 +484,9 @@
       "unitTypeDefined": "Level added.",
       "workingWeekSaved": "Working week saved.",
       "holidayRecorded": "Public holiday added.",
-      "holidayRemoved": "Public holiday removed."
+      "holidayRemoved": "Public holiday removed.",
+      "roleGiven": "Role given.",
+      "roleTaken": "Role taken away."
     },
     "unit": {
       "day": {
@@ -524,6 +536,37 @@
         "published": "Available",
         "superseded": "Replaced"
       }
+    },
+    "roles": {
+      "title": "Roles and access",
+      "lead": "Everyone who can sign in to Munaxa Work here, and what each of them may do. Choose a person to change their roles.",
+      "member": "Person",
+      "jobTitle": "Job title",
+      "status": "Status",
+      "joined": "Joined",
+      "unnamed": "(no name on profile)",
+      "noMembers": "Nobody has joined yet. Invite people from their job record.",
+      "memberStatus": {
+        "active": "Active",
+        "suspended": "Suspended",
+        "ended": "Left",
+        "invited": "Invited"
+      },
+      "previous": "Previous",
+      "next": "Next",
+      "back": "Back to roles and access",
+      "memberTitle": "Member",
+      "memberLead": "Their Munaxa Work roles.",
+      "rolesTitle": "Munaxa Work roles",
+      "rolesLead": "Each role is given or taken away on its own. Changes take effect within a few seconds, with no new sign-in.",
+      "noRoles": "No roles are offered for this company yet.",
+      "held": "Has this role",
+      "needsMfa": "Needs two-step verification: they will be asked to set it up at their next sign-in.",
+      "since": "Since",
+      "give": "Give role",
+      "take": "Take away",
+      "notSetUpTitle": "Role changes are not available yet",
+      "notSetUpDetail": "Roles for this company are managed by Munaxa and cannot be changed from here yet. Nothing is wrong with your account."
     }
   }
 }

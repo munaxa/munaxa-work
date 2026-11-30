@@ -23,7 +23,8 @@ import { TENANT_PAGE } from './session-continuity';
  */
 
 /** Identity's sign-in on this origin, which asks for the second step (ADR-0081). */
-const MFA_SIGN_IN = '/api/auth/login';
+/** Identity's sign-in, which asks for (or first sets up) the second factor the session lacks. */
+export const MFA_SIGN_IN = '/api/auth/login';
 
 /** The sign-in destination, or nothing when no Platform service is configured. */
 const signInUrl = (): string | undefined => loadPortalProcessEnvironment().PLATFORM_SIGN_IN_URL;
