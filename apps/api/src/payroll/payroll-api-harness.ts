@@ -7,6 +7,7 @@ import request from 'supertest';
 import { loadEnvironment } from '@work/config';
 import { Dispatcher, runInContext, uuidV7, type PermissionChecker } from '@work/kernel';
 import {
+  MyPayslipsController,
   PayrollAdjustmentController,
   PayrollConfigurationController,
   PayrollDecisionController,
@@ -148,6 +149,7 @@ export const applicationWith = async (
       PayrollDecisionController,
       PayrollAdjustmentController,
       PayrollRunController,
+      MyPayslipsController,
     ],
     providers: [
       { provide: PayrollDispatcher, useValue: new PayrollDispatcher(modulesFor(checker)) },

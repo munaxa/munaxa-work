@@ -110,6 +110,8 @@ export interface Harness {
   readonly attendance: FakeSource<AttendanceFacts>;
   readonly leave: FakeSource<LeaveFacts>;
   readonly organizationUnavailable: () => void;
+  /** Who "me" is for the self-service queries. Undefined is nobody. */
+  actingAsEmployment(employmentId: string | undefined): void;
   as<TResult>(actor: string, work: () => Promise<TResult>): Promise<TResult>;
 }
 
@@ -147,6 +149,7 @@ interface Fakes {
 const assembled = (options: HarnessOptions, fakes: Fakes): Harness => {
   const { dispatcher, clock, employment, compensation, attendance, leave } = fakes;
   let organizationAvailable = true;
+  let me: string | undefined;
 
   const employmentPort: EmploymentSourcePort = {
     employmentIds: (_legalEntityId, after, limit) => {
@@ -178,6 +181,7 @@ const assembled = (options: HarnessOptions, fakes: Fakes): Harness => {
     organization: organizationPort,
     countryRules: options.countryRules ?? noCountryRules,
     clock,
+    audience: { ownEmployment: () => Promise.resolve(me) },
   });
 
   for (const handler of module.commands ?? []) dispatcher.registerCommand(handler);
@@ -192,6 +196,9 @@ const assembled = (options: HarnessOptions, fakes: Fakes): Harness => {
     leave,
     organizationUnavailable: () => {
       organizationAvailable = false;
+    },
+    actingAsEmployment: (employmentId) => {
+      me = employmentId;
     },
     as: (actor, work) => runInContext({ tenantId: TENANT, correlationId: uuidV7(), actor }, work),
   };

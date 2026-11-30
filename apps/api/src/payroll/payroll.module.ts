@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import {
+  MyPayslipsController,
   PayrollAdjustmentController,
   PayrollConfigurationController,
   PayrollDecisionController,
@@ -40,6 +41,8 @@ import { IdentityModule } from '../identity/identity.module.js';
     PayrollDecisionController,
     PayrollAdjustmentController,
     PayrollRunController,
+    // `/me/payroll/*`: a prefix of its own, so it cannot shadow or be shadowed by the above.
+    MyPayslipsController,
   ],
   providers: [
     {

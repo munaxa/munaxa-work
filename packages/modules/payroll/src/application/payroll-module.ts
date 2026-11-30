@@ -32,6 +32,7 @@ import {
   readEarningsHandler,
   readPayslipHandler,
 } from './result-queries.js';
+import { readMyPayslipHandler, readMyPayslipsHandler } from './self-service-queries.js';
 import { readAccountingOutputHandler, readPaymentInstructionsHandler } from './output-queries.js';
 import { ALL_PAYROLL_PERMISSIONS, PayrollPermissions } from './payroll-permissions.js';
 import type { PayrollDependencies } from './payroll-dependencies.js';
@@ -107,6 +108,10 @@ const queriesOf = (dependencies: PayrollDependencies): readonly QueryHandler<Que
     readEarningsHandler(dependencies),
     readDeductionsHandler(dependencies),
     readPayslipHandler(dependencies),
+
+    // The employee's own finalized payslips, behind `payroll.read-own`, resolved on the server.
+    readMyPayslipsHandler(dependencies),
+    readMyPayslipHandler(dependencies),
 
     // The two outputs, each behind its own permission.
     readAccountingOutputHandler(dependencies),
