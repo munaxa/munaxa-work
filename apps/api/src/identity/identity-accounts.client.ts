@@ -1,3 +1,5 @@
+import { HttpException, HttpStatus } from '@nestjs/common';
+
 import {
   IdentityWorkRolesClient,
   isRecord,
@@ -110,6 +112,32 @@ const withdrawnFrom = (
     ? { accountId: body.accountId, rolesRemoved: body.rolesRemoved as string[] }
     : undefined;
 
+/** What Identity did when asked to reset a member's two-step sign-in. */
+export type TwoStepReset =
+  | {
+      readonly accountId: string;
+      readonly result: 'reset';
+      /** Whether the email telling the person left Identity. */
+      readonly notified: boolean;
+    }
+  | {
+      readonly accountId: string;
+      readonly result: 'approval-needed';
+      /** Until when a second administrator can make the same request. */
+      readonly expiresAt: string;
+    };
+
+const twoStepResetFrom = (body: unknown): TwoStepReset | undefined => {
+  if (!isRecord(body) || !isString(body.accountId)) return undefined;
+  if (body.result === 'reset' && typeof body.notified === 'boolean') {
+    return { accountId: body.accountId, result: 'reset', notified: body.notified };
+  }
+  if (body.result === 'approval-needed' && isString(body.expiresAt)) {
+    return { accountId: body.accountId, result: 'approval-needed', expiresAt: body.expiresAt };
+  }
+  return undefined;
+};
+
 export class IdentityAccountsClient extends IdentityWorkRolesClient {
   /** Add (invite or link) a sign-in in the administrator's organisation, with a Work role. */
   public async addLogin(call: WorkRoleCall, login: NewLogin): Promise<AddedLogin> {
@@ -140,6 +168,34 @@ export class IdentityAccountsClient extends IdentityWorkRolesClient {
     );
   }
 
+  /**
+   * Reset a member's two-step sign-in (lost phone and codes). Identity decides everything: a fresh
+   * confirmation, own organisation, never themselves, a second administrator for an administrator.
+   * Its "confirm it is you" refusal gets this action's own code, so the screen says why.
+   */
+  public async resetTwoStep(call: WorkRoleCall, accountId: string): Promise<TwoStepReset> {
+    try {
+      return await this.call(
+        'POST',
+        `accounts/${encodeURIComponent(accountId)}/two-step-reset`,
+        call,
+        twoStepResetFrom,
+      );
+    } catch (error: unknown) {
+      if (error instanceof HttpException && codeOf(error) === 'work.reauthentication_required') {
+        throw new HttpException(
+          {
+            message:
+              'Resetting two-step sign-in needs you to confirm it is you. Sign in again, then retry within five minutes.',
+            code: 'work.two_step_reset_reauthenticate',
+          },
+          HttpStatus.FORBIDDEN,
+        );
+      }
+      throw error;
+    }
+  }
+
   public async withdrawInvitation(
     call: WorkRoleCall,
     accountId: string,
@@ -152,3 +208,8 @@ export class IdentityAccountsClient extends IdentityWorkRolesClient {
     );
   }
 }
+
+const codeOf = (error: HttpException): string | undefined => {
+  const answer = error.getResponse();
+  return isRecord(answer) && isString(answer.code) ? answer.code : undefined;
+};

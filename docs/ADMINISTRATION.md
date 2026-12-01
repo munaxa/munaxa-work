@@ -138,6 +138,28 @@ Refusals, besides the general ones below:
 | 503 | `work.identity_unavailable` | Identity could not answer; retry. Nothing half-done stays wrong: a retry completes it |
 | 503 | `work.role_administration_unavailable` | Identity's organisation API is off, or Work's product credential is not set |
 
+### Resetting a lost two-step sign-in
+
+For an employee who lost their phone **and** their recovery codes. On the member's sign-in page
+(`/access/{membershipId}`), an administrator presses **Reset two-step sign-in**, which calls:
+
+| Method and path                                              | Success                                                                                                  |
+| ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
+| `POST /api/v1/identity/members/{membershipId}/two-step-reset` | `200 { membershipId, twoStep: "reset", notified }` or `200 { membershipId, twoStep: "approval-needed", expiresAt }` |
+
+Identity decides and audits everything (its `docs/runbooks/organisation-roles.md`, "Two-step
+reset"): `identity.membership.manage` with a second factor, a sign-in within the last five minutes
+(`403 work.two_step_reset_reauthenticate`: sign in again and retry), never your own account
+(`work.two_step_self_reset`), never a person who also belongs to another organisation
+(`work.two_step_reset_elsewhere`: Munaxa support), nothing to reset (`work.two_step_not_enrolled`),
+20 a day per company (`work.two_step_reset_limit`). **Another administrator, or a holder of a
+sensitive role, needs a second administrator** to press the same button within 24 hours
+(`approval-needed`). The person is signed out everywhere, emailed, and sets two-step up again at
+their next sign-in. Check it is really them first, in person or on a number you already have.
+
+Everyone can see how many recovery codes they have left and make a new set from **Recovery codes**
+in the header (Identity's page, in Work's colours).
+
 ---
 
 ## A new customer

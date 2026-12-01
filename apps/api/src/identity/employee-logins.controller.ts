@@ -35,6 +35,7 @@ const validated = (expectedType: new () => object): ValidationPipe =>
  *     POST   /api/v1/identity/employee-logins                              add (invite or link)
  *     POST   /api/v1/identity/members/:membershipId/login-invitation       send the invitation again
  *     DELETE /api/v1/identity/members/:membershipId/login-invitation       withdraw an unused one
+ *     POST   /api/v1/identity/members/:membershipId/two-step-reset         reset a lost two-step sign-in
  *     GET    /api/v1/identity/member-sign-ins?membershipIds=a,b            email, name, invitation
  *     GET    /api/v1/identity/employments/:employmentId/login              whether a job has a login
  *
@@ -92,6 +93,23 @@ export class EmployeeLoginsController {
     @Req() request: Request,
   ): Promise<unknown> {
     return this.logins.withdraw(request, membershipId);
+  }
+
+  @Post('members/:membershipId/two-step-reset')
+  @HttpCode(200)
+  @ApiOperation({
+    summary:
+      "Reset a member's two-step sign-in (lost phone and codes); another administrator's needs a second administrator",
+  })
+  @ApiOkResponse({
+    description:
+      '`{ membershipId, twoStep: "reset", notified }`, or `{ membershipId, twoStep: "approval-needed", expiresAt }` when a second administrator must ask too',
+  })
+  public async resetTwoStep(
+    @Param('membershipId', ParseUUIDPipe) membershipId: string,
+    @Req() request: Request,
+  ): Promise<unknown> {
+    return this.logins.resetTwoStep(request, membershipId);
   }
 
   @Get('member-sign-ins')

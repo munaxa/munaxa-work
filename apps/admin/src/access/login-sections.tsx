@@ -8,7 +8,7 @@ import { nameIn } from '../employment/locale';
 import type { Language, Translate } from '../shell/locale';
 import { holds, type SessionProfile } from '../shell/session-profile';
 
-import { addLogin, resendInvitation, withdrawInvitation } from './login-actions';
+import { addLogin, resendInvitation, resetTwoStep, withdrawInvitation } from './login-actions';
 import { LOGIN_PERMISSION, type EmploymentLogin, type MemberSignIn } from './sign-ins';
 
 /**
@@ -183,7 +183,41 @@ export const SignInSection = ({
         {state === 'pending' && canManage ? (
           <p className="text-xs text-muted-foreground">{t('admin.login.withdrawNote')}</p>
         ) : null}
+        {state !== 'pending' && canManage && signIn.accountStatus !== 'disabled' ? (
+          <TwoStepReset t={t} membershipId={membershipId} back={back} />
+        ) : null}
       </div>
     </Section>
   );
 };
+
+/**
+ * For a member who lost their phone and their recovery codes (owner request, 1 Dec 2026). The
+ * administrator checks it is really them first; Identity then signs them out everywhere, emails
+ * them, and asks them to set two-step up again at their next sign-in. Another administrator's needs
+ * a second administrator to press it too.
+ */
+const TwoStepReset = ({
+  t,
+  membershipId,
+  back,
+}: {
+  readonly t: Translate;
+  readonly membershipId: string;
+  readonly back: string;
+}): ReactNode => (
+  <div className="flex flex-col gap-2 border-t border-border pt-3">
+    <p className="text-sm font-medium">{t('admin.login.twoStep.title')}</p>
+    <p className="text-xs text-muted-foreground">{t('admin.login.twoStep.lead')}</p>
+    <p className="text-xs text-muted-foreground">{t('admin.login.twoStep.check')}</p>
+    <div className="flex flex-wrap gap-2">
+      <InlineAction
+        action={resetTwoStep}
+        back={back}
+        fields={{ membershipId }}
+        label={t('admin.login.twoStep.reset')}
+        variant="destructive"
+      />
+    </div>
+  </div>
+);

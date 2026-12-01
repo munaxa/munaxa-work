@@ -167,6 +167,26 @@ export class EmployeeLoginsService {
     };
   }
 
+  /**
+   * Reset this member's two-step sign-in after they lost their phone and their recovery codes.
+   * Identity decides who may and audits it (`IdentityAccountsClient.resetTwoStep`); Work adds only
+   * the tenant: the account is this tenant's member's, never one the caller names.
+   */
+  public async resetTwoStep(
+    request: Request,
+    membershipId: string,
+  ): Promise<Record<string, unknown>> {
+    if (!(await this.checker.holds(MANAGE))) throw forbidden(MANAGE);
+    const call = roleCallFor(request, this.limiter);
+    const [account] = await this.accountsOf([membershipId]);
+    if (account === undefined) throw new NotFoundException('No such membership.');
+    const answer = await this.identity.resetTwoStep(call, account.platformUserId);
+    this.record('two-step-reset', membershipId, answer.result);
+    return answer.result === 'reset'
+      ? { membershipId, twoStep: 'reset', notified: answer.notified }
+      : { membershipId, twoStep: 'approval-needed', expiresAt: answer.expiresAt };
+  }
+
   /** Whether this job has a login, and whose, for the job card ("Signs in as …"). */
   public async employmentLogin(
     request: Request,
