@@ -45,7 +45,7 @@ export const MFA_REQUIRED_CODE = 'work.mfa_required';
 export const MFA_REQUIRED_TYPE = 'https://munaxa.com/problems/work/mfa-required';
 const MFA_NEXT_STEPS = {
   signIn: '/api/auth/login?product=work&reason=mfa',
-  enrol: '/api/auth/mfa/enroll',
+  enrol: '/api/auth/mfa/enroll?product=work',
 } as const;
 const MFA_REQUIRED_DETAIL =
   'This needs two-step verification. Sign in again and complete two-step verification to continue.';
