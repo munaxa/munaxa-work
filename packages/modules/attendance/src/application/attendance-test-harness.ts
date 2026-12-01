@@ -183,13 +183,17 @@ export const harnessWithStores = (
     sender,
   );
 
+  register(dispatcher, module);
+  return { stores, work, dispatcher, employment, leave };
+};
+
+const register = (dispatcher: Dispatcher, module: ReturnType<typeof attendanceModule>): void => {
   for (const handler of module.commands ?? []) {
     dispatcher.registerCommand(handler);
   }
   for (const handler of module.queries ?? []) {
     dispatcher.registerQuery(handler);
   }
-  return { stores, work, dispatcher, employment, leave };
 };
 
 /** The dependencies, with the caller's identity when a test gives one. */

@@ -1,5 +1,5 @@
 # TEMPORARY, removed before merge: regenerates docs/api/openapi.json on this branch, because the
-# workspace cannot be installed outside CI (the @munaxa/* packages need the CI token). Run 2.
+# workspace cannot be installed outside CI (the @munaxa/* packages need the CI token). Run 3.
 name: Temporary - regenerate OpenAPI
 
 on:
