@@ -1,4 +1,6 @@
-# D-SSL: temporary, Testing-only OpenSSL exception for Work (expires 2026-12-01T00:00:00Z)
+# D-SSL: temporary, Testing-only OpenSSL exception for Work (expires 2026-12-08T00:00:00Z)
+
+**Renewal (1 Dec 2026):** Renewed by owner decision, Tamer, 1 Dec 2026 03:17 UTC (decision card, thread 'Fix OpenSSL issue in Testing images'): hard expiry moved to 2026-12-08T00:00:00Z because OpenSSL 3.5.10 is still unreleased upstream and Alpine v3.24/main still ships 3.5.9-r1; same five CVEs, packages, version, images and workflows; Testing only, never production; OpenSSL 3.5.10 remains the required remediation.
 
 **Owner decision (Tamer, 26 Nov 2026, 12:35 UTC, decision card in the thread "Bring Munaxa Work to
 Testing like Docs"):** the Testing-only D-SSL acceptance of 22 Nov 2026 (munaxa-docs
@@ -17,7 +19,7 @@ Testing only. Never production. Not a permanent suppression. For Testing only, i
 | Images (scan names) | `work-api`, `work-migrate`, `work-admin` |
 | Workflows | `ci.yml`, `publish-images-testing.yml` only. **Not** `publish-images-ecr.yml` (the release path) or `publish-images.yml` (GHCR): those keep the permanent gate alone |
 | Environment | `testing` (any other value is refused) |
-| Expiry | **2026-12-01T00:00:00Z**, hard-coded in `scan-exception.py` as well as in the JSON |
+| Expiry | **2026-12-08T00:00:00Z**, hard-coded in `scan-exception.py` as well as in the JSON |
 
 The scripts are byte-for-byte the reviewed munaxa-docs copies (`scan-exception.py`,
 `scan-image-testing.sh`, `verify-permanent-gate.py`); only the JSON's decision text, image list and
@@ -50,7 +52,7 @@ python3 -I -m unittest discover -s .github/scripts -p 'test_scan_exception.py' -
 
 ## After expiry (fail closed)
 
-From 2026-12-01T00:00:00Z every Work image scan with an OpenSSL 3.5.9-r1 finding fails again, in CI
+From 2026-12-08T00:00:00Z every Work image scan with an OpenSSL 3.5.9-r1 finding fails again, in CI
 and before every push. Nothing needs to be done for that to happen.
 
 ## Removal procedure (when OpenSSL 3.5.10 is in Alpine v3.24/main)
