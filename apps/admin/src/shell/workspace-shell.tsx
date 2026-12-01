@@ -14,6 +14,7 @@ import {
 } from '@munaxa/ui';
 
 import { UNTITLED_GROUP, isCurrent, navigationFor } from './navigation';
+import { navIcon } from './nav-icons';
 import {
   directionOf,
   isLanguage,
@@ -103,6 +104,7 @@ const groupsFor = (
       id: entry.key,
       href: withLanguage(entry.href, language),
       label: t(`admin.nav.${entry.key}`),
+      icon: navIcon(entry.key),
       active: isCurrent(entry, pathname),
     })),
   }));
@@ -112,6 +114,7 @@ const groupsFor = (
     id: 'home',
     href: withLanguage('/', language),
     label: t('admin.nav.home'),
+    icon: navIcon('home'),
     active: pathname === '/',
   };
   const first = groups[0];
