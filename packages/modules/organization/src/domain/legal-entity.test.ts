@@ -25,7 +25,7 @@ const register = (overrides: Partial<Parameters<typeof LegalEntity.register>[0]>
       tenantId: 'tenant',
       unitId: 'unit',
       countryCode: 'SA',
-      registeredName: { en: 'Munaxa Arabia Ltd', ar: 'مناكسا العربية المحدودة' },
+      registeredName: { en: 'Munaxa Arabia Ltd', ar: 'Munaxa العربية المحدودة' },
       registrationNumber: '1010123456',
       currencyCode: 'SAR',
       effectiveFrom: january,

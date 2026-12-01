@@ -491,7 +491,7 @@ correct.
 ```
 POST /api/v1/organization/units/{unitId}/legal-entity
 { "countryCode": "SA", "currencyCode": "SAR", "registrationNumber": "1010123456",
-  "registeredName": { "en": "Munaxa Arabia Ltd", "ar": "مناكسا العربية المحدودة" },
+  "registeredName": { "en": "Munaxa Arabia Ltd", "ar": "Munaxa العربية المحدودة" },
   "effectiveFrom": "2026-01-01T00:00:00Z" }
 ```
 
