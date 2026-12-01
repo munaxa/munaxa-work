@@ -66,7 +66,7 @@ export const resetTwoStep = async (form: FormData): Promise<void> => {
     'POST',
     `/identity/members/${segment(form, 'membershipId')}/two-step-reset`,
   );
-  const pending = outcome.kind === 'ok' && outcome.value.twoStep === 'approval-needed';
+  const pending = outcome.kind === 'ok' && outcome.value?.twoStep === 'approval-needed';
   return finish(
     outcome,
     backOf(form),

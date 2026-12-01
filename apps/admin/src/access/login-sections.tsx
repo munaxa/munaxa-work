@@ -145,12 +145,15 @@ export const SignInSection = ({
   membershipId,
   back,
   canManage,
+  self = false,
 }: {
   readonly t: Translate;
   readonly signIn: MemberSignIn | undefined;
   readonly membershipId: string;
   readonly back: string;
   readonly canManage: boolean;
+  /** The administrator's own sign-in: Identity refuses resetting it, so no button is offered. */
+  readonly self?: boolean;
 }): ReactNode => {
   if (signIn === undefined) return null;
   const state = stateOf(signIn);
@@ -183,7 +186,7 @@ export const SignInSection = ({
         {state === 'pending' && canManage ? (
           <p className="text-xs text-muted-foreground">{t('admin.login.withdrawNote')}</p>
         ) : null}
-        {state !== 'pending' && canManage && signIn.accountStatus !== 'disabled' ? (
+        {state !== 'pending' && canManage && !self && signIn.accountStatus !== 'disabled' ? (
           <TwoStepReset t={t} membershipId={membershipId} back={back} />
         ) : null}
       </div>

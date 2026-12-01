@@ -152,9 +152,11 @@ reset"): `identity.membership.manage` with a second factor, a sign-in within the
 (`403 work.two_step_reset_reauthenticate`: sign in again and retry), never your own account
 (`work.two_step_self_reset`), never a person who also belongs to another organisation
 (`work.two_step_reset_elsewhere`: Munaxa support), nothing to reset (`work.two_step_not_enrolled`),
-20 a day per company (`work.two_step_reset_limit`). **Another administrator, or a holder of a
-sensitive role, needs a second administrator** to press the same button within 24 hours
-(`approval-needed`). The person is signed out everywhere, emailed, and sets two-step up again at
+20 a day per company (`work.two_step_reset_limit`). **Another administrator, a holder of a
+sensitive role, or anyone who lost a role in the last 30 days, needs a second administrator** to
+press the same button within 24 hours (`approval-needed`; the person is emailed that it was asked
+for). The second administrator must have been one before the request, and not made one by the
+first (`403 work.two_step_reset_second_admin`). Each press needs its own recent sign-in. The person is signed out everywhere, emailed, and sets two-step up again at
 their next sign-in. Check it is really them first, in person or on a number you already have.
 
 Everyone can see how many recovery codes they have left and make a new set from **Recovery codes**

@@ -8,12 +8,12 @@ import {
   type EmploymentLogin,
   type EmploymentLoginEntry,
   type MemberPlatformAccountEntry,
-  type MemberPlatformAccounts,
   type WithdrawEmployeeLogin,
 } from '@work/identity';
-import { currentContext, type PlatformPrincipal } from '@work/kernel';
+import type { PlatformPrincipal } from '@work/kernel';
 import type { Request } from 'express';
 
+import { accountsOf, recordLogin } from './employee-logins.accounts.js';
 import { undoAdd } from './employee-logins.undo.js';
 import {
   type AddLoginInput,
@@ -284,29 +284,13 @@ export class EmployeeLoginsService {
     };
   }
 
-  private async accountsOf(
+  private accountsOf(
     membershipIds: readonly string[],
   ): Promise<readonly MemberPlatformAccountEntry[]> {
-    return unwrapOrThrow(
-      await this.dispatcher.ask<readonly MemberPlatformAccountEntry[], MemberPlatformAccounts>({
-        queryName: 'identity.member-platform-accounts',
-        membershipIds,
-      }),
-    );
+    return accountsOf(this.dispatcher, membershipIds);
   }
 
-  /** Work's own record of the request; the correlation id joins it to Identity's audit. */
   private record(action: string, subject: string, outcome: string): void {
-    const context = currentContext();
-    this.logger.log(
-      JSON.stringify({
-        event: 'work.employee_login',
-        action,
-        subject,
-        outcome,
-        tenantId: context !== undefined && 'tenantId' in context ? context.tenantId : undefined,
-        correlationId: context?.correlationId,
-      }),
-    );
+    recordLogin(this.logger, action, subject, outcome);
   }
 }

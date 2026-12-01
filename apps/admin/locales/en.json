@@ -505,7 +505,8 @@
       "twoStepSelfReset": "You cannot reset your own two-step sign-in. Use one of your recovery codes, or ask another administrator.",
       "twoStepElsewhere": "This person also signs in to another organisation, so Munaxa support resets their two-step sign-in.",
       "twoStepLimit": "This company has reset as many two-step sign-ins as it can today. Try again tomorrow.",
-      "twoStepUnavailable": "Two-step reset is not available here yet."
+      "twoStepUnavailable": "Two-step reset is not available here yet.",
+      "twoStepSecondAdmin": "Another administrator asked for this reset. It needs a different administrator, who was not given the role by them, to confirm it."
     },
     "result": {
       "approvalDecided": "Your decision has been recorded.",

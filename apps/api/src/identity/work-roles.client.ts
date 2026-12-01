@@ -161,6 +161,11 @@ const REFUSALS: Readonly<Record<string, readonly [number, string, string]>> = {
     'work.two_step_reset_unavailable',
     'Two-step reset is not available on this deployment.',
   ],
+  SECOND_ADMINISTRATOR_REQUIRED: [
+    403,
+    'work.two_step_reset_second_admin',
+    'Another administrator asked for this reset. A different administrator, who was not made one by them, must confirm it.',
+  ],
 };
 
 export const isString = (value: unknown): value is string => typeof value === 'string';

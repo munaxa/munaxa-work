@@ -106,6 +106,7 @@ const CODE_KEYS: Readonly<Record<string, string>> = {
   'work.two_step_reset_elsewhere': 'admin.problem.twoStepElsewhere',
   'work.two_step_reset_limit': 'admin.problem.twoStepLimit',
   'work.two_step_reset_unavailable': 'admin.problem.twoStepUnavailable',
+  'work.two_step_reset_second_admin': 'admin.problem.twoStepSecondAdmin',
 };
 
 /** The catalogue key for a refusal: its code's when it has one, else its status's. */

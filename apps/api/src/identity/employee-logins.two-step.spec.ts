@@ -96,6 +96,7 @@ describe("resetting a member's two-step sign-in", () => {
     ['ACCOUNT_ELSEWHERE', 409, 409, 'work.two_step_reset_elsewhere'],
     ['RESET_DAILY_LIMIT', 429, 429, 'work.two_step_reset_limit'],
     ['TWO_STEP_RESET_UNAVAILABLE', 503, 503, 'work.two_step_reset_unavailable'],
+    ['SECOND_ADMINISTRATOR_REQUIRED', 403, 403, 'work.two_step_reset_second_admin'],
   ])("maps Identity's %s to its own code", async (identityCode, status, workStatus, workCode) => {
     const staged = await stage(
       [
