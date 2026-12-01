@@ -93,7 +93,10 @@ class IdentityClient {
     if (response.statusCode >= 500) return const FormAnswer.unreachable();
     final error = json['error'];
     final retryAfter = int.tryParse(response.headers['retry-after'] ?? '');
-    return FormAnswer.refused(error is String ? error : 'failed', retryAfterSeconds: retryAfter);
+    // Identity's own limits answer `slow_down`; the edge limit in front of it answers 429 with a
+    // `code` instead. Both mean the same to the person: wait, then try again.
+    final code = error is String ? error : (response.statusCode == 429 ? 'slow_down' : 'failed');
+    return FormAnswer.refused(code, retryAfterSeconds: retryAfter);
   }
 
   /// The page the system browser opens.

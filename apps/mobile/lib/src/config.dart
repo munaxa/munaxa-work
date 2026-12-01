@@ -13,7 +13,7 @@ class AppConfig {
   });
 
   factory AppConfig.fromEnvironment() => AppConfig(
-    workOrigin: Uri.parse(
+    workOrigin: httpsOnly(
       const String.fromEnvironment('MUNAXA_WORK_ORIGIN', defaultValue: 'https://work.test.munaxa.com'),
     ),
     identityIssuer: const String.fromEnvironment(
@@ -22,6 +22,16 @@ class AppConfig {
     ),
     environmentLabel: const String.fromEnvironment('MUNAXA_ENVIRONMENT_LABEL', defaultValue: 'Testing'),
   );
+
+  /// The Work host, refused unless it is https: the sign-in form sends the password there, so a
+  /// build pointed at a plain-http address must fail at start, never send it in clear text.
+  static Uri httpsOnly(String origin) {
+    final uri = Uri.parse(origin);
+    if (uri.scheme != 'https' || uri.host.isEmpty) {
+      throw ArgumentError.value(origin, 'MUNAXA_WORK_ORIGIN', 'must be an https address');
+    }
+    return uri;
+  }
 
   /// Identity's native client for this app (`IDENTITY_NATIVE_CLIENTS`). Public: a native app holds
   /// no secret, and the PKCE verifier is what binds a code to this install.

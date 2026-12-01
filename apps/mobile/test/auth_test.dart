@@ -3,6 +3,7 @@ import 'package:munaxa_work/src/auth/identity_client.dart';
 import 'package:munaxa_work/src/auth/pkce.dart';
 import 'package:munaxa_work/src/auth/session.dart';
 import 'package:munaxa_work/src/auth/token_store.dart';
+import 'package:munaxa_work/src/config.dart';
 
 import 'fake_backend.dart';
 
@@ -131,6 +132,19 @@ void main() {
       // The same device name on every step: Identity ties the challenge to it.
       expect(backend.userAgents.toSet(), hasLength(1));
       expect(backend.userAgents.first, startsWith('MunaxaWork/'));
+    });
+
+    test('the app refuses a Work address that is not https', () {
+      expect(() => AppConfig.httpsOnly('http://work.test.munaxa.com'), throwsArgumentError);
+      expect(AppConfig.httpsOnly('https://work.test.munaxa.com').host, 'work.test.munaxa.com');
+    });
+
+    test('the edge limit (429 with no error) reads as "wait, then try again"', () async {
+      final backend = FakeBackend()..edgeLimited = true;
+      final app = backend.appWith(MemoryTokenStore());
+      await app.session.signInWithPassword('rania@example.test', FakeBackend.password);
+      expect(app.session.lastError, 'slow_down');
+      expect(app.session.retryAfterSeconds, 30);
     });
 
     test('no connection on the form says so', () async {

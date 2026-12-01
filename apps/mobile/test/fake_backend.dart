@@ -28,6 +28,7 @@ class FakeBackend {
   static const password = 'Correct-Horse-1';
   static const twoStepCode = '123456';
   bool twoStep = false;
+  bool edgeLimited = false;
   final List<Map<String, Object?>> formBodies = [];
   final List<String?> userAgents = [];
 
@@ -37,6 +38,13 @@ class FakeBackend {
     calls.add('${request.method} $path');
     if (path == '/api/auth/native/token') return _token(request);
     if (path == '/api/auth/native/revoke') return http.Response('', 200);
+    if (path == '/api/auth/native/password' && edgeLimited) {
+      return http.Response(
+        jsonEncode({'code': 'SECURITY_RATE_LIMITED', 'retryAfterSeconds': 30}),
+        429,
+        headers: {'content-type': 'application/json', 'retry-after': '30'},
+      );
+    }
     if (path == '/api/auth/native/password') return _password(request);
     if (path == '/api/auth/native/two-step') return _twoStep(request);
     if (request.headers['authorization'] != 'Bearer access-$tokenCalls') {
