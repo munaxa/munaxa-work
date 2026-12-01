@@ -153,8 +153,10 @@ class SessionController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Sign in in the browser: Microsoft or Google sign-in, and setting two-step up.
-  Future<void> signIn({String? organization}) async {
+  /// Sign in in the browser. With [email] (typed in the app) it is Microsoft or Google sign-in:
+  /// the browser opens straight at that company's page, for the password only. Without it, the
+  /// browser shows Identity's own page (a step the app cannot do, such as a required password change).
+  Future<void> signIn({String? organization, String? email, String? language}) async {
     if (phase == SessionPhase.signingIn) return;
     lastError = null;
     step = null;
@@ -162,7 +164,10 @@ class SessionController extends ChangeNotifier {
     final pkce = PkcePair.generate();
     final String address;
     try {
-      address = await _browser(identity.authorizeUrl(pkce, organization: organization), config);
+      address = await _browser(
+        identity.authorizeUrl(pkce, organization: organization, loginHint: email, language: language),
+        config,
+      );
     } on Object catch (error) {
       lastError = '$error'.contains('CANCELED') ? 'cancelled' : 'failed';
       _set(SessionPhase.signedOut);
@@ -194,6 +199,18 @@ class SessionController extends ChangeNotifier {
     if (fresh && !forceRefresh) return _accessToken;
     final ok = await _refresh();
     return ok ? _accessToken : null;
+  }
+
+  /// A two-step settings call with this device's access token. A refused token is refreshed and the
+  /// call tried once more; no token at all answers `invalid_token` (sign in again).
+  Future<AccountAnswer> withAccessToken(Future<AccountAnswer> Function(String accessToken) call) async {
+    final token = await accessToken();
+    if (token == null) return const AccountAnswer(401, {}, error: 'invalid_token');
+    final answer = await call(token);
+    if (answer.status != 401) return answer;
+    final fresh = await recoverFromUnauthorized();
+    if (fresh == null) return answer;
+    return call(fresh);
   }
 
   /// Called when the API says the token is no longer good (401 that is not "no company").

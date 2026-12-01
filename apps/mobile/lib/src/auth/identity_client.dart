@@ -10,9 +10,11 @@ import 'pkce.dart';
 /// Munaxa Identity's native sign-in, as a client (Identity runbook native-sign-in.md).
 ///
 /// The app's own sign-in form (Identity ADR-0012): `password`, then `two-step` or `organization`
-/// when Identity asks for them. The browser flow stays for Microsoft or Google sign-in and for
-/// setting two-step up: `authorize` happens in the system browser, `token` exchanges or refreshes,
-/// and `revoke` signs this device out. No cookie and no client secret ever travel with them.
+/// when Identity asks for them. Only Microsoft or Google sign-in opens the system browser, at the
+/// company's own page with the address typed in the app (Identity ADR-0014): `authorize` happens
+/// there, `token` exchanges or refreshes, and `revoke` signs this device out. Two-step settings and
+/// the forgotten password are the app's own screens too (`account/*`, `password-reset/*`). No cookie
+/// and no client secret ever travel with any of them.
 ///
 /// The password is sent once, to Identity over TLS, and never kept, logged or stored.
 class IdentityClient {
@@ -99,18 +101,117 @@ class IdentityClient {
     return FormAnswer.refused(code, retryAfterSeconds: retryAfter);
   }
 
-  /// The page the system browser opens.
-  Uri authorizeUrl(PkcePair pkce, {String? organization}) => config.authorizeUri.replace(
-    queryParameters: {
-      'response_type': 'code',
-      'client_id': config.clientId,
-      'redirect_uri': config.redirectUri.toString(),
-      'state': pkce.state,
-      'code_challenge': pkce.challenge,
-      'code_challenge_method': 'S256',
-      'organization': ?organization,
-    },
+  /// The page the system browser opens. With [loginHint] (the address typed in the app) Identity
+  /// sends the browser straight to that company's Microsoft or Google page, so only the password is
+  /// typed there.
+  Uri authorizeUrl(PkcePair pkce, {String? organization, String? loginHint, String? language}) =>
+      config.authorizeUri.replace(
+        queryParameters: {
+          'response_type': 'code',
+          'client_id': config.clientId,
+          'redirect_uri': config.redirectUri.toString(),
+          'state': pkce.state,
+          'code_challenge': pkce.challenge,
+          'code_challenge_method': 'S256',
+          'organization': ?organization,
+          if (loginHint != null) ...{'login_hint': loginHint.trim(), 'sign_in': 'company'},
+          'lang': ?language,
+        },
+      );
+
+  // ---------------------------------------------------------------------------------------------
+  // Two-step settings (Identity ADR-0014): this device's own session, by its access token.
+
+  /// Whether two-step is on, required, and how many recovery codes are left.
+  Future<AccountAnswer> twoStepStatus(String accessToken) =>
+      _account('account/two-step', accessToken, query: {'client_id': config.clientId});
+
+  /// "Confirm it's you": the password, plus a code when two-step is on. Opens a short window in
+  /// which the two-step settings can be changed.
+  Future<AccountAnswer> confirmAccount(
+    String accessToken, {
+    required String password,
+    String? code,
+    String? recoveryCode,
+  }) => _account(
+    'account/confirm',
+    accessToken,
+    body: {'password': password, 'code': ?code, 'recovery_code': ?recoveryCode},
   );
+
+  /// A new secret for the authenticator app.
+  Future<AccountAnswer> startTwoStep(String accessToken) =>
+      _account('account/two-step/setup', accessToken, body: {});
+
+  /// The first code from the authenticator app: two-step is on, and the recovery codes come back once.
+  Future<AccountAnswer> confirmTwoStep(String accessToken, String code) =>
+      _account('account/two-step/confirm', accessToken, body: {'code': code});
+
+  Future<AccountAnswer> turnOffTwoStep(String accessToken) =>
+      _account('account/two-step/off', accessToken, body: {});
+
+  Future<AccountAnswer> newRecoveryCodes(String accessToken) =>
+      _account('account/two-step/recovery-codes', accessToken, body: {});
+
+  // ---------------------------------------------------------------------------------------------
+  // Forgotten password, by an emailed code (Identity ADR-0014). No session.
+
+  /// Emails a code to [identifier]. Identity answers the same whether or not the address has an
+  /// account.
+  Future<AccountAnswer> requestPasswordReset(String identifier, {String? language}) =>
+      _account('password-reset', null, body: {'identifier': identifier.trim(), 'lang': ?language});
+
+  /// The emailed code, exchanged for a one-time reset token.
+  Future<AccountAnswer> redeemResetCode(String identifier, String code) => _account(
+    'password-reset/code',
+    null,
+    body: {'identifier': identifier.trim(), 'code': code.replaceAll(RegExp(r'\s'), '')},
+  );
+
+  /// The new password. Every session of the account ends, this phone's included.
+  Future<AccountAnswer> setNewPassword({
+    required String organization,
+    required String resetToken,
+    required String password,
+  }) => _account(
+    'password-reset/new-password',
+    null,
+    body: {'organization': organization, 'reset_token': resetToken, 'password': password},
+  );
+
+  Future<AccountAnswer> _account(
+    String route,
+    String? accessToken, {
+    Map<String, Object?>? body,
+    Map<String, String>? query,
+  }) async {
+    final uri = config.nativeUri(route).replace(queryParameters: query);
+    final headers = {..._headers, 'authorization': ?(accessToken == null ? null : 'Bearer $accessToken')};
+    final http.Response response;
+    try {
+      response =
+          await (body == null
+                  ? _http.get(uri, headers: headers)
+                  : _http.post(
+                      uri,
+                      headers: headers,
+                      body: jsonEncode({'client_id': config.clientId, ...body}),
+                    ))
+              .timeout(_timeout);
+    } on Object {
+      return const AccountAnswer.unreachable();
+    }
+    final json = _json(response.body);
+    if (response.statusCode == 200) return AccountAnswer(200, json);
+    if (response.statusCode >= 500) return const AccountAnswer.unreachable();
+    final error = json['error'];
+    return AccountAnswer(
+      response.statusCode,
+      json,
+      error: error is String ? error : (response.statusCode == 429 ? 'slow_down' : 'failed'),
+      retryAfterSeconds: int.tryParse(response.headers['retry-after'] ?? ''),
+    );
+  }
 
   /// Reads what came back to the return link: a code to exchange, or why the sign-in stopped.
   ///
@@ -131,11 +232,20 @@ class IdentityClient {
     if (query['state'] != pkce.state) return const SignInReturn.failed('failed');
     if (query['iss'] != config.identityIssuer) return const SignInReturn.failed('failed');
     final error = query['error'];
-    if (error != null) return SignInReturn.failed(error);
+    if (error != null) {
+      // Company sign-in names why it stopped, so the app can say it in the person's words.
+      final description = query['error_description'];
+      if (error == 'access_denied' && _companyOutcomes.contains(description)) {
+        return SignInReturn.failed(description!);
+      }
+      return SignInReturn.failed(error);
+    }
     final code = query['code'];
     if (code == null || code.isEmpty) return const SignInReturn.failed('failed');
     return SignInReturn.code(code);
   }
+
+  static const _companyOutcomes = {'company_sign_in_not_offered', 'company_sign_in_failed'};
 
   Future<TokenAnswer> exchange(String code, PkcePair pkce) => _token({
     'grant_type': 'authorization_code',
@@ -210,6 +320,37 @@ class IdentityClient {
       return const {};
     }
   }
+}
+
+/// What a two-step settings or password reset route answered.
+class AccountAnswer {
+  const AccountAnswer(this.status, this.body, {this.error, this.retryAfterSeconds});
+  const AccountAnswer.unreachable()
+    : status = 0,
+      body = const {},
+      error = 'offline',
+      retryAfterSeconds = null;
+
+  /// The HTTP status; 0 when Identity could not be reached (or answered 5xx).
+  final int status;
+  final Map<String, Object?> body;
+
+  /// Identity's error code (`invalid_credentials`, `confirm_required`, `invalid_code`, ...), or
+  /// `offline`.
+  final String? error;
+  final int? retryAfterSeconds;
+
+  bool get ok => status == 200;
+
+  String? text(String key) => body[key] is String ? body[key] as String : null;
+  bool flag(String key) => body[key] == true;
+  int? number(String key) => body[key] is num ? (body[key] as num).toInt() : null;
+  List<String> texts(String key) => body[key] is List
+      ? [
+          for (final item in body[key] as List)
+            if (item is String) item,
+        ]
+      : const [];
 }
 
 class Tokens {

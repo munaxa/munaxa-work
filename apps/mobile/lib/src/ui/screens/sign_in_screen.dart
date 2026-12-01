@@ -1,18 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../app/app_state.dart';
 import '../../auth/session.dart';
 import '../../theme/theme.dart';
 import '../widgets/brand.dart';
 import '../widgets/common.dart';
+import 'forgot_password_screen.dart';
 
 /// The first screen: the Munaxa Work logo on the deep band, and the sign-in form on a white card.
 ///
 /// The address and password are typed here and sent once to Munaxa Identity (its ADR-0012), then
-/// the two-step code on the same card. Microsoft or Google sign-in, and setting two-step up, open
-/// in the browser, because those pages must be shown as they are.
+/// the two-step code on the same card. For Microsoft or Google sign-in the address is typed here
+/// too, and the browser opens straight at the company's page for the password only (Identity
+/// ADR-0014). A forgotten password is reset on the app's own screens.
 class SignInScreen extends StatelessWidget {
   const SignInScreen({super.key});
 
@@ -111,6 +112,20 @@ class _PasswordFormState extends State<_PasswordForm> {
     }
   }
 
+  /// Microsoft or Google: the work email from this screen goes with it, so the browser opens at
+  /// the company's own page and only the password is typed there.
+  Future<void> _company(AppState app) async {
+    final email = _email.text.trim();
+    if (email.isEmpty || !email.contains('@')) {
+      setState(() => _local = app.s.emailFirst);
+      return;
+    }
+    setState(() => _local = null);
+    FocusScope.of(context).unfocus();
+    _password.clear();
+    await app.session.signIn(email: email, language: app.language);
+  }
+
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
@@ -165,7 +180,7 @@ class _PasswordFormState extends State<_PasswordForm> {
           ),
           if (_local != null || error != null) ...[
             const SizedBox(height: 12),
-            _ErrorBox(_local ?? s.signInError(error!, retryAfterSeconds: session.retryAfterSeconds)),
+            ErrorNote(_local ?? s.signInError(error!, retryAfterSeconds: session.retryAfterSeconds)),
           ],
           if (error != null && s.needsBrowser(error)) ...[
             const SizedBox(height: 12),
@@ -183,8 +198,13 @@ class _PasswordFormState extends State<_PasswordForm> {
           Align(
             alignment: AlignmentDirectional.centerStart,
             child: TextButton(
-              onPressed: () =>
-                  launchUrl(app.config.forgotPasswordUri(app.language), mode: LaunchMode.externalApplication),
+              onPressed: working || browser
+                  ? null
+                  : () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => ForgotPasswordScreen(email: _email.text.trim()),
+                      ),
+                    ),
               style: TextButton.styleFrom(foregroundColor: Palette.brand),
               child: Text(s.forgotPassword),
             ),
@@ -202,7 +222,7 @@ class _PasswordFormState extends State<_PasswordForm> {
           ),
           const SizedBox(height: 12),
           OutlinedButton.icon(
-            onPressed: working || browser ? null : () => session.signIn(),
+            onPressed: working || browser ? null : () => _company(app),
             icon: const Icon(Icons.open_in_new, size: 18),
             label: Text(browser ? s.waitingForBrowser : s.signInWithCompany),
           ),
@@ -300,7 +320,7 @@ class _TwoStepFormState extends State<_TwoStepForm> {
         ),
         if (error != null) ...[
           const SizedBox(height: 12),
-          _ErrorBox(s.signInError(error, retryAfterSeconds: session.retryAfterSeconds)),
+          ErrorNote(s.signInError(error, retryAfterSeconds: session.retryAfterSeconds)),
         ],
         const SizedBox(height: 16),
         FilledButton(
@@ -354,7 +374,7 @@ class _OrganizationChoice extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         Text(s.chooseCompanyBody, style: type.body(color: Palette.muted)),
-        if (error != null) ...[const SizedBox(height: 12), _ErrorBox(s.signInError(error))],
+        if (error != null) ...[const SizedBox(height: 12), ErrorNote(s.signInError(error))],
         const SizedBox(height: 12),
         for (final option in options)
           Padding(
@@ -373,34 +393,6 @@ class _OrganizationChoice extends StatelessWidget {
             ),
           ),
       ],
-    );
-  }
-}
-
-class _ErrorBox extends StatelessWidget {
-  const _ErrorBox(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    final type = AppScope.of(context).type;
-    return Semantics(
-      liveRegion: true,
-      child: Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(color: const Color(0xFFFCEDED), borderRadius: BorderRadius.circular(12)),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Icon(Icons.error_outline, size: 18, color: Palette.danger),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(text, style: type.small(color: Palette.danger)),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

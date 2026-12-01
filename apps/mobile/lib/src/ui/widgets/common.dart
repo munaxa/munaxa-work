@@ -441,3 +441,32 @@ class SideBySide extends StatelessWidget {
     );
   }
 }
+
+/// A refusal or problem, read out to screen readers when it appears.
+class ErrorNote extends StatelessWidget {
+  const ErrorNote(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final type = AppScope.of(context).type;
+    return Semantics(
+      liveRegion: true,
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(color: const Color(0xFFFCEDED), borderRadius: BorderRadius.circular(12)),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Icon(Icons.error_outline, size: 18, color: Palette.danger),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(text, style: type.small(color: Palette.danger)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

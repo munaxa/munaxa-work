@@ -97,12 +97,61 @@ class S {
       'لا يوجد اتصال. تحقّق من الإنترنت وحاول مرة أخرى.',
     ),
     'access_denied' => _t('Sign-in was refused.', 'رُفض تسجيل الدخول.'),
+    'company_sign_in_not_offered' => _t(
+      'Your company does not use Microsoft or Google sign-in with Munaxa. Sign in with your password.',
+      'لا تستخدم شركتك تسجيل الدخول عبر Microsoft أو Google مع Munaxa. سجّل الدخول بكلمة المرور.',
+    ),
+    'company_sign_in_failed' => _t(
+      'Microsoft or Google sign-in did not finish. Please try again.',
+      'لم يكتمل تسجيل الدخول عبر Microsoft أو Google. حاول مرة أخرى.',
+    ),
     _ => _t('Sign-in did not finish. Please try again.', 'لم يكتمل تسجيل الدخول. حاول مرة أخرى.'),
   };
 
   /// These errors are solved in the browser: the screen offers to continue there.
   bool needsBrowser(String code) => code == 'two_step_setup_required' || code == 'password_change_required';
   String get continueInBrowser => _t('Continue in the browser', 'المتابعة في المتصفح');
+  String get emailFirst => _t(
+    'Type your work email first, then choose Microsoft or Google.',
+    'اكتب بريد العمل أولًا، ثم اختر Microsoft أو Google.',
+  );
+
+  // Forgotten password, on the app's own screens
+  String get resetTitle => _t('Reset your password', 'إعادة تعيين كلمة المرور');
+  String get resetEmailBody => _t(
+    'Type your work email. We will email you an 8-digit code.',
+    'اكتب بريد العمل. سنرسل إليك رمزًا من 8 أرقام.',
+  );
+  String get sendCode => _t('Email me a code', 'أرسل لي رمزًا');
+  String resetCodeBody(String email) => _t(
+    'If $email has a Munaxa account, a code is on its way. Type it here.',
+    'إذا كان للعنوان $email حساب في Munaxa فالرمز في طريقه إليك. اكتبه هنا.',
+  );
+  String get resetCode => _t('8-digit code', 'رمز من 8 أرقام');
+  String get sendAnotherCode => _t('Send a new code', 'إرسال رمز جديد');
+  String get newPasswordBody => _t('Choose a new password.', 'اختر كلمة مرور جديدة.');
+  String get newPassword => _t('New password', 'كلمة المرور الجديدة');
+  String get repeatPassword => _t('New password again', 'كلمة المرور الجديدة مرة أخرى');
+  String get passwordsDiffer => _t('The two passwords are not the same.', 'كلمتا المرور غير متطابقتين.');
+  String get savePassword => _t('Save password', 'حفظ كلمة المرور');
+  String get passwordChanged =>
+      _t('Your password is changed. Sign in with it now.', 'تم تغيير كلمة المرور. سجّل الدخول بها الآن.');
+  String get backToSignIn => _t('Back to sign in', 'العودة إلى تسجيل الدخول');
+
+  String resetError(String code, {int? retryAfterSeconds}) => switch (code) {
+    'invalid_code' => _t('That code is not right. Try again.', 'الرمز غير صحيح. حاول مرة أخرى.'),
+    'expired' => _t('That code has ended. Ask for a new one.', 'انتهت صلاحية هذا الرمز. اطلب رمزًا جديدًا.'),
+    'password_rejected' => _t(
+      'That password is not allowed. Choose a longer one that is not common and not one you used before.',
+      'كلمة المرور هذه غير مسموحة. اختر كلمة أطول، غير شائعة ولم تستخدمها من قبل.',
+    ),
+    'reset_not_offered' => _t(
+      'Your company resets passwords for you. Ask your administrator.',
+      'تتولى شركتك إعادة تعيين كلمات المرور. اسأل المسؤول.',
+    ),
+    _ => signInError(code, retryAfterSeconds: retryAfterSeconds),
+  };
+
   String get otherLanguage => isArabic ? 'English' : 'العربية';
 
   // App lock
@@ -264,7 +313,73 @@ class S {
   String get company => _t('Company', 'الشركة');
   String get settings => _t('Settings', 'الإعدادات');
   String get languageLabel => _t('Language', 'اللغة');
-  String get recoveryCodes => _t('Two-step recovery codes', 'رموز الاسترداد للتحقق بخطوتين');
+  String get twoStepSettings => _t('Two-step sign-in', 'التحقق بخطوتين');
+  String get twoStepIsOn => _t('On', 'مفعّل');
+  String get twoStepIsOff => _t('Off', 'غير مفعّل');
+  String get twoStepIntro => _t(
+    'Two-step sign-in asks for a code from an authenticator app after your password. It is your '
+        'choice, and it keeps your account safe even if someone learns your password.',
+    'يطلب التحقق بخطوتين رمزًا من تطبيق المصادقة بعد كلمة المرور. القرار لك، وهو يحمي حسابك حتى لو '
+        'عرف أحد كلمة مرورك.',
+  );
+  String twoStepCodesLeft(int left) =>
+      _t('You have $left of 10 recovery codes left.', 'بقي لديك $left من 10 رموز استرداد.');
+  String get twoStepRequired => _t(
+    'Your organisation requires two-step sign-in, so it cannot be turned off.',
+    'تشترط مؤسستك التحقق بخطوتين، لذا لا يمكن إيقافه.',
+  );
+  String get twoStepUnavailable => _t(
+    'Two-step sign-in is temporarily unavailable. Try again later.',
+    'التحقق بخطوتين غير متاح مؤقتًا. حاول لاحقًا.',
+  );
+  String get turnOnTwoStep => _t('Turn on two-step sign-in', 'تفعيل التحقق بخطوتين');
+  String get turnOffTwoStep => _t('Turn off two-step sign-in', 'إيقاف التحقق بخطوتين');
+  String get getNewRecoveryCodes => _t('Get new recovery codes', 'الحصول على رموز استرداد جديدة');
+  String get confirmItsYou => _t('Confirm it is you', 'تأكيد هويتك');
+  String get confirmPasswordBody => _t('Type your password to continue.', 'اكتب كلمة المرور للمتابعة.');
+  String get confirmPasswordAndCodeBody => _t(
+    'Type your password and a code from your authenticator app.',
+    'اكتب كلمة المرور ورمزًا من تطبيق المصادقة.',
+  );
+  String get confirmBySigningIn => _t(
+    'You sign in with Microsoft or Google. Sign out and sign in again, then change this within 5 minutes.',
+    'أنت تسجّل الدخول عبر Microsoft أو Google. سجّل الخروج ثم سجّل الدخول مجددًا، وغيّر هذا خلال 5 دقائق.',
+  );
+  String get setupScanBody => _t(
+    'Add Munaxa to your authenticator app (Microsoft Authenticator, Google Authenticator or similar): '
+        'open it there, or type this key.',
+    'أضف Munaxa إلى تطبيق المصادقة (Microsoft Authenticator أو Google Authenticator أو غيرهما): '
+        'افتحه هناك، أو اكتب هذا المفتاح.',
+  );
+  String get openInAuthenticator => _t('Open in my authenticator app', 'فتح في تطبيق المصادقة');
+  String get copyKey => _t('Copy key', 'نسخ المفتاح');
+  String get keyCopied => _t('Key copied.', 'تم نسخ المفتاح.');
+  String get setupCodeBody =>
+      _t('Then type the 6-digit code the app shows.', 'ثم اكتب الرمز المكوّن من 6 أرقام الذي يظهره التطبيق.');
+  String get recoveryCodesTitle => _t('Your recovery codes', 'رموز الاسترداد');
+  String get recoveryCodesBody => _t(
+    'Keep these somewhere safe. Each one works once, if you lose your phone. They are shown only now.',
+    'احفظها في مكان آمن. يعمل كل رمز مرة واحدة إذا فقدت هاتفك. لن تظهر إلا الآن.',
+  );
+  String get copyCodes => _t('Copy codes', 'نسخ الرموز');
+  String get codesCopied => _t('Codes copied.', 'تم نسخ الرموز.');
+  String get done => _t('Done', 'تم');
+  String get twoStepNowOn => _t('Two-step sign-in is on.', 'تم تفعيل التحقق بخطوتين.');
+  String get twoStepNowOff => _t('Two-step sign-in is now off.', 'تم إيقاف التحقق بخطوتين.');
+  String get turnOffQuestion => _t(
+    'Turn off two-step sign-in? Your password alone will open your account.',
+    'هل تريد إيقاف التحقق بخطوتين؟ ستكفي كلمة المرور وحدها لفتح حسابك.',
+  );
+  String get turnOff => _t('Turn off', 'إيقاف');
+
+  String twoStepError(String code, {int? retryAfterSeconds}) => switch (code) {
+    'invalid_credentials' => _t('That password or code was not accepted.', 'لم تُقبل كلمة المرور أو الرمز.'),
+    'confirm_required' => _t('Please confirm it is you again.', 'يرجى تأكيد هويتك مرة أخرى.'),
+    'required_by_organization' => twoStepRequired,
+    'invalid_token' => _t('Your session has ended. Sign in again.', 'انتهت جلستك. سجّل الدخول مرة أخرى.'),
+    'temporarily_unavailable' => twoStepUnavailable,
+    _ => signInError(code, retryAfterSeconds: retryAfterSeconds),
+  };
   String get appLock => _t('Sign in with my fingerprint or face', 'تسجيل الدخول ببصمتي أو وجهي');
   String get appLockHelp => _t(
     'After this, Munaxa Work opens with your fingerprint or face instead of your password.',

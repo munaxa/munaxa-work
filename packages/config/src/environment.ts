@@ -152,11 +152,12 @@ export const environmentSchema = z.object({
   IDENTITY_PRODUCT_CREDENTIAL: z.string().min(32).optional(),
   /**
    * Whether sensitive permissions (people identifiers, compensation, payroll, documents, member and
-   * role administration) need a session that passed a second factor (H-5, ADR-0081). `required`
-   * is the default and the only value production accepts; `off` is for a laptop whose Identity has
-   * no MFA key ring.
+   * role administration) need a session that passed a second factor (H-5, ADR-0081). Two-step is
+   * the person's own choice (owner decision, 1 Dec 2026; ADR-0081 amendment, Identity ADR-0014), so
+   * `off` is the default: who must use a second factor is Identity's `MFA_POLICY`, which asks at
+   * sign-in. `required` puts the H-5 rule back for a deployment that wants it.
    */
-  WORK_SENSITIVE_PERMISSIONS_MFA: z.enum(['required', 'off']).default('required'),
+  WORK_SENSITIVE_PERMISSIONS_MFA: z.enum(['required', 'off']).default('off'),
 
   /**
    * Where entitlements come from — `NONE` (default, nothing gated, as before; refused in
@@ -296,7 +297,6 @@ const refineEnvironment = (environment: Environment): readonly string[] => [
   ...licensingIssues(environment),
   ...hardeningIssues(environment),
   ...integrationIssues(environment),
-  ...sensitiveMfaIssues(environment),
   ...tokenGrantIssues(environment),
 ];
 
@@ -334,13 +334,6 @@ const integrationIssues = (environment: Environment): readonly string[] => {
   }
   return issues;
 };
-
-const sensitiveMfaIssues = (environment: Environment): readonly string[] =>
-  environment.NODE_ENV === 'production' && environment.WORK_SENSITIVE_PERMISSIONS_MFA === 'off'
-    ? [
-        'WORK_SENSITIVE_PERMISSIONS_MFA: "off" is refused in production. Identifiers, pay, payroll, documents and member administration require two-step verification.',
-      ]
-    : [];
 
 const licensingIssues = (environment: Environment): readonly string[] => {
   const licensing = readLicensing(environment);
