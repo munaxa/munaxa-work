@@ -138,6 +138,15 @@ const stateOf = (signIn: MemberSignIn): 'pending' | 'active' | 'unknown' => {
 
 const TONE = { pending: 'warning', active: 'success', unknown: 'muted' } as const;
 
+/** Whether the administrator is offered "Reset two-step" on this sign-in. */
+const offersReset = (
+  state: ReturnType<typeof stateOf>,
+  signIn: MemberSignIn,
+  canManage: boolean,
+  self: boolean | undefined,
+): boolean =>
+  state !== 'pending' && canManage && self !== true && signIn.accountStatus !== 'disabled';
+
 /** One member's sign-in: the address, whether it is in use, and what an open invitation allows. */
 export const SignInSection = ({
   t,
@@ -145,7 +154,7 @@ export const SignInSection = ({
   membershipId,
   back,
   canManage,
-  self = false,
+  self,
 }: {
   readonly t: Translate;
   readonly signIn: MemberSignIn | undefined;
@@ -157,6 +166,7 @@ export const SignInSection = ({
 }): ReactNode => {
   if (signIn === undefined) return null;
   const state = stateOf(signIn);
+  const invitation = state === 'pending' && canManage;
   return (
     <Section title={t('admin.login.signInTitle')} description={t('admin.login.signInLead')}>
       <div className="flex flex-col gap-3">
@@ -166,7 +176,7 @@ export const SignInSection = ({
           </bdi>
           <Badge tone={TONE[state]}>{t(`admin.login.state.${state}`)}</Badge>
         </p>
-        {state === 'pending' && canManage ? (
+        {invitation ? (
           <div className="flex flex-wrap gap-2">
             <InlineAction
               action={resendInvitation}
@@ -183,10 +193,10 @@ export const SignInSection = ({
             />
           </div>
         ) : null}
-        {state === 'pending' && canManage ? (
+        {invitation ? (
           <p className="text-xs text-muted-foreground">{t('admin.login.withdrawNote')}</p>
         ) : null}
-        {state !== 'pending' && canManage && !self && signIn.accountStatus !== 'disabled' ? (
+        {offersReset(state, signIn, canManage, self) ? (
           <TwoStepReset t={t} membershipId={membershipId} back={back} />
         ) : null}
       </div>
