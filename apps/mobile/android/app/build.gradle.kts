@@ -7,11 +7,11 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
-// Signing, in this order (apps/mobile/RELEASE.md):
+// Signing, in this order (apps/mobile/README.md, "Signing"):
 //  1. the owner's upload key: android/key.properties (gitignored) or the MUNAXA_ANDROID_*
 //     environment variables a build machine provides. Store and production builds only.
-//  2. -PmunaxaTestingSigning=true: the committed Testing key (testing-signing/README.md), for the
-//     APK people install against Testing. Never for a store.
+//  2. -PmunaxaTestingSigning=true: the committed Testing key (apps/mobile/docs/testing_signing.md),
+//     for the APK people install against Testing. Never for a store.
 //  3. otherwise a release build is UNSIGNED, so it can never reach a store with a stand-in key.
 val keyProperties = Properties().apply {
     val file = rootProject.file("key.properties")

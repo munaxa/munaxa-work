@@ -39,8 +39,9 @@ vi.mock('@work/config', () => ({
   }),
 }));
 
-const { addLogin, resendInvitation, resetTwoStep, withdrawInvitation } =
-  await import('./login-actions.js');
+const { addLogin, resendInvitation, resetTwoStep, withdrawInvitation } = await import(
+  './login-actions.js'
+);
 const { FLASH_COOKIE } = await import('../shell/form-result.js');
 const { PLATFORM_SESSION_COOKIE } = await import('../shell/session-continuity.js');
 

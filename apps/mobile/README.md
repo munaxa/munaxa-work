@@ -63,7 +63,7 @@ skew rule decides which time counts (AD-005). Unsent punches are dropped on sign
 ## Signing
 
 - **Testing:** `-PmunaxaTestingSigning=true` signs with the committed key in
-  `android/testing-signing/` (see its README). Its SHA-256 is what Testing's
+  `android/testing-signing/` (see `docs/testing_signing.md`). Its SHA-256 is what Testing's
   `assetlinks.json` names, and CI fails if a built APK carries any other signer
   (`tooling/mobile/check-apk-signer.mjs`). It is public on purpose: it only identifies Testing
   builds.
@@ -89,6 +89,8 @@ flutter test --update-goldens --tags screenshots --run-skipped test/screens
 
 ## Not yet
 
-- iPhone: the code is ready; TestFlight needs an Apple Developer account, then an
-  `apple-app-site-association` file for the Universal Link.
+- iPhone: the Dart code is shared and ready. The iOS host project (`flutter create --platforms
+  ios`), an Associated Domains entitlement and an `apple-app-site-association` route beside
+  `assetlinks.json` are added with TestFlight, which needs an Apple Developer account. Its Xcode
+  file names need a naming rule of their own (an ADR, like ADR-0031 for Android).
 - Hijri dates, switching company inside the app, and push notifications.

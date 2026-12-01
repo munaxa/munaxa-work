@@ -32,7 +32,9 @@ interface Paged<TItem> {
 
 const nameIn = (
   name:
-    { readonly en?: string; readonly ar?: string } | Readonly<Record<string, string>> | undefined,
+    | { readonly en?: string; readonly ar?: string }
+    | Readonly<Record<string, string>>
+    | undefined,
   language: Language,
 ): string | undefined => {
   if (name === undefined) return undefined;

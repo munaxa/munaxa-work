@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Fails unless the APK is signed with the Munaxa Work Testing key, the one Testing's
-// /.well-known/assetlinks.json names (apps/mobile/android/testing-signing/README.md).
+// /.well-known/assetlinks.json names (apps/mobile/docs/testing_signing.md).
 //
 //   node tooling/mobile/check-apk-signer.mjs <apk>
 //

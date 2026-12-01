@@ -1,4 +1,3 @@
-import type { AttendanceAudiencePort } from './attendance-audience-port.js';
 import {
   Dispatcher,
   runInContext,
@@ -25,6 +24,8 @@ import type {
   LeaveDirectoryPort,
 } from './cross-module-ports.js';
 import type { CommandSender } from './transfer.use-case.js';
+import type { AttendanceAudiencePort } from './attendance-audience-port.js';
+import type { AttendanceDependencies } from './attendance-dependencies.js';
 
 /**
  * The harness this module's application-service tests share.
@@ -178,14 +179,7 @@ export const harnessWithStores = (
   // dispatcher rather than through a shortcut only the tests have.
   const sender: CommandSender = { send: (command) => dispatcher.send(command) };
   const module = attendanceModule(
-    {
-      unitOfWork: work,
-      stores,
-      employment,
-      leave,
-      clock,
-      ...(shared?.audience === undefined ? {} : { audience: shared.audience }),
-    },
+    withAudience({ unitOfWork: work, stores, employment, leave, clock }, shared?.audience),
     sender,
   );
 
@@ -197,6 +191,13 @@ export const harnessWithStores = (
   }
   return { stores, work, dispatcher, employment, leave };
 };
+
+/** The dependencies, with the caller's identity when a test gives one. */
+const withAudience = (
+  dependencies: AttendanceDependencies,
+  audience: AttendanceAudiencePort | undefined,
+): AttendanceDependencies =>
+  audience === undefined ? dependencies : { ...dependencies, audience };
 
 export const send = <TResult>(
   harness: Harness,

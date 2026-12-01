@@ -24,12 +24,13 @@ export interface AndroidAppLinkConfig {
  * `WORK_MOBILE_ANDROID_PACKAGE`. A malformed value is dropped, never published: a wrong entry
  * would vouch for a key nobody meant to trust.
  */
-export const androidAppLinkConfig = (
-  env: Readonly<Record<string, string | undefined>>,
-): AndroidAppLinkConfig | undefined => {
-  const packageName = (env['WORK_MOBILE_ANDROID_PACKAGE'] ?? '').trim() || DEFAULT_ANDROID_PACKAGE;
+export const androidAppLinkConfig = (env: {
+  readonly WORK_MOBILE_ANDROID_SHA256?: string | undefined;
+  readonly WORK_MOBILE_ANDROID_PACKAGE?: string | undefined;
+}): AndroidAppLinkConfig | undefined => {
+  const packageName = (env.WORK_MOBILE_ANDROID_PACKAGE ?? '').trim() || DEFAULT_ANDROID_PACKAGE;
   if (!PACKAGE.test(packageName)) return undefined;
-  const fingerprints = (env['WORK_MOBILE_ANDROID_SHA256'] ?? '')
+  const fingerprints = (env.WORK_MOBILE_ANDROID_SHA256 ?? '')
     .split(',')
     .map((value) => value.trim().toUpperCase())
     .filter((value) => FINGERPRINT.test(value));

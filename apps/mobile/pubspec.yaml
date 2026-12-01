@@ -31,21 +31,21 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   # Bundled, so the app never fetches a font at run time. SIL Open Font Licence 1.1
-  # (assets/fonts/OFL-*.txt).
+  # (assets/fonts/ofl_*.txt).
   fonts:
     - family: Sora
       fonts:
-        - asset: assets/fonts/Sora-Variable.ttf
+        - asset: assets/fonts/sora_variable.ttf
     - family: Inter
       fonts:
-        - asset: assets/fonts/Inter-Variable.ttf
+        - asset: assets/fonts/inter_variable.ttf
     - family: IBMPlexSansArabic
       fonts:
-        - asset: assets/fonts/IBMPlexSansArabic-Regular.ttf
+        - asset: assets/fonts/ibm_plex_sans_arabic_regular.ttf
           weight: 400
-        - asset: assets/fonts/IBMPlexSansArabic-Medium.ttf
+        - asset: assets/fonts/ibm_plex_sans_arabic_medium.ttf
           weight: 500
-        - asset: assets/fonts/IBMPlexSansArabic-SemiBold.ttf
+        - asset: assets/fonts/ibm_plex_sans_arabic_semi_bold.ttf
           weight: 600
-        - asset: assets/fonts/IBMPlexSansArabic-Bold.ttf
+        - asset: assets/fonts/ibm_plex_sans_arabic_bold.ttf
           weight: 700

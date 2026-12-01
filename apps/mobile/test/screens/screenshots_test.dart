@@ -24,12 +24,12 @@ void main() {
   setUpAll(() async {
     await initializeDateFormatting('en');
     await initializeDateFormatting('ar');
-    await _font('Sora', ['assets/fonts/Sora-Variable.ttf']);
-    await _font('Inter', ['assets/fonts/Inter-Variable.ttf']);
+    await _font('Sora', ['assets/fonts/sora_variable.ttf']);
+    await _font('Inter', ['assets/fonts/inter_variable.ttf']);
     await _font('IBMPlexSansArabic', [
-      'assets/fonts/IBMPlexSansArabic-Regular.ttf',
-      'assets/fonts/IBMPlexSansArabic-SemiBold.ttf',
-      'assets/fonts/IBMPlexSansArabic-Bold.ttf',
+      'assets/fonts/ibm_plex_sans_arabic_regular.ttf',
+      'assets/fonts/ibm_plex_sans_arabic_semi_bold.ttf',
+      'assets/fonts/ibm_plex_sans_arabic_bold.ttf',
     ]);
     final flutterRoot = Platform.environment['FLUTTER_ROOT'] ?? '/opt/flutter-sdk/flutter';
     await _font('MaterialIcons', [

@@ -1,3 +1,4 @@
+import { loadPortalProcessEnvironment } from '@work/config';
 import { NextResponse, type NextRequest } from 'next/server';
 
 import { publicOrigin } from '../../../middleware';
@@ -12,10 +13,11 @@ import { androidAppLinkConfig, openInAppAddress, signedInPage } from '../../../m
  * verifier, but it is still kept out of caches, referrers and indexes. Nothing is logged here.
  */
 export const GET = (request: NextRequest): NextResponse => {
-  const config = androidAppLinkConfig(process.env);
+  const environment = loadPortalProcessEnvironment();
+  const config = androidAppLinkConfig(environment);
   // The host the browser is on (as the middleware works it out), never Next's internal one: the
   // app's link filter names the public host.
-  const host = new URL(publicOrigin(request)).host;
+  const host = new URL(environment.WORK_PUBLIC_ORIGIN ?? publicOrigin(request)).host;
   const open =
     config === undefined
       ? undefined

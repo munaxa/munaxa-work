@@ -65,6 +65,14 @@ export const portalEnvironmentSchema = z.object({
       }
       return origin;
     }),
+
+  /**
+   * The Munaxa Work Android app's signing keys (SHA-256 fingerprints, comma separated) and its
+   * package, for the App Link statement at `/.well-known/assetlinks.json`. Raw text here; the
+   * admin's `androidAppLinkConfig` keeps only well-formed values. Unset, nothing is published.
+   */
+  WORK_MOBILE_ANDROID_SHA256: z.string().optional(),
+  WORK_MOBILE_ANDROID_PACKAGE: z.string().optional(),
 });
 
 const isBare = (url: URL, value: string): boolean =>
