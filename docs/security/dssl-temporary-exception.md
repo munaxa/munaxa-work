@@ -2,6 +2,8 @@
 
 **Renewal (1 Dec 2026):** Renewed by owner decision, Tamer, 1 Dec 2026 03:17 UTC (decision card, thread 'Fix OpenSSL issue in Testing images'): hard expiry moved to 2026-12-08T00:00:00Z because OpenSSL 3.5.10 is still unreleased upstream and Alpine v3.24/main still ships 3.5.9-r1; same five CVEs, packages, version, images and workflows; Testing only, never production; OpenSSL 3.5.10 remains the required remediation.
 
+**Package update (1 Dec 2026):** 1 Dec 2026: Alpine v3.24/main replaced OpenSSL 3.5.9-r1 with 3.5.9-r2 (secfixes CVE-2026-107493 and CVE-2026-124709), so 3.5.9-r1 can no longer be installed. The images now pin 3.5.9-r2 and the exception follows the package version (3.5.9-r1 is no longer accepted). The Grype database still reports all five CVEs on 3.5.9-r2 with no fix version, so the same five owner-accepted CVEs stay listed; expiry, images, workflows and the Testing-only scope are unchanged. OpenSSL 3.5.10 remains the required remediation.
+
 **Owner decision (Tamer, 26 Nov 2026, 12:35 UTC, decision card in the thread "Bring Munaxa Work to
 Testing like Docs"):** the Testing-only D-SSL acceptance of 22 Nov 2026 (munaxa-docs
 `docs/security/dssl-temporary-exception.md`, munaxa-platform report
@@ -15,7 +17,7 @@ Testing only. Never production. Not a permanent suppression. For Testing only, i
 | | |
 | --- | --- |
 | CVEs | CVE-2026-107493, CVE-2026-107494, CVE-2026-121482, CVE-2026-124709, CVE-2026-84786 |
-| Packages | `libssl3` and `libcrypto3`, version `3.5.9-r1`, type `apk` (10 exact combinations) |
+| Packages | `libssl3` and `libcrypto3`, version `3.5.9-r2`, type `apk` (10 exact combinations) |
 | Images (scan names) | `work-api`, `work-migrate`, `work-admin` |
 | Workflows | `ci.yml`, `publish-images-testing.yml` only. **Not** `publish-images-ecr.yml` (the release path) or `publish-images.yml` (GHCR): those keep the permanent gate alone |
 | Environment | `testing` (any other value is refused) |
@@ -52,7 +54,7 @@ python3 -I -m unittest discover -s .github/scripts -p 'test_scan_exception.py' -
 
 ## After expiry (fail closed)
 
-From 2026-12-08T00:00:00Z every Work image scan with an OpenSSL 3.5.9-r1 finding fails again, in CI
+From 2026-12-08T00:00:00Z every Work image scan with an OpenSSL 3.5.9-r2 finding fails again, in CI
 and before every push. Nothing needs to be done for that to happen.
 
 ## Removal procedure (when OpenSSL 3.5.10 is in Alpine v3.24/main)
