@@ -169,7 +169,7 @@ const governingLegalEntity = (): QueryHandler<Query & { unitId: string }, unknow
                 id: LEGAL_ENTITY_ID,
                 unitId: UNIT_ID,
                 countryCode: 'JO',
-                registeredName: { en: 'Munaxa LLC', ar: 'مناكسا ذ.م.م' },
+                registeredName: { en: 'Munaxa LLC', ar: 'Munaxa ذ.م.م' },
                 registrationNumber: 'JO-123456',
                 currencyCode: 'JOD',
                 version: 2,

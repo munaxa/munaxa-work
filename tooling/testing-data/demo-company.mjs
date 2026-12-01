@@ -43,7 +43,7 @@ export const UNIT_TYPES = [
 export const COMPANY = {
   code: `${PREFIX}-co`,
   typeCode: `${PREFIX}-company`,
-  name: { en: 'Munaxa Demo Company', ar: 'شركة مناكسا التجريبية' },
+  name: { en: 'Munaxa Demo Company', ar: 'شركة Munaxa التجريبية' },
 };
 
 export const DEPARTMENTS = [
@@ -57,7 +57,7 @@ export const DEPARTMENTS = [
 
 export const LEGAL_ENTITY = {
   countryCode: 'JO',
-  registeredName: { en: 'Munaxa Demo Company LLC', ar: 'شركة مناكسا التجريبية ذ.م.م' },
+  registeredName: { en: 'Munaxa Demo Company LLC', ar: 'شركة Munaxa التجريبية ذ.م.م' },
   registrationNumber: 'DEMO-REG-0001',
   currencyCode: CURRENCY.code,
 };
