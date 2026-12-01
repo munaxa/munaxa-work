@@ -7,12 +7,17 @@
  *   node tooling/testing-data/load-synthetic.mjs [--dataset synthetic|demo] [--dry-run]
  *     [--employees 30] [--period 2026-12]
  *     [--target-confirm=<host>] [--skip-attendance-policy] [--admit-member <sub>]...
+ *     [--dry-run-first] [--mfa-enroll]
  *
  * Idempotent: every record is looked up by a deterministic key before it is created, so a second
  * run against the same tenant creates nothing. `--dry-run` makes only GET requests and prints what
  * a real run would create. Prints codes and counts; never a token, a password or a person's name.
  *
  * `--admit-member <sub>` (repeatable) admits an existing Identity account first (admit-members.mjs).
+ *
+ * `--dry-run-first` signs in once, runs the dry run, and loads for real only if it succeeded.
+ * `--mfa-enroll` lets the loader set up a second factor that only this run holds when Identity asks
+ * for one (second-factor.mjs); LOADER_TOTP_SECRET or LOADER_TOTP_SECRET_FILE answers an existing one.
  *
  * Only localhost or a host under `.test.munaxa.com` is a target without `--target-confirm`;
  * production is refused outright (target-guard.mjs).
@@ -48,6 +53,8 @@ export const DATASETS = { synthetic: SYNTHETIC_DATASET, demo: DEMO_DATASET };
 export const parseArguments = (argv) => {
   const options = {
     dryRun: false,
+    dryRunFirst: false,
+    mfaEnroll: false,
     dataset: 'synthetic',
     employees: undefined,
     period: undefined,
@@ -58,6 +65,8 @@ export const parseArguments = (argv) => {
   for (let index = 0; index < argv.length; index += 1) {
     const argument = argv[index];
     if (argument === '--dry-run') options.dryRun = true;
+    else if (argument === '--dry-run-first') options.dryRunFirst = true;
+    else if (argument === '--mfa-enroll') options.mfaEnroll = true;
     else if (argument === '--skip-attendance-policy') options.skipAttendancePolicy = true;
     else if (argument.startsWith('--target-confirm=')) {
       options.targetConfirm = argument.slice('--target-confirm='.length);
@@ -70,6 +79,9 @@ export const parseArguments = (argv) => {
       const sub = memberSub(argv[(index += 1)]);
       if (!options.admitMembers.includes(sub)) options.admitMembers.push(sub);
     } else throw new ConfigurationError(`Unknown argument ${argument}.`);
+  }
+  if (options.dryRun && options.dryRunFirst) {
+    throw new ConfigurationError('Give --dry-run or --dry-run-first, not both.');
   }
   const dataset = DATASETS[options.dataset];
   if (dataset === undefined) {
@@ -112,6 +124,8 @@ export const loadConfig = (env, argv) => {
     password: env.LOADER_PASSWORD || undefined,
     passwordFile: env.LOADER_PASSWORD_FILE || undefined,
     allowSharedPasswordFile: env.LOADER_ALLOW_SHARED_PASSWORD_FILE === '1',
+    totpSecret: env.LOADER_TOTP_SECRET || undefined,
+    totpSecretFile: env.LOADER_TOTP_SECRET_FILE || undefined,
   };
 };
 
@@ -141,13 +155,32 @@ const withId = (record) => {
 
 /**
  * Runs the load. `io`: fetch, write (one line), readFile. Returns the counts; throws on the first
- * request that fails, after printing what was done up to then.
+ * request that fails, after printing what was done up to then. With `--dry-run-first`, one sign-in
+ * serves a dry run and then, only if that succeeded, the real load (whose counts are returned).
  */
 export const runLoader = async (config, io) => {
-  const token = await accessToken(config, io);
+  const memory = {};
+  const token = await accessToken(config, io, memory);
+  // An access token lives 15 minutes. When Work answers 401, sign in again (never with a token
+  // file, which cannot be renewed), at most a few times a run.
+  const renew = config.tokenFile
+    ? undefined
+    : async () => {
+        io.write('access token expired; signing in again');
+        session.token = await accessToken(config, io, memory);
+        return session.token;
+      };
+  const session = { token, renew };
+  if (!config.dryRunFirst) return loadOnce(config, io, session);
+  await loadOnce({ ...config, dryRun: true }, io, session);
+  return loadOnce({ ...config, dryRun: false }, io, session);
+};
+
+const loadOnce = async (config, io, session) => {
   const client = createWorkClient({
     baseUrl: config.api,
-    token,
+    token: session.token,
+    renew: session.renew,
     tenantId: config.tenantId,
     fetch: io.fetch,
     ...(io.sleep ? { sleep: io.sleep } : {}),
@@ -281,7 +314,7 @@ export const main = async (env = process.env, argv = process.argv.slice(2)) => {
     process.stderr.write(`load-synthetic: ${error.message} See tooling/testing-data/README.md.\n`);
     return 2;
   }
-  const secrets = [config.password].filter(Boolean);
+  const secrets = [config.password, config.totpSecret].filter(Boolean);
   const clean = (text) =>
     secrets.reduce((out, secret) => out.split(secret).join('[redacted]'), sanitize(text));
   try {
