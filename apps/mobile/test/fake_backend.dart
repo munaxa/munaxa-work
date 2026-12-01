@@ -117,6 +117,39 @@ class FakeBackend {
           },
         ],
       }),
+      ('GET', '/me/payroll/payslips/p-1') => _json({
+        'payrollResultId': 'p-1',
+        'periodStart': '2026-11-01',
+        'periodEnd': '2026-11-30',
+        'paymentDate': '2026-11-30',
+        'gross': {'amount': '1267.000', 'currencyCode': 'JOD'},
+        'totalDeductions': {'amount': '82.500', 'currencyCode': 'JOD'},
+        'net': {'amount': '1184.500', 'currencyCode': 'JOD'},
+        'earnings': [
+          {
+            'lineId': 'l-1',
+            'code': 'BASIC_SALARY',
+            'amount': {'amount': '1100.000', 'currencyCode': 'JOD'},
+          },
+          {
+            'lineId': 'l-2',
+            'code': 'TRANSPORT_ALLOWANCE',
+            'amount': {'amount': '167.000', 'currencyCode': 'JOD'},
+          },
+        ],
+        'deductions': [
+          {
+            'lineId': 'l-3',
+            'code': 'SSC_EMPLOYEE',
+            'amount': {'amount': '82.500', 'currencyCode': 'JOD'},
+            'statutory': {
+              'explanationEn': '7.5% of a contribution wage of JOD 1,100.000',
+              'explanationAr': '7.5% من أجر الاشتراك 1,100.000 دينار',
+              'flaggedForReview': false,
+            },
+          },
+        ],
+      }),
       _ => _json({'detail': 'Not found'}, 404),
     };
   }

@@ -109,9 +109,14 @@ class Initials extends StatelessWidget {
         height: size,
         alignment: Alignment.center,
         decoration: const BoxDecoration(color: Palette.avatar, shape: BoxShape.circle),
+        // Decoration sized to its circle, so it ignores the system text size (the name beside it
+        // grows instead).
         child: Text(
           of(name),
-          style: AppScope.of(context).type.strong(color: Palette.band).copyWith(fontSize: size * 0.38),
+          textScaler: TextScaler.noScaling,
+          style: AppScope.of(
+            context,
+          ).type.strong(color: Palette.band).copyWith(fontSize: size * 0.38, height: 1),
         ),
       ),
     );
@@ -391,6 +396,48 @@ class _SkeletonState extends State<Skeleton> with SingleTickerProviderStateMixin
             ? column
             : FadeTransition(opacity: Tween<double>(begin: 0.55, end: 1).animate(_pulse), child: column),
       ),
+    );
+  }
+}
+
+/// Whether the reader has asked for text well above normal size (system setting).
+bool largeText(BuildContext context) => MediaQuery.textScalerOf(context).scale(10) > 13.5;
+
+/// Text beside a small badge or action. With very large text the badge moves under the text, so
+/// nothing is squeezed into a narrow column or pushed off the screen.
+class SideBySide extends StatelessWidget {
+  const SideBySide({
+    super.key,
+    required this.main,
+    required this.trailing,
+    this.gap = 8,
+    this.crossAxisAlignment = CrossAxisAlignment.center,
+  });
+
+  final Widget main;
+  final Widget trailing;
+  final double gap;
+  final CrossAxisAlignment crossAxisAlignment;
+
+  @override
+  Widget build(BuildContext context) {
+    if (largeText(context)) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          main,
+          SizedBox(height: gap),
+          Align(alignment: AlignmentDirectional.centerStart, child: trailing),
+        ],
+      );
+    }
+    return Row(
+      crossAxisAlignment: crossAxisAlignment,
+      children: [
+        Expanded(child: main),
+        SizedBox(width: gap),
+        trailing,
+      ],
     );
   }
 }

@@ -337,29 +337,23 @@ class _ShiftCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
+          SideBySide(
             crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(s.todaysShift, style: type.small()),
-                    const SizedBox(height: 2),
-                    Text(
-                      start != null && end != null
-                          ? s.shiftTimes(f.time(start), f.time(end))
-                          : s.noShiftToday,
-                      style: start != null ? type.figure() : type.body(color: Palette.muted),
-                    ),
-                  ],
+            main: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(s.todaysShift, style: type.small()),
+                const SizedBox(height: 2),
+                Text(
+                  start != null && end != null ? s.shiftTimes(f.time(start), f.time(end)) : s.noShiftToday,
+                  style: start != null ? type.figure() : type.body(color: Palette.muted),
                 ),
-              ),
-              Pill(
-                clockedIn ? s.inSince(f.time(inSince)) : s.notClockedIn,
-                tone: clockedIn ? PillTone.ok : PillTone.neutral,
-              ),
-            ],
+              ],
+            ),
+            trailing: Pill(
+              clockedIn ? s.inSince(f.time(inSince)) : s.notClockedIn,
+              tone: clockedIn ? PillTone.ok : PillTone.neutral,
+            ),
           ),
           const SizedBox(height: 16),
           FilledButton(

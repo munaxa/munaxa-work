@@ -210,7 +210,7 @@ class _DayRow extends StatelessWidget {
             : '',
         Pill(s.dayComing, tone: PillTone.info),
       ),
-      null => (s.noTimes, Pill(isToday ? s.notClockedIn : s.noTimes)),
+      null => ('', Pill(isToday ? s.notClockedIn : s.noTimes)),
       _ when d.onLeave => ('', Pill(s.dayLeave, tone: PillTone.info)),
       _ when d.dayKind == 'holiday' => ('', Pill(s.dayHoliday)),
       _ when d.restDay && d.firstIn == null => ('', Pill(s.dayRest)),
@@ -231,20 +231,15 @@ class _DayRow extends StatelessWidget {
     };
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 10),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(f.dayLabel(civil), style: isToday ? type.strong() : type.body()),
-                if (detail.isNotEmpty) Text(detail, style: type.small(), textDirection: TextDirection.ltr),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          pill,
-        ],
+      child: SideBySide(
+        main: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(f.dayLabel(civil), style: isToday ? type.strong() : type.body()),
+            if (detail.isNotEmpty) Text(detail, style: type.small(), textDirection: TextDirection.ltr),
+          ],
+        ),
+        trailing: pill,
       ),
     );
   }

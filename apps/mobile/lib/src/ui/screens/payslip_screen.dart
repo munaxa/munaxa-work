@@ -115,36 +115,32 @@ class _Section extends StatelessWidget {
               for (final line in lines)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 10),
-                  child: Row(
+                  child: SideBySide(
                     crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(payLineName(app.language, line.code), style: type.body()),
-                            if (line.explanation != null) Text(line.explanation!, style: type.tiny()),
-                          ],
-                        ),
-                      ),
-                      Text(
-                        f.money(line.amount.amount, '').trim(),
-                        style: type.body(),
-                        textDirection: TextDirection.ltr,
-                      ),
-                    ],
+                    gap: 12,
+                    main: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(payLineName(app.language, line.code), style: type.body()),
+                        if (line.explanation != null) Text(line.explanation!, style: type.tiny()),
+                      ],
+                    ),
+                    trailing: Text(
+                      f.money(line.amount.amount, '').trim(),
+                      style: type.body(),
+                      textDirection: TextDirection.ltr,
+                    ),
                   ),
                 ),
               const Divider(height: 8, color: Palette.hairline),
-              Row(
-                children: [
-                  Expanded(child: Text(app.s.total, style: type.strong())),
-                  Text(
-                    f.money(total.amount, total.currency),
-                    style: type.strong(),
-                    textDirection: TextDirection.ltr,
-                  ),
-                ],
+              SideBySide(
+                gap: 12,
+                main: Text(app.s.total, style: type.strong()),
+                trailing: Text(
+                  f.money(total.amount, total.currency),
+                  style: type.strong(),
+                  textDirection: TextDirection.ltr,
+                ),
               ),
             ],
           ),
