@@ -23,13 +23,74 @@ class S {
     'Clock in, ask for leave, see your payslips and answer your team, wherever you are.',
     'سجّل حضورك، واطلب إجازة، واطّلع على قسائم راتبك، وردّ على فريقك، أينما كنت.',
   );
-  String get signInButton => _t('Sign in with Munaxa', 'تسجيل الدخول عبر Munaxa');
-  String get signInHint => _t(
-    'The Munaxa sign-in page opens in your phone’s browser, with your two-step code. Your password never passes through this app.',
-    'تُفتح صفحة تسجيل الدخول إلى Munaxa في متصفح هاتفك مع رمز التحقق بخطوتين. كلمة مرورك لا تمر عبر هذا التطبيق أبدًا.',
+  String get signInTitle => _t('Sign in to your account', 'سجّل الدخول إلى حسابك');
+  String get email => _t('Work email', 'البريد الإلكتروني للعمل');
+  String get password => _t('Password', 'كلمة المرور');
+  String get showPassword => _t('Show password', 'إظهار كلمة المرور');
+  String get hidePassword => _t('Hide password', 'إخفاء كلمة المرور');
+  String get signInButton => _t('Sign in', 'تسجيل الدخول');
+  String get signingIn => _t('Signing in…', 'جارٍ تسجيل الدخول…');
+  String get forgotPassword => _t('Forgot your password?', 'نسيت كلمة المرور؟');
+  String get orDivider => _t('or', 'أو');
+  String get signInWithCompany =>
+      _t('Sign in with Microsoft or Google', 'تسجيل الدخول عبر Microsoft أو Google');
+  String get waitingForBrowser => _t('Waiting for the browser…', 'بانتظار المتصفح…');
+  String get fillBoth => _t('Enter your email and password.', 'أدخل بريدك الإلكتروني وكلمة المرور.');
+
+  // Two-step
+  String get twoStepTitle => _t('Two-step sign-in', 'التحقق بخطوتين');
+  String get twoStepBody => _t(
+    'Enter the 6-digit code from your authenticator app.',
+    'أدخل الرمز المكوّن من 6 أرقام من تطبيق المصادقة.',
   );
-  String get signingIn => _t('Waiting for the browser…', 'بانتظار المتصفح…');
-  String signInError(String code) => switch (code) {
+  String get twoStepCode => _t('6-digit code', 'رمز من 6 أرقام');
+  String get recoveryBody => _t(
+    'Enter one of the recovery codes you saved when you set up two-step sign-in.',
+    'أدخل أحد رموز الاسترداد التي حفظتها عند إعداد التحقق بخطوتين.',
+  );
+  String get recoveryCode => _t('Recovery code', 'رمز الاسترداد');
+  String get useRecoveryCode => _t('Use a recovery code instead', 'استخدام رمز استرداد بدلًا من ذلك');
+  String get useAuthenticator => _t('Use my authenticator app', 'استخدام تطبيق المصادقة');
+  String get verify => _t('Continue', 'متابعة');
+  String get back => _t('Back', 'رجوع');
+
+  // Organisation choice
+  String get chooseCompanyTitle => _t('Choose your company', 'اختر شركتك');
+  String get chooseCompanyBody =>
+      _t('Your account belongs to more than one company.', 'حسابك ينتمي إلى أكثر من شركة.');
+
+  String signInError(String code, {int? retryAfterSeconds}) => switch (code) {
+    'invalid_credentials' => _t(
+      'That email and password do not match. Check them and try again.',
+      'البريد الإلكتروني وكلمة المرور غير متطابقين. تحقّق منهما وحاول مرة أخرى.',
+    ),
+    'invalid_code' => _t('That code is not right. Try again.', 'الرمز غير صحيح. حاول مرة أخرى.'),
+    'expired' => _t(
+      'That took too long. Please sign in again.',
+      'استغرق ذلك وقتًا طويلًا. سجّل الدخول مرة أخرى.',
+    ),
+    'locked' => _t(
+      'Too many wrong codes. Two-step sign-in is paused for a while; try again later.',
+      'رموز خاطئة كثيرة. أُوقف التحقق بخطوتين مؤقتًا؛ حاول لاحقًا.',
+    ),
+    'slow_down' =>
+      retryAfterSeconds == null || retryAfterSeconds < 60
+          ? _t(
+              'Too many tries. Wait a minute, then try again.',
+              'محاولات كثيرة. انتظر دقيقة ثم حاول مرة أخرى.',
+            )
+          : _t(
+              'Too many tries. Wait ${(retryAfterSeconds / 60).ceil()} minutes, then try again.',
+              'محاولات كثيرة. انتظر ${(retryAfterSeconds / 60).ceil()} دقيقة ثم حاول مرة أخرى.',
+            ),
+    'two_step_setup_required' => _t(
+      'Your company asks for two-step sign-in. Set it up once in the browser to continue.',
+      'تطلب شركتك التحقق بخطوتين. أعدّه مرة واحدة في المتصفح للمتابعة.',
+    ),
+    'password_change_required' => _t(
+      'You need to choose a new password. Continue in the browser to set it.',
+      'عليك اختيار كلمة مرور جديدة. تابع في المتصفح لتعيينها.',
+    ),
     'cancelled' => _t('Sign-in was closed before it finished.', 'أُغلق تسجيل الدخول قبل أن يكتمل.'),
     'offline' => _t(
       'No connection. Check your internet and try again.',
@@ -38,6 +99,10 @@ class S {
     'access_denied' => _t('Sign-in was refused.', 'رُفض تسجيل الدخول.'),
     _ => _t('Sign-in did not finish. Please try again.', 'لم يكتمل تسجيل الدخول. حاول مرة أخرى.'),
   };
+
+  /// These errors are solved in the browser: the screen offers to continue there.
+  bool needsBrowser(String code) => code == 'two_step_setup_required' || code == 'password_change_required';
+  String get continueInBrowser => _t('Continue in the browser', 'المتابعة في المتصفح');
   String get otherLanguage => isArabic ? 'English' : 'العربية';
 
   // App lock

@@ -45,6 +45,18 @@ class AppConfig {
   Uri get tokenUri => workOrigin.replace(path: '/api/auth/native/token');
   Uri get revokeUri => workOrigin.replace(path: '/api/auth/native/revoke');
 
+  /// The app's own sign-in form (Identity ADR-0012): address and password, the organisation picked
+  /// after it, the two-step code.
+  Uri get passwordUri => workOrigin.replace(path: '/api/auth/native/password');
+  Uri get organizationUri => workOrigin.replace(path: '/api/auth/native/organization');
+  Uri get twoStepUri => workOrigin.replace(path: '/api/auth/native/two-step');
+
+  /// Identity's "forgot your password" page, opened in the browser.
+  Uri forgotPasswordUri(String language) => workOrigin.replace(
+    path: '/api/auth/password/forgot',
+    queryParameters: {'lang': language, 'product': 'work'},
+  );
+
   /// Identity's two-step recovery codes page, opened in the browser.
   Uri recoveryCodesUri(String language) => workOrigin.replace(
     path: '/api/auth/mfa/recovery-codes',

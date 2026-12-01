@@ -4,6 +4,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:munaxa_work/src/auth/token_store.dart';
 import 'package:munaxa_work/src/l10n/strings.dart';
 import 'package:munaxa_work/src/ui/munaxa_work_app.dart';
+import 'package:munaxa_work/src/ui/widgets/brand.dart';
 
 import 'fake_backend.dart';
 
@@ -33,10 +34,14 @@ void main() {
 
   testWidgets('signed out: the sign-in screen, in English and Arabic', (tester) async {
     await pumpApp(tester, FakeBackend(), store: MemoryTokenStore());
-    expect(find.text('Sign in with Munaxa'), findsOneWidget);
+    expect(find.text('Work email'), findsOneWidget);
+    expect(find.text('Sign in with Microsoft or Google'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('Munaxa Work')), findsWidgets);
     await tester.tap(find.text('العربية'));
     await tester.pump();
-    expect(find.text('تسجيل الدخول عبر Munaxa'), findsOneWidget);
+    expect(find.text('البريد الإلكتروني للعمل'), findsOneWidget);
+    // The brand is artwork, never translated (owner rule, 1 Dec).
+    expect(find.bySemanticsLabel(RegExp('Munaxa Work')), findsWidgets);
   });
 
   testWidgets('Home greets the person and clocks them out', (tester) async {
@@ -57,12 +62,51 @@ void main() {
     expect(find.text('Clock in'), findsOneWidget);
   });
 
+  testWidgets('signs in on the app’s own screens: email and password, then the two-step code', (
+    tester,
+  ) async {
+    final backend = FakeBackend()..twoStep = true;
+    final store = MemoryTokenStore();
+    await pumpApp(tester, backend, store: store);
+    Future<void> settle() async {
+      for (var i = 0; i < 6; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+        await tester.pump(const Duration(milliseconds: 250));
+      }
+    }
+
+    await tester.tap(find.text('Sign in'));
+    await tester.pump();
+    expect(find.text('Enter your email and password.'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField).at(0), 'rania@example.test');
+    await tester.enterText(find.byType(TextField).at(1), 'wrong');
+    await tester.tap(find.text('Sign in'));
+    await settle();
+    expect(find.textContaining('do not match'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField).at(1), FakeBackend.password);
+    await tester.tap(find.text('Sign in'));
+    await settle();
+    expect(find.text('Two-step sign-in'), findsOneWidget);
+
+    // Six digits submit on their own.
+    await tester.enterText(find.byType(TextField), FakeBackend.twoStepCode);
+    await settle();
+    expect(store.session?.refreshToken, backend.currentRefresh);
+    expect(find.text('Two-step sign-in'), findsNothing);
+  });
+
   testWidgets('Arabic lays the app out right to left and keeps Munaxa in Latin', (tester) async {
+    final semantics = tester.ensureSemantics();
     await pumpApp(tester, FakeBackend(), language: 'ar');
     expect(find.text('مرحبًا، رانيا'), findsOneWidget);
-    expect(find.text('Munaxa Work'), findsOneWidget);
+    // The logo artwork, the same in every language, named in Latin letters for screen readers.
+    expect(find.byType(MunaxaWorkLogo), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('Munaxa Work')), findsWidgets);
     final direction = Directionality.of(tester.element(find.text('مرحبًا، رانيا')));
     expect(direction, TextDirection.rtl);
+    semantics.dispose();
   });
 
   testWidgets('a manager approves from the Team tab', (tester) async {
@@ -142,7 +186,7 @@ void main() {
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
       await tester.pump();
     }
-    expect(find.text('Sign in with Munaxa'), findsOneWidget);
+    expect(find.text('Work email'), findsOneWidget);
     expect(store.session, isNull);
   });
 

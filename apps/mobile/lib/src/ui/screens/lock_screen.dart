@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../theme/theme.dart';
+import '../widgets/brand.dart';
 import '../widgets/common.dart';
 
 /// In front of everything while the app lock is on and the phone has not checked the person yet.
@@ -31,6 +32,7 @@ class _LockScreenState extends State<LockScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              const MunaxaWorkLogo(height: 32),
               const Spacer(),
               const Icon(Icons.fingerprint, color: Palette.onBand, size: 56),
               const SizedBox(height: 16),

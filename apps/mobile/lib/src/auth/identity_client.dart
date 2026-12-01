@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io' show Platform;
 
 import 'package:http/http.dart' as http;
 
@@ -8,8 +9,12 @@ import 'pkce.dart';
 
 /// Munaxa Identity's native sign-in, as a client (Identity runbook native-sign-in.md).
 ///
-/// Three calls: `authorize` happens in the system browser, `token` exchanges or refreshes, and
-/// `revoke` signs this device out. No cookie and no client secret ever travel with them.
+/// The app's own sign-in form (Identity ADR-0012): `password`, then `two-step` or `organization`
+/// when Identity asks for them. The browser flow stays for Microsoft or Google sign-in and for
+/// setting two-step up: `authorize` happens in the system browser, `token` exchanges or refreshes,
+/// and `revoke` signs this device out. No cookie and no client secret ever travel with them.
+///
+/// The password is sent once, to Identity over TLS, and never kept, logged or stored.
 class IdentityClient {
   IdentityClient(this.config, {http.Client? httpClient}) : _http = httpClient ?? http.Client();
 
@@ -17,6 +22,79 @@ class IdentityClient {
   final http.Client _http;
 
   static const Duration _timeout = Duration(seconds: 20);
+
+  /// The same on every call: Identity ties a two-step challenge to the device that asked for it, and
+  /// lists the session under this name.
+  static final Map<String, String> _headers = {
+    'content-type': 'application/json',
+    'accept': 'application/json',
+    'user-agent': 'MunaxaWork/1 (${_platform()})',
+  };
+
+  static String _platform() {
+    try {
+      return Platform.isIOS ? 'iPhone' : 'Android';
+    } on Object {
+      return 'mobile';
+    }
+  }
+
+  /// The address and password typed on the sign-in screen.
+  Future<FormAnswer> signInWithPassword(String identifier, String password, {String? organization}) =>
+      _form(config.passwordUri, {
+        'client_id': config.clientId,
+        'identifier': identifier.trim(),
+        'password': password,
+        'organization': ?organization,
+      });
+
+  /// The organisation the person picked from their own list.
+  Future<FormAnswer> chooseOrganization(String choice, String organization) => _form(config.organizationUri, {
+    'client_id': config.clientId,
+    'choice': choice,
+    'organization': organization,
+  });
+
+  /// The six-digit code, or a recovery code.
+  Future<FormAnswer> twoStep(String challenge, {String? code, String? recoveryCode}) => _form(
+    config.twoStepUri,
+    {'client_id': config.clientId, 'challenge': challenge, 'code': ?code, 'recovery_code': ?recoveryCode},
+  );
+
+  Future<FormAnswer> _form(Uri uri, Map<String, String> body) async {
+    final http.Response response;
+    try {
+      response = await _http.post(uri, headers: _headers, body: jsonEncode(body)).timeout(_timeout);
+    } on Object {
+      return const FormAnswer.unreachable();
+    }
+    final json = _json(response.body);
+    if (response.statusCode == 200) {
+      final tokens = _tokensOf(json);
+      if (tokens != null) return FormAnswer.granted(tokens);
+      final next = json['next'];
+      final challenge = json['challenge'];
+      if (next == 'two_step' && challenge is String) return FormAnswer.twoStep(challenge);
+      final choice = json['choice'];
+      final list = json['organizations'];
+      if (next == 'choose_organization' && choice is String && list is List) {
+        final organizations = [
+          for (final item in list.whereType<Map<String, Object?>>())
+            if (item['key'] is String)
+              OrganizationOption(
+                key: item['key'] as String,
+                name: item['name'] is String ? item['name'] as String : item['key'] as String,
+              ),
+        ];
+        if (organizations.isNotEmpty) return FormAnswer.chooseOrganization(choice, organizations);
+      }
+      return const FormAnswer.refused('failed');
+    }
+    if (response.statusCode >= 500) return const FormAnswer.unreachable();
+    final error = json['error'];
+    final retryAfter = int.tryParse(response.headers['retry-after'] ?? '');
+    return FormAnswer.refused(error is String ? error : 'failed', retryAfterSeconds: retryAfter);
+  }
 
   /// The page the system browser opens.
   Uri authorizeUrl(PkcePair pkce, {String? organization}) => config.authorizeUri.replace(
@@ -77,7 +155,7 @@ class IdentityClient {
       await _http
           .post(
             config.revokeUri,
-            headers: const {'content-type': 'application/json', 'accept': 'application/json'},
+            headers: _headers,
             body: jsonEncode({'access_token': ?accessToken, 'refresh_token': ?refreshToken}),
           )
           .timeout(_timeout);
@@ -91,38 +169,34 @@ class IdentityClient {
     final http.Response response;
     try {
       response = await _http
-          .post(
-            config.tokenUri,
-            headers: const {'content-type': 'application/json', 'accept': 'application/json'},
-            body: jsonEncode(form),
-          )
+          .post(config.tokenUri, headers: _headers, body: jsonEncode(form))
           .timeout(_timeout);
     } on Object {
       return const TokenAnswer.unreachable();
     }
     if (response.statusCode == 200) {
-      final body = _json(response.body);
-      final access = body['access_token'];
-      final refresh = body['refresh_token'];
-      final organization = body['organization'];
-      final expiresIn = body['expires_in'];
-      if (access is String && refresh is String && organization is String) {
-        return TokenAnswer.granted(
-          Tokens(
-            accessToken: access,
-            refreshToken: refresh,
-            organization: organization,
-            expiresAt: DateTime.now().add(Duration(seconds: expiresIn is num ? expiresIn.toInt() : 300)),
-          ),
-        );
-      }
-      return const TokenAnswer.refused();
+      final tokens = _tokensOf(_json(response.body));
+      return tokens == null ? const TokenAnswer.refused() : TokenAnswer.granted(tokens);
     }
     // 400 invalid_grant and 401 invalid_client mean "sign in again"; anything else is temporary.
     if (response.statusCode == 400 || response.statusCode == 401) {
       return const TokenAnswer.refused();
     }
     return const TokenAnswer.unreachable();
+  }
+
+  static Tokens? _tokensOf(Map<String, Object?> body) {
+    final access = body['access_token'];
+    final refresh = body['refresh_token'];
+    final organization = body['organization'];
+    final expiresIn = body['expires_in'];
+    if (access is! String || refresh is! String || organization is! String) return null;
+    return Tokens(
+      accessToken: access,
+      refreshToken: refresh,
+      organization: organization,
+      expiresAt: DateTime.now().add(Duration(seconds: expiresIn is num ? expiresIn.toInt() : 300)),
+    );
   }
 
   static Map<String, Object?> _json(String text) {
@@ -166,4 +240,54 @@ class SignInReturn {
 
   final String? code;
   final String? error;
+}
+
+/// One organisation the person may sign in to, by its name.
+class OrganizationOption {
+  const OrganizationOption({required this.key, required this.name});
+
+  final String key;
+  final String name;
+}
+
+/// What the sign-in form's step answered.
+class FormAnswer {
+  const FormAnswer.granted(Tokens this.tokens)
+    : challenge = null,
+      choice = null,
+      organizations = const [],
+      error = null,
+      retryAfterSeconds = null;
+  const FormAnswer.twoStep(String this.challenge)
+    : tokens = null,
+      choice = null,
+      organizations = const [],
+      error = null,
+      retryAfterSeconds = null;
+  const FormAnswer.chooseOrganization(String this.choice, this.organizations)
+    : tokens = null,
+      challenge = null,
+      error = null,
+      retryAfterSeconds = null;
+  const FormAnswer.refused(String this.error, {this.retryAfterSeconds})
+    : tokens = null,
+      challenge = null,
+      choice = null,
+      organizations = const [];
+  const FormAnswer.unreachable()
+    : tokens = null,
+      challenge = null,
+      choice = null,
+      organizations = const [],
+      error = 'offline',
+      retryAfterSeconds = null;
+
+  final Tokens? tokens;
+  final String? challenge;
+  final String? choice;
+  final List<OrganizationOption> organizations;
+
+  /// Identity's error code (`invalid_credentials`, `invalid_code`, `slow_down`, ...) or `offline`.
+  final String? error;
+  final int? retryAfterSeconds;
 }

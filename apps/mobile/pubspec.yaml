@@ -30,6 +30,9 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  # The Munaxa Work logo, copied from @munaxa/platform assets/work (the brand's source).
+  assets:
+    - assets/brand/
   # Bundled, so the app never fetches a font at run time. SIL Open Font Licence 1.1
   # (assets/fonts/ofl_*.txt).
   fonts:
