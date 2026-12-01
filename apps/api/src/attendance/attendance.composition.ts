@@ -8,6 +8,7 @@ import {
 } from '@work/attendance';
 import type { EmploymentSnapshot, EmploymentView } from '@work/employment';
 
+import { AttendanceAudienceDirectory } from './attendance-audience.js';
 import { AttendanceLeaveDirectory } from './leave.directory.js';
 import type { Asking } from '../leave/leave.composition.js';
 import {
@@ -261,6 +262,8 @@ export const attendanceModuleFor = (
       // asked" rather than "no leave approved" (ADR-0056).
       leave: new AttendanceLeaveDirectory(sender),
       clock: systemClock,
+      // Who "me" is for `me/attendance`: the caller's own primary employment, or nobody.
+      audience: new AttendanceAudienceDirectory(sender),
     },
     sender,
   );

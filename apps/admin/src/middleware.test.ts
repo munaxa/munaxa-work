@@ -141,6 +141,8 @@ describe('the Admin middleware', () => {
   });
 
   it('applies to pages only', () => {
-    expect(config.matcher).toEqual(['/((?!_next/static|_next/image|favicon.ico|api/).*)']);
+    expect(config.matcher).toEqual([
+      '/((?!_next/static|_next/image|favicon.ico|api/|app/|\\.well-known/).*)',
+    ]);
   });
 });

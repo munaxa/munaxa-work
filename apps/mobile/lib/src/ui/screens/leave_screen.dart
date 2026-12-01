@@ -1,0 +1,158 @@
+import 'package:flutter/material.dart';
+
+import '../../api/models.dart';
+import '../../api/work_api.dart';
+import '../../app/app_state.dart';
+import '../../theme/theme.dart';
+import '../widgets/common.dart';
+import '../widgets/leave_widgets.dart';
+import 'ask_leave_sheet.dart';
+
+class LeaveData {
+  const LeaveData(this.balances, this.types, this.requests);
+  final List<LeaveBalance> balances;
+  final List<LeaveType> types;
+  final List<LeaveRequest> requests;
+
+  static Future<ApiResult<LeaveData>> load(AppState app) async {
+    final balances = app.api.get('/me/leave/balances', LeaveBalance.list);
+    final types = app.api.get('/me/leave/types', LeaveType.list);
+    final requests = app.api.get('/me/leave/requests', LeaveRequest.list, query: {'size': '50'});
+    final r = await requests;
+    if (r is! ApiOk<List<LeaveRequest>>) return failureAs(r);
+    final b = await balances;
+    final t = await types;
+    return ApiOk(
+      LeaveData(
+        b is ApiOk<List<LeaveBalance>> ? b.value : const [],
+        t is ApiOk<List<LeaveType>> ? t.value : const [],
+        r.value,
+      ),
+    );
+  }
+}
+
+class LeaveScreen extends StatelessWidget {
+  const LeaveScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    return Loader<LeaveData>(
+      cacheKey: 'leave',
+      load: () => LeaveData.load(app),
+      builder: (context, result, reload) {
+        final s = app.s;
+        return PlainPage(
+          title: s.leaveTitle,
+          onRefresh: reload,
+          children: switch (result) {
+            null => [const Skeleton()],
+            ApiOk(:final value) => _content(context, app, value, reload),
+            _ => [StatusPanel(message: problemText(app, result), onRetry: reload)],
+          },
+        );
+      },
+    );
+  }
+
+  List<Widget> _content(BuildContext context, AppState app, LeaveData data, Future<void> Function() reload) {
+    final s = app.s;
+    final type = app.type;
+    return [
+      if (data.balances.isEmpty)
+        CardBox(
+          child: Text(s.noBalances, style: type.body(color: Palette.muted)),
+        )
+      else
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final width = (constraints.maxWidth - 12) / 2;
+            return Wrap(
+              spacing: 12,
+              runSpacing: 12,
+              children: [
+                for (final balance in data.balances)
+                  SizedBox(
+                    width: width,
+                    child: CardBox(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(leaveTypeName(app, data.types, balance.leaveTypeId), style: type.small()),
+                          const SizedBox(height: 4),
+                          Text(app.formats.hours(balance.availableMinutes), style: type.figure()),
+                          Text(s.hoursAvailable('').trim(), style: type.tiny()),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+      const SizedBox(height: 16),
+      FilledButton.icon(
+        onPressed: () async {
+          final sent = await showAskLeaveSheet(context, types: data.types, balances: data.balances);
+          if (sent == true) await reload();
+        },
+        icon: const Icon(Icons.add),
+        label: Text(s.askForLeave),
+      ),
+      SectionTitle(s.myRequests),
+      if (data.requests.isEmpty)
+        CardBox(
+          child: Text(s.noRequestsYet, style: type.body(color: Palette.muted)),
+        )
+      else
+        CardBox(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          child: Column(
+            children: [
+              for (final (i, request) in data.requests.indexed) ...[
+                if (i > 0) const Divider(height: 12, color: Palette.hairline),
+                RequestRow(
+                  request: request,
+                  types: data.types,
+                  manager: app.me?.manager,
+                  onTap: request.canWithdraw ? () => _withdraw(context, app, request, reload) : null,
+                ),
+              ],
+            ],
+          ),
+        ),
+      if (data.requests.any((r) => r.canWithdraw)) Note(s.tapToCancel),
+    ];
+  }
+
+  Future<void> _withdraw(
+    BuildContext context,
+    AppState app,
+    LeaveRequest request,
+    Future<void> Function() reload,
+  ) async {
+    final s = app.s;
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(s.cancelRequestQuestion, style: app.type.heading()),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(s.keepIt)),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: TextButton.styleFrom(foregroundColor: Palette.danger),
+            child: Text(s.cancelRequest),
+          ),
+        ],
+      ),
+    );
+    if (yes != true || !context.mounted) return;
+    final result = await app.api.post('/me/leave/requests/${request.id}/withdrawal', {
+      'expectedVersion': request.version,
+    }, (json) => json);
+    if (!context.mounted) return;
+    showToast(context, result is ApiOk ? s.requestCancelled : problemText(app, result));
+    await reload();
+  }
+}

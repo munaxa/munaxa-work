@@ -98,5 +98,7 @@ export const middleware = (request: NextRequest): NextResponse => {
 
 export const config = {
   // Pages only. Assets and the framework's own routes never carry a decision worth making.
-  matcher: ['/((?!_next/static|_next/image|favicon.ico|api/).*)'],
+  // `app/` and `.well-known/` answer the mobile app's sign-in return and App Link check, which
+  // must never be sent through a session refresh or a language redirect.
+  matcher: ['/((?!_next/static|_next/image|favicon.ico|api/|app/|\\.well-known/).*)'],
 };

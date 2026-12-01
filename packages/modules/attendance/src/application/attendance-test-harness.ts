@@ -24,6 +24,8 @@ import type {
   LeaveDirectoryPort,
 } from './cross-module-ports.js';
 import type { CommandSender } from './transfer.use-case.js';
+import type { AttendanceAudiencePort } from './attendance-audience-port.js';
+import type { AttendanceDependencies } from './attendance-dependencies.js';
 
 /**
  * The harness this module's application-service tests share.
@@ -161,7 +163,12 @@ export const harnessWithStores = (
   tenantId: string,
   stores: InMemoryAttendanceStores,
   granted: readonly string[] = ALL,
-  shared?: { readonly employment?: FakeEmployment; readonly leave?: FakeLeave },
+  shared?: {
+    readonly employment?: FakeEmployment;
+    readonly leave?: FakeLeave;
+    /** Who the caller is, for the self-service reads and punches. */
+    readonly audience?: AttendanceAudiencePort;
+  },
 ): Harness => {
   const work = new InMemoryUnitOfWork(tenantId);
   const permissions: PermissionChecker = permitting(...granted);
@@ -171,16 +178,30 @@ export const harnessWithStores = (
   // The same deferred seam the composition root uses, so import is exercised through the real
   // dispatcher rather than through a shortcut only the tests have.
   const sender: CommandSender = { send: (command) => dispatcher.send(command) };
-  const module = attendanceModule({ unitOfWork: work, stores, employment, leave, clock }, sender);
+  const module = attendanceModule(
+    withAudience({ unitOfWork: work, stores, employment, leave, clock }, shared?.audience),
+    sender,
+  );
 
+  register(dispatcher, module);
+  return { stores, work, dispatcher, employment, leave };
+};
+
+const register = (dispatcher: Dispatcher, module: ReturnType<typeof attendanceModule>): void => {
   for (const handler of module.commands ?? []) {
     dispatcher.registerCommand(handler);
   }
   for (const handler of module.queries ?? []) {
     dispatcher.registerQuery(handler);
   }
-  return { stores, work, dispatcher, employment, leave };
 };
+
+/** The dependencies, with the caller's identity when a test gives one. */
+const withAudience = (
+  dependencies: AttendanceDependencies,
+  audience: AttendanceAudiencePort | undefined,
+): AttendanceDependencies =>
+  audience === undefined ? dependencies : { ...dependencies, audience };
 
 export const send = <TResult>(
   harness: Harness,

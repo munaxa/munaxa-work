@@ -5077,6 +5077,37 @@
         "tags": ["letters"]
       }
     },
+    "/api/v1/me/attendance": {
+      "get": {
+        "operationId": "MyAttendanceController_read_v1",
+        "parameters": [],
+        "responses": {
+          "200": { "description": "Never device evidence or coordinates." },
+          "403": { "description": "The caller lacks the own-attendance permission." }
+        },
+        "summary": "My days (at most a month) and my punches since yesterday",
+        "tags": ["self-service"]
+      }
+    },
+    "/api/v1/me/attendance/events": {
+      "post": {
+        "operationId": "MyAttendanceController_punch_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/OwnPunchBody" } }
+          }
+        },
+        "responses": {
+          "200": { "description": "`alreadyRecorded` says whether this call created the punch." },
+          "403": { "description": "The caller lacks the own-attendance permission." },
+          "409": { "description": "No employment is linked to this sign-in, or it has ended." }
+        },
+        "summary": "Clock in or out. Safe to send twice with the same clientKey",
+        "tags": ["self-service"]
+      }
+    },
     "/api/v1/me/leave/balances": {
       "get": {
         "operationId": "MyLeaveController_balances_v1",
@@ -13436,6 +13467,26 @@
           "metadata": { "type": "object" }
         },
         "required": ["requisitionId", "title"]
+      },
+      "OwnPunchBody": {
+        "type": "object",
+        "properties": {
+          "kind": { "type": "string", "enum": ["clock_in", "clock_out"] },
+          "clientKey": {
+            "type": "string",
+            "description": "The app’s own key for this tap (a UUID), so a retry never records it twice."
+          },
+          "reportedAt": {
+            "format": "date-time",
+            "type": "string",
+            "description": "When the person tapped, by the phone’s clock. Used only within the tenant’s skew tolerance."
+          },
+          "capturedOffline": {
+            "type": "boolean",
+            "description": "Tapped with no connection and sent later."
+          }
+        },
+        "required": ["kind", "clientKey"]
       },
       "OwnRequestBody": {
         "type": "object",

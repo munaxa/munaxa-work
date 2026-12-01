@@ -39,6 +39,20 @@ export type {
   LeaveDirectoryPort,
 } from './application/cross-module-ports.js';
 export type { AttendanceDependencies } from './application/attendance-dependencies.js';
+export {
+  noAttendanceAudience,
+  type AttendanceAudiencePort,
+} from './application/attendance-audience-port.js';
+export type {
+  OwnPunchRecorded,
+  ReadMyAttendance,
+  RecordMyPunch,
+} from './application/self-service.use-case.js';
+export type {
+  OwnAttendanceView,
+  OwnDayView,
+  OwnPunchView,
+} from './application/self-service-views.js';
 export type { CommandSender } from './application/transfer.use-case.js';
 export { postgresAttendanceStores } from './infrastructure/attendance-stores.js';
 
@@ -77,6 +91,7 @@ export type { AttendanceExport } from './application/transfer.use-case.js';
 // Transport — the controllers the API mounts.
 export { AttendanceDispatcher } from './api/attendance-dispatcher.js';
 export { AttendanceController } from './api/attendance.controller.js';
+export { MyAttendanceController } from './api/my-attendance.controller.js';
 export { AttendanceDayController } from './api/day.controller.js';
 export { AttendanceCorrectionController } from './api/correction.controller.js';
 export { AttendanceShiftController } from './api/shift.controller.js';

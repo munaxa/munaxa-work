@@ -1,0 +1,73 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:munaxa_work/src/api/models.dart';
+import 'package:munaxa_work/src/l10n/formats.dart';
+import 'package:munaxa_work/src/l10n/strings.dart';
+
+void main() {
+  setUpAll(() async {
+    await initializeDateFormatting('en');
+    await initializeDateFormatting('ar');
+  });
+
+  test('money keeps the exact decimal and groups thousands', () {
+    const f = Formats('en');
+    expect(f.money('1184.500', 'JOD'), 'JOD 1,184.500');
+    expect(f.money('-82.5', 'JOD'), '-JOD 82.5');
+    expect(f.money('1234567', 'USD'), 'USD 1,234,567');
+  });
+
+  test('durations and hours in both languages', () {
+    expect(const Formats('en').duration(250), '4 h 10 min');
+    expect(const Formats('en').duration(45), '45 min');
+    expect(const Formats('ar').duration(120), '2 س');
+    expect(const Formats('en').hours(6720), '112 hours');
+    expect(const Formats('en').hours(450), '7.5 hours');
+    expect(const Formats('en').hours(60), '1 hour');
+  });
+
+  test('ranges', () {
+    expect(const Formats('en').range('2026-12-06', '2026-12-10'), '6 to 10 Dec');
+    expect(const Formats('en').range('2026-12-06', '2026-12-06'), '6 Dec');
+    expect(const Formats('en').range('2026-11-29', '2026-12-05'), '29 Nov to 5 Dec');
+  });
+
+  test('times keep Western digits in Arabic', () {
+    expect(const Formats('ar').time(DateTime(2026, 12, 1, 7, 52)), '07:52');
+  });
+
+  test('"Munaxa" is never translated in Arabic', () {
+    for (final text in [S.ar.appName, S.ar.signInButton, S.ar.lockedBody, S.ar.offline]) {
+      expect(text, contains('Munaxa'));
+      expect(text, isNot(contains('مناكسا')));
+    }
+  });
+
+  test('a refusal key becomes a sentence a person understands', () {
+    expect(S.en.refusal('leave.rejection.insufficient_balance'), contains('Not enough leave'));
+    expect(S.en.refusal('attendance.conflict.no_own_employment'), S.en.notLinked);
+    expect(S.en.refusal('something.unknown'), 'That was not accepted.');
+  });
+
+  test('models survive odd shapes', () {
+    expect(MyAttendance.from(null).linked, isFalse);
+    expect(LeaveRequest.list({'items': 'nope'}), isEmpty);
+    expect(
+      Payslip.from({
+        'net': {'amount': '10.000', 'currencyCode': 'JOD'},
+      }).net.amount,
+      '10.000',
+    );
+    final attendance = MyAttendance.from({
+      'linked': true,
+      'today': '2026-12-01',
+      'recentPunches': [
+        {'kind': 'clock_in', 'occurredAt': '2026-12-01T05:00:00Z'},
+        {'kind': 'clock_out', 'occurredAt': '2026-12-01T07:00:00Z'},
+        {'kind': 'clock_in', 'occurredAt': '2026-12-01T08:00:00Z'},
+      ],
+    });
+    expect(attendance.inSince, isNotNull);
+    expect(attendance.workedTodayMinutes(DateTime.parse('2026-12-01T09:30:00Z')), 210);
+  });
+}
