@@ -32,18 +32,24 @@ class _ShellState extends State<Shell> {
     final index = tabs.indexWhere((t) => t.$1 == _tab).clamp(0, tabs.length - 1);
     final current = tabs[index].$1;
     return Scaffold(
-      body: KeyedSubtree(
-        key: ValueKey(current),
-        child: switch (current) {
-          'leave' => const LeaveScreen(),
-          'pay' => const PayScreen(),
-          'team' => const TeamScreen(),
-          'me' => const MeScreen(),
-          _ => HomeScreen(openTab: (tab) => setState(() => _tab = tab)),
-        },
+      // A short cross-fade between tabs; none when the phone asks for less motion.
+      body: AnimatedSwitcher(
+        duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 180),
+        child: KeyedSubtree(
+          key: ValueKey(current),
+          child: switch (current) {
+            'leave' => const LeaveScreen(),
+            'pay' => const PayScreen(),
+            'team' => const TeamScreen(),
+            'me' => const MeScreen(),
+            _ => HomeScreen(openTab: (tab) => setState(() => _tab = tab)),
+          },
+        ),
       ),
       bottomNavigationBar: DecoratedBox(
-        decoration: const BoxDecoration(border: Border(top: BorderSide(color: Color(0xFFEBE6E9)))),
+        decoration: const BoxDecoration(
+          border: Border(top: BorderSide(color: Color(0xFFEBE6E9))),
+        ),
         child: NavigationBar(
           selectedIndex: index,
           onDestinationSelected: (i) => setState(() => _tab = tabs[i].$1),

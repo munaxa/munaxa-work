@@ -34,11 +34,17 @@ class _LockScreenState extends State<LockScreen> {
               const Spacer(),
               const Icon(Icons.fingerprint, color: Palette.onBand, size: 56),
               const SizedBox(height: 16),
-              Text(app.s.lockedTitle,
-                  style: app.type.title(color: Palette.onBand), textAlign: TextAlign.center),
+              Text(
+                app.s.lockedTitle,
+                style: app.type.title(color: Palette.onBand),
+                textAlign: TextAlign.center,
+              ),
               const SizedBox(height: 8),
-              Text(app.s.lockedBody,
-                  style: app.type.body(color: Palette.onBandMuted), textAlign: TextAlign.center),
+              Text(
+                app.s.lockedBody,
+                style: app.type.body(color: Palette.onBandMuted),
+                textAlign: TextAlign.center,
+              ),
               const Spacer(),
               FilledButton.icon(
                 onPressed: app.unlock,

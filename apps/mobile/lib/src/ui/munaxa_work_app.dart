@@ -20,6 +20,9 @@ class MunaxaWorkApp extends StatefulWidget {
 }
 
 class _MunaxaWorkAppState extends State<MunaxaWorkApp> with WidgetsBindingObserver {
+  /// While the app is not in front, its screens are covered, so the app switcher shows the brand
+  /// and not a name, a balance or a team's leave.
+  bool _covered = false;
   @override
   void initState() {
     super.initState();
@@ -34,6 +37,8 @@ class _MunaxaWorkAppState extends State<MunaxaWorkApp> with WidgetsBindingObserv
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    final away = state != AppLifecycleState.resumed;
+    if (away != _covered) setState(() => _covered = away);
     if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) {
       widget.app.wentToBackground();
     } else if (state == AppLifecycleState.resumed) {
@@ -59,6 +64,18 @@ class _MunaxaWorkAppState extends State<MunaxaWorkApp> with WidgetsBindingObserv
             supportedLocales: const [Locale('en'), Locale('ar')],
             localizationsDelegates: GlobalMaterialLocalizations.delegates,
             home: _home(app),
+            builder: (context, child) => Stack(
+              children: [
+                ?child,
+                if (_covered)
+                  const Positioned.fill(
+                    child: ColoredBox(
+                      color: Palette.band,
+                      child: Center(child: Icon(Icons.lock_outline, color: Palette.onBand, size: 40)),
+                    ),
+                  ),
+              ],
+            ),
           );
         },
       ),
@@ -76,7 +93,9 @@ class _MunaxaWorkAppState extends State<MunaxaWorkApp> with WidgetsBindingObserv
         if (app.locked) return const LockScreen();
         if (app.noCompany || app.profileFailed) return const NoCompanyScreen();
         if (app.profile == null) {
-          return const Scaffold(body: Center(child: CircularProgressIndicator(color: Palette.brand)));
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator(color: Palette.brand)),
+          );
         }
         return const Shell();
     }

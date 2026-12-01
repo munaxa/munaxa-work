@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 
+import { publicOrigin } from '../../../middleware';
 import { androidAppLinkConfig, openInAppAddress, signedInPage } from '../../../mobile/app-links';
 
 /**
@@ -12,7 +13,9 @@ import { androidAppLinkConfig, openInAppAddress, signedInPage } from '../../../m
  */
 export const GET = (request: NextRequest): NextResponse => {
   const config = androidAppLinkConfig(process.env);
-  const host = request.nextUrl.host;
+  // The host the browser is on (as the middleware works it out), never Next's internal one: the
+  // app's link filter names the public host.
+  const host = new URL(publicOrigin(request)).host;
   const open =
     config === undefined
       ? undefined

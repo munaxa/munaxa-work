@@ -18,13 +18,14 @@ permissions:
   contents: read
 
 jobs:
-  apk:
-    name: Build and publish the Testing APK
+  build:
+    name: Build the Testing APK
+    # Published builds come from main only, even when started by hand.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
-      # Creates the pre-release that carries the APK. Nothing else is written.
-      contents: write
+      contents: read
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
@@ -60,6 +61,30 @@ jobs:
         working-directory: apps/mobile
         run: node ../../tooling/mobile/check-apk-signer.mjs build/app/outputs/flutter-apk/app-release.apk
 
+      - name: Name the APK
+        run: cp apps/mobile/build/app/outputs/flutter-apk/app-release.apk "munaxa-work-testing-1.0.${{ github.run_number }}.apk"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: testing-apk
+          path: munaxa-work-testing-1.0.${{ github.run_number }}.apk
+          retention-days: 3
+          if-no-files-found: error
+
+  publish:
+    name: Publish the pre-release
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      # Only this job can write, and it runs no third-party build code: it downloads the APK the
+      # build job made and creates the pre-release.
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: testing-apk
+
       - name: Publish the pre-release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -67,7 +92,6 @@ jobs:
           SHA: ${{ github.sha }}
         run: |
           apk="munaxa-work-testing-1.0.${RUN}.apk"
-          cp apps/mobile/build/app/outputs/flutter-apk/app-release.apk "$apk"
           sum=$(sha256sum "$apk" | cut -d' ' -f1)
           {
             echo "Munaxa Work for Android, Testing build 1.0.${RUN} (commit ${SHA})."
@@ -76,6 +100,7 @@ jobs:
             echo
             echo "To install on an Android phone: open this page on the phone, tap the .apk file"
             echo "below, allow installs from your browser when Android asks, then tap Install."
+            echo "Install Munaxa Work only from this page."
             echo
             echo "SHA-256 of the APK: ${sum}"
           } > notes.md

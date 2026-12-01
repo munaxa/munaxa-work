@@ -24,11 +24,17 @@ void main() {
     test('refuses another state, another issuer, or another address', () {
       final iss = 'https://id.test.munaxa.com';
       expect(identity.readReturn(link({'code': 'c', 'state': 'other', 'iss': iss}), pkce).code, isNull);
-      expect(identity.readReturn(link({'code': 'c', 'state': pkce.state, 'iss': 'https://evil.example'}), pkce).code,
-          isNull);
+      expect(
+        identity
+            .readReturn(link({'code': 'c', 'state': pkce.state, 'iss': 'https://evil.example'}), pkce)
+            .code,
+        isNull,
+      );
       expect(identity.readReturn(link({'code': 'c', 'state': pkce.state}), pkce).code, isNull);
       expect(
-        identity.readReturn(link({'code': 'c', 'state': pkce.state, 'iss': iss}, host: 'evil.example'), pkce).code,
+        identity
+            .readReturn(link({'code': 'c', 'state': pkce.state, 'iss': iss}, host: 'evil.example'), pkce)
+            .code,
         isNull,
       );
       expect(identity.readReturn('munaxa-work://x?code=c&state=${pkce.state}&iss=$iss', pkce).code, isNull);
@@ -57,14 +63,17 @@ void main() {
       final backend = FakeBackend();
       final store = MemoryTokenStore();
       late Uri opened;
-      final app = backend.appWith(store, browser: (url, config) async {
-        opened = url;
-        return Uri.https('work.test.munaxa.com', '/app/signed-in', {
-          'code': 'code-1',
-          'state': url.queryParameters['state']!,
-          'iss': 'https://id.test.munaxa.com',
-        }).toString();
-      });
+      final app = backend.appWith(
+        store,
+        browser: (url, config) async {
+          opened = url;
+          return Uri.https('work.test.munaxa.com', '/app/signed-in', {
+            'code': 'code-1',
+            'state': url.queryParameters['state']!,
+            'iss': 'https://id.test.munaxa.com',
+          }).toString();
+        },
+      );
       await app.session.signIn();
       expect(opened.path, '/api/auth/native/authorize');
       expect(opened.queryParameters['code_challenge_method'], 'S256');
@@ -77,8 +86,11 @@ void main() {
 
     test('a sign-in return that does not match is refused', () async {
       final backend = FakeBackend();
-      final app = backend.appWith(MemoryTokenStore(), browser: (url, config) async =>
-          'https://work.test.munaxa.com/app/signed-in?code=x&state=forged&iss=https://id.test.munaxa.com');
+      final app = backend.appWith(
+        MemoryTokenStore(),
+        browser: (url, config) async =>
+            'https://work.test.munaxa.com/app/signed-in?code=x&state=forged&iss=https://id.test.munaxa.com',
+      );
       await app.session.signIn();
       expect(app.session.phase, SessionPhase.signedOut);
       expect(backend.tokenCalls, 0);
@@ -126,6 +138,16 @@ void main() {
       await app.signOut();
       expect((app.store as MemoryTokenStore).session, isNull);
       expect(backend.calls, contains('POST /api/auth/native/revoke'));
+      expect(app.session.phase, SessionPhase.signedOut);
+    });
+    test('signing out during a refresh never brings the session back', () async {
+      final backend = FakeBackend();
+      final app = await backend.signedInApp();
+      final store = app.store as MemoryTokenStore;
+      final refresh = app.session.accessToken(forceRefresh: true);
+      await app.session.signOut();
+      expect(await refresh, isNull);
+      expect(store.session, isNull);
       expect(app.session.phase, SessionPhase.signedOut);
     });
   });

@@ -36,16 +36,15 @@ class AppType {
 
   bool get _arabic => language == 'ar';
 
-  TextStyle _style(String latin, double size, FontWeight weight, Color color, {double? height}) =>
-      TextStyle(
-        fontFamily: _arabic ? 'IBMPlexSansArabic' : latin,
-        fontSize: size,
-        fontWeight: weight,
-        // The Latin fonts are variable: the weight axis is set explicitly so every renderer agrees.
-        fontVariations: _arabic ? null : [FontVariation('wght', weight.value.toDouble())],
-        color: color,
-        height: height,
-      );
+  TextStyle _style(String latin, double size, FontWeight weight, Color color, {double? height}) => TextStyle(
+    fontFamily: _arabic ? 'IBMPlexSansArabic' : latin,
+    fontSize: size,
+    fontWeight: weight,
+    // The Latin fonts are variable: the weight axis is set explicitly so every renderer agrees.
+    fontVariations: _arabic ? null : [FontVariation('wght', weight.value.toDouble())],
+    color: color,
+    height: height,
+  );
 
   TextStyle display({Color color = Palette.ink}) =>
       _style('Sora', 28, _arabic ? FontWeight.w700 : FontWeight.w600, color, height: 1.2);
@@ -136,9 +135,8 @@ ThemeData buildTheme(String language) {
         ),
       ),
       iconTheme: WidgetStateProperty.resolveWith(
-        (states) => IconThemeData(
-          color: states.contains(WidgetState.selected) ? Palette.brand : Palette.muted,
-        ),
+        (states) =>
+            IconThemeData(color: states.contains(WidgetState.selected) ? Palette.brand : Palette.muted),
       ),
     ),
   );

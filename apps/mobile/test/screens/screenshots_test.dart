@@ -32,7 +32,9 @@ void main() {
       'assets/fonts/IBMPlexSansArabic-Bold.ttf',
     ]);
     final flutterRoot = Platform.environment['FLUTTER_ROOT'] ?? '/opt/flutter-sdk/flutter';
-    await _font('MaterialIcons', ['$flutterRoot/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf']);
+    await _font('MaterialIcons', [
+      '$flutterRoot/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
+    ]);
   });
 
   Future<void> settle(WidgetTester tester) async {

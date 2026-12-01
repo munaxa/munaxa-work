@@ -33,8 +33,10 @@ class SignInScreen extends StatelessWidget {
                         onPressed: () => app.setLanguage(app.language == 'ar' ? 'en' : 'ar'),
                         style: TextButton.styleFrom(foregroundColor: Palette.onBand),
                         // The other language's name in its own font.
-                        child: Text(s.otherLanguage,
-                            style: AppType(app.language == 'ar' ? 'en' : 'ar').strong(color: Palette.onBand)),
+                        child: Text(
+                          s.otherLanguage,
+                          style: AppType(app.language == 'ar' ? 'en' : 'ar').strong(color: Palette.onBand),
+                        ),
                       ),
                     ),
                     const Spacer(),
@@ -67,11 +69,16 @@ class SignInScreen extends StatelessWidget {
                       child: Text(busy ? s.signingIn : s.signInButton),
                     ),
                     const SizedBox(height: 14),
-                    Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      const Icon(Icons.lock_outline, size: 16, color: Palette.onBandMuted),
-                      const SizedBox(width: 6),
-                      Expanded(child: Text(s.signInHint, style: type.small(color: Palette.onBandMuted))),
-                    ]),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Icon(Icons.lock_outline, size: 16, color: Palette.onBandMuted),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(s.signInHint, style: type.small(color: Palette.onBandMuted)),
+                        ),
+                      ],
+                    ),
                     const SizedBox(height: 24),
                   ],
                 ),
@@ -104,16 +111,16 @@ class _Wordmark extends StatelessWidget {
                 width: 44,
                 height: 44,
                 alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: Palette.brand,
-                  borderRadius: BorderRadius.circular(12),
-                ),
+                decoration: BoxDecoration(color: Palette.brand, borderRadius: BorderRadius.circular(12)),
                 child: Text('m', style: latin.title(color: Palette.onBand)),
               ),
               const SizedBox(width: 12),
               Text('munaxa', style: latin.title(color: Palette.onBand)),
               const SizedBox(width: 6),
-              Text('work', style: latin.title(color: Palette.onBandMuted).copyWith(fontWeight: FontWeight.w400)),
+              Text(
+                'work',
+                style: latin.title(color: Palette.onBandMuted).copyWith(fontWeight: FontWeight.w400),
+              ),
             ],
           ),
         ),

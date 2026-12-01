@@ -19,8 +19,7 @@ class Formats {
 
   /// "Tuesday, 1 December".
   String longDay(DateTime value) =>
-      _date(language == 'ar' ? 'EEEE، d MMMM' : 'EEEE, d MMMM')
-          .format(value.toLocal());
+      _date(language == 'ar' ? 'EEEE، d MMMM' : 'EEEE, d MMMM').format(value.toLocal());
 
   /// "Tuesday 1 Dec".
   String dayLabel(String civilDate) {

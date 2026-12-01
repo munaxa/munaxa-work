@@ -12,7 +12,12 @@ void main() {
     await initializeDateFormatting('ar');
   });
 
-  Future<void> pumpApp(WidgetTester tester, FakeBackend backend, {String? language, MemoryTokenStore? store}) async {
+  Future<void> pumpApp(
+    WidgetTester tester,
+    FakeBackend backend, {
+    String? language,
+    MemoryTokenStore? store,
+  }) async {
     tester.view.physicalSize = const Size(390 * 3, 844 * 3);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);

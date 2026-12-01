@@ -57,71 +57,84 @@ class FakeBackend {
     final path = request.url.path.replaceFirst('/api/v1', '');
     return switch ((request.method, path)) {
       ('GET', '/session/me') => _json({
-          'grants': ['leave.read-own', 'leave.approve-team', 'attendance.read-own'],
-          'displayName': {'en': 'Rania Saeed', 'ar': 'رانيا سعيد'},
-          'organizationName': {'en': 'Al Noor Trading', 'ar': 'النور للتجارة'},
-        }),
+        'grants': ['leave.read-own', 'leave.approve-team', 'attendance.read-own'],
+        'displayName': {'en': 'Rania Saeed', 'ar': 'رانيا سعيد'},
+        'organizationName': {'en': 'Al Noor Trading', 'ar': 'النور للتجارة'},
+      }),
       ('GET', '/me/leave/profile') => _json({
-          'employment': {'employmentId': 'e-1', 'employmentNumber': 'E-1007', 'name': {'en': 'Rania Saeed'}},
-          'manager': {'employmentId': 'e-9', 'name': {'en': 'Karim Jaber', 'ar': 'كريم جابر'}},
-          'directReports': 2,
-        }),
+        'employment': {
+          'employmentId': 'e-1',
+          'employmentNumber': 'E-1007',
+          'name': {'en': 'Rania Saeed'},
+        },
+        'manager': {
+          'employmentId': 'e-9',
+          'name': {'en': 'Karim Jaber', 'ar': 'كريم جابر'},
+        },
+        'directReports': 2,
+      }),
       ('GET', '/me/attendance') => _json(_attendance()),
       ('POST', '/me/attendance/events') => _punch(request),
       ('GET', '/me/leave/balances') => _json({
-          'items': [
-            {'leaveTypeId': 't-annual', 'availableMinutes': 6720},
-          ],
-        }),
+        'items': [
+          {'leaveTypeId': 't-annual', 'availableMinutes': 6720},
+        ],
+      }),
       ('GET', '/me/leave/types' || '/my-team/leave/types') => _json({
-          'items': [
-            {'leaveTypeId': 't-annual', 'name': {'en': 'Annual leave', 'ar': 'إجازة سنوية'}, 'unit': 'days'},
-          ],
-        }),
+        'items': [
+          {
+            'leaveTypeId': 't-annual',
+            'name': {'en': 'Annual leave', 'ar': 'إجازة سنوية'},
+            'unit': 'days',
+          },
+        ],
+      }),
       ('GET', '/me/leave/requests') => _json({
-          'items': [_request('r-1', 'e-1', 'pending_approval')],
-        }),
+        'items': [_request('r-1', 'e-1', 'pending_approval')],
+      }),
       ('GET', '/my-team/leave/members') => _json({
-          'items': [
-            {'employmentId': 'e-2', 'name': {'en': 'Omar Saleh'}},
-          ],
-        }),
+        'items': [
+          {
+            'employmentId': 'e-2',
+            'name': {'en': 'Omar Saleh'},
+          },
+        ],
+      }),
       ('GET', '/my-team/leave/requests') => _json({
-          'items': [_request('r-2', 'e-2', 'pending_approval')],
-        }),
+        'items': [_request('r-2', 'e-2', 'pending_approval')],
+      }),
       ('POST', '/my-team/leave/requests/r-2/decision') => _decide(request),
       ('GET', '/me/payroll/payslips') => _json({
-          'items': [
-            {
-              'payrollResultId': 'p-1',
-              'periodStart': '2026-11-01',
-              'periodEnd': '2026-11-30',
-              'paymentDate': '2026-11-30',
-              'gross': {'amount': '1267.000', 'currencyCode': 'JOD'},
-              'totalDeductions': {'amount': '82.500', 'currencyCode': 'JOD'},
-              'net': {'amount': '1184.500', 'currencyCode': 'JOD'},
-            },
-          ],
-        }),
+        'items': [
+          {
+            'payrollResultId': 'p-1',
+            'periodStart': '2026-11-01',
+            'periodEnd': '2026-11-30',
+            'paymentDate': '2026-11-30',
+            'gross': {'amount': '1267.000', 'currencyCode': 'JOD'},
+            'totalDeductions': {'amount': '82.500', 'currencyCode': 'JOD'},
+            'net': {'amount': '1184.500', 'currencyCode': 'JOD'},
+          },
+        ],
+      }),
       _ => _json({'detail': 'Not found'}, 404),
     };
   }
 
   Map<String, Object?> _request(String id, String employment, String state) => {
-        'leaveRequestId': id,
-        'employmentId': employment,
-        'leaveTypeId': 't-annual',
-        'fromDate': '2026-12-06',
-        'toDate': '2026-12-10',
-        'totalMinutes': 2400,
-        'state': state,
-        'version': 2,
-      };
+    'leaveRequestId': id,
+    'employmentId': employment,
+    'leaveTypeId': 't-annual',
+    'fromDate': '2026-12-06',
+    'toDate': '2026-12-10',
+    'totalMinutes': 2400,
+    'state': state,
+    'version': 2,
+  };
 
   Map<String, Object?> _attendance() {
     final now = DateTime.now();
-    final today =
-        '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+    final today = '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
     final start = DateTime(now.year, now.month, now.day, 8).toUtc().toIso8601String();
     final end = DateTime(now.year, now.month, now.day, 16).toUtc().toIso8601String();
     final inAt = now.subtract(const Duration(hours: 2)).toUtc().toIso8601String();
@@ -160,11 +173,8 @@ class FakeBackend {
     return _json(_request('r-2', 'e-2', 'approved'));
   }
 
-  static http.Response _json(Object body, [int status = 200]) => http.Response(
-        jsonEncode(body),
-        status,
-        headers: {'content-type': 'application/json; charset=utf-8'},
-      );
+  static http.Response _json(Object body, [int status = 200]) =>
+      http.Response(jsonEncode(body), status, headers: {'content-type': 'application/json; charset=utf-8'});
 
   /// A signed-in app wired to this backend, with a stored session.
   Future<AppState> signedInApp({String? language}) async {

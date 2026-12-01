@@ -37,16 +37,21 @@ class RequestRow extends StatelessWidget {
       if (request.totalMinutes > 0) app.formats.hours(request.totalMinutes),
       if (request.waiting && managerName != null) app.s.waitingFor(managerName),
     ].join(' · ');
-    final row = Row(children: [
-      Expanded(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('$name${app.s.isArabic ? '، ' : ', '}$range', style: type.body()),
-          if (detail.isNotEmpty) Text(detail, style: type.small()),
-        ]),
-      ),
-      const SizedBox(width: 8),
-      leaveStatePill(app, request),
-    ]);
+    final row = Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('$name${app.s.isArabic ? '، ' : ', '}$range', style: type.body()),
+              if (detail.isNotEmpty) Text(detail, style: type.small()),
+            ],
+          ),
+        ),
+        const SizedBox(width: 8),
+        leaveStatePill(app, request),
+      ],
+    );
     if (onTap == null) return row;
     return InkWell(
       onTap: onTap,

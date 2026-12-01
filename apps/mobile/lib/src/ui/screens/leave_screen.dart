@@ -22,11 +22,13 @@ class LeaveData {
     if (r is! ApiOk<List<LeaveRequest>>) return failureAs(r);
     final b = await balances;
     final t = await types;
-    return ApiOk(LeaveData(
-      b is ApiOk<List<LeaveBalance>> ? b.value : const [],
-      t is ApiOk<List<LeaveType>> ? t.value : const [],
-      r.value,
-    ));
+    return ApiOk(
+      LeaveData(
+        b is ApiOk<List<LeaveBalance>> ? b.value : const [],
+        t is ApiOk<List<LeaveType>> ? t.value : const [],
+        r.value,
+      ),
+    );
   }
 }
 
@@ -37,6 +39,7 @@ class LeaveScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
     return Loader<LeaveData>(
+      cacheKey: 'leave',
       load: () => LeaveData.load(app),
       builder: (context, result, reload) {
         final s = app.s;
@@ -44,7 +47,7 @@ class LeaveScreen extends StatelessWidget {
           title: s.leaveTitle,
           onRefresh: reload,
           children: switch (result) {
-            null => [const StatusPanel(loading: true)],
+            null => [const Skeleton()],
             ApiOk(:final value) => _content(context, app, value, reload),
             _ => [StatusPanel(message: problemText(app, result), onRetry: reload)],
           },
@@ -58,25 +61,36 @@ class LeaveScreen extends StatelessWidget {
     final type = app.type;
     return [
       if (data.balances.isEmpty)
-        CardBox(child: Text(s.noBalances, style: type.body(color: Palette.muted)))
+        CardBox(
+          child: Text(s.noBalances, style: type.body(color: Palette.muted)),
+        )
       else
-        LayoutBuilder(builder: (context, constraints) {
-          final width = (constraints.maxWidth - 12) / 2;
-          return Wrap(spacing: 12, runSpacing: 12, children: [
-            for (final balance in data.balances)
-              SizedBox(
-                width: width,
-                child: CardBox(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(leaveTypeName(app, data.types, balance.leaveTypeId), style: type.small()),
-                    const SizedBox(height: 4),
-                    Text(app.formats.hours(balance.availableMinutes), style: type.figure()),
-                    Text(s.hoursAvailable('').trim(), style: type.tiny()),
-                  ]),
-                ),
-              ),
-          ]);
-        }),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final width = (constraints.maxWidth - 12) / 2;
+            return Wrap(
+              spacing: 12,
+              runSpacing: 12,
+              children: [
+                for (final balance in data.balances)
+                  SizedBox(
+                    width: width,
+                    child: CardBox(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(leaveTypeName(app, data.types, balance.leaveTypeId), style: type.small()),
+                          const SizedBox(height: 4),
+                          Text(app.formats.hours(balance.availableMinutes), style: type.figure()),
+                          Text(s.hoursAvailable('').trim(), style: type.tiny()),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
       const SizedBox(height: 16),
       FilledButton.icon(
         onPressed: () async {
@@ -88,21 +102,25 @@ class LeaveScreen extends StatelessWidget {
       ),
       SectionTitle(s.myRequests),
       if (data.requests.isEmpty)
-        CardBox(child: Text(s.noRequestsYet, style: type.body(color: Palette.muted)))
+        CardBox(
+          child: Text(s.noRequestsYet, style: type.body(color: Palette.muted)),
+        )
       else
         CardBox(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          child: Column(children: [
-            for (final (i, request) in data.requests.indexed) ...[
-              if (i > 0) const Divider(height: 12, color: Palette.hairline),
-              RequestRow(
-                request: request,
-                types: data.types,
-                manager: app.me?.manager,
-                onTap: request.canWithdraw ? () => _withdraw(context, app, request, reload) : null,
-              ),
+          child: Column(
+            children: [
+              for (final (i, request) in data.requests.indexed) ...[
+                if (i > 0) const Divider(height: 12, color: Palette.hairline),
+                RequestRow(
+                  request: request,
+                  types: data.types,
+                  manager: app.me?.manager,
+                  onTap: request.canWithdraw ? () => _withdraw(context, app, request, reload) : null,
+                ),
+              ],
             ],
-          ]),
+          ),
         ),
       if (data.requests.any((r) => r.canWithdraw)) Note(s.tapToCancel),
     ];
@@ -130,11 +148,9 @@ class LeaveScreen extends StatelessWidget {
       ),
     );
     if (yes != true || !context.mounted) return;
-    final result = await app.api.post(
-      '/me/leave/requests/${request.id}/withdrawal',
-      {'expectedVersion': request.version},
-      (json) => json,
-    );
+    final result = await app.api.post('/me/leave/requests/${request.id}/withdrawal', {
+      'expectedVersion': request.version,
+    }, (json) => json);
     if (!context.mounted) return;
     showToast(context, result is ApiOk ? s.requestCancelled : problemText(app, result));
     await reload();

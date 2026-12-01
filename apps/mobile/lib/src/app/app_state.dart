@@ -75,6 +75,10 @@ class AppState extends ChangeNotifier {
   bool locked = false;
   DateTime? _backgroundSince;
 
+  /// The last answer each screen loaded, so a tab opens at once and stays readable offline.
+  /// In memory only, never on disk, and never payslips (AD-007); emptied on sign-out.
+  final Map<String, Object?> screenCache = {};
+
   SessionProfile? profile;
   MyProfile? me;
   bool noCompany = false;
@@ -102,17 +106,25 @@ class AppState extends ChangeNotifier {
     await session.restore();
   }
 
-  String _deviceLanguage() =>
-      PlatformDispatcher.instance.locale.languageCode == 'ar' ? 'ar' : 'en';
+  String _deviceLanguage() => PlatformDispatcher.instance.locale.languageCode == 'ar' ? 'ar' : 'en';
 
   void _onSession() {
     if (session.phase == SessionPhase.signedIn && profile == null && !noCompany) {
       loadProfile();
     }
     if (session.phase == SessionPhase.signedOut) {
+      // However the session ended (sign out, revoked, expired), nothing of this account may be
+      // left for the next person who signs in on this phone: not its unsent punches, not its lock.
       profile = null;
       me = null;
       noCompany = false;
+      screenCache.clear();
+      if (punches.pending.isNotEmpty) punches.clear();
+      if (lockEnabled) {
+        lockEnabled = false;
+        locked = false;
+        store.setPreference(_lockKey, null);
+      }
     }
     notifyListeners();
   }
@@ -189,6 +201,7 @@ class AppState extends ChangeNotifier {
 
   /// Everything this account left on the phone goes: the session, unsent punches, the lock.
   Future<void> signOut() async {
+    screenCache.clear();
     await punches.clear();
     lockEnabled = false;
     locked = false;

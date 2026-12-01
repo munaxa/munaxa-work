@@ -46,7 +46,7 @@ class _PayslipScreenState extends State<PayslipScreen> {
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
             children: switch (result) {
-              null => [const StatusPanel(loading: true)],
+              null => [const Skeleton()],
               ApiOk(:final value) => _detail(app, value),
               _ => [StatusPanel(message: problemText(app, result), onRetry: reload)],
             },
@@ -64,13 +64,21 @@ class _PayslipScreenState extends State<PayslipScreen> {
       Container(
         decoration: BoxDecoration(color: Palette.band, borderRadius: BorderRadius.circular(18)),
         padding: const EdgeInsets.all(20),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('${s.netPayShort} · ${s.paidOn(f.dayMonth(slip.paymentDate))}',
-              style: type.small(color: Palette.onBandMuted)),
-          const SizedBox(height: 8),
-          Text(f.money(slip.net.amount, slip.net.currency),
-              style: type.display(color: Palette.onBand), textDirection: TextDirection.ltr),
-        ]),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '${s.netPayShort} · ${s.paidOn(f.dayMonth(slip.paymentDate))}',
+              style: type.small(color: Palette.onBandMuted),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              f.money(slip.net.amount, slip.net.currency),
+              style: type.display(color: Palette.onBand),
+              textDirection: TextDirection.ltr,
+            ),
+          ],
+        ),
       ),
       _Section(title: s.youEarned, lines: slip.earnings, total: slip.gross),
       _Section(title: s.takenOff, lines: slip.deductionLines, total: slip.deductions),
@@ -97,32 +105,52 @@ class _Section extends StatelessWidget {
     final app = AppScope.of(context);
     final type = app.type;
     final f = app.formats;
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      SectionTitle(title),
-      CardBox(
-        child: Column(children: [
-          for (final line in lines)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(payLineName(app.language, line.code), style: type.body()),
-                    if (line.explanation != null) Text(line.explanation!, style: type.tiny()),
-                  ]),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionTitle(title),
+        CardBox(
+          child: Column(
+            children: [
+              for (final line in lines)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(payLineName(app.language, line.code), style: type.body()),
+                            if (line.explanation != null) Text(line.explanation!, style: type.tiny()),
+                          ],
+                        ),
+                      ),
+                      Text(
+                        f.money(line.amount.amount, '').trim(),
+                        style: type.body(),
+                        textDirection: TextDirection.ltr,
+                      ),
+                    ],
+                  ),
                 ),
-                Text(f.money(line.amount.amount, '').trim(),
-                    style: type.body(), textDirection: TextDirection.ltr),
-              ]),
-            ),
-          const Divider(height: 8, color: Palette.hairline),
-          Row(children: [
-            Expanded(child: Text(app.s.total, style: type.strong())),
-            Text(f.money(total.amount, total.currency), style: type.strong(), textDirection: TextDirection.ltr),
-          ]),
-        ]),
-      ),
-    ]);
+              const Divider(height: 8, color: Palette.hairline),
+              Row(
+                children: [
+                  Expanded(child: Text(app.s.total, style: type.strong())),
+                  Text(
+                    f.money(total.amount, total.currency),
+                    style: type.strong(),
+                    textDirection: TextDirection.ltr,
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
   }
 }
 

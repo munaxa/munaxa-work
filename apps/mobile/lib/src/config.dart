@@ -13,21 +13,15 @@ class AppConfig {
   });
 
   factory AppConfig.fromEnvironment() => AppConfig(
-        workOrigin: Uri.parse(
-          const String.fromEnvironment(
-            'MUNAXA_WORK_ORIGIN',
-            defaultValue: 'https://work.test.munaxa.com',
-          ),
-        ),
-        identityIssuer: const String.fromEnvironment(
-          'MUNAXA_IDENTITY_ISSUER',
-          defaultValue: 'https://id.test.munaxa.com',
-        ),
-        environmentLabel: const String.fromEnvironment(
-          'MUNAXA_ENVIRONMENT_LABEL',
-          defaultValue: 'Testing',
-        ),
-      );
+    workOrigin: Uri.parse(
+      const String.fromEnvironment('MUNAXA_WORK_ORIGIN', defaultValue: 'https://work.test.munaxa.com'),
+    ),
+    identityIssuer: const String.fromEnvironment(
+      'MUNAXA_IDENTITY_ISSUER',
+      defaultValue: 'https://id.test.munaxa.com',
+    ),
+    environmentLabel: const String.fromEnvironment('MUNAXA_ENVIRONMENT_LABEL', defaultValue: 'Testing'),
+  );
 
   /// Identity's native client for this app (`IDENTITY_NATIVE_CLIENTS`). Public: a native app holds
   /// no secret, and the PKCE verifier is what binds a code to this install.
@@ -53,12 +47,12 @@ class AppConfig {
 
   /// Identity's two-step recovery codes page, opened in the browser.
   Uri recoveryCodesUri(String language) => workOrigin.replace(
-        path: '/api/auth/mfa/recovery-codes',
-        queryParameters: {'lang': language, 'product': 'work'},
-      );
+    path: '/api/auth/mfa/recovery-codes',
+    queryParameters: {'lang': language, 'product': 'work'},
+  );
 
   Uri api(String path, [Map<String, String>? query]) => workOrigin.replace(
-        path: '/api/v1$path',
-        queryParameters: query == null || query.isEmpty ? null : query,
-      );
+    path: '/api/v1$path',
+    queryParameters: query == null || query.isEmpty ? null : query,
+  );
 }

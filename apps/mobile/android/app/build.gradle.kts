@@ -25,6 +25,14 @@ val hasReleaseKey = releaseStoreFile != null &&
     signingValue("keyAlias", "MUNAXA_ANDROID_KEY_ALIAS") != null &&
     signingValue("keyPassword", "MUNAXA_ANDROID_KEY_PASSWORD") != null
 val testingSigning = (project.findProperty("munaxaTestingSigning") as String?) == "true"
+val workHost = (project.findProperty("munaxaWorkHost") as String?) ?: "work.test.munaxa.com"
+// The Testing key is public. It may only ever sign an app that talks to Testing.
+if (testingSigning && workHost != "work.test.munaxa.com") {
+    throw GradleException("munaxaTestingSigning is for Testing only, not for host $workHost.")
+}
+if (testingSigning && hasReleaseKey) {
+    throw GradleException("Choose one signing key: the owner's upload key or the Testing key.")
+}
 
 android {
     namespace = "com.munaxa.work"
@@ -45,8 +53,7 @@ android {
         versionName = flutter.versionName
         // The Work host whose sign-in return link this app claims (AndroidManifest.xml). Testing by
         // default; a production build passes -PmunaxaWorkHost=<the production Work host>.
-        manifestPlaceholders["munaxaWorkHost"] =
-            (project.findProperty("munaxaWorkHost") as String?) ?: "work.test.munaxa.com"
+        manifestPlaceholders["munaxaWorkHost"] = workHost
     }
 
     signingConfigs {

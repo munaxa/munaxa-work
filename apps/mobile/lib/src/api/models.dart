@@ -14,8 +14,7 @@ List<Json> _items(Object? value) {
 String _string(Object? value, [String fallback = '']) => value is String ? value : fallback;
 String? _optional(Object? value) => value is String && value.isNotEmpty ? value : null;
 int _int(Object? value) => value is num ? value.toInt() : int.tryParse('$value') ?? 0;
-DateTime? _instant(Object? value) =>
-    value is String ? DateTime.tryParse(value)?.toLocal() : null;
+DateTime? _instant(Object? value) => value is String ? DateTime.tryParse(value)?.toLocal() : null;
 
 /// A name in English and Arabic, either of which may be missing.
 class Bilingual {
@@ -29,8 +28,7 @@ class Bilingual {
   final String? en;
   final String? ar;
 
-  String? inLanguage(String language) =>
-      language == 'ar' ? (ar ?? en) : (en ?? ar);
+  String? inLanguage(String language) => language == 'ar' ? (ar ?? en) : (en ?? ar);
 }
 
 class SessionProfile {
@@ -98,10 +96,10 @@ class LeaveType {
   const LeaveType({required this.id, required this.name, required this.unit});
 
   factory LeaveType.from(Json map) => LeaveType(
-        id: _string(map['leaveTypeId']),
-        name: Bilingual.from(map['name']),
-        unit: _string(map['unit'], 'days'),
-      );
+    id: _string(map['leaveTypeId']),
+    name: Bilingual.from(map['name']),
+    unit: _string(map['unit'], 'days'),
+  );
 
   static List<LeaveType> list(Object? json) => _items(json).map(LeaveType.from).toList();
 
@@ -113,10 +111,8 @@ class LeaveType {
 class LeaveBalance {
   const LeaveBalance({required this.leaveTypeId, required this.availableMinutes});
 
-  factory LeaveBalance.from(Json map) => LeaveBalance(
-        leaveTypeId: _string(map['leaveTypeId']),
-        availableMinutes: _int(map['availableMinutes']),
-      );
+  factory LeaveBalance.from(Json map) =>
+      LeaveBalance(leaveTypeId: _string(map['leaveTypeId']), availableMinutes: _int(map['availableMinutes']));
 
   static List<LeaveBalance> list(Object? json) => _items(json).map(LeaveBalance.from).toList();
 
@@ -194,9 +190,7 @@ class PayslipLine {
     return PayslipLine(
       code: _string(map['code']),
       amount: Money.from(map['amount']),
-      explanation: _optional(
-        language == 'ar' ? statutory['explanationAr'] : statutory['explanationEn'],
-      ),
+      explanation: _optional(language == 'ar' ? statutory['explanationAr'] : statutory['explanationEn']),
     );
   }
 
@@ -263,17 +257,17 @@ class AttendanceDay {
   });
 
   factory AttendanceDay.from(Json map) => AttendanceDay(
-        date: _string(map['attendanceDate']),
-        dayKind: _string(map['dayKind']),
-        state: _string(map['state']),
-        workedMinutes: _int(map['workedMinutes']),
-        expectedMinutes: _int(map['expectedMinutes']),
-        leaveState: _string(map['leaveState']),
-        expectedStart: _instant(map['expectedStartAt']),
-        expectedEnd: _instant(map['expectedEndAt']),
-        firstIn: _instant(map['firstInAt']),
-        lastOut: _instant(map['lastOutAt']),
-      );
+    date: _string(map['attendanceDate']),
+    dayKind: _string(map['dayKind']),
+    state: _string(map['state']),
+    workedMinutes: _int(map['workedMinutes']),
+    expectedMinutes: _int(map['expectedMinutes']),
+    leaveState: _string(map['leaveState']),
+    expectedStart: _instant(map['expectedStartAt']),
+    expectedEnd: _instant(map['expectedEndAt']),
+    firstIn: _instant(map['firstInAt']),
+    lastOut: _instant(map['lastOutAt']),
+  );
 
   final String date;
   final String dayKind;
@@ -294,10 +288,10 @@ class Punch {
   const Punch({required this.kind, required this.at, this.offline = false});
 
   factory Punch.from(Json map) => Punch(
-        kind: _string(map['kind']),
-        at: _instant(map['occurredAt']) ?? DateTime.now(),
-        offline: map['capturedOffline'] == true,
-      );
+    kind: _string(map['kind']),
+    at: _instant(map['occurredAt']) ?? DateTime.now(),
+    offline: map['capturedOffline'] == true,
+  );
 
   final String kind;
   final DateTime at;
@@ -305,12 +299,7 @@ class Punch {
 }
 
 class MyAttendance {
-  const MyAttendance({
-    required this.linked,
-    required this.today,
-    required this.days,
-    required this.punches,
-  });
+  const MyAttendance({required this.linked, required this.today, required this.days, required this.punches});
 
   factory MyAttendance.from(Object? json) {
     final map = _map(json);
@@ -319,9 +308,7 @@ class MyAttendance {
     return MyAttendance(
       linked: map['linked'] == true,
       today: _string(map['today']),
-      days: days is List
-          ? days.whereType<Map<String, Object?>>().map(AttendanceDay.from).toList()
-          : const [],
+      days: days is List ? days.whereType<Map<String, Object?>>().map(AttendanceDay.from).toList() : const [],
       punches: punches is List
           ? punches.whereType<Map<String, Object?>>().map(Punch.from).toList()
           : const [],

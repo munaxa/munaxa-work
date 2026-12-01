@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../api/models.dart';
 import '../../api/work_api.dart';
@@ -43,13 +44,14 @@ class TeamScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
     return Loader<TeamData>(
+      cacheKey: 'team',
       load: () => TeamData.load(app),
       builder: (context, result, reload) => PlainPage(
         title: app.s.myTeam,
         subtitle: result is ApiOk<TeamData> ? app.s.teamSize(result.value.members.length) : null,
         onRefresh: reload,
         children: switch (result) {
-          null => [const StatusPanel(loading: true)],
+          null => [const Skeleton()],
           ApiOk(:final value) => _content(app, value, reload),
           ApiNotAllowed() => [StatusPanel(message: app.s.notAManager, icon: Icons.groups_outlined)],
           _ => [StatusPanel(message: problemText(app, result), onRetry: reload)],
@@ -79,18 +81,22 @@ class TeamScreen extends StatelessWidget {
         SectionTitle(s.offLater),
         CardBox(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-          child: Column(children: [
-            for (final (i, r) in coming.take(10).indexed) ...[
-              if (i > 0) const Divider(height: 1, color: Palette.hairline),
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 10),
-                child: Row(children: [
-                  Expanded(child: Text(data.nameOf(app, r.employmentId), style: app.type.body())),
-                  Text(app.formats.range(r.fromDate, r.toDate), style: app.type.small()),
-                ]),
-              ),
+          child: Column(
+            children: [
+              for (final (i, r) in coming.take(10).indexed) ...[
+                if (i > 0) const Divider(height: 1, color: Palette.hairline),
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  child: Row(
+                    children: [
+                      Expanded(child: Text(data.nameOf(app, r.employmentId), style: app.type.body())),
+                      Text(app.formats.range(r.fromDate, r.toDate), style: app.type.small()),
+                    ],
+                  ),
+                ),
+              ],
             ],
-          ]),
+          ),
         ),
       ],
     ];
@@ -124,35 +130,45 @@ class _ApprovalCardState extends State<_ApprovalCard> {
       if (r.totalMinutes > 0) app.formats.hours(r.totalMinutes),
     ].join(' · ');
     return CardBox(
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(children: [
-          Initials(name),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(name, style: type.strong()),
-              Text(detail, style: type.small()),
-            ]),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Initials(name),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(name, style: type.strong()),
+                    Text(detail, style: type.small()),
+                  ],
+                ),
+              ),
+            ],
           ),
-        ]),
-        const SizedBox(height: 14),
-        Row(children: [
-          Expanded(
-            child: OutlinedButton(
-              onPressed: _busy ? null : () => _decline(app),
-              child: Text(s.decline),
-            ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(onPressed: _busy ? null : () => _decline(app), child: Text(s.decline)),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: FilledButton(
+                  onPressed: _busy ? null : () => _decide(app, 'approved'),
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(48),
+                    textStyle: type.strong(),
+                  ),
+                  child: Text(s.approve),
+                ),
+              ),
+            ],
           ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: FilledButton(
-              onPressed: _busy ? null : () => _decide(app, 'approved'),
-              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48), textStyle: type.strong()),
-              child: Text(s.approve),
-            ),
-          ),
-        ]),
-      ]),
+        ],
+      ),
     );
   }
 
@@ -184,20 +200,19 @@ class _ApprovalCardState extends State<_ApprovalCard> {
 
   Future<void> _decide(AppState app, String decision, {String comment = ''}) async {
     setState(() => _busy = true);
-    final result = await app.api.post(
-      '/my-team/leave/requests/${widget.request.id}/decision',
-      {
-        'decision': decision,
-        'expectedVersion': widget.request.version,
-        if (comment.isNotEmpty) 'comment': comment,
-      },
-      (json) => json,
-    );
+    final result = await app.api.post('/my-team/leave/requests/${widget.request.id}/decision', {
+      'decision': decision,
+      'expectedVersion': widget.request.version,
+      if (comment.isNotEmpty) 'comment': comment,
+    }, (json) => json);
     if (!mounted) return;
+    if (result is ApiOk) HapticFeedback.lightImpact();
     setState(() => _busy = false);
     showToast(
       context,
-      result is ApiOk ? (decision == 'approved' ? app.s.approvedDone : app.s.declinedDone) : problemText(app, result),
+      result is ApiOk
+          ? (decision == 'approved' ? app.s.approvedDone : app.s.declinedDone)
+          : problemText(app, result),
     );
     await widget.onDone();
   }

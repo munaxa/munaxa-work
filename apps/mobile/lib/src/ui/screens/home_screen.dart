@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../api/models.dart';
 import '../../api/work_api.dart';
@@ -14,8 +15,15 @@ import 'ask_leave_sheet.dart';
 
 /// What Home shows, read in one go. Each part may be missing when its read failed.
 class HomeData {
-  const HomeData({this.attendance, this.attendanceProblem, this.balances = const [],
-      this.types = const [], this.requests = const [], this.latestPayslip, this.waitingForMe = 0});
+  const HomeData({
+    this.attendance,
+    this.attendanceProblem,
+    this.balances = const [],
+    this.types = const [],
+    this.requests = const [],
+    this.latestPayslip,
+    this.waitingForMe = 0,
+  });
 
   final MyAttendance? attendance;
   final ApiResult<Object?>? attendanceProblem;
@@ -62,12 +70,15 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   HomeData? _data;
+  bool _stale = false;
   bool _punching = false;
   Timer? _tick;
 
   @override
   void initState() {
     super.initState();
+    final cached = AppScope.read(context).screenCache['home'];
+    if (cached is HomeData) _data = cached;
     _reload();
     // The "worked so far" line moves on while the screen is open.
     _tick = Timer.periodic(const Duration(minutes: 1), (_) {
@@ -82,15 +93,23 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _reload() async {
-    final data = await HomeData.load(AppScope.read(context));
-    if (mounted) setState(() => _data = data);
+    final app = AppScope.read(context);
+    final data = await HomeData.load(app);
+    if (!mounted) return;
+    if (data.attendanceProblem is ApiSignedOut) return app.signOut();
+    final offline = data.attendanceProblem is ApiUnavailable && _data?.attendance != null;
+    if (!offline && data.attendance != null) app.screenCache['home'] = data;
+    setState(() {
+      _stale = offline;
+      if (!offline) _data = data;
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
     final data = _data;
-    return RefreshIndicator(
+    final page = RefreshIndicator(
       color: Palette.brand,
       onRefresh: _reload,
       child: ListView(
@@ -102,25 +121,21 @@ class _HomeScreenState extends State<HomeScreen> {
             offset: const Offset(0, -72),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                _ShiftCard(
-                  data: data,
-                  punching: _punching,
-                  onPunch: _punch,
-                  onRetry: _reload,
-                ),
-                const SizedBox(height: 14),
-                if (data != null) _tiles(app, data),
-                if (data != null) ...[
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _ShiftCard(data: data, punching: _punching, onPunch: _punch, onRetry: _reload),
                   const SizedBox(height: 14),
-                  _requestsCard(app, data),
+                  if (data != null) _tiles(app, data),
+                  if (data != null) ...[const SizedBox(height: 14), _requestsCard(app, data)],
                 ],
-              ]),
+              ),
             ),
           ),
         ],
       ),
     );
+    return _stale ? Stack(children: [page, const OfflineBanner()]) : page;
   }
 
   Widget _tiles(AppState app, HomeData data) {
@@ -129,25 +144,21 @@ class _HomeScreenState extends State<HomeScreen> {
     final slip = data.latestPayslip;
     final week = _weekSummary(app, data.attendance);
     final tiles = <Widget>[
-      _Tile(
-        icon: Icons.event_outlined,
-        title: s.askForLeave,
-        detail: annual,
-        onTap: () => _ask(data),
-      ),
+      _Tile(icon: Icons.event_outlined, title: s.askForLeave, detail: annual, onTap: () => _ask(data)),
       _Tile(
         icon: Icons.receipt_long_outlined,
         title: s.payslips,
-        detail: slip == null ? s.noPayslipYet : s.latestPayslip(app.formats.month(slip.periodStart).split(' ').first),
+        detail: slip == null
+            ? s.noPayslipYet
+            : s.latestPayslip(app.formats.month(slip.periodStart).split(' ').first),
         onTap: () => widget.openTab('pay'),
       ),
       _Tile(
         icon: Icons.schedule_outlined,
         title: s.myAttendance,
         detail: week,
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(builder: (_) => const AttendanceScreen()),
-        ),
+        onTap: () =>
+            Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const AttendanceScreen())),
       ),
       if (app.canSeeTeam)
         _Tile(
@@ -158,14 +169,16 @@ class _HomeScreenState extends State<HomeScreen> {
           onTap: () => widget.openTab('team'),
         ),
     ];
-    return LayoutBuilder(builder: (context, constraints) {
-      final width = (constraints.maxWidth - 12) / 2;
-      return Wrap(
-        spacing: 12,
-        runSpacing: 12,
-        children: [for (final tile in tiles) SizedBox(width: width, child: tile)],
-      );
-    });
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = (constraints.maxWidth - 12) / 2;
+        return Wrap(
+          spacing: 12,
+          runSpacing: 12,
+          children: [for (final tile in tiles) SizedBox(width: width, child: tile)],
+        );
+      },
+    );
   }
 
   String _mainBalance(AppState app, HomeData data) {
@@ -187,16 +200,19 @@ class _HomeScreenState extends State<HomeScreen> {
     final recent = data.requests.where((r) => !r.ended).take(3).toList();
     return CardBox(
       onTap: () => widget.openTab('leave'),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text(app.s.myRequests, style: app.type.heading()),
-        const SizedBox(height: 10),
-        if (recent.isEmpty) Text(app.s.noRequestsYet, style: app.type.small()),
-        for (final request in recent)
-          Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: RequestRow(request: request, types: data.types, manager: app.me?.manager),
-          ),
-      ]),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(app.s.myRequests, style: app.type.heading()),
+          const SizedBox(height: 10),
+          if (recent.isEmpty) Text(app.s.noRequestsYet, style: app.type.small()),
+          for (final request in recent)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: RequestRow(request: request, types: data.types, manager: app.me?.manager),
+            ),
+        ],
+      ),
     );
   }
 
@@ -214,8 +230,10 @@ class _HomeScreenState extends State<HomeScreen> {
     final s = app.s;
     switch (result.outcome) {
       case PunchOutcome.recorded:
+        HapticFeedback.mediumImpact();
         showToast(context, kind == 'clock_in' ? s.clockedInNow : s.clockedOutNow);
       case PunchOutcome.savedOffline:
+        HapticFeedback.mediumImpact();
         showToast(context, s.punchSavedOffline);
       case PunchOutcome.refused:
         showToast(context, s.refusal(result.reason));
@@ -238,31 +256,44 @@ class _Band extends StatelessWidget {
     return Container(
       color: Palette.band,
       padding: EdgeInsets.fromLTRB(20, MediaQuery.paddingOf(context).top + 16, 20, 92),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Expanded(
-            child: Text(app.s.appName,
-                style: type.heading(color: Palette.onBand), textDirection: TextDirection.ltr),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  app.s.appName,
+                  style: type.heading(color: Palette.onBand),
+                  textDirection: TextDirection.ltr,
+                ),
+              ),
+              if (name.isNotEmpty) Initials(name),
+            ],
           ),
-          if (name.isNotEmpty) Initials(name),
-        ]),
-        const SizedBox(height: 18),
-        Text(company == null ? today : '$today · $company', style: type.small(color: Palette.onBandMuted)),
-        const SizedBox(height: 6),
-        Semantics(
-          header: true,
-          child: Text(
-            app.firstName.isEmpty ? app.s.helloNoName : app.s.hello(app.firstName),
-            style: type.display(color: Palette.onBand),
+          const SizedBox(height: 18),
+          Text(company == null ? today : '$today · $company', style: type.small(color: Palette.onBandMuted)),
+          const SizedBox(height: 6),
+          Semantics(
+            header: true,
+            child: Text(
+              app.firstName.isEmpty ? app.s.helloNoName : app.s.hello(app.firstName),
+              style: type.display(color: Palette.onBand),
+            ),
           ),
-        ),
-      ]),
+        ],
+      ),
     );
   }
 }
 
 class _ShiftCard extends StatelessWidget {
-  const _ShiftCard({required this.data, required this.punching, required this.onPunch, required this.onRetry});
+  const _ShiftCard({
+    required this.data,
+    required this.punching,
+    required this.onPunch,
+    required this.onRetry,
+  });
 
   final HomeData? data;
   final bool punching;
@@ -277,7 +308,7 @@ class _ShiftCard extends StatelessWidget {
     final f = app.formats;
     final attendance = data?.attendance;
     if (data == null) {
-      return const CardBox(radius: 18, shadow: true, child: StatusPanel(loading: true));
+      return const Skeleton(blocks: [180]);
     }
     if (attendance == null) {
       return CardBox(
@@ -303,53 +334,82 @@ class _ShiftCard extends StatelessWidget {
       radius: 18,
       shadow: true,
       padding: const EdgeInsets.all(18),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(s.todaysShift, style: type.small()),
-              const SizedBox(height: 2),
-              Text(
-                start != null && end != null ? s.shiftTimes(f.time(start), f.time(end)) : s.noShiftToday,
-                style: start != null ? type.figure() : type.body(color: Palette.muted),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(s.todaysShift, style: type.small()),
+                    const SizedBox(height: 2),
+                    Text(
+                      start != null && end != null
+                          ? s.shiftTimes(f.time(start), f.time(end))
+                          : s.noShiftToday,
+                      style: start != null ? type.figure() : type.body(color: Palette.muted),
+                    ),
+                  ],
+                ),
               ),
-            ]),
+              Pill(
+                clockedIn ? s.inSince(f.time(inSince)) : s.notClockedIn,
+                tone: clockedIn ? PillTone.ok : PillTone.neutral,
+              ),
+            ],
           ),
-          Pill(clockedIn ? s.inSince(f.time(inSince)) : s.notClockedIn,
-              tone: clockedIn ? PillTone.ok : PillTone.neutral),
-        ]),
-        const SizedBox(height: 16),
-        FilledButton(
-          onPressed: punching ? null : () => onPunch(clockedIn ? 'clock_out' : 'clock_in'),
-          child: punching
-              ? const SizedBox(
-                  width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: Palette.onBand))
-              : Text(clockedIn ? s.clockOut : s.clockIn),
-        ),
-        const SizedBox(height: 12),
-        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Icon(Icons.schedule, size: 14, color: Palette.muted),
-          const SizedBox(width: 6),
-          Expanded(child: Text(s.workedSoFar(f.duration(worked)), style: type.tiny())),
-        ]),
-        if (pending.isNotEmpty) ...[
-          const SizedBox(height: 10),
-          Row(children: [
-            const Icon(Icons.cloud_upload_outlined, size: 16, color: Palette.waitInk),
-            const SizedBox(width: 6),
-            Expanded(
-              child: Text(s.pendingPunches(pending.length),
-                  style: type.small(color: Palette.waitInk, weight: FontWeight.w600)),
+          const SizedBox(height: 16),
+          FilledButton(
+            onPressed: punching ? null : () => onPunch(clockedIn ? 'clock_out' : 'clock_in'),
+            child: punching
+                ? const SizedBox(
+                    width: 22,
+                    height: 22,
+                    child: CircularProgressIndicator(strokeWidth: 2.5, color: Palette.onBand),
+                  )
+                : Text(clockedIn ? s.clockOut : s.clockIn),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(Icons.schedule, size: 14, color: Palette.muted),
+              const SizedBox(width: 6),
+              Expanded(child: Text(s.workedSoFar(f.duration(worked)), style: type.tiny())),
+            ],
+          ),
+          if (pending.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                const Icon(Icons.cloud_upload_outlined, size: 16, color: Palette.waitInk),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    s.pendingPunches(pending.length),
+                    style: type.small(color: Palette.waitInk, weight: FontWeight.w600),
+                  ),
+                ),
+              ],
             ),
-          ]),
+          ],
         ],
-      ]),
+      ),
     );
   }
 }
 
 class _Tile extends StatelessWidget {
-  const _Tile({required this.icon, required this.title, required this.detail, this.onTap, this.highlight = false});
+  const _Tile({
+    required this.icon,
+    required this.title,
+    required this.detail,
+    this.onTap,
+    this.highlight = false,
+  });
 
   final IconData icon;
   final String title;
@@ -365,18 +425,21 @@ class _Tile extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 72),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Icon(icon, color: Palette.brand, size: 22),
-          const SizedBox(height: 6),
-          Text(title, style: type.strong()),
-          const SizedBox(height: 2),
-          Text(
-            detail,
-            style: highlight ? type.small(color: Palette.waitInk, weight: FontWeight.w600) : type.small(),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ]),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(icon, color: Palette.brand, size: 22),
+            const SizedBox(height: 6),
+            Text(title, style: type.strong()),
+            const SizedBox(height: 2),
+            Text(
+              detail,
+              style: highlight ? type.small(color: Palette.waitInk, weight: FontWeight.w600) : type.small(),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
+        ),
       ),
     );
   }

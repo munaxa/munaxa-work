@@ -14,15 +14,15 @@ enum SessionPhase { starting, signedOut, signingIn, signedIn }
 typedef BrowserSignIn = Future<String> Function(Uri url, AppConfig config);
 
 Future<String> systemBrowserSignIn(Uri url, AppConfig config) => FlutterWebAuth2.authenticate(
-      url: url.toString(),
-      callbackUrlScheme: config.redirectUri.scheme,
-      options: FlutterWebAuth2Options(
-        httpsHost: config.redirectUri.host,
-        httpsPath: config.redirectUri.path,
-        // Five minutes: long enough to type a password and a two-step code.
-        timeout: 300,
-      ),
-    );
+  url: url.toString(),
+  callbackUrlScheme: config.redirectUri.scheme,
+  options: FlutterWebAuth2Options(
+    httpsHost: config.redirectUri.host,
+    httpsPath: config.redirectUri.path,
+    // Five minutes: long enough to type a password and a two-step code.
+    timeout: 300,
+  ),
+);
 
 /// The one Munaxa session on this phone.
 ///
@@ -35,8 +35,8 @@ class SessionController extends ChangeNotifier {
     required this.store,
     IdentityClient? identity,
     BrowserSignIn? browser,
-  })  : identity = identity ?? IdentityClient(config),
-        _browser = browser ?? systemBrowserSignIn;
+  }) : identity = identity ?? IdentityClient(config),
+       _browser = browser ?? systemBrowserSignIn;
 
   final AppConfig config;
   final TokenStore store;
@@ -52,6 +52,9 @@ class SessionController extends ChangeNotifier {
   DateTime? _expiresAt;
   String? _organization;
   Future<bool>? _refreshing;
+
+  /// Moves on at every sign-out, so a refresh that was already in flight cannot store its answer.
+  int _generation = 0;
 
   String? get organization => _organization;
 
@@ -101,7 +104,8 @@ class SessionController extends ChangeNotifier {
   /// A live access token, refreshed first when it is about to expire. `null`: sign in again.
   Future<String?> accessToken({bool forceRefresh = false}) async {
     final expiresAt = _expiresAt;
-    final fresh = _accessToken != null &&
+    final fresh =
+        _accessToken != null &&
         expiresAt != null &&
         DateTime.now().isBefore(expiresAt.subtract(const Duration(seconds: 30)));
     if (fresh && !forceRefresh) return _accessToken;
@@ -113,6 +117,7 @@ class SessionController extends ChangeNotifier {
   Future<String?> recoverFromUnauthorized() => accessToken(forceRefresh: true);
 
   Future<void> signOut() async {
+    _generation++;
     final stored = await store.read();
     final access = _accessToken;
     _forget();
@@ -136,12 +141,21 @@ class SessionController extends ChangeNotifier {
   }
 
   Future<bool> _doRefresh() async {
+    final generation = _generation;
     final stored = await store.read();
     if (stored == null) {
       _forget();
       return false;
     }
     final answer = await identity.refresh(stored.refreshToken, stored.organization);
+    if (generation != _generation) {
+      // Signed out meanwhile: forget the new tokens and end them at Identity too.
+      final tokens = answer.tokens;
+      if (tokens != null) {
+        await identity.revoke(accessToken: tokens.accessToken, refreshToken: tokens.refreshToken);
+      }
+      return false;
+    }
     if (answer.tokens != null) {
       await _accept(answer.tokens!);
       return true;
@@ -160,9 +174,7 @@ class SessionController extends ChangeNotifier {
   Future<void> _accept(Tokens tokens) async {
     // The rotated refresh token is saved before anything uses the new access token, so a crash in
     // between can never leave the phone holding only the spent one.
-    await store.write(
-      StoredSession(refreshToken: tokens.refreshToken, organization: tokens.organization),
-    );
+    await store.write(StoredSession(refreshToken: tokens.refreshToken, organization: tokens.organization));
     _accessToken = tokens.accessToken;
     _expiresAt = tokens.expiresAt;
     _organization = tokens.organization;

@@ -11,8 +11,7 @@ import 'pkce.dart';
 /// Three calls: `authorize` happens in the system browser, `token` exchanges or refreshes, and
 /// `revoke` signs this device out. No cookie and no client secret ever travel with them.
 class IdentityClient {
-  IdentityClient(this.config, {http.Client? httpClient})
-      : _http = httpClient ?? http.Client();
+  IdentityClient(this.config, {http.Client? httpClient}) : _http = httpClient ?? http.Client();
 
   final AppConfig config;
   final http.Client _http;
@@ -20,16 +19,17 @@ class IdentityClient {
   static const Duration _timeout = Duration(seconds: 20);
 
   /// The page the system browser opens.
-  Uri authorizeUrl(PkcePair pkce, {String? organization}) =>
-      config.authorizeUri.replace(queryParameters: {
-        'response_type': 'code',
-        'client_id': config.clientId,
-        'redirect_uri': config.redirectUri.toString(),
-        'state': pkce.state,
-        'code_challenge': pkce.challenge,
-        'code_challenge_method': 'S256',
-        'organization': ?organization,
-      });
+  Uri authorizeUrl(PkcePair pkce, {String? organization}) => config.authorizeUri.replace(
+    queryParameters: {
+      'response_type': 'code',
+      'client_id': config.clientId,
+      'redirect_uri': config.redirectUri.toString(),
+      'state': pkce.state,
+      'code_challenge': pkce.challenge,
+      'code_challenge_method': 'S256',
+      'organization': ?organization,
+    },
+  );
 
   /// Reads what came back to the return link: a code to exchange, or why the sign-in stopped.
   ///
@@ -43,9 +43,7 @@ class IdentityClient {
       return const SignInReturn.failed('failed');
     }
     final expected = config.redirectUri;
-    if (uri.scheme != expected.scheme ||
-        uri.host != expected.host ||
-        uri.path != expected.path) {
+    if (uri.scheme != expected.scheme || uri.host != expected.host || uri.path != expected.path) {
       return const SignInReturn.failed('failed');
     }
     final query = uri.queryParameters;
@@ -59,19 +57,19 @@ class IdentityClient {
   }
 
   Future<TokenAnswer> exchange(String code, PkcePair pkce) => _token({
-        'grant_type': 'authorization_code',
-        'client_id': config.clientId,
-        'code': code,
-        'redirect_uri': config.redirectUri.toString(),
-        'code_verifier': pkce.verifier,
-      });
+    'grant_type': 'authorization_code',
+    'client_id': config.clientId,
+    'code': code,
+    'redirect_uri': config.redirectUri.toString(),
+    'code_verifier': pkce.verifier,
+  });
 
   Future<TokenAnswer> refresh(String refreshToken, String organization) => _token({
-        'grant_type': 'refresh_token',
-        'client_id': config.clientId,
-        'refresh_token': refreshToken,
-        'organization': organization,
-      });
+    'grant_type': 'refresh_token',
+    'client_id': config.clientId,
+    'refresh_token': refreshToken,
+    'organization': organization,
+  });
 
   /// Ends this device's session at Identity. Best effort: the app forgets its tokens either way.
   Future<void> revoke({String? accessToken, String? refreshToken}) async {
@@ -80,10 +78,7 @@ class IdentityClient {
           .post(
             config.revokeUri,
             headers: const {'content-type': 'application/json', 'accept': 'application/json'},
-            body: jsonEncode({
-              'access_token': ?accessToken,
-              'refresh_token': ?refreshToken,
-            }),
+            body: jsonEncode({'access_token': ?accessToken, 'refresh_token': ?refreshToken}),
           )
           .timeout(_timeout);
     } on Object {
@@ -117,9 +112,7 @@ class IdentityClient {
             accessToken: access,
             refreshToken: refresh,
             organization: organization,
-            expiresAt: DateTime.now().add(
-              Duration(seconds: expiresIn is num ? expiresIn.toInt() : 300),
-            ),
+            expiresAt: DateTime.now().add(Duration(seconds: expiresIn is num ? expiresIn.toInt() : 300)),
           ),
         );
       }
@@ -159,12 +152,8 @@ class Tokens {
 /// The token endpoint's answer: tokens, a refusal (sign in again), or no answer (try later).
 class TokenAnswer {
   const TokenAnswer.granted(Tokens this.tokens) : refusedOutright = false;
-  const TokenAnswer.refused()
-      : tokens = null,
-        refusedOutright = true;
-  const TokenAnswer.unreachable()
-      : tokens = null,
-        refusedOutright = false;
+  const TokenAnswer.refused() : tokens = null, refusedOutright = true;
+  const TokenAnswer.unreachable() : tokens = null, refusedOutright = false;
 
   final Tokens? tokens;
   final bool refusedOutright;

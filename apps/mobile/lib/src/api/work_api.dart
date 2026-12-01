@@ -46,7 +46,7 @@ class ApiUnavailable<T> extends ApiResult<T> {
 /// routes and the same permission checks as the browser portals (Phase 19.1, AD-001 and AD-003).
 class WorkApi {
   WorkApi({required this.config, required this.session, http.Client? httpClient})
-      : _http = httpClient ?? http.Client();
+    : _http = httpClient ?? http.Client();
 
   final AppConfig config;
   final SessionController session;
@@ -55,18 +55,10 @@ class WorkApi {
   static const Duration _timeout = Duration(seconds: 20);
   static const String _noTenant = 'no tenant resolved';
 
-  Future<ApiResult<T>> get<T>(
-    String path,
-    T Function(Object? json) parse, {
-    Map<String, String>? query,
-  }) =>
+  Future<ApiResult<T>> get<T>(String path, T Function(Object? json) parse, {Map<String, String>? query}) =>
       _call(() => config.api(path, query), 'GET', null, parse);
 
-  Future<ApiResult<T>> post<T>(
-    String path,
-    Map<String, Object?> body,
-    T Function(Object? json) parse,
-  ) =>
+  Future<ApiResult<T>> post<T>(String path, Map<String, Object?> body, T Function(Object? json) parse) =>
       _call(() => config.api(path), 'POST', body, parse);
 
   Future<ApiResult<T>> _call<T>(
@@ -92,12 +84,7 @@ class WorkApi {
   ApiResult<T> _noSession<T>() =>
       session.phase == SessionPhase.signedIn ? const ApiUnavailable() : const ApiSignedOut();
 
-  Future<http.Response?> _send(
-    Uri uri,
-    String method,
-    Map<String, Object?>? body,
-    String token,
-  ) async {
+  Future<http.Response?> _send(Uri uri, String method, Map<String, Object?>? body, String token) async {
     final headers = {
       'authorization': 'Bearer $token',
       'accept': 'application/json',
@@ -124,7 +111,9 @@ class WorkApi {
     }
     switch (status) {
       case 401:
-        return _detail(response).toLowerCase().contains(_noTenant) ? const ApiNoCompany() : const ApiSignedOut();
+        return _detail(response).toLowerCase().contains(_noTenant)
+            ? const ApiNoCompany()
+            : const ApiSignedOut();
       case 403:
       case 404:
         return const ApiNotAllowed();
@@ -149,9 +138,9 @@ class WorkApi {
 
 /// A failed result carried over to another value type, for a screen that combines several reads.
 ApiResult<U> failureAs<U>(ApiResult<Object?> result) => switch (result) {
-      ApiSignedOut() => ApiSignedOut<U>(),
-      ApiNoCompany() => ApiNoCompany<U>(),
-      ApiNotAllowed() => ApiNotAllowed<U>(),
-      ApiRefused(:final reason) => ApiRefused<U>(reason),
-      _ => ApiUnavailable<U>(),
-    };
+  ApiSignedOut() => ApiSignedOut<U>(),
+  ApiNoCompany() => ApiNoCompany<U>(),
+  ApiNotAllowed() => ApiNotAllowed<U>(),
+  ApiRefused(:final reason) => ApiRefused<U>(reason),
+  _ => ApiUnavailable<U>(),
+};

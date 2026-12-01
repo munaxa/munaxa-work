@@ -13,15 +13,14 @@ Future<bool?> showAskLeaveSheet(
   BuildContext context, {
   required List<LeaveType> types,
   required List<LeaveBalance> balances,
-}) =>
-    showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      backgroundColor: Palette.page,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
-      builder: (_) => _AskLeaveSheet(types: types, balances: balances),
-    );
+}) => showModalBottomSheet<bool>(
+  context: context,
+  isScrollControlled: true,
+  useSafeArea: true,
+  backgroundColor: Palette.page,
+  shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+  builder: (_) => _AskLeaveSheet(types: types, balances: balances),
+);
 
 class _AskLeaveSheet extends StatefulWidget {
   const _AskLeaveSheet({required this.types, required this.balances});
@@ -63,74 +62,104 @@ class _AskLeaveSheetState extends State<_AskLeaveSheet> {
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Center(
-            child: Container(
-              width: 40, height: 4,
-              decoration: BoxDecoration(color: Palette.border, borderRadius: BorderRadius.circular(2)),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(color: Palette.border, borderRadius: BorderRadius.circular(2)),
+              ),
             ),
-          ),
-          const SizedBox(height: 16),
-          Row(children: [
-            Expanded(child: Semantics(header: true, child: Text(s.askForLeave, style: type.title()))),
-            IconButton(
-              tooltip: s.close,
-              onPressed: () => Navigator.of(context).pop(false),
-              icon: const Icon(Icons.close),
-            ),
-          ]),
-          if (widget.types.isEmpty) ...[
-            const SizedBox(height: 12),
-            Text(s.noLeaveTypes, style: type.body(color: Palette.muted)),
-          ] else ...[
-            const SizedBox(height: 12),
-            Text(s.typeOfLeave, style: type.small(weight: FontWeight.w600)),
-            const SizedBox(height: 8),
-            Wrap(spacing: 8, runSpacing: 8, children: [
-              for (final t in widget.types)
-                ChoiceChip(
-                  label: Text(t.name.inLanguage(app.language) ?? ''),
-                  selected: t.id == _typeId,
-                  onSelected: (_) => setState(() => _typeId = t.id),
-                  selectedColor: Palette.brandTint,
-                  labelStyle: type.body(color: t.id == _typeId ? Palette.brand : Palette.ink,
-                      weight: t.id == _typeId ? FontWeight.w600 : FontWeight.w400),
-                  side: BorderSide(color: t.id == _typeId ? Palette.brand : Palette.border),
-                  showCheckmark: false,
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(
+                  child: Semantics(header: true, child: Text(s.askForLeave, style: type.title())),
                 ),
-            ]),
-            if (balance != null) ...[
-              const SizedBox(height: 8),
-              Text(s.hoursAvailable(app.formats.hours(balance.availableMinutes)), style: type.small()),
-            ],
-            const SizedBox(height: 18),
-            Row(children: [
-              Expanded(child: _DateBox(label: s.from, value: _dates?.start, onTap: _pickDates)),
-              const SizedBox(width: 12),
-              Expanded(child: _DateBox(label: s.to, value: _dates?.end, onTap: _pickDates)),
-            ]),
-            const SizedBox(height: 18),
-            TextField(
-              controller: _note,
-              maxLength: 500,
-              minLines: 2,
-              maxLines: 4,
-              decoration: InputDecoration(labelText: s.noteForHr, helperText: s.noteForHrHelp, counterText: ''),
+                IconButton(
+                  tooltip: s.close,
+                  onPressed: () => Navigator.of(context).pop(false),
+                  icon: const Icon(Icons.close),
+                ),
+              ],
             ),
-            if (_error != null) ...[
+            if (widget.types.isEmpty) ...[
               const SizedBox(height: 12),
-              Text(_error!, style: type.small(color: Palette.danger, weight: FontWeight.w600)),
+              Text(s.noLeaveTypes, style: type.body(color: Palette.muted)),
+            ] else ...[
+              const SizedBox(height: 12),
+              Text(s.typeOfLeave, style: type.small(weight: FontWeight.w600)),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final t in widget.types)
+                    ChoiceChip(
+                      label: Text(t.name.inLanguage(app.language) ?? ''),
+                      selected: t.id == _typeId,
+                      onSelected: (_) => setState(() => _typeId = t.id),
+                      selectedColor: Palette.brandTint,
+                      labelStyle: type.body(
+                        color: t.id == _typeId ? Palette.brand : Palette.ink,
+                        weight: t.id == _typeId ? FontWeight.w600 : FontWeight.w400,
+                      ),
+                      side: BorderSide(color: t.id == _typeId ? Palette.brand : Palette.border),
+                      showCheckmark: false,
+                    ),
+                ],
+              ),
+              if (balance != null) ...[
+                const SizedBox(height: 8),
+                Text(s.hoursAvailable(app.formats.hours(balance.availableMinutes)), style: type.small()),
+              ],
+              const SizedBox(height: 18),
+              Row(
+                children: [
+                  Expanded(
+                    child: _DateBox(label: s.from, value: _dates?.start, onTap: _pickDates),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _DateBox(label: s.to, value: _dates?.end, onTap: _pickDates),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 18),
+              TextField(
+                controller: _note,
+                maxLength: 500,
+                minLines: 2,
+                maxLines: 4,
+                decoration: InputDecoration(
+                  labelText: s.noteForHr,
+                  helperText: s.noteForHrHelp,
+                  counterText: '',
+                ),
+              ),
+              if (_error != null) ...[
+                const SizedBox(height: 12),
+                Text(
+                  _error!,
+                  style: type.small(color: Palette.danger, weight: FontWeight.w600),
+                ),
+              ],
+              const SizedBox(height: 18),
+              FilledButton(
+                onPressed: _sending ? null : _send,
+                child: _sending
+                    ? const SizedBox(
+                        width: 22,
+                        height: 22,
+                        child: CircularProgressIndicator(strokeWidth: 2.5, color: Palette.onBand),
+                      )
+                    : Text(manager == null ? s.send : s.sendTo(manager)),
+              ),
             ],
-            const SizedBox(height: 18),
-            FilledButton(
-              onPressed: _sending ? null : _send,
-              child: _sending
-                  ? const SizedBox(
-                      width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: Palette.onBand))
-                  : Text(manager == null ? s.send : s.sendTo(manager)),
-            ),
           ],
-        ]),
+        ),
       ),
     );
   }
@@ -167,11 +196,9 @@ class _AskLeaveSheetState extends State<_AskLeaveSheet> {
       if (note.isNotEmpty) 'justification': note,
     }, LeaveRequest.from);
     if (draft is! ApiOk<LeaveRequest>) return _fail(app, draft);
-    final sent = await app.api.post(
-      '/me/leave/requests/${draft.value.id}/submission',
-      {'expectedVersion': draft.value.version},
-      LeaveRequest.from,
-    );
+    final sent = await app.api.post('/me/leave/requests/${draft.value.id}/submission', {
+      'expectedVersion': draft.value.version,
+    }, LeaveRequest.from);
     if (sent is! ApiOk<LeaveRequest>) return _fail(app, sent);
     if (!mounted) return;
     showToast(context, sent.value.approved ? app.s.leaveApprovedNow : app.s.leaveSent);
@@ -201,14 +228,14 @@ class _DateBox extends StatelessWidget {
       onTap: onTap,
       radius: 12,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(label, style: app.type.small()),
-        const SizedBox(height: 2),
-        Text(
-          value == null ? '—' : app.formats.shortDate(Formats.civil(value!)),
-          style: app.type.strong(),
-        ),
-      ]),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: app.type.small()),
+          const SizedBox(height: 2),
+          Text(value == null ? '—' : app.formats.shortDate(Formats.civil(value!)), style: app.type.strong()),
+        ],
+      ),
     );
   }
 }

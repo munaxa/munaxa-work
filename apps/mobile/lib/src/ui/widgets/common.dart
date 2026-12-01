@@ -11,8 +11,7 @@ class AppScope extends InheritedNotifier<AppState> {
   static AppState of(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<AppScope>()!.notifier!;
 
-  static AppState read(BuildContext context) =>
-      context.getInheritedWidgetOfExactType<AppScope>()!.notifier!;
+  static AppState read(BuildContext context) => context.getInheritedWidgetOfExactType<AppScope>()!.notifier!;
 }
 
 /// A white rounded card on the grey page.
@@ -79,7 +78,10 @@ class Pill extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(12)),
-      child: Text(label, style: AppScope.of(context).type.small(color: ink, weight: FontWeight.w600)),
+      child: Text(
+        label,
+        style: AppScope.of(context).type.small(color: ink, weight: FontWeight.w600),
+      ),
     );
   }
 }
@@ -140,14 +142,15 @@ class PlainPage extends StatelessWidget {
       physics: const AlwaysScrollableScrollPhysics(),
       padding: EdgeInsets.fromLTRB(16, MediaQuery.paddingOf(context).top + 16, 16, 24),
       children: [
-        Row(children: [
-          ?leading,
-          Expanded(child: Semantics(header: true, child: Text(title, style: type.title()))),
-        ]),
-        if (subtitle != null) ...[
-          const SizedBox(height: 4),
-          Text(subtitle!, style: type.small()),
-        ],
+        Row(
+          children: [
+            ?leading,
+            Expanded(
+              child: Semantics(header: true, child: Text(title, style: type.title())),
+            ),
+          ],
+        ),
+        if (subtitle != null) ...[const SizedBox(height: 4), Text(subtitle!, style: type.small())],
         const SizedBox(height: 16),
         ...children,
       ],
@@ -168,12 +171,14 @@ class SectionTitle extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(top: 20, bottom: 10),
-      child: Row(children: [
-        Expanded(
-          child: Semantics(header: true, child: Text(text, style: AppScope.of(context).type.heading())),
-        ),
-        ?trailing,
-      ]),
+      child: Row(
+        children: [
+          Expanded(
+            child: Semantics(header: true, child: Text(text, style: AppScope.of(context).type.heading())),
+          ),
+          ?trailing,
+        ],
+      ),
     );
   }
 }
@@ -189,11 +194,14 @@ class Note extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(top: 14),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Icon(icon, size: 16, color: Palette.muted),
-        const SizedBox(width: 6),
-        Expanded(child: Text(text, style: AppScope.of(context).type.small())),
-      ]),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 16, color: Palette.muted),
+          const SizedBox(width: 6),
+          Expanded(child: Text(text, style: AppScope.of(context).type.small())),
+        ],
+      ),
     );
   }
 }
@@ -223,25 +231,31 @@ class StatusPanel extends StatelessWidget {
     }
     return CardBox(
       padding: const EdgeInsets.all(20),
-      child: Column(children: [
-        if (icon != null) ...[Icon(icon, color: Palette.muted, size: 28), const SizedBox(height: 10)],
-        Text(message ?? '', style: app.type.body(color: Palette.muted), textAlign: TextAlign.center),
-        if (onRetry != null) ...[
-          const SizedBox(height: 14),
-          OutlinedButton(onPressed: onRetry, child: Text(app.s.tryAgain)),
+      child: Column(
+        children: [
+          if (icon != null) ...[Icon(icon, color: Palette.muted, size: 28), const SizedBox(height: 10)],
+          Text(
+            message ?? '',
+            style: app.type.body(color: Palette.muted),
+            textAlign: TextAlign.center,
+          ),
+          if (onRetry != null) ...[
+            const SizedBox(height: 14),
+            OutlinedButton(onPressed: onRetry, child: Text(app.s.tryAgain)),
+          ],
         ],
-      ]),
+      ),
     );
   }
 }
 
 /// The friendly sentence for an API result that is not a success.
 String problemText(AppState app, ApiResult<Object?> result) => switch (result) {
-      ApiNoCompany() => app.s.noCompany,
-      ApiNotAllowed() => app.s.notAllowed,
-      ApiRefused(:final reason) => app.s.refusal(reason),
-      _ => app.s.offline,
-    };
+  ApiNoCompany() => app.s.noCompany,
+  ApiNotAllowed() => app.s.notAllowed,
+  ApiRefused(:final reason) => app.s.refusal(reason),
+  _ => app.s.offline,
+};
 
 void showToast(BuildContext context, String text) {
   ScaffoldMessenger.of(context)
@@ -250,12 +264,15 @@ void showToast(BuildContext context, String text) {
 }
 
 /// Loads one API answer for a screen and rebuilds with it. Pull to refresh calls [reload].
+///
+/// With a [cacheKey], the last good answer shows at once while a fresh one loads, and stays on
+/// screen, marked, when the phone is offline.
 class Loader<T> extends StatefulWidget {
-  const Loader({super.key, required this.load, required this.builder});
+  const Loader({super.key, required this.load, required this.builder, this.cacheKey});
 
   final Future<ApiResult<T>> Function() load;
-  final Widget Function(BuildContext context, ApiResult<T>? result, Future<void> Function() reload)
-      builder;
+  final Widget Function(BuildContext context, ApiResult<T>? result, Future<void> Function() reload) builder;
+  final String? cacheKey;
 
   @override
   State<Loader<T>> createState() => _LoaderState<T>();
@@ -263,23 +280,117 @@ class Loader<T> extends StatefulWidget {
 
 class _LoaderState<T> extends State<Loader<T>> {
   ApiResult<T>? _result;
+  bool _stale = false;
 
   @override
   void initState() {
     super.initState();
+    final key = widget.cacheKey;
+    final cached = key == null ? null : AppScope.read(context).screenCache[key];
+    if (cached is T) _result = ApiOk<T>(cached);
     _reload();
   }
 
   Future<void> _reload() async {
+    final app = AppScope.read(context);
     final result = await widget.load();
     if (!mounted) return;
     if (result is ApiSignedOut) {
-      await AppScope.read(context).signOut();
+      await app.signOut();
       return;
     }
-    setState(() => _result = result);
+    final key = widget.cacheKey;
+    if (key != null && result is ApiOk<T>) app.screenCache[key] = result.value;
+    final keepOld = result is ApiUnavailable && _result is ApiOk<T>;
+    setState(() {
+      _stale = keepOld;
+      if (!keepOld) _result = result;
+    });
   }
 
   @override
-  Widget build(BuildContext context) => widget.builder(context, _result, _reload);
+  Widget build(BuildContext context) {
+    final child = widget.builder(context, _result, _reload);
+    if (!_stale) return child;
+    return Stack(children: [child, const OfflineBanner()]);
+  }
+}
+
+/// A small note at the bottom: what is on screen is the last thing loaded.
+class OfflineBanner extends StatelessWidget {
+  const OfflineBanner({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    return Positioned(
+      left: 16,
+      right: 16,
+      bottom: 12,
+      child: Semantics(
+        liveRegion: true,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          decoration: BoxDecoration(color: Palette.ink, borderRadius: BorderRadius.circular(12)),
+          child: Row(
+            children: [
+              const Icon(Icons.cloud_off_outlined, size: 18, color: Palette.onBand),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(app.s.showingSaved, style: app.type.small(color: Palette.onBand)),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Grey shapes where content is about to appear, gently pulsing (still when the phone asks for
+/// less motion).
+class Skeleton extends StatefulWidget {
+  const Skeleton({super.key, this.blocks = const [96, 64, 64, 64]});
+
+  final List<double> blocks;
+
+  @override
+  State<Skeleton> createState() => _SkeletonState();
+}
+
+class _SkeletonState extends State<Skeleton> with SingleTickerProviderStateMixin {
+  late final AnimationController _pulse = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
+  )..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _pulse.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final still = MediaQuery.disableAnimationsOf(context);
+    final app = AppScope.of(context);
+    final column = Column(
+      children: [
+        for (final height in widget.blocks)
+          Container(
+            height: height,
+            margin: const EdgeInsets.only(bottom: 12),
+            decoration: BoxDecoration(color: Palette.card, borderRadius: BorderRadius.circular(16)),
+          ),
+      ],
+    );
+    return Semantics(
+      label: app.s.loading,
+      child: ExcludeSemantics(
+        child: still
+            ? column
+            : FadeTransition(opacity: Tween<double>(begin: 0.55, end: 1).animate(_pulse), child: column),
+      ),
+    );
+  }
 }

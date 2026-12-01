@@ -9,10 +9,10 @@ class PendingPunch {
   const PendingPunch({required this.kind, required this.clientKey, required this.tappedAt});
 
   factory PendingPunch.fromJson(Map<String, Object?> json) => PendingPunch(
-        kind: json['kind'] == 'clock_out' ? 'clock_out' : 'clock_in',
-        clientKey: '${json['clientKey']}',
-        tappedAt: DateTime.tryParse('${json['tappedAt']}') ?? DateTime.now(),
-      );
+    kind: json['kind'] == 'clock_out' ? 'clock_out' : 'clock_in',
+    clientKey: '${json['clientKey']}',
+    tappedAt: DateTime.tryParse('${json['tappedAt']}') ?? DateTime.now(),
+  );
 
   final String kind;
 
@@ -20,8 +20,11 @@ class PendingPunch {
   final String clientKey;
   final DateTime tappedAt;
 
-  Map<String, Object?> toJson() =>
-      {'kind': kind, 'clientKey': clientKey, 'tappedAt': tappedAt.toUtc().toIso8601String()};
+  Map<String, Object?> toJson() => {
+    'kind': kind,
+    'clientKey': clientKey,
+    'tappedAt': tappedAt.toUtc().toIso8601String(),
+  };
 
   static String newKey() {
     final random = Random.secure();
@@ -98,13 +101,20 @@ class PunchQueue {
   }
 
   /// Sends what is waiting, oldest first, and stops at the first one that cannot be sent yet.
-  Future<int> flush() async {
+  Future<int> flush() => _flushing ??= _flush().whenComplete(() => _flushing = null);
+
+  /// One flush at a time, so two callers never send the same punch side by side.
+  Future<int>? _flushing;
+
+  Future<int> _flush() async {
     var sent = 0;
     while (pending.isNotEmpty) {
-      final result = await _send(pending.first, offline: true);
+      final item = pending.first;
+      final result = await _send(item, offline: true);
       if (result is ApiUnavailable || result is ApiSignedOut) break;
-      // Recorded, or refused for good (a refusal does not get better by retrying).
-      await _save(pending.sublist(1));
+      // Recorded, or refused for good (a refusal does not get better by retrying). Removed by its
+      // key, because the queue may have been cleared (a sign-out) while it was being sent.
+      await _save(pending.where((p) => p.clientKey != item.clientKey).toList());
       sent++;
     }
     return sent;

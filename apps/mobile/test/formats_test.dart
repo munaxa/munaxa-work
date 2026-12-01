@@ -52,7 +52,12 @@ void main() {
   test('models survive odd shapes', () {
     expect(MyAttendance.from(null).linked, isFalse);
     expect(LeaveRequest.list({'items': 'nope'}), isEmpty);
-    expect(Payslip.from({'net': {'amount': '10.000', 'currencyCode': 'JOD'}}).net.amount, '10.000');
+    expect(
+      Payslip.from({
+        'net': {'amount': '10.000', 'currencyCode': 'JOD'},
+      }).net.amount,
+      '10.000',
+    );
     final attendance = MyAttendance.from({
       'linked': true,
       'today': '2026-12-01',

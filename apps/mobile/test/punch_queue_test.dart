@@ -49,4 +49,27 @@ void main() {
     await again.load();
     expect(again.pending, isEmpty);
   });
+
+  test('a session that ends on its own also drops its unsent punches and its lock', () async {
+    final backend = FakeBackend();
+    final app = await backend.signedInApp();
+    await app.start();
+    await app.session.accessToken();
+    backend.online = false;
+    await app.punches.punch('clock_in');
+    app.lockEnabled = true;
+    expect(app.punches.pending, hasLength(1));
+
+    // Revoked elsewhere: the next refresh is refused and the phone is signed out.
+    backend.online = true;
+    backend.currentRefresh = 'revoked-elsewhere';
+    await app.session.accessToken(forceRefresh: true);
+    await Future<void>.delayed(Duration.zero);
+
+    expect(app.punches.pending, isEmpty);
+    expect(app.lockEnabled, isFalse);
+    final again = PunchQueue(store: app.store, api: app.api);
+    await again.load();
+    expect(again.pending, isEmpty);
+  });
 }

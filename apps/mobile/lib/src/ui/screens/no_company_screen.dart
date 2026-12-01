@@ -19,11 +19,17 @@ class NoCompanyScreen extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const Spacer(),
-              Icon(failed ? Icons.cloud_off_outlined : Icons.apartment_outlined,
-                  size: 44, color: Palette.brand),
+              Icon(
+                failed ? Icons.cloud_off_outlined : Icons.apartment_outlined,
+                size: 44,
+                color: Palette.brand,
+              ),
               const SizedBox(height: 16),
-              Text(failed ? app.s.offline : app.s.noCompany,
-                  style: app.type.body(), textAlign: TextAlign.center),
+              Text(
+                failed ? app.s.offline : app.s.noCompany,
+                style: app.type.body(),
+                textAlign: TextAlign.center,
+              ),
               const Spacer(),
               FilledButton(onPressed: app.loadProfile, child: Text(app.s.tryAgain)),
               const SizedBox(height: 10),
