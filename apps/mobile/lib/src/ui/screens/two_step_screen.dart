@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -41,11 +43,14 @@ class _TwoStepScreenState extends State<TwoStepScreen> {
   @override
   void initState() {
     super.initState();
+    // The authenticator secret and the recovery codes stay out of screenshots and the app switcher.
+    SecureScreen.set(true);
     WidgetsBinding.instance.addPostFrameCallback((_) => _load());
   }
 
   @override
   void dispose() {
+    SecureScreen.set(false);
     _password.dispose();
     _code.dispose();
     super.dispose();
@@ -444,7 +449,7 @@ class _TwoStepScreenState extends State<TwoStepScreen> {
           ),
           TextButton.icon(
             onPressed: () async {
-              await Clipboard.setData(ClipboardData(text: secret));
+              await _copySecret(secret);
               if (mounted) showToast(context, s.keyCopied);
             },
             icon: const Icon(Icons.copy, size: 18),
@@ -503,7 +508,7 @@ class _TwoStepScreenState extends State<TwoStepScreen> {
           const SizedBox(height: 12),
           OutlinedButton.icon(
             onPressed: () async {
-              await Clipboard.setData(ClipboardData(text: _codes.join('\n')));
+              await _copySecret(_codes.join('\n'));
               if (mounted) showToast(context, s.codesCopied);
             },
             icon: const Icon(Icons.copy, size: 18),
@@ -519,6 +524,18 @@ class _TwoStepScreenState extends State<TwoStepScreen> {
           ),
         ],
       ),
+    );
+  }
+
+  /// Copies a secret, and takes it off the clipboard a minute later if it is still there, so other
+  /// apps and synced devices do not keep it (security review L4).
+  static Future<void> _copySecret(String text) async {
+    await Clipboard.setData(ClipboardData(text: text));
+    unawaited(
+      Future<void>.delayed(const Duration(seconds: 60), () async {
+        final now = await Clipboard.getData(Clipboard.kTextPlain);
+        if (now?.text == text) await Clipboard.setData(const ClipboardData(text: ''));
+      }),
     );
   }
 
