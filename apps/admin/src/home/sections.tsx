@@ -21,8 +21,7 @@ import type { Translate } from '../shell/locale';
 
 export interface HomeData {
   readonly pending:
-    | { readonly items: readonly PendingApprovalView[]; readonly total: number }
-    | undefined;
+    { readonly items: readonly PendingApprovalView[]; readonly total: number } | undefined;
   readonly attendance: AttendanceDashboardView | undefined;
 }
 
