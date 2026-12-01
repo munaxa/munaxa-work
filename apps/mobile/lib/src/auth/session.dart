@@ -10,6 +10,18 @@ import 'token_store.dart';
 
 enum SessionPhase { starting, signedOut, signingIn, signedIn }
 
+/// A sign-in that is half way: Identity asked for the two-step code, or which organisation.
+class SignInStep {
+  const SignInStep.twoStep(String this.challenge) : choice = null, organizations = const [];
+  const SignInStep.chooseOrganization(String this.choice, this.organizations) : challenge = null;
+
+  final String? challenge;
+  final String? choice;
+  final List<OrganizationOption> organizations;
+
+  bool get isTwoStep => challenge != null;
+}
+
 /// Opens the system browser at [url] and returns the address it came back to.
 typedef BrowserSignIn = Future<String> Function(Uri url, AppConfig config);
 
@@ -48,6 +60,15 @@ class SessionController extends ChangeNotifier {
   /// Why the last sign-in did not finish: an Identity outcome or `failed`, `cancelled`, `offline`.
   String? lastError;
 
+  /// With `slow_down`: how long Identity asked the person to wait.
+  int? retryAfterSeconds;
+
+  /// The step the sign-in form is on, between the password and the session.
+  SignInStep? step;
+
+  /// True while a form step is with Identity (the screen shows the button as busy).
+  bool working = false;
+
   String? _accessToken;
   DateTime? _expiresAt;
   String? _organization;
@@ -72,9 +93,71 @@ class SessionController extends ChangeNotifier {
     unawaited(_refresh());
   }
 
+  /// The sign-in screen's address and password. The password is passed straight to Identity and
+  /// is not kept anywhere in the app.
+  Future<void> signInWithPassword(String identifier, String password) =>
+      _formStep(() => identity.signInWithPassword(identifier, password));
+
+  /// The six-digit code from the authenticator app, or a recovery code.
+  Future<void> submitTwoStep({String? code, String? recoveryCode}) async {
+    final challenge = step?.challenge;
+    if (challenge == null) return;
+    await _formStep(() => identity.twoStep(challenge, code: code, recoveryCode: recoveryCode));
+  }
+
+  /// The organisation picked from the person's own list.
+  Future<void> pickOrganization(String organization) async {
+    final choice = step?.choice;
+    if (choice == null) return;
+    await _formStep(() => identity.chooseOrganization(choice, organization));
+  }
+
+  /// Back to the address and password.
+  void cancelStep() {
+    step = null;
+    lastError = null;
+    notifyListeners();
+  }
+
+  Future<void> _formStep(Future<FormAnswer> Function() call) async {
+    if (working || phase == SessionPhase.signingIn) return;
+    final generation = _generation;
+    working = true;
+    lastError = null;
+    retryAfterSeconds = null;
+    notifyListeners();
+    final FormAnswer answer;
+    try {
+      answer = await call();
+    } finally {
+      working = false;
+    }
+    if (generation != _generation) return;
+    final tokens = answer.tokens;
+    if (tokens != null) {
+      step = null;
+      await _accept(tokens);
+      _set(SessionPhase.signedIn);
+      return;
+    }
+    if (answer.challenge != null) {
+      step = SignInStep.twoStep(answer.challenge!);
+    } else if (answer.choice != null) {
+      step = SignInStep.chooseOrganization(answer.choice!, answer.organizations);
+    } else {
+      lastError = answer.error ?? 'failed';
+      retryAfterSeconds = answer.retryAfterSeconds;
+      // A spent or expired step starts again from the password.
+      if (lastError == 'expired' || lastError == 'locked') step = null;
+    }
+    notifyListeners();
+  }
+
+  /// Sign in in the browser: Microsoft or Google sign-in, and setting two-step up.
   Future<void> signIn({String? organization}) async {
     if (phase == SessionPhase.signingIn) return;
     lastError = null;
+    step = null;
     _set(SessionPhase.signingIn);
     final pkce = PkcePair.generate();
     final String address;
@@ -118,6 +201,7 @@ class SessionController extends ChangeNotifier {
 
   Future<void> signOut() async {
     _generation++;
+    step = null;
     final stored = await store.read();
     final access = _accessToken;
     _forget();

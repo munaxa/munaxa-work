@@ -13,7 +13,7 @@ class AppConfig {
   });
 
   factory AppConfig.fromEnvironment() => AppConfig(
-    workOrigin: Uri.parse(
+    workOrigin: httpsOnly(
       const String.fromEnvironment('MUNAXA_WORK_ORIGIN', defaultValue: 'https://work.test.munaxa.com'),
     ),
     identityIssuer: const String.fromEnvironment(
@@ -22,6 +22,16 @@ class AppConfig {
     ),
     environmentLabel: const String.fromEnvironment('MUNAXA_ENVIRONMENT_LABEL', defaultValue: 'Testing'),
   );
+
+  /// The Work host, refused unless it is https: the sign-in form sends the password there, so a
+  /// build pointed at a plain-http address must fail at start, never send it in clear text.
+  static Uri httpsOnly(String origin) {
+    final uri = Uri.parse(origin);
+    if (uri.scheme != 'https' || uri.host.isEmpty) {
+      throw ArgumentError.value(origin, 'MUNAXA_WORK_ORIGIN', 'must be an https address');
+    }
+    return uri;
+  }
 
   /// Identity's native client for this app (`IDENTITY_NATIVE_CLIENTS`). Public: a native app holds
   /// no secret, and the PKCE verifier is what binds a code to this install.
@@ -44,6 +54,18 @@ class AppConfig {
   Uri get authorizeUri => workOrigin.replace(path: '/api/auth/native/authorize');
   Uri get tokenUri => workOrigin.replace(path: '/api/auth/native/token');
   Uri get revokeUri => workOrigin.replace(path: '/api/auth/native/revoke');
+
+  /// The app's own sign-in form (Identity ADR-0012): address and password, the organisation picked
+  /// after it, the two-step code.
+  Uri get passwordUri => workOrigin.replace(path: '/api/auth/native/password');
+  Uri get organizationUri => workOrigin.replace(path: '/api/auth/native/organization');
+  Uri get twoStepUri => workOrigin.replace(path: '/api/auth/native/two-step');
+
+  /// Identity's "forgot your password" page, opened in the browser.
+  Uri forgotPasswordUri(String language) => workOrigin.replace(
+    path: '/api/auth/password/forgot',
+    queryParameters: {'lang': language, 'product': 'work'},
+  );
 
   /// Identity's two-step recovery codes page, opened in the browser.
   Uri recoveryCodesUri(String language) => workOrigin.replace(

@@ -3,6 +3,7 @@ import 'package:munaxa_work/src/auth/identity_client.dart';
 import 'package:munaxa_work/src/auth/pkce.dart';
 import 'package:munaxa_work/src/auth/session.dart';
 import 'package:munaxa_work/src/auth/token_store.dart';
+import 'package:munaxa_work/src/config.dart';
 
 import 'fake_backend.dart';
 
@@ -82,6 +83,75 @@ void main() {
       expect(app.session.phase, SessionPhase.signedIn);
       expect(store.session?.refreshToken, backend.currentRefresh);
       expect(await app.session.accessToken(), 'access-1');
+    });
+
+    test('signs in on the app\'s own form, sending the password only to Identity', () async {
+      final backend = FakeBackend();
+      final store = MemoryTokenStore();
+      final app = backend.appWith(store);
+      await app.session.signInWithPassword(' rania@example.test ', FakeBackend.password);
+      expect(app.session.phase, SessionPhase.signedIn);
+      expect(store.session?.refreshToken, backend.currentRefresh);
+      expect(backend.formBodies.single, {
+        'client_id': 'work-mobile',
+        'identifier': 'rania@example.test',
+        'password': FakeBackend.password,
+      });
+      // Only the refresh token is kept: never the password.
+      expect([
+        store.session?.refreshToken,
+        store.session?.organization,
+      ], isNot(contains(FakeBackend.password)));
+      expect(backend.calls.where((call) => call.contains('/api/v1')), isEmpty);
+    });
+
+    test('a wrong password is refused with one message, and nothing is kept', () async {
+      final backend = FakeBackend();
+      final store = MemoryTokenStore();
+      final app = backend.appWith(store);
+      await app.session.signInWithPassword('rania@example.test', 'wrong');
+      expect(app.session.phase, isNot(SessionPhase.signedIn));
+      expect(app.session.lastError, 'invalid_credentials');
+      expect(store.session, isNull);
+    });
+
+    test('asks for the two-step code, then signs in with the right one', () async {
+      final backend = FakeBackend()..twoStep = true;
+      final app = backend.appWith(MemoryTokenStore());
+      await app.session.signInWithPassword('rania@example.test', FakeBackend.password);
+      expect(app.session.step?.isTwoStep, isTrue);
+      expect(app.session.phase, isNot(SessionPhase.signedIn));
+
+      await app.session.submitTwoStep(code: '000000');
+      expect(app.session.lastError, 'invalid_code');
+      expect(app.session.step?.isTwoStep, isTrue);
+
+      await app.session.submitTwoStep(code: FakeBackend.twoStepCode);
+      expect(app.session.phase, SessionPhase.signedIn);
+      expect(app.session.step, isNull);
+      // The same device name on every step: Identity ties the challenge to it.
+      expect(backend.userAgents.toSet(), hasLength(1));
+      expect(backend.userAgents.first, startsWith('MunaxaWork/'));
+    });
+
+    test('the app refuses a Work address that is not https', () {
+      expect(() => AppConfig.httpsOnly('http://work.test.munaxa.com'), throwsArgumentError);
+      expect(AppConfig.httpsOnly('https://work.test.munaxa.com').host, 'work.test.munaxa.com');
+    });
+
+    test('the edge limit (429 with no error) reads as "wait, then try again"', () async {
+      final backend = FakeBackend()..edgeLimited = true;
+      final app = backend.appWith(MemoryTokenStore());
+      await app.session.signInWithPassword('rania@example.test', FakeBackend.password);
+      expect(app.session.lastError, 'slow_down');
+      expect(app.session.retryAfterSeconds, 30);
+    });
+
+    test('no connection on the form says so', () async {
+      final backend = FakeBackend(online: false);
+      final app = backend.appWith(MemoryTokenStore());
+      await app.session.signInWithPassword('rania@example.test', FakeBackend.password);
+      expect(app.session.lastError, 'offline');
     });
 
     test('a sign-in return that does not match is refused', () async {

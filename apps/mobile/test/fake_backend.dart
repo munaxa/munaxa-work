@@ -24,18 +24,68 @@ class FakeBackend {
 
   bool clockedIn = true;
 
+  /// The in-app sign-in form: the account's password, whether it has two-step, the code it takes.
+  static const password = 'Correct-Horse-1';
+  static const twoStepCode = '123456';
+  bool twoStep = false;
+  bool edgeLimited = false;
+  final List<Map<String, Object?>> formBodies = [];
+  final List<String?> userAgents = [];
+
   late final http.Client client = MockClient((request) async {
     if (!online) throw http.ClientException('offline');
     final path = request.url.path;
     calls.add('${request.method} $path');
     if (path == '/api/auth/native/token') return _token(request);
     if (path == '/api/auth/native/revoke') return http.Response('', 200);
+    if (path == '/api/auth/native/password' && edgeLimited) {
+      return http.Response(
+        jsonEncode({'code': 'SECURITY_RATE_LIMITED', 'retryAfterSeconds': 30}),
+        429,
+        headers: {'content-type': 'application/json', 'retry-after': '30'},
+      );
+    }
+    if (path == '/api/auth/native/password') return _password(request);
+    if (path == '/api/auth/native/two-step') return _twoStep(request);
     if (request.headers['authorization'] != 'Bearer access-$tokenCalls') {
       return _json({'detail': 'Unauthorized'}, 401);
     }
     if (noCompany) return _json({'detail': 'No tenant resolved for this request'}, 401);
     return _api(request);
   });
+
+  http.Response _password(http.Request request) {
+    final body = jsonDecode(request.body) as Map<String, Object?>;
+    formBodies.add(body);
+    userAgents.add(request.headers['user-agent']);
+    if (body['client_id'] != 'work-mobile') return _json({'error': 'invalid_client'}, 401);
+    if (body['identifier'] != 'rania@example.test' || body['password'] != password) {
+      return _json({'error': 'invalid_credentials'}, 400);
+    }
+    if (twoStep) return _json({'next': 'two_step', 'challenge': 'challenge-1', 'expires_in': 300});
+    return _granted();
+  }
+
+  http.Response _twoStep(http.Request request) {
+    final body = jsonDecode(request.body) as Map<String, Object?>;
+    formBodies.add(body);
+    userAgents.add(request.headers['user-agent']);
+    if (body['challenge'] != 'challenge-1') return _json({'error': 'expired'}, 400);
+    if (body['code'] != twoStepCode) return _json({'error': 'invalid_code'}, 400);
+    return _granted();
+  }
+
+  http.Response _granted() {
+    tokenCalls++;
+    currentRefresh = 'refresh-${tokenCalls + 1}';
+    return _json({
+      'access_token': 'access-$tokenCalls',
+      'token_type': 'Bearer',
+      'expires_in': 300,
+      'refresh_token': currentRefresh,
+      'organization': 'org-1',
+    });
+  }
 
   http.Response _token(http.Request request) {
     final body = jsonDecode(request.body) as Map<String, Object?>;

@@ -8,6 +8,7 @@ import '../../api/work_api.dart';
 import '../../app/app_state.dart';
 import '../../app/punch_queue.dart';
 import '../../theme/theme.dart';
+import '../widgets/brand.dart';
 import '../widgets/common.dart';
 import '../widgets/leave_widgets.dart';
 import 'attendance_screen.dart';
@@ -261,13 +262,7 @@ class _Band extends StatelessWidget {
         children: [
           Row(
             children: [
-              Expanded(
-                child: Text(
-                  app.s.appName,
-                  style: type.heading(color: Palette.onBand),
-                  textDirection: TextDirection.ltr,
-                ),
-              ),
+              const Expanded(child: MunaxaWorkLogo(height: 26)),
               if (name.isNotEmpty) Initials(name),
             ],
           ),

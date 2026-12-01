@@ -5,9 +5,11 @@ library;
 
 import 'dart:io';
 
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:munaxa_work/src/auth/token_store.dart';
 import 'package:munaxa_work/src/ui/munaxa_work_app.dart';
 
 import '../fake_backend.dart';
@@ -52,13 +54,19 @@ void main() {
     double textScale = 1,
     Size size = const Size(390, 844),
     String? open,
+    bool signedOut = false,
+    bool twoStep = false,
   }) async {
     tester.view.physicalSize = size * 2;
     tester.view.devicePixelRatio = 2;
     tester.platformDispatcher.textScaleFactorTestValue = textScale;
     addTearDown(tester.view.reset);
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-    final app = await FakeBackend().signedInApp(language: language);
+    final backend = FakeBackend()..twoStep = twoStep;
+    final app = signedOut
+        ? backend.appWith(MemoryTokenStore())
+        : await backend.signedInApp(language: language);
+    if (signedOut && language != null) await app.setLanguage(language);
     await tester.pumpWidget(MunaxaWorkApp(app: app));
     await tester.runAsync(app.start);
     await settle(tester);
@@ -73,6 +81,13 @@ void main() {
       await tester.tap(find.text(open));
       await settle(tester);
       await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
+    }
+    if (twoStep) {
+      await tester.enterText(find.byType(TextField).at(0), 'rania@example.test');
+      await tester.enterText(find.byType(TextField).at(1), FakeBackend.password);
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await settle(tester);
       await tester.pump(const Duration(seconds: 1));
     }
     await expectLater(find.byType(MunaxaWorkApp), matchesGoldenFile('shots/$name.png'));
@@ -115,4 +130,11 @@ void main() {
     (t) => shot(t, 'payslip-ar', language: 'ar', tab: 'الراتب', open: 'عرض التفاصيل'),
   );
   testWidgets('ask-leave', (t) => shot(t, 'ask-leave', open: 'Ask for leave'));
+  testWidgets('sign-in', (t) => shot(t, 'sign-in', signedOut: true));
+  testWidgets('sign-in-ar', (t) => shot(t, 'sign-in-ar', signedOut: true, language: 'ar'));
+  testWidgets('two-step', (t) => shot(t, 'two-step', signedOut: true, twoStep: true));
+  testWidgets(
+    'sign-in-large-text',
+    (t) => shot(t, 'sign-in-large-text', signedOut: true, textScale: 2, size: const Size(360, 640)),
+  );
 }
