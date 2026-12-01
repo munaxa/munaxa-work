@@ -24,7 +24,7 @@ CI job (`Mobile` in `ci.yml`) and its own publish workflow (`mobile-testing-apk.
 | Leave      | everyone             | `me/leave/*`: balances, ask for leave, cancel a waiting one   |
 | Pay        | everyone             | `me/payroll/payslips`: kept out of screenshots (FLAG_SECURE)  |
 | Team       | managers only        | `my-team/leave/*`: approve or decline, who is off soon        |
-| Me         | everyone             | profile, language, recovery codes, app lock, sign out         |
+| Me         | everyone             | profile, language, two-step sign-in, app lock, sign out       |
 
 No business logic: the same `/api/v1` routes and permission checks as the web portals. Amounts are
 shown exactly as the API computed them. Arabic and English, right to left and left to right;
@@ -32,11 +32,21 @@ shown exactly as the API computed them. Arabic and English, right to left and le
 
 ## Sign-in
 
-Sign in with Munaxa (Identity's native sign-in, ADR-0004): the system browser opens Identity's
-page with PKCE S256, and Identity returns to the https App Link
-`https://<work host>/app/signed-in`. The app checks the exact address, the `state` and the `iss`
-(RFC 9207) before it exchanges the code. The password and the two-step code never pass through
-the app.
+The email and password are typed on the app's own screen and sent once to Identity (Identity
+ADR-0012), then the two-step code when the person has turned two-step on. Nothing is kept but the
+refresh token.
+
+- **Microsoft or Google**: the email is typed in the app; the system browser opens straight at that
+  company's Microsoft or Google page (`login_hint`, `sign_in=company`, Identity ADR-0014), only for
+  the password, with PKCE S256. Identity returns to the https App Link
+  `https://<work host>/app/signed-in`; the app checks the exact address, the `state` and the `iss`
+  (RFC 9207) before it exchanges the code. A company that does not use Microsoft or Google sign-in
+  comes back with `company_sign_in_not_offered`, shown in the person's words.
+- **Forgot your password?** is the app's own screens: the email, the 8-digit code Identity emails,
+  then the new password (`/api/auth/native/password-reset*`). Every session ends, as on the web.
+- **Two-step sign-in** is the person's choice (Identity ADR-0014), in Me: turn on (password, then
+  the authenticator app's secret and first code, then the recovery codes, shown once), new
+  recovery codes, turn off (password and a code). Refused only when the organisation requires it.
 
 - The access token lives only in memory. The refresh token (rotated on every use) is in the
   Android Keystore / iOS Keychain; refreshes are single-flight and the rotated token is written

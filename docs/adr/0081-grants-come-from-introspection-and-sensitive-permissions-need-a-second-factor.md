@@ -7,6 +7,13 @@
 **Refines** [ADR-0076](0076-cross-product-authorization-contract.md) and [ADR-0080](0080-grants-are-bound-to-their-organisation-and-sessions-are-checked.md)
 **Relates to** munaxa-identity ADR-0009 (the same decision, from Identity's side), its `docs/runbooks/organisation-roles.md`
 
+> **Amended 1 Dec 2026 (owner decision; munaxa-identity ADR-0014).** Two-step sign-in is each
+> person's choice. `WORK_SENSITIVE_PERMISSIONS_MFA` now defaults to `off` and production accepts
+> it: sensitive permissions are usable on a password session unless the deployment sets
+> `required`. Who must use a second factor is Identity's `MFA_POLICY`, asked at sign-in; a person
+> who turned two-step on is asked for it at every sign-in. The H-5 exposure (pay, payroll,
+> identifiers, documents, member administration on a password alone) is accepted by the owner.
+
 ## Context
 
 The new-customer walkthrough of 29 Nov 2026 found, among others:

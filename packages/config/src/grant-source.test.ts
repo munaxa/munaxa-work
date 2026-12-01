@@ -66,20 +66,17 @@ describe("Work's product credential for Identity (review M-4)", () => {
   });
 });
 
-describe('two-step verification for sensitive permissions (H-5)', () => {
-  it('is required by default, in every environment', () => {
-    expect(loadEnvironment(valid).WORK_SENSITIVE_PERMISSIONS_MFA).toBe('required');
-    expect(loadEnvironment(production).WORK_SENSITIVE_PERMISSIONS_MFA).toBe('required');
+describe('two-step verification for sensitive permissions (H-5, the person’s choice since 1 Dec 2026)', () => {
+  it('is off by default, in every environment: Identity’s MFA_POLICY decides who must use it', () => {
+    expect(loadEnvironment(valid).WORK_SENSITIVE_PERMISSIONS_MFA).toBe('off');
+    expect(loadEnvironment(production).WORK_SENSITIVE_PERMISSIONS_MFA).toBe('off');
   });
 
-  it('may be turned off on a laptop and never in production', () => {
+  it('may be required by a deployment that wants the H-5 rule back', () => {
     expect(
-      loadEnvironment({ ...valid, WORK_SENSITIVE_PERMISSIONS_MFA: 'off' })
+      loadEnvironment({ ...production, WORK_SENSITIVE_PERMISSIONS_MFA: 'required' })
         .WORK_SENSITIVE_PERMISSIONS_MFA,
-    ).toBe('off');
-    const act = (): unknown =>
-      loadEnvironment({ ...production, WORK_SENSITIVE_PERMISSIONS_MFA: 'off' });
-    expect(act).toThrow(/WORK_SENSITIVE_PERMISSIONS_MFA/);
+    ).toBe('required');
   });
 });
 

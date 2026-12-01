@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../theme/theme.dart';
 import '../widgets/common.dart';
+import 'two_step_screen.dart';
 
 const appVersion = String.fromEnvironment('MUNAXA_APP_VERSION', defaultValue: '1.0.0');
 
@@ -71,12 +71,11 @@ class MeScreen extends StatelessWidget {
               const Divider(height: 1, color: Palette.hairline),
               ListTile(
                 leading: const Icon(Icons.key_outlined, color: Palette.brand),
-                title: Text(s.recoveryCodes, style: type.body()),
-                trailing: const Icon(Icons.open_in_new, size: 18, color: Palette.muted),
-                onTap: () => launchUrl(
-                  app.config.recoveryCodesUri(app.language),
-                  mode: LaunchMode.externalApplication,
-                ),
+                title: Text(s.twoStepSettings, style: type.body()),
+                trailing: const Icon(Icons.chevron_right, color: Palette.muted),
+                onTap: () => Navigator.of(
+                  context,
+                ).push(MaterialPageRoute<void>(builder: (_) => const TwoStepScreen())),
               ),
               const Divider(height: 1, color: Palette.hairline),
               SwitchListTile(

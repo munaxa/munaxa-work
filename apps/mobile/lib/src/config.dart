@@ -61,17 +61,9 @@ class AppConfig {
   Uri get organizationUri => workOrigin.replace(path: '/api/auth/native/organization');
   Uri get twoStepUri => workOrigin.replace(path: '/api/auth/native/two-step');
 
-  /// Identity's "forgot your password" page, opened in the browser.
-  Uri forgotPasswordUri(String language) => workOrigin.replace(
-    path: '/api/auth/password/forgot',
-    queryParameters: {'lang': language, 'product': 'work'},
-  );
-
-  /// Identity's two-step recovery codes page, opened in the browser.
-  Uri recoveryCodesUri(String language) => workOrigin.replace(
-    path: '/api/auth/mfa/recovery-codes',
-    queryParameters: {'lang': language, 'product': 'work'},
-  );
+  /// Two-step settings and the forgotten password, on the app's own screens (Identity ADR-0014):
+  /// `account/two-step`, `account/confirm`, `password-reset`, ... under `/api/auth/native/`.
+  Uri nativeUri(String route) => workOrigin.replace(path: '/api/auth/native/$route');
 
   Uri api(String path, [Map<String, String>? query]) => workOrigin.replace(
     path: '/api/v1$path',

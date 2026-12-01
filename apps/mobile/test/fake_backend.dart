@@ -47,6 +47,8 @@ class FakeBackend {
     }
     if (path == '/api/auth/native/password') return _password(request);
     if (path == '/api/auth/native/two-step') return _twoStep(request);
+    if (path.startsWith('/api/auth/native/password-reset')) return _reset(request);
+    if (path.startsWith('/api/auth/native/account/')) return _account(request);
     if (request.headers['authorization'] != 'Bearer access-$tokenCalls') {
       return _json({'detail': 'Unauthorized'}, 401);
     }
@@ -73,6 +75,85 @@ class FakeBackend {
     if (body['challenge'] != 'challenge-1') return _json({'error': 'expired'}, 400);
     if (body['code'] != twoStepCode) return _json({'error': 'invalid_code'}, 400);
     return _granted();
+  }
+
+  /// The forgotten password by emailed code (Identity ADR-0014).
+  static const resetCode = '12345678';
+  final List<Map<String, Object?>> resetBodies = [];
+  String? newPassword;
+
+  http.Response _reset(http.Request request) {
+    final body = jsonDecode(request.body) as Map<String, Object?>;
+    resetBodies.add(body);
+    if (body['client_id'] != 'work-mobile') return _json({'error': 'invalid_client'}, 401);
+    switch (request.url.path) {
+      case '/api/auth/native/password-reset':
+        return _json({'ok': true, 'expires_in': 1800});
+      case '/api/auth/native/password-reset/code':
+        if (body['code'] != resetCode) return _json({'error': 'invalid_code'}, 400);
+        return _json({'reset_token': 'reset-token-1', 'organization': 'org-1', 'expires_in': 1800});
+      default:
+        if (body['reset_token'] != 'reset-token-1') return _json({'error': 'expired'}, 400);
+        if ((body['password'] as String).length < 12) {
+          return _json({'error': 'password_rejected', 'reason': 'too_short', 'violations': []}, 400);
+        }
+        newPassword = body['password'] as String;
+        return _json({'ok': true});
+    }
+  }
+
+  /// Two-step settings for this device's session.
+  bool enrolled = false;
+  bool confirmed = false;
+  final List<String> accountCalls = [];
+
+  http.Response _account(http.Request request) {
+    final route = request.url.path.replaceFirst('/api/auth/native/account/', '');
+    accountCalls.add(route);
+    if (request.headers['authorization'] != 'Bearer access-$tokenCalls') {
+      return _json({'error': 'invalid_token'}, 401);
+    }
+    final body = request.method == 'POST' ? jsonDecode(request.body) as Map<String, Object?> : const {};
+    final client = request.method == 'GET' ? request.url.queryParameters['client_id'] : body['client_id'];
+    if (client != 'work-mobile') return _json({'error': 'invalid_client'}, 401);
+    switch (route) {
+      case 'two-step':
+        return _json({
+          'available': true,
+          'enabled': enrolled,
+          'required': false,
+          'recovery_codes_left': enrolled ? 10 : null,
+          'confirmed': confirmed,
+          'has_password': true,
+        });
+      case 'confirm':
+        if (body['password'] != password || (enrolled && body['code'] != twoStepCode)) {
+          return _json({'error': 'invalid_credentials'}, 400);
+        }
+        confirmed = true;
+        return _json({'ok': true, 'expires_in': 300});
+    }
+    if (!confirmed) return _json({'error': 'confirm_required'}, 403);
+    switch (route) {
+      case 'two-step/setup':
+        return _json({
+          'secret': 'JBSWY3DPEHPK3PXP',
+          'uri': 'otpauth://totp/Munaxa:rania?secret=JBSWY3DPEHPK3PXP',
+        });
+      case 'two-step/confirm':
+        if (body['code'] != twoStepCode) return _json({'error': 'invalid_code'}, 400);
+        enrolled = true;
+        return _json({
+          'recovery_codes': ['aaaa-bbbb', 'cccc-dddd'],
+        });
+      case 'two-step/off':
+        enrolled = false;
+        return _json({'ok': true});
+      default:
+        return _json({
+          'recovery_codes': ['eeee-ffff'],
+        });
+    }
   }
 
   http.Response _granted() {
