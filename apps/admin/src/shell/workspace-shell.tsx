@@ -6,6 +6,7 @@ import {
   AppShell,
   AppShellProvider,
   NavigationDrawer,
+  ProductLogo,
   Sidebar,
   SidebarNav,
   SidebarTrigger,
@@ -125,14 +126,13 @@ const groupsFor = (
 };
 
 /**
- * The dark rail of the 2026-11-30 redesign.
- *
- * `dark` makes the platform components below read the Work theme's dark roles; `work-rail` then
- * sets the rail's own burgundy surface, a white current item and a compact list in `globals.css`.
- * Only variables and spacing change, so every platform state (hover, focus
- * ring, current page, collapsed) keeps working, and Docs, School and Control are untouched.
+ * The rail, matched to Munaxa Docs and School (owner direction, 1 Dec 2026): the platform's light
+ * floating rail with the product logo, an icon on every item, a hairline between groups, and the
+ * current page as a tinted row with a burgundy bar on its leading edge, as Docs marks it. The
+ * burgundy rail of 30 Nov was dropped: its logo could not be seen and it set Work apart from the
+ * other products. `work-rail` sets only spacing and the current-row treatment in `globals.css`.
  */
-const RAIL = 'dark work-rail';
+const RAIL = 'work-rail';
 
 /**
  * Which company the reader is working in, and the way to another (Identity ADR-0010), at the top
@@ -166,22 +166,10 @@ const CompanyCard = ({
   );
 };
 
-/**
- * The logo on a white tile. The brand's on-dark artwork keeps a burgundy symbol, which vanished on
- * the burgundy rail (owner feedback, 1 Dec 2026), so the rail shows the full-colour logo on white.
- * Plain images, because `ProductLogo` swaps to the on-dark artwork inside the rail's dark theme.
- */
+/** The product's own logo, as Docs and School show it on their light rails. */
 const Brand = (collapsed: boolean): ReactNode => (
-  <a
-    href="/"
-    aria-label="Munaxa Work"
-    className="inline-flex items-center rounded-lg bg-white px-2 py-1.5 shadow-sm"
-  >
-    {collapsed ? (
-      <img src="/branding/work/logos/symbol.png" alt="" width={22} height={22} />
-    ) : (
-      <img src="/branding/work/logos/horizontal-lockup.png" alt="" width={118} height={24} />
-    )}
+  <a href="/" aria-label="Munaxa Work">
+    <ProductLogo variant={collapsed ? 'symbol' : 'horizontal'} height={collapsed ? 26 : 24} />
   </a>
 );
 

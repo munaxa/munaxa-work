@@ -21,12 +21,7 @@
 
 /*
  * The 2026-11-30 redesign (owner-approved), set as theme variables so every platform component
- * keeps its own states. The page is a soft grey so white cards read as surfaces; the rail is deep
- * burgundy (`--primary-950` family) with a white current item. The rail also carries `.dark`
- * (see `shell/workspace-shell.tsx`), whose roles these refine; the doubled class outranks it.
- *
- * Contrast, measured against the rail `#3b0d22`: text `#ffffff` 16.6:1, secondary text `#e8cfdb`
- * 11.4:1, current item `#3b0d22` on `#ffffff` 16.6:1.
+ * keeps its own states. The page is a soft grey so the white rail and cards read as surfaces.
  */
 :root:not(.dark) {
   --background: #f6f4f5;
@@ -43,39 +38,14 @@
   --shadow-card: 0 1px 2px rgb(59 13 34 / 0.04), 0 0 0 1px var(--border) inset;
 }
 
-.work-rail.dark {
-  --card: #3b0d22;
-  --card-foreground: #ffffff;
-  --background: #3b0d22;
-  --foreground: #ffffff;
-  --muted: rgb(255 255 255 / 0.1);
-  --muted-foreground: #e8cfdb;
-  --primary: #ffffff;
-  --primary-foreground: #3b0d22;
-  --border: rgb(255 255 255 / 0.12);
-  --ring: #ffffff;
-  background-color: var(--card);
-  color: var(--foreground);
-}
-
-/* The rail is one burgundy surface: the platform's floating inner card loses its outline here. */
-.work-rail.dark > div {
-  border-color: transparent;
-  box-shadow: none;
-}
-
 /*
- * Owner feedback, 1 Dec 2026: the menu scrolled and its groups ran together. The list is set
- * compact enough to fit a desktop screen whole (about 830px for every screen and group), each group
- * after the first starts under a hairline, and on a shorter window the list still scrolls, with a
- * thin scrollbar in the rail's own colours rather than a grey bar across the burgundy. The selectors
- * name the platform's own structure (`SidebarNav` is the rail's only `flex-1` navigation), so the
- * platform components are used unchanged.
+ * The rail, matched to Munaxa Docs and School (owner direction, 1 Dec 2026): the platform's light
+ * floating rail, kept compact enough to fit a desktop screen whole (about 750px for every screen and
+ * group), a hairline before each group after the first, and the current page as a tinted row with a
+ * burgundy bar on its leading edge, which is how Docs marks it. On a shorter window the list still
+ * scrolls, with a thin scrollbar. The selectors name the platform's own structure (`SidebarNav` is
+ * the rail's only `flex-1` navigation), so the platform components are used unchanged.
  */
-.work-rail.dark {
-  padding: 0.5rem;
-}
-
 .work-rail nav.flex-1 {
   gap: 0.5rem;
 }
@@ -92,7 +62,6 @@
 .work-rail nav.flex-1 > div > p {
   padding-bottom: 0.125rem;
   font-size: 0.6875rem;
-  color: var(--muted-foreground);
 }
 
 .work-rail nav.flex-1 a {
@@ -100,7 +69,21 @@
   font-size: 0.8125rem;
 }
 
+.work-rail nav.flex-1 a[aria-current='page'] {
+  background-color: color-mix(in oklab, var(--primary) 8%, transparent);
+  color: var(--foreground);
+  font-weight: 600;
+  box-shadow: inset 2px 0 0 var(--primary);
+}
+
+[dir='rtl'] .work-rail nav.flex-1 a[aria-current='page'] {
+  box-shadow: inset -2px 0 0 var(--primary);
+}
+
+.work-rail nav.flex-1 a[aria-current='page'] svg {
+  color: var(--primary);
+}
+
 .work-rail .overflow-y-auto {
   scrollbar-width: thin;
-  scrollbar-color: rgb(255 255 255 / 0.25) transparent;
 }
