@@ -38,8 +38,11 @@ class S {
   String get otherLanguage => isArabic ? 'English' : 'العربية';
 
   // App lock
-  String get lockedTitle => _t('Munaxa Work is locked', 'تطبيق Munaxa Work مقفل');
-  String get unlock => _t('Unlock', 'فتح القفل');
+  String get lockedTitle => _t('Welcome back', 'أهلًا بعودتك');
+  String get lockedBody => _t('Use your fingerprint or face to open Munaxa Work.',
+      'استخدم بصمتك أو وجهك لفتح Munaxa Work.');
+  String get unlock => _t('Use fingerprint or face', 'استخدام البصمة أو الوجه');
+  String get usePasswordInstead => _t('Sign in with my password instead', 'تسجيل الدخول بكلمة المرور بدلًا من ذلك');
   String get unlockReason => _t('Unlock Munaxa Work', 'افتح قفل Munaxa Work');
 
   // Tabs
@@ -184,9 +187,14 @@ class S {
   String get settings => _t('Settings', 'الإعدادات');
   String get languageLabel => _t('Language', 'اللغة');
   String get recoveryCodes => _t('Two-step recovery codes', 'رموز الاسترداد للتحقق بخطوتين');
-  String get appLock => _t('Lock the app with my fingerprint or face', 'قفل التطبيق ببصمتي أو وجهي');
-  String get appLockUnavailable => _t('This phone has no fingerprint or face unlock set up.',
-      'لم يُعدّ على هذا الهاتف فتح بالبصمة أو بالوجه.');
+  String get appLock => _t('Sign in with my fingerprint or face', 'تسجيل الدخول ببصمتي أو وجهي');
+  String get appLockHelp => _t(
+      'After this, Munaxa Work opens with your fingerprint or face instead of your password.',
+      'بعد ذلك، يُفتح Munaxa Work ببصمتك أو وجهك بدلًا من كلمة المرور.');
+  String get appLockOn => _t('Fingerprint or face sign-in is on.', 'تم تفعيل تسجيل الدخول بالبصمة أو الوجه.');
+  String get appLockUnavailable => _t(
+      'Not turned on. Check that this phone has a fingerprint or face set up, then try again.',
+      'لم يتم التفعيل. تأكّد من إعداد البصمة أو الوجه على هذا الهاتف، ثم حاول مرة أخرى.');
   String get signOut => _t('Sign out', 'تسجيل الخروج');
   String version(String number, String environment) =>
       environment.isEmpty ? 'Munaxa Work $number' : 'Munaxa Work $number · $environment';

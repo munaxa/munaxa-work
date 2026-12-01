@@ -42,7 +42,9 @@ the app.
   Android Keystore / iOS Keychain; refreshes are single-flight and the rotated token is written
   before it is used.
 - Sign out forgets everything on the phone first, then revokes at Identity.
-- Optional fingerprint or face lock (`local_auth`), asked again after two minutes away.
+- Optional fingerprint or face sign-in (`local_auth`, biometrics only), turned on in Me after a
+  normal sign-in. It opens the session this phone already holds; asked again after five minutes
+  away. "Sign in with my password instead" signs the phone out.
 - Backups and device transfer are off (`allowBackup=false`, `data_extraction_rules.xml`).
 
 For the App Link to open the app, the Work host must vouch for the APK's signing key. Work admin

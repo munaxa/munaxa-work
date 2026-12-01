@@ -33,7 +33,12 @@ class LocalAuthLock implements DeviceLock {
   @override
   Future<bool> unlock(String reason) async {
     try {
-      return await _auth.authenticate(localizedReason: reason, persistAcrossBackgrounding: true);
+      // Fingerprint or face only, not the phone's PIN: the same rule as the School apps.
+      return await _auth.authenticate(
+        localizedReason: reason,
+        biometricOnly: true,
+        persistAcrossBackgrounding: true,
+      );
     } on Object {
       return false;
     }
@@ -63,7 +68,7 @@ class AppState extends ChangeNotifier {
   static const _lockKey = 'app-lock';
 
   /// After this long in the background, an app with the lock on asks again.
-  static const lockAfter = Duration(minutes: 2);
+  static const lockAfter = Duration(minutes: 5);
 
   String language = 'en';
   bool lockEnabled = false;

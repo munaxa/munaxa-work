@@ -90,4 +90,53 @@ void main() {
     await pumpApp(tester, FakeBackend(noCompany: true));
     expect(find.textContaining('not in a Munaxa Work company'), findsOneWidget);
   });
+
+  testWidgets('with fingerprint or face sign-in on, the app opens only after the check', (tester) async {
+    final backend = FakeBackend();
+    final lock = FakeLock(pass: false);
+    final store = MemoryTokenStore()
+      ..session = StoredSession(refreshToken: backend.currentRefresh, organization: 'org-1')
+      ..preferences['app-lock'] = 'on';
+    tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final app = backend.appWith(store, lock: lock);
+    await tester.pumpWidget(MunaxaWorkApp(app: app));
+    await tester.runAsync(app.start);
+    for (var i = 0; i < 5; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await tester.pump();
+    }
+    expect(find.text('Welcome back'), findsOneWidget);
+    expect(find.text('Hello, Rania'), findsNothing);
+
+    lock.pass = true;
+    await tester.tap(find.text('Use fingerprint or face'));
+    for (var i = 0; i < 5; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await tester.pump();
+    }
+    expect(find.text('Hello, Rania'), findsOneWidget);
+  });
+
+  testWidgets('"Sign in with my password instead" returns to the sign-in screen', (tester) async {
+    final backend = FakeBackend();
+    final store = MemoryTokenStore()
+      ..session = StoredSession(refreshToken: backend.currentRefresh, organization: 'org-1')
+      ..preferences['app-lock'] = 'on';
+    final app = backend.appWith(store, lock: FakeLock(pass: false));
+    await tester.pumpWidget(MunaxaWorkApp(app: app));
+    await tester.runAsync(app.start);
+    for (var i = 0; i < 5; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await tester.pump();
+    }
+    await tester.tap(find.text('Sign in with my password instead'));
+    for (var i = 0; i < 5; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await tester.pump();
+    }
+    expect(find.text('Sign in with Munaxa'), findsOneWidget);
+    expect(store.session, isNull);
+  });
 }

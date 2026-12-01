@@ -80,11 +80,13 @@ class MeScreen extends StatelessWidget {
             SwitchListTile(
               secondary: const Icon(Icons.fingerprint, color: Palette.brand),
               title: Text(s.appLock, style: type.body()),
+              subtitle: Text(s.appLockHelp, style: type.small()),
               value: app.lockEnabled,
               activeThumbColor: Palette.brand,
               onChanged: (on) async {
                 final ok = await app.setLock(on);
-                if (!ok && on && context.mounted) showToast(context, s.appLockUnavailable);
+                if (!context.mounted || !on) return;
+                showToast(context, ok ? s.appLockOn : s.appLockUnavailable);
               },
             ),
           ]),

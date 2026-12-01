@@ -37,7 +37,7 @@ void main() {
   });
 
   test('"Munaxa" is never translated in Arabic', () {
-    for (final text in [S.ar.appName, S.ar.signInButton, S.ar.lockedTitle, S.ar.offline]) {
+    for (final text in [S.ar.appName, S.ar.signInButton, S.ar.lockedBody, S.ar.offline]) {
       expect(text, contains('Munaxa'));
       expect(text, isNot(contains('مناكسا')));
     }
