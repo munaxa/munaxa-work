@@ -75,6 +75,39 @@ needs the HR, time and leave, compensation and payroll configuration grants: the
 the route and the API's reason), 2 incomplete inputs or a refused target. Output is codes and counts only; never a
 token, a password or a person's name.
 
+### Two-step sign-in
+
+Identity asks every holder of a Work role that reaches pay, payroll, contracts or documents for a
+second factor (its `MFA_PRIVILEGED_ROLES`, which in Testing includes `work-testing-org-admin`), and
+Work refuses those permissions to a session without one. Neither rule is relaxed for the loader.
+After a right password, Identity answers with a challenge instead of a session, and the loader
+(`second-factor.mjs`) answers it over Identity's public routes, as the sign-in page and an
+authenticator app would:
+
+- **The account has a factor:** give its key (base32) in `LOADER_TOTP_SECRET`, or in
+  `LOADER_TOTP_SECRET_FILE`, a file only you can read (a group- or world-readable file is refused).
+  The loader sends the current six-digit code to `POST /api/auth/mfa/verify`. On ECS the key comes
+  only from Secrets Manager through the task definition's `secrets`, never `environment` or a
+  command override, which DescribeTasks and CloudTrail record in plain text.
+- **The account has none yet, and only with `--mfa-enroll`, and only for an address ending in
+  `.test`:** (setting up a factor signs the account out of every organisation, so a real person's
+  account is refused before any request) the loader sets one up
+  (`POST /api/auth/mfa/enrollment`, then `/confirm` with a code) and Identity signs it in. The key
+  stays in the loader's memory for the rest of the run (an access token lives 15 minutes; when Work
+  answers 401 the loader signs in again, at most three times a run) and is never printed, written or sent
+  anywhere else; the recovery codes are dropped unread. When the run ends nobody holds the factor,
+  so the account cannot reach Work's sensitive permissions until an operator removes it with
+  Identity's audited `operator-cli mfa-reset` (munaxa-identity `docs/runbooks/mfa.md`). That is
+  deliberate: there is no stored key to protect or leak.
+
+Without either, the loader stops before changing anything and says which one is missing.
+`--dry-run-first` makes one sign-in serve a dry run and then, only if it succeeded, the real load,
+which suits a run whose factor lives only in memory:
+
+```sh
+node tooling/testing-data/load-synthetic.mjs --dataset demo --mfa-enroll --dry-run-first
+```
+
 ### Idempotency
 
 Every record is found by a deterministic key before anything is written: codes, person numbers,
