@@ -16,6 +16,11 @@ const config = {
   // React copy and lets Tailwind see their classes.
   transpilePackages: ['@munaxa/ui', '@munaxa/theme'],
   poweredByHeader: false,
+  // The mobile app's App Link statement lives at a fixed address Android asks for; the route that
+  // answers it is an ordinary one (src/app/app/assetlinks).
+  async rewrites() {
+    return [{ source: '/.well-known/assetlinks.json', destination: '/app/assetlinks' }];
+  },
   // Every route, every page and every static file (M-5). `NODE_ENV` is read here because Next
   // itself sets it: `production` under `next build` and `next start`, `development` under `next dev`.
   async headers() {

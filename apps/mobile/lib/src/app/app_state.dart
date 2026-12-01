@@ -1,0 +1,210 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:local_auth/local_auth.dart';
+
+import '../api/models.dart';
+import '../api/work_api.dart';
+import '../auth/session.dart';
+import '../auth/token_store.dart';
+import '../config.dart';
+import '../l10n/formats.dart';
+import '../l10n/strings.dart';
+import '../theme/theme.dart';
+import 'punch_queue.dart';
+
+/// Unlocks the app with the phone's own fingerprint or face check. Replaceable in tests.
+abstract class DeviceLock {
+  Future<bool> available();
+  Future<bool> unlock(String reason);
+}
+
+class LocalAuthLock implements DeviceLock {
+  final LocalAuthentication _auth = LocalAuthentication();
+
+  @override
+  Future<bool> available() async {
+    try {
+      return await _auth.isDeviceSupported() && await _auth.canCheckBiometrics;
+    } on Object {
+      return false;
+    }
+  }
+
+  @override
+  Future<bool> unlock(String reason) async {
+    try {
+      return await _auth.authenticate(localizedReason: reason, persistAcrossBackgrounding: true);
+    } on Object {
+      return false;
+    }
+  }
+}
+
+/// Who is signed in and how the app is set up on this phone: language, app lock, who they are in
+/// their company, and punches waiting to be sent.
+class AppState extends ChangeNotifier {
+  AppState({
+    required this.config,
+    required this.session,
+    required this.store,
+    required this.api,
+    required this.punches,
+    DeviceLock? lock,
+  }) : lock = lock ?? LocalAuthLock();
+
+  final AppConfig config;
+  final SessionController session;
+  final TokenStore store;
+  final WorkApi api;
+  final PunchQueue punches;
+  final DeviceLock lock;
+
+  static const _languageKey = 'language';
+  static const _lockKey = 'app-lock';
+
+  /// After this long in the background, an app with the lock on asks again.
+  static const lockAfter = Duration(minutes: 2);
+
+  String language = 'en';
+  bool lockEnabled = false;
+  bool locked = false;
+  DateTime? _backgroundSince;
+
+  SessionProfile? profile;
+  MyProfile? me;
+  bool noCompany = false;
+  bool profileFailed = false;
+
+  S get s => S.of(language);
+  Formats get formats => Formats(language);
+  AppType get type => AppType(language);
+
+  bool get canSeeTeam => (profile?.can('leave.approve-team') ?? false) && (me?.directReports ?? 0) > 0;
+
+  String get firstName {
+    final name = profile?.displayName.inLanguage(language) ?? me?.employment?.name.inLanguage(language);
+    if (name == null || name.trim().isEmpty) return '';
+    return name.trim().split(RegExp(r'\s+')).first;
+  }
+
+  Future<void> start() async {
+    final saved = await store.preference(_languageKey);
+    language = saved == 'ar' ? 'ar' : (saved == 'en' ? 'en' : _deviceLanguage());
+    lockEnabled = await store.preference(_lockKey) == 'on';
+    locked = lockEnabled;
+    await punches.load();
+    session.addListener(_onSession);
+    await session.restore();
+  }
+
+  String _deviceLanguage() =>
+      PlatformDispatcher.instance.locale.languageCode == 'ar' ? 'ar' : 'en';
+
+  void _onSession() {
+    if (session.phase == SessionPhase.signedIn && profile == null && !noCompany) {
+      loadProfile();
+    }
+    if (session.phase == SessionPhase.signedOut) {
+      profile = null;
+      me = null;
+      noCompany = false;
+    }
+    notifyListeners();
+  }
+
+  Future<void> loadProfile() async {
+    profileFailed = false;
+    final result = await api.get('/session/me', SessionProfile.from);
+    switch (result) {
+      case ApiOk(:final value):
+        profile = value;
+        noCompany = false;
+        final preferred = value.preferredLanguage;
+        if (await store.preference(_languageKey) == null && (preferred == 'ar' || preferred == 'en')) {
+          language = preferred!;
+        }
+      case ApiNoCompany():
+        noCompany = true;
+      case ApiSignedOut():
+        await signOut();
+        return;
+      default:
+        profileFailed = true;
+    }
+    if (!noCompany) {
+      final mine = await api.get('/me/leave/profile', MyProfile.from);
+      if (mine is ApiOk<MyProfile>) me = mine.value;
+    }
+    notifyListeners();
+    if (punches.pending.isNotEmpty) {
+      await punches.flush();
+      notifyListeners();
+    }
+  }
+
+  Future<void> setLanguage(String next) async {
+    language = next == 'ar' ? 'ar' : 'en';
+    await store.setPreference(_languageKey, language);
+    notifyListeners();
+  }
+
+  /// Turns the lock on only after the person has passed the check once, so they cannot lock
+  /// themselves out with a lock their phone does not have.
+  Future<bool> setLock(bool on) async {
+    if (on) {
+      if (!await lock.available()) return false;
+      if (!await lock.unlock(s.unlockReason)) return false;
+    }
+    lockEnabled = on;
+    await store.setPreference(_lockKey, on ? 'on' : null);
+    notifyListeners();
+    return true;
+  }
+
+  Future<void> unlock() async {
+    if (await lock.unlock(s.unlockReason)) {
+      locked = false;
+      notifyListeners();
+    }
+  }
+
+  void wentToBackground() => _backgroundSince = DateTime.now();
+
+  void cameBack() {
+    final since = _backgroundSince;
+    _backgroundSince = null;
+    if (lockEnabled && since != null && DateTime.now().difference(since) >= lockAfter) {
+      locked = true;
+      notifyListeners();
+    }
+    if (session.phase == SessionPhase.signedIn && punches.pending.isNotEmpty) {
+      punches.flush().then((_) => notifyListeners());
+    }
+  }
+
+  /// Everything this account left on the phone goes: the session, unsent punches, the lock.
+  Future<void> signOut() async {
+    await punches.clear();
+    lockEnabled = false;
+    locked = false;
+    await store.setPreference(_lockKey, null);
+    profile = null;
+    me = null;
+    noCompany = false;
+    await session.signOut();
+    notifyListeners();
+  }
+}
+
+/// Keeps a screen out of screenshots and the app switcher while it is shown (Android FLAG_SECURE).
+abstract final class SecureScreen {
+  static const _channel = MethodChannel('munaxa/secure_screen');
+
+  static Future<void> set(bool secure) async {
+    try {
+      await _channel.invokeMethod<void>('secure', secure);
+    } on Object {
+      // Not on Android, or in a test: nothing to do.
+    }
+  }
+}

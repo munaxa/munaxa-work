@@ -1,0 +1,3 @@
+tags:
+  screenshots:
+    skip: 'Pictures for review only: flutter test --update-goldens --tags screenshots --run-skipped'

@@ -12,7 +12,8 @@
       "days_awaiting_recalculation": "A day in this period is still waiting to be recalculated.",
       "period_malformed": "That is not a period this product can freeze.",
       "import_too_large": "That batch holds more rows than one request can carry. Split the file.",
-      "export_too_large": "That range holds more days than one export can carry. Narrow the dates."
+      "export_too_large": "That range holds more days than one export can carry. Narrow the dates.",
+      "no_own_employment": "Your sign-in is not linked to an employment in this company yet. Ask HR to link it."
     },
     "correction": {
       "add_event": "Add a punch",

@@ -1,0 +1,204 @@
+import 'package:flutter/material.dart';
+
+import '../../api/models.dart';
+import '../../api/work_api.dart';
+import '../../app/app_state.dart';
+import '../../l10n/formats.dart';
+import '../../theme/theme.dart';
+import '../widgets/common.dart';
+import '../widgets/leave_widgets.dart';
+
+class TeamData {
+  const TeamData(this.members, this.types, this.requests);
+  final List<EmploymentSummary> members;
+  final List<LeaveType> types;
+  final List<LeaveRequest> requests;
+
+  static Future<ApiResult<TeamData>> load(AppState app) async {
+    final members = app.api.get('/my-team/leave/members', (json) {
+      final items = json is Map<String, Object?> ? json['items'] : null;
+      return items is List ? items.map(EmploymentSummary.from).toList() : <EmploymentSummary>[];
+    });
+    final types = app.api.get('/my-team/leave/types', LeaveType.list);
+    final requests = app.api.get('/my-team/leave/requests', LeaveRequest.list, query: {'size': '50'});
+    final m = await members;
+    if (m is! ApiOk<List<EmploymentSummary>>) return failureAs(m);
+    final r = await requests;
+    if (r is! ApiOk<List<LeaveRequest>>) return failureAs(r);
+    final t = await types;
+    return ApiOk(TeamData(m.value, t is ApiOk<List<LeaveType>> ? t.value : const [], r.value));
+  }
+
+  String nameOf(AppState app, String employmentId) {
+    final member = members.where((m) => m.employmentId == employmentId).firstOrNull;
+    return member?.name.inLanguage(app.language) ?? member?.number ?? '';
+  }
+}
+
+/// My team: leave waiting for my answer first, then who is off soon.
+class TeamScreen extends StatelessWidget {
+  const TeamScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    return Loader<TeamData>(
+      load: () => TeamData.load(app),
+      builder: (context, result, reload) => PlainPage(
+        title: app.s.myTeam,
+        subtitle: result is ApiOk<TeamData> ? app.s.teamSize(result.value.members.length) : null,
+        onRefresh: reload,
+        children: switch (result) {
+          null => [const StatusPanel(loading: true)],
+          ApiOk(:final value) => _content(app, value, reload),
+          ApiNotAllowed() => [StatusPanel(message: app.s.notAManager, icon: Icons.groups_outlined)],
+          _ => [StatusPanel(message: problemText(app, result), onRetry: reload)],
+        },
+      ),
+    );
+  }
+
+  List<Widget> _content(AppState app, TeamData data, Future<void> Function() reload) {
+    final s = app.s;
+    final waiting = data.requests.where((r) => r.waiting).toList()
+      ..sort((a, b) => a.fromDate.compareTo(b.fromDate));
+    final today = Formats.civil(DateTime.now());
+    final coming = data.requests.where((r) => r.approved && r.toDate.compareTo(today) >= 0).toList()
+      ..sort((a, b) => a.fromDate.compareTo(b.fromDate));
+    return [
+      SectionTitle(s.waitingForYouTitle(waiting.length)),
+      if (waiting.isEmpty)
+        StatusPanel(message: s.nothingToApprove, icon: Icons.check_circle_outline)
+      else
+        for (final request in waiting)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: _ApprovalCard(request: request, data: data, onDone: reload),
+          ),
+      if (coming.isNotEmpty) ...[
+        SectionTitle(s.offLater),
+        CardBox(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+          child: Column(children: [
+            for (final (i, r) in coming.take(10).indexed) ...[
+              if (i > 0) const Divider(height: 1, color: Palette.hairline),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                child: Row(children: [
+                  Expanded(child: Text(data.nameOf(app, r.employmentId), style: app.type.body())),
+                  Text(app.formats.range(r.fromDate, r.toDate), style: app.type.small()),
+                ]),
+              ),
+            ],
+          ]),
+        ),
+      ],
+    ];
+  }
+}
+
+class _ApprovalCard extends StatefulWidget {
+  const _ApprovalCard({required this.request, required this.data, required this.onDone});
+
+  final LeaveRequest request;
+  final TeamData data;
+  final Future<void> Function() onDone;
+
+  @override
+  State<_ApprovalCard> createState() => _ApprovalCardState();
+}
+
+class _ApprovalCardState extends State<_ApprovalCard> {
+  bool _busy = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final s = app.s;
+    final type = app.type;
+    final r = widget.request;
+    final name = widget.data.nameOf(app, r.employmentId);
+    final detail = [
+      leaveTypeName(app, widget.data.types, r.leaveTypeId),
+      app.formats.range(r.fromDate, r.toDate),
+      if (r.totalMinutes > 0) app.formats.hours(r.totalMinutes),
+    ].join(' · ');
+    return CardBox(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Initials(name),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(name, style: type.strong()),
+              Text(detail, style: type.small()),
+            ]),
+          ),
+        ]),
+        const SizedBox(height: 14),
+        Row(children: [
+          Expanded(
+            child: OutlinedButton(
+              onPressed: _busy ? null : () => _decline(app),
+              child: Text(s.decline),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: FilledButton(
+              onPressed: _busy ? null : () => _decide(app, 'approved'),
+              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48), textStyle: type.strong()),
+              child: Text(s.approve),
+            ),
+          ),
+        ]),
+      ]),
+    );
+  }
+
+  Future<void> _decline(AppState app) async {
+    final reason = TextEditingController();
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(app.s.declineQuestion, style: app.type.heading()),
+        content: TextField(
+          controller: reason,
+          maxLength: 500,
+          decoration: InputDecoration(labelText: app.s.reasonOptional, counterText: ''),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(app.s.cancel)),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: TextButton.styleFrom(foregroundColor: Palette.danger),
+            child: Text(app.s.decline),
+          ),
+        ],
+      ),
+    );
+    final comment = reason.text.trim();
+    reason.dispose();
+    if (yes == true) await _decide(app, 'rejected', comment: comment);
+  }
+
+  Future<void> _decide(AppState app, String decision, {String comment = ''}) async {
+    setState(() => _busy = true);
+    final result = await app.api.post(
+      '/my-team/leave/requests/${widget.request.id}/decision',
+      {
+        'decision': decision,
+        'expectedVersion': widget.request.version,
+        if (comment.isNotEmpty) 'comment': comment,
+      },
+      (json) => json,
+    );
+    if (!mounted) return;
+    setState(() => _busy = false);
+    showToast(
+      context,
+      result is ApiOk ? (decision == 'approved' ? app.s.approvedDone : app.s.declinedDone) : problemText(app, result),
+    );
+    await widget.onDone();
+  }
+}

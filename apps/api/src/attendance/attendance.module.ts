@@ -8,6 +8,7 @@ import {
   AttendanceScheduleController,
   AttendanceShiftController,
   AttendanceTransferController,
+  MyAttendanceController,
 } from '@work/attendance';
 import { Dispatcher } from '@work/kernel';
 
@@ -36,6 +37,8 @@ import { IdentityModule } from '../identity/identity.module.js';
   // `days/:employmentId/:attendanceDate` last, because a two-segment pattern would otherwise
   // swallow `days/:attendanceDayId/approval`.
   controllers: [
+    // `me/attendance` claims a prefix no other controller declares, so its position is free.
+    MyAttendanceController,
     AttendanceTransferController,
     AttendanceRosterController,
     AttendanceShiftController,

@@ -212,9 +212,9 @@ jobs:
         with:
           persist-credentials: false
 
-      # Gradle 8.3, which the Android host project pins, supports Java 17 up to but not
-      # including Java 21. Pinning it here means the build does not depend on whichever JDK
-      # the runner image happens to default to this month.
+      # The Android host project (Android Gradle Plugin 9, Gradle 9) builds with Java 17. Pinning
+      # it here means the build does not depend on whichever JDK the runner image happens to
+      # default to this month.
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
         with:
           distribution: temurin
@@ -222,7 +222,8 @@ jobs:
 
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
-          flutter-version: 3.27.1
+          # The version the app is written and tested against (apps/mobile/README.md).
+          flutter-version: 3.50.1
           channel: stable
 
       # The mobile application has its own toolchain and is not a workspace member.
@@ -238,9 +239,16 @@ jobs:
         working-directory: apps/mobile
         run: flutter test
 
-      - name: Build
+      # The Testing build people install: release mode, signed with the committed Testing key so
+      # Testing's App Link statement recognises it. Its fingerprint is checked, so a signing change
+      # cannot slip through and silently break sign-in.
+      - name: Build the Testing APK
         working-directory: apps/mobile
-        run: flutter build apk --debug
+        run: flutter build apk --release -PmunaxaTestingSigning=true
+
+      - name: The APK is signed with the Testing key
+        working-directory: apps/mobile
+        run: node ../../tooling/mobile/check-apk-signer.mjs build/app/outputs/flutter-apk/app-release.apk
 
   # The images are built on every pull request, not only at release: the b490b25 release was the
   # first time the API image was built, and it shipped zlib 1.3.2-r1 (CVE-2026-4738, CRITICAL)

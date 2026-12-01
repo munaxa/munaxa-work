@@ -1,0 +1,157 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+
+import '../auth/session.dart';
+import '../config.dart';
+
+/// Every way a Work API call can end. Screens switch on it; none of them sees an exception.
+sealed class ApiResult<T> {
+  const ApiResult();
+}
+
+class ApiOk<T> extends ApiResult<T> {
+  const ApiOk(this.value);
+  final T value;
+}
+
+/// The session is gone: the app returns to the sign-in screen.
+class ApiSignedOut<T> extends ApiResult<T> {
+  const ApiSignedOut();
+}
+
+/// Signed in, but this account is not a member of any Work company yet.
+class ApiNoCompany<T> extends ApiResult<T> {
+  const ApiNoCompany();
+}
+
+/// The person lacks the permission (403) or the record is not theirs (404).
+class ApiNotAllowed<T> extends ApiResult<T> {
+  const ApiNotAllowed();
+}
+
+/// A business rule refused it. [reason] is a catalogue key such as `leave.rejection.overlap`.
+class ApiRefused<T> extends ApiResult<T> {
+  const ApiRefused(this.reason);
+  final String reason;
+}
+
+/// No connection, a timeout or a server error: worth trying again.
+class ApiUnavailable<T> extends ApiResult<T> {
+  const ApiUnavailable();
+}
+
+/// The Munaxa Work API with this phone's session: `Authorization: Bearer <access token>`, the same
+/// routes and the same permission checks as the browser portals (Phase 19.1, AD-001 and AD-003).
+class WorkApi {
+  WorkApi({required this.config, required this.session, http.Client? httpClient})
+      : _http = httpClient ?? http.Client();
+
+  final AppConfig config;
+  final SessionController session;
+  final http.Client _http;
+
+  static const Duration _timeout = Duration(seconds: 20);
+  static const String _noTenant = 'no tenant resolved';
+
+  Future<ApiResult<T>> get<T>(
+    String path,
+    T Function(Object? json) parse, {
+    Map<String, String>? query,
+  }) =>
+      _call(() => config.api(path, query), 'GET', null, parse);
+
+  Future<ApiResult<T>> post<T>(
+    String path,
+    Map<String, Object?> body,
+    T Function(Object? json) parse,
+  ) =>
+      _call(() => config.api(path), 'POST', body, parse);
+
+  Future<ApiResult<T>> _call<T>(
+    Uri Function() address,
+    String method,
+    Map<String, Object?>? body,
+    T Function(Object? json) parse,
+  ) async {
+    final token = await session.accessToken();
+    if (token == null) return _noSession();
+    var response = await _send(address(), method, body, token);
+    if (response == null) return const ApiUnavailable();
+    if (response.statusCode == 401 && !_detail(response).toLowerCase().contains(_noTenant)) {
+      // An access token can be ended early (sign-out elsewhere, a password change): refresh once.
+      final again = await session.recoverFromUnauthorized();
+      if (again == null) return _noSession();
+      response = await _send(address(), method, body, again);
+      if (response == null) return const ApiUnavailable();
+    }
+    return _outcome(response, parse);
+  }
+
+  ApiResult<T> _noSession<T>() =>
+      session.phase == SessionPhase.signedIn ? const ApiUnavailable() : const ApiSignedOut();
+
+  Future<http.Response?> _send(
+    Uri uri,
+    String method,
+    Map<String, Object?>? body,
+    String token,
+  ) async {
+    final headers = {
+      'authorization': 'Bearer $token',
+      'accept': 'application/json',
+      if (body != null) 'content-type': 'application/json',
+    };
+    try {
+      final future = method == 'POST'
+          ? _http.post(uri, headers: headers, body: jsonEncode(body))
+          : _http.get(uri, headers: headers);
+      return await future.timeout(_timeout);
+    } on Object {
+      return null;
+    }
+  }
+
+  ApiResult<T> _outcome<T>(http.Response response, T Function(Object? json) parse) {
+    final status = response.statusCode;
+    if (status >= 200 && status < 300) {
+      try {
+        return ApiOk(parse(response.body.isEmpty ? null : jsonDecode(response.body)));
+      } on Object {
+        return const ApiUnavailable();
+      }
+    }
+    switch (status) {
+      case 401:
+        return _detail(response).toLowerCase().contains(_noTenant) ? const ApiNoCompany() : const ApiSignedOut();
+      case 403:
+      case 404:
+        return const ApiNotAllowed();
+      case 409:
+      case 422:
+        return ApiRefused(_detail(response));
+      default:
+        return const ApiUnavailable();
+    }
+  }
+
+  static String _detail(http.Response response) {
+    try {
+      final body = jsonDecode(response.body);
+      if (body is Map && body['detail'] is String) return (body['detail'] as String).trim();
+    } on Object {
+      // Not JSON: no detail.
+    }
+    return '';
+  }
+}
+
+/// A failed result carried over to another value type, for a screen that combines several reads.
+ApiResult<U> failureAs<U>(ApiResult<Object?> result) => switch (result) {
+      ApiSignedOut() => ApiSignedOut<U>(),
+      ApiNoCompany() => ApiNoCompany<U>(),
+      ApiNotAllowed() => ApiNotAllowed<U>(),
+      ApiRefused(:final reason) => ApiRefused<U>(reason),
+      _ => ApiUnavailable<U>(),
+    };

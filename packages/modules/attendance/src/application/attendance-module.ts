@@ -1,6 +1,7 @@
 import type { Command, CommandHandler, Query, QueryHandler, WorkModule } from '@work/kernel';
 
 import { recordEventHandler } from './ingest.use-case.js';
+import { readMyAttendanceHandler, recordMyPunchHandler } from './self-service.use-case.js';
 import { recalculateHandler } from './recalculate.use-case.js';
 import { reconcileLeaveHandler } from './leave-reconciliation.use-case.js';
 import { expectedWorkingDaysHandler } from './working-day-query.js';
@@ -78,6 +79,7 @@ const commandsOf = (
 ): readonly CommandHandler<Command, unknown>[] =>
   [
     recordEventHandler(dependencies),
+    recordMyPunchHandler(dependencies),
     recalculateHandler(dependencies),
     reconcileLeaveHandler(dependencies),
 
@@ -110,6 +112,7 @@ const commandsOf = (
 const queriesOf = (dependencies: AttendanceDependencies): readonly QueryHandler<Query, unknown>[] =>
   [
     searchDaysHandler(dependencies),
+    readMyAttendanceHandler(dependencies),
     readDayHandler(dependencies),
     searchEventsHandler(dependencies),
     searchExceptionsHandler(dependencies),

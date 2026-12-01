@@ -1,5 +1,6 @@
 import type { UnitOfWork } from '@work/kernel';
 
+import type { AttendanceAudiencePort } from './attendance-audience-port.js';
 import type { AttendanceStores } from './attendance-ports.js';
 import type { Clock, EmploymentDirectoryPort, LeaveDirectoryPort } from './cross-module-ports.js';
 
@@ -37,4 +38,6 @@ export interface AttendanceDependencies {
   readonly employment: EmploymentDirectoryPort;
   readonly leave: LeaveDirectoryPort;
   readonly clock: Clock;
+  /** Who "me" is for self-service (`me/attendance`). Absent: nobody, every own read is empty. */
+  readonly audience?: AttendanceAudiencePort;
 }

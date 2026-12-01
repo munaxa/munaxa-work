@@ -1,0 +1,248 @@
+/// Every word the app shows, in English and Arabic.
+///
+/// "Munaxa" is a name and is never translated or transliterated: Arabic screens write it in Latin
+/// letters, exactly as English ones do (owner rule, 1 December 2026).
+class S {
+  const S._(this.language);
+
+  static const S en = S._('en');
+  static const S ar = S._('ar');
+
+  static S of(String language) => language == 'ar' ? ar : en;
+
+  final String language;
+
+  bool get isArabic => language == 'ar';
+
+  String _t(String english, String arabic) => isArabic ? arabic : english;
+
+  // Brand and sign-in
+  String get appName => 'Munaxa Work';
+  String get signInTagline => _t('Your work, in your pocket', 'عملك في جيبك');
+  String get signInBody => _t(
+        'Clock in, ask for leave, see your payslips and answer your team, wherever you are.',
+        'سجّل حضورك، واطلب إجازة، واطّلع على قسائم راتبك، وردّ على فريقك، أينما كنت.',
+      );
+  String get signInButton => _t('Sign in with Munaxa', 'تسجيل الدخول عبر Munaxa');
+  String get signInHint => _t(
+        'The Munaxa sign-in page opens in your phone’s browser, with your two-step code. Your password never passes through this app.',
+        'تُفتح صفحة تسجيل الدخول إلى Munaxa في متصفح هاتفك مع رمز التحقق بخطوتين. كلمة مرورك لا تمر عبر هذا التطبيق أبدًا.',
+      );
+  String get signingIn => _t('Waiting for the browser…', 'بانتظار المتصفح…');
+  String signInError(String code) => switch (code) {
+        'cancelled' => _t('Sign-in was closed before it finished.', 'أُغلق تسجيل الدخول قبل أن يكتمل.'),
+        'offline' => _t('No connection. Check your internet and try again.', 'لا يوجد اتصال. تحقّق من الإنترنت وحاول مرة أخرى.'),
+        'access_denied' => _t('Sign-in was refused.', 'رُفض تسجيل الدخول.'),
+        _ => _t('Sign-in did not finish. Please try again.', 'لم يكتمل تسجيل الدخول. حاول مرة أخرى.'),
+      };
+  String get otherLanguage => isArabic ? 'English' : 'العربية';
+
+  // App lock
+  String get lockedTitle => _t('Munaxa Work is locked', 'تطبيق Munaxa Work مقفل');
+  String get unlock => _t('Unlock', 'فتح القفل');
+  String get unlockReason => _t('Unlock Munaxa Work', 'افتح قفل Munaxa Work');
+
+  // Tabs
+  String get tabHome => _t('Home', 'الرئيسية');
+  String get tabLeave => _t('Leave', 'الإجازات');
+  String get tabPay => _t('Pay', 'الراتب');
+  String get tabTeam => _t('Team', 'فريقي');
+  String get tabMe => _t('Me', 'حسابي');
+
+  // Home
+  String hello(String name) => _t('Hello, $name', 'مرحبًا، $name');
+  String get helloNoName => _t('Hello', 'مرحبًا');
+  String get todaysShift => _t('Today’s shift', 'دوام اليوم');
+  String shiftTimes(String from, String to) => _t('$from to $to', 'من $from إلى $to');
+  String get noShiftToday => _t('No shift set for today', 'لا يوجد دوام محدد لليوم');
+  String inSince(String time) => _t('In since $time', 'حاضر منذ $time');
+  String get notClockedIn => _t('Not clocked in', 'لم تسجّل الحضور');
+  String get clockIn => _t('Clock in', 'تسجيل الحضور');
+  String get clockOut => _t('Clock out', 'تسجيل الانصراف');
+  String workedSoFar(String duration) =>
+      _t('Worked $duration so far today. Your manager sees the times you clock.',
+          'عملت $duration حتى الآن اليوم. يرى مديرك الأوقات التي تسجّلها.');
+  String get clockedInNow => _t('You are clocked in.', 'تم تسجيل حضورك.');
+  String get clockedOutNow => _t('You are clocked out.', 'تم تسجيل انصرافك.');
+  String get punchSavedOffline => _t(
+        'No connection. Saved on this phone with the time you tapped, and sent as soon as you are online.',
+        'لا يوجد اتصال. حُفظ على هذا الهاتف بالوقت الذي ضغطت فيه، ويُرسل فور اتصالك.',
+      );
+  String pendingPunches(int count) => _t(
+        count == 1 ? '1 punch waiting to be sent' : '$count punches waiting to be sent',
+        count == 1 ? 'بصمة واحدة بانتظار الإرسال' : '$count بصمات بانتظار الإرسال',
+      );
+  String get askForLeave => _t('Ask for leave', 'طلب إجازة');
+  String get payslips => _t('Payslips', 'قسائم الراتب');
+  String get myAttendance => _t('My attendance', 'حضوري');
+  String get approvals => _t('Approvals', 'الموافقات');
+  String waitingForYou(int count) => _t(
+        count == 1 ? '1 waiting for you' : '$count waiting for you',
+        count == 1 ? 'طلب واحد بانتظارك' : '$count طلبات بانتظارك',
+      );
+  String get nothingWaiting => _t('Nothing waiting', 'لا شيء بانتظارك');
+  String hoursLeft(String hours) => _t('$hours left', 'المتبقي $hours');
+  String latestPayslip(String month) => _t('$month is ready', 'قسيمة $month جاهزة');
+  String get noPayslipYet => _t('None yet', 'لا يوجد بعد');
+  String get thisWeek => _t('This week', 'هذا الأسبوع');
+  String get myRequests => _t('My requests', 'طلباتي');
+  String get noRequestsYet => _t('You have not asked for any leave yet.', 'لم تطلب أي إجازة بعد.');
+
+  // Attendance
+  String get week => _t('Week', 'الأسبوع');
+  String get late => _t('Late', 'تأخير');
+  String get missingTimes => _t('Missing times', 'أوقات ناقصة');
+  String get previousWeek => _t('Previous week', 'الأسبوع السابق');
+  String get nextWeek => _t('Next week', 'الأسبوع التالي');
+  String get dayOnTime => _t('Worked', 'تم العمل');
+  String get dayWorking => _t('Working', 'في العمل');
+  String get dayRest => _t('Day off', 'يوم راحة');
+  String get dayHoliday => _t('Holiday', 'عطلة');
+  String get dayLeave => _t('On leave', 'في إجازة');
+  String get dayAbsent => _t('Absent', 'غياب');
+  String get dayComing => _t('Coming', 'قادم');
+  String get noTimes => _t('No times recorded', 'لا توجد أوقات مسجّلة');
+  String get attendanceHelp => _t(
+        'A time looks wrong? Tell HR, and they fix it. You cannot change your own times.',
+        'هل يبدو وقت ما خاطئًا؟ أخبر الموارد البشرية لتصحيحه. لا يمكنك تعديل أوقاتك بنفسك.',
+      );
+  String get notLinked => _t(
+        'Your sign-in is not linked to an employment in this company yet. Ask HR to link it.',
+        'حسابك غير مرتبط بعلاقة وظيفية في هذه الشركة بعد. اطلب من الموارد البشرية ربطه.',
+      );
+
+  // Leave
+  String get leaveTitle => _t('Leave', 'الإجازات');
+  String get balances => _t('Balances', 'الأرصدة');
+  String hoursAvailable(String hours) => _t('$hours left', 'المتبقي $hours');
+  String get noBalances => _t('No leave balance yet.', 'لا يوجد رصيد إجازات بعد.');
+  String get stateWaiting => _t('Waiting', 'قيد الانتظار');
+  String get stateApproved => _t('Approved', 'موافق عليها');
+  String get stateDeclined => _t('Declined', 'مرفوضة');
+  String get stateDraft => _t('Not sent', 'غير مرسلة');
+  String get stateEnded => _t('Cancelled', 'ملغاة');
+  String waitingFor(String name) => _t('Waiting for $name', 'بانتظار $name');
+  String get cancelRequest => _t('Cancel this request', 'إلغاء هذا الطلب');
+  String get cancelRequestQuestion => _t('Cancel this leave request?', 'هل تريد إلغاء طلب الإجازة هذا؟');
+  String get keepIt => _t('Keep it', 'إبقاء الطلب');
+  String get requestCancelled => _t('Your request is cancelled.', 'أُلغي طلبك.');
+  String get tapToCancel => _t('Tap a request that is still waiting to cancel it.',
+      'اضغط على طلب ما زال قيد الانتظار لإلغائه.');
+
+  // Ask for leave
+  String get typeOfLeave => _t('Type of leave', 'نوع الإجازة');
+  String get from => _t('From', 'من');
+  String get to => _t('To', 'إلى');
+  String get noteForHr => _t('Note for HR (optional)', 'ملاحظة للموارد البشرية (اختياري)');
+  String get noteForHrHelp => _t('HR sees this note. Your manager does not.',
+      'ترى الموارد البشرية هذه الملاحظة، ولا يراها مديرك.');
+  String sendTo(String name) => _t('Send to $name', 'إرسال إلى $name');
+  String get send => _t('Send', 'إرسال');
+  String get leaveSent => _t('Sent. Your manager will answer here.', 'أُرسل الطلب. سيرد مديرك هنا.');
+  String get leaveApprovedNow => _t('Approved straight away.', 'تمت الموافقة فورًا.');
+  String get noLeaveTypes => _t('Your company has no leave types you can ask for yet.',
+      'لا توجد لدى شركتك أنواع إجازات يمكنك طلبها بعد.');
+  String get pickDates => _t('Pick the first and last day.', 'اختر اليوم الأول والأخير.');
+
+  // Pay
+  String get payTitle => _t('Payslips', 'قسائم الراتب');
+  String get netPay => _t('Net pay, after deductions', 'صافي الراتب بعد الاقتطاعات');
+  String paidOn(String date) => _t('paid $date', 'دُفع في $date');
+  String get seeDetails => _t('See the details', 'عرض التفاصيل');
+  String get earlier => _t('Earlier', 'السابقة');
+  String get noPayslips => _t(
+        'No payslip yet. A payslip shows here once payroll is final.',
+        'لا توجد قسيمة راتب بعد. تظهر القسيمة هنا بعد اعتماد الرواتب.',
+      );
+  String get youEarned => _t('You earned', 'المستحقات');
+  String get takenOff => _t('Taken off', 'الاقتطاعات');
+  String get total => _t('Total', 'المجموع');
+  String get netPayShort => _t('Net pay', 'صافي الراتب');
+  String get payPrivacy => _t('The app keeps no copy of your payslips on this phone.',
+      'لا يحتفظ التطبيق بنسخة من قسائم راتبك على هذا الهاتف.');
+  String get payslipHelp => _t('Something looks wrong? Ask HR.', 'هل يبدو شيء ما خاطئًا؟ اسأل الموارد البشرية.');
+
+  // Team
+  String get myTeam => _t('My team', 'فريقي');
+  String teamSize(int count) => _t(count == 1 ? '1 person' : '$count people', count == 1 ? 'شخص واحد' : '$count أشخاص');
+  String waitingForYouTitle(int count) => _t('Waiting for you ($count)', 'بانتظارك ($count)');
+  String get approve => _t('Approve', 'موافقة');
+  String get decline => _t('Decline', 'رفض');
+  String get declineQuestion => _t('Decline this request?', 'هل تريد رفض هذا الطلب؟');
+  String get reasonOptional => _t('Reason (optional)', 'السبب (اختياري)');
+  String get approvedDone => _t('Approved.', 'تمت الموافقة.');
+  String get declinedDone => _t('Declined.', 'تم الرفض.');
+  String get nothingToApprove => _t('Nothing is waiting for you.', 'لا يوجد ما ينتظر موافقتك.');
+  String get offLater => _t('Coming up', 'إجازات قادمة');
+  String get notAManager => _t('Nobody reports to you, so there is nothing to approve here.',
+      'لا يتبع لك أحد، لذا لا يوجد ما توافق عليه هنا.');
+
+  // Me
+  String get manager => _t('Manager', 'المدير');
+  String get employeeNumber => _t('Employee number', 'الرقم الوظيفي');
+  String get company => _t('Company', 'الشركة');
+  String get settings => _t('Settings', 'الإعدادات');
+  String get languageLabel => _t('Language', 'اللغة');
+  String get recoveryCodes => _t('Two-step recovery codes', 'رموز الاسترداد للتحقق بخطوتين');
+  String get appLock => _t('Lock the app with my fingerprint or face', 'قفل التطبيق ببصمتي أو وجهي');
+  String get appLockUnavailable => _t('This phone has no fingerprint or face unlock set up.',
+      'لم يُعدّ على هذا الهاتف فتح بالبصمة أو بالوجه.');
+  String get signOut => _t('Sign out', 'تسجيل الخروج');
+  String version(String number, String environment) =>
+      environment.isEmpty ? 'Munaxa Work $number' : 'Munaxa Work $number · $environment';
+
+  // States and errors
+  String get loading => _t('Loading…', 'جارٍ التحميل…');
+  String get tryAgain => _t('Try again', 'حاول مرة أخرى');
+  String get offline => _t('Could not reach Munaxa Work. Check your connection.',
+      'تعذّر الوصول إلى Munaxa Work. تحقّق من اتصالك.');
+  String get notAllowed => _t('You do not have access to this.', 'ليست لديك صلاحية الوصول إلى هذا.');
+  String get noCompany => _t(
+        'You are signed in, but your account is not in a Munaxa Work company yet. Ask your HR team to invite you.',
+        'سجّلت الدخول، لكن حسابك ليس ضمن شركة في Munaxa Work بعد. اطلب من فريق الموارد البشرية دعوتك.',
+      );
+  String get close => _t('Close', 'إغلاق');
+  String get cancel => _t('Cancel', 'إلغاء');
+
+  String refusal(String reason) {
+    final key = reason.split('.').last;
+    return switch (key) {
+      'no_own_employment' || 'no_linked_employment' => notLinked,
+      'employment_ended' => _t('Your employment has ended.', 'انتهت علاقتك الوظيفية.'),
+      'insufficient_balance' || 'exceeds_negative_balance_limit' =>
+        _t('Not enough leave left for these days.', 'لا يوجد رصيد كافٍ لهذه الأيام.'),
+      'leave_already_covers_this_date' =>
+        _t('You already have leave on one of these days.', 'لديك إجازة في أحد هذه الأيام.'),
+      'period_ends_before_it_begins' || 'date_malformed' || 'date_required' =>
+        _t('Check the dates: the last day must not come before the first.',
+            'تحقّق من التواريخ: يجب ألا يسبق اليوم الأخير اليوم الأول.'),
+      'request_covers_no_working_date' || 'request_consumes_nothing' =>
+        _t('None of these days is a working day for you.', 'لا يوجد يوم عمل لك بين هذه الأيام.'),
+      'insufficient_notice' =>
+        _t('This leave needs more notice. Ask for it earlier.', 'هذه الإجازة تحتاج إلى إشعار مسبق أطول.'),
+      'backdated_beyond_policy' =>
+        _t('This is too far in the past to ask for now.', 'هذا التاريخ قديم جدًا لطلبه الآن.'),
+      'blackout_period' => _t('Leave cannot be taken during that period.', 'لا يمكن أخذ إجازة خلال هذه الفترة.'),
+      'attachment_required' => _t(
+          'This leave needs a document attached. Ask for it from the Work website for now.',
+          'تحتاج هذه الإجازة إلى مرفق. اطلبها من موقع Munaxa Work حاليًا.'),
+      'exceeds_maximum_consecutive' || 'request_exceeds_maximum' || 'request_spans_too_many_days' =>
+        _t('That is longer than this leave allows at once.', 'هذه المدة أطول مما تسمح به هذه الإجازة دفعة واحدة.'),
+      'exceeds_maximum_per_year' =>
+        _t('That is more of this leave than the year allows.', 'هذا أكثر مما تسمح به هذه الإجازة في السنة.'),
+      'not_available_during_probation' =>
+        _t('This leave is not available during probation.', 'هذه الإجازة غير متاحة خلال فترة التجربة.'),
+      'eligibility_rule_not_satisfied' =>
+        _t('You are not eligible for this leave.', 'لست مؤهلًا لهذه الإجازة.'),
+      'no_policy_assigned' || 'no_working_pattern' || 'no_working_week' ||
+      'working_week_needs_contracted_hours' => _t(
+          'Your company has not finished setting up leave for you yet. Ask HR.',
+          'لم تُكمل شركتك إعداد الإجازات لك بعد. اسأل الموارد البشرية.'),
+      'already_decided' || 'already_decided_by_this_approver' =>
+        _t('This request was already decided.', 'تم البت في هذا الطلب مسبقًا.'),
+      'stale' || 'stale_version' || 'version_conflict' =>
+        _t('This changed meanwhile. Pull down to refresh.', 'تغيّر هذا في الأثناء. اسحب للتحديث.'),
+      _ => _t('That was not accepted.', 'لم يُقبل ذلك.'),
+    };
+  }
+}

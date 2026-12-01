@@ -1,21 +1,51 @@
 name: munaxa_work
-description: Munaxa Work — employee and manager mobile application.
+description: Munaxa Work, the employee and manager mobile application.
 publish_to: 'none'
-version: 0.1.0+1
+version: 1.0.0+1
 
 environment:
-  sdk: '>=3.5.0 <4.0.0'
+  sdk: '>=3.10.0 <4.0.0'
 
 dependencies:
   flutter:
     sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  # Sign in with Munaxa: PKCE S256 (RFC 7636) in the system browser (RFC 8252).
+  crypto: ^3.0.8
+  flutter_web_auth_2: ^6.1.0
+  # The refresh token lives in the Android Keystore / iOS Keychain, never in plain preferences.
+  flutter_secure_storage: ^11.2.0
   http: ^1.2.2
-  intl: ^0.19.0
+  intl: any # the version flutter_localizations pins
+  # The optional fingerprint or face lock in front of a Munaxa session (Phase 19.1, AD-002).
+  local_auth: ^3.0.2
+  # Opens Identity pages (recovery codes) in the browser.
+  url_launcher: ^6.3.1
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
-  flutter_lints: ^5.0.0
+  flutter_lints: ^6.0.0
 
 flutter:
   uses-material-design: true
+  # Bundled, so the app never fetches a font at run time. SIL Open Font Licence 1.1
+  # (assets/fonts/OFL-*.txt).
+  fonts:
+    - family: Sora
+      fonts:
+        - asset: assets/fonts/Sora-Variable.ttf
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-Variable.ttf
+    - family: IBMPlexSansArabic
+      fonts:
+        - asset: assets/fonts/IBMPlexSansArabic-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/IBMPlexSansArabic-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/IBMPlexSansArabic-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/IBMPlexSansArabic-Bold.ttf
+          weight: 700

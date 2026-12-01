@@ -1,0 +1,285 @@
+import 'package:flutter/material.dart';
+
+import '../../api/work_api.dart';
+import '../../app/app_state.dart';
+import '../../theme/theme.dart';
+
+/// The app's state, from anywhere below the root.
+class AppScope extends InheritedNotifier<AppState> {
+  const AppScope({super.key, required AppState app, required super.child}) : super(notifier: app);
+
+  static AppState of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<AppScope>()!.notifier!;
+
+  static AppState read(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<AppScope>()!.notifier!;
+}
+
+/// A white rounded card on the grey page.
+class CardBox extends StatelessWidget {
+  const CardBox({
+    super.key,
+    required this.child,
+    this.padding = const EdgeInsets.all(16),
+    this.onTap,
+    this.radius = 16,
+    this.shadow = false,
+  });
+
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+  final VoidCallback? onTap;
+  final double radius;
+  final bool shadow;
+
+  @override
+  Widget build(BuildContext context) {
+    final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius));
+    final card = Material(
+      color: Palette.card,
+      shape: shape,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        customBorder: shape,
+        child: Padding(padding: padding, child: child),
+      ),
+    );
+    if (!shadow) return card;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(radius),
+        boxShadow: [
+          BoxShadow(color: Palette.band.withValues(alpha: 0.10), blurRadius: 24, offset: const Offset(0, 6)),
+        ],
+      ),
+      child: card,
+    );
+  }
+}
+
+enum PillTone { ok, wait, info, neutral, danger }
+
+/// A small coloured status label, such as "Waiting" or "Approved".
+class Pill extends StatelessWidget {
+  const Pill(this.label, {super.key, this.tone = PillTone.neutral});
+
+  final String label;
+  final PillTone tone;
+
+  @override
+  Widget build(BuildContext context) {
+    final (bg, ink) = switch (tone) {
+      PillTone.ok => (Palette.okBg, Palette.okInk),
+      PillTone.wait => (Palette.waitBg, Palette.waitInk),
+      PillTone.info => (Palette.infoBg, Palette.infoInk),
+      PillTone.neutral => (Palette.neutralBg, Palette.neutralInk),
+      PillTone.danger => (const Color(0xFFFBE9EA), Palette.danger),
+    };
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(12)),
+      child: Text(label, style: AppScope.of(context).type.small(color: ink, weight: FontWeight.w600)),
+    );
+  }
+}
+
+/// Initials on a soft circle.
+class Initials extends StatelessWidget {
+  const Initials(this.name, {super.key, this.size = 40});
+
+  final String name;
+  final double size;
+
+  static String of(String name) {
+    final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
+    if (parts.isEmpty) return '';
+    final first = parts.first.characters.first;
+    final last = parts.length > 1 ? parts.last.characters.first : '';
+    return (first + last).toUpperCase();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ExcludeSemantics(
+      child: Container(
+        width: size,
+        height: size,
+        alignment: Alignment.center,
+        decoration: const BoxDecoration(color: Palette.avatar, shape: BoxShape.circle),
+        child: Text(
+          of(name),
+          style: AppScope.of(context).type.strong(color: Palette.band).copyWith(fontSize: size * 0.38),
+        ),
+      ),
+    );
+  }
+}
+
+/// A plain page: a title on the grey background, then scrolling content, pull to refresh.
+class PlainPage extends StatelessWidget {
+  const PlainPage({
+    super.key,
+    required this.title,
+    required this.children,
+    this.onRefresh,
+    this.subtitle,
+    this.leading,
+  });
+
+  final String title;
+  final String? subtitle;
+  final List<Widget> children;
+  final Future<void> Function()? onRefresh;
+  final Widget? leading;
+
+  @override
+  Widget build(BuildContext context) {
+    final type = AppScope.of(context).type;
+    final list = ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: EdgeInsets.fromLTRB(16, MediaQuery.paddingOf(context).top + 16, 16, 24),
+      children: [
+        Row(children: [
+          ?leading,
+          Expanded(child: Semantics(header: true, child: Text(title, style: type.title()))),
+        ]),
+        if (subtitle != null) ...[
+          const SizedBox(height: 4),
+          Text(subtitle!, style: type.small()),
+        ],
+        const SizedBox(height: 16),
+        ...children,
+      ],
+    );
+    return onRefresh == null
+        ? list
+        : RefreshIndicator(color: Palette.brand, onRefresh: onRefresh!, child: list);
+  }
+}
+
+class SectionTitle extends StatelessWidget {
+  const SectionTitle(this.text, {super.key, this.trailing});
+
+  final String text;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 20, bottom: 10),
+      child: Row(children: [
+        Expanded(
+          child: Semantics(header: true, child: Text(text, style: AppScope.of(context).type.heading())),
+        ),
+        ?trailing,
+      ]),
+    );
+  }
+}
+
+/// A short muted sentence under a section.
+class Note extends StatelessWidget {
+  const Note(this.text, {super.key, this.icon = Icons.info_outline});
+
+  final String text;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 14),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Icon(icon, size: 16, color: Palette.muted),
+        const SizedBox(width: 6),
+        Expanded(child: Text(text, style: AppScope.of(context).type.small())),
+      ]),
+    );
+  }
+}
+
+/// What a screen shows instead of its content: loading, an error with "Try again", or a message.
+class StatusPanel extends StatelessWidget {
+  const StatusPanel({super.key, this.message, this.onRetry, this.loading = false, this.icon});
+
+  final String? message;
+  final VoidCallback? onRetry;
+  final bool loading;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    if (loading) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 48),
+        child: Center(
+          child: Semantics(
+            label: app.s.loading,
+            child: const CircularProgressIndicator(color: Palette.brand),
+          ),
+        ),
+      );
+    }
+    return CardBox(
+      padding: const EdgeInsets.all(20),
+      child: Column(children: [
+        if (icon != null) ...[Icon(icon, color: Palette.muted, size: 28), const SizedBox(height: 10)],
+        Text(message ?? '', style: app.type.body(color: Palette.muted), textAlign: TextAlign.center),
+        if (onRetry != null) ...[
+          const SizedBox(height: 14),
+          OutlinedButton(onPressed: onRetry, child: Text(app.s.tryAgain)),
+        ],
+      ]),
+    );
+  }
+}
+
+/// The friendly sentence for an API result that is not a success.
+String problemText(AppState app, ApiResult<Object?> result) => switch (result) {
+      ApiNoCompany() => app.s.noCompany,
+      ApiNotAllowed() => app.s.notAllowed,
+      ApiRefused(:final reason) => app.s.refusal(reason),
+      _ => app.s.offline,
+    };
+
+void showToast(BuildContext context, String text) {
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(text)));
+}
+
+/// Loads one API answer for a screen and rebuilds with it. Pull to refresh calls [reload].
+class Loader<T> extends StatefulWidget {
+  const Loader({super.key, required this.load, required this.builder});
+
+  final Future<ApiResult<T>> Function() load;
+  final Widget Function(BuildContext context, ApiResult<T>? result, Future<void> Function() reload)
+      builder;
+
+  @override
+  State<Loader<T>> createState() => _LoaderState<T>();
+}
+
+class _LoaderState<T> extends State<Loader<T>> {
+  ApiResult<T>? _result;
+
+  @override
+  void initState() {
+    super.initState();
+    _reload();
+  }
+
+  Future<void> _reload() async {
+    final result = await widget.load();
+    if (!mounted) return;
+    if (result is ApiSignedOut) {
+      await AppScope.read(context).signOut();
+      return;
+    }
+    setState(() => _result = result);
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(context, _result, _reload);
+}

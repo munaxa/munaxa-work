@@ -1,3 +1,4 @@
+import type { AttendanceAudiencePort } from './attendance-audience-port.js';
 import {
   Dispatcher,
   runInContext,
@@ -161,7 +162,12 @@ export const harnessWithStores = (
   tenantId: string,
   stores: InMemoryAttendanceStores,
   granted: readonly string[] = ALL,
-  shared?: { readonly employment?: FakeEmployment; readonly leave?: FakeLeave },
+  shared?: {
+    readonly employment?: FakeEmployment;
+    readonly leave?: FakeLeave;
+    /** Who the caller is, for the self-service reads and punches. */
+    readonly audience?: AttendanceAudiencePort;
+  },
 ): Harness => {
   const work = new InMemoryUnitOfWork(tenantId);
   const permissions: PermissionChecker = permitting(...granted);
@@ -171,7 +177,17 @@ export const harnessWithStores = (
   // The same deferred seam the composition root uses, so import is exercised through the real
   // dispatcher rather than through a shortcut only the tests have.
   const sender: CommandSender = { send: (command) => dispatcher.send(command) };
-  const module = attendanceModule({ unitOfWork: work, stores, employment, leave, clock }, sender);
+  const module = attendanceModule(
+    {
+      unitOfWork: work,
+      stores,
+      employment,
+      leave,
+      clock,
+      ...(shared?.audience === undefined ? {} : { audience: shared.audience }),
+    },
+    sender,
+  );
 
   for (const handler of module.commands ?? []) {
     dispatcher.registerCommand(handler);

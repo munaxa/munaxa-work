@@ -1,0 +1,84 @@
+name: Mobile Testing APK
+
+# Builds the Munaxa Work Android app for Testing and publishes it as a pre-release, so a tester
+# can download and install it on a phone. Only from main (or by hand), only when the app changed.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/mobile/**'
+      - '.github/workflows/mobile-testing-apk.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: mobile-testing-apk
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    name: Build and publish the Testing APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      # Creates the pre-release that carries the APK. Nothing else is written.
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version: 3.50.1
+          channel: stable
+
+      - name: Resolve dependencies
+        working-directory: apps/mobile
+        run: flutter pub get
+
+      - name: Test
+        working-directory: apps/mobile
+        run: flutter test
+
+      # The build number is the run number, so every APK installs over the one before it.
+      - name: Build
+        working-directory: apps/mobile
+        run: >
+          flutter build apk --release -PmunaxaTestingSigning=true
+          --build-number=${{ github.run_number }}
+          --dart-define=MUNAXA_APP_VERSION=1.0.${{ github.run_number }}
+
+      - name: The APK is signed with the Testing key
+        working-directory: apps/mobile
+        run: node ../../tooling/mobile/check-apk-signer.mjs build/app/outputs/flutter-apk/app-release.apk
+
+      - name: Publish the pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.run_number }}
+          SHA: ${{ github.sha }}
+        run: |
+          apk="munaxa-work-testing-1.0.${RUN}.apk"
+          cp apps/mobile/build/app/outputs/flutter-apk/app-release.apk "$apk"
+          sum=$(sha256sum "$apk" | cut -d' ' -f1)
+          {
+            echo "Munaxa Work for Android, Testing build 1.0.${RUN} (commit ${SHA})."
+            echo
+            echo "Signs in to Testing (work.test.munaxa.com). Not for production use."
+            echo
+            echo "To install on an Android phone: open this page on the phone, tap the .apk file"
+            echo "below, allow installs from your browser when Android asks, then tap Install."
+            echo
+            echo "SHA-256 of the APK: ${sum}"
+          } > notes.md
+          gh release create "work-mobile-testing-1.0.${RUN}" "$apk" \
+            --repo "${GITHUB_REPOSITORY}" --target "${SHA}" --prerelease \
+            --title "Munaxa Work Android, Testing 1.0.${RUN}" --notes-file notes.md

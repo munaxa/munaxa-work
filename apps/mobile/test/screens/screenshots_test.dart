@@ -1,0 +1,66 @@
+// Pictures of the real screens with the real fonts, for review. Not run in CI:
+//   flutter test --update-goldens --tags screenshots
+@Tags(['screenshots'])
+library;
+
+import 'dart:io';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:munaxa_work/src/ui/munaxa_work_app.dart';
+
+import '../fake_backend.dart';
+
+Future<void> _font(String family, List<String> files) async {
+  final loader = FontLoader(family);
+  for (final file in files) {
+    loader.addFont(File(file).readAsBytes().then((b) => ByteData.view(b.buffer)));
+  }
+  await loader.load();
+}
+
+void main() {
+  setUpAll(() async {
+    await initializeDateFormatting('en');
+    await initializeDateFormatting('ar');
+    await _font('Sora', ['assets/fonts/Sora-Variable.ttf']);
+    await _font('Inter', ['assets/fonts/Inter-Variable.ttf']);
+    await _font('IBMPlexSansArabic', [
+      'assets/fonts/IBMPlexSansArabic-Regular.ttf',
+      'assets/fonts/IBMPlexSansArabic-SemiBold.ttf',
+      'assets/fonts/IBMPlexSansArabic-Bold.ttf',
+    ]);
+    final flutterRoot = Platform.environment['FLUTTER_ROOT'] ?? '/opt/flutter-sdk/flutter';
+    await _font('MaterialIcons', ['$flutterRoot/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf']);
+  });
+
+  Future<void> settle(WidgetTester tester) async {
+    for (var i = 0; i < 6; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
+      await tester.pump();
+    }
+  }
+
+  Future<void> shot(WidgetTester tester, String name, {String? language, String? tab}) async {
+    tester.view.physicalSize = const Size(390 * 2, 844 * 2);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+    final app = await FakeBackend().signedInApp(language: language);
+    await tester.pumpWidget(MunaxaWorkApp(app: app));
+    await tester.runAsync(app.start);
+    await settle(tester);
+    if (tab != null) {
+      await tester.tap(find.text(tab));
+      await settle(tester);
+    }
+    await expectLater(find.byType(MunaxaWorkApp), matchesGoldenFile('shots/$name.png'));
+  }
+
+  testWidgets('home', (t) => shot(t, 'home'));
+  testWidgets('home-ar', (t) => shot(t, 'home-ar', language: 'ar'));
+  testWidgets('leave', (t) => shot(t, 'leave', tab: 'Leave'));
+  testWidgets('pay', (t) => shot(t, 'pay', tab: 'Pay'));
+  testWidgets('team', (t) => shot(t, 'team', tab: 'Team'));
+  testWidgets('me', (t) => shot(t, 'me', tab: 'Me'));
+}

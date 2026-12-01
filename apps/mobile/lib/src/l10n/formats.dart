@@ -1,0 +1,102 @@
+import 'package:intl/intl.dart';
+
+/// Dates, times, durations and money, in the reader's language.
+///
+/// Times and amounts keep Western digits in Arabic too, as the web portals do, so a payslip reads
+/// the same on the phone as on paper. Month and day names follow the language.
+class Formats {
+  const Formats(this.language);
+
+  final String language;
+
+  String get _locale => language == 'ar' ? 'ar' : 'en';
+
+  /// A date pattern in the reader's language, always with Western digits.
+  DateFormat _date(String pattern, [String? locale]) =>
+      DateFormat(pattern, locale ?? _locale)..useNativeDigits = false;
+
+  String time(DateTime value) => _date('HH:mm', 'en').format(value.toLocal());
+
+  /// "Tuesday, 1 December".
+  String longDay(DateTime value) =>
+      _date(language == 'ar' ? 'EEEE، d MMMM' : 'EEEE, d MMMM')
+          .format(value.toLocal());
+
+  /// "Tuesday 1 Dec".
+  String dayLabel(String civilDate) {
+    final date = civilDateOf(civilDate);
+    if (date == null) return civilDate;
+    return _date(language == 'ar' ? 'EEEE d MMMM' : 'EEEE d MMM').format(date);
+  }
+
+  /// "6 Dec" or "6 to 10 Dec".
+  String range(String fromDate, String toDate) {
+    final from = civilDateOf(fromDate);
+    final to = civilDateOf(toDate);
+    if (from == null || to == null) return '$fromDate – $toDate';
+    final dayMonth = _date('d MMM');
+    if (from == to) return dayMonth.format(from);
+    final sameMonth = from.month == to.month && from.year == to.year;
+    final start = sameMonth ? _date('d', 'en').format(from) : dayMonth.format(from);
+    final joiner = language == 'ar' ? ' إلى ' : ' to ';
+    return '$start$joiner${dayMonth.format(to)}';
+  }
+
+  /// "November 2026".
+  String month(String civilDate) {
+    final date = civilDateOf(civilDate);
+    if (date == null) return civilDate;
+    return _date('MMMM y').format(date);
+  }
+
+  /// "30 Nov".
+  String dayMonth(String civilDate) {
+    final date = civilDateOf(civilDate);
+    if (date == null) return civilDate;
+    return _date('d MMM').format(date);
+  }
+
+  String shortDate(String civilDate) {
+    final date = civilDateOf(civilDate);
+    if (date == null) return civilDate;
+    return _date('d MMM y').format(date);
+  }
+
+  /// "4 h 10 min", "45 min".
+  String duration(int minutes) {
+    final hours = minutes ~/ 60;
+    final rest = minutes % 60;
+    final h = language == 'ar' ? 'س' : 'h';
+    final m = language == 'ar' ? 'د' : 'min';
+    if (hours == 0) return '$rest $m';
+    if (rest == 0) return '$hours $h';
+    return '$hours $h $rest $m';
+  }
+
+  /// A leave balance held in minutes, as hours: "112 hours", "7.5 hours".
+  String hours(int minutes) {
+    final value = minutes / 60;
+    final text = value == value.roundToDouble() ? value.toStringAsFixed(0) : value.toStringAsFixed(1);
+    if (language == 'ar') return '$text ساعة';
+    return value == 1 ? '1 hour' : '$text hours';
+  }
+
+  /// The API's exact decimal, grouped, with its currency: "JOD 1,184.500".
+  String money(String amount, String currency) {
+    final negative = amount.startsWith('-');
+    final digits = negative ? amount.substring(1) : amount;
+    final parts = digits.split('.');
+    final whole = parts.first.replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => ',');
+    final text = parts.length > 1 ? '$whole.${parts[1]}' : whole;
+    return '${negative ? '-' : ''}$currency $text';
+  }
+
+  static DateTime? civilDateOf(String value) {
+    final match = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$').firstMatch(value);
+    if (match == null) return null;
+    return DateTime(int.parse(match[1]!), int.parse(match[2]!), int.parse(match[3]!));
+  }
+
+  static String civil(DateTime value) =>
+      '${value.year.toString().padLeft(4, '0')}-${value.month.toString().padLeft(2, '0')}-${value.day.toString().padLeft(2, '0')}';
+}

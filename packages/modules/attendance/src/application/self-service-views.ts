@@ -1,0 +1,107 @@
+import type { AttendanceDayState } from '../domain/attendance-day-state.js';
+import type { TimeEventState } from '../domain/time-event.js';
+
+/**
+ * What an employee sees of their own attendance (`attendance.my-attendance`), and the small
+ * helpers that shape it. Device evidence and coordinates are never part of it.
+ */
+
+export const OWN_EVENT_KINDS = ['clock_in', 'clock_out'] as const;
+export type OwnEventKind = (typeof OWN_EVENT_KINDS)[number];
+
+/** At most one month of days per read: a phone screen shows a week, a pay period at most. */
+export const MAX_OWN_RANGE_DAYS = 31;
+const DEFAULT_RANGE_DAYS = 7;
+const DAY_MS = 86_400_000;
+
+export interface OwnDayView {
+  readonly attendanceDate: string;
+  readonly dayKind: string;
+  readonly state: string;
+  readonly expectedStartAt?: Date;
+  readonly expectedEndAt?: Date;
+  readonly expectedMinutes: number;
+  readonly firstInAt?: Date;
+  readonly lastOutAt?: Date;
+  readonly workedMinutes: number;
+  readonly absenceMinutes: number;
+  readonly leaveState: string;
+  readonly leaveMinutes: number;
+}
+
+export interface OwnPunchView {
+  readonly kind: string;
+  readonly occurredAt: Date;
+  readonly attendanceDate: string;
+  readonly capturedOffline: boolean;
+}
+
+export interface OwnAttendanceView {
+  /** False when the caller has no linked employment: the app then offers no clock button. */
+  readonly linked: boolean;
+  /** Today's civil date in the employee's own zone. */
+  readonly today: string;
+  readonly zone: string;
+  readonly fromDate: string;
+  readonly toDate: string;
+  /** Days with a record, earliest first. A date with no record is simply absent. */
+  readonly days: readonly OwnDayView[];
+  /** Yesterday's and today's punches, earliest first: enough to say "in since 07:52". */
+  readonly recentPunches: readonly OwnPunchView[];
+}
+
+export const shiftDate = (civilDate: string, days: number): string =>
+  new Date(Date.parse(`${civilDate}T00:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10);
+
+const spanDays = (from: string, to: string): number =>
+  Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY_MS);
+
+/** The requested range, bounded, or the week ending today. Never longer than a month. */
+export const ownRange = (
+  today: string,
+  fromDate?: string,
+  toDate?: string,
+): { readonly fromDate: string; readonly toDate: string } => {
+  const to = toDate ?? today;
+  const from = fromDate ?? shiftDate(to, 1 - DEFAULT_RANGE_DAYS);
+
+  if (spanDays(from, to) < 0) return { fromDate: to, toDate: to };
+  if (spanDays(from, to) >= MAX_OWN_RANGE_DAYS) {
+    return { fromDate: shiftDate(to, 1 - MAX_OWN_RANGE_DAYS), toDate: to };
+  }
+  return { fromDate: from, toDate: to };
+};
+
+export const ownDayView = (day: AttendanceDayState): OwnDayView => ({
+  attendanceDate: day.attendanceDate,
+  dayKind: day.dayKind,
+  state: day.state,
+  ...(day.expectedStartAt === undefined ? {} : { expectedStartAt: day.expectedStartAt }),
+  ...(day.expectedEndAt === undefined ? {} : { expectedEndAt: day.expectedEndAt }),
+  expectedMinutes: day.expectedMinutes,
+  ...(day.firstInAt === undefined ? {} : { firstInAt: day.firstInAt }),
+  ...(day.lastOutAt === undefined ? {} : { lastOutAt: day.lastOutAt }),
+  workedMinutes: day.workedMinutes,
+  absenceMinutes: day.absenceMinutes,
+  leaveState: day.leaveState,
+  leaveMinutes: day.leaveMinutes,
+});
+
+/** The punches that still count: an event a correction replaced is left out. */
+export const currentPunches = (events: readonly TimeEventState[], own: string): OwnPunchView[] => {
+  const replaced = new Set(
+    events.flatMap((event) =>
+      event.supersedesEventId === undefined ? [] : [event.supersedesEventId],
+    ),
+  );
+
+  return events
+    .filter((event) => event.employmentId === own && !replaced.has(event.id))
+    .sort((left, right) => left.occurredAt.getTime() - right.occurredAt.getTime())
+    .map((event) => ({
+      kind: event.kind,
+      occurredAt: event.occurredAt,
+      attendanceDate: event.attendanceDate,
+      capturedOffline: event.capturedOffline,
+    }));
+};
