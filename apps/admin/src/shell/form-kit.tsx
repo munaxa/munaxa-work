@@ -234,7 +234,11 @@ export const InlineAction = ({
 
 /** What happened to the last form, said once, on the page the person was sent back to. */
 /** Refusals that signing in again (with the second factor) resolves; the banner links to it. */
-const SIGN_IN_AGAIN = new Set(['admin.problem.mfaRequired', 'admin.problem.reauthenticate']);
+const SIGN_IN_AGAIN = new Set([
+  'admin.problem.mfaRequired',
+  'admin.problem.reauthenticate',
+  'admin.problem.reauthenticateReset',
+]);
 
 export const FlashBanner = ({
   flash,

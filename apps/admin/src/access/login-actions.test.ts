@@ -39,7 +39,8 @@ vi.mock('@work/config', () => ({
   }),
 }));
 
-const { addLogin, resendInvitation, withdrawInvitation } = await import('./login-actions.js');
+const { addLogin, resendInvitation, resetTwoStep, withdrawInvitation } =
+  await import('./login-actions.js');
 const { FLASH_COOKIE } = await import('../shell/form-result.js');
 const { PLATFORM_SESSION_COOKIE } = await import('../shell/session-continuity.js');
 
@@ -202,5 +203,47 @@ describe('an invitation nobody has used', () => {
     await run(resendInvitation, form({ back: `/access/${MEMBER}`, membershipId: MEMBER }));
 
     expect(flash().message).toBe('admin.problem.loginInUse');
+  });
+});
+
+describe("resetting a member's lost two-step sign-in", () => {
+  const back = `/access/${MEMBER}`;
+
+  it('asks the API about this member and says it is done', async () => {
+    answer(200, { membershipId: MEMBER, twoStep: 'reset', notified: true });
+
+    await run(resetTwoStep, form({ back, membershipId: MEMBER }));
+
+    expect(sent[0]).toMatchObject({
+      url: `http://api.test/api/v1/identity/members/${MEMBER}/two-step-reset`,
+      method: 'POST',
+    });
+    expect(flash()).toMatchObject({ tone: 'success', message: 'admin.result.twoStepReset' });
+  });
+
+  it('says when a second administrator must press it too', async () => {
+    answer(200, { membershipId: MEMBER, twoStep: 'approval-needed', expiresAt: 'x' });
+
+    await run(resetTwoStep, form({ back, membershipId: MEMBER }));
+
+    expect(flash()).toMatchObject({
+      tone: 'success',
+      message: 'admin.result.twoStepResetPending',
+    });
+  });
+
+  it.each([
+    [403, 'work.two_step_reset_reauthenticate', 'admin.problem.reauthenticateReset'],
+    [409, 'work.two_step_not_enrolled', 'admin.problem.twoStepNotEnrolled'],
+    [403, 'work.two_step_self_reset', 'admin.problem.twoStepSelfReset'],
+    [409, 'work.two_step_reset_elsewhere', 'admin.problem.twoStepElsewhere'],
+    [429, 'work.two_step_reset_limit', 'admin.problem.twoStepLimit'],
+    [503, 'work.two_step_reset_unavailable', 'admin.problem.twoStepUnavailable'],
+  ])('a %s %s says why', async (status, code, key) => {
+    answer(status, { status, code });
+
+    await run(resetTwoStep, form({ back, membershipId: MEMBER }));
+
+    expect(flash()).toMatchObject({ tone: 'danger', message: key });
   });
 });

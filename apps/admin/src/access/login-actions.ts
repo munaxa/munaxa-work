@@ -51,3 +51,25 @@ export const withdrawInvitation = async (form: FormData): Promise<void> =>
     backOf(form),
     'admin.result.invitationWithdrawn',
   );
+
+interface TwoStepReset {
+  readonly twoStep?: 'reset' | 'approval-needed';
+}
+
+/**
+ * Reset a member's lost two-step sign-in (owner request, 1 Dec 2026). Identity decides whether this
+ * administrator may, and for another administrator waits for a second one; the message says which
+ * happened.
+ */
+export const resetTwoStep = async (form: FormData): Promise<void> => {
+  const outcome = await apiSend<TwoStepReset>(
+    'POST',
+    `/identity/members/${segment(form, 'membershipId')}/two-step-reset`,
+  );
+  const pending = outcome.kind === 'ok' && outcome.value?.twoStep === 'approval-needed';
+  return finish(
+    outcome,
+    backOf(form),
+    pending ? 'admin.result.twoStepResetPending' : 'admin.result.twoStepReset',
+  );
+};

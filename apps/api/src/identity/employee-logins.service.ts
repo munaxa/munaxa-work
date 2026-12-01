@@ -8,12 +8,12 @@ import {
   type EmploymentLogin,
   type EmploymentLoginEntry,
   type MemberPlatformAccountEntry,
-  type MemberPlatformAccounts,
   type WithdrawEmployeeLogin,
 } from '@work/identity';
-import { currentContext, type PlatformPrincipal } from '@work/kernel';
+import type { PlatformPrincipal } from '@work/kernel';
 import type { Request } from 'express';
 
+import { accountsOf, recordLogin } from './employee-logins.accounts.js';
 import { undoAdd } from './employee-logins.undo.js';
 import {
   type AddLoginInput,
@@ -167,6 +167,26 @@ export class EmployeeLoginsService {
     };
   }
 
+  /**
+   * Reset this member's two-step sign-in after they lost their phone and their recovery codes.
+   * Identity decides who may and audits it (`IdentityAccountsClient.resetTwoStep`); Work adds only
+   * the tenant: the account is this tenant's member's, never one the caller names.
+   */
+  public async resetTwoStep(
+    request: Request,
+    membershipId: string,
+  ): Promise<Record<string, unknown>> {
+    if (!(await this.checker.holds(MANAGE))) throw forbidden(MANAGE);
+    const call = roleCallFor(request, this.limiter);
+    const [account] = await this.accountsOf([membershipId]);
+    if (account === undefined) throw new NotFoundException('No such membership.');
+    const answer = await this.identity.resetTwoStep(call, account.platformUserId);
+    this.record('two-step-reset', membershipId, answer.result);
+    return answer.result === 'reset'
+      ? { membershipId, twoStep: 'reset', notified: answer.notified }
+      : { membershipId, twoStep: 'approval-needed', expiresAt: answer.expiresAt };
+  }
+
   /** Whether this job has a login, and whose, for the job card ("Signs in as …"). */
   public async employmentLogin(
     request: Request,
@@ -264,29 +284,13 @@ export class EmployeeLoginsService {
     };
   }
 
-  private async accountsOf(
+  private accountsOf(
     membershipIds: readonly string[],
   ): Promise<readonly MemberPlatformAccountEntry[]> {
-    return unwrapOrThrow(
-      await this.dispatcher.ask<readonly MemberPlatformAccountEntry[], MemberPlatformAccounts>({
-        queryName: 'identity.member-platform-accounts',
-        membershipIds,
-      }),
-    );
+    return accountsOf(this.dispatcher, membershipIds);
   }
 
-  /** Work's own record of the request; the correlation id joins it to Identity's audit. */
   private record(action: string, subject: string, outcome: string): void {
-    const context = currentContext();
-    this.logger.log(
-      JSON.stringify({
-        event: 'work.employee_login',
-        action,
-        subject,
-        outcome,
-        tenantId: context !== undefined && 'tenantId' in context ? context.tenantId : undefined,
-        correlationId: context?.correlationId,
-      }),
-    );
+    recordLogin(this.logger, action, subject, outcome);
   }
 }

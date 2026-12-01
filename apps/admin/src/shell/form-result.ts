@@ -99,6 +99,14 @@ const CODE_KEYS: Readonly<Record<string, string>> = {
   'work.invited_recently': 'admin.problem.invitedRecently',
   'work.invitation_not_sent': 'admin.problem.invitationNotSent',
   'work.identity_unavailable': 'admin.problem.identityUnavailable',
+  // Resetting a member's two-step sign-in.
+  'work.two_step_reset_reauthenticate': 'admin.problem.reauthenticateReset',
+  'work.two_step_not_enrolled': 'admin.problem.twoStepNotEnrolled',
+  'work.two_step_self_reset': 'admin.problem.twoStepSelfReset',
+  'work.two_step_reset_elsewhere': 'admin.problem.twoStepElsewhere',
+  'work.two_step_reset_limit': 'admin.problem.twoStepLimit',
+  'work.two_step_reset_unavailable': 'admin.problem.twoStepUnavailable',
+  'work.two_step_reset_second_admin': 'admin.problem.twoStepSecondAdmin',
 };
 
 /** The catalogue key for a refusal: its code's when it has one, else its status's. */

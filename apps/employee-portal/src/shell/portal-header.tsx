@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 
 import { SignOut } from './sign-out';
 import { otherThan, type Language, type Translate } from './locale';
-import { organisationSwitchHref } from './session';
+import { organisationSwitchHref, recoveryCodesHref } from './session';
 
 /** The portal's header: the product, the reader's language switch, the organisation switch, and sign-out. */
 export const PortalHeader = ({
@@ -42,6 +42,14 @@ export const PortalHeader = ({
           href={organisationSwitchHref(language, `${basePath}/`)}
         >
           {t('portal.switchOrganisation')}
+        </a>
+      ) : null}
+      {signedIn ? (
+        <a
+          className="text-sm underline underline-offset-4"
+          href={recoveryCodesHref(language, `${basePath}/`)}
+        >
+          {t('portal.recoveryCodes')}
         </a>
       ) : null}
       {signedIn ? <SignOut label={t('portal.signOut')} home={`${basePath}/`} /> : null}

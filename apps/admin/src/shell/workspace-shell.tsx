@@ -238,6 +238,13 @@ const Identity = ({
         >
           {t('admin.shell.switchOrganisation')}
         </a>
+        {' · '}
+        <a
+          className="underline underline-offset-4 hover:text-foreground"
+          href={`/api/auth/mfa/recovery-codes?lang=${language}&product=work&returnTo=${encodeURIComponent(pathname)}`}
+        >
+          {t('admin.shell.recoveryCodes')}
+        </a>
       </span>
     </p>
   );

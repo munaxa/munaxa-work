@@ -8,7 +8,7 @@ import { nameIn } from '../employment/locale';
 import type { Language, Translate } from '../shell/locale';
 import { holds, type SessionProfile } from '../shell/session-profile';
 
-import { addLogin, resendInvitation, withdrawInvitation } from './login-actions';
+import { addLogin, resendInvitation, resetTwoStep, withdrawInvitation } from './login-actions';
 import { LOGIN_PERMISSION, type EmploymentLogin, type MemberSignIn } from './sign-ins';
 
 /**
@@ -138,6 +138,15 @@ const stateOf = (signIn: MemberSignIn): 'pending' | 'active' | 'unknown' => {
 
 const TONE = { pending: 'warning', active: 'success', unknown: 'muted' } as const;
 
+/** Whether the administrator is offered "Reset two-step" on this sign-in. */
+const offersReset = (
+  state: ReturnType<typeof stateOf>,
+  signIn: MemberSignIn,
+  canManage: boolean,
+  self: boolean | undefined,
+): boolean =>
+  state !== 'pending' && canManage && self !== true && signIn.accountStatus !== 'disabled';
+
 /** One member's sign-in: the address, whether it is in use, and what an open invitation allows. */
 export const SignInSection = ({
   t,
@@ -145,15 +154,19 @@ export const SignInSection = ({
   membershipId,
   back,
   canManage,
+  self,
 }: {
   readonly t: Translate;
   readonly signIn: MemberSignIn | undefined;
   readonly membershipId: string;
   readonly back: string;
   readonly canManage: boolean;
+  /** The administrator's own sign-in: Identity refuses resetting it, so no button is offered. */
+  readonly self?: boolean;
 }): ReactNode => {
   if (signIn === undefined) return null;
   const state = stateOf(signIn);
+  const invitation = state === 'pending' && canManage;
   return (
     <Section title={t('admin.login.signInTitle')} description={t('admin.login.signInLead')}>
       <div className="flex flex-col gap-3">
@@ -163,7 +176,7 @@ export const SignInSection = ({
           </bdi>
           <Badge tone={TONE[state]}>{t(`admin.login.state.${state}`)}</Badge>
         </p>
-        {state === 'pending' && canManage ? (
+        {invitation ? (
           <div className="flex flex-wrap gap-2">
             <InlineAction
               action={resendInvitation}
@@ -180,10 +193,44 @@ export const SignInSection = ({
             />
           </div>
         ) : null}
-        {state === 'pending' && canManage ? (
+        {invitation ? (
           <p className="text-xs text-muted-foreground">{t('admin.login.withdrawNote')}</p>
+        ) : null}
+        {offersReset(state, signIn, canManage, self) ? (
+          <TwoStepReset t={t} membershipId={membershipId} back={back} />
         ) : null}
       </div>
     </Section>
   );
 };
+
+/**
+ * For a member who lost their phone and their recovery codes (owner request, 1 Dec 2026). The
+ * administrator checks it is really them first; Identity then signs them out everywhere, emails
+ * them, and asks them to set two-step up again at their next sign-in. Another administrator's needs
+ * a second administrator to press it too.
+ */
+const TwoStepReset = ({
+  t,
+  membershipId,
+  back,
+}: {
+  readonly t: Translate;
+  readonly membershipId: string;
+  readonly back: string;
+}): ReactNode => (
+  <div className="flex flex-col gap-2 border-t border-border pt-3">
+    <p className="text-sm font-medium">{t('admin.login.twoStep.title')}</p>
+    <p className="text-xs text-muted-foreground">{t('admin.login.twoStep.lead')}</p>
+    <p className="text-xs text-muted-foreground">{t('admin.login.twoStep.check')}</p>
+    <div className="flex flex-wrap gap-2">
+      <InlineAction
+        action={resetTwoStep}
+        back={back}
+        fields={{ membershipId }}
+        label={t('admin.login.twoStep.reset')}
+        variant="destructive"
+      />
+    </div>
+  </div>
+);

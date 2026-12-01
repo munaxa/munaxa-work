@@ -135,6 +135,37 @@ const REFUSALS: Readonly<Record<string, readonly [number, string, string]>> = {
     'work.invitation_not_sent',
     'The invitation email could not be sent. Try again shortly.',
   ],
+  // Two-step reset (Identity `organisation-roles.md`, "Two-step reset").
+  MFA_NOT_ENROLLED: [
+    409,
+    'work.two_step_not_enrolled',
+    'This person has not set up two-step sign-in, so there is nothing to reset.',
+  ],
+  SELF_RESET: [
+    403,
+    'work.two_step_self_reset',
+    'You cannot reset your own two-step sign-in. Use a recovery code, or ask another administrator.',
+  ],
+  ACCOUNT_ELSEWHERE: [
+    409,
+    'work.two_step_reset_elsewhere',
+    'This person also signs in to another organisation, so Munaxa support resets their two-step sign-in.',
+  ],
+  RESET_DAILY_LIMIT: [
+    429,
+    'work.two_step_reset_limit',
+    'This company has reset as many two-step sign-ins as it can today. Try again tomorrow.',
+  ],
+  TWO_STEP_RESET_UNAVAILABLE: [
+    503,
+    'work.two_step_reset_unavailable',
+    'Two-step reset is not available on this deployment.',
+  ],
+  SECOND_ADMINISTRATOR_REQUIRED: [
+    403,
+    'work.two_step_reset_second_admin',
+    'Another administrator asked for this reset. A different administrator, who was not made one by them, must confirm it.',
+  ],
 };
 
 export const isString = (value: unknown): value is string => typeof value === 'string';
@@ -151,7 +182,11 @@ export const unavailable = (): HttpException =>
   );
 
 /** Identity's own named 429s keep their meaning; any other 429 is a rate limit. */
-const NAMED_LIMITS: ReadonlySet<string> = new Set(['INVITED_RECENTLY', 'NEW_ACCOUNT_LIMIT']);
+const NAMED_LIMITS: ReadonlySet<string> = new Set([
+  'INVITED_RECENTLY',
+  'NEW_ACCOUNT_LIMIT',
+  'RESET_DAILY_LIMIT',
+]);
 
 const refusalFrom = (status: number, body: unknown): HttpException => {
   const code = isRecord(body) && isString(body.code) ? body.code : undefined;

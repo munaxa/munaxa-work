@@ -54,6 +54,7 @@ const MemberRolesPage = async ({ params, searchParams }: PageProps): Promise<Rea
           membershipId={membershipId}
           back={context.back}
           canManage={holds(context.profile, LOGIN_PERMISSION)}
+          self={context.profile?.membershipId === membershipId}
         />
         <MemberRolesBody t={t} language={language} back={context.back} access={access} />
       </Page>

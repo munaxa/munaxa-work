@@ -3348,6 +3348,22 @@
         "tags": ["identity"]
       }
     },
+    "/api/v1/identity/members/{membershipId}/two-step-reset": {
+      "post": {
+        "operationId": "EmployeeLoginsController_resetTwoStep_v1",
+        "parameters": [
+          { "name": "membershipId", "required": true, "in": "path", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "`{ membershipId, twoStep: \"reset\", notified }`, or `{ membershipId, twoStep: \"approval-needed\", expiresAt }` when a second administrator must ask too"
+          },
+          "403": { "description": "Requires the permission named, or `work.mfa_required`." }
+        },
+        "summary": "Reset a member's two-step sign-in (lost phone and codes); another administrator's needs a second administrator",
+        "tags": ["identity"]
+      }
+    },
     "/api/v1/identity/members/{membershipId}/work-roles": {
       "get": {
         "operationId": "WorkRolesController_memberRoles_v1",
