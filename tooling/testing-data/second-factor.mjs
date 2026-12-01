@@ -195,6 +195,15 @@ export const answerChallenge = async (config, io, login, memory = {}) => {
     if (confirmed.status !== 200) {
       throw new Error(`Identity second-factor confirmation answered ${confirmed.status}`);
     }
+    if (cookieValue(confirmed, '__Host-mx_session') === undefined) {
+      // The factor stands but Identity opened no session (the challenge was already spent, or the
+      // session would not fit in a cookie): nobody holds the key once this run stops (review L-2).
+      throw new Error(
+        'Identity set up the second factor but opened no session. The factor now stands and ' +
+          'nobody holds its key: an operator must remove it (operator-cli mfa-reset) before ' +
+          'another run.',
+      );
+    }
     // The answer also carries recovery codes. They are not read, kept or printed. The key is kept
     // in memory only, for a sign-in later in this run.
     memory.secret = offer.secret;

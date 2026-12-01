@@ -178,6 +178,41 @@ describe('a factor this run sets up (--mfa-enroll)', () => {
   });
 });
 
+describe('review fixes', () => {
+  test('M-1: --mfa-enroll is refused for an address not under .test', () => {
+    for (const address of ['tamer@munaxa.com', 'a@example.test.evil.com', 'nobody']) {
+      assert.throws(
+        () => login(['--mfa-enroll'], { LOADER_IDENTIFIER: address }),
+        /only for a synthetic loader account/,
+        address,
+      );
+    }
+    assert.doesNotThrow(() => login(['--mfa-enroll'], { LOADER_IDENTIFIER: 'x@sub.example.TEST' }));
+  });
+
+  test('L-2: a confirmation without a session says the factor needs a reset', async () => {
+    const identity = fakeIdentity();
+    const handle = identity.handle;
+    identity.handle = async (path, init, now) => {
+      const answer = await handle(path, init, now);
+      if (path !== '/api/auth/mfa/enrollment/confirm') return answer;
+      return new Response('{"ok":true,"signedIn":false}', { status: 200 });
+    };
+    const { io } = ioFor(identity);
+    await assert.rejects(accessToken(login(['--mfa-enroll']), io), /mfa-reset/);
+  });
+
+  test('L-1: at most three sign-ins again per run, across --dry-run-first passes', async () => {
+    const identity = fakeIdentity();
+    const { io, lines } = ioFor(identity, {
+      work: async () => new Response('{}', { status: 401 }),
+    });
+    await assert.rejects(runLoader(login(['--dry-run-first', '--mfa-enroll']), io), /401/);
+    assert.equal(lines.filter((line) => line.includes('signing in again')).length, 3);
+    assert.equal(identity.state.sessions, 4);
+  });
+});
+
 describe('an existing factor', () => {
   test('is refused without a key, naming the operator reset', async () => {
     const identity = fakeIdentity({ enrolled: KEY });

@@ -42,7 +42,7 @@ import {
 import { SYNTHETIC_DATASET } from './synthetic-dataset.mjs';
 import { ConfigurationError, accessToken, passwordOf } from './credentials.mjs';
 import { TargetRefusedError, guardTargets } from './target-guard.mjs';
-import { ApiError, createWorkClient, sanitize } from './work-client.mjs';
+import { ApiError, RENEWALS, createWorkClient, sanitize } from './work-client.mjs';
 import { admitMembers, memberSub } from './admit-members.mjs';
 
 export { ConfigurationError, accessToken, passwordOf };
@@ -112,6 +112,14 @@ export const loadConfig = (env, argv) => {
   const api = (env.WORK_API_BASE_URL || work).replace(/\/+$/, '');
   // Every host that receives the credential or a write is checked, not only WORK_BASE_URL.
   guardTargets([work, api, identity], options.targetConfirm);
+  // Setting up a factor signs the account out everywhere and leaves a factor nobody holds: only
+  // for a synthetic loader account under .test (RFC 2606), never a person's (review M-1).
+  if (options.mfaEnroll && !/^[^@\s]+@([a-z0-9-]+\.)*test$/i.test(env.LOADER_IDENTIFIER ?? '')) {
+    throw new ConfigurationError(
+      '--mfa-enroll is only for a synthetic loader account whose address ends in .test (such as ' +
+        'loader@example.test); it would sign a real person out everywhere.',
+    );
+  }
   return {
     ...options,
     api,
@@ -163,9 +171,13 @@ export const runLoader = async (config, io) => {
   const token = await accessToken(config, io, memory);
   // An access token lives 15 minutes. When Work answers 401, sign in again (never with a token
   // file, which cannot be renewed), at most a few times a run.
+  let renewals = 0;
   const renew = config.tokenFile
     ? undefined
     : async () => {
+        // At most RENEWALS a run, however many passes (--dry-run-first) share the sign-in.
+        renewals += 1;
+        if (renewals > RENEWALS) throw new Error(`Work answered 401 after ${RENEWALS} sign-ins`);
         io.write('access token expired; signing in again');
         session.token = await accessToken(config, io, memory);
         return session.token;
