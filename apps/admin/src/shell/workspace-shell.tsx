@@ -6,7 +6,6 @@ import {
   AppShell,
   AppShellProvider,
   NavigationDrawer,
-  ProductLogo,
   Sidebar,
   SidebarNav,
   SidebarTrigger,
@@ -125,16 +124,16 @@ const groupsFor = (
 /**
  * The dark rail of the 2026-11-30 redesign.
  *
- * `dark` makes the platform components below read the Work theme's dark roles (and `ProductLogo`
- * pick its light-on-dark mark); `work-rail` then sets the rail's own burgundy surface and a white
- * current item in `globals.css`. Only the variables change, so every platform state (hover, focus
+ * `dark` makes the platform components below read the Work theme's dark roles; `work-rail` then
+ * sets the rail's own burgundy surface, a white current item and a compact list in `globals.css`.
+ * Only variables and spacing change, so every platform state (hover, focus
  * ring, current page, collapsed) keeps working, and Docs, School and Control are untouched.
  */
 const RAIL = 'dark work-rail';
 
 /**
  * Which company the reader is working in, and the way to another (Identity ADR-0010), at the top
- * of the rail where a company switcher is expected.
+ * of the phone menu. On a wide screen the same lives in the top bar.
  */
 const CompanyCard = ({
   t,
@@ -164,9 +163,22 @@ const CompanyCard = ({
   );
 };
 
+/**
+ * The logo on a white tile. The brand's on-dark artwork keeps a burgundy symbol, which vanished on
+ * the burgundy rail (owner feedback, 1 Dec 2026), so the rail shows the full-colour logo on white.
+ * Plain images, because `ProductLogo` swaps to the on-dark artwork inside the rail's dark theme.
+ */
 const Brand = (collapsed: boolean): ReactNode => (
-  <a href="/" aria-label="Munaxa Work">
-    <ProductLogo variant={collapsed ? 'symbol' : 'horizontal'} height={collapsed ? 24 : 26} />
+  <a
+    href="/"
+    aria-label="Munaxa Work"
+    className="inline-flex items-center rounded-lg bg-white px-2 py-1.5 shadow-sm"
+  >
+    {collapsed ? (
+      <img src="/branding/work/logos/symbol.png" alt="" width={22} height={22} />
+    ) : (
+      <img src="/branding/work/logos/horizontal-lockup.png" alt="" width={118} height={24} />
+    )}
   </a>
 );
 
@@ -201,23 +213,40 @@ const LanguageSwitch = ({
   </a>
 );
 
-/** Who is signed in (H-3), shown beside the language switch. The company is on the rail. */
+/**
+ * Who is signed in (H-3) and in which company, with the way to another (Identity ADR-0010). In the
+ * top bar rather than the rail, so the rail holds only the menu and fits a screen without scrolling.
+ */
 const Identity = ({
   t,
   session,
+  pathname,
   language,
 }: {
   readonly t: Translate;
   readonly session: ShellSession;
+  readonly pathname: string;
   readonly language: Language;
 }): ReactNode => {
   const person = nameIn(session.displayName, language);
-  if (!session.signedIn || person === undefined) return null;
+  const company = nameIn(session.organizationName, language);
+  if (!session.signedIn) return null;
   return (
     <p className="hidden flex-col text-end text-xs leading-tight sm:flex">
-      <span className="font-medium text-foreground">
-        <span className="sr-only">{t('admin.shell.signedInAs')} </span>
-        {person}
+      {person === undefined ? null : (
+        <span className="font-medium text-foreground">
+          <span className="sr-only">{t('admin.shell.signedInAs')} </span>
+          {person}
+        </span>
+      )}
+      <span className="text-muted-foreground">
+        {company === undefined ? null : <span>{company} · </span>}
+        <a
+          className="underline underline-offset-4 hover:text-foreground"
+          href={`/api/auth/organisations?lang=${language}&returnTo=${encodeURIComponent(pathname)}`}
+        >
+          {t('admin.shell.switchOrganisation')}
+        </a>
       </span>
     </p>
   );
@@ -236,7 +265,7 @@ const HeaderActions = ({
   readonly language: Language;
 }): ReactNode => (
   <div className="flex items-center gap-2">
-    <Identity t={t} session={session} language={language} />
+    <Identity t={t} session={session} pathname={pathname} language={language} />
     <LanguageSwitch
       pathname={pathname}
       language={language}
@@ -312,7 +341,6 @@ export const WorkspaceShell = ({
               // than scrolled. A zero minimum lets it shrink and scroll.
               className={`${RAIL} [&_.overflow-y-auto]:min-h-0`}
             >
-              <CompanyCard t={t} session={session} pathname={pathname} language={language} />
               <SidebarNav groups={groups} label={t('admin.shell.mainNavigation')} />
             </Sidebar>
           }

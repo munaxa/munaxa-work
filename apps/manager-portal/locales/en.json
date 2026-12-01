@@ -10,9 +10,11 @@
       "unauthenticated": "You are not signed in.",
       "signIn": "Sign in",
       "noSignIn": "Sign-in is not available here yet. Ask your administrator.",
-      "noMembership": "Your sign-in is not part of any organisation in Munaxa Work. Ask your HR administrator to add you.",
+      "noMembership": "Your account isn't linked to a company in Munaxa Work yet.",
       "forbidden": "You do not have access to the manager portal. Ask your HR administrator for the manager role.",
-      "unavailable": "Munaxa Work is not answering right now. Please try again in a minute."
+      "unavailable": "Munaxa Work is not answering right now. Please try again in a minute.",
+      "openMyCompany": "Open my company",
+      "askHr": "Still stuck? Ask your HR administrator to add this email address to your company in Munaxa Work."
     },
     "session": {
       "refreshing": "Checking your session...",

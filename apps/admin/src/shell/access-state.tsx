@@ -53,6 +53,38 @@ const KEYS: Record<ApiState, { readonly title: string; readonly detail: string }
   },
 };
 
+/**
+ * What a signed-in person who belongs to no company here can actually do, in the order most likely
+ * to help: open the company they do belong to, pick one this browser has not chosen yet, or ask.
+ * Owner feedback 1 Dec 2026: the bare sentence left people stuck.
+ */
+const NoMembershipSteps = ({
+  t,
+  language,
+}: {
+  readonly t: (key: string) => string;
+  readonly language: Language;
+}): ReactNode => (
+  <div className="mt-2 flex flex-col gap-3">
+    <p className="text-sm font-semibold">{t('admin.access.noMembership.whatNow')}</p>
+    <div className="flex flex-wrap gap-2">
+      <a
+        className="inline-flex h-10 items-center rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90"
+        href={`/api/auth/organisations?lang=${language}&returnTo=%2F`}
+      >
+        {t('admin.access.noMembership.switch')}
+      </a>
+      <a
+        className="inline-flex h-10 items-center rounded-xl border border-border bg-card px-4 text-sm font-medium hover:bg-accent"
+        href={`${TENANT_PAGE}?lang=${language}`}
+      >
+        {t('admin.access.chooseTenant')}
+      </a>
+    </div>
+    <p className="text-sm text-muted-foreground">{t('admin.access.noMembership.ask')}</p>
+  </div>
+);
+
 export interface AccessStateProps {
   readonly state: ApiState;
   readonly language: Language;
@@ -82,7 +114,7 @@ export const AccessState = ({ state, language, screen }: AccessStateProps): Reac
       // `role="status"` rather than `alert`: this is the page's content, not an interruption, and
       // a screen reader should reach it in reading order like any other section.
       role="status"
-      className="mx-auto flex max-w-2xl flex-col gap-2 p-8"
+      className="mx-auto my-8 flex max-w-2xl flex-col gap-2 rounded-2xl border border-border bg-card p-8 shadow-card"
     >
       <h2 className="text-lg font-medium">{title}</h2>
       <p className="text-sm leading-relaxed opacity-80">{t(keys.detail)}</p>
@@ -112,15 +144,7 @@ export const AccessState = ({ state, language, screen }: AccessStateProps): Reac
         </p>
       )}
 
-      {state === 'no-membership' && (
-        // Signed in, and no tenant resolved: either a member of nothing, or this browser's choice
-        // is not one of theirs. The picker lists what they may choose, and says so when it is none.
-        <p className="text-sm">
-          <a className="underline underline-offset-4" href={`${TENANT_PAGE}?lang=${language}`}>
-            {t('admin.access.chooseTenant')}
-          </a>
-        </p>
-      )}
+      {state === 'no-membership' && <NoMembershipSteps t={t} language={language} />}
     </section>
   );
 };

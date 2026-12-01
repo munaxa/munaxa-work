@@ -168,8 +168,11 @@
         "detail": "Your session has ended or you haven't signed in yet. Sign in to continue."
       },
       "noMembership": {
-        "title": "This account isn't part of a company in Munaxa Work",
-        "detail": "You are signed in, but your account hasn't been added to your company's Munaxa Work yet. Ask your HR administrator to add you."
+        "title": "Your account isn't linked to a company in Munaxa Work",
+        "detail": "You are signed in, but this account has no place in the company this browser is using.",
+        "whatNow": "What you can do",
+        "switch": "Open my company",
+        "ask": "Still stuck? Ask your HR administrator to add this email address to your company in Munaxa Work."
       },
       "withheld": {
         "title": "You don't have access to this screen",

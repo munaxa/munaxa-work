@@ -1,4 +1,3 @@
-import { ProductLogo } from '@munaxa/ui';
 import type { ReactNode } from 'react';
 
 import { SignOut } from './sign-out';
@@ -19,10 +18,16 @@ export const PortalHeader = ({
 }): ReactNode => (
   <header className="dark work-band flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3 sm:px-5">
     {/*
-     * The full lockup at every width: the compact symbol has no version for a dark surface, so on
-     * the burgundy band a phone would show burgundy on burgundy. The lockup's on-dark image fits.
+     * The full-colour logo on a white tile. The brand's on-dark artwork keeps a burgundy symbol,
+     * which vanished on the burgundy band (owner feedback, 1 Dec 2026).
      */}
-    <ProductLogo variant="horizontal" height={30} priority />
+    <a
+      href={`${basePath}/?lang=${language}`}
+      aria-label="Munaxa Work"
+      className="inline-flex items-center rounded-lg bg-white px-2.5 py-1.5"
+    >
+      <img src="/branding/work/logos/horizontal-lockup.png" alt="" width={128} height={26} />
+    </a>
     <nav className="flex items-center gap-2" aria-label={t('portal.title')}>
       <a
         className="text-sm underline underline-offset-4"

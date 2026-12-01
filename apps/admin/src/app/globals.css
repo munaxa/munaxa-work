@@ -63,3 +63,44 @@
   border-color: transparent;
   box-shadow: none;
 }
+
+/*
+ * Owner feedback, 1 Dec 2026: the menu scrolled and its groups ran together. The list is set
+ * compact enough to fit a desktop screen whole (about 830px for every screen and group), each group
+ * after the first starts under a hairline, and on a shorter window the list still scrolls, with a
+ * thin scrollbar in the rail's own colours rather than a grey bar across the burgundy. The selectors
+ * name the platform's own structure (`SidebarNav` is the rail's only `flex-1` navigation), so the
+ * platform components are used unchanged.
+ */
+.work-rail.dark {
+  padding: 0.5rem;
+}
+
+.work-rail nav.flex-1 {
+  gap: 0.5rem;
+}
+
+.work-rail nav.flex-1 > div {
+  gap: 0.0625rem;
+}
+
+.work-rail nav.flex-1 > div + div {
+  border-top: 1px solid var(--border);
+  padding-top: 0.5rem;
+}
+
+.work-rail nav.flex-1 > div > p {
+  padding-bottom: 0.125rem;
+  font-size: 0.6875rem;
+  color: var(--muted-foreground);
+}
+
+.work-rail nav.flex-1 a {
+  padding-block: 0.3125rem;
+  font-size: 0.8125rem;
+}
+
+.work-rail .overflow-y-auto {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(255 255 255 / 0.25) transparent;
+}
