@@ -1,9 +1,13 @@
 /**
  * The synthetic loader's credentials: an access token from a file, or from signing in to Identity
- * as a browser would with a password from LOADER_PASSWORD or LOADER_PASSWORD_FILE. Never printed.
+ * as a browser would with a password from LOADER_PASSWORD or LOADER_PASSWORD_FILE, and a second
+ * factor when Identity asks for one (second-factor.mjs). Never printed.
  */
 
-export class ConfigurationError extends Error {}
+import { ConfigurationError } from './configuration-error.mjs';
+import { answerChallenge, cookieValue } from './second-factor.mjs';
+
+export { ConfigurationError };
 
 const SESSION_COOKIE = '__Host-mx_session';
 
@@ -29,8 +33,11 @@ export const passwordOf = (config, io) => {
   return password;
 };
 
-/** An access token: from the file, or by signing in to Identity as a browser would. */
-export const accessToken = async (config, io) => {
+/**
+ * An access token: from the file, or by signing in to Identity as a browser would. `memory` is
+ * shared by every sign-in of one run (second-factor.mjs).
+ */
+export const accessToken = async (config, io, memory = {}) => {
   if (config.tokenFile) {
     const token = io.readFile(config.tokenFile).trim();
     if (token === '') throw new ConfigurationError('LOADER_TOKEN_FILE is empty.');
@@ -46,12 +53,15 @@ export const accessToken = async (config, io) => {
     }),
     redirect: 'manual',
   });
-  const cookie = response.headers
-    .getSetCookie()
-    .map((header) => header.split(';')[0])
-    .find((pair) => pair.startsWith(`${SESSION_COOKIE}=`));
-  if (response.status !== 200 || cookie === undefined) {
-    throw new Error(`Identity sign-in answered ${response.status}`);
+  // A right password for an account the MFA policy covers gets a 401 and a challenge cookie, not
+  // a session: answer it with the second factor.
+  const signedIn =
+    response.status === 401
+      ? ((await answerChallenge(config, io, response, memory)) ?? response)
+      : response;
+  const cookie = cookieValue(signedIn, SESSION_COOKIE);
+  if (signedIn.status !== 200 || cookie === undefined) {
+    throw new Error(`Identity sign-in answered ${signedIn.status}`);
   }
-  return decodeURIComponent(cookie.slice(SESSION_COOKIE.length + 1));
+  return decodeURIComponent(cookie);
 };

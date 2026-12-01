@@ -48,9 +48,13 @@ const retryAfterSeconds = (response) => {
   return Number.isFinite(asked) && asked > 0 ? Math.min(asked, MAX_WAIT_SECONDS) : 10;
 };
 
+/** How many times a run signs in again after Work answered 401. */
+export const RENEWALS = 3;
+
 export const createWorkClient = ({
   baseUrl,
-  token,
+  token: initialToken,
+  renew,
   tenantId,
   fetch,
   timeoutMs = 30_000,
@@ -62,9 +66,20 @@ export const createWorkClient = ({
    * loader run makes more than that. A 429 is refused before anything is processed, so the same
    * request is sent again after the wait the API names, writes included.
    */
+  let token = initialToken;
+  let renewals = 0;
+  /**
+   * A 401 (the token expired) is refused before anything is processed too: with `renew`, sign in
+   * again and send the same request once more.
+   */
   const request = async (method, path, body) => {
     for (let attempt = 0; ; attempt += 1) {
       const answer = await send(method, path, body);
+      if (answer.status === 401 && renew !== undefined && renewals < RENEWALS) {
+        renewals += 1;
+        token = await renew();
+        continue;
+      }
       if (answer.status !== 429 || attempt >= RATE_LIMIT_RETRIES) return answer.read();
       const seconds = retryAfterSeconds(answer.response);
       onWait(seconds);
