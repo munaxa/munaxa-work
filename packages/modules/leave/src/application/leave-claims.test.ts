@@ -237,4 +237,40 @@ describe('overtime and reimbursement claims', () => {
     valueOf(await overtime(w));
     expect((await mine(w))[0]?.awaiting).toBe('hr');
   });
+
+  it('refuses the same overtime hours twice, until the first is taken back', async () => {
+    const w = await world();
+
+    valueOf(await overtime(w));
+    expect(JSON.stringify(await overtime(w, { startTime: '19:00', endTime: '20:00' }))).toContain(
+      'claim_overlaps',
+    );
+    valueOf(await overtime(w, { startTime: '19:30', endTime: '20:00' }));
+
+    const first = (await mine(w)).find((one) => one.startTime === '17:00') as ClaimView;
+
+    valueOf(
+      await send(w, SARA, {
+        commandName: 'leave.withdraw-own-claim',
+        claimId: first.claimId,
+        expectedVersion: first.version,
+      }),
+    );
+    valueOf(await overtime(w, { startTime: '18:00', endTime: '19:00' }));
+  });
+
+  it('refuses a currency that does not exist', async () => {
+    const w = await world();
+    const define = (currency: string) =>
+      send(w, ADMINISTRATOR, {
+        commandName: 'leave.define-claim-type',
+        kind: 'expense',
+        code: `parking-${currency.toLowerCase()}`,
+        name: { en: 'Parking', ar: 'مواقف' },
+        currency,
+      });
+
+    expect(JSON.stringify(await define('JDO'))).toContain('claim_amount_invalid');
+    valueOf(await define('USD'));
+  });
 });

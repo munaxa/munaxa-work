@@ -236,3 +236,21 @@ export const USUAL_CLAIM_TYPES: readonly {
     name: { en: 'Relocation and travel home', ar: 'الانتقال والسفر إلى الوطن' },
   },
 ];
+
+/** An ISO 4217 code the runtime knows, so a typo such as "JDO" is refused (review L-5). */
+export const isKnownCurrency = (code: string): boolean =>
+  /^[A-Z]{3}$/.test(code) && Intl.supportedValuesOf('currency').includes(code);
+
+/**
+ * Whether two overtime claims of one job cover the same minutes of the same day (review L-1). A
+ * withdrawn or rejected claim no longer counts, so the time can be claimed again.
+ */
+export const overlapsOvertime = (
+  claim: Pick<ClaimState, 'workDate' | 'startMinute' | 'endMinute'>,
+  other: ClaimState,
+): boolean =>
+  other.kind === 'overtime' &&
+  (other.state === 'pending_approval' || other.state === 'approved') &&
+  other.workDate === claim.workDate &&
+  (other.startMinute ?? 0) < (claim.endMinute ?? 0) &&
+  (claim.startMinute ?? 0) < (other.endMinute ?? 0);

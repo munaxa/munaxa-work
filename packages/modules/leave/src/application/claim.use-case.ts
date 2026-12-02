@@ -8,19 +8,10 @@ import {
   type Transaction,
 } from '@work/kernel';
 
-import {
-  boundedText,
-  checkedAmount,
-  checkedClaimDate,
-  checkedOvertime,
-  claimRefusal,
-  stateAfter,
-  type ClaimState,
-  type ClaimTypeState,
-} from '../domain/leave-claim.js';
+import { boundedText, claimRefusal, stateAfter, type ClaimState } from '../domain/leave-claim.js';
 import { isoOf } from '../domain/leave-year.js';
 import { stepAwaiting, type ApprovalStep, type Decision } from '../domain/leave-vocabulary.js';
-import { claimableAttachment } from './attachment.use-case.js';
+import { checkedClaim } from './claim-checks.js';
 import { conflicted, currentActor, currentTenant, notFound, refusedBy } from './leave-context.js';
 import { LeavePermissions } from './leave-permissions.js';
 import { audienceOf, teamOf } from './self-service-queries.js';
@@ -32,8 +23,7 @@ import type { LeaveDependencies } from './leave-dependencies.js';
  * The employee asks for their own job only; the claim copies its type's steps, so changing a type
  * never re-routes a claim already made. Each step decides only through its own door and in turn:
  * the direct manager from the team screen, the HR officer from the register. Nobody decides their
- * own claim, and nobody decides one claim twice; the database refuses a decision on one's own claim
- * as well.
+ * own claim (the database refuses it too), and nobody decides one claim twice.
  */
 
 export interface RaiseOwnClaim extends Command {
@@ -68,57 +58,6 @@ export interface ClaimChanged {
 }
 
 type Outcome = Result<ClaimChanged, HandlerFailure>;
-
-const detailsOf = (
-  type: ClaimTypeState,
-  command: RaiseOwnClaim,
-): Result<Partial<ClaimState>, HandlerFailure> => {
-  if (type.kind === 'overtime') {
-    const times = checkedOvertime(command.startTime, command.endTime);
-
-    return times.ok ? success(times.value) : refusedBy(times.error);
-  }
-
-  const currency = type.currency ?? 'JOD';
-  const amount = checkedAmount(command.amount, currency);
-
-  return amount.ok ? success({ amount: amount.value, currency }) : refusedBy(amount.error);
-};
-
-interface ClaimCheck {
-  readonly type: ClaimTypeState;
-  readonly command: RaiseOwnClaim;
-  readonly employmentId: string;
-  readonly today: string;
-}
-
-/** The date, the times or amount, and the document, as the type asks for them. */
-const checkedClaim = async (
-  transaction: Transaction,
-  dependencies: LeaveDependencies,
-  check: ClaimCheck,
-): Promise<Result<Partial<ClaimState> & { readonly workDate: string }, HandlerFailure>> => {
-  const { type, command } = check;
-  const date = checkedClaimDate(command.workDate, check.today);
-  const details = detailsOf(type, command);
-
-  if (!date.ok) return refusedBy(date.error);
-  if (!details.ok) return details;
-  if (type.attachmentRequired && command.attachmentId === undefined) {
-    return refusedBy(claimRefusal('attachment_required'));
-  }
-  if (command.attachmentId !== undefined) {
-    const usable = await claimableAttachment(
-      transaction,
-      dependencies,
-      command.attachmentId,
-      check.employmentId,
-    );
-
-    if (!usable.ok) return refusedBy(usable.error);
-  }
-  return success({ workDate: date.value, ...details.value });
-};
 
 const raise = async (
   transaction: Transaction,

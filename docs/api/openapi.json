@@ -5844,7 +5844,7 @@
     },
     "/api/v1/my-team/leave/claims": {
       "get": {
-        "operationId": "ClaimSelfServiceController_team_v1",
+        "operationId": "ClaimTeamController_team_v1",
         "parameters": [
           { "name": "state", "required": true, "in": "query", "schema": { "type": "string" } }
         ],
@@ -5858,7 +5858,7 @@
     },
     "/api/v1/my-team/leave/claims/{claimId}/decision": {
       "post": {
-        "operationId": "ClaimSelfServiceController_decideTeam_v1",
+        "operationId": "ClaimTeamController_decideTeam_v1",
         "parameters": [
           { "name": "claimId", "required": true, "in": "path", "schema": { "type": "string" } }
         ],
@@ -5878,7 +5878,7 @@
     },
     "/api/v1/my-team/leave/claims/{claimId}/document": {
       "get": {
-        "operationId": "ClaimSelfServiceController_teamDocument_v1",
+        "operationId": "ClaimTeamController_teamDocument_v1",
         "parameters": [
           { "name": "claimId", "required": true, "in": "path", "schema": { "type": "string" } }
         ],

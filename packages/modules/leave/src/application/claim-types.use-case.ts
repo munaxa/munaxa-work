@@ -14,6 +14,7 @@ import {
   USUAL_CLAIM_TYPES,
   boundedText,
   checkedClaimSteps,
+  isKnownCurrency,
   claimRefusal,
   type BilingualName,
   type ClaimKind,
@@ -32,7 +33,6 @@ import type { LeaveDependencies } from './leave-dependencies.js';
 
 const DEFAULT_CURRENCY = 'JOD';
 const CODE = /^[a-z0-9][a-z0-9-]{1,63}$/;
-const CURRENCY = /^[A-Z]{3}$/;
 
 export interface ClaimTypeView {
   readonly claimTypeId: string;
@@ -102,7 +102,7 @@ const checkedDefinition = (
   if (name === undefined || !CODE.test(command.code)) {
     return refusedBy(claimRefusal('claim_type_invalid'));
   }
-  if (currency !== undefined && !CURRENCY.test(currency)) {
+  if (currency !== undefined && !isKnownCurrency(currency)) {
     return refusedBy(claimRefusal('claim_amount_invalid'));
   }
   return success({

@@ -281,7 +281,8 @@
       "claim_amount_invalid": "Check the amount: more than zero, and with no more decimals than the currency uses.",
       "claim_date_invalid": "Check the date: it cannot be in the future or more than a year ago.",
       "claim_type_invalid": "Give the type a name and a code of lowercase letters, digits and hyphens.",
-      "claim_not_pending": "This claim has already been decided or withdrawn."
+      "claim_not_pending": "This claim has already been decided or withdrawn.",
+      "claim_overlaps": "You have already claimed overtime for some of these hours on this day."
     },
     "source": {
       "accrual_run": "Accrual run",

@@ -92,6 +92,7 @@ export { LeaveApprovalStepController } from './api/approval-step.controller.js';
 export { LeaveDocumentController } from './api/document.controller.js';
 export { LeaveDocumentDownloadController } from './api/document-download.controller.js';
 export { ClaimSelfServiceController } from './api/claim-self.controller.js';
+export { ClaimTeamController } from './api/claim-team.controller.js';
 export { ClaimAdministrationController } from './api/claim-admin.controller.js';
 
 /**
