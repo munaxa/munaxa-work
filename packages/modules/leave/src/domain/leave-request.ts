@@ -176,7 +176,12 @@ export class LeaveRequest extends LeaveAggregate {
       if (!rejected.ok) return rejected;
 
       this.state = { ...this.state, rejectedAt: at };
-      this.raise(LeaveEvents.requestRejected, { requestId: this.id }, origin, at);
+      this.raise(
+        LeaveEvents.requestRejected,
+        { requestId: this.id, employmentId: this.state.employmentId },
+        origin,
+        at,
+      );
       return accept(this.state);
     }
 

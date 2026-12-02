@@ -3014,6 +3014,26 @@
         "tags": ["employment"]
       }
     },
+    "/api/v1/identity/colleagues": {
+      "post": {
+        "operationId": "ColleagueInvitationsController_invite_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/InviteColleagueBody" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "`201` when made now, `200` when it already existed: `{ membershipId, accountId, login, role, roleChanged }`"
+          },
+          "403": { "description": "Requires `identity.membership.manage`." }
+        },
+        "summary": "Invite a colleague to this company with one Work role",
+        "tags": ["identity"]
+      }
+    },
     "/api/v1/identity/delegations/{delegationId}": {
       "delete": {
         "operationId": "DelegationController_revokeDelegation_v1",
@@ -13218,6 +13238,26 @@
           "units": { "type": "array", "items": { "type": "object" } }
         },
         "required": ["unitTypes", "units"]
+      },
+      "InviteColleagueBody": {
+        "type": "object",
+        "properties": {
+          "email": { "type": "string", "description": "The colleague's own work email address." },
+          "displayName": {
+            "type": "string",
+            "description": "Their name, as administrators see it. At most 200 characters."
+          },
+          "role": {
+            "type": "string",
+            "description": "One Work role key, for example `work-hr-admin`."
+          },
+          "locale": {
+            "type": "string",
+            "enum": ["en", "ar"],
+            "description": "The language the invitation is in."
+          }
+        },
+        "required": ["email", "displayName", "role"]
       },
       "InviteMemberBody": {
         "type": "object",

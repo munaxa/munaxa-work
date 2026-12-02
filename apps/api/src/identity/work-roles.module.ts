@@ -9,6 +9,7 @@ import { DISPATCHER } from './identity.tokens.js';
 import { IdentityModule } from './identity.module.js';
 import { DatabaseModule } from '../persistence/database.module.js';
 
+import { ColleagueInvitationsController } from './colleague-invitations.controller.js';
 import { EmployeeLoginsController } from './employee-logins.controller.js';
 import { EmployeeNumberLoginsController } from './employee-number-logins.controller.js';
 import { EmployeeNumberLoginsService } from './employee-logins.numbers.js';
@@ -34,6 +35,7 @@ import { WorkRolesController } from './work-roles.controller.js';
   imports: [IdentityModule, DatabaseModule],
   controllers: [
     WorkRolesController,
+    ColleagueInvitationsController,
     EmployeeLoginsController,
     EmployeeNumberLoginsController,
     MemberAdmissionController,

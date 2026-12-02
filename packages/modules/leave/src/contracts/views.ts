@@ -181,6 +181,18 @@ export interface LeaveRequestView {
   readonly attachmentReference?: string;
   readonly version: number;
   readonly days: readonly LeaveRequestDayView[];
+  /**
+   * The decision in force and the approver's comment, on the requester's own reads only
+   * (new-customer walkthrough E14: a rejected employee never learned why). Never on the register
+   * or the team view.
+   */
+  readonly ownDecision?: OwnDecisionView;
+}
+
+export interface OwnDecisionView {
+  readonly decision: string;
+  readonly decidedAt: Date;
+  readonly comment?: string;
 }
 
 /**

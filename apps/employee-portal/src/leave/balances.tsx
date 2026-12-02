@@ -1,10 +1,10 @@
 import { Card, EmptyState, StatCard } from '@munaxa/ui';
 import type { ReactNode } from 'react';
 
-import { hoursOf, named, type Language, type Translate } from '../shell/locale';
+import { daysOf, hoursOf, named, type Language, type Translate } from '../shell/locale';
 import type { LeaveBalanceView, LeaveTypeView } from './views';
 
-/** The reader's balances, one card per leave type, in hours: exact, with no day length assumed. */
+/** The reader's balances, one card per leave type, in days of eight hours, as HR wrote the policy. */
 export const Balances = ({
   balances,
   types,
@@ -32,7 +32,11 @@ export const Balances = ({
             named(types.find((type) => type.leaveTypeId === balance.leaveTypeId)?.name, language) ??
             t('mine.type')
           }
-          value={t('mine.available', { hours: hoursOf(balance.availableMinutes) })}
+          value={
+            types.find((type) => type.leaveTypeId === balance.leaveTypeId)?.unit === 'hours'
+              ? t('mine.available', { hours: hoursOf(balance.availableMinutes) })
+              : t('mine.availableDays', { days: daysOf(balance.availableMinutes) })
+          }
         />
       ))}
     </div>

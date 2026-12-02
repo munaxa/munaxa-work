@@ -4,6 +4,7 @@ import { Page, PageHeader, Stack } from '@munaxa/ui';
 
 import { loadMemberAccess, notSetUp, type MemberAccess } from '../../../access/api';
 import { NotSetUp, RolesSection, memberName } from '../../../access/sections';
+import { JobLinkSection, jobLinkProps, mayLink } from '../../../access/job-link';
 import { SignInSection } from '../../../access/login-sections';
 import { LOGIN_PERMISSION, RESET_PERMISSION } from '../../../access/sign-ins';
 import { holds } from '../../../shell/session-profile';
@@ -31,6 +32,8 @@ const MemberRolesPage = async ({ params, searchParams }: PageProps): Promise<Rea
   const context = await pageContext(`/access/${encodeURIComponent(membershipId)}`, searchParams);
   const { language, t } = context;
   const access = await loadMemberAccess(membershipId);
+  const self = context.profile?.membershipId === membershipId;
+  const jobLink = await jobLinkProps(access, language, !self && mayLink(context.profile));
   const title =
     access.member === undefined
       ? t('admin.roles.memberTitle')
@@ -55,7 +58,14 @@ const MemberRolesPage = async ({ params, searchParams }: PageProps): Promise<Rea
           back={context.back}
           canManage={holds(context.profile, LOGIN_PERMISSION)}
           canReset={holds(context.profile, RESET_PERMISSION)}
-          self={context.profile?.membershipId === membershipId}
+          self={self}
+        />
+        <JobLinkSection
+          t={t}
+          language={language}
+          membershipId={membershipId}
+          back={context.back}
+          {...jobLink}
         />
         <MemberRolesBody t={t} language={language} back={context.back} access={access} />
       </Page>

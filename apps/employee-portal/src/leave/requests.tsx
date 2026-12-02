@@ -91,6 +91,11 @@ const RequestRow = ({
     <TD>{requestDays(request.days)}</TD>
     <TD>
       <Badge tone={TONES[request.state] ?? 'default'}>{t(`leave.state.${request.state}`)}</Badge>
+      {request.ownDecision?.comment === undefined ? null : (
+        <p className="mt-1 max-w-xs text-xs text-muted-foreground">
+          {t('mine.managerComment')} {request.ownDecision.comment}
+        </p>
+      )}
     </TD>
     <TD>
       {UNDECIDED.has(request.state) ? (

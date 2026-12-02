@@ -282,6 +282,30 @@ describe('a line manager’s team', () => {
     expect(chain.pendingWith).toBeUndefined();
   });
 
+  it('tells the employee the decision and the manager’s comment, and nobody else (E14)', async () => {
+    const w = await world();
+    const saras = await askForLeave(w, SARA);
+    await w.configuration.harness.as(OMAR, async () =>
+      value(
+        await w.manager.send({
+          commandName: 'leave.decide-team-request',
+          leaveRequestId: saras,
+          decision: 'rejected',
+          comment: 'Stock count that week',
+          expectedVersion: 2,
+        } as never),
+      ),
+    );
+    const mine = await w.configuration.harness.as(SARA, async () =>
+      value(await w.employee.ask<RequestsView>({ queryName: 'leave.my-requests' })),
+    );
+    expect(mine.items[0]?.ownDecision?.comment).toBe('Stock count that week');
+    const register = await w.configuration.harness.as(ADMINISTRATOR, async () =>
+      ask<RequestsView>(w.configuration.harness, { queryName: 'leave.requests' }),
+    );
+    expect(register.items[0]).not.toHaveProperty('ownDecision');
+  });
+
   it('cannot read or decide a request from outside the team, or their own', async () => {
     const w = await world();
     const yousefs = await askForLeave(w, YOUSEF);
