@@ -19,7 +19,9 @@
  *   node scripts/generate-openapi.mjs --check   exit 1 if the committed file is out of date
  */
 
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -100,9 +102,23 @@ const operations = Object.values(stable.paths).reduce(
 );
 const summary = `${Object.keys(stable.paths).length} paths, ${operations} operations`;
 
+/**
+ * What differs, as a unified diff of the committed file against the build's, so a failed check
+ * says which lines to change even where the build cannot run (at most 200 lines).
+ */
+function showDifference(committedPath, built) {
+  const builtPath = join(mkdtempSync(join(tmpdir(), 'openapi-')), 'openapi.json');
+  writeFileSync(builtPath, built);
+  const diff = spawnSync('diff', ['-u', committedPath, builtPath], { encoding: 'utf8' });
+  const lines = (diff.stdout ?? '').split('\n');
+  process.stderr.write(`${lines.slice(0, 200).join('\n')}\n`);
+  if (lines.length > 200) process.stderr.write(`... ${lines.length - 200} more lines\n`);
+}
+
 if (check) {
   const committed = existsSync(output) ? readFileSync(output, 'utf8') : '';
   if (committed !== text) {
+    showDifference(output, text);
     fail(
       `docs/api/openapi.json is out of date (${summary} in the build). ` +
         'Run `pnpm build && node scripts/generate-openapi.mjs` and commit the result.',
