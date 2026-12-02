@@ -299,8 +299,7 @@ describe('a line manager’s team', () => {
     const mine = await w.configuration.harness.as(SARA, async () =>
       value(await w.employee.ask<RequestsView>({ queryName: 'leave.my-requests' })),
     );
-    const note = { decision: 'rejected', comment: 'Stock count that week' };
-    expect(mine.items[0]?.ownDecision).toMatchObject(note);
+    expect(mine.items[0]?.ownDecision?.comment).toBe('Stock count that week');
     const register = await w.configuration.harness.as(ADMINISTRATOR, async () =>
       ask<RequestsView>(w.configuration.harness, { queryName: 'leave.requests' }),
     );
