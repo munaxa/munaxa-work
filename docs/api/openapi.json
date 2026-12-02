@@ -5282,7 +5282,6 @@
           }
         },
         "responses": {
-          "201": { "description": "" },
           "403": { "description": "The caller lacks letter.request-own." },
           "404": { "description": "No such letter type offered to employees." },
           "409": { "description": "No employment is linked to this sign-in." }
