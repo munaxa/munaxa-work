@@ -7,7 +7,7 @@ import { NAVIGATION, UNTITLED_GROUP, isCurrent } from './navigation';
 import { otherThan, type Language, type Translate } from './locale';
 import { SignOutButton } from './sign-out-button';
 import { AccountMenu, Clock, JumpTo, type JumpGroup } from './top-bar-tools';
-import type { ShellSession } from './workspace-shell';
+import type { ShellSession } from './shell-session';
 
 /**
  * The top bar of every Admin screen (2 Dec 2026 restyle): where the reader is, the "go to a screen"

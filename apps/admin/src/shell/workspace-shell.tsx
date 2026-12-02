@@ -15,6 +15,7 @@ import {
 import { UNTITLED_GROUP, isCurrent, navigationFor } from './navigation';
 import { navIcon } from './nav-icons';
 import { directionOf, isLanguage, translator, type Language, type Translate } from './locale';
+import type { ShellSession } from './shell-session';
 import { WorkTopBar, nameIn } from './top-bar';
 
 /**
@@ -54,16 +55,7 @@ import { WorkTopBar, nameIn } from './top-bar';
  * the check: the API refuses the same requests whether or not the menu showed the way.
  */
 
-/** What the frame knows about the person, read once on the server by the root layout. */
-export interface ShellSession {
-  readonly signedIn: boolean;
-  readonly displayName?: { readonly en?: string; readonly ar?: string };
-  readonly organizationName?: { readonly en?: string; readonly ar?: string };
-  /** The person's Work permissions, or nothing when the API did not say. */
-  readonly grants?: readonly string[];
-  /** Where signing out lands: the sign-in page, or this portal's home. */
-  readonly signOutDestination: string;
-}
+export type { ShellSession } from './shell-session';
 
 /** Keeps the reader on the same screen and changes only the language. */
 const withLanguage = (pathname: string, language: Language): string =>
