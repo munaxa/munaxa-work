@@ -14,6 +14,7 @@ import {
   Min,
   MinLength,
 } from 'class-validator';
+import { Type } from 'class-transformer';
 
 import {
   NUMERAL_SYSTEMS,
@@ -183,15 +184,22 @@ export class RevisePreferenceBody {
   public readonly expectedVersion!: number;
 }
 
+/**
+ * A query string carries text, so `page=1` arrives as "1". `@Type` turns it into a number before
+ * `@IsInt` looks at it; without it every paged request from the admin app was refused with 400
+ * (Testing, 2 Dec: "Roles and access" said Work was not responding).
+ */
 export class PageQuery {
   @ApiPropertyOptional({ default: 1 })
   @IsOptional()
+  @Type(() => Number)
   @IsInt()
   @Min(1)
   public readonly page?: number;
 
   @ApiPropertyOptional({ default: 25, maximum: 100 })
   @IsOptional()
+  @Type(() => Number)
   @IsInt()
   @Min(1)
   public readonly pageSize?: number;
@@ -210,6 +218,7 @@ export class SearchQuery {
 
   @ApiPropertyOptional({ default: 25, maximum: 100 })
   @IsOptional()
+  @Type(() => Number)
   @IsInt()
   @Min(1)
   public readonly limit?: number;
