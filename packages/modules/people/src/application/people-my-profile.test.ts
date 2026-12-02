@@ -42,15 +42,12 @@ describe('My profile (self-service)', () => {
     return { admin, as };
   };
 
-  const seed = async (admin: Harness, number: string): Promise<string> => {
-    const personId = await aPerson(
-      admin,
-      number,
-      { en: 'Sara Al-Amri', ar: 'سارة العامري' },
-      {
-        dateOfBirth: '1990-03-14',
-      },
-    );
+  const seed = async (
+    admin: Harness,
+    number: string,
+    legalName: Readonly<Record<string, string>> = { en: 'Sara Al-Amri', ar: 'سارة العامري' },
+  ): Promise<string> => {
+    const personId = await aPerson(admin, number, legalName, { dateOfBirth: '1990-03-14' });
 
     await send(admin, {
       commandName: 'people.record-identifier',
@@ -179,7 +176,7 @@ describe('My profile (self-service)', () => {
     await asTenant(TENANT_A, async () => {
       testClock.value = MARCH;
       const mine = await seed(admin, 'P-0001');
-      await seed(admin, 'P-0002');
+      await seed(admin, 'P-0002', { en: 'Huda Haddad', ar: 'هدى حداد' });
 
       testClock.value = JUNE;
       const view = await ask<MyProfileView>(as(mine), {
@@ -200,7 +197,7 @@ describe('My profile (self-service)', () => {
       testClock.value = MARCH;
       const mine = await aPerson(admin, 'P-0003');
 
-      await send(admin, {
+      const recorded = await send<{ readonly addressId: string }>(admin, {
         commandName: 'people.record-address',
         personId: mine,
         kind: 'residential',
@@ -208,8 +205,17 @@ describe('My profile (self-service)', () => {
         city: { en: 'Irbid', ar: 'إربد' },
         countryCode: 'JO',
         effectiveFrom: MARCH,
-        effectiveTo: new Date('2026-04-01T00:00:00Z'),
       });
+
+      if (!recorded.ok) throw new Error('unreachable');
+      const closed = await send(admin, {
+        commandName: 'people.close-address',
+        addressId: recorded.value.addressId,
+        effectiveTo: new Date('2026-04-01T00:00:00Z'),
+        expectedVersion: 1,
+      });
+
+      expect(closed.ok).toBe(true);
 
       testClock.value = JUNE;
       const view = await ask<MyProfileView>(as(mine), { queryName: 'people.my-profile' });
