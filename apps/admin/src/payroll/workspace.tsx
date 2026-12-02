@@ -144,13 +144,9 @@ export const RunsSection = ({
 
 /** What the workspace does not do, said rather than left as an absence. */
 const WORKSPACE_BOUNDARIES = [
-  'payroll.label.boundaryWrites',
-  'payroll.notice.noStatutory',
   'payroll.notice.noPosting',
   'payroll.notice.noPayment',
   'payroll.notice.noDocument',
-  'payroll.label.boundaryNames',
-  'admin.notice.readOnly',
 ] as const;
 
 export const WorkspaceBoundaries = ({ t }: PayrollProps): ReactNode => (

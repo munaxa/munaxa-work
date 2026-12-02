@@ -9,6 +9,7 @@ import type {
 } from '@work/compensation/contracts';
 
 import type { Language } from './locale';
+import { ApproveAll, DecideCell, DecideHeading, type Approval } from './decide';
 
 /**
  * The operational half of the compensation screen: what people receive, what was paid once, and
@@ -37,7 +38,15 @@ export type Translate = (key: string) => string;
 interface SectionProps {
   readonly t: Translate;
   readonly language: Language;
+  /** Employment to person name, where the reader may see it (F21); the short identifier otherwise. */
+  readonly names?: ReadonlyMap<string, string>;
+  /** Present when the reader may approve pay changes (F22). */
+  readonly approval?: Approval;
 }
+
+/** Whose pay this is: the person's name where known, else the short identifier. */
+const whose = (employmentId: string, names: ReadonlyMap<string, string> | undefined): string =>
+  names?.get(employmentId) ?? short(employmentId);
 
 /** An identifier, shortened for a table cell. Never a name this screen does not own. */
 export const short = (id: string | undefined): string =>
@@ -106,10 +115,17 @@ export const DashboardSection = ({
 export const RecurringSection = ({
   t,
   language,
+  names,
+  approval,
   recurring,
 }: SectionProps & { readonly recurring: readonly RecurringCompensationView[] }): ReactNode => (
   <Card className="flex flex-col gap-3 p-6">
     <h2 className="text-lg font-medium">{t('compensation.label.recurring')}</h2>
+    <ApproveAll
+      approval={approval}
+      kind="recurring"
+      pending={recurring.filter((r) => r.approvalState === 'pending').map((r) => r.recurringId)}
+    />
 
     {recurring.length === 0 ? (
       <Empty t={t} />
@@ -123,17 +139,24 @@ export const RecurringSection = ({
             <th className="text-start">{t('compensation.label.effectiveFrom')}</th>
             <th className="text-start">{t('compensation.label.effectiveTo')}</th>
             <th className="text-start">{t('compensation.label.state')}</th>
+            <DecideHeading approval={approval} />
           </tr>
         </thead>
         <tbody>
           {recurring.map((record) => (
             <tr key={record.recurringId}>
-              <td>{short(record.employmentId)}</td>
+              <td>{whose(record.employmentId, names)}</td>
               <td>{record.componentCode}</td>
               <td>{money(record.amount)}</td>
               <td>{record.effectiveFrom}</td>
               <td>{record.effectiveTo ?? '—'}</td>
               <td>{record.approvalState}</td>
+              <DecideCell
+                approval={approval}
+                kind="recurring"
+                subjectId={record.recurringId}
+                state={record.approvalState}
+              />
             </tr>
           ))}
         </tbody>
@@ -145,6 +168,8 @@ export const RecurringSection = ({
 
 export const OneTimeSection = ({
   t,
+  names,
+  approval,
   oneTime,
 }: SectionProps & { readonly oneTime: readonly OneTimeCompensationView[] }): ReactNode => (
   <Card className="flex flex-col gap-3 p-6">
@@ -161,16 +186,23 @@ export const OneTimeSection = ({
             <th className="text-start">{t('compensation.label.amount')}</th>
             <th className="text-start">{t('compensation.label.payableOn')}</th>
             <th className="text-start">{t('compensation.label.reason')}</th>
+            <DecideHeading approval={approval} />
           </tr>
         </thead>
         <tbody>
           {oneTime.map((item) => (
             <tr key={item.oneTimeId}>
-              <td>{short(item.employmentId)}</td>
+              <td>{whose(item.employmentId, names)}</td>
               <td>{item.componentCode}</td>
               <td>{money(item.amount)}</td>
               <td>{item.payableOn}</td>
               <td>{item.reasonCode}</td>
+              <DecideCell
+                approval={approval}
+                kind="one_time"
+                subjectId={item.oneTimeId}
+                state={item.approvalState}
+              />
             </tr>
           ))}
         </tbody>
@@ -182,6 +214,8 @@ export const OneTimeSection = ({
 export const AdjustmentsSection = ({
   t,
   language,
+  names,
+  approval,
   adjustments,
 }: SectionProps & {
   readonly adjustments: readonly CompensationAdjustmentView[];
@@ -202,12 +236,13 @@ export const AdjustmentsSection = ({
             <th className="text-start">{t('compensation.label.reason')}</th>
             <th className="text-start">{t('compensation.label.note')}</th>
             <th className="text-start">{t('compensation.label.recorded')}</th>
+            <DecideHeading approval={approval} />
           </tr>
         </thead>
         <tbody>
           {adjustments.map((item) => (
             <tr key={item.adjustmentId}>
-              <td>{short(item.employmentId)}</td>
+              <td>{whose(item.employmentId, names)}</td>
               <td>{money(item.previousAmount)}</td>
               <td>{money(item.newAmount)}</td>
               <td>{item.effectiveFrom}</td>
@@ -216,6 +251,12 @@ export const AdjustmentsSection = ({
               <td>{item.reasonCode ?? '—'}</td>
               <td>{item.note ?? '—'}</td>
               <td>{instant(item.recordedAt, language)}</td>
+              <DecideCell
+                approval={approval}
+                kind="adjustment"
+                subjectId={item.adjustmentId}
+                state={item.approvalState}
+              />
             </tr>
           ))}
         </tbody>

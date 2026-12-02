@@ -40,7 +40,9 @@ interface Page<TItem> {
 }
 
 export const loadRegister = async (asOf?: string): Promise<RegisterForDisplay> => {
-  const query = asOf === undefined ? '' : `?asOf=${encodeURIComponent(asOf)}`;
+  // The register lists up to 100 people (People's largest page); the default of 25 hid everyone
+  // added after the 25th (walkthrough 2 Dec).
+  const query = asOf === undefined ? '?size=100' : `?size=100&asOf=${encodeURIComponent(asOf)}`;
   // Issued together rather than in sequence: two round trips one after another is twice the
   // latency for a page that needs both before it renders anything.
   const [people, duplicates] = await Promise.all([
