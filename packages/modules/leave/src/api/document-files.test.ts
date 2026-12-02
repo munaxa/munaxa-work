@@ -38,4 +38,15 @@ describe('the body of an upload', () => {
     await Promise.all(reads);
     await expect(bytesOf(sending(Buffer.from('x')), 10)).resolves.toHaveLength(1);
   });
+
+  it('gives its slot back when the connection closes or the upload is too slow', async () => {
+    const dropped = new PassThrough();
+    const reading = bytesOf(dropped as unknown as IncomingMessage, 10);
+
+    dropped.destroy();
+    await expect(reading).rejects.toThrow(/interrupted/);
+    await expect(bytesOf(new PassThrough() as unknown as IncomingMessage, 10, 5)).rejects.toThrow(
+      /too long/,
+    );
+  });
 });

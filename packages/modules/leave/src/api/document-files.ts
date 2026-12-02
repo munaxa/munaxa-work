@@ -29,24 +29,48 @@ export const UPLOADS_AT_ONCE = 8;
 
 let reading = 0;
 
-const collect = (request: IncomingMessage, maxBytes: number): Promise<Buffer> =>
+/** An upload slower than this gives its slot back (review N-2). */
+export const UPLOAD_READ_MS = 60_000;
+
+const collect = (request: IncomingMessage, maxBytes: number, timeoutMs: number): Promise<Buffer> =>
   new Promise((resolve, reject) => {
     const chunks: Buffer[] = [];
     let received = 0;
+    let settled = false;
+    const settle = (finish: () => void): void => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      finish();
+    };
+    const fail = (error: Error): void => {
+      settle(() => {
+        request.destroy();
+        reject(error);
+      });
+    };
+    const timer = setTimeout(() => {
+      fail(new HttpException('The upload took too long.', HttpStatus.REQUEST_TIMEOUT));
+    }, timeoutMs);
 
     request.on('data', (chunk: Buffer) => {
       received += chunk.byteLength;
       if (received > maxBytes) {
-        request.destroy();
-        reject(new PayloadTooLargeException('The file is larger than 5 MB.'));
+        fail(new PayloadTooLargeException('The file is larger than 5 MB.'));
         return;
       }
-      chunks.push(chunk);
+      if (!settled) chunks.push(chunk);
     });
     request.on('end', () => {
-      resolve(Buffer.concat(chunks));
+      settle(() => {
+        resolve(Buffer.concat(chunks));
+      });
     });
-    request.on('error', reject);
+    request.on('error', fail);
+    // A dropped connection may close without an error; its slot must come back (review N-1).
+    request.on('close', () => {
+      fail(new BadRequestException('The upload was interrupted.'));
+    });
   });
 
 /**
@@ -56,13 +80,14 @@ const collect = (request: IncomingMessage, maxBytes: number): Promise<Buffer> =>
 export const bytesOf = async (
   request: IncomingMessage,
   maxBytes: number = UPLOAD_MAX_BYTES,
+  timeoutMs: number = UPLOAD_READ_MS,
 ): Promise<Uint8Array> => {
   if (reading >= UPLOADS_AT_ONCE) {
     throw new HttpException('Too many uploads at once. Try again.', HttpStatus.TOO_MANY_REQUESTS);
   }
   reading += 1;
   try {
-    const body = await collect(request, maxBytes);
+    const body = await collect(request, maxBytes, timeoutMs);
 
     if (body.byteLength === 0) {
       throw new BadRequestException('body: send the file itself, as a PDF, JPEG or PNG');
