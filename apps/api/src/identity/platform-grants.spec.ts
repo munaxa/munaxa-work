@@ -13,7 +13,7 @@ import { WORK_PERMISSION_CATALOGUE, workPermissionCatalogue } from './work-permi
  *
  * The mapping tests run over **every declared permission** rather than over examples. A contract
  * asserted on three names is a contract that holds for three names; the properties that matter —
- * total, injective, reversible, catalogue-closed — are properties of all 288 or they are not
+ * total, injective, reversible, catalogue-closed — are properties of all 289 or they are not
  * properties at all.
  */
 
@@ -29,8 +29,8 @@ const collected = (): {
 };
 
 describe('the mapping, over every permission Work declares', () => {
-  it('covers all 288', () => {
-    expect(CATALOGUE).toHaveLength(288);
+  it('covers all 289', () => {
+    expect(CATALOGUE).toHaveLength(289);
   });
 
   it('maps every permission into the reserved work: namespace', () => {
@@ -69,7 +69,7 @@ describe('the mapping, over every permission Work declares', () => {
   });
 
   it('grants every declared permission when Platform confers the whole catalogue', () => {
-    expect(workGrantsFrom(CATALOGUE.map(grant), WORK_PERMISSION_CATALOGUE).size).toBe(288);
+    expect(workGrantsFrom(CATALOGUE.map(grant), WORK_PERMISSION_CATALOGUE).size).toBe(289);
   });
 });
 
@@ -202,7 +202,7 @@ describe('a wildcard', () => {
     },
   );
 
-  it('is never expanded — work:* confers none of the 288, not all of them', () => {
+  it('is never expanded — work:* confers none of the 289, not all of them', () => {
     const granted = workGrantsFrom(['work:*'], WORK_PERMISSION_CATALOGUE);
 
     expect(granted.size).toBe(0);

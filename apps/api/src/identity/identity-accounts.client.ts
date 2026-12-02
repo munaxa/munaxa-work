@@ -61,6 +61,11 @@ export interface NewLogin {
   readonly displayName?: string;
   readonly locale?: 'en' | 'ar';
   readonly role: string;
+  /**
+   * The job it is for, as the administrators' notice names it (Identity ADR-0016): the employment
+   * number. Only shown in the email Identity sends when an HR officer gives the login.
+   */
+  readonly job?: string;
 }
 
 const RESULTS: ReadonlySet<string> = new Set([
@@ -180,6 +185,7 @@ export class IdentityAccountsClient extends IdentityWorkRolesClient {
       role: login.role,
       ...(login.displayName === undefined ? {} : { displayName: login.displayName }),
       ...(login.locale === undefined ? {} : { locale: login.locale }),
+      ...(login.job === undefined ? {} : { job: login.job }),
     });
   }
 

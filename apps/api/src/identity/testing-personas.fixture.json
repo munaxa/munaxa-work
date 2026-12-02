@@ -6,6 +6,7 @@
     "grants": [
       "work:identity:delegation:manage",
       "work:identity:delegation:read",
+      "work:identity:employee-login:manage",
       "work:identity:employment-link:manage",
       "work:identity:employment-link:read",
       "work:identity:invitation:accept",
