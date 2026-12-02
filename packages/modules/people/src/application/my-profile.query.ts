@@ -1,6 +1,9 @@
 import { success, type Query, type QueryHandler } from '@work/kernel';
 
 import type { LocalizedName } from '../contracts/views.js';
+import type { PersonAddressState } from '../domain/person-address.js';
+import type { PersonContactState } from '../domain/person-contact.js';
+import type { PersonEmergencyContactState } from '../domain/person-emergency-contact.js';
 import type { PersonHistoryState } from '../domain/person-history.js';
 
 import { noPeopleAudience } from './people-audience-port.js';
@@ -101,6 +104,15 @@ const inForce = (
   row.effectiveFrom.getTime() <= now.getTime() &&
   (row.effectiveTo === undefined || row.effectiveTo.getTime() > now.getTime());
 
+/** Whose profile this is, from the audience port only. Any failure is nobody. */
+const ownPerson = async (dependencies: PeopleDependencies): Promise<string | undefined> => {
+  try {
+    return await (dependencies.audience ?? noPeopleAudience).ownPerson();
+  } catch {
+    return undefined;
+  }
+};
+
 export const readMyProfileHandler = (
   dependencies: PeopleDependencies,
 ): QueryHandler<ReadMyProfile, MyProfileView> => ({
@@ -108,16 +120,9 @@ export const readMyProfileHandler = (
   permission: PeoplePermissions.readOwn,
 
   handle: async () => {
-    let own: string | undefined;
+    const personId = await ownPerson(dependencies);
 
-    try {
-      own = await (dependencies.audience ?? noPeopleAudience).ownPerson();
-    } catch {
-      own = undefined;
-    }
-    if (own === undefined) return success(UNLINKED);
-
-    const personId = own;
+    if (personId === undefined) return success(UNLINKED);
 
     return dependencies.unitOfWork.execute(async (transaction) => {
       const stores = dependencies.stores;
@@ -153,36 +158,40 @@ export const readMyProfileHandler = (
         personNumber: view.personNumber,
         legalName: view.legalName,
         ...(view.preferredName === undefined ? {} : { preferredName: view.preferredName }),
-        contacts: contacts.map((row) => ({
-          channel: row.channel,
-          purpose: row.purpose,
-          value: row.displayValue,
-          isPrimary: row.isPrimary,
-        })),
-        addresses: addresses.map((row) => ({
-          kind: row.kind,
-          lines: row.lines.map(bilingual),
-          city: bilingual(row.city),
-          ...(row.region === undefined ? {} : { region: bilingual(row.region) }),
-          ...(row.postalCode === undefined ? {} : { postalCode: row.postalCode }),
-          countryCode: row.countryCode,
-        })),
-        emergencyContacts: emergency.map((row) => ({
-          name: bilingual(row.name),
-          relationshipCode: row.relationshipCode,
-          telephone: row.telephone,
-          ...(row.alternateTelephone === undefined
-            ? {}
-            : { alternateTelephone: row.alternateTelephone }),
-          ...(row.email === undefined ? {} : { email: row.email }),
-          priority: row.priority,
-        })),
+        contacts: contacts.map(ownContact),
+        addresses: addresses.map(ownAddress),
+        emergencyContacts: emergency.map(ownEmergencyContact),
         education: historyOf('education'),
         experience: historyOf('experience'),
         certificates: historyOf('certification'),
       });
     });
   },
+});
+
+const ownContact = (row: PersonContactState): OwnContactView => ({
+  channel: row.channel,
+  purpose: row.purpose,
+  value: row.displayValue,
+  isPrimary: row.isPrimary,
+});
+
+const ownAddress = (row: PersonAddressState): OwnAddressView => ({
+  kind: row.kind,
+  lines: row.lines.map(bilingual),
+  city: bilingual(row.city),
+  ...(row.region === undefined ? {} : { region: bilingual(row.region) }),
+  ...(row.postalCode === undefined ? {} : { postalCode: row.postalCode }),
+  countryCode: row.countryCode,
+});
+
+const ownEmergencyContact = (row: PersonEmergencyContactState): OwnEmergencyContactView => ({
+  name: bilingual(row.name),
+  relationshipCode: row.relationshipCode,
+  telephone: row.telephone,
+  ...(row.alternateTelephone === undefined ? {} : { alternateTelephone: row.alternateTelephone }),
+  ...(row.email === undefined ? {} : { email: row.email }),
+  priority: row.priority,
 });
 
 const ownHistory = (row: PersonHistoryState): OwnHistoryView => ({
