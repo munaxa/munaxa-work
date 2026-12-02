@@ -38,7 +38,9 @@ attached (security review M-3). Files are served as downloads with `nosniff` and
 inline.
 
 **The body of an upload is read by the route itself**, after authentication, the rate limits and
-the guards (security review M-1), at most eight at once per process and refused above 5 MB. Before
+the guards (security review M-1), at most eight at once per process, refused above 5 MB, and
+given up after 60 seconds or when the connection closes so a slot always comes back (re-review
+N-1, N-2). Before
 that, a middleware on the two paths answers 413 to a body declared larger than 5 MB without reading
 it. Every other route keeps the 100 kB JSON parser.
 
