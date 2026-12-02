@@ -47,6 +47,8 @@ describe('adding an employee login', () => {
       path: 'accounts',
       body: {
         email: 'omar@nour.example',
+        // Every login signs in with the organisation and the job's number too (ADR-0083).
+        employeeNumber: 'EMP-2026-000001',
         role: 'work-employee',
         displayName: 'Omar Haddad',
         locale: 'ar',
@@ -64,6 +66,7 @@ describe('adding an employee login', () => {
           membershipId,
           membershipStatus: 'active',
           email: 'omar@nour.example',
+          employeeNumber: null,
           displayName: 'Omar Haddad',
           emailVerified: false,
           invitationPending: true,

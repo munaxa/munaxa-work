@@ -30,7 +30,32 @@ export interface Flash {
   readonly status?: number;
   /** The API's own explanation of a refusal. Never shown for a success. */
   readonly detail?: string;
+  /**
+   * A setup code to hand to an employee with no email (ADR-0083): shown once, on the page the
+   * administrator returns to, from this short-lived `httpOnly` cookie and nowhere else.
+   */
+  readonly handover?: SetupCodeHandover;
 }
+
+/** What an employee with no email types to choose their password. */
+export interface SetupCodeHandover {
+  readonly code: string;
+  readonly expiresAt: string;
+  readonly organisation: string;
+  readonly employeeNumber: string;
+}
+
+const handoverOf = (value: unknown): SetupCodeHandover | undefined => {
+  if (typeof value !== 'object' || value === null) return undefined;
+  const { code, expiresAt, organisation, employeeNumber } = value as Record<string, unknown>;
+  return typeof code === 'string' &&
+    /^\d{8}$/.test(code) &&
+    typeof expiresAt === 'string' &&
+    typeof organisation === 'string' &&
+    typeof employeeNumber === 'string'
+    ? { code, expiresAt, organisation, employeeNumber }
+    : undefined;
+};
 
 const encode = (flash: Flash): string => Buffer.from(JSON.stringify(flash)).toString('base64url');
 
@@ -45,6 +70,9 @@ const decode = (value: string | undefined): Flash | undefined => {
       message: parsed.message,
       ...(typeof parsed.status === 'number' ? { status: parsed.status } : {}),
       ...(typeof parsed.detail === 'string' ? { detail: parsed.detail } : {}),
+      ...(handoverOf(parsed.handover) === undefined
+        ? {}
+        : { handover: handoverOf(parsed.handover) as SetupCodeHandover }),
     };
   } catch {
     return undefined;
@@ -107,6 +135,16 @@ const CODE_KEYS: Readonly<Record<string, string>> = {
   'work.two_step_reset_limit': 'admin.problem.twoStepLimit',
   'work.two_step_reset_unavailable': 'admin.problem.twoStepUnavailable',
   'work.two_step_reset_second_admin': 'admin.problem.twoStepSecondAdmin',
+  // Employee numbers and setup codes (ADR-0083).
+  'work.invalid_employee_number': 'admin.problem.invalidEmployeeNumber',
+  'work.employee_number_taken': 'admin.problem.employeeNumberTaken',
+  'work.employee_number_required': 'admin.problem.employeeNumberRequired',
+  'work.employment_has_no_login': 'admin.problem.employmentHasNoLogin',
+  'work.setup_code_reauthenticate': 'admin.problem.setupCodeReauthenticate',
+  'work.setup_code_has_email': 'admin.problem.setupCodeHasEmail',
+  'work.setup_code_privileged': 'admin.problem.setupCodePrivileged',
+  'work.setup_code_limit': 'admin.problem.setupCodeLimit',
+  'work.setup_code_unavailable': 'admin.problem.setupCodeUnavailable',
 };
 
 /** The catalogue key for a refusal: its code's when it has one, else its status's. */
@@ -124,11 +162,17 @@ export const finish = async (
   back: string,
   successKey: string,
   next?: string,
+  handover?: SetupCodeHandover,
 ): Promise<never> => {
   const id = randomUUID();
   const flash: Flash =
     outcome.kind === 'ok'
-      ? { id, tone: 'success', message: successKey }
+      ? {
+          id,
+          tone: 'success',
+          message: successKey,
+          ...(handover === undefined ? {} : { handover }),
+        }
       : {
           id,
           tone: 'danger',

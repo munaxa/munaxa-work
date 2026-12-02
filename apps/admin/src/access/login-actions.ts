@@ -2,7 +2,7 @@
 
 import { apiSend } from '../shell/api-write';
 import { backOf, optionalText, segment, text } from '../shell/form-data';
-import { finish } from '../shell/form-result';
+import { finish, refuse, type SetupCodeHandover } from '../shell/form-result';
 
 import { loginResultKey } from './sign-ins';
 
@@ -25,9 +25,13 @@ const languageOf = (form: FormData): 'en' | 'ar' => (text(form, 'locale') === 'a
 export const addLogin = async (form: FormData): Promise<void> => {
   const locale = languageOf(form);
   const displayName = optionalText(form, 'displayName');
+  // No email (ADR-0083): only when the administrator said so, never because the box was empty.
+  const noEmail = text(form, 'noEmail') === 'on';
+  const email = optionalText(form, 'email');
+  if (!noEmail && email === undefined) return refuse(backOf(form), 'admin.problem.emailOrNoEmail');
   const outcome = await apiSend<LoginAdded>('POST', '/identity/employee-logins', {
     employmentId: text(form, 'employmentId'),
-    email: text(form, 'email'),
+    ...(noEmail ? {} : { email }),
     locale,
     ...(displayName === undefined ? {} : { displayName }),
   });
@@ -50,6 +54,30 @@ export const withdrawInvitation = async (form: FormData): Promise<void> =>
     await apiSend('DELETE', invitationPath(form)),
     backOf(form),
     'admin.result.invitationWithdrawn',
+  );
+
+/**
+ * A setup code for an employee with no email (ADR-0083, owner decision 2 Dec 2026). Shown once on
+ * the page the administrator comes back to; Work keeps no copy.
+ */
+export const giveSetupCode = async (form: FormData): Promise<void> => {
+  const outcome = await apiSend<SetupCodeHandover>(
+    'POST',
+    `/identity/members/${segment(form, 'membershipId')}/setup-code`,
+  );
+  const handover = outcome.kind === 'ok' ? outcome.value : undefined;
+  return finish(outcome, backOf(form), 'admin.result.setupCode', undefined, handover);
+};
+
+/** Let the job's login sign in with the job's employment number too (ADR-0083). */
+export const useEmploymentNumber = async (form: FormData): Promise<void> =>
+  finish(
+    await apiSend(
+      'POST',
+      `/identity/employments/${segment(form, 'employmentId')}/login/employee-number`,
+    ),
+    backOf(form),
+    'admin.result.employeeNumber',
   );
 
 interface TwoStepReset {

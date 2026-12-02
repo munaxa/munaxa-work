@@ -126,7 +126,14 @@ const dispatcherWithEmployments = (): Dispatcher => {
     handle: (query: Query & { employmentId?: string }) =>
       Promise.resolve(
         query.employmentId === EMPLOYMENT || query.employmentId === OTHER_EMPLOYMENT
-          ? success({ employmentId: query.employmentId })
+          ? success({
+              employmentId: query.employmentId,
+              employment: {
+                employmentId: query.employmentId,
+                employmentNumber:
+                  query.employmentId === EMPLOYMENT ? 'EMP-2026-000001' : 'EMP-2026-000002',
+              },
+            })
           : err({ kind: 'not_found' as const, resource: 'employment' }),
       ),
   });

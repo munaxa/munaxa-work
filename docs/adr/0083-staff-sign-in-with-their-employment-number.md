@@ -1,0 +1,55 @@
+# ADR-0083 — Staff sign in with their organisation and employment number, and a login may have no email address
+
+**Status** Accepted by implementation (owner request and decision of 2 Dec 2026)
+**Date** 2026-12-02
+**Author** Munaxa Work engineering
+**Approval** Pending an independent security review: this change adds a password-setting path
+**Refines** [ADR-0082](0082-an-administrator-adds-an-employee-login-through-work.md)
+**Relates to** munaxa-identity ADR-0015, `docs/runbooks/organisation-roles.md` ("Employee numbers"),
+`docs/runbooks/native-sign-in.md`
+
+## Context
+
+Owner request (2 Dec 2026): "the employee should log in to the application or mobile via their
+employment number which is connected to their email, work or personal, because not all workplaces
+have emails; the employee can enter his organization, then employment number and password."
+
+Owner decision (2 Dec 2026): a person with no email gets their first or a new password through **a
+one-time setup code from their administrator** (3 days, used once); they choose the password
+themselves, and the administrator never sets or sees it.
+
+## Decision
+
+1. **The employment number is the sign-in number.** Work already gives every job a number
+   (`EMP-YYYY-NNNNNN`). "Add employee login" now sends it to Identity with every new login, so every
+   person can sign in with their organisation, that number and their password, as well as with
+   their address when they have one. Identity keeps numbers unique per organisation
+   (`409 work.employee_number_taken`).
+2. **The address is optional.** `POST /identity/employee-logins` without `email` adds a login with no
+   address (`login: "without-email"`): nothing is emailed, and the job's number is the only way in.
+   A retry answers the same login.
+3. **The setup code.** `POST /identity/members/{membershipId}/setup-code` asks Identity, as the
+   administrator, for an 8-digit code (`Cache-Control: no-store`; Work never stores or logs it). Identity
+   decides: second factor and a recent sign-in, only a login with no address, never your own, never
+   an administrator or privileged holder, 100 a day per company. The admin screen shows the code once,
+   with the organisation and number to type, on a card that is gone after the next page.
+4. **Older logins get the number too.** `POST /identity/employments/{employmentId}/login/employee-number`
+   asks Identity to give the job's login the job's number ("Let them sign in with the employment
+   number" on the job card).
+5. **The mobile app** offers "Sign in with your employee number" (organisation, number, password,
+   remembered on the phone, not secret) and "First time, or have a setup code from your manager?".
+   The password and the reset token stay in memory only.
+
+## Consequences
+
+- Staff without email can be added, sign in and set their own password without an engineer.
+- A person with no address who forgets their password asks an administrator for a new code.
+- An administrator's own forgotten password still goes by email or Munaxa support.
+- School staff are unchanged.
+
+## Alternatives considered
+
+- **Administrator types a temporary password:** the administrator would know it; the owner chose the
+  setup code.
+- **A separate number field typed by the administrator:** two numbers for one job to keep in step;
+  the employment number already exists and is unique here.

@@ -1,14 +1,28 @@
 import type { ReactNode } from 'react';
 import { Badge, Section } from '@munaxa/ui';
 
-import { FieldRow, FormCard, InlineAction, SelectInput, TextInput } from '../shell/form-kit';
+import {
+  CheckboxInput,
+  FieldRow,
+  FormCard,
+  InlineAction,
+  SelectInput,
+  TextInput,
+} from '../shell/form-kit';
 import type { EmploymentView } from '@work/employment/contracts';
 
 import { nameIn } from '../employment/locale';
 import type { Language, Translate } from '../shell/locale';
 import { holds, type SessionProfile } from '../shell/session-profile';
 
-import { addLogin, resendInvitation, resetTwoStep, withdrawInvitation } from './login-actions';
+import {
+  addLogin,
+  giveSetupCode,
+  resendInvitation,
+  resetTwoStep,
+  useEmploymentNumber,
+  withdrawInvitation,
+} from './login-actions';
 import { LOGIN_PERMISSION, type EmploymentLogin, type MemberSignIn } from './sign-ins';
 
 /**
@@ -17,6 +31,10 @@ import { LOGIN_PERMISSION, type EmploymentLogin, type MemberSignIn } from './sig
  * The form asks only for an address: Identity sends the person a link in their language to choose
  * their own password, and the login starts with the employee portal alone. Anything more is a role,
  * given on the member's page this form leads to.
+ *
+ * Every login also signs in with the organisation and the job's employment number (ADR-0083). A
+ * person with no email at all gets a login by number only, and their administrator gives them a
+ * one-time setup code to choose their own password (owner decision, 2 Dec 2026).
  */
 
 /** Shown on a job that has not ended, to somebody who administers members. */
@@ -36,7 +54,9 @@ export const AddLoginCard = ({
   readonly back: string;
 }): ReactNode => {
   if (!holds(profile, LOGIN_PERMISSION)) return null;
-  if (login?.hasLogin === true) return <SignsInAs t={t} language={language} login={login} />;
+  if (login?.hasLogin === true) {
+    return <SignsInAs t={t} language={language} login={login} back={back} />;
+  }
   if (employment.status === 'ended') return null;
   const personName = nameIn(employment.personName, language);
   return (
@@ -55,10 +75,12 @@ const SignsInAs = ({
   t,
   language,
   login,
+  back,
 }: {
   readonly t: Translate;
   readonly language: Language;
-  readonly login: MemberSignIn;
+  readonly login: MemberSignIn & { readonly employmentId: string };
+  readonly back: string;
 }): ReactNode => (
   <Section title={t('admin.login.title')}>
     <p className="flex flex-wrap items-center gap-2 text-sm">
@@ -68,6 +90,18 @@ const SignsInAs = ({
       </bdi>
       <Badge tone={TONE[stateOf(login)]}>{t(`admin.login.state.${stateOf(login)}`)}</Badge>
     </p>
+    <NumberLine t={t} signIn={login} />
+    {login.employeeNumber === undefined || login.employeeNumber === null ? (
+      <div className="flex flex-wrap gap-2">
+        <InlineAction
+          action={useEmploymentNumber}
+          back={back}
+          fields={{ employmentId: login.employmentId }}
+          label={t('admin.login.useNumber')}
+          variant="outline"
+        />
+      </div>
+    ) : null}
     <p className="text-sm">
       <a
         className="underline underline-offset-4"
@@ -108,7 +142,6 @@ const LoginForm = ({
         label={t('admin.login.email')}
         hint={t('admin.login.emailHint')}
         dir="ltr"
-        required
       />
       <TextInput
         name="displayName"
@@ -127,16 +160,49 @@ const LoginForm = ({
       defaultValue={language}
       required
     />
+    <CheckboxInput name="noEmail" label={t('admin.login.noEmailChoice')} />
+    <p className="text-xs text-muted-foreground">{t('admin.login.noEmailHint')}</p>
   </FormCard>
 );
 
-const stateOf = (signIn: MemberSignIn): 'pending' | 'active' | 'unknown' => {
+/** The employment number this person also signs in with, with the organisation (ADR-0083). */
+const NumberLine = ({
+  t,
+  signIn,
+}: {
+  readonly t: Translate;
+  readonly signIn: MemberSignIn;
+}): ReactNode =>
+  signIn.employeeNumber === undefined || signIn.employeeNumber === null ? null : (
+    <p className="flex flex-wrap items-center gap-2 text-sm">
+      {t('admin.login.number')}{' '}
+      <bdi dir="ltr" className="font-mono">
+        {signIn.employeeNumber}
+      </bdi>
+    </p>
+  );
+
+/** A login with no email address: it signs in by organisation and employment number only. */
+const withoutEmail = (signIn: MemberSignIn): boolean =>
+  signIn.email === null && signIn.employeeNumber !== undefined && signIn.employeeNumber !== null;
+
+const stateOf = (
+  signIn: MemberSignIn,
+): 'pending' | 'active' | 'unknown' | 'setUpPending' | 'byNumber' => {
+  // No email: no invitation either. Until a setup code is used, nobody knows the password.
+  if (withoutEmail(signIn)) return signIn.invitationPending === true ? 'setUpPending' : 'byNumber';
   if (signIn.invitationPending === true) return 'pending';
   if (signIn.emailVerified === true) return 'active';
   return 'unknown';
 };
 
-const TONE = { pending: 'warning', active: 'success', unknown: 'muted' } as const;
+const TONE = {
+  pending: 'warning',
+  active: 'success',
+  unknown: 'muted',
+  setUpPending: 'warning',
+  byNumber: 'success',
+} as const;
 
 /** Whether the administrator is offered "Reset two-step" on this sign-in. */
 const offersReset = (
@@ -145,7 +211,64 @@ const offersReset = (
   canManage: boolean,
   self: boolean | undefined,
 ): boolean =>
-  state !== 'pending' && canManage && self !== true && signIn.accountStatus !== 'disabled';
+  state !== 'pending' &&
+  state !== 'setUpPending' &&
+  canManage &&
+  self !== true &&
+  signIn.accountStatus !== 'disabled';
+
+/** Whether the administrator is offered a setup code: a login with no email, not their own. */
+const offersSetupCode = (signIn: MemberSignIn, canManage: boolean, self: boolean | undefined) =>
+  withoutEmail(signIn) && canManage && self !== true && signIn.accountStatus !== 'disabled';
+
+/** Resend or withdraw an unused invitation; withdraw an unused login with no email. */
+const InvitationActions = ({
+  t,
+  state,
+  membershipId,
+  back,
+}: {
+  readonly t: Translate;
+  readonly state: ReturnType<typeof stateOf>;
+  readonly membershipId: string;
+  readonly back: string;
+}): ReactNode => {
+  if (state === 'setUpPending') {
+    // A login with no email that nobody has used yet can still be withdrawn (no email to resend).
+    return (
+      <div className="flex flex-wrap gap-2">
+        <InlineAction
+          action={withdrawInvitation}
+          back={back}
+          fields={{ membershipId }}
+          label={t('admin.login.withdrawNumber')}
+          variant="destructive"
+        />
+      </div>
+    );
+  }
+  if (state !== 'pending') return null;
+  return (
+    <>
+      <div className="flex flex-wrap gap-2">
+        <InlineAction
+          action={resendInvitation}
+          back={back}
+          fields={{ membershipId }}
+          label={t('admin.login.resend')}
+        />
+        <InlineAction
+          action={withdrawInvitation}
+          back={back}
+          fields={{ membershipId }}
+          label={t('admin.login.withdraw')}
+          variant="destructive"
+        />
+      </div>
+      <p className="text-xs text-muted-foreground">{t('admin.login.withdrawNote')}</p>
+    </>
+  );
+};
 
 /** One member's sign-in: the address, whether it is in use, and what an open invitation allows. */
 export const SignInSection = ({
@@ -166,7 +289,6 @@ export const SignInSection = ({
 }): ReactNode => {
   if (signIn === undefined) return null;
   const state = stateOf(signIn);
-  const invitation = state === 'pending' && canManage;
   return (
     <Section title={t('admin.login.signInTitle')} description={t('admin.login.signInLead')}>
       <div className="flex flex-col gap-3">
@@ -176,25 +298,12 @@ export const SignInSection = ({
           </bdi>
           <Badge tone={TONE[state]}>{t(`admin.login.state.${state}`)}</Badge>
         </p>
-        {invitation ? (
-          <div className="flex flex-wrap gap-2">
-            <InlineAction
-              action={resendInvitation}
-              back={back}
-              fields={{ membershipId }}
-              label={t('admin.login.resend')}
-            />
-            <InlineAction
-              action={withdrawInvitation}
-              back={back}
-              fields={{ membershipId }}
-              label={t('admin.login.withdraw')}
-              variant="destructive"
-            />
-          </div>
+        <NumberLine t={t} signIn={signIn} />
+        {offersSetupCode(signIn, canManage, self) ? (
+          <SetupCode t={t} membershipId={membershipId} back={back} />
         ) : null}
-        {invitation ? (
-          <p className="text-xs text-muted-foreground">{t('admin.login.withdrawNote')}</p>
+        {canManage ? (
+          <InvitationActions t={t} state={state} membershipId={membershipId} back={back} />
         ) : null}
         {offersReset(state, signIn, canManage, self) ? (
           <TwoStepReset t={t} membershipId={membershipId} back={back} />
@@ -203,6 +312,34 @@ export const SignInSection = ({
     </Section>
   );
 };
+
+/**
+ * For a member with no email (ADR-0083): a one-time code to choose their own password, the first
+ * time or after forgetting it. The administrator checks it is really them before handing it over.
+ */
+const SetupCode = ({
+  t,
+  membershipId,
+  back,
+}: {
+  readonly t: Translate;
+  readonly membershipId: string;
+  readonly back: string;
+}): ReactNode => (
+  <div className="flex flex-col gap-2 border-t border-border pt-3">
+    <p className="text-sm font-medium">{t('admin.login.setupCode.title')}</p>
+    <p className="text-xs text-muted-foreground">{t('admin.login.setupCode.lead')}</p>
+    <p className="text-xs text-muted-foreground">{t('admin.login.setupCode.check')}</p>
+    <div className="flex flex-wrap gap-2">
+      <InlineAction
+        action={giveSetupCode}
+        back={back}
+        fields={{ membershipId }}
+        label={t('admin.login.setupCode.give')}
+      />
+    </div>
+  </div>
+);
 
 /**
  * For a member who lost their phone and their recovery codes (owner request, 1 Dec 2026). The

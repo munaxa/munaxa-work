@@ -63,7 +63,7 @@ export class EmployeeLoginsController {
   ): Promise<unknown> {
     const answer = await this.logins.add(request, {
       employmentId: body.employmentId,
-      email: body.email.trim(),
+      ...(body.email === undefined ? {} : { email: body.email.trim() }),
       ...(body.displayName === undefined ? {} : { displayName: body.displayName.trim() }),
       ...(body.locale === undefined ? {} : { locale: body.locale }),
     });
@@ -110,6 +110,38 @@ export class EmployeeLoginsController {
     @Req() request: Request,
   ): Promise<unknown> {
     return this.logins.resetTwoStep(request, membershipId);
+  }
+
+  @Post('members/:membershipId/setup-code')
+  @HttpCode(200)
+  @ApiOperation({
+    summary:
+      'A one-time setup code for a member with no email address, to choose their own password (ADR-0083)',
+  })
+  @ApiOkResponse({
+    description:
+      '`{ membershipId, code, expiresAt, organisation, employeeNumber }`. Shown once; never stored by Work.',
+  })
+  public async setupCode(
+    @Param('membershipId', ParseUUIDPipe) membershipId: string,
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<unknown> {
+    response.setHeader('cache-control', 'no-store');
+    return this.logins.setupCode(request, membershipId);
+  }
+
+  @Post('employments/:employmentId/login/employee-number')
+  @HttpCode(200)
+  @ApiOperation({
+    summary: "Let this job's login sign in with the job's employment number too (ADR-0083)",
+  })
+  @ApiOkResponse({ description: '`{ employmentId, membershipId, employeeNumber, changed }`' })
+  public async useEmploymentNumber(
+    @Param('employmentId', ParseUUIDPipe) employmentId: string,
+    @Req() request: Request,
+  ): Promise<unknown> {
+    return this.logins.useEmploymentNumber(request, employmentId);
   }
 
   @Get('member-sign-ins')

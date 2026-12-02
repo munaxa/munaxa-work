@@ -100,6 +100,7 @@ describe('the job card: GET /identity/employments/{employmentId}/login', () => {
       membershipId,
       memberStatus: 'active',
       email: OMAR.email,
+      employeeNumber: null,
       displayName: 'Omar Haddad',
       emailVerified: false,
       invitationPending: true,
@@ -200,7 +201,7 @@ describe('S2-6: an account this request made is withdrawn when Work refuses', ()
       ask: (query: { queryName: string }) =>
         Promise.resolve(
           query.queryName === 'employment.read-employment'
-            ? success({})
+            ? success({ employment: { employmentNumber: 'EMP-2026-000001' } })
             : query.queryName === 'identity.account-membership'
               ? membership
               : success([]),

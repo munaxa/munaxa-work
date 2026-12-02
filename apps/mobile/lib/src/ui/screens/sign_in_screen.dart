@@ -7,6 +7,7 @@ import '../../theme/theme.dart';
 import '../widgets/brand.dart';
 import '../widgets/common.dart';
 import 'forgot_password_screen.dart';
+import 'setup_code_screen.dart';
 
 /// The first screen: the Munaxa Work logo on the deep band, and the sign-in form on a white card.
 ///
@@ -14,6 +15,10 @@ import 'forgot_password_screen.dart';
 /// the two-step code on the same card. For Microsoft or Google sign-in the address is typed here
 /// too, and the browser opens straight at the company's page for the password only (Identity
 /// ADR-0014). A forgotten password is reset on the app's own screens.
+///
+/// Staff with no work email sign in with their organisation, their employee number and their
+/// password instead (Work ADR-0083, Identity ADR-0015), and set that password with a one-time
+/// setup code from their administrator. The phone remembers which way, and the organisation.
 class SignInScreen extends StatelessWidget {
   const SignInScreen({super.key});
 
@@ -68,7 +73,8 @@ class SignInScreen extends StatelessWidget {
   }
 }
 
-/// Address and password, or Microsoft or Google in the browser.
+/// Address and password, or Microsoft or Google in the browser; or organisation, employee number
+/// and password.
 class _PasswordForm extends StatefulWidget {
   const _PasswordForm();
 
@@ -78,31 +84,54 @@ class _PasswordForm extends StatefulWidget {
 
 class _PasswordFormState extends State<_PasswordForm> {
   final _email = TextEditingController();
+  final _organization = TextEditingController();
+  final _number = TextEditingController();
   final _password = TextEditingController();
+  final _numberFocus = FocusNode();
   final _passwordFocus = FocusNode();
   bool _hidden = true;
+  bool? _byNumber;
   String? _local;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_byNumber == null) {
+      final app = AppScope.of(context);
+      _byNumber = app.signInByNumber;
+      _organization.text = app.signInOrganization;
+    }
+  }
 
   @override
   void dispose() {
     _email.dispose();
+    _organization.dispose();
+    _number.dispose();
+    _numberFocus.dispose();
     _password.dispose();
     _passwordFocus.dispose();
     super.dispose();
   }
 
   Future<void> _submit(AppState app) async {
-    final email = _email.text.trim();
+    final byNumber = _byNumber ?? false;
+    final organization = _organization.text.trim();
+    final identifier = byNumber ? _number.text.trim() : _email.text.trim();
     final password = _password.text;
-    if (email.isEmpty || password.isEmpty) {
-      setState(() => _local = app.s.fillBoth);
+    if (identifier.isEmpty || password.isEmpty || (byNumber && organization.isEmpty)) {
+      setState(() => _local = byNumber ? app.s.fillNumber : app.s.fillBoth);
       return;
     }
     setState(() => _local = null);
     FocusScope.of(context).unfocus();
-    await app.session.signInWithPassword(email, password);
+    await app.session.signInWithPassword(identifier, password, organization: byNumber ? organization : null);
     if (!mounted) return;
     final session = app.session;
+    if (session.phase == SessionPhase.signedIn || session.step != null) {
+      // The password was right: remember how this phone signs in, and the organisation.
+      await app.rememberSignIn(byNumber: byNumber, organization: byNumber ? organization : null);
+    }
     if (session.phase == SessionPhase.signedIn) {
       TextInput.finishAutofillContext();
     } else if (session.lastError != null) {
@@ -126,6 +155,60 @@ class _PasswordFormState extends State<_PasswordForm> {
     await app.session.signIn(email: email, language: app.language);
   }
 
+  void _switch() => setState(() {
+    _byNumber = !(_byNumber ?? false);
+    _local = null;
+    _password.clear();
+  });
+
+  String _errorText(AppState app, String error) => (_byNumber ?? false) && error == 'invalid_credentials'
+      ? app.s.numberNotMatching
+      : app.s.signInError(error, retryAfterSeconds: app.session.retryAfterSeconds);
+
+  List<Widget> _numberFields(AppState app, {required bool enabled}) {
+    final s = app.s;
+    final type = app.type;
+    return [
+      TextField(
+        key: const ValueKey('sign-in-organization'),
+        controller: _organization,
+        enabled: enabled,
+        keyboardType: TextInputType.url,
+        textInputAction: TextInputAction.next,
+        autocorrect: false,
+        enableSuggestions: false,
+        textDirection: TextDirection.ltr,
+        style: type.body(),
+        decoration: InputDecoration(
+          labelText: s.organization,
+          helperText: s.organizationHint,
+          prefixIcon: const Icon(Icons.apartment_outlined),
+        ),
+        onSubmitted: (_) => _numberFocus.requestFocus(),
+      ),
+      const SizedBox(height: 12),
+      TextField(
+        key: const ValueKey('sign-in-number'),
+        controller: _number,
+        focusNode: _numberFocus,
+        enabled: enabled,
+        keyboardType: TextInputType.visiblePassword,
+        textInputAction: TextInputAction.next,
+        autocorrect: false,
+        enableSuggestions: false,
+        textDirection: TextDirection.ltr,
+        autofillHints: const [AutofillHints.username],
+        inputFormatters: [LengthLimitingTextInputFormatter(64)],
+        style: type.body(),
+        decoration: InputDecoration(
+          labelText: s.employeeNumber,
+          prefixIcon: const Icon(Icons.badge_outlined),
+        ),
+        onSubmitted: (_) => _passwordFocus.requestFocus(),
+      ),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
@@ -135,25 +218,30 @@ class _PasswordFormState extends State<_PasswordForm> {
     final working = session.working;
     final browser = session.phase == SessionPhase.signingIn;
     final error = session.lastError;
+    final byNumber = _byNumber ?? false;
     return AutofillGroup(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Semantics(header: true, child: Text(s.signInTitle, style: type.heading())),
           const SizedBox(height: 16),
-          TextField(
-            controller: _email,
-            enabled: !working && !browser,
-            keyboardType: TextInputType.emailAddress,
-            textInputAction: TextInputAction.next,
-            autocorrect: false,
-            enableSuggestions: false,
-            textDirection: TextDirection.ltr,
-            autofillHints: const [AutofillHints.email, AutofillHints.username],
-            style: type.body(),
-            decoration: InputDecoration(labelText: s.email, prefixIcon: const Icon(Icons.mail_outline)),
-            onSubmitted: (_) => _passwordFocus.requestFocus(),
-          ),
+          if (byNumber)
+            ..._numberFields(app, enabled: !working && !browser)
+          else
+            TextField(
+              key: const ValueKey('sign-in-email'),
+              controller: _email,
+              enabled: !working && !browser,
+              keyboardType: TextInputType.emailAddress,
+              textInputAction: TextInputAction.next,
+              autocorrect: false,
+              enableSuggestions: false,
+              textDirection: TextDirection.ltr,
+              autofillHints: const [AutofillHints.email, AutofillHints.username],
+              style: type.body(),
+              decoration: InputDecoration(labelText: s.email, prefixIcon: const Icon(Icons.mail_outline)),
+              onSubmitted: (_) => _passwordFocus.requestFocus(),
+            ),
           const SizedBox(height: 12),
           TextField(
             controller: _password,
@@ -180,7 +268,7 @@ class _PasswordFormState extends State<_PasswordForm> {
           ),
           if (_local != null || error != null) ...[
             const SizedBox(height: 12),
-            ErrorNote(_local ?? s.signInError(error!, retryAfterSeconds: session.retryAfterSeconds)),
+            ErrorNote(_local ?? _errorText(app, error!)),
           ],
           if (error != null && s.needsBrowser(error)) ...[
             const SizedBox(height: 12),
@@ -202,30 +290,46 @@ class _PasswordFormState extends State<_PasswordForm> {
                   ? null
                   : () => Navigator.of(context).push(
                       MaterialPageRoute<void>(
-                        builder: (_) => ForgotPasswordScreen(email: _email.text.trim()),
+                        builder: (_) => byNumber
+                            ? SetupCodeScreen(
+                                organization: _organization.text.trim(),
+                                employeeNumber: _number.text.trim(),
+                              )
+                            : ForgotPasswordScreen(email: _email.text.trim()),
                       ),
                     ),
               style: TextButton.styleFrom(foregroundColor: Palette.brand),
-              child: Text(s.forgotPassword),
+              child: Text(byNumber ? s.haveSetupCode : s.forgotPassword),
             ),
           ),
-          const SizedBox(height: 4),
-          Row(
-            children: [
-              const Expanded(child: Divider(color: Palette.border)),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                child: Text(s.orDivider, style: type.small()),
-              ),
-              const Expanded(child: Divider(color: Palette.border)),
-            ],
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton(
+              key: const ValueKey('sign-in-switch'),
+              onPressed: working || browser ? null : _switch,
+              style: TextButton.styleFrom(foregroundColor: Palette.brand),
+              child: Text(byNumber ? s.withEmail : s.withEmployeeNumber),
+            ),
           ),
-          const SizedBox(height: 12),
-          OutlinedButton.icon(
-            onPressed: working || browser ? null : () => _company(app),
-            icon: const Icon(Icons.open_in_new, size: 18),
-            label: Text(browser ? s.waitingForBrowser : s.signInWithCompany),
-          ),
+          if (!byNumber) ...[
+            const SizedBox(height: 4),
+            Row(
+              children: [
+                const Expanded(child: Divider(color: Palette.border)),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: Text(s.orDivider, style: type.small()),
+                ),
+                const Expanded(child: Divider(color: Palette.border)),
+              ],
+            ),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed: working || browser ? null : () => _company(app),
+              icon: const Icon(Icons.open_in_new, size: 18),
+              label: Text(browser ? s.waitingForBrowser : s.signInWithCompany),
+            ),
+          ],
         ],
       ),
     );
