@@ -685,7 +685,7 @@
       "setupCode": {
         "title": "Setup code",
         "lead": "For someone with no email: a one-time code to choose their own password, the first time or when they forget it. It works once, for 3 days. A new code replaces the last one.",
-        "check": "Give it to them yourself, in person or by calling a number you already have. Never because of a message alone.",
+        "check": "Give it to them yourself, in person or by calling a number you already have. Never through someone else, and never because of a message alone.",
         "give": "Give a setup code"
       }
     },
