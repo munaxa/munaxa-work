@@ -18,9 +18,9 @@ import { PORTAL_COOKIE, safeReturnTo } from './session-continuity';
  * message to the page it was meant for, so a stale message never reappears on another page.
  */
 
-export const FLASH_COOKIE = 'munaxa_work_flash';
+export { FLASH_COOKIE, FLASH_PARAMETER } from './form-result-names';
+import { FLASH_COOKIE, FLASH_PARAMETER } from './form-result-names';
 const FLASH_SECONDS = 60;
-export const FLASH_PARAMETER = 'r';
 
 export interface Flash {
   readonly id: string;

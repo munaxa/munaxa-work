@@ -21,10 +21,12 @@ themselves, and the administrator never sets or sees it.
 ## Decision
 
 1. **The employment number is the sign-in number.** Work already gives every job a number
-   (`EMP-YYYY-NNNNNN`). "Add employee login" now sends it to Identity with every new login, so every
-   person can sign in with their organisation, that number and their password, as well as with
-   their address when they have one. Identity keeps numbers unique per organisation
-   (`409 work.employee_number_taken`).
+   (`EMP-YYYY-NNNNNN`). A login with no address is added with the job's number; a login with an
+   address gets it only when an administrator asks (decision 4). Identity keeps numbers unique per
+   organisation (`409 work.employee_number_taken`). Numbers follow each other, so they are not
+   given to everyone by default (security review M-2): every number is one more sign-in name a
+   stranger can try, and Identity pauses a number after a few wrong passwords without touching
+   the address.
 2. **The address is optional.** `POST /identity/employee-logins` without `email` adds a login with no
    address (`login: "without-email"`): nothing is emailed, and the job's number is the only way in.
    A retry answers the same login.

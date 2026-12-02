@@ -140,9 +140,10 @@ Refusals, besides the general ones below:
 
 ### Staff with no email address: employment number and setup code
 
-([ADR-0083](adr/0083-staff-sign-in-with-their-employment-number.md), Identity ADR-0015.) Every
-login made here also signs in with your organisation's sign-in name, the job's **employment number**
-and the person's password, in the app and on the sign-in page ("Sign in with your employee number").
+([ADR-0083](adr/0083-staff-sign-in-with-their-employment-number.md), Identity ADR-0015.) A person
+with no email address signs in with your organisation's sign-in name, the job's **employment
+number** and their password, in the app and on the sign-in page ("Sign in with your employee
+number").
 
 - **Adding a login with no email:** tick "This employee has no email address" on the job card, or send
   `POST /api/v1/identity/employee-logins` without `email`. The answer has `login: "without-email"`
@@ -151,8 +152,10 @@ and the person's password, in the app and on the sign-in page ("Sign in with you
   code**. You see an 8-digit code once, with the organisation and number to type; hand it to the
   person. It works once, for 3 days; a new code replaces the old one. They type it in the app ("First time, or have a setup code from your manager?") or on the sign-in page, then choose their own
   password. You never see their password.
-- **An older login:** on the job card, **Let them sign in with their employment number too** gives the
-  job's login the job's number.
+- **Someone with an email address:** they sign in with it. On the job card, **Let them sign in with
+  their employment number too** lets them use the job's number as well. Only do this when they ask:
+  employment numbers follow each other, so every number given is one more name a stranger can try,
+  and after a few wrong tries the number (not the address) is paused for 15 minutes.
 
 | Method and path | Success |
 | --- | --- |

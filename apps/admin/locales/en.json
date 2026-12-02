@@ -648,7 +648,7 @@
       "title": "Employee login",
       "lead": "Give this employee their own sign-in to Munaxa Work. They get an email in the language you choose with a link to set their own password. They start with the employee portal only. Give more on their roles page.",
       "email": "Email address (work or personal)",
-      "emailHint": "The address they sign in with. They can also sign in with your organisation and their employment number. Nobody else can see or set their password.",
+      "emailHint": "The address they sign in with (work or personal). Nobody else can see or set their password.",
       "displayName": "Name in the email greeting",
       "displayNameHint": "Optional. How Munaxa addresses them when they first sign in.",
       "locale": "Language of the email",

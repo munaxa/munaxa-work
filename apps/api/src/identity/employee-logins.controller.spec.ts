@@ -47,8 +47,7 @@ describe('adding an employee login', () => {
       path: 'accounts',
       body: {
         email: 'omar@nour.example',
-        // Every login signs in with the organisation and the job's number too (ADR-0083).
-        employeeNumber: 'EMP-2026-000001',
+        // No employment number unless an administrator asks for it (ADR-0083, review M-2).
         role: 'work-employee',
         displayName: 'Omar Haddad',
         locale: 'ar',

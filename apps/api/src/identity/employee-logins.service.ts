@@ -80,11 +80,13 @@ export class EmployeeLoginsService {
     const existing = await this.existingLogin(call, input, employeeNumber);
     if (existing !== undefined) return existing;
 
-    // Every login signs in with the organisation and the job's employment number too (ADR-0083);
-    // without an address, that is the only way.
+    // A login with no address signs in with the organisation and the job's employment number
+    // (ADR-0083). One with an address gets the number only when an administrator asks ("Let them
+    // sign in with their employment number too"): employment numbers are sequential, and every
+    // number given is one more sign-in name a stranger could try (security review M-2).
     const added = await this.identity.addLogin(call, {
       ...input,
-      employeeNumber,
+      ...(input.email === undefined ? { employeeNumber } : {}),
       role: EMPLOYEE_ROLE,
     });
     await this.refuseTaken(call, added, principal, input.employmentId);
@@ -96,7 +98,7 @@ export class EmployeeLoginsService {
       employmentId: input.employmentId,
       login: added.result,
       emailVerified: added.emailVerified,
-      employeeNumber: added.employeeNumber ?? employeeNumber,
+      employeeNumber: added.employeeNumber ?? (input.email === undefined ? employeeNumber : null),
       role: EMPLOYEE_ROLE,
       created: added.created || joined.changed,
     };
