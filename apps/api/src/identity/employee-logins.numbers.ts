@@ -13,6 +13,7 @@ import { forbidden, type AddLoginInput } from './employee-logins.refusals.js';
 import { IdentityAccountsClient, type LoginDirectoryEntry } from './identity-accounts.client.js';
 import { PlatformPermissionChecker } from './permission-checker.js';
 import {
+  EMPLOYEE_LOGIN,
   MANAGE,
   WORK_ROLES_CLIENT,
   WORK_ROLES_LIMITER,
@@ -148,19 +149,25 @@ export class EmployeeNumberLoginsService {
     @Optional() @Inject(WORK_ROLES_LIMITER) private readonly limiter?: WorkRolesLimiter,
   ) {}
 
+  /**
+   * A setup code: the member administrator, or (owner decision of 2 Dec 2026, "HR gives the code,
+   * admins emailed") whoever gives employee logins. Identity then holds the HR officer to logins
+   * holding only `work-employee`, and emails the organisation's administrators every code given.
+   */
   public async setupCode(request: Request, membershipId: string): Promise<Record<string, unknown>> {
-    return issueSetupCode(await this.calls(request), membershipId);
+    return issueSetupCode(await this.calls(request, EMPLOYEE_LOGIN), membershipId);
   }
 
   public async useEmploymentNumber(
     request: Request,
     employmentId: string,
   ): Promise<Record<string, unknown>> {
-    return useEmploymentNumber(await this.calls(request), employmentId);
+    // Member administrators only (review of F5, L-3): a number is one more sign-in name.
+    return useEmploymentNumber(await this.calls(request, MANAGE), employmentId);
   }
 
-  private async calls(request: Request): Promise<NumberCalls> {
-    if (!(await this.checker.holds(MANAGE))) throw forbidden(MANAGE);
+  private async calls(request: Request, permission: string): Promise<NumberCalls> {
+    if (!(await this.checker.holds(permission))) throw forbidden(permission);
     return {
       dispatcher: this.dispatcher,
       identity: this.identity,

@@ -73,7 +73,7 @@ describe('a login with no email address', () => {
     expect(staged.asked[0]).toEqual({
       method: 'POST',
       path: 'accounts',
-      body: { employeeNumber: NUMBER, role: 'work-employee', locale: 'ar' },
+      body: { employeeNumber: NUMBER, role: 'work-employee', locale: 'ar', job: NUMBER },
     });
 
     const { membershipId } = added.body as { membershipId: string };

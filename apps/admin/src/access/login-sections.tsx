@@ -23,7 +23,12 @@ import {
   useEmploymentNumber,
   withdrawInvitation,
 } from './login-actions';
-import { LOGIN_PERMISSION, type EmploymentLogin, type MemberSignIn } from './sign-ins';
+import {
+  LOGIN_PERMISSION,
+  RESET_PERMISSION,
+  type EmploymentLogin,
+  type MemberSignIn,
+} from './sign-ins';
 
 /**
  * Giving an employee a way to sign in, and looking after an invitation nobody has used yet.
@@ -55,7 +60,15 @@ export const AddLoginCard = ({
 }): ReactNode => {
   if (!holds(profile, LOGIN_PERMISSION)) return null;
   if (login?.hasLogin === true) {
-    return <SignsInAs t={t} language={language} login={login} back={back} />;
+    return (
+      <SignsInAs
+        t={t}
+        language={language}
+        login={login}
+        back={back}
+        canSetNumber={holds(profile, RESET_PERMISSION)}
+      />
+    );
   }
   if (employment.status === 'ended') return null;
   const personName = nameIn(employment.personName, language);
@@ -76,11 +89,14 @@ const SignsInAs = ({
   language,
   login,
   back,
+  canSetNumber,
 }: {
   readonly t: Translate;
   readonly language: Language;
   readonly login: MemberSignIn & { readonly employmentId: string };
   readonly back: string;
+  /** Giving a login a sign-in number stays with member administrators (review of F5, L-3). */
+  readonly canSetNumber: boolean;
 }): ReactNode => (
   <Section title={t('admin.login.title')}>
     <p className="flex flex-wrap items-center gap-2 text-sm">
@@ -91,7 +107,7 @@ const SignsInAs = ({
       <Badge tone={TONE[stateOf(login)]}>{t(`admin.login.state.${stateOf(login)}`)}</Badge>
     </p>
     <NumberLine t={t} signIn={login} />
-    {login.employeeNumber === undefined || login.employeeNumber === null ? (
+    {canSetNumber && (login.employeeNumber === undefined || login.employeeNumber === null) ? (
       <div className="flex flex-wrap gap-2">
         <InlineAction
           action={useEmploymentNumber}
@@ -208,16 +224,20 @@ const TONE = {
 const offersReset = (
   state: ReturnType<typeof stateOf>,
   signIn: MemberSignIn,
-  canManage: boolean,
+  canReset: boolean,
   self: boolean | undefined,
 ): boolean =>
   state !== 'pending' &&
   state !== 'setUpPending' &&
-  canManage &&
+  canReset &&
   self !== true &&
   signIn.accountStatus !== 'disabled';
 
-/** Whether the administrator is offered a setup code: a login with no email, not their own. */
+/**
+ * Whether the caller is offered a setup code: a login with no email, not their own. Whoever gives
+ * logins (owner decision of 2 Dec 2026): Identity holds an HR officer to employee logins and emails
+ * the organisation's administrators every code an HR officer gives.
+ */
 const offersSetupCode = (signIn: MemberSignIn, canManage: boolean, self: boolean | undefined) =>
   withoutEmail(signIn) && canManage && self !== true && signIn.accountStatus !== 'disabled';
 
@@ -277,13 +297,17 @@ export const SignInSection = ({
   membershipId,
   back,
   canManage,
+  canReset = false,
   self,
 }: {
   readonly t: Translate;
   readonly signIn: MemberSignIn | undefined;
   readonly membershipId: string;
   readonly back: string;
+  /** May give, re-send or withdraw a login and give setup codes (`identity.employee-login.manage`). */
   readonly canManage: boolean;
+  /** May reset two-step sign-in (`identity.membership.manage`). */
+  readonly canReset?: boolean;
   /** The administrator's own sign-in: Identity refuses resetting it, so no button is offered. */
   readonly self?: boolean;
 }): ReactNode => {
@@ -305,7 +329,7 @@ export const SignInSection = ({
         {canManage ? (
           <InvitationActions t={t} state={state} membershipId={membershipId} back={back} />
         ) : null}
-        {offersReset(state, signIn, canManage, self) ? (
+        {offersReset(state, signIn, canReset, self) ? (
           <TwoStepReset t={t} membershipId={membershipId} back={back} />
         ) : null}
       </div>

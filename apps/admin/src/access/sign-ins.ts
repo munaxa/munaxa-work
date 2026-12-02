@@ -7,7 +7,16 @@ import { holds, type SessionProfile } from '../shell/session-profile';
  * may not read it simply sees no addresses, never an error in place of the list.
  */
 
-export const LOGIN_PERMISSION = 'identity.membership.manage';
+/**
+ * Giving a new hire a login: the "Employee login" card, resend, withdraw and setup codes
+ * (walkthrough F5). The organisation administrator, the HR administrator and the HR officer hold it.
+ */
+export const LOGIN_PERMISSION = 'identity.employee-login.manage';
+/**
+ * Resetting a member's two-step sign-in, giving a setup code and a sign-in number stay with whoever
+ * administers members (security review of walkthrough F5).
+ */
+export const RESET_PERMISSION = 'identity.membership.manage';
 
 export interface MemberSignIn {
   readonly membershipId: string;

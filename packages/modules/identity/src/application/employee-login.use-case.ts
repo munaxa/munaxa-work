@@ -74,7 +74,7 @@ export const addEmployeeLoginHandler = (
   dependencies: IdentityDependencies,
 ): CommandHandler<AddEmployeeLogin, EmployeeLoginAdded> => ({
   commandName: 'identity.add-employee-login',
-  permission: IdentityPermissions.membershipManage,
+  permission: IdentityPermissions.employeeLoginManage,
 
   validate: (command) => [
     ...(command.platformUserId.trim() === ''

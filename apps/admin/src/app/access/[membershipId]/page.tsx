@@ -5,7 +5,7 @@ import { Page, PageHeader, Stack } from '@munaxa/ui';
 import { loadMemberAccess, notSetUp, type MemberAccess } from '../../../access/api';
 import { NotSetUp, RolesSection, memberName } from '../../../access/sections';
 import { SignInSection } from '../../../access/login-sections';
-import { LOGIN_PERMISSION } from '../../../access/sign-ins';
+import { LOGIN_PERMISSION, RESET_PERMISSION } from '../../../access/sign-ins';
 import { holds } from '../../../shell/session-profile';
 import { AccessState } from '../../../shell/access-state';
 import { FlashBanner } from '../../../shell/form-kit';
@@ -54,6 +54,7 @@ const MemberRolesPage = async ({ params, searchParams }: PageProps): Promise<Rea
           membershipId={membershipId}
           back={context.back}
           canManage={holds(context.profile, LOGIN_PERMISSION)}
+          canReset={holds(context.profile, RESET_PERMISSION)}
           self={context.profile?.membershipId === membershipId}
         />
         <MemberRolesBody t={t} language={language} back={context.back} access={access} />

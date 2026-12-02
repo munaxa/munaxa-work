@@ -51,6 +51,8 @@ describe('adding an employee login', () => {
         role: 'work-employee',
         displayName: 'Omar Haddad',
         locale: 'ar',
+        // Named in the administrators' notice when an HR officer gives it (Identity ADR-0016).
+        job: 'EMP-2026-000001',
       },
     });
 

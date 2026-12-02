@@ -23,6 +23,12 @@ import type { WorkRoleCall } from './work-roles.client.js';
 export const WORK_ROLES_CLIENT = Symbol('WORK_ROLES_CLIENT');
 /** What every Work role route needs. */
 export const MANAGE = 'identity.membership.manage';
+/**
+ * What giving an employee login needs (walkthrough F5): add, resend, withdraw, setup code and
+ * employment number. Narrower than `MANAGE`, which an HR officer does not hold; Identity holds the
+ * caller to `work-employee` and to accounts holding nothing else.
+ */
+export const EMPLOYEE_LOGIN = 'identity.employee-login.manage';
 /** Overrides the per-person limit's store and clock; tests only. */
 export const WORK_ROLES_LIMITER = Symbol('WORK_ROLES_LIMITER');
 
