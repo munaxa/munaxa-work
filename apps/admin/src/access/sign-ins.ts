@@ -90,3 +90,11 @@ const LOGIN_RESULT: Readonly<Record<string, string>> = {
 
 export const loginResultKey = (login: string | undefined): string =>
   (login === undefined ? undefined : LOGIN_RESULT[login]) ?? 'admin.result.login.invited';
+
+/** What Identity did when a colleague was invited (walkthrough E2). */
+export const colleagueResultKey = (login: string | undefined): string =>
+  login === 'exists' || login === 'company-sign-in'
+    ? 'admin.result.colleague.exists'
+    : login === 'already-invited'
+      ? 'admin.result.login.alreadyInvited'
+      : 'admin.result.colleague.invited';

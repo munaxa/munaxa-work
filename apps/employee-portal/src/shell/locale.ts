@@ -76,4 +76,11 @@ export const requestDays = (
 /** A balance in hours. A balance has no day length of its own, so none is invented for it. */
 export const hoursOf = (minutes: number): string => rounded(minutes / 60);
 
+/**
+ * Leave keeps day-based balances as minutes against an eight-hour day (the admin's
+ * `MINUTES_PER_DAY`). Shown in days, as the policy was written (new-customer walkthrough E13).
+ */
+export const MINUTES_PER_DAY = 480;
+export const daysOf = (minutes: number): string => rounded(minutes / MINUTES_PER_DAY);
+
 const rounded = (value: number): string => (Math.round(value * 10) / 10).toString();

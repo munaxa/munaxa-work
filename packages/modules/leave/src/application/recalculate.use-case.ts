@@ -101,7 +101,7 @@ const targets = async (
  * an identical digest, and the caller is told `unchanged` rather than being shown a write that did
  * nothing. The row is still written, because the stale mark has to be cleared either way.
  */
-const recalculateOne = async (
+export const recalculateOne = async (
   transaction: Transaction,
   dependencies: LeaveDependencies,
   balance: BalanceState,

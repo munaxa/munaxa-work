@@ -110,7 +110,7 @@ describe('DeliveringNotificationPort (H-6)', () => {
   it('sends nothing for a template nobody wrote', async () => {
     const { transport, logger, port } = setup({ omar: { email: 'omar@nour.example' } });
 
-    await port.notify({ ...reminder('omar'), templateKey: 'leave.request.approved' });
+    await port.notify({ ...reminder('omar'), templateKey: 'leave.entitlement.granted' });
 
     expect(transport.sent).toHaveLength(0);
     expect(logger.outcomes()).toEqual(['no-template']);

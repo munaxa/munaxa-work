@@ -612,7 +612,16 @@
       "contactClosed": "That contact is no longer used.",
       "addressAdded": "Address added.",
       "emergencyContactAdded": "Emergency contact added.",
-      "nameRecorded": "Name saved."
+      "nameRecorded": "Name saved.",
+      "colleague": {
+        "invited": "Invitation sent. They choose their own password from the email and have the role from their first sign-in.",
+        "exists": "This address already signs in to Munaxa. They now have the role here, and no email was sent."
+      },
+      "jobLinked": "Linked to the job. Their employee screens are open.",
+      "paySetUp": "Pay is set up. You can now enter each job's salary.",
+      "salaryAssigned": "Salary saved. It waits for the payroll approver on this screen.",
+      "payrollGroupDefined": "Payroll group created. Open a month to calculate it.",
+      "payrollPeriodOpened": "Month opened. Calculate it from Run payroll."
     },
     "unit": {
       "day": {
@@ -671,7 +680,7 @@
       "status": "Status",
       "joined": "Joined",
       "unnamed": "(no name on profile)",
-      "noMembers": "Nobody has joined yet. Invite people from their job record.",
+      "noMembers": "Nobody has joined yet. Invite a colleague below, or give an employee a login from their job record.",
       "memberStatus": {
         "active": "Active",
         "suspended": "Suspended",
@@ -941,6 +950,58 @@
         "archived": "Archived",
         "merged": "Merged"
       }
+    },
+    "colleague": {
+      "title": "Invite a colleague",
+      "lead": "Bring in the people who run the company with you, for example your HR manager, who can then add the employees. They get an email to choose their own password.",
+      "email": "Their work email",
+      "name": "Their name",
+      "role": "Role",
+      "roleHint": "You can give more roles on their page afterwards.",
+      "submit": "Send invitation"
+    },
+    "jobLink": {
+      "title": "Job",
+      "lead": "Link this person to their job so they also get their own employee screens and, for a manager, their team's.",
+      "job": "Their job",
+      "managerPortal": "They manage a team: open the team screens too",
+      "submit": "Link to this job",
+      "primary": "main job",
+      "aJob": "Open the job",
+      "none": "Not linked to a job yet. Once HR has added their job, an administrator links it here."
+    },
+    "paySetup": {
+      "title": "Set up pay",
+      "lead": "Creates your company's standard pay plan, applied to everyone, and a basic monthly salary. Each salary you enter afterwards waits for your payroll approver.",
+      "currency": "Currency",
+      "submit": "Set up pay",
+      "currencyInvalid": "Choose a currency from the list.",
+      "amountInvalid": "Enter the amount as a number, for example 750 or 750.500."
+    },
+    "salary": {
+      "title": "Salary",
+      "lead": "The basic monthly salary of one job. It is paid from the date you choose once the payroll approver approves it.",
+      "job": "Job",
+      "amount": "Monthly salary",
+      "from": "Paid from",
+      "submit": "Save salary"
+    },
+    "payrollGroup": {
+      "title": "Payroll group",
+      "lead": "Who is paid together. Everyone employed by the legal entity you choose is paid monthly in this group.",
+      "name": "Name",
+      "legalEntity": "Legal entity",
+      "noLegalEntity": "No legal entity is set up yet. Add one under Organization first.",
+      "submit": "Create payroll group"
+    },
+    "payrollPeriod": {
+      "title": "Open a month",
+      "lead": "Opens a month of a payroll group so it can be calculated. Pay day is the month's last day.",
+      "group": "Payroll group",
+      "month": "Month",
+      "submit": "Open month",
+      "monthInvalid": "Choose a month from the list.",
+      "draft": "made, not open yet"
     }
   }
 }

@@ -9,6 +9,8 @@ import { careerModuleFor } from '../career/career.composition.js';
 import { documentsModuleFor } from '../documents/documents.composition.js';
 import type { Integrations } from '../integrations/integrations.js';
 import { INTEGRATIONS } from '../integrations/integrations.provider.js';
+import type { DeferredLeaveDispatcher } from '../leave/leave.composition.js';
+import { LeaveNotifier } from '../leave/leave-notifications.js';
 import { learningModuleFor } from '../learning/learning.composition.js';
 import { lettersModuleFor } from '../letters/letters.composition.js';
 import { UNIT_OF_WORK } from '../persistence/database.module.js';
@@ -28,6 +30,7 @@ import {
 /** The deferred senders these compositions use, out of the composition root's set. */
 interface Senders {
   readonly attendance: DeferredAttendanceSender;
+  readonly leave: DeferredLeaveDispatcher;
   readonly payroll: DeferredPayrollDispatcher;
   readonly recruitment: DeferredRecruitmentSender;
 }
@@ -44,6 +47,8 @@ export interface PermissionAwareModules {
   readonly career: WorkModule;
   readonly workflow: WorkModule;
   readonly relations: WorkModule;
+  /** Leave's emails to the manager and the employee (walkthrough E14): event handlers only. */
+  readonly leaveNotifications: WorkModule;
 }
 
 /**
@@ -96,5 +101,11 @@ export const permissionAwareModulesProvider: Provider = {
       integrations.notifications,
     ),
     relations: relationsModuleFor(unitOfWork, senders.payroll, permissions),
+    leaveNotifications: new LeaveNotifier(
+      senders.leave,
+      integrations.addresses,
+      integrations.mail,
+      integrations.logger,
+    ).module(),
   }),
 };

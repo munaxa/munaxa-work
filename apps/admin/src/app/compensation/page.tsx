@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react';
 
 import { loadCompensation } from '../../compensation/api';
-import { employmentNames } from '../../shell/choices';
+import { employmentChoices, employmentNames } from '../../shell/choices';
+import { translator as adminTranslator } from '../../shell/locale';
+import { PaySetup } from '../../compensation/setup-forms';
 import { FlashBanner } from '../../shell/form-kit';
 import { readFlash } from '../../shell/form-result';
 import { currentProfile, holds } from '../../shell/session-profile';
@@ -32,13 +34,12 @@ import {
  * **`?lang=ar`** switches language *and* direction together. Direction follows language and is never
  * a separate control — separating them is how a page ends up left-aligned in Arabic.
  *
- * **It is read-only**, consistent with every module screen before it. Every mutation goes through
- * the API; the write screens are Phase 18/19's, and building them only here would make Compensation
- * the one module with them.
+ * **Pay setup and salaries are entered here** (new-customer walkthrough E16): "Set up pay" until
+ * the company has a published plan and basic salary, then "Salary" for each job. Approving a pay
+ * change stays with the payroll approver, on this screen too.
  *
- * **There is no payroll here, no employee self-service and no manager self-service**, and no "give
- * a raise" button. Payroll is Phase 11's, the portals are Phase 18's, and a salary-change form on
- * an administrator's screen would be the beginning of one built in the wrong place.
+ * **There is no payroll here, no employee self-service and no manager self-service.** Payroll has
+ * its own screen and the portals are their own apps.
  */
 
 interface PageProps {
@@ -53,16 +54,23 @@ const loadPage = async (
   language: Language,
   parameters: Record<string, string | string[] | undefined>,
 ) => {
-  const [compensation, names, profile, flash] = await Promise.all([
+  const [compensation, names, profile, flash, jobs] = await Promise.all([
     loadCompensation(),
     employmentNames(language),
     currentProfile(),
     readFlash(single(parameters['r'])),
+    employmentChoices(language),
   ]);
   const approval = holds(profile, 'compensation.approve')
     ? { back: `/compensation?lang=${language}`, language }
     : undefined;
-  return { compensation, names, flash, approval };
+  const pay = {
+    plans: compensation.plans,
+    components: compensation.components,
+    jobs,
+    profile,
+  };
+  return { compensation, names, flash, approval, pay };
 };
 
 const CompensationPage = async ({ searchParams }: PageProps): Promise<ReactNode> => {
@@ -70,7 +78,7 @@ const CompensationPage = async ({ searchParams }: PageProps): Promise<ReactNode>
   const requested = single(parameters['lang']);
   const language: Language = isLanguage(requested) ? requested : 'en';
   const t = translator(language);
-  const { compensation, flash, approval, names } = await loadPage(language, parameters);
+  const { compensation, flash, approval, names, pay } = await loadPage(language, parameters);
   const decisions = { names, ...(approval === undefined ? {} : { approval }) };
 
   return (
@@ -84,6 +92,8 @@ const CompensationPage = async ({ searchParams }: PageProps): Promise<ReactNode>
       </header>
 
       <FlashBanner flash={flash} language={language} />
+
+      <PaySetup t={adminTranslator(language)} language={language} {...pay} />
 
       <DashboardSection
         t={t}

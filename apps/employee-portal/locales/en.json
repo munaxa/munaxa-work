@@ -64,7 +64,9 @@
       "sent": "Your request was sent to your manager.",
       "approved": "Your request was approved.",
       "withdrawn": "Your request was withdrawn."
-    }
+    },
+    "managerComment": "Manager's note:",
+    "availableDays": "{days} days available"
   },
   "payslips": {
     "heading": "My payslips",

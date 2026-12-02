@@ -64,7 +64,9 @@
       "sent": "أُرسل طلبك إلى مديرك.",
       "approved": "تمت الموافقة على طلبك.",
       "withdrawn": "تم سحب طلبك."
-    }
+    },
+    "managerComment": "ملاحظة المدير:",
+    "availableDays": "{days} يوم متاح"
   },
   "payslips": {
     "heading": "قسائم راتبي",

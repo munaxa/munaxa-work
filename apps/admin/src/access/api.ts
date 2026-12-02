@@ -50,8 +50,23 @@ interface Membership {
   readonly joinedAt?: string;
 }
 
+/** A job this member holds through Identity's employment link. */
+export interface JobLink {
+  readonly id: string;
+  readonly employmentId: string;
+  readonly isPrimary: boolean;
+  readonly status: string;
+}
+
+export interface PortalOpen {
+  readonly portal: string;
+  readonly status: string;
+}
+
 interface Description {
   readonly membership?: Membership;
+  readonly employments?: readonly JobLink[];
+  readonly portals?: readonly PortalOpen[];
   readonly profile?: {
     readonly displayName?: Readonly<Record<string, string>>;
     readonly jobTitle?: Readonly<Record<string, string>>;
@@ -122,6 +137,9 @@ export const loadMembers = async (page: number): Promise<ApiOutcome<MemberList>>
 
 export interface MemberAccess {
   readonly member: Member | undefined;
+  /** The member's current jobs and open portals; undefined when the description was refused. */
+  readonly jobs: readonly JobLink[] | undefined;
+  readonly portals: readonly PortalOpen[];
   readonly signIn: MemberSignIn | undefined;
   readonly catalogue: ApiOutcome<{ readonly roles: readonly WorkRole[] }>;
   readonly held: ApiOutcome<MemberRoles>;
@@ -141,6 +159,8 @@ export const loadMemberAccess = async (membershipId: string): Promise<MemberAcce
         ? undefined
         : memberOf(description.membership, description, signIns.get(membershipId)),
     signIn: signIns.get(membershipId),
+    jobs: description?.employments?.filter((link) => link.status === 'linked'),
+    portals: (description?.portals ?? []).filter((portal) => portal.status === 'granted'),
     catalogue,
     held,
   };
@@ -149,3 +169,9 @@ export const loadMemberAccess = async (membershipId: string): Promise<MemberAcce
 /** Identity's organisation API is not configured here yet: say so, rather than show a fault. */
 export const notSetUp = (answer: ApiOutcome<unknown>): boolean =>
   answer.kind === 'unavailable' && answer.code === ROLES_UNAVAILABLE;
+
+/** The Work roles this company offers, for "Invite a colleague" (walkthrough E2). */
+export const loadRoleCatalogue = async (): Promise<readonly WorkRole[]> => {
+  const answer = await apiOutcome<{ readonly roles: readonly WorkRole[] }>('/identity/work-roles');
+  return answer.kind === 'ok' ? answer.value.roles : [];
+};

@@ -6,6 +6,7 @@ import { ledgerEntry, type LedgerBucket, type LedgerEntryState } from '../domain
 import type { LeaveYear } from '../domain/leave-year.js';
 import type { WriteLedgerEntry } from '../domain/ledger.js';
 import type { LeaveDependencies } from './leave-dependencies.js';
+import { recalculateOne } from './recalculate.use-case.js';
 
 /**
  * The one way anything is written to the ledger, and the reason it is one way.
@@ -79,6 +80,11 @@ export const appendToLedger = async (
 
   await dependencies.stores.ledger.insert(transaction, entry.value);
   await dependencies.stores.balances.update(transaction, markStale(balance, now), balance.version);
+  // New-customer walkthrough E15 (2 Dec 2026): an approved request left the balance where it was
+  // until somebody pressed "Recalculate balances". The bucket is recomputed from its ledger in the
+  // same transaction, so what the employee and their manager read is never behind what was decided.
+  const marked = await dependencies.stores.balances.forBucket(transaction, bucket);
+  if (marked !== undefined) await recalculateOne(transaction, dependencies, marked);
 
   return accept({ entry: entry.value, written: true });
 };

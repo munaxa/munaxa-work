@@ -87,6 +87,7 @@ export type {
   LeavePolicyView,
   LeaveRequestDayView,
   LeaveRequestView,
+  OwnDecisionView,
   LeaveTypeView,
   LedgerEntryView,
   PolicyAssignmentView,

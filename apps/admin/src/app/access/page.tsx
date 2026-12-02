@@ -2,7 +2,8 @@ import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { Page, PageHeader, Stack } from '@munaxa/ui';
 
-import { PAGE_SIZE, loadMembers } from '../../access/api';
+import { PAGE_SIZE, loadMembers, loadRoleCatalogue } from '../../access/api';
+import { InviteColleague } from '../../access/invite-colleague';
 import { MembersTable } from '../../access/sections';
 import { AccessState } from '../../shell/access-state';
 import { FlashBanner } from '../../shell/form-kit';
@@ -24,7 +25,7 @@ const AccessPage = async ({
   const context = await pageContext('/access', searchParams);
   const { language, t } = context;
   const page = Math.max(1, Number(context.parameter('page') ?? '1') || 1);
-  const listed = await loadMembers(page);
+  const [listed, roles] = await Promise.all([loadMembers(page), loadRoleCatalogue()]);
   const last = listed.kind === 'ok' ? Math.max(1, Math.ceil(listed.value.total / PAGE_SIZE)) : 1;
 
   return (
@@ -34,6 +35,7 @@ const AccessPage = async ({
         <FlashBanner flash={context.flash} language={language} />
         {listed.kind === 'ok' ? (
           <Stack gap={4}>
+            {roles.length > 0 ? <InviteColleague t={t} language={language} roles={roles} /> : null}
             <MembersTable t={t} language={language} members={listed.value.members} />
             {last > 1 ? (
               <nav className="flex gap-4 text-sm">

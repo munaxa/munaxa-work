@@ -39,11 +39,58 @@ const TEMPLATES: Readonly<Record<string, Readonly<Record<Language, TemplateText>
       signature: 'Munaxa Work',
     },
   },
+  // New-customer walkthrough E14 (2 Dec 2026). The same rule as above: no name, no dates, no
+  // reason. The person signs in and reads the request, and the approver's comment, there.
+  'leave.request.submitted': {
+    en: {
+      subject: 'A leave request is waiting for you in Munaxa Work',
+      body: 'Somebody in your team asked for leave. It is waiting for your decision.',
+      linkLabel: 'Open your team:',
+      signature: 'Munaxa Work',
+    },
+    ar: {
+      subject: 'طلب إجازة بانتظارك في Munaxa Work',
+      body: 'طلب أحد أعضاء فريقك إجازة، وهو بانتظار قرارك.',
+      linkLabel: 'افتح صفحة فريقك:',
+      signature: 'Munaxa Work',
+    },
+  },
+  'leave.request.approved': {
+    en: {
+      subject: 'Your leave request was approved',
+      body: 'Your leave request in Munaxa Work was approved.',
+      linkLabel: 'See your leave:',
+      signature: 'Munaxa Work',
+    },
+    ar: {
+      subject: 'تمت الموافقة على طلب إجازتك',
+      body: 'تمت الموافقة على طلب إجازتك في Munaxa Work.',
+      linkLabel: 'اطّلع على إجازاتك:',
+      signature: 'Munaxa Work',
+    },
+  },
+  'leave.request.rejected': {
+    en: {
+      subject: 'Your leave request was not approved',
+      body: 'Your leave request in Munaxa Work was not approved. Your manager may have left a note with it.',
+      linkLabel: 'See your leave:',
+      signature: 'Munaxa Work',
+    },
+    ar: {
+      subject: 'لم تتم الموافقة على طلب إجازتك',
+      body: 'لم تتم الموافقة على طلب إجازتك في Munaxa Work، وقد يكون مديرك ترك ملاحظة عليه.',
+      linkLabel: 'اطّلع على إجازاتك:',
+      signature: 'Munaxa Work',
+    },
+  },
 };
 
 /** Where each template's link goes, relative to `WORK_PUBLIC_URL`. */
 const PATHS: Readonly<Record<string, string>> = {
   'workflow.step.reminder': '/approvals',
+  'leave.request.submitted': '/team',
+  'leave.request.approved': '/me',
+  'leave.request.rejected': '/me',
 };
 
 export const knownTemplate = (templateKey: string): boolean => templateKey in TEMPLATES;

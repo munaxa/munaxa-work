@@ -15,6 +15,7 @@ import { configureApplication } from '../application.setup.js';
 import { SlidingWindowRateLimiter } from '../security/rate-limiter.js';
 import { AuthenticatedTenantGuard } from '../tenancy/authenticated-tenant.guard.js';
 
+import { ColleagueInvitationsController } from './colleague-invitations.controller.js';
 import { EmployeeLoginsController } from './employee-logins.controller.js';
 import { EmployeeNumberLoginsController } from './employee-number-logins.controller.js';
 import { EmployeeNumberLoginsService } from './employee-logins.numbers.js';
@@ -171,6 +172,7 @@ export const stage = async (routes: Route[], session: Session): Promise<Stage> =
   const asked: Asked[] = [];
   const testing = await Test.createTestingModule({
     controllers: [
+      ColleagueInvitationsController,
       EmployeeLoginsController,
       EmployeeNumberLoginsController,
       MemberAdmissionController,

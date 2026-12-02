@@ -15,6 +15,7 @@ import {
 } from '../../payroll/workspace';
 import { DefinitionsSection, GroupsSection, PeriodsSection } from '../../payroll/configuration';
 import { DeductionForm, RunPayrollSection } from '../../payroll/controls';
+import { PayrollSetup, legalEntityChoices } from '../../payroll/setup-forms';
 import { FlashBanner } from '../../shell/form-kit';
 import { readFlash } from '../../shell/form-result';
 import { currentProfile } from '../../shell/session-profile';
@@ -57,10 +58,11 @@ const PayrollPage = async ({ searchParams }: PageProps): Promise<ReactNode> => {
   const requested = single(parameters['lang']);
   const language: Language = isLanguage(requested) ? requested : 'en';
   const t = payrollTranslator(language);
-  const [workspace, profile, flash] = await Promise.all([
+  const [workspace, profile, flash, legalEntities] = await Promise.all([
     loadPayrollWorkspace(),
     currentProfile(),
     readFlash(single(parameters['r'])),
+    legalEntityChoices(language),
   ]);
   // H-3: when nothing answered, say why — signed out, not permitted, or unavailable — rather than
   // always "not signed in".
@@ -90,6 +92,7 @@ const PayrollPage = async ({ searchParams }: PageProps): Promise<ReactNode> => {
                 periods={workspace.periods}
                 profile={profile}
               />
+              <PayrollSetup {...{ t, language, legalEntities, profile, workspace }} />
               <RunsSection t={t} language={language} runs={workspace.runs} />
               <PeriodsSection t={t} periods={workspace.periods} />
               <GroupsSection t={t} language={language} groups={workspace.groups} />

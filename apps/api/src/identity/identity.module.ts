@@ -207,6 +207,7 @@ import { LicensingGate } from '../licensing/licensing.gate.js';
         // adapter asks Leave's published read, and Leave's working-day adapter asks Attendance's.
         // Both go through the one dispatcher assembled below, so neither module imports the other.
         registry.register(leaveModuleFor(unitOfWork, senders.leave));
+        registry.register(permissionAware.leaveNotifications);
         // Compensation is registered last. It reads Employment and Organization and is read by
         // nobody in this repository yet — Payroll (Phase 11) is its first consumer, and it will
         // pull through `compensation.payroll-period` rather than being pushed to.

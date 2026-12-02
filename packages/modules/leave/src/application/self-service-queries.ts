@@ -13,6 +13,7 @@ import {
 } from './request-queries.js';
 import type { LeaveApprovalChainView, LeaveRequestView } from '../contracts/views.js';
 import type { LeaveDependencies } from './leave-dependencies.js';
+import type { RequestDecisionState } from '../domain/leave-request-state.js';
 
 /**
  * The employee's own leave, and a line manager's view of their team's.
@@ -52,6 +53,50 @@ const bounded = (query: { readonly limit?: number; readonly offset?: number }) =
 
 const EMPTY_PAGE: RequestsView = { items: [], total: 0 };
 
+/** The decision in force on a request: the latest one nobody reversed. */
+const decisionInForce = (
+  decisions: readonly RequestDecisionState[],
+): RequestDecisionState | undefined => {
+  const reversed = new Set(decisions.flatMap((one) => one.reversesDecisionId ?? []));
+  return [...decisions]
+    .filter((one) => one.reversesDecisionId === undefined && !reversed.has(one.id))
+    .sort((a, b) => b.sequence - a.sequence)[0];
+};
+
+/**
+ * The requester's own requests with the decision in force and the approver's comment (E14). Only
+ * decided requests are looked up, in one transaction.
+ */
+const withOwnDecisions = async (
+  dependencies: LeaveDependencies,
+  views: readonly LeaveRequestView[],
+): Promise<readonly LeaveRequestView[]> =>
+  dependencies.unitOfWork.execute(async (transaction) => {
+    const answered: LeaveRequestView[] = [];
+    for (const view of views) {
+      if (view.state !== 'approved' && view.state !== 'rejected') {
+        answered.push(view);
+        continue;
+      }
+      const found = decisionInForce(
+        await dependencies.stores.decisions.forRequest(transaction, view.leaveRequestId),
+      );
+      answered.push(
+        found === undefined
+          ? view
+          : {
+              ...view,
+              ownDecision: {
+                decision: found.decision,
+                decidedAt: found.decidedAt,
+                ...(found.comment === undefined ? {} : { comment: found.comment }),
+              },
+            },
+      );
+    }
+    return answered;
+  });
+
 export interface ReadMyRequests extends Query {
   readonly queryName: 'leave.my-requests';
   readonly state?: string;
@@ -70,11 +115,16 @@ export const readMyRequestsHandler = (
 
     if (own === undefined) return success(EMPTY_PAGE);
 
-    return searchRequestsHandler(dependencies).handle({
+    const page = await searchRequestsHandler(dependencies).handle({
       queryName: 'leave.requests',
       employmentId: own,
       ...(query.state === undefined ? {} : { state: query.state }),
       ...bounded(query),
+    });
+    if (!page.ok) return page;
+    return success({
+      ...page.value,
+      items: await withOwnDecisions(dependencies, page.value.items),
     });
   },
 });
@@ -101,7 +151,8 @@ export const readMyRequestHandler = (
     if (own === undefined || found.value.employmentId !== own) {
       return notFound<LeaveRequestView>('leave request');
     }
-    return found;
+    const [mine] = await withOwnDecisions(dependencies, [found.value]);
+    return success(mine ?? found.value);
   },
 });
 
