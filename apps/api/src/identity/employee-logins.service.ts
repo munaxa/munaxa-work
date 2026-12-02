@@ -80,10 +80,7 @@ export class EmployeeLoginsService {
     const principal = principalOf(request);
     if (sameAddress(principal?.email, input.email)) throw isCaller();
     const employeeNumber = await this.employmentNumberOf(input.employmentId);
-    // Review H-1: without member administration, only an address already on the HR record.
-    if (input.email !== undefined && !(await this.checker.holds(MANAGE))) {
-      await requireEmailOnRecord(this.dispatcher, input.employmentId, input.email);
-    }
+    await this.requireOnRecordUnlessAdministrator(input);
 
     const existing = await this.existingLogin(call, input, employeeNumber);
     if (existing !== undefined) return existing;
@@ -110,6 +107,12 @@ export class EmployeeLoginsService {
       role: EMPLOYEE_ROLE,
       created: added.created || joined.changed,
     };
+  }
+
+  /** Review H-1: without member administration, only an address already on the HR record. */
+  private async requireOnRecordUnlessAdministrator(input: AddLoginInput): Promise<void> {
+    if (input.email === undefined || (await this.checker.holds(MANAGE))) return;
+    await requireEmailOnRecord(this.dispatcher, input.employmentId, input.email);
   }
 
   /** The caller's own account, or one somebody already uses, is refused and undone (S2-2). */
