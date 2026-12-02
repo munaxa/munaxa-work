@@ -37,7 +37,7 @@ export interface Configured {
 /** A tenant with a published plan, a base component, a percentage allowance and a bonus. */
 export const configure = async (
   harness: Harness,
-  options: { readonly approvalRequired?: boolean } = {},
+  options: { readonly approvalRequired?: boolean; readonly approvalsRequired?: number } = {},
 ): Promise<Configured> => {
   const employmentId = harness.employment.addOne({ unitId: 'unit-1' });
 
@@ -49,7 +49,7 @@ export const configure = async (
       defaultCurrencyCode: 'JOD',
       defaultCurrencyExponent: 3,
       approvalRequired: options.approvalRequired ?? false,
-      approvalsRequired: options.approvalRequired === true ? 1 : 0,
+      approvalsRequired: options.approvalRequired === true ? (options.approvalsRequired ?? 1) : 0,
     });
 
     await send(harness, {

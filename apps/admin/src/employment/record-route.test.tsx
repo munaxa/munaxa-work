@@ -50,9 +50,11 @@ const EMPLOYMENT_ID = '01900000-0000-7000-8000-00000000e001';
  * Anything not named here is a 404, which the record renders as a withheld section.
  */
 const ANSWERS: readonly (readonly [string, () => unknown])[] = [
-  ['/assignments', () => ({ items: [anAssignment()] })],
-  ['/reporting-lines', () => ({ items: [aReportingLine()] })],
-  ['/contracts', () => ({ items: [aContract()] })],
+  // A bare array, as the Employment controllers answer: the page shape these used to be given here
+  // hid that the record read `.items` of an array and showed both sections as withheld.
+  ['/assignments', () => [anAssignment()]],
+  ['/reporting-lines', () => [aReportingLine()]],
+  ['/contracts', () => [aContract()]],
   [
     '/employments/',
     () => ({ asOf: '2026-03-15T00:00:00.000Z', employment: anEmployment(), assignments: [] }),

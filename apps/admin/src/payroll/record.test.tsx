@@ -190,11 +190,21 @@ describe('the payroll run record', () => {
     expect(markup).toContain('href="/payroll/runs/01900000-0000-7000-8000-0000000000n2?lang=en"');
   });
 
-  it('keeps an employment as a whole identifier and says why no name is shown', () => {
-    const markup = record(en, 'en', aRunDetail());
+  it('names the person where the reader may see the name, else keeps the whole identifier', () => {
+    const detail = aRunDetail();
+    const named = html(
+      <ResultsSection
+        t={en}
+        language="en"
+        names={new Map([['01900000-0000-7000-8000-0000000000e1', 'Maya Azzam']])}
+        results={detail.results}
+      />,
+    );
 
-    expect(markup).toContain('01900000-0000-7000-8000-0000000000e1');
-    expect(markup).toContain(en('payroll.label.boundaryNames'));
+    // F21: a payroll was a list of identifiers nobody could read.
+    expect(named).toContain('Maya Azzam');
+    expect(named).toContain('01900000-0000-7000-8000-0000000000e2');
+    expect(record(en, 'en', detail)).toContain('01900000-0000-7000-8000-0000000000e1');
   });
 
   it('renders in Arabic with every amount and code isolated', () => {

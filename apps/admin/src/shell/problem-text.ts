@@ -1,5 +1,7 @@
 import attendanceAr from '@work/attendance/locales/ar.json';
 import attendanceEn from '@work/attendance/locales/en.json';
+import compensationAr from '@work/compensation/locales/ar.json';
+import compensationEn from '@work/compensation/locales/en.json';
 import employmentAr from '@work/employment/locales/ar.json';
 import employmentEn from '@work/employment/locales/en.json';
 import leaveAr from '@work/leave/locales/ar.json';
@@ -24,8 +26,8 @@ import type { Language } from './locale';
  */
 
 const CATALOGUES: Record<Language, readonly unknown[]> = {
-  en: [leaveEn, peopleEn, employmentEn, organizationEn, workflowEn, attendanceEn],
-  ar: [leaveAr, peopleAr, employmentAr, organizationAr, workflowAr, attendanceAr],
+  en: [leaveEn, peopleEn, employmentEn, organizationEn, workflowEn, attendanceEn, compensationEn],
+  ar: [leaveAr, peopleAr, employmentAr, organizationAr, workflowAr, attendanceAr, compensationAr],
 };
 
 const KEY = /^[a-z][a-z-]*(\.[a-z0-9_-]+)+$/;

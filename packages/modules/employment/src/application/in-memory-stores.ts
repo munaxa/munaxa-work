@@ -218,6 +218,25 @@ class InMemoryAssignmentStore
   extends InMemoryChildStore<EmploymentAssignmentState>
   implements AssignmentStore
 {
+  /**
+   * The database's `employment_assignment_one_primary_key`: one open primary per employment. Without
+   * it here, a handler that wrote a second open primary before closing one passed every test and
+   * answered 500 against PostgreSQL (walkthrough 2 Dec, a back-dated transfer).
+   */
+  public override insert(
+    transaction: Transaction,
+    state: EmploymentAssignmentState,
+  ): Promise<void> {
+    const open = (row: EmploymentAssignmentState): boolean =>
+      row.employmentId === state.employmentId &&
+      row.assignmentType === 'primary' &&
+      row.effectiveTo === undefined;
+    if (open(state) && this.rows.some(open)) {
+      return Promise.reject(new Error('employment_assignment_one_primary_key'));
+    }
+    return super.insert(transaction, state);
+  }
+
   public countInForce(
     transaction: Transaction,
     positionId: string,
@@ -233,6 +252,20 @@ class InMemoryAssignmentStore
     ).length;
 
     return Promise.resolve(count);
+  }
+}
+
+/** The database's `employment_reporting_line_one_primary_key`: one open primary line per employment. */
+class InMemoryReportingLineStore extends InMemoryChildStore<ReportingLineState> {
+  public override insert(transaction: Transaction, state: ReportingLineState): Promise<void> {
+    const open = (row: ReportingLineState): boolean =>
+      row.employmentId === state.employmentId &&
+      row.lineType === 'primary' &&
+      row.effectiveTo === undefined;
+    if (open(state) && this.rows.some(open)) {
+      return Promise.reject(new Error('employment_reporting_line_one_primary_key'));
+    }
+    return super.insert(transaction, state);
   }
 }
 
@@ -279,7 +312,7 @@ class InMemoryNumberSequence implements NumberSequenceStore {
 export interface InMemoryEmploymentStores extends EmploymentStores {
   readonly employments: InMemoryEmploymentStore;
   readonly assignments: InMemoryAssignmentStore;
-  readonly reportingLines: InMemoryChildStore<ReportingLineState>;
+  readonly reportingLines: InMemoryReportingLineStore;
   readonly contracts: InMemoryChildStore<EmploymentContractState>;
   readonly statusHistory: InMemoryStatusRecordStore;
 }
@@ -287,7 +320,7 @@ export interface InMemoryEmploymentStores extends EmploymentStores {
 export const inMemoryEmploymentStores = (): InMemoryEmploymentStores => ({
   employments: new InMemoryEmploymentStore(),
   assignments: new InMemoryAssignmentStore(),
-  reportingLines: new InMemoryChildStore<ReportingLineState>(),
+  reportingLines: new InMemoryReportingLineStore(),
   contracts: new InMemoryChildStore<EmploymentContractState>(),
   statusHistory: new InMemoryStatusRecordStore(),
   numbers: new InMemoryNumberSequence(),

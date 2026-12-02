@@ -7,6 +7,7 @@ import { directionOf, translator } from '../../people/locale';
 import type { Language, Translate } from '../../shell/locale';
 import { BoundariesSection, DuplicatesSection, RegisterSection } from '../../people/sections';
 import { AccessState } from '../../shell/access-state';
+import { currentJobs } from '../../shell/choices';
 import { HeaderLinks } from '../../shell/header-links';
 import { FlashBanner, InlineAction } from '../../shell/form-kit';
 import { pageContext, type SearchParameters } from '../../shell/page-context';
@@ -23,7 +24,9 @@ import { holds } from '../../shell/session-profile';
  *
  * **It can now change things (C-2).** An HR officer adds a person from here (`/people/new`),
  * activates a draft record once its details are right (L-7: a new record starts as a draft, which
- * the screen now explains and offers to activate), and goes on to give the person a job. Each control
+ * the screen now explains and offers to activate), and goes on to give the person a job. Each name
+ * opens the person's own page (F11), where their contact details, address, emergency contact and
+ * name are kept up to date; somebody who already has a job opens it instead of being offered another. Each control
  * appears only for somebody whose permissions the API would accept, and the API still decides.
  *
  * **`?asOf=`** renders the register as at a date. A person's legal name has a history, so "who is
@@ -47,6 +50,7 @@ const PersonActions = ({
   person,
   canManage,
   canEmploy,
+  job,
 }: {
   readonly t: Translate;
   readonly language: Language;
@@ -54,6 +58,8 @@ const PersonActions = ({
   readonly person: PersonView;
   readonly canManage: boolean;
   readonly canEmploy: boolean;
+  /** The person's current job, when they have one: the register opens it rather than offering another. */
+  readonly job: string | undefined;
 }): ReactNode => {
   const draft = person.status === 'draft';
   const employable = person.status !== 'archived' && person.status !== 'merged';
@@ -74,7 +80,20 @@ const PersonActions = ({
           label={t('admin.people.activate')}
         />
       ) : null}
-      {canEmploy && employable ? (
+      <a
+        className="text-sm underline underline-offset-4"
+        href={`/people/${encodeURIComponent(person.personId)}?lang=${language}`}
+      >
+        {t('admin.people.openProfile')}
+      </a>
+      {job !== undefined ? (
+        <a
+          className="text-sm underline underline-offset-4"
+          href={`/employment/${encodeURIComponent(job)}?lang=${language}`}
+        >
+          {t('admin.person.openJob')}
+        </a>
+      ) : canEmploy && employable ? (
         <a
           className="text-sm underline underline-offset-4"
           href={`/employment/new?personId=${encodeURIComponent(person.personId)}&lang=${language}`}
@@ -91,12 +110,14 @@ const PeoplePage = async ({ searchParams }: PageProps): Promise<ReactNode> => {
   const { language, t: admin, profile, back } = context;
   const asOf = context.parameter('asOf');
   const t = translator(language);
-  const register = await loadRegister(asOf);
+  const [register, jobs] = await Promise.all([loadRegister(asOf), currentJobs()]);
   const canManage = holds(profile, 'people.person.manage');
   const canEmploy = holds(profile, 'employment.employment.manage');
 
   const can = { t: admin, language, back, canManage, canEmploy };
-  const actionsFor = (person: PersonView): ReactNode => <PersonActions {...can} person={person} />;
+  const actionsFor = (person: PersonView): ReactNode => (
+    <PersonActions {...can} person={person} job={jobs.get(person.personId)} />
+  );
 
   return (
     <div

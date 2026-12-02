@@ -198,7 +198,6 @@ export const DeductionLinesSection = ({
           </Row>
         ))}
       </Rows>
-      <p className="text-xs text-muted-foreground">{t('payroll.notice.noStatutory')}</p>
     </PayrollSection>
   );
 

@@ -103,20 +103,21 @@ export class DuplicateRepository
     transaction: Transaction,
     query: Paged & { readonly status?: string },
   ): Promise<Page<DuplicateCandidateState>> {
+    // The same two filter parameters in both statements, each one always used and typed: PostgreSQL
+    // refuses a bind that supplies more values than the statement names (the count used to be sent
+    // the page's limit and offset too), and cannot infer the type of a placeholder nothing uses.
     const where =
-      query.status === undefined
-        ? 'tenant_id = $1 and deleted_at is null'
-        : 'tenant_id = $1 and status = $2 and deleted_at is null';
-    const parameters = [transaction.tenantId, query.status ?? null, query.limit, query.offset];
+      'tenant_id = $1 and ($2::text is null or status = $2::text) and deleted_at is null';
+    const filter = [transaction.tenantId, query.status ?? null];
 
     const rows = await transaction.execute<CandidateRow>(
       `select ${COLUMNS} from person_duplicate_candidate where ${where}
         order by confidence desc, id limit $3 offset $4`,
-      parameters,
+      [...filter, query.limit, query.offset],
     );
     const counted = await transaction.execute<{ total: string }>(
       `select count(*)::text as total from person_duplicate_candidate where ${where}`,
-      parameters,
+      filter,
     );
 
     return { items: rows.map(toState), total: Number(counted[0]?.total ?? '0') };

@@ -113,18 +113,25 @@ const PlacementForm = ({
         <p className="text-sm text-muted-foreground">{t('admin.employment.noUnits')}</p>
       ) : null}
       <FieldRow>
+        {/* Opened on where the person is now, so HR changes the placement rather than guessing it. */}
         <SelectInput
           name="unitId"
           label={t('admin.employment.unit')}
           choices={units}
           required
           placeholder={t('admin.form.choose')}
+          {...(employment.assignment === undefined
+            ? {}
+            : { defaultValue: employment.assignment.unitId })}
         />
         <SelectInput
           name="positionId"
           label={t('admin.employment.position')}
           choices={positions}
           placeholder={t('admin.form.optional')}
+          {...(employment.assignment?.positionId === undefined
+            ? {}
+            : { defaultValue: employment.assignment.positionId })}
         />
       </FieldRow>
       <TextInput

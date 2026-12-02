@@ -69,15 +69,17 @@ export const changeManagerHandler = (
 
       if (!employment.ok) return employment;
 
-      const manager = await checkManager(transaction, dependencies, command);
-
-      if (!manager.ok) return manager;
-
       const now = dependencies.clock.now();
       const effectiveFrom = command.effectiveFrom ?? now;
       const existing = (
         await dependencies.stores.reportingLines.forEmployment(transaction, command.employmentId)
       ).filter((state) => state.lineType === 'primary');
+      const manager = await checkManager(transaction, dependencies, command, {
+        from: effectiveFrom,
+        to: supersessionAt(existing, effectiveFrom).boundedAt,
+      });
+
+      if (!manager.ok) return manager;
 
       const closed = await closeCurrentLine(
         transaction,
@@ -89,6 +91,9 @@ export const changeManagerHandler = (
 
       if (closed !== undefined) return closed;
 
+      // A back-dated change ends where the change that already followed it begins. Written open,
+      // it met the one-open-primary-line index and answered 500 (walkthrough 2 Dec).
+      const { boundedAt } = supersessionAt(existing, effectiveFrom);
       const line = ReportingLine.create(
         {
           tenantId: currentTenant(),
@@ -96,6 +101,7 @@ export const changeManagerHandler = (
           managerEmploymentId: command.managerEmploymentId,
           lineType: 'primary',
           effectiveFrom,
+          effectiveTo: boundedAt,
         },
         originOfCurrentRequest(),
         now,
@@ -117,6 +123,7 @@ const checkManager = async (
   transaction: Transaction,
   dependencies: EmploymentDependencies,
   command: ChangeManagerCommand,
+  period: Period,
 ): Promise<Result<string, HandlerFailure>> => {
   if (command.managerEmploymentId === command.employmentId) {
     return refusedBy({
@@ -133,35 +140,62 @@ const checkManager = async (
   if (manager === undefined) return notFound('manager employment');
   if (manager.status === 'ended') return conflicted('manager_employment_ended');
 
-  const managerOf = await currentManagerGraph(transaction, dependencies);
+  const lines = (await dependencies.stores.reportingLines.all(transaction)).filter(
+    (line) => line.lineType === 'primary',
+  );
+  const closesALoop = instantsIn(lines, period).some((instant) =>
+    wouldCloseALoop(
+      command.employmentId,
+      command.managerEmploymentId,
+      managerGraphOn(lines, instant),
+    ),
+  );
 
-  if (wouldCloseALoop(command.employmentId, command.managerEmploymentId, managerOf)) {
-    return conflicted('reporting_line_would_close_a_loop');
-  }
+  if (closesALoop) return conflicted('reporting_line_would_close_a_loop');
   return { ok: true, value: command.managerEmploymentId };
 };
 
-/**
- * Who currently reports to whom, as a map, for the cycle check.
- *
- * Reads every open primary line in the tenant. That is bounded by the number of *employments*
- * rather than by history, and it is the honest shape for a check that has to see the whole graph —
- * a walk that loaded one line per step would be a query per level of the hierarchy, on a hierarchy
- * with no maximum depth (AD-003). When a tenant's workforce makes this expensive, the answer is
- * the Phase 20 projection store, not a shallower check.
- */
-const currentManagerGraph = async (
-  transaction: Transaction,
-  dependencies: EmploymentDependencies,
-): Promise<ReadonlyMap<string, string>> => {
-  const lines = await dependencies.stores.reportingLines.all(transaction);
+/** When the new line is in force: from its date until the change that already follows it. */
+interface Period {
+  readonly from: Date;
+  readonly to?: Date | undefined;
+}
 
-  return new Map(
-    lines
-      .filter((line) => line.lineType === 'primary' && line.effectiveTo === undefined)
-      .map((line) => [line.employmentId, line.managerEmploymentId] as const),
-  );
+/**
+ * Every date in the new line's period on which the hierarchy can differ: its own start, and the
+ * start or end of any other line inside it.
+ *
+ * The check used to read only lines with no end date. Once a later change was scheduled, the line
+ * in force today had an end date and dropped out of the graph, so a loop *today* was saved
+ * (walkthrough 2 Dec: Lina reported to Maya while Maya reported to Lina).
+ */
+const instantsIn = (lines: readonly ReportingLineState[], period: Period): readonly Date[] => {
+  const inside = (instant: Date): boolean =>
+    instant.getTime() > period.from.getTime() &&
+    (period.to === undefined || instant.getTime() < period.to.getTime());
+  const boundaries = lines
+    .flatMap((line) => [line.effectiveFrom, line.effectiveTo])
+    .filter((instant): instant is Date => instant !== undefined && inside(instant));
+
+  return [period.from, ...boundaries];
 };
+
+/**
+ * Who reports to whom on a date, as a map, for the cycle check.
+ *
+ * Reads every primary line in the tenant once. That is bounded by the number of *employments* and
+ * their changes, and it is the honest shape for a check that has to see the whole graph — a walk
+ * that loaded one line per step would be a query per level of the hierarchy, on a hierarchy with
+ * no maximum depth (AD-003). When a tenant's workforce makes this expensive, the answer is the
+ * Phase 20 projection store, not a shallower check.
+ */
+const managerGraphOn = (
+  lines: readonly ReportingLineState[],
+  instant: Date,
+): ReadonlyMap<string, string> =>
+  new Map(
+    openOn(lines, instant).map((line) => [line.employmentId, line.managerEmploymentId] as const),
+  );
 
 /** Closes the line in force at the effective date, if there is one. */
 const closeCurrentLine = async (

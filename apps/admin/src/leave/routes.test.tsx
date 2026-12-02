@@ -3,7 +3,6 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import leavePage from '../app/leave/(register)/page';
-import leaveLoading from '../app/leave/(register)/loading';
 import requestPage from '../app/leave/requests/[leaveRequestId]/page';
 import requestNotFound from '../app/leave/requests/[leaveRequestId]/not-found';
 import standingPage from '../app/leave/balances/[employmentId]/page';
@@ -137,14 +136,6 @@ describe('the leave register route', () => {
     expect(destination?.href).toBe('/leave');
     expect(`/leave/requests/${REQUEST_A}`.startsWith('/leave/')).toBe(true);
     expect(`/leave/balances/${EMPLOYMENT_A}`.startsWith('/leave/')).toBe(true);
-  });
-
-  it('holds the layout still while it waits, and shows no placeholder figure', () => {
-    const markup = markupOf(leaveLoading());
-
-    expect(markup).toContain('aria-busy="true"');
-    // Text only: the class names carry digits, the page carries none.
-    expect(markup.replaceAll(/<[^>]*>/g, '')).toBe('');
   });
 });
 

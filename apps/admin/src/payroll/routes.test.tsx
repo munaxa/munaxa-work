@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import payrollPage from '../app/payroll/page';
-import payrollLoading from '../app/payroll/loading';
+import payrollLoading from '../app/payroll/results/[payrollResultId]/loading';
 import runPage from '../app/payroll/runs/[payrollRunId]/page';
 import runNotFound from '../app/payroll/runs/[payrollRunId]/not-found';
 import resultPage from '../app/payroll/results/[payrollResultId]/page';
@@ -162,7 +162,8 @@ describe('the payroll run route', () => {
     await run();
 
     expect(asked[0]).toBe(`${BASE}/runs/${RUN}`);
-    expect(asked).toHaveLength(8);
+    // The run's seven reads, the signed-in person's grants (for the actions) and the names.
+    expect(asked).toHaveLength(10);
   });
 
   it('names the run it was asked for, and opens its results', async () => {

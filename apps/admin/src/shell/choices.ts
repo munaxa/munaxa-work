@@ -67,7 +67,7 @@ export const positionChoices = async (language: Language): Promise<Choice[]> =>
     }));
 
 export const personChoices = async (language: Language): Promise<Choice[]> =>
-  itemsOf(await apiRead<Paged<PersonView>>('/people'))
+  itemsOf(await apiRead<Paged<PersonView>>(`/people?${PAGE}`))
     .filter((person) => person.status !== 'archived' && person.status !== 'merged')
     .map((person) => ({
       value: person.personId,
@@ -95,4 +95,12 @@ export const employmentNames = async (language: Language): Promise<ReadonlyMap<s
       const name = nameIn(employment.personName, language);
       return name === undefined ? [] : [[employment.employmentId, name] as const];
     }),
+  );
+
+/** Person to the job they hold now, for the people register's "Open job" link (F3). */
+export const currentJobs = async (): Promise<ReadonlyMap<string, string>> =>
+  new Map(
+    itemsOf(await apiRead<Paged<EmploymentView>>(`/employments?${PAGE}`))
+      .filter((employment) => employment.status !== 'ended')
+      .map((employment) => [employment.personId, employment.employmentId] as const),
   );

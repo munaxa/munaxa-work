@@ -35,7 +35,8 @@ export const unwrapOrThrow = <TValue>(result: Result<TValue, HandlerFailure>): T
     case 'not_found':
       throw new NotFoundException(`No such ${result.error.resource}.`);
     case 'conflict':
-      throw new ConflictException(result.error.reason);
+      // A catalogue key, as a refusal's is: the portal printed the bare reason raw (walkthrough 2 Dec).
+      throw new ConflictException(`employment.rejection.${result.error.reason}`);
     case 'rejected':
       // The reason is a catalogue key, so the portal renders it in the reader's language.
       throw new UnprocessableEntityException(result.error.reason);

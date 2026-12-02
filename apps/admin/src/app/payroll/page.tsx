@@ -14,6 +14,10 @@ import {
   answeredNothing,
 } from '../../payroll/workspace';
 import { DefinitionsSection, GroupsSection, PeriodsSection } from '../../payroll/configuration';
+import { DeductionForm, RunPayrollSection } from '../../payroll/controls';
+import { FlashBanner } from '../../shell/form-kit';
+import { readFlash } from '../../shell/form-result';
+import { currentProfile } from '../../shell/session-profile';
 
 /**
  * Payroll, as work rather than as eighteen cards.
@@ -33,9 +37,10 @@ import { DefinitionsSection, GroupsSection, PeriodsSection } from '../../payroll
  *
  * **`?lang=ar`** switches language *and* direction together.
  *
- * **It offers no control.** Calculating, approving, finalizing and reversing are writes, and a
- * request from this portal carries no principal, so a button here would post unauthenticated and
- * answer 401.
+ * **Calculating starts here** (F26): one button per open period, for a person holding
+ * `payroll.calculate`, and a form to add a deduction for `payroll.manage`. Approving, finalizing
+ * and reversing are on the run's own page. No `loading.tsx` wraps this page, because a skeleton
+ * above a page that saves stops the browser following the redirect back.
  */
 
 export const metadata: Metadata = { title: 'Payroll' };
@@ -52,7 +57,11 @@ const PayrollPage = async ({ searchParams }: PageProps): Promise<ReactNode> => {
   const requested = single(parameters['lang']);
   const language: Language = isLanguage(requested) ? requested : 'en';
   const t = payrollTranslator(language);
-  const workspace = await loadPayrollWorkspace();
+  const [workspace, profile, flash] = await Promise.all([
+    loadPayrollWorkspace(),
+    currentProfile(),
+    readFlash(single(parameters['r'])),
+  ]);
   // H-3: when nothing answered, say why — signed out, not permitted, or unavailable — rather than
   // always "not signed in".
   const access = answeredNothing(workspace) ? await accessOf('/payroll/dashboard') : 'ok';
@@ -66,6 +75,8 @@ const PayrollPage = async ({ searchParams }: PageProps): Promise<ReactNode> => {
           description={t('payroll.label.payrollLead')}
         />
 
+        <FlashBanner flash={flash} language={language} />
+
         {answeredNothing(workspace) ? (
           <AccessState state={access} language={language} screen={screen} />
         ) : (
@@ -73,6 +84,12 @@ const PayrollPage = async ({ searchParams }: PageProps): Promise<ReactNode> => {
             <PayrollOverview t={t} dashboard={workspace.dashboard} />
 
             <Stack gap={8}>
+              <RunPayrollSection
+                t={t}
+                language={language}
+                periods={workspace.periods}
+                profile={profile}
+              />
               <RunsSection t={t} language={language} runs={workspace.runs} />
               <PeriodsSection t={t} periods={workspace.periods} />
               <GroupsSection t={t} language={language} groups={workspace.groups} />
@@ -81,6 +98,12 @@ const PayrollPage = async ({ searchParams }: PageProps): Promise<ReactNode> => {
                 language={language}
                 definitions={workspace.definitions}
                 group={workspace.definitionsGroup}
+              />
+              <DeductionForm
+                t={t}
+                language={language}
+                group={workspace.definitionsGroup}
+                profile={profile}
               />
             </Stack>
           </>

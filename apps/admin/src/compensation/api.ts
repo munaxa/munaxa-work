@@ -125,9 +125,9 @@ const lists = async (): Promise<
   scales: itemsOf(await read<Page<PayScaleView>>('/scales')),
   steps: itemsOf(await read<Page<SalaryStepView>>('/steps')),
   components: itemsOf(await read<Page<CompensationComponentView>>('/components')),
-  recurring: itemsOf(await read<Page<RecurringCompensationView>>('/recurring')),
-  oneTime: itemsOf(await read<Page<OneTimeCompensationView>>('/one-time')),
-  adjustments: itemsOf(await read<Page<CompensationAdjustmentView>>('/adjustments')),
+  recurring: itemsOf(await read<Page<RecurringCompensationView>>('/recurring?size=200')),
+  oneTime: itemsOf(await read<Page<OneTimeCompensationView>>('/one-time?size=200')),
+  adjustments: itemsOf(await read<Page<CompensationAdjustmentView>>('/adjustments?size=200')),
   imports: itemsOf(await read<Page<ImportBatchView>>('/imports')),
 });
 
