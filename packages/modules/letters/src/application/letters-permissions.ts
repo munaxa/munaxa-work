@@ -7,9 +7,10 @@
  * could not read directly: anybody who may request an employment certificate would be able to
  * request one whose template happens to print a figure.
  *
- * `letter.request-own` is declared and **enforced nowhere**, exactly as `document.read-own` is and
- * for the same reason: there is no authenticated-principal-to-employment resolution in this
- * repository (ADR-0032). The contract exists; self-service routing is `NOT VERIFIED`.
+ * `letter.request-own` guards the employee's own letters in the Work app (`me/letters`): whose they
+ * are is resolved on the server from the authenticated membership (`LettersAudiencePort`), the
+ * same resolution Leave and Payroll's self-service use, and only templates HR marked
+ * `employeeRequestable` can be asked for.
  */
 export const LettersPermissions = {
   templateRead: 'letter.template.read',
@@ -34,7 +35,7 @@ export const LettersPermissions = {
   verify: 'letter.verify',
   /** Reading what reconciliation found, and the register-wide view. */
   manage: 'letter.manage',
-  /** Declared; enforced nowhere. Self-service routing does not exist. */
+  /** Reading one's own letters and asking for one HR offers to employees (`me/letters`). */
   requestOwn: 'letter.request-own',
 } as const;
 

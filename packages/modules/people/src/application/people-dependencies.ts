@@ -1,6 +1,7 @@
 import type { PermissionChecker, UnitOfWork } from '@work/kernel';
 
 import type { Clock, DisclosurePort, IdentifierDigestPort, PeopleStores } from './people-ports.js';
+import type { PeopleAudiencePort } from './people-audience-port.js';
 
 /**
  * Everything this module's use cases need, injected once.
@@ -27,4 +28,9 @@ export interface PeopleDependencies {
   readonly digest: IdentifierDigestPort;
   readonly disclosure: DisclosurePort;
   readonly clock: Clock;
+  /**
+   * Who "me" is, for `people.my-profile`. Absent in a composition without Identity, where nobody
+   * reads their own record this way.
+   */
+  readonly audience?: PeopleAudiencePort;
 }

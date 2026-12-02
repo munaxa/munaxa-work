@@ -32,6 +32,7 @@ export type {
   LetterSourcePort,
   LetterSources,
   LetterSubject,
+  LettersAudiencePort,
   LettersStores,
   Page,
   Paged,
@@ -66,3 +67,5 @@ export { LetterTemplateController } from './api/template.controller.js';
 export { LetterRequestController } from './api/letter.controller.js';
 export { LetterIssuanceController } from './api/issuance.controller.js';
 export { IssuedLetterController } from './api/issued.controller.js';
+export { MyLettersController } from './api/my-letters.controller.js';
+export type { OwnLettersView } from './application/self-service.use-case.js';

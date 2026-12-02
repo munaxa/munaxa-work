@@ -18,6 +18,7 @@ import type { AttendanceDependencies } from './attendance-dependencies.js';
 import { AttendancePermissions } from './attendance-permissions.js';
 import { DEFAULT_ZONE, zoneFor } from './expectation-resolution.js';
 import { recordEventHandler, type EventRecorded } from './ingest.use-case.js';
+import type { PunchLocation } from '../domain/time-event.js';
 import {
   currentPunches,
   MAX_OWN_RANGE_DAYS,
@@ -47,6 +48,8 @@ import {
  *   used can never return their punch (`alreadyRecorded`) to this caller.
  *
  * Reads leave out device evidence and coordinates, which `attendance.read-own` does not cover.
+ * The app may send where the phone was (`location`); it is stored as the punch's evidence through
+ * the same validation as any other source, and the employee's own reads never return it.
  */
 
 export interface ReadMyAttendance extends Query {
@@ -62,6 +65,12 @@ export interface RecordMyPunch extends Command {
   readonly clientKey: string;
   readonly reportedAt?: Date;
   readonly capturedOffline?: boolean;
+  /**
+   * Where the phone was, when the person allowed the app to tell. Evidence kept on the punch for
+   * whoever reviews the day, never a verdict: there is no work location to check it against
+   * (ADR-0055), so a punch without one, or far from the office, is recorded exactly the same.
+   */
+  readonly location?: PunchLocation;
 }
 
 /** A client key: letters, digits and dashes, as a UUID is. Bounded, so it carries nothing else. */
@@ -188,6 +197,7 @@ export const recordMyPunchHandler = (
         ...(command.capturedOffline === undefined
           ? {}
           : { capturedOffline: command.capturedOffline }),
+        ...(command.location === undefined ? {} : { location: ownLocation(command.location) }),
       });
 
       if (!recorded.ok) return recorded;
@@ -205,3 +215,10 @@ export const recordMyPunchHandler = (
     },
   };
 };
+
+/** Only the three fields a punch location has: nothing else the app sent is carried into the row. */
+const ownLocation = (location: PunchLocation): PunchLocation => ({
+  latitude: location.latitude,
+  longitude: location.longitude,
+  ...(location.accuracyMetres === undefined ? {} : { accuracyMetres: location.accuracyMetres }),
+});

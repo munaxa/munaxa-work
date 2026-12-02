@@ -25,6 +25,13 @@
  * who holds them; this module only says what they are and what they guard.
  */
 export const PeoplePermissions = {
+  /**
+   * A person reading their own record, in the Munaxa Work app: their name, contact details,
+   * addresses, emergency contacts, education and certificates. Never another person's, never an
+   * identifier, a note, a tag or a sensitive field. Whose record it is comes from the server.
+   */
+  readOwn: 'people.read-own',
+
   /** Seeing that a person exists, their number, and their name. The ordinary directory read. */
   personRead: 'people.person.read',
   personManage: 'people.person.manage',

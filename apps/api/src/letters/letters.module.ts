@@ -5,6 +5,7 @@ import {
   LetterRequestController,
   LetterTemplateController,
   LettersDispatcher,
+  MyLettersController,
 } from '@work/letters';
 import { Dispatcher } from '@work/kernel';
 
@@ -30,6 +31,8 @@ import { IdentityModule } from '../identity/identity.module.js';
     LetterRequestController,
     LetterIssuanceController,
     IssuedLetterController,
+    // `me/letters` shares no prefix with `letters/`, so its place in this list is free.
+    MyLettersController,
   ],
   providers: [
     {

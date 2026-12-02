@@ -210,3 +210,14 @@ export interface VerificationTokenPort {
 export interface Clock {
   now(): Date;
 }
+
+/**
+ * Who "me" is, for an employee's own letters: their primary employment and its person, resolved on
+ * the server from the authenticated membership, never from anything a caller sends. Every failure
+ * is "nobody": an outage shows no letters and refuses a request.
+ */
+export interface LettersAudiencePort {
+  ownEmployment(): Promise<
+    { readonly employmentId: string; readonly personId: string } | undefined
+  >;
+}

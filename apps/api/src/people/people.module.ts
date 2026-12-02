@@ -3,6 +3,7 @@ import {
   ContactsController,
   DuplicatesController,
   IdentifiersController,
+  MyProfileController,
   PeopleController,
   PeopleDispatcher,
   PersonLifecycleController,
@@ -38,6 +39,8 @@ import { IdentityModule } from '../identity/identity.module.js';
   // `people.controller.spec.ts` asserts that both resolve to the collection, so a reordering is a
   // failing test rather than a 404 somebody finds in production.
   controllers: [
+    // `GET /me/profile` shares no prefix with `/people`, so its place in this list is free.
+    MyProfileController,
     DuplicatesController,
     TransferController,
     PersonLifecycleController,

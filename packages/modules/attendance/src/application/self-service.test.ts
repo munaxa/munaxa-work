@@ -153,6 +153,67 @@ describe('My attendance (self-service)', () => {
     });
   });
 
+  it('keeps the phone’s location as the punch’s evidence, and never returns it to the employee', async () => {
+    const { admin, as, stores } = twoCallers();
+
+    await asTenant(TENANT_A, async () => {
+      const configured = await aConfiguredSchedule(admin);
+      const mine = await anAssignedEmployment(admin, configured);
+
+      testClock.value = at;
+      const punch = await send<OwnPunchRecorded>(as(mine), {
+        commandName: 'attendance.record-own-punch',
+        kind: 'clock_in',
+        clientKey: 'located-0001',
+        location: { latitude: 31.9539, longitude: 35.9106, accuracyMetres: 12, extra: 'dropped' },
+      });
+
+      expect(punch.ok).toBe(true);
+      expect(stores.events.rows[0]).toMatchObject({
+        employmentId: mine,
+        latitude: 31.9539,
+        longitude: 35.9106,
+        locationAccuracyMetres: 12,
+      });
+      expect(JSON.stringify(punch.ok && punch.value)).not.toContain('31.9539');
+
+      const view = await ask<OwnAttendanceView>(as(mine), {
+        queryName: 'attendance.my-attendance',
+      });
+
+      expect(JSON.stringify(view.ok && view.value)).not.toContain('31.9539');
+    });
+  });
+
+  it('records a punch with no location exactly as before, and refuses half a position', async () => {
+    const { admin, as, stores } = twoCallers();
+
+    await asTenant(TENANT_A, async () => {
+      const configured = await aConfiguredSchedule(admin);
+      const mine = await anAssignedEmployment(admin, configured);
+
+      testClock.value = at;
+      const refused = await send(as(mine), {
+        commandName: 'attendance.record-own-punch',
+        kind: 'clock_in',
+        clientKey: 'located-0002',
+        location: { latitude: 91, longitude: 35.9 },
+      });
+
+      expect(refused.ok).toBe(false);
+      expect(stores.events.rows).toHaveLength(0);
+
+      const plain = await send(as(mine), {
+        commandName: 'attendance.record-own-punch',
+        kind: 'clock_in',
+        clientKey: 'located-0003',
+      });
+
+      expect(plain.ok).toBe(true);
+      expect(stores.events.rows[0]?.latitude).toBeUndefined();
+    });
+  });
+
   it('refuses kinds other than clock in and out, and keys that are not plain', async () => {
     const { admin, as, stores } = twoCallers();
 
