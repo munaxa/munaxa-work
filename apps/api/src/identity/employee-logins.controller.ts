@@ -39,8 +39,9 @@ const validated = (expectedType: new () => object): ValidationPipe =>
  *     GET    /api/v1/identity/member-sign-ins?membershipIds=a,b            email, name, invitation
  *     GET    /api/v1/identity/employments/:employmentId/login              whether a job has a login
  *
- * Writes need `identity.membership.manage` (sensitive: a second factor); the reads need
- * `identity.membership.read`. Identity decides again as the administrator, in their organisation.
+ * Add, resend and withdraw need `identity.employee-login.manage` (walkthrough F5: HR gives logins
+ * without administering members); the two-step reset needs `identity.membership.manage`. Both are
+ * sensitive (a second factor). The reads need `identity.membership.read`. Identity decides again as the administrator, in their organisation.
  */
 @ApiTags('identity')
 @ApiForbiddenResponse({ description: 'Requires the permission named, or `work.mfa_required`.' })

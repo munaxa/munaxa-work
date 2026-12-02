@@ -248,3 +248,29 @@ describe('identity.link-employment and make-employment-primary (review 02 Addend
     });
   });
 });
+
+describe('who may give an employee login (walkthrough F5)', () => {
+  it('needs identity.employee-login.manage, not identity.membership.manage', async () => {
+    const administrator = harnessFor(TENANT_A, ['identity.membership.manage']);
+    const refused = await asTenant(TENANT_A, () =>
+      addLogin(administrator, 'platform-f5', uuidV7()),
+    );
+    expect(refused).toMatchObject({
+      ok: false,
+      error: { kind: 'forbidden', permission: 'identity.employee-login.manage' },
+    });
+    for (const operation of [
+      () =>
+        send(administrator, {
+          commandName: 'identity.withdraw-employee-login',
+          membershipId: uuidV7(),
+        }),
+      () => ask(administrator, { queryName: 'identity.account-membership', platformUserId: 'p' }),
+    ]) {
+      expect(await asTenant(TENANT_A, operation)).toMatchObject({
+        ok: false,
+        error: { kind: 'forbidden' },
+      });
+    }
+  });
+});

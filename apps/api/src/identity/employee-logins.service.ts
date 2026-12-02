@@ -15,6 +15,7 @@ import type { Request } from 'express';
 
 import { accountsOf, recordLogin } from './employee-logins.accounts.js';
 import { employmentNumberOf, retryAnswer } from './employee-logins.numbers.js';
+import { requireEmailOnRecord } from './employee-logins.on-record.js';
 import { undoAdd } from './employee-logins.undo.js';
 import {
   type AddLoginInput,
@@ -36,6 +37,7 @@ import { PlatformPermissionChecker } from './permission-checker.js';
 
 export type { AddLoginInput } from './employee-logins.refusals.js';
 import {
+  EMPLOYEE_LOGIN,
   MANAGE,
   WORK_ROLES_CLIENT,
   WORK_ROLES_LIMITER,
@@ -49,8 +51,10 @@ export const EMPLOYEE_ROLE = 'work-employee';
 /**
  * "Add employee login" and the member list's sign-in details (walkthrough C-1; ADR-0082).
  *
- * One guarded flow for a company administrator holding `identity.membership.manage` (a sensitive
- * permission, so a second factor): the employment must exist in this tenant; Identity adds the
+ * One guarded flow for somebody holding `identity.employee-login.manage` (walkthrough F5: the
+ * organisation administrator, the HR administrator and the HR officer; a sensitive permission, so
+ * a second factor; resetting two-step sign-in stays behind `identity.membership.manage`): the
+ * employment must exist in this tenant; Identity adds the
  * sign-in in the tenant's own Identity organisation with `work-employee` and emails the person a
  * link to choose their password; then Work, in one transaction, admits that account, links it to
  * the employment and opens the employee portal. Each step is idempotent, so a retry after any
@@ -71,11 +75,12 @@ export class EmployeeLoginsService {
   ) {}
 
   public async add(request: Request, input: AddLoginInput): Promise<Record<string, unknown>> {
-    if (!(await this.checker.holds(MANAGE))) throw forbidden(MANAGE);
+    if (!(await this.checker.holds(EMPLOYEE_LOGIN))) throw forbidden(EMPLOYEE_LOGIN);
     const call = roleCallFor(request, this.limiter);
     const principal = principalOf(request);
     if (sameAddress(principal?.email, input.email)) throw isCaller();
     const employeeNumber = await this.employmentNumberOf(input.employmentId);
+    await requireEmailOnRecord(this.dispatcher, this.checker, input);
 
     const existing = await this.existingLogin(call, input, employeeNumber);
     if (existing !== undefined) return existing;
@@ -88,6 +93,7 @@ export class EmployeeLoginsService {
       ...input,
       ...(input.email === undefined ? { employeeNumber } : {}),
       role: EMPLOYEE_ROLE,
+      job: employeeNumber,
     });
     await this.refuseTaken(call, added, principal, input.employmentId);
     const joined = await this.join(call, added, input.employmentId);
@@ -146,7 +152,7 @@ export class EmployeeLoginsService {
   }
 
   public async resend(request: Request, membershipId: string): Promise<Record<string, unknown>> {
-    if (!(await this.checker.holds(MANAGE))) throw forbidden(MANAGE);
+    if (!(await this.checker.holds(EMPLOYEE_LOGIN))) throw forbidden(EMPLOYEE_LOGIN);
     const call = roleCallFor(request, this.limiter);
     const [account] = await this.accountsOf([membershipId]);
     if (account === undefined) throw new NotFoundException('No such membership.');
@@ -156,7 +162,7 @@ export class EmployeeLoginsService {
   }
 
   public async withdraw(request: Request, membershipId: string): Promise<Record<string, unknown>> {
-    if (!(await this.checker.holds(MANAGE))) throw forbidden(MANAGE);
+    if (!(await this.checker.holds(EMPLOYEE_LOGIN))) throw forbidden(EMPLOYEE_LOGIN);
     const call = roleCallFor(request, this.limiter);
     const [account] = await this.accountsOf([membershipId]);
     if (account === undefined) throw new NotFoundException('No such membership.');

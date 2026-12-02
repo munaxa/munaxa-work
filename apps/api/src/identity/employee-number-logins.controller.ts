@@ -11,7 +11,8 @@ import { EmployeeNumberLoginsService } from './employee-logins.numbers.js';
  *     POST /api/v1/identity/members/:membershipId/setup-code                one-time setup code
  *     POST /api/v1/identity/employments/:employmentId/login/employee-number  number for a login
  *
- * Both need `identity.membership.manage` (sensitive: a second factor). Identity decides again as
+ * Both need `identity.membership.manage` (sensitive: a second factor); an HR officer adds logins but
+ * an administrator gives the code (security review of walkthrough F5). Identity decides again as
  * the administrator, in their organisation, and audits.
  */
 @ApiTags('identity')

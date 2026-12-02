@@ -59,8 +59,18 @@ to create for a rehire.
 ### Adding an employee's login
 
 Contract for the admin screen (walkthrough C-1, [ADR-0082](adr/0082-an-administrator-adds-an-employee-login-through-work.md)).
-Writes need `identity.membership.manage`, which is sensitive, so a session with a second factor
-(`403 work.mfa_required` otherwise). Reads need `identity.membership.read`. Every call forwards your
+Writes need `identity.employee-login.manage` (walkthrough F5, 2 Dec 2026: held by the organisation
+administrator, the HR administrator and the HR officer), which is sensitive, so a session with a
+second factor (`403 work.mfa_required` otherwise). Reads need `identity.membership.read`. Identity
+holds somebody who gives logins without administering members (no `identity.membership.manage`) to
+the `work-employee` role and to unused accounts that hold no other role in the organisation (`403`
+otherwise), and keeps the role routes and the two-step reset for member administrators. Without
+`identity.membership.manage`, Work invites only an address already on the person's record
+(`403 work.login_email_not_on_record`). They may give a setup code (below) for a login that holds
+only `work-employee`; "use the employment number" stays with `identity.membership.manage`.
+Identity emails the organisation's administrators every login and setup code given by somebody
+who does not administer members: who gave it, to which address or number, and the job's
+employment number (owner decisions of 2 Dec 2026). Every call forwards your
 own sign-in to Identity, which decides again as you, in your organisation, and audits it; Work
 records `work.employee_login` with the outcome and the correlation id it sent to Identity.
 

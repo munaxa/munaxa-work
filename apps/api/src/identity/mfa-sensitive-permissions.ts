@@ -47,6 +47,7 @@ const CONFIGURATION_READS: ReadonlySet<string> = new Set([
  */
 const SENSITIVE_AREAS: ReadonlySet<string> = new Set([
   'identity.membership.manage',
+  'identity.employee-login.manage',
   'identity.user.manage',
   'identity.invitation.manage',
   'identity.delegation.manage',
