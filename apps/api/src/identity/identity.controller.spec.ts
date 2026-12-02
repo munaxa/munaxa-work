@@ -148,6 +148,16 @@ describe('the identity API', () => {
       expect(body.page).toBe(1);
       expect(body.total).toBe(0);
     });
+
+    it('accepts the page and page size the admin app sends in the query string', async () => {
+      const application = await started(authorized);
+      const response = await request(serverOf(application)).get(
+        '/api/v1/identity/members?page=1&pageSize=25',
+      );
+
+      expect(response.status).toBe(200);
+      expect((response.body as InvitationListBody).page).toBe(1);
+    });
   });
 
   describe('authorization', () => {

@@ -70,8 +70,14 @@ admits membership only; that person's grants still come from their Identity role
 
 Optional: `WORK_TENANT_ID` (sent as `X-Munaxa-Tenant` when the account belongs to several tenants),
 `WORK_API_BASE_URL`, `IDENTITY_BASE_URL`, `IDENTITY_ORIGIN`, `IDENTITY_ORGANISATION`. The account
-needs the HR, time and leave, compensation and payroll configuration grants: the
-`work-testing-org-admin` persona (MW-003). Exit codes: 0 done, 1 a request failed (the message names
+needs the HR, time and leave, compensation and payroll configuration grants. No single Testing
+persona holds them all: `work-testing-org-admin` (MW-003) alone is refused `compensation.read`.
+Give the account four Identity roles in its organisation: `work-testing-org-admin`,
+`work-testing-hr-officer`, `work-testing-time-leave-officer` and `work-testing-payroll-preparer`
+(together they cover every route the loader calls; Testing, 1 Dec 2026). In Testing, Identity
+must run with `IDENTITY_TOKEN_PRODUCT_GRANTS=omit` so Work reads those grants by introspection: with
+`embed` the grants of four roles do not fit in the 4 KB session cookie, and the sign-in opens no
+session. Exit codes: 0 done, 1 a request failed (the message names
 the route and the API's reason), 2 incomplete inputs or a refused target. Output is codes and counts only; never a
 token, a password or a person's name.
 
