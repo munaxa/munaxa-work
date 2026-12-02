@@ -208,7 +208,8 @@ class S {
   String get noPayslipYet => _t('None yet', 'لا يوجد بعد');
   String get thisWeek => _t('This week', 'هذا الأسبوع');
   String get myRequests => _t('My requests', 'طلباتي');
-  String get noRequestsYet => _t('You have not asked for any leave yet.', 'لم تطلب أي إجازة بعد.');
+  String get noRequestsYet => _t('You have not asked for anything yet.', 'لم تقدّم أي طلب بعد.');
+  String get noLeaveYet => _t('You have not asked for any leave yet.', 'لم تطلب أي إجازة بعد.');
 
   // Attendance
   String get week => _t('Week', 'الأسبوع');
@@ -408,6 +409,201 @@ class S {
     'You are signed in, but your account is not in a Munaxa Work company yet. Ask your HR team to invite you.',
     'سجّلت الدخول، لكن حسابك ليس ضمن شركة في Munaxa Work بعد. اطلب من فريق الموارد البشرية دعوتك.',
   );
+  // Home: my last pay, balances, the clock card's map, recent requests
+  String get lastPay => _t('Last pay', 'آخر راتب');
+  String get showAmount => _t('Show amount', 'إظهار المبلغ');
+  String get hideAmount => _t('Hide amount', 'إخفاء المبلغ');
+  String get available => _t('available', 'متاحة');
+  String timeNow(String time) => _t('The time is $time', 'الساعة الآن $time');
+  String get yourLocation => _t('Your location', 'موقعك');
+  String nearPlace(String place) => _t('Near $place', 'بالقرب من $place');
+  String withinMetres(int metres) => _t('within $metres m', 'بدقة $metres م');
+  String get findingPlace => _t('Finding where you are…', 'جارٍ تحديد موقعك…');
+  String get locationNotShown => _t('Location not shown', 'الموقع غير معروض');
+  String get locationSaved =>
+      _t('Your location is saved with each clock-in and clock-out.', 'يُحفظ موقعك مع كل تسجيل حضور وانصراف.');
+  String get locationWillAsk => _t(
+    'When you clock in, the app asks for your location and saves it with the punch.',
+    'عند تسجيل الحضور يطلب التطبيق موقعك ويحفظه مع التسجيل.',
+  );
+  String get locationRefused => _t(
+    'Location is off for Munaxa Work. You can still clock in, without it.',
+    'الموقع متوقف لتطبيق Munaxa Work. يمكنك تسجيل الحضور بدونه.',
+  );
+  String get locationServiceOff => _t(
+    'Location is off on this phone. You can still clock in, without it.',
+    'خدمة الموقع متوقفة على هذا الهاتف. يمكنك تسجيل الحضور بدونها.',
+  );
+  String get openSettings => _t('Turn on', 'تفعيل');
+  String get recentRequests => _t('Recent requests', 'أحدث الطلبات');
+  String get seeAll => _t('See all', 'عرض الكل');
+  String askedOn(String date) => _t('Asked on $date', 'طُلب في $date');
+
+  // Letters
+  String get letter => _t('Letter', 'خطاب');
+  String get askForLetter => _t('Ask for a letter', 'طلب خطاب');
+  String get lettersHint => _t('Salary certificate and more', 'شهادة راتب وغيرها');
+  String lettersInProgress(int count) =>
+      _t(count == 1 ? '1 letter in progress' : '$count letters in progress', 'خطابات قيد التنفيذ: $count');
+  String get myLetters => _t('My letters', 'خطاباتي');
+  String get myLettersHint => _t('Ask for a letter and follow it', 'اطلب خطابًا وتابع حالته');
+  String get myLetterRequests => _t('Letters I asked for', 'الخطابات التي طلبتها');
+  String get whichLetter => _t('Which letter?', 'أي خطاب؟');
+  String get letterNeedsApproval => _t('Needs approval first', 'يحتاج إلى موافقة أولًا');
+  String get letterLanguage => _t('Language of the letter', 'لغة الخطاب');
+  String get letterPurpose => _t('What is it for? (optional)', 'ما الغرض منه؟ (اختياري)');
+  String get letterPurposeHint => _t('For example, a bank loan', 'مثلًا، قرض بنكي');
+  String get letterAddressee => _t('Addressed to (optional)', 'موجّه إلى (اختياري)');
+  String get letterAddresseeHint => _t('For example, To whom it may concern', 'مثلًا، إلى من يهمه الأمر');
+  String get sendLetterRequest => _t('Send request', 'إرسال الطلب');
+  String get letterSent => _t('Your request was sent to HR.', 'أُرسل طلبك إلى الموارد البشرية.');
+  String get letterPreparing => _t('Being prepared', 'قيد الإعداد');
+  String get letterReady => _t('Issued', 'صدر');
+  String reference(String number) => _t('Reference $number', 'المرجع $number');
+  String issuedOn(String date) => _t('Issued on $date', 'صدر في $date');
+  String get noLetterTypes => _t(
+    'Your company does not offer letters in the app yet. Ask HR.',
+    'لا تتيح شركتك طلب الخطابات من التطبيق بعد. اسأل الموارد البشرية.',
+  );
+  String get noLettersYet => _t('You have not asked for a letter yet.', 'لم تطلب أي خطاب بعد.');
+  String get lettersFromHr => _t(
+    'HR gives you the signed letter. Quote its reference number when you ask.',
+    'تسلّمك الموارد البشرية الخطاب الموقّع. اذكر رقمه المرجعي عند السؤال عنه.',
+  );
+
+  // My profile
+  String get myDetails => _t('My details', 'بياناتي');
+  String get myProfile => _t('My profile', 'ملفي الشخصي');
+  String get myProfileHint =>
+      _t('Contact, address, emergency contacts, education', 'التواصل والعنوان وجهات الطوارئ والتعليم');
+  String knownAs(String name) => _t('Known as $name', 'يُعرف باسم $name');
+  String get contactDetails => _t('Contact details', 'بيانات التواصل');
+  String get address => _t('Address', 'العنوان');
+  String get emergencyContacts => _t('Emergency contacts', 'جهات الاتصال للطوارئ');
+  String get education => _t('Education', 'التعليم');
+  String get experience => _t('Experience', 'الخبرات');
+  String get certificates => _t('Certificates', 'الشهادات المهنية');
+  String get nothingRecorded => _t('Nothing recorded yet.', 'لا يوجد شيء مسجّل بعد.');
+  String get mainContact => _t('Main', 'أساسي');
+  String expiresOn(String date) => _t('Expires $date', 'تنتهي في $date');
+  String get expired => _t('Expired', 'منتهية');
+  String get expiresSoon => _t('Expires soon', 'تنتهي قريبًا');
+  String get profileChangesByHr => _t(
+    'Something out of date? Ask HR to change it.',
+    'هل هناك معلومة قديمة؟ اطلب من الموارد البشرية تعديلها.',
+  );
+  String get profileNotLinked => _t(
+    'Your account is not linked to your record yet. Ask HR.',
+    'حسابك غير مرتبط بسجلك بعد. اسأل الموارد البشرية.',
+  );
+
+  String channel(String code) => switch (code) {
+    'email' => _t('Email', 'البريد الإلكتروني'),
+    'mobile' => _t('Mobile', 'الجوال'),
+    'telephone' || 'phone' => _t('Telephone', 'الهاتف'),
+    _ => '',
+  };
+
+  String contactPurpose(String code) => switch (code) {
+    'personal' => _t('Personal', 'شخصي'),
+    'work' => _t('Work', 'العمل'),
+    _ => '',
+  };
+
+  String addressKind(String code) => switch (code) {
+    'residential' || 'home' => _t('Home', 'السكن'),
+    'postal' || 'mailing' => _t('Postal', 'بريدي'),
+    'permanent' => _t('Permanent', 'دائم'),
+    'temporary' => _t('Temporary', 'مؤقت'),
+    _ => _t('Address', 'عنوان'),
+  };
+
+  String relationship(String code) => switch (code) {
+    'spouse' || 'husband' || 'wife' => _t('Spouse', 'الزوج أو الزوجة'),
+    'father' => _t('Father', 'الأب'),
+    'mother' => _t('Mother', 'الأم'),
+    'parent' => _t('Parent', 'أحد الوالدين'),
+    'brother' => _t('Brother', 'الأخ'),
+    'sister' => _t('Sister', 'الأخت'),
+    'sibling' => _t('Brother or sister', 'الأخ أو الأخت'),
+    'son' => _t('Son', 'الابن'),
+    'daughter' => _t('Daughter', 'الابنة'),
+    'child' => _t('Child', 'أحد الأبناء'),
+    'relative' => _t('Relative', 'قريب'),
+    'friend' => _t('Friend', 'صديق'),
+    _ => _t('Contact', 'جهة اتصال'),
+  };
+
+  String country(String code) => _countries[code.toUpperCase()]?.call(this) ?? code.toUpperCase();
+
+  static final Map<String, String Function(S)> _countries = {
+    'JO': (s) => s._t('Jordan', 'الأردن'),
+    'SA': (s) => s._t('Saudi Arabia', 'السعودية'),
+    'AE': (s) => s._t('United Arab Emirates', 'الإمارات'),
+    'KW': (s) => s._t('Kuwait', 'الكويت'),
+    'QA': (s) => s._t('Qatar', 'قطر'),
+    'BH': (s) => s._t('Bahrain', 'البحرين'),
+    'OM': (s) => s._t('Oman', 'عُمان'),
+    'EG': (s) => s._t('Egypt', 'مصر'),
+    'LB': (s) => s._t('Lebanon', 'لبنان'),
+    'PS': (s) => s._t('Palestine', 'فلسطين'),
+    'IQ': (s) => s._t('Iraq', 'العراق'),
+    'SY': (s) => s._t('Syria', 'سوريا'),
+    'GB': (s) => s._t('United Kingdom', 'المملكة المتحدة'),
+    'US': (s) => s._t('United States', 'الولايات المتحدة'),
+  };
+
+  // Security: my password and my devices
+  String get security => _t('Security', 'الأمان');
+  String get changePassword => _t('Change password', 'تغيير كلمة المرور');
+  String get changePasswordBody => _t(
+    'After the change, every device signs out, this phone too. Then sign in with the new password.',
+    'بعد التغيير يُسجَّل الخروج من كل الأجهزة، ومنها هذا الهاتف. ثم سجّل الدخول بكلمة المرور الجديدة.',
+  );
+  String get currentPassword => _t('Current password', 'كلمة المرور الحالية');
+  String get fillPasswords => _t('Fill in every field.', 'املأ كل الحقول.');
+  String get passwordSameAsOld =>
+      _t('The new password must be different.', 'يجب أن تختلف كلمة المرور الجديدة عن الحالية.');
+  String get currentPasswordWrong =>
+      _t('Your current password is not right.', 'كلمة المرور الحالية غير صحيحة.');
+  String get changePasswordCodeBody => _t(
+    'Two-step sign-in is on. Type the 6-digit code from your authenticator app.',
+    'التحقق بخطوتين مفعّل. اكتب الرمز المكوّن من 6 أرقام من تطبيق المصادقة.',
+  );
+  String get passwordRules => _t(
+    'Use a long password that you do not use anywhere else.',
+    'استخدم كلمة مرور طويلة لا تستخدمها في أي مكان آخر.',
+  );
+  String get devices => _t('Where I am signed in', 'أين سجّلت الدخول');
+  String get devicesHint => _t('Last sign-in and your devices', 'آخر تسجيل دخول وأجهزتك');
+  String get thisPhone => _t('This phone', 'هذا الهاتف');
+  String signedInAt(String when) => _t('Signed in $when', 'سجّل الدخول $when');
+  String lastUsed(String when) => _t('Last used $when', 'آخر استخدام $when');
+  String get signOutOthers => _t('Sign out all other devices', 'تسجيل الخروج من الأجهزة الأخرى');
+  String get signOutOthersQuestion => _t(
+    'Sign out every other device? This phone stays signed in.',
+    'هل تريد تسجيل الخروج من كل الأجهزة الأخرى؟ سيبقى هذا الهاتف مسجّلًا.',
+  );
+  String signedOutOthers(int count) => _t(
+    count == 1 ? 'Signed out 1 other device.' : 'Signed out $count other devices.',
+    'تم تسجيل الخروج من الأجهزة الأخرى: $count.',
+  );
+  String get onlyThisDevice =>
+      _t('You are signed in on this phone only.', 'أنت مسجّل الدخول على هذا الهاتف فقط.');
+  String get devicesHelp => _t(
+    'Do not recognise a device? Sign out the others, then change your password.',
+    'هل هناك جهاز لا تعرفه؟ سجّل الخروج من الأجهزة الأخرى، ثم غيّر كلمة المرور.',
+  );
+
+  /// Identity names a device from a fixed list ("Android", "Chrome on Windows"); the product and
+  /// system names stay as they are, the words around them follow the language.
+  String deviceName(String name) {
+    if (name == 'Unknown device') return _t('Unknown device', 'جهاز غير معروف');
+    if (!isArabic) return name;
+    final parts = name.split(' on ');
+    return parts.length == 2 ? '${parts[0]} على ${parts[1]}' : name;
+  }
+
   String get close => _t('Close', 'إغلاق');
   String get cancel => _t('Cancel', 'إلغاء');
 

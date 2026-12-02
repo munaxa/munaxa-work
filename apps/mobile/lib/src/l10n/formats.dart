@@ -17,6 +17,16 @@ class Formats {
 
   String time(DateTime value) => _date('HH:mm', 'en').format(value.toLocal());
 
+  /// "10:42:07", the clock card's live time.
+  String clock(DateTime value) => _date('HH:mm:ss', 'en').format(value.toLocal());
+
+  /// "2 Dec, 10:42".
+  String dayTime(DateTime value) =>
+      '${_date('d MMM').format(value.toLocal())}${language == 'ar' ? '، ' : ', '}${time(value)}';
+
+  /// "2 Dec".
+  String shortDay(DateTime value) => _date('d MMM').format(value.toLocal());
+
   /// "Tuesday, 1 December".
   String longDay(DateTime value) =>
       _date(language == 'ar' ? 'EEEE، d MMMM' : 'EEEE, d MMMM').format(value.toLocal());

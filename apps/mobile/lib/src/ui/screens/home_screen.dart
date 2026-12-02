@@ -6,13 +6,18 @@ import 'package:flutter/services.dart';
 import '../../api/models.dart';
 import '../../api/work_api.dart';
 import '../../app/app_state.dart';
+import '../../app/location.dart';
 import '../../app/punch_queue.dart';
 import '../../theme/theme.dart';
 import '../widgets/brand.dart';
+import '../widgets/clock_map.dart';
 import '../widgets/common.dart';
 import '../widgets/leave_widgets.dart';
-import 'attendance_screen.dart';
+import '../widgets/request_timeline.dart';
 import 'ask_leave_sheet.dart';
+import 'ask_letter_sheet.dart';
+import 'attendance_screen.dart';
+import 'my_requests_screen.dart';
 
 /// What Home shows, read in one go. Each part may be missing when its read failed.
 class HomeData {
@@ -24,6 +29,7 @@ class HomeData {
     this.requests = const [],
     this.latestPayslip,
     this.waitingForMe = 0,
+    this.letters,
   });
 
   final MyAttendance? attendance;
@@ -33,6 +39,11 @@ class HomeData {
   final List<LeaveRequest> requests;
   final Payslip? latestPayslip;
   final int waitingForMe;
+
+  /// My letters, when my company lets me ask for them (`letter.request-own`).
+  final OwnLetters? letters;
+
+  bool get canAskForLetter => (letters?.linked ?? false) && letters!.types.isNotEmpty;
 
   static Future<HomeData> load(AppState app) async {
     final api = app.api;
@@ -44,6 +55,9 @@ class HomeData {
     final team = app.canSeeTeam
         ? api.get('/my-team/leave/requests', LeaveRequest.list, query: {'size': '50'})
         : Future.value(const ApiOk<List<LeaveRequest>>([]));
+    final letters = app.canAskForLetters
+        ? api.get('/me/letters', OwnLetters.from)
+        : Future.value(const ApiNotAllowed<OwnLetters>());
     final a = await attendance;
     T? ok<T>(ApiResult<T> r) => r is ApiOk<T> ? r.value : null;
     final slips = ok(await payslips) ?? const [];
@@ -55,6 +69,7 @@ class HomeData {
       requests: ok(await requests) ?? const [],
       latestPayslip: slips.isEmpty ? null : slips.first,
       waitingForMe: (ok(await team) ?? const []).where((r) => r.waiting).length,
+      letters: ok(await letters),
     );
   }
 }
@@ -73,7 +88,17 @@ class _HomeScreenState extends State<HomeScreen> {
   HomeData? _data;
   bool _stale = false;
   bool _punching = false;
+  bool _showPay = false;
   Timer? _tick;
+
+  /// Where the phone is, read when Home opens (when already allowed) and again at a punch.
+  PunchLocation? _here;
+  DateTime? _hereAt;
+  LocationAccess? _access;
+  String? _place;
+
+  /// A position this recent is sent as it is; an older one is read again at the punch.
+  static const _fresh = Duration(minutes: 2);
 
   @override
   void initState() {
@@ -81,6 +106,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final cached = AppScope.read(context).screenCache['home'];
     if (cached is HomeData) _data = cached;
     _reload();
+    _locate(ask: false);
     // The "worked so far" line moves on while the screen is open.
     _tick = Timer.periodic(const Duration(minutes: 1), (_) {
       if (mounted) setState(() {});
@@ -106,13 +132,34 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
+  /// Reads the phone's position. With [ask], the phone's own prompt appears when the person has
+  /// not answered it yet; without, nothing is asked and a refusal stays a refusal.
+  Future<PunchLocation?> _locate({required bool ask}) async {
+    final phone = AppScope.read(context).location;
+    final access = ask ? await phone.request() : await phone.check();
+    if (!mounted) return null;
+    setState(() => _access = access);
+    if (access != LocationAccess.granted) return null;
+    final here = await phone.current();
+    if (!mounted) return here;
+    if (here != null) {
+      setState(() {
+        _here = here;
+        _hereAt = DateTime.now();
+      });
+    }
+    return here;
+  }
+
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
     final data = _data;
     final page = RefreshIndicator(
       color: Palette.brand,
-      onRefresh: _reload,
+      onRefresh: () async {
+        await Future.wait([_reload(), _locate(ask: false)]);
+      },
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: EdgeInsets.zero,
@@ -125,10 +172,29 @@ class _HomeScreenState extends State<HomeScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  _ShiftCard(data: data, punching: _punching, onPunch: _punch, onRetry: _reload),
-                  const SizedBox(height: 14),
-                  if (data != null) _tiles(app, data),
-                  if (data != null) ...[const SizedBox(height: 14), _requestsCard(app, data)],
+                  _ClockCard(
+                    data: data,
+                    punching: _punching,
+                    onPunch: _punch,
+                    onRetry: _reload,
+                    here: _here,
+                    access: _access,
+                    place: _place,
+                    onPlace: (place) {
+                      if (mounted && place != _place) setState(() => _place = place);
+                    },
+                    onLocationSettings: () async {
+                      await app.location.openSettings();
+                    },
+                  ),
+                  if (data != null) ...[
+                    const SizedBox(height: 14),
+                    _cardsStrip(app, data),
+                    const SizedBox(height: 14),
+                    _tiles(app, data),
+                    const SizedBox(height: 14),
+                    _requestsCard(app, data),
+                  ],
                 ],
               ),
             ),
@@ -139,21 +205,78 @@ class _HomeScreenState extends State<HomeScreen> {
     return _stale ? Stack(children: [page, const OfflineBanner()]) : page;
   }
 
-  Widget _tiles(AppState app, HomeData data) {
+  /// My last pay, then one card for each leave balance, side by side.
+  Widget _cardsStrip(AppState app, HomeData data) {
     final s = app.s;
-    final annual = _mainBalance(app, data);
     final slip = data.latestPayslip;
-    final week = _weekSummary(app, data.attendance);
-    final tiles = <Widget>[
-      _Tile(icon: Icons.event_outlined, title: s.askForLeave, detail: annual, onTap: () => _ask(data)),
-      _Tile(
-        icon: Icons.receipt_long_outlined,
-        title: s.payslips,
-        detail: slip == null
+    final cards = <Widget>[
+      _StripCard(
+        icon: Icons.payments_outlined,
+        label: s.lastPay,
+        value: slip == null
             ? s.noPayslipYet
-            : s.latestPayslip(app.formats.month(slip.periodStart).split(' ').first),
+            : (_showPay
+                  ? app.formats.money(slip.net.amount, slip.net.currency)
+                  : '${slip.net.currency} ••••'),
+        detail: slip == null ? null : app.formats.month(slip.periodStart),
+        trailing: slip == null
+            ? null
+            : IconButton(
+                tooltip: _showPay ? s.hideAmount : s.showAmount,
+                icon: Icon(
+                  _showPay ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                  size: 20,
+                  color: Palette.brand,
+                ),
+                onPressed: () => setState(() => _showPay = !_showPay),
+              ),
         onTap: () => widget.openTab('pay'),
       ),
+      for (final balance in data.balances)
+        _StripCard(
+          icon: Icons.beach_access_outlined,
+          label: leaveTypeName(app, data.types, balance.leaveTypeId),
+          value: app.formats.hours(balance.availableMinutes),
+          detail: s.available,
+          onTap: () => widget.openTab('leave'),
+        ),
+      if (data.balances.isEmpty)
+        _StripCard(icon: Icons.beach_access_outlined, label: s.leaveTitle, value: s.noBalances),
+    ];
+    final scaler = MediaQuery.textScalerOf(context);
+    final height = 50 + scaler.scale(60);
+    final width = 108 + scaler.scale(60);
+    return SizedBox(
+      height: height,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        clipBehavior: Clip.none,
+        itemCount: cards.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 10),
+        itemBuilder: (_, i) => SizedBox(width: width, child: cards[i]),
+      ),
+    );
+  }
+
+  Widget _tiles(AppState app, HomeData data) {
+    final s = app.s;
+    final week = _weekSummary(app, data.attendance);
+    final letters = data.letters;
+    final waitingLetters = letters?.requests.where((l) => l.waiting || l.preparing).length ?? 0;
+    final tiles = <Widget>[
+      _Tile(
+        icon: Icons.event_outlined,
+        title: s.askForLeave,
+        detail: _mainBalance(app, data),
+        onTap: () => _ask(data),
+      ),
+      if (data.canAskForLetter)
+        _Tile(
+          icon: Icons.description_outlined,
+          title: s.askForLetter,
+          detail: waitingLetters == 0 ? s.lettersHint : s.lettersInProgress(waitingLetters),
+          onTap: () => _askLetter(letters!),
+        ),
       _Tile(
         icon: Icons.schedule_outlined,
         title: s.myAttendance,
@@ -168,6 +291,15 @@ class _HomeScreenState extends State<HomeScreen> {
           detail: data.waitingForMe == 0 ? s.nothingWaiting : s.waitingForYou(data.waitingForMe),
           highlight: data.waitingForMe > 0,
           onTap: () => widget.openTab('team'),
+        )
+      else
+        _Tile(
+          icon: Icons.receipt_long_outlined,
+          title: s.payslips,
+          detail: data.latestPayslip == null
+              ? s.noPayslipYet
+              : s.latestPayslip(app.formats.month(data.latestPayslip!.periodStart).split(' ').first),
+          onTap: () => widget.openTab('pay'),
         ),
     ];
     return LayoutBuilder(
@@ -198,20 +330,29 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _requestsCard(AppState app, HomeData data) {
-    final recent = data.requests.where((r) => !r.ended).take(3).toList();
+    final s = app.s;
+    final recent = RecentRequest.merge(
+      app,
+      leave: data.requests,
+      types: data.types,
+      letters: data.letters?.requests ?? const [],
+    ).where((r) => r.open).take(4).toList();
     return CardBox(
-      onTap: () => widget.openTab('leave'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(app.s.myRequests, style: app.type.heading()),
-          const SizedBox(height: 10),
-          if (recent.isEmpty) Text(app.s.noRequestsYet, style: app.type.small()),
-          for (final request in recent)
-            Padding(
-              padding: const EdgeInsets.only(top: 6),
-              child: RequestRow(request: request, types: data.types, manager: app.me?.manager),
+          SideBySide(
+            main: Semantics(header: true, child: Text(s.recentRequests, style: app.type.heading())),
+            trailing: TextButton(
+              onPressed: () => Navigator.of(
+                context,
+              ).push(MaterialPageRoute<void>(builder: (_) => const MyRequestsScreen())),
+              child: Text(s.seeAll),
             ),
+          ),
+          const SizedBox(height: 6),
+          if (recent.isEmpty) Text(s.noRequestsYet, style: app.type.small()),
+          if (recent.isNotEmpty) RequestTimeline(items: recent),
         ],
       ),
     );
@@ -222,10 +363,24 @@ class _HomeScreenState extends State<HomeScreen> {
     if (sent == true) await _reload();
   }
 
+  Future<void> _askLetter(OwnLetters letters) async {
+    final sent = await showAskLetterSheet(context, types: letters.types);
+    if (sent == true) await _reload();
+  }
+
   Future<void> _punch(String kind) async {
     final app = AppScope.read(context);
     setState(() => _punching = true);
-    final result = await app.punches.punch(kind);
+    // Where the phone is goes with the punch when the person allows it. A refusal, a phone with
+    // location off or no fix in a few seconds never holds the punch back.
+    final hereAt = _hereAt;
+    final fresh = _here != null && hereAt != null && DateTime.now().difference(hereAt) < _fresh;
+    final location = fresh
+        ? _here
+        : (_access == LocationAccess.deniedForever || _access == LocationAccess.serviceOff
+              ? null
+              : await _locate(ask: true));
+    final result = await app.punches.punch(kind, location: location);
     if (!mounted) return;
     setState(() => _punching = false);
     final s = app.s;
@@ -282,18 +437,28 @@ class _Band extends StatelessWidget {
   }
 }
 
-class _ShiftCard extends StatelessWidget {
-  const _ShiftCard({
+class _ClockCard extends StatelessWidget {
+  const _ClockCard({
     required this.data,
     required this.punching,
     required this.onPunch,
     required this.onRetry,
+    required this.here,
+    required this.access,
+    required this.place,
+    required this.onPlace,
+    required this.onLocationSettings,
   });
 
   final HomeData? data;
   final bool punching;
   final void Function(String kind) onPunch;
   final VoidCallback onRetry;
+  final PunchLocation? here;
+  final LocationAccess? access;
+  final String? place;
+  final ValueChanged<String?> onPlace;
+  final VoidCallback onLocationSettings;
 
   @override
   Widget build(BuildContext context) {
@@ -303,7 +468,7 @@ class _ShiftCard extends StatelessWidget {
     final f = app.formats;
     final attendance = data?.attendance;
     if (data == null) {
-      return const Skeleton(blocks: [180]);
+      return const Skeleton(blocks: [300]);
     }
     if (attendance == null) {
       return CardBox(
@@ -328,63 +493,300 @@ class _ShiftCard extends StatelessWidget {
     return CardBox(
       radius: 18,
       shadow: true,
-      padding: const EdgeInsets.all(18),
+      padding: EdgeInsets.zero,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SideBySide(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            main: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          _MapStrip(here: here, access: access, place: place, onPlace: onPlace),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 14, 18, 18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(s.todaysShift, style: type.small()),
-                const SizedBox(height: 2),
-                Text(
-                  start != null && end != null ? s.shiftTimes(f.time(start), f.time(end)) : s.noShiftToday,
-                  style: start != null ? type.figure() : type.body(color: Palette.muted),
-                ),
-              ],
-            ),
-            trailing: Pill(
-              clockedIn ? s.inSince(f.time(inSince)) : s.notClockedIn,
-              tone: clockedIn ? PillTone.ok : PillTone.neutral,
-            ),
-          ),
-          const SizedBox(height: 16),
-          FilledButton(
-            onPressed: punching ? null : () => onPunch(clockedIn ? 'clock_out' : 'clock_in'),
-            child: punching
-                ? const SizedBox(
-                    width: 22,
-                    height: 22,
-                    child: CircularProgressIndicator(strokeWidth: 2.5, color: Palette.onBand),
-                  )
-                : Text(clockedIn ? s.clockOut : s.clockIn),
-          ),
-          const SizedBox(height: 12),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Icon(Icons.schedule, size: 14, color: Palette.muted),
-              const SizedBox(width: 6),
-              Expanded(child: Text(s.workedSoFar(f.duration(worked)), style: type.tiny())),
-            ],
-          ),
-          if (pending.isNotEmpty) ...[
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                const Icon(Icons.cloud_upload_outlined, size: 16, color: Palette.waitInk),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    s.pendingPunches(pending.length),
-                    style: type.small(color: Palette.waitInk, weight: FontWeight.w600),
+                SideBySide(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  main: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const _LiveClock(),
+                      const SizedBox(height: 2),
+                      Text(
+                        start != null && end != null
+                            ? '${s.todaysShift}: ${s.shiftTimes(f.time(start), f.time(end))}'
+                            : s.noShiftToday,
+                        style: type.small(),
+                      ),
+                    ],
+                  ),
+                  trailing: Pill(
+                    clockedIn ? s.inSince(f.time(inSince)) : s.notClockedIn,
+                    tone: clockedIn ? PillTone.ok : PillTone.neutral,
                   ),
                 ),
+                const SizedBox(height: 14),
+                FilledButton.icon(
+                  onPressed: punching ? null : () => onPunch(clockedIn ? 'clock_out' : 'clock_in'),
+                  icon: punching
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2.5, color: Palette.onBand),
+                        )
+                      : Icon(clockedIn ? Icons.logout : Icons.login),
+                  label: Text(clockedIn ? s.clockOut : s.clockIn),
+                ),
+                const SizedBox(height: 12),
+                _Line(icon: Icons.schedule, text: s.workedSoFar(f.duration(worked))),
+                const SizedBox(height: 6),
+                _locationLine(app),
+                if (pending.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      const Icon(Icons.cloud_upload_outlined, size: 16, color: Palette.waitInk),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          s.pendingPunches(pending.length),
+                          style: type.small(color: Palette.waitInk, weight: FontWeight.w600),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ],
             ),
-          ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Says plainly what happens with the phone's location, and how to turn it on when it is off.
+  Widget _locationLine(AppState app) {
+    final s = app.s;
+    return switch (access) {
+      LocationAccess.granted => _Line(icon: Icons.my_location, text: s.locationSaved),
+      LocationAccess.deniedForever || LocationAccess.serviceOff => _Line(
+        icon: Icons.location_off_outlined,
+        text: access == LocationAccess.serviceOff ? s.locationServiceOff : s.locationRefused,
+        action: access == LocationAccess.deniedForever ? s.openSettings : null,
+        onAction: onLocationSettings,
+      ),
+      _ => _Line(icon: Icons.location_on_outlined, text: s.locationWillAsk),
+    };
+  }
+}
+
+/// A small icon and a short muted sentence, with an optional link after it.
+class _Line extends StatelessWidget {
+  const _Line({required this.icon, required this.text, this.action, this.onAction});
+
+  final IconData icon;
+  final String text;
+  final String? action;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final type = AppScope.of(context).type;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 1),
+          child: Icon(icon, size: 14, color: Palette.muted),
+        ),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(text, style: type.tiny()),
+              if (action != null)
+                InkWell(
+                  onTap: onAction,
+                  child: Padding(
+                    padding: const EdgeInsetsDirectional.only(start: 6),
+                    child: Text(
+                      action!,
+                      style: type.tiny(color: Palette.brand, weight: FontWeight.w600),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// The time now, to the second. Only this text redraws each second, never the map.
+class _LiveClock extends StatefulWidget {
+  const _LiveClock();
+
+  @override
+  State<_LiveClock> createState() => _LiveClockState();
+}
+
+class _LiveClockState extends State<_LiveClock> {
+  late final Timer _timer;
+  DateTime _now = DateTime.now();
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() => _now = DateTime.now());
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    return Semantics(
+      label: app.s.timeNow(app.formats.time(_now)),
+      excludeSemantics: true,
+      child: Text(
+        app.formats.clock(_now),
+        textDirection: TextDirection.ltr,
+        style: app.type.figure(size: 30).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+      ),
+    );
+  }
+}
+
+/// Munaxa's map around the phone, with the place name over it. Without a position, a plain panel
+/// that says why.
+class _MapStrip extends StatelessWidget {
+  const _MapStrip({required this.here, required this.access, required this.place, required this.onPlace});
+
+  final PunchLocation? here;
+  final LocationAccess? access;
+  final String? place;
+  final ValueChanged<String?> onPlace;
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final s = app.s;
+    final type = app.type;
+    final at = here;
+    final String label;
+    if (at == null) {
+      label = access == LocationAccess.granted ? s.findingPlace : s.locationNotShown;
+    } else {
+      final accuracy = at.accuracyMetres;
+      final where = place == null ? s.yourLocation : s.nearPlace(place!);
+      label = accuracy == null ? where : '$where · ${s.withinMetres(accuracy)}';
+    }
+    final builder = app.clockMap ?? liveClockMap;
+    return SizedBox(
+      height: 132,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          if (at != null)
+            ExcludeSemantics(child: builder(context, at, app.language, onPlace))
+          else
+            const ColoredBox(
+              color: Palette.brandTint,
+              child: Center(child: Icon(Icons.map_outlined, size: 40, color: Palette.border)),
+            ),
+          PositionedDirectional(
+            start: 10,
+            end: 10,
+            bottom: 10,
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: Semantics(
+                liveRegion: true,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: Palette.card.withValues(alpha: 0.94),
+                    borderRadius: BorderRadius.circular(10),
+                    boxShadow: [BoxShadow(color: Palette.band.withValues(alpha: 0.12), blurRadius: 8)],
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        at == null ? Icons.location_searching : Icons.place,
+                        size: 16,
+                        color: Palette.brand,
+                      ),
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
+                          label,
+                          style: type.small(color: Palette.ink, weight: FontWeight.w600),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A small card in the strip under the clock: my last pay, or one leave balance.
+class _StripCard extends StatelessWidget {
+  const _StripCard({
+    required this.icon,
+    required this.label,
+    required this.value,
+    this.detail,
+    this.trailing,
+    this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final String value;
+  final String? detail;
+  final Widget? trailing;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final type = AppScope.of(context).type;
+    return CardBox(
+      onTap: onTap,
+      padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, size: 18, color: Palette.brand),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(label, style: type.small(), maxLines: 1, overflow: TextOverflow.ellipsis),
+              ),
+              ?trailing,
+            ],
+          ),
+          const Spacer(),
+          Padding(
+            padding: const EdgeInsetsDirectional.only(end: 8),
+            child: Text(value, style: type.figure(size: 18), maxLines: 1, overflow: TextOverflow.ellipsis),
+          ),
+          if (detail != null) Text(detail!, style: type.tiny(), maxLines: 1, overflow: TextOverflow.ellipsis),
         ],
       ),
     );

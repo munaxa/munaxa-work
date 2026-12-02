@@ -4,11 +4,13 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:munaxa_work/src/api/work_api.dart';
 import 'package:munaxa_work/src/app/app_state.dart';
+import 'package:munaxa_work/src/app/location.dart';
 import 'package:munaxa_work/src/app/punch_queue.dart';
 import 'package:munaxa_work/src/auth/identity_client.dart';
 import 'package:munaxa_work/src/auth/session.dart';
 import 'package:munaxa_work/src/auth/token_store.dart';
 import 'package:munaxa_work/src/config.dart';
+import 'package:munaxa_work/src/ui/widgets/clock_map.dart';
 
 /// A Munaxa Work server in memory: Identity's token routes and the Work API's self-service routes.
 class FakeBackend {
@@ -23,6 +25,15 @@ class FakeBackend {
   final List<String> calls = [];
 
   bool clockedIn = true;
+
+  /// What the signed-in person may do in their company (`/session/me`).
+  List<String> grants = [
+    'leave.read-own',
+    'leave.approve-team',
+    'attendance.read-own',
+    'people.read-own',
+    'letter.request-own',
+  ];
 
   /// The in-app sign-in form: the account's password, whether it has two-step, the code it takes.
   static const password = 'Correct-Horse-1';
@@ -102,6 +113,14 @@ class FakeBackend {
     }
   }
 
+  /// My devices and my password.
+  bool othersSignedOut = false;
+  String? changedPassword;
+  final List<Map<String, Object?>> passwordBodies = [];
+
+  /// My letters: what the app asked for.
+  final List<Map<String, Object?>> letterRequests = [];
+
   /// Two-step settings for this device's session.
   bool enrolled = false;
   bool confirmed = false;
@@ -117,6 +136,38 @@ class FakeBackend {
     final client = request.method == 'GET' ? request.url.queryParameters['client_id'] : body['client_id'];
     if (client != 'work-mobile') return _json({'error': 'invalid_client'}, 401);
     switch (route) {
+      case 'sessions':
+        return _json({
+          'sessions': [
+            {
+              'id': 's-1',
+              'current': true,
+              'device': 'Android',
+              'signed_in_at': '2026-12-02T06:40:00Z',
+              'last_active_at': '2026-12-02T08:10:00Z',
+            },
+            if (!othersSignedOut)
+              {
+                'id': 's-2',
+                'current': false,
+                'device': 'Chrome on Windows',
+                'signed_in_at': '2026-11-28T07:00:00Z',
+                'last_active_at': '2026-12-01T15:30:00Z',
+              },
+          ],
+        });
+      case 'sessions/sign-out-others':
+        othersSignedOut = true;
+        return _json({'ok': true, 'signed_out': 1});
+      case 'password':
+        passwordBodies.add(Map<String, Object?>.from(body));
+        if (body['current_password'] != password) return _json({'error': 'invalid_credentials'}, 400);
+        if ((body['new_password'] as String).length < 12) {
+          return _json({'error': 'password_rejected', 'reason': 'too_short', 'violations': []}, 400);
+        }
+        if (enrolled && !confirmed) return _json({'error': 'confirm_required'}, 403);
+        changedPassword = body['new_password'] as String;
+        return _json({'ok': true, 'signed_out': 2});
       case 'two-step':
         return _json({
           'available': true,
@@ -188,7 +239,7 @@ class FakeBackend {
     final path = request.url.path.replaceFirst('/api/v1', '');
     return switch ((request.method, path)) {
       ('GET', '/session/me') => _json({
-        'grants': ['leave.read-own', 'leave.approve-team', 'attendance.read-own'],
+        'grants': grants,
         'displayName': {'en': 'Rania Saeed', 'ar': 'رانيا سعيد'},
         'organizationName': {'en': 'Al Noor Trading', 'ar': 'النور للتجارة'},
       }),
@@ -235,6 +286,9 @@ class FakeBackend {
         'items': [_request('r-2', 'e-2', 'pending_approval')],
       }),
       ('POST', '/my-team/leave/requests/r-2/decision') => _decide(request),
+      ('GET', '/me/profile') => _json(_profile),
+      ('GET', '/me/letters') => _json(_letters()),
+      ('POST', '/me/letters/requests') => _askLetter(request),
       ('GET', '/me/payroll/payslips') => _json({
         'items': [
           {
@@ -285,6 +339,96 @@ class FakeBackend {
     };
   }
 
+  static const Map<String, Object?> _profile = {
+    'linked': true,
+    'personNumber': 'P-1007',
+    'legalName': {'en': 'Rania Saeed', 'ar': 'رانيا سعيد'},
+    'contacts': [
+      {'channel': 'mobile', 'purpose': 'personal', 'value': '+962 79 123 4567', 'isPrimary': true},
+      {'channel': 'email', 'purpose': 'personal', 'value': 'rania.saeed@example.test', 'isPrimary': false},
+    ],
+    'addresses': [
+      {
+        'kind': 'residential',
+        'lines': [
+          {'en': 'Mecca Street 12', 'ar': 'شارع مكة 12'},
+        ],
+        'city': {'en': 'Amman', 'ar': 'عمّان'},
+        'countryCode': 'JO',
+      },
+    ],
+    'emergencyContacts': [
+      {
+        'name': {'en': 'Noura Saeed', 'ar': 'نورة سعيد'},
+        'relationshipCode': 'sister',
+        'telephone': '+962 79 765 4321',
+        'priority': 1,
+      },
+    ],
+    'education': [
+      {
+        'organizationName': {'en': 'University of Jordan', 'ar': 'الجامعة الأردنية'},
+        'title': {'en': 'BSc Accounting', 'ar': 'بكالوريوس محاسبة'},
+        'fromDate': '2010-09-01',
+        'toDate': '2014-06-30',
+      },
+    ],
+    'experience': [],
+    'certificates': [
+      {
+        'organizationName': {'en': 'PMI', 'ar': 'معهد إدارة المشاريع'},
+        'title': {'en': 'PMP', 'ar': 'محترف إدارة المشاريع'},
+        'fromDate': '2022-01-01',
+        'expiresOn': '2028-01-01',
+      },
+    ],
+  };
+
+  Map<String, Object?> _letters() => {
+    'linked': true,
+    'types': [
+      {
+        'letterTemplateId': '0190a3e1-0000-7000-8000-000000000001',
+        'name': {'en': 'Salary certificate', 'ar': 'شهادة راتب'},
+        'category': 'salary',
+        'requiresApproval': false,
+      },
+      {
+        'letterTemplateId': '0190a3e1-0000-7000-8000-000000000002',
+        'name': {'en': 'Experience letter', 'ar': 'شهادة خبرة'},
+        'category': 'experience',
+        'requiresApproval': true,
+      },
+    ],
+    'requests': [
+      for (final (i, asked) in letterRequests.reversed.indexed)
+        {
+          'letterRequestId': 'lr-new-$i',
+          'name': {'en': 'Salary certificate', 'ar': 'شهادة راتب'},
+          'status': 'requested',
+          'locale': asked['locale'],
+          'requestedAt': DateTime.now().toUtc().toIso8601String(),
+          if (asked['purpose'] != null) 'purpose': asked['purpose'],
+        },
+      {
+        'letterRequestId': 'lr-1',
+        'name': {'en': 'Salary certificate', 'ar': 'شهادة راتب'},
+        'status': 'issued',
+        'locale': 'en',
+        'requestedAt': '2026-11-20T07:00:00Z',
+        'purpose': 'Bank loan',
+        'referenceNumber': 'HR-2026-0412',
+        'issuedAt': '2026-11-22T09:00:00Z',
+      },
+    ],
+  };
+
+  http.Response _askLetter(http.Request request) {
+    final body = jsonDecode(request.body) as Map<String, Object?>;
+    letterRequests.add(body);
+    return _json({'letterRequestId': 'lr-new', 'status': 'requested'}, 201);
+  }
+
   Map<String, Object?> _request(String id, String employment, String state) => {
     'leaveRequestId': id,
     'employmentId': employment,
@@ -294,6 +438,7 @@ class FakeBackend {
     'totalMinutes': 2400,
     'state': state,
     'version': 2,
+    'requestedAt': '2026-12-01T08:00:00Z',
   };
 
   Map<String, Object?> _attendance() {
@@ -348,6 +493,9 @@ class FakeBackend {
     return appWith(store);
   }
 
+  /// Where the phone is, for punches and the clock card's map.
+  final FakeLocation location = FakeLocation();
+
   AppState appWith(TokenStore store, {BrowserSignIn? browser, DeviceLock? lock}) {
     final session = SessionController(
       config: realConfig,
@@ -363,6 +511,9 @@ class FakeBackend {
       api: api,
       punches: PunchQueue(store: store, api: api),
       lock: lock ?? FakeLock(),
+      location: location,
+      clockMap: (context, at, language, onPlace) =>
+          SampleClockMap(at: at, place: language == 'ar' ? 'الشميساني' : 'Shmeisani', onPlace: onPlace),
     );
   }
 }
@@ -387,4 +538,30 @@ class FakeLock implements DeviceLock {
     asked++;
     return pass;
   }
+}
+
+/// The phone's location in tests: allowed or not, and where the phone is.
+class FakeLocation implements PhoneLocation {
+  LocationAccess access = LocationAccess.granted;
+
+  /// What the phone answers when the app asks (the phone's own prompt).
+  LocationAccess answer = LocationAccess.granted;
+  PunchLocation? here = const PunchLocation(latitude: 31.9665, longitude: 35.8936, accuracyMetres: 12);
+  int asked = 0;
+
+  @override
+  Future<LocationAccess> check() async => access;
+
+  @override
+  Future<LocationAccess> request() async {
+    asked++;
+    if (access == LocationAccess.denied) access = answer;
+    return access;
+  }
+
+  @override
+  Future<PunchLocation?> current() async => access == LocationAccess.granted ? here : null;
+
+  @override
+  Future<void> openSettings() async {}
 }

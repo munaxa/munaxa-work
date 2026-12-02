@@ -154,6 +154,31 @@ class IdentityClient {
       _account('account/two-step/recovery-codes', accessToken, body: {});
 
   // ---------------------------------------------------------------------------------------------
+  // My devices and my password (Identity, the app's own screens): this device's session.
+
+  /// Where this account is signed in: this phone first, then the others by last use. A coarse
+  /// device name only ("Android", "Chrome on Windows"), never an address.
+  Future<AccountAnswer> devices(String accessToken) =>
+      _account('account/sessions', accessToken, query: {'client_id': config.clientId});
+
+  /// Signs out every other device; this phone stays signed in.
+  Future<AccountAnswer> signOutOtherDevices(String accessToken) =>
+      _account('account/sessions/sign-out-others', accessToken, body: {});
+
+  /// The current password, then the new one. When two-step is on Identity first answers
+  /// `confirm_required`: [confirmAccount] with a code, then this again. Every session of the
+  /// account ends on success, this phone's included.
+  Future<AccountAnswer> changePassword(
+    String accessToken, {
+    required String currentPassword,
+    required String newPassword,
+  }) => _account(
+    'account/password',
+    accessToken,
+    body: {'current_password': currentPassword, 'new_password': newPassword},
+  );
+
+  // ---------------------------------------------------------------------------------------------
   // Forgotten password, by an emailed code (Identity ADR-0014). No session.
 
   /// Emails a code to [identifier]. Identity answers the same whether or not the address has an

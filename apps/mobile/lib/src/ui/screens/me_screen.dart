@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../../theme/theme.dart';
 import '../widgets/common.dart';
+import 'change_password_screen.dart';
+import 'devices_screen.dart';
+import 'my_letters_screen.dart';
+import 'my_profile_screen.dart';
 import 'two_step_screen.dart';
 
 const appVersion = String.fromEnvironment('MUNAXA_APP_VERSION', defaultValue: '1.0.0');
@@ -55,6 +59,50 @@ class MeScreen extends StatelessWidget {
             ],
           ),
         ),
+        if (app.canSeeOwnProfile || app.canAskForLetters) ...[
+          SectionTitle(s.myDetails),
+          CardBox(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Column(
+              children: _between([
+                if (app.canSeeOwnProfile)
+                  _Link(
+                    icon: Icons.badge_outlined,
+                    title: s.myProfile,
+                    detail: s.myProfileHint,
+                    open: (_) => const MyProfileScreen(),
+                  ),
+                if (app.canAskForLetters)
+                  _Link(
+                    icon: Icons.description_outlined,
+                    title: s.myLetters,
+                    detail: s.myLettersHint,
+                    open: (_) => const MyLettersScreen(),
+                  ),
+              ]),
+            ),
+          ),
+        ],
+        SectionTitle(s.security),
+        CardBox(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Column(
+            children: _between([
+              _Link(
+                icon: Icons.password_outlined,
+                title: s.changePassword,
+                open: (_) => const ChangePasswordScreen(),
+              ),
+              _Link(icon: Icons.key_outlined, title: s.twoStepSettings, open: (_) => const TwoStepScreen()),
+              _Link(
+                icon: Icons.devices_outlined,
+                title: s.devices,
+                detail: s.devicesHint,
+                open: (_) => const DevicesScreen(),
+              ),
+            ]),
+          ),
+        ),
         SectionTitle(s.settings),
         CardBox(
           padding: const EdgeInsets.symmetric(vertical: 4),
@@ -67,15 +115,6 @@ class MeScreen extends StatelessWidget {
                   main: Text(s.languageLabel, style: type.body()),
                   trailing: _LanguageChoice(app.language, onChanged: app.setLanguage),
                 ),
-              ),
-              const Divider(height: 1, color: Palette.hairline),
-              ListTile(
-                leading: const Icon(Icons.key_outlined, color: Palette.brand),
-                title: Text(s.twoStepSettings, style: type.body()),
-                trailing: const Icon(Icons.chevron_right, color: Palette.muted),
-                onTap: () => Navigator.of(
-                  context,
-                ).push(MaterialPageRoute<void>(builder: (_) => const TwoStepScreen())),
               ),
               const Divider(height: 1, color: Palette.hairline),
               SwitchListTile(
@@ -109,6 +148,32 @@ class MeScreen extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+List<Widget> _between(List<Widget> rows) => [
+  for (final (i, row) in rows.indexed) ...[if (i > 0) const Divider(height: 1, color: Palette.hairline), row],
+];
+
+/// A row that opens another screen.
+class _Link extends StatelessWidget {
+  const _Link({required this.icon, required this.title, required this.open, this.detail});
+
+  final IconData icon;
+  final String title;
+  final String? detail;
+  final WidgetBuilder open;
+
+  @override
+  Widget build(BuildContext context) {
+    final type = AppScope.of(context).type;
+    return ListTile(
+      leading: Icon(icon, color: Palette.brand),
+      title: Text(title, style: type.body()),
+      subtitle: detail == null ? null : Text(detail!, style: type.small()),
+      trailing: const Icon(Icons.chevron_right, color: Palette.muted),
+      onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: open)),
     );
   }
 }

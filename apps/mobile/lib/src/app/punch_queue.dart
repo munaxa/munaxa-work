@@ -3,16 +3,22 @@ import 'dart:math';
 
 import '../api/work_api.dart';
 import '../auth/token_store.dart';
+import 'location.dart';
 
 /// A clock-in or clock-out tapped on this phone, with the time it was tapped.
 class PendingPunch {
-  const PendingPunch({required this.kind, required this.clientKey, required this.tappedAt});
+  const PendingPunch({required this.kind, required this.clientKey, required this.tappedAt, this.location});
 
-  factory PendingPunch.fromJson(Map<String, Object?> json) => PendingPunch(
-    kind: json['kind'] == 'clock_out' ? 'clock_out' : 'clock_in',
-    clientKey: '${json['clientKey']}',
-    tappedAt: DateTime.tryParse('${json['tappedAt']}') ?? DateTime.now(),
-  );
+  factory PendingPunch.fromJson(Map<String, Object?> json) {
+    final location = json['location'];
+    final read = location is Map<String, Object?> ? PunchLocation.fromJson(location) : null;
+    return PendingPunch(
+      kind: json['kind'] == 'clock_out' ? 'clock_out' : 'clock_in',
+      clientKey: '${json['clientKey']}',
+      tappedAt: DateTime.tryParse('${json['tappedAt']}') ?? DateTime.now(),
+      location: read != null && read.valid ? read : null,
+    );
+  }
 
   final String kind;
 
@@ -20,10 +26,15 @@ class PendingPunch {
   final String clientKey;
   final DateTime tappedAt;
 
+  /// Where the phone was at the tap, when the person allows it. Kept with an unsent punch in the
+  /// keystore only until the punch is sent, like the punch itself.
+  final PunchLocation? location;
+
   Map<String, Object?> toJson() => {
     'kind': kind,
     'clientKey': clientKey,
     'tappedAt': tappedAt.toUtc().toIso8601String(),
+    if (location != null) 'location': location!.toJson(),
   };
 
   static String newKey() {
@@ -80,8 +91,13 @@ class PunchQueue {
   }
 
   /// Sends a new punch now; with no connection it waits on this phone.
-  Future<PunchResult> punch(String kind, {DateTime? at}) async {
-    final item = PendingPunch(kind: kind, clientKey: PendingPunch.newKey(), tappedAt: at ?? DateTime.now());
+  Future<PunchResult> punch(String kind, {DateTime? at, PunchLocation? location}) async {
+    final item = PendingPunch(
+      kind: kind,
+      clientKey: PendingPunch.newKey(),
+      tappedAt: at ?? DateTime.now(),
+      location: location != null && location.valid ? location : null,
+    );
     if (pending.isNotEmpty) {
       // Older punches go first, so the server sees them in the order they were tapped.
       await _save([...pending, item]);
@@ -126,6 +142,7 @@ class PunchQueue {
         'clientKey': item.clientKey,
         'reportedAt': item.tappedAt.toUtc().toIso8601String(),
         if (offline) 'capturedOffline': true,
+        if (item.location != null) 'location': item.location!.toJson(),
       }, (json) => json);
 
   Future<void> _save(List<PendingPunch> next) async {
