@@ -14,6 +14,8 @@ import {
 
 import {
   ATTACHMENT_REFERENCE_PREFIX,
+  ATTACHMENT_UNCLAIMED_HOURS,
+  ATTACHMENT_UNCLAIMED_LIMIT,
   checkedAttachment,
   type AttachmentMediaType,
 } from '../domain/leave-attachment.js';
@@ -21,7 +23,7 @@ import { accept, refuse, type LeaveResult } from '../domain/leave-rejection.js';
 import { stepAwaiting } from '../domain/leave-vocabulary.js';
 import { currentActor, currentTenant, notFound, refusedBy } from './leave-context.js';
 import { LeavePermissions } from './leave-permissions.js';
-import { audienceOf, teamOf } from './self-service-queries.js';
+import { audienceOf } from './self-service-queries.js';
 import type { LeaveRequestState } from '../domain/leave-request-state.js';
 import type { LeaveDependencies } from './leave-dependencies.js';
 
@@ -81,9 +83,26 @@ const store = async (
 
   const now = dependencies.clock.now();
   const id = uuidV7(now.getTime());
+  const attachments = dependencies.stores.attachments;
+  const stale = new Date(now.getTime() - ATTACHMENT_UNCLAIMED_HOURS * 3_600_000);
+
+  // Files nobody claimed within a day go, and nobody keeps more than a few waiting (review M-2).
+  const room = await dependencies.unitOfWork.execute(async (transaction) => {
+    await attachments.removeUnclaimedBefore(transaction, stale);
+    return (
+      (await attachments.unclaimedBy(transaction, currentActor())) < ATTACHMENT_UNCLAIMED_LIMIT
+    );
+  });
+
+  if (!room) {
+    return refusedBy<LeaveAttachmentUploaded>({
+      reason: 'attachment_limit_reached',
+      messageKey: 'leave.rejection.attachment_limit_reached',
+    });
+  }
 
   await dependencies.unitOfWork.execute((transaction) =>
-    dependencies.stores.attachments.insert(
+    attachments.insert(
       transaction,
       {
         id,
@@ -230,10 +249,6 @@ const ownDoor: Door = async (_transaction, dependencies, request) => {
 
 const registerDoor: Door = () => Promise.resolve(true);
 
-const teamDoor: Door = async (_transaction, dependencies, request) =>
-  !request.approvalSteps.includes('company_doctor') &&
-  (await teamOf(dependencies)).includes(request.employmentId);
-
 const doctorDoor: Door = async (transaction, dependencies, request) => {
   if (!request.approvalSteps.includes('company_doctor')) return false;
   if (await ownDoor(transaction, dependencies, request)) return false;
@@ -264,7 +279,6 @@ const reader = <TName extends string>(
 
 export type ReadOwnLeaveAttachment = ReadAttachment<'leave.my-request-document'>;
 export type ReadLeaveAttachment = ReadAttachment<'leave.request-document'>;
-export type ReadTeamLeaveAttachment = ReadAttachment<'leave.team-request-document'>;
 export type ReadMedicalLeaveAttachment = ReadAttachment<'leave.medical-request-document'>;
 
 export const attachmentReadHandlers = (
@@ -272,7 +286,6 @@ export const attachmentReadHandlers = (
 ): readonly QueryHandler<ReadAttachment<string>, LeaveAttachmentDownload>[] => [
   reader(dependencies, 'leave.my-request-document', LeavePermissions.readOwn, ownDoor),
   reader(dependencies, 'leave.request-document', LeavePermissions.read, registerDoor),
-  reader(dependencies, 'leave.team-request-document', LeavePermissions.readTeam, teamDoor),
   reader(
     dependencies,
     'leave.medical-request-document',

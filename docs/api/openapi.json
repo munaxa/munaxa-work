@@ -4577,14 +4577,6 @@
             "schema": { "type": "string" }
           }
         ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/pdf": { "schema": { "$ref": "#/components/schemas/Buffer" } },
-            "image/jpeg": { "schema": { "$ref": "#/components/schemas/Buffer" } },
-            "image/png": { "schema": { "$ref": "#/components/schemas/Buffer" } }
-          }
-        },
         "responses": {
           "201": { "description": "`{ attachmentId, fileName, mediaType, sizeBytes }`" }
         },
@@ -5425,14 +5417,6 @@
             "schema": { "type": "string" }
           }
         ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/pdf": { "schema": { "$ref": "#/components/schemas/Buffer" } },
-            "image/jpeg": { "schema": { "$ref": "#/components/schemas/Buffer" } },
-            "image/png": { "schema": { "$ref": "#/components/schemas/Buffer" } }
-          }
-        },
         "responses": {
           "201": { "description": "`{ attachmentId, fileName, mediaType, sizeBytes }`" }
         },
@@ -5748,25 +5732,6 @@
         },
         "summary": "Approve or reject a direct report’s request",
         "tags": ["self-service"]
-      }
-    },
-    "/api/v1/my-team/leave/requests/{leaveRequestId}/document": {
-      "get": {
-        "operationId": "LeaveDocumentDownloadController_team_v1",
-        "parameters": [
-          {
-            "name": "leaveRequestId",
-            "required": true,
-            "in": "path",
-            "schema": { "type": "string" }
-          }
-        ],
-        "responses": {
-          "200": { "description": "" },
-          "404": { "description": "No such request this reader may open, or no document." }
-        },
-        "summary": "The document on my team member’s leave request, without a doctor step",
-        "tags": ["leave"]
       }
     },
     "/api/v1/my-team/leave/types": {
@@ -11495,7 +11460,6 @@
         },
         "required": ["key", "operator", "value"]
       },
-      "Buffer": { "type": "object", "properties": {} },
       "CalculateBody": {
         "type": "object",
         "properties": {

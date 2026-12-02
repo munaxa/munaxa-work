@@ -121,4 +121,24 @@ export class LeaveAttachmentRepository implements AttachmentStore {
     );
     return rows[0]?.content;
   }
+
+  public async unclaimedBy(transaction: Transaction, uploadedBy: string): Promise<number> {
+    const rows = await transaction.execute<{ readonly waiting: number | string }>(
+      `select count(*) as waiting from leave_request_attachment a
+        where a.tenant_id = $1 and a.uploaded_by = $2 and a.leave_request_id is null
+          and a.deleted_at is null`,
+      [transaction.tenantId, uploadedBy],
+    );
+    return asNumber(rows[0]?.waiting ?? 0);
+  }
+
+  public async removeUnclaimedBefore(transaction: Transaction, before: Date): Promise<number> {
+    const rows = await transaction.execute<{ readonly id: string }>(
+      `delete from leave_request_attachment
+        where tenant_id = $1 and leave_request_id is null and created_at < $2
+        returning id`,
+      [transaction.tenantId, before],
+    );
+    return rows.length;
+  }
 }

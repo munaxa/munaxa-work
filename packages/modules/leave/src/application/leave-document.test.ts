@@ -90,14 +90,13 @@ const withDocument = async (w: World): Promise<string> => {
 };
 
 describe('a document attached to a leave request', () => {
-  it('satisfies a type that needs one, and opens for the employee, HR and the manager', async () => {
+  it('satisfies a type that needs one, and opens for the employee and HR', async () => {
     const w = await world();
     const id = await withDocument(w);
 
     for (const [actor, query] of [
       [SARA, 'leave.my-request-document'],
       [RAMI, 'leave.request-document'],
-      [OMAR, 'leave.team-request-document'],
     ] as const) {
       const file = valueOf<LeaveAttachmentDownload>(await open(w, actor, query, id));
 
@@ -105,16 +104,16 @@ describe('a document attached to a leave request', () => {
     }
   });
 
-  it('stays closed to anybody else through the employee and team doors', async () => {
+  it('stays closed to the manager and anybody else (review M-3)', async () => {
     const w = await world();
     const id = await withDocument(w);
 
     for (const [actor, query] of [
       [RAMI, 'leave.my-request-document'],
-      [RAMI, 'leave.team-request-document'],
+      [OMAR, 'leave.team-request-document'],
       [DOCTOR, 'leave.medical-request-document'],
     ] as const) {
-      expect(JSON.stringify(await open(w, actor, query, id))).toContain('not_found');
+      expect((await open(w, actor, query, id)).ok).toBe(false);
     }
   });
 
@@ -126,9 +125,6 @@ describe('a document attached to a leave request', () => {
       valueOf<LeaveAttachmentDownload>(await open(w, DOCTOR, 'leave.medical-request-document', id))
         .content.byteLength,
     ).toBe(PDF.length);
-    expect(JSON.stringify(await open(w, OMAR, 'leave.team-request-document', id))).toContain(
-      'not_found',
-    );
   });
 
   it('refuses a file that is not what it claims to be', async () => {
@@ -150,6 +146,18 @@ describe('a document attached to a leave request', () => {
     expect(JSON.stringify(await raise(w, SARA, uploaded.attachmentId))).toContain(
       'attachment_not_found',
     );
+  });
+
+  it('keeps at most five files waiting per person, and removes them after a day (review M-2)', async () => {
+    const w = await world();
+
+    for (let file = 0; file < 5; file += 1) valueOf(await upload(w, SARA));
+    expect(JSON.stringify(await upload(w, SARA))).toContain('attachment_limit_reached');
+
+    const { clock } = w.configuration.harness;
+
+    clock.set(new Date(clock.now().getTime() + 25 * 3_600_000));
+    for (let file = 0; file < 5; file += 1) valueOf(await upload(w, SARA));
   });
 
   it('still leaves a type that needs one unsatisfied without it', async () => {

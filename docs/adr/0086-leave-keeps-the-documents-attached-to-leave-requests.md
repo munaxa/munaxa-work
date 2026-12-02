@@ -25,19 +25,22 @@ name, and the row records its size (checked against the bytes) and SHA-256.
 **Upload first, then the request claims it once.** `POST me/leave/documents` (own) or
 `POST leave/documents?employmentId=` (HR) stores an unlinked file keyed to the uploader and the
 employment. Raising a request with `attachmentId` claims it in the same transaction, only for the
-person who uploaded it and the same employment, and never twice. The request's reference becomes
+person who uploaded it and the same employment, and never twice. Nobody keeps more than five files
+waiting to be claimed, and an unclaimed file is deleted a day after it was uploaded (security
+review M-2). The request's reference becomes
 `leave-attachment:<id>`, which satisfies the rule's document requirement. An amendment keeps the
 document of the request it replaces.
 
-**Four doors open it, each answering 404 otherwise.** The employee's own request; the HR register
-(`leave.read`); the line manager's team door, only when the request's steps have no company doctor
-step (the medical note is then the doctor's); and the company doctor's door, only while the request
-waits on the doctor. Files are served as downloads with `nosniff` and a sandboxing CSP, never
+**Three doors open it, each answering 404 otherwise.** The employee's own request; the HR register
+(`leave.read`); and the company doctor's door, only while the request waits on the doctor. The line
+manager has no door: a document is often a sick note, and the team screen says only that one is
+attached (security review M-3). Files are served as downloads with `nosniff` and a sandboxing CSP, never
 inline.
 
-**The body of an upload is read by a dedicated middleware** on those two paths only, for `POST`
-with one of the three types, and refused with 413 above 5 MB, declared or actual. Every other route
-keeps the 100 kB JSON parser.
+**The body of an upload is read by the route itself**, after authentication, the rate limits and
+the guards (security review M-1), at most eight at once per process and refused above 5 MB. Before
+that, a middleware on the two paths answers 413 to a body declared larger than 5 MB without reading
+it. Every other route keeps the 100 kB JSON parser.
 
 **A new leave type is made in one step on Leave setup**: name, days or hours, whether a document is
 needed (never, always, beyond 1, 2 or 3 days), its approval steps, and it is published and applied
@@ -50,7 +53,8 @@ commands. Hourly types are asked for with a from and to time on the portal and i
   backups and tenant deletion like any Leave row.
 - The database grows with the files; 5 MB per file and one file per request bound it. Moving bytes
   to object storage later changes only the repository.
-- An unclaimed upload stays until a clean-up job exists; it is reachable by nobody but the database.
+- Unclaimed uploads are cleared lazily, by the next upload in the same company; a company that
+  never uploads again keeps at most five files per person for longer, readable by nobody.
 
 ## Alternatives considered
 

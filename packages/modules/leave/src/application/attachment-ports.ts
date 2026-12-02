@@ -17,4 +17,8 @@ export interface AttachmentStore {
     leaveRequestId: string,
   ): Promise<LeaveAttachmentState | undefined>;
   content(transaction: Transaction, id: string): Promise<Uint8Array | undefined>;
+  /** How many files this person uploaded that no request has claimed yet. */
+  unclaimedBy(transaction: Transaction, uploadedBy: string): Promise<number>;
+  /** Removes, for good, the company's unclaimed files uploaded before `before` (review M-2). */
+  removeUnclaimedBefore(transaction: Transaction, before: Date): Promise<number>;
 }

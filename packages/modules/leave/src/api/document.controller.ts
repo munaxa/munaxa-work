@@ -1,4 +1,6 @@
-import { Body, Controller, Headers, ParseUUIDPipe, Post, Query } from '@nestjs/common';
+import type { IncomingMessage } from 'node:http';
+
+import { Controller, Headers, ParseUUIDPipe, Post, Query, Req } from '@nestjs/common';
 import { ApiConsumes, ApiCreatedResponse, ApiHeader, ApiOperation, ApiTags } from '@nestjs/swagger';
 
 import type {
@@ -29,7 +31,7 @@ export class LeaveDocumentController {
   @ApiHeader({ name: 'X-File-Name', description: 'The file name, URI-encoded.' })
   @ApiCreatedResponse({ description: '`{ attachmentId, fileName, mediaType, sizeBytes }`' })
   public async uploadOwn(
-    @Body() body: Buffer,
+    @Req() request: IncomingMessage,
     @Headers('content-type') mediaType: string | undefined,
     @Headers('x-file-name') fileName: string | undefined,
   ): Promise<LeaveAttachmentUploaded> {
@@ -38,7 +40,7 @@ export class LeaveDocumentController {
         commandName: 'leave.upload-own-attachment',
         fileName: nameOf(fileName),
         mediaType: mediaType ?? '',
-        content: bytesOf(body),
+        content: await bytesOf(request),
       }),
     );
   }
@@ -50,7 +52,7 @@ export class LeaveDocumentController {
   @ApiCreatedResponse({ description: '`{ attachmentId, fileName, mediaType, sizeBytes }`' })
   public async upload(
     @Query('employmentId', new ParseUUIDPipe()) employmentId: string,
-    @Body() body: Buffer,
+    @Req() request: IncomingMessage,
     @Headers('content-type') mediaType: string | undefined,
     @Headers('x-file-name') fileName: string | undefined,
   ): Promise<LeaveAttachmentUploaded> {
@@ -60,7 +62,7 @@ export class LeaveDocumentController {
         employmentId,
         fileName: nameOf(fileName),
         mediaType: mediaType ?? '',
-        content: bytesOf(body),
+        content: await bytesOf(request),
       }),
     );
   }

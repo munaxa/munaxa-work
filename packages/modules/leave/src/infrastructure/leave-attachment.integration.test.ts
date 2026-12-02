@@ -106,4 +106,27 @@ describeIfDatabase('Leave attachments, in PostgreSQL', () => {
 
     expect(elsewhere).toBeUndefined();
   });
+
+  it('counts a person’s unclaimed files and removes the stale ones (review M-2)', async () => {
+    const waiting = anAttachment();
+    const claimed = anAttachment();
+    const request = aRequest(TENANT_A, employmentId, leaveTypeId, leavePolicyId);
+
+    const [before, removed, after] = await fixture.asTenant(TENANT_A, async (transaction) => {
+      await fixture.stores.attachments.insert(transaction, waiting, PDF);
+      await fixture.stores.attachments.insert(transaction, claimed, PDF);
+      await fixture.stores.requests.insert(transaction, request);
+      await fixture.stores.attachments.claim(transaction, claimed.id, request.id);
+      return [
+        await fixture.stores.attachments.unclaimedBy(transaction, 'user:sara'),
+        await fixture.stores.attachments.removeUnclaimedBefore(
+          transaction,
+          new Date(Date.now() + 60_000),
+        ),
+        await fixture.stores.attachments.unclaimedBy(transaction, 'user:sara'),
+      ];
+    });
+
+    expect([before, removed, after]).toEqual([1, 1, 0]);
+  });
 });

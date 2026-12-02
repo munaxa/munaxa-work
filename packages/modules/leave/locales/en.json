@@ -274,7 +274,8 @@
       "attachment_type_not_allowed": "The document must be a PDF, JPEG or PNG file.",
       "attachment_empty": "The document is empty.",
       "attachment_too_large": "The document is larger than 5 MB.",
-      "attachment_not_found": "That document could not be used. Choose the file again."
+      "attachment_not_found": "That document could not be used. Choose the file again.",
+      "attachment_limit_reached": "You already have several documents waiting to be sent with a request. Send or wait a day, then try again."
     },
     "source": {
       "accrual_run": "Accrual run",

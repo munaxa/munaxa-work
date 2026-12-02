@@ -80,6 +80,12 @@ export const safeFileName = (requested: string, mediaType: AttachmentMediaType):
 };
 
 /** The file, checked: a known type, the bytes of that type, not empty and not too large. */
+/** At most this many files waiting to be claimed, per person (review M-2). */
+export const ATTACHMENT_UNCLAIMED_LIMIT = 5;
+
+/** An unclaimed file is removed this long after it was uploaded (review M-2). */
+export const ATTACHMENT_UNCLAIMED_HOURS = 24;
+
 export const checkedAttachment = (
   fileName: string,
   declaredMediaType: string,

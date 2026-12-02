@@ -320,9 +320,8 @@ const forTeam = (view: LeaveRequestView): LeaveRequestView => ({
   ...(view.awaiting === undefined ? {} : { awaiting: view.awaiting }),
   ...(view.approvedAt === undefined ? {} : { approvedAt: view.approvedAt }),
   ...(view.cancelledAt === undefined ? {} : { cancelledAt: view.cancelledAt }),
-  // The document, where the company doctor does not check it: on a rule with a doctor's step the
-  // sick note is the doctor's to read, not the manager's (ADR-0086).
-  hasDocument: view.hasDocument === true && !(view.approvalSteps ?? []).includes('company_doctor'),
+  // Whether a document is attached; the manager cannot open it (ADR-0086, review M-3).
+  hasDocument: view.hasDocument === true,
   version: view.version,
   days: view.days,
 });

@@ -60,6 +60,6 @@
       "hr": "HR officer",
       "company_doctor": "Company doctor"
     },
-    "openDocument": "Open the document"
+    "documentAttached": "A document is attached. HR and the company doctor can open it."
   }
 }

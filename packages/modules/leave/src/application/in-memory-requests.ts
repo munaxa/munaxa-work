@@ -279,6 +279,27 @@ export class InMemoryAttachmentStore {
   public content(transaction: Transaction, id: string): Promise<Uint8Array | undefined> {
     return Promise.resolve(scoped(this.rows, transaction).find((one) => one.id === id)?.content);
   }
+
+  public unclaimedBy(transaction: Transaction, uploadedBy: string): Promise<number> {
+    return Promise.resolve(
+      scoped(this.rows, transaction).filter(
+        (one) => one.uploadedBy === uploadedBy && one.leaveRequestId === undefined,
+      ).length,
+    );
+  }
+
+  /** The upload time is the one a version 7 id carries in its first 48 bits. */
+  public removeUnclaimedBefore(transaction: Transaction, before: Date): Promise<number> {
+    const stale = (one: LeaveAttachmentState): boolean =>
+      one.tenantId === transaction.tenantId &&
+      one.leaveRequestId === undefined &&
+      Number.parseInt(one.id.replaceAll('-', '').slice(0, 12), 16) < before.getTime();
+    const count = this.rows.length;
+    const kept = this.rows.filter((one) => !stale(one));
+
+    this.rows.splice(0, this.rows.length, ...kept);
+    return Promise.resolve(count - kept.length);
+  }
 }
 
 const withoutContent = ({

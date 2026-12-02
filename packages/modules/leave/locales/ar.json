@@ -274,7 +274,8 @@
       "attachment_type_not_allowed": "يجب أن يكون المستند ملف PDF أو JPEG أو PNG.",
       "attachment_empty": "المستند فارغ.",
       "attachment_too_large": "حجم المستند أكبر من 5 ميغابايت.",
-      "attachment_not_found": "تعذّر استخدام هذا المستند. اختر الملف مرة أخرى."
+      "attachment_not_found": "تعذّر استخدام هذا المستند. اختر الملف مرة أخرى.",
+      "attachment_limit_reached": "لديك عدة مستندات بانتظار إرسالها مع طلب. أرسل طلبك أو انتظر يومًا ثم حاول مرة أخرى."
     },
     "source": {
       "accrual_run": "دورة استحقاق",
