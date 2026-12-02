@@ -52,6 +52,8 @@ export interface DefineLeavePolicyCommand extends Command {
   readonly carryOver?: Partial<CarryOverSettings>;
   readonly leaveYear?: Partial<LeaveYearSettings>;
   readonly approvalsRequired?: number;
+  /** Who decides, in order: `line_manager`, `hr`, `company_doctor`. Sets the count when given. */
+  readonly approvalSteps?: readonly string[];
   readonly selfApprovalPermitted?: boolean;
   readonly encashable?: boolean;
   readonly encashmentCapMinutes?: number;

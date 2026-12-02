@@ -106,6 +106,26 @@ describe('leave emails (E14)', () => {
     expect(sent[0]?.text).not.toContain('2026-12-14');
   });
 
+  it('waits for the manager’s turn on a rule with steps (doctor first, then manager)', async () => {
+    const { notifier, sent } = stage({ 'wu-khaled': 'khaled@nour.example' });
+    const job = { employmentId: HIBA_JOB, fromDate: '2026-12-14' };
+
+    await handle(
+      notifier,
+      event('leave.request.submitted', { ...job, awaiting: 'company_doctor' }),
+    );
+    expect(sent).toHaveLength(0);
+
+    await handle(
+      notifier,
+      event('leave.request.step-approved', { ...job, awaiting: 'line_manager' }),
+    );
+    await handle(notifier, event('leave.request.step-approved', { ...job, awaiting: 'hr' }));
+    expect(sent.map((message) => [message.to, message.templateKey])).toEqual([
+      ['khaled@nour.example', 'leave.request.submitted'],
+    ]);
+  });
+
   it('tells the employee of each decision, at the email on their HR record', async () => {
     const { notifier, sent } = stage();
 

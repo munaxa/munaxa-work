@@ -88,7 +88,7 @@ const RequestRow = ({
     <TD>
       <time dateTime={request.toDate}>{request.toDate}</time>
     </TD>
-    <TD>{requestDays(request.days)}</TD>
+    <TD>{requestDays(request.days, request.totalMinutes)}</TD>
     <TD>
       <Badge tone={TONES[request.state] ?? 'default'}>{t(`leave.state.${request.state}`)}</Badge>
       {request.ownDecision?.comment === undefined ? null : (

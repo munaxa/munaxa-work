@@ -4,6 +4,7 @@ import { LeaveRequest } from '../domain/leave-request.js';
 import { isoOf } from '../domain/leave-year.js';
 import { accept, refuse, type LeaveResult } from '../domain/leave-rejection.js';
 import { supersedeOriginal } from './amendment.use-case.js';
+import { releaseDays } from './cancellation.use-case.js';
 import { consumeFor } from './consumption.js';
 import {
   currentActor,
@@ -15,7 +16,7 @@ import {
 import { LeavePermissions } from './leave-permissions.js';
 import { planRequest } from './request-planning.js';
 import { recordRequestEvent } from './request-history.js';
-import type { Decision } from '../domain/leave-vocabulary.js';
+import { stepAwaiting, type ApprovalStep, type Decision } from '../domain/leave-vocabulary.js';
 import type { LeaveRequestState } from '../domain/leave-request-state.js';
 import type { LeaveDependencies } from './leave-dependencies.js';
 
@@ -40,6 +41,11 @@ import type { LeaveDependencies } from './leave-dependencies.js';
  * `pending_approval` until the policy's count of *distinct* approvers has decided. There is no
  * escalation, no timeout, no delegation resolution and no conditional path — those are Workflow's
  * (Phase 16), and building them here would be the second workflow engine the instruction forbids.
+ *
+ * **Ordered steps (owner decision, 2 Dec 2026).** Where the rule names who decides in order
+ * (direct manager, HR officer, company doctor), each door says which step it is — the team screen
+ * `line_manager`, HR's decision `hr`, the doctor's `company_doctor` — and a decision through the
+ * wrong door, or out of turn, is refused. `step` is set by the door, never read from the wire.
  */
 
 export interface DecideLeaveRequestCommand extends Command {
@@ -48,6 +54,8 @@ export interface DecideLeaveRequestCommand extends Command {
   readonly decision: Decision;
   readonly comment?: string;
   readonly expectedVersion: number;
+  /** Which step the door deciding this is. Set by the controller or handler, never by the caller. */
+  readonly step?: ApprovalStep;
 }
 
 export interface LeaveRequestDecided {
@@ -75,6 +83,7 @@ export const decideLeaveRequestHandler = (
         decider,
         existing: existing.map((one) => one.decidedBy),
         decision: command.decision,
+        ...(command.step === undefined ? {} : { step: command.step }),
       });
 
       if (!allowed.ok) return refusedBy<LeaveRequestDecided>(allowed.error);
@@ -93,7 +102,22 @@ interface PermissionCheck {
   readonly decider: string;
   readonly existing: readonly string[];
   readonly decision: Decision;
+  readonly step?: ApprovalStep;
 }
+
+/**
+ * Whether this door may decide now. A request with steps is decided only by the door whose turn it
+ * is; one without steps keeps the older rule, any door that may decide at all.
+ */
+const inTurn = (check: PermissionCheck): LeaveResult<true> => {
+  const awaiting = stepAwaiting(check.request.approvalSteps, check.existing.length);
+
+  if (check.request.approvalSteps.length === 0) return accept(true);
+  if (awaiting === undefined || check.step !== awaiting) {
+    return refuse('not_your_approval_step', { awaiting: awaiting ?? 'none' });
+  }
+  return accept(true);
+};
 
 /**
  * Who may decide this, and whether the policy still permits the leave.
@@ -111,6 +135,10 @@ const permitted = async (
 ): Promise<LeaveResult<true>> => {
   if (check.decider === check.request.requestedBy) return refuse('self_approval_not_permitted');
   if (check.existing.includes(check.decider)) return refuse('already_decided_by_this_approver');
+
+  const turn = inTurn(check);
+
+  if (!turn.ok) return turn;
   if (check.decision === 'rejected') return accept(true);
 
   // Re-run the whole policy check. A rejection needs no eligibility — refusing leave somebody is
@@ -179,6 +207,13 @@ const applyDecision = async (
     toState: decided.value.state,
     detail: context.command.decision,
   });
+
+  // A rejected request blocks nothing: its dates step out of the overlap constraint's way, as a
+  // withdrawn or cancelled one's do (new-customer test, 2 Dec 2026: a rejected day could never be
+  // asked for again).
+  if (decided.value.state === 'rejected') {
+    await releaseDays(transaction, dependencies, context.request.id);
+  }
 
   if (decided.value.state === 'approved') {
     const consumed = await consumeFor(transaction, dependencies, decided.value);

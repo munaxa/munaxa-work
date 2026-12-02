@@ -1,4 +1,5 @@
 import { definedOnly } from '../domain/leave-aggregate.js';
+import { stepAwaiting } from '../domain/leave-vocabulary.js';
 import type { BalanceState } from '../domain/balance.js';
 import type { AdjustmentState, EntitlementState } from '../domain/entitlement.js';
 import type { LeavePolicyState } from '../domain/leave-policy.js';
@@ -70,6 +71,7 @@ export const policyView = (
   carryOverMethod: state.carryOverMethod,
   leaveYearCalendar: state.leaveYearCalendar,
   approvalsRequired: state.approvalsRequired,
+  approvalSteps: state.approvalSteps,
   version: state.version,
   assignments: assignments.map(assignmentView),
   ...definedOnly({ effectiveTo: state.effectiveTo, countryPackId: state.countryPackId }),
@@ -157,6 +159,7 @@ export const requestView = (
   requestedAt: state.requestedAt,
   balanceAtRequestMinutes: state.balanceAtRequestMinutes,
   approvalsRequired: state.approvalsRequired,
+  approvalSteps: state.approvalSteps,
   version: state.version,
   days: days.map(dayView),
   ...definedOnly({
@@ -190,7 +193,15 @@ export const approvalChainView = (
     decision: decision.decision,
     ...definedOnly({ comment: decision.comment }),
   })),
-  ...definedOnly({ approvalId: request.approvalId, completedAt: request.approvedAt }),
+  approvalSteps: request.approvalSteps,
+  ...definedOnly({
+    approvalId: request.approvalId,
+    completedAt: request.approvedAt,
+    awaiting:
+      request.state === 'pending_approval'
+        ? stepAwaiting(request.approvalSteps, decisions.length)
+        : undefined,
+  }),
 });
 
 export const adjustmentView = (state: AdjustmentState): LeaveAdjustmentView => ({

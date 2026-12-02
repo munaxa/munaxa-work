@@ -273,3 +273,25 @@ export const minutesFromMidnight = (wallClock: string): number => {
   const [hours = '0', minutes = '0'] = wallClock.split(':');
   return Number(hours) * 60 + Number(minutes);
 };
+
+/**
+ * Who decides at each step of a leave rule's approval (owner decision, 2 Dec 2026: "first direct
+ * manager, second HR officer to check the balance; for sick leave first the company doctor, then
+ * the direct manager, then the HR officer, or make the steps flexible").
+ *
+ * A rule lists these in order; a request takes its rule's list when it is raised and keeps it, so
+ * changing a rule never re-routes a request already asked. Each step is decided only through its
+ * own door: `line_manager` by the requester's manager from the team screen, `hr` by an HR approver,
+ * `company_doctor` by the company doctor. An empty list is the older count-only behaviour.
+ */
+export const APPROVAL_STEPS = ['line_manager', 'hr', 'company_doctor'] as const;
+export type ApprovalStep = (typeof APPROVAL_STEPS)[number];
+
+export const isApprovalStep = (value: unknown): value is ApprovalStep =>
+  typeof value === 'string' && (APPROVAL_STEPS as readonly string[]).includes(value);
+
+/** The step a request is waiting on, given how many decisions it already has. */
+export const stepAwaiting = (
+  steps: readonly ApprovalStep[],
+  decisionsSoFar: number,
+): ApprovalStep | undefined => steps[decisionsSoFar];

@@ -62,7 +62,7 @@ class TeamScreen extends StatelessWidget {
 
   List<Widget> _content(AppState app, TeamData data, Future<void> Function() reload) {
     final s = app.s;
-    final waiting = data.requests.where((r) => r.waiting).toList()
+    final waiting = data.requests.where((r) => r.waiting && r.managersTurn).toList()
       ..sort((a, b) => a.fromDate.compareTo(b.fromDate));
     final today = Formats.civil(DateTime.now());
     final coming = data.requests.where((r) => r.approved && r.toDate.compareTo(today) >= 0).toList()

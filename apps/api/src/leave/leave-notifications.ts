@@ -18,7 +18,9 @@ import { renderNotification } from '../integrations/notification-templates.js';
  * request only by opening the team screen, and an employee learned of a decision only by looking.
  *
  * - `leave.request.submitted`: the requester's line manager, as Employment has them on the first
- *   day of leave.
+ *   day of leave — when the manager's step is first, or the rule names no steps.
+ * - `leave.request.step-approved`: the same, when the step now waiting is the line manager's
+ *   (for example after the company doctor). HR and the doctor see their turn on their own queue.
  * - `leave.request.approved` and `leave.request.rejected`: the employee who holds the job.
  *
  * **After the request committed, and never in its way.** Event handlers run once the transaction
@@ -48,6 +50,8 @@ export interface Asking {
 interface LeavePayload {
   readonly employmentId?: unknown;
   readonly fromDate?: unknown;
+  /** The approval step now waiting, on a rule with named steps. Absent: the older behaviour. */
+  readonly awaiting?: unknown;
 }
 
 interface Holder {
@@ -67,7 +71,16 @@ const PERSON_READ = 'people.person.read';
 /** Contacts are their own section of the profile, withheld without this (People's own rule). */
 const CONTACT_READ = 'people.contact.read';
 
-const TEMPLATES = ['leave.request.submitted', 'leave.request.approved', 'leave.request.rejected'];
+const SUBMITTED = 'leave.request.submitted';
+const STEP_APPROVED = 'leave.request.step-approved';
+const TEMPLATES = [SUBMITTED, STEP_APPROVED, 'leave.request.approved', 'leave.request.rejected'];
+
+/** Whether this event asks the line manager to decide now. */
+const forTheManager = (eventName: string, payload: LeavePayload): boolean => {
+  if (eventName === SUBMITTED)
+    return payload.awaiting === undefined || payload.awaiting === 'line_manager';
+  return eventName === STEP_APPROVED && payload.awaiting === 'line_manager';
+};
 
 const today = (): string => new Date().toISOString().slice(0, 10);
 
@@ -117,13 +130,24 @@ export class LeaveNotifier {
     }
   }
 
+  /** Whose job the email goes to: the manager's when it is their turn, else the employee's. */
+  private async recipientOf(
+    eventName: string,
+    payload: LeavePayload & { readonly employmentId: string },
+  ): Promise<string | undefined> {
+    if (eventName !== SUBMITTED && eventName !== STEP_APPROVED) return payload.employmentId;
+    return this.managerOf(payload.employmentId, payload.fromDate);
+  }
+
   private async notify(event: DomainEvent): Promise<void> {
     const payload = event.payload as LeavePayload;
     if (typeof payload.employmentId !== 'string') return;
-    const recipientJob =
-      event.eventName === 'leave.request.submitted'
-        ? await this.managerOf(payload.employmentId, payload.fromDate)
-        : payload.employmentId;
+    const toManager = event.eventName === SUBMITTED || event.eventName === STEP_APPROVED;
+    if (toManager && !forTheManager(event.eventName, payload)) return;
+    const recipientJob = await this.recipientOf(event.eventName, {
+      ...payload,
+      employmentId: payload.employmentId,
+    });
     if (recipientJob === undefined) {
       this.log('no-recipient', event.eventName, event.correlationId);
       return;
@@ -136,20 +160,24 @@ export class LeaveNotifier {
         this.log('no-address', event.eventName, event.correlationId);
         continue;
       }
-      await this.send(event, address);
+      await this.send(event, address, toManager ? SUBMITTED : event.eventName);
     }
   }
 
-  private async send(event: DomainEvent, address: NotificationAddress): Promise<void> {
+  private async send(
+    event: DomainEvent,
+    address: NotificationAddress,
+    template: string,
+  ): Promise<void> {
     const mail = this.mail;
-    const rendered = renderNotification(event.eventName, address.language, mail?.publicUrl);
+    const rendered = renderNotification(template, address.language, mail?.publicUrl);
     if (mail === undefined || rendered === undefined) return;
     const outcome = await mail.transport.send({
       to: address.email,
       subject: rendered.subject,
       text: rendered.text,
       correlationId: event.correlationId,
-      templateKey: event.eventName,
+      templateKey: template,
     });
     this.log(outcome.delivered ? 'delivered' : 'failed', event.eventName, event.correlationId, {
       transport: mail.transport.name,

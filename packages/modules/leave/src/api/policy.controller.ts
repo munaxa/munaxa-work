@@ -13,8 +13,14 @@ import type {
   PublishLeavePolicyCommand,
 } from '../application/policy.use-case.js';
 import type { ListPolicies } from '../application/definition-queries.js';
+import type { SetApprovalSteps } from '../application/approval-steps.use-case.js';
 
-import { AssignPolicyBody, DefineLeavePolicyBody, VersionedBody } from './definition.dto.js';
+import {
+  ApprovalStepsBody,
+  AssignPolicyBody,
+  DefineLeavePolicyBody,
+  VersionedBody,
+} from './definition.dto.js';
 import { LeaveDispatcher } from './leave-dispatcher.js';
 import { unwrapOrThrow } from './handler-result.js';
 
@@ -87,6 +93,24 @@ export class LeavePolicyController {
         commandName: 'leave.assign-policy',
         leavePolicyId,
         ...body,
+      }),
+    );
+  }
+
+  @Post(':leavePolicyId/approval-steps')
+  @ApiOperation({
+    summary: 'Who approves requests under this rule, in order. Requests already asked keep theirs',
+  })
+  public async approvalSteps(
+    @Param('leavePolicyId', ParseUUIDPipe) leavePolicyId: string,
+    @Body() body: ApprovalStepsBody,
+  ): Promise<unknown> {
+    return unwrapOrThrow(
+      await this.dispatcher.send<unknown, SetApprovalSteps>({
+        commandName: 'leave.set-approval-steps',
+        leavePolicyId,
+        approvalSteps: body.approvalSteps,
+        expectedVersion: body.expectedVersion,
       }),
     );
   }

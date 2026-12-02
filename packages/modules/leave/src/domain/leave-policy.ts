@@ -23,7 +23,7 @@ import {
   type LeaveYearSettings,
   type LimitSettings,
 } from './leave-policy-settings.js';
-import type { DefinitionStatus } from './leave-vocabulary.js';
+import { isApprovalStep, type ApprovalStep, type DefinitionStatus } from './leave-vocabulary.js';
 
 /**
  * The rules that govern a leave type for some part of the workforce, versioned and effective-dated.
@@ -66,6 +66,11 @@ export interface LeavePolicyState
   readonly approvalRequired: boolean;
   /** How many distinct humans must decide. Sequence, not routing — routing is Workflow's (§12.2). */
   readonly approvalsRequired: number;
+  /**
+   * Who decides, in order. When present its length *is* `approvalsRequired`; empty means the older
+   * count of distinct approvers with no step owners.
+   */
+  readonly approvalSteps: readonly ApprovalStep[];
   readonly selfApprovalPermitted: boolean;
   /** Eligibility only. What encashed leave is *worth* is Payroll's, and no column here holds it. */
   readonly encashable: boolean;
@@ -92,6 +97,7 @@ export interface DefineLeavePolicy {
   readonly carryOver?: Partial<CarryOverSettings>;
   readonly leaveYear?: Partial<LeaveYearSettings>;
   readonly approvalsRequired?: number;
+  readonly approvalSteps?: readonly string[];
   readonly selfApprovalPermitted?: boolean;
   readonly encashable?: boolean;
   readonly encashmentCapMinutes?: number;
@@ -101,6 +107,24 @@ export interface DefineLeavePolicy {
 }
 
 const MAX_APPROVALS = 10;
+
+/**
+ * An ordered list of step owners: known steps only, each at most once. A step that appeared twice
+ * would ask the same door twice, and the second decision would be refused as already made.
+ */
+export const checkedApprovalSteps = (
+  steps: readonly string[] | undefined,
+): LeaveResult<readonly ApprovalStep[]> => {
+  if (steps === undefined) return accept([]);
+  if (steps.length > MAX_APPROVALS) return refuse('approvals_required_out_of_range');
+  const known: ApprovalStep[] = [];
+  for (const step of steps) {
+    if (!isApprovalStep(step)) return refuse('approval_step_unknown', { step: String(step) });
+    if (known.includes(step)) return refuse('approval_step_repeated', { step });
+    known.push(step);
+  }
+  return accept(known);
+};
 
 export class LeavePolicy extends LeaveAggregate {
   private constructor(private state: LeavePolicyState) {
@@ -166,6 +190,31 @@ export class LeavePolicy extends LeaveAggregate {
     if (this.state.status !== 'draft') return refuse('leave_policy_not_draft');
 
     this.state = { ...this.state, status: 'published', publishedAt: at, publishedBy: by };
+    return accept(this.state);
+  }
+
+  /**
+   * Who approves, in order, for requests raised from now on.
+   *
+   * The one thing that may change on a published version, and only because it governs nobody's
+   * past: every request keeps the steps it was raised with, so no balance, entitlement or decision
+   * already made is touched. Requests already waiting keep their old route. A superseded version
+   * governs no new request, so changing it would mean nothing.
+   */
+  public routeThrough(steps: readonly string[]): LeaveResult<LeavePolicyState> {
+    if (this.state.status === 'superseded') return refuse('leave_policy_not_published');
+
+    const checked = checkedApprovalSteps(steps);
+
+    if (!checked.ok) return checked;
+    if (checked.value.length === 0) return refuse('approval_steps_required');
+
+    this.state = {
+      ...this.state,
+      approvalSteps: checked.value,
+      approvalsRequired: checked.value.length,
+      approvalRequired: true,
+    };
     return accept(this.state);
   }
 
@@ -274,11 +323,16 @@ const checkedApproval = (
 ): LeaveResult<{
   readonly approvalRequired: boolean;
   readonly approvalsRequired: number;
+  readonly approvalSteps: readonly ApprovalStep[];
   readonly selfApprovalPermitted: boolean;
   readonly encashable: boolean;
   readonly encashmentCapMinutes?: number;
 }> => {
-  const approvals = request.approvalsRequired ?? 1;
+  const steps = checkedApprovalSteps(request.approvalSteps);
+
+  if (!steps.ok) return steps;
+
+  const approvals = steps.value.length > 0 ? steps.value.length : (request.approvalsRequired ?? 1);
 
   if (!isWholeWithin(approvals, MAX_APPROVALS)) return refuse('approvals_required_out_of_range');
 
@@ -291,6 +345,7 @@ const checkedApproval = (
   return accept({
     approvalRequired: approvals > 0,
     approvalsRequired: approvals,
+    approvalSteps: steps.value,
     selfApprovalPermitted: request.selfApprovalPermitted ?? false,
     encashable: request.encashable ?? false,
     ...(cap === undefined ? {} : { encashmentCapMinutes: cap }),

@@ -282,9 +282,10 @@ describe('the Testing persona fixture', () => {
     // One rule for every persona, with no persona exempt by name: whoever decides in a module
     // prepares nothing there, so nobody decides what they prepared. Decisions are named by Work's
     // own verbs, not by the fixture's word for which grants are decisions. A decision scoped to the
-    // caller's own team (`leave.approve-team`) is still a decision.
+    // caller's own team (`leave.approve-team`) or to the company doctor's step
+    // (`leave.approve-medical`) is still a decision.
     const isDecision = (permission: string): boolean =>
-      /\.(approve|finalize|decide|confirm|payment|reverse)(-team)?$/.test(permission);
+      /\.(approve|finalize|decide|confirm|payment|reverse)(-team|-medical)?$/.test(permission);
     const isReadOrOwn = (permission: string): boolean =>
       /\.read(-[a-z-]+)?$/.test(permission) || permission.endsWith('-own');
     const moduleOf = (permission: string): string => permission.split('.')[0] ?? '';

@@ -75,6 +75,7 @@ export const createLeaveRequest = async (
       requestedBy: currentActor(),
       balanceAtRequestMinutes: plan.value.balanceMinutes,
       approvalsRequired: plan.value.policy.approvalsRequired,
+      approvalSteps: plan.value.policy.approvalSteps,
     },
     now,
   );

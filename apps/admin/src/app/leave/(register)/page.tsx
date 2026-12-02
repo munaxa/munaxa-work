@@ -22,6 +22,27 @@ import {
 } from '../../../leave/register';
 import { namesOf } from '../../../leave/frame';
 import { AccrualRunsSection, PoliciesSection, TypesSection } from '../../../leave/configuration';
+import { StepQueue, type StepQueueItem } from '../../../leave/approval-steps';
+import { apiRead } from '../../../shell/api-request';
+
+type Queue = { readonly items: readonly StepQueueItem[] } | undefined;
+
+/** What waits on the company doctor's step and on HR's, for whoever holds that door. */
+const loadQueues = async (
+  profile: Parameters<typeof holds>[0],
+): Promise<{ readonly doctor: Queue; readonly hr: Queue }> => {
+  const [doctor, hr] = await Promise.all([
+    holds(profile, 'leave.approve-medical')
+      ? apiRead<{ readonly items: readonly StepQueueItem[] }>(
+          '/leave/approval-steps/company-doctor/requests',
+        )
+      : Promise.resolve(undefined),
+    holds(profile, 'leave.approve')
+      ? apiRead<{ readonly items: readonly StepQueueItem[] }>('/leave/approval-steps/hr/requests')
+      : Promise.resolve(undefined),
+  ]);
+  return { doctor, hr };
+};
 
 /**
  * Leave, as work rather than as eleven cards.
@@ -106,11 +127,75 @@ const Recalculate = ({
   </div>
 );
 
+/** The register itself, or why it answered nothing. Not shown to the company doctor. */
+const Main = ({
+  t,
+  language,
+  register,
+  people,
+  access,
+  screen,
+  recalculate,
+}: {
+  readonly t: ReturnType<typeof leaveTranslator>;
+  readonly language: Language;
+  readonly register: Awaited<ReturnType<typeof loadLeaveRegister>>;
+  readonly people: ReadonlyMap<string, string>;
+  readonly access: Parameters<typeof AccessState>[0]['state'];
+  readonly screen: string;
+  readonly recalculate: boolean;
+}): ReactNode => (
+  <>
+    {registerAnsweredNothing(register) ? (
+      <AccessState state={access} language={language} screen={screen} />
+    ) : (
+      <>
+        <LeaveOverview t={t} dashboard={register.dashboard} />
+        {recalculate ? <Recalculate t={t} language={language} /> : null}
+        <RegisterBody
+          t={t}
+          language={language}
+          register={register}
+          names={namesOf(register.types, language)}
+          people={people}
+        />
+      </>
+    )}
+    <RegisterBoundaries t={t} />
+  </>
+);
+
+const Queues = ({
+  queues,
+  ...rest
+}: {
+  readonly t: ReturnType<typeof leaveTranslator>;
+  readonly language: Language;
+  readonly back: string;
+  readonly queues: { readonly doctor: Queue; readonly hr: Queue };
+}): ReactNode => (
+  <>
+    {queues.doctor === undefined ? null : (
+      <StepQueue {...rest} items={queues.doctor.items} step="company_doctor" />
+    )}
+    {queues.hr === undefined || queues.hr.items.length === 0 ? null : (
+      <StepQueue {...rest} items={queues.hr.items} step="hr" />
+    )}
+  </>
+);
+
 const LeavePage = async ({ searchParams }: PageProps): Promise<ReactNode> => {
   const context = await pageContext('/leave', searchParams);
   const { language, profile } = context;
   const t = leaveTranslator(language);
-  const [register, people] = await Promise.all([loadLeaveRegister(), employmentNames(language)]);
+  const [register, people, queues] = await Promise.all([
+    loadLeaveRegister(),
+    employmentNames(language),
+    loadQueues(profile),
+  ]);
+  // The company doctor holds only their own step: the register is not theirs to see.
+  const doctorOnly = queues.doctor !== undefined && !holds(profile, 'leave.read');
+  const back = `/leave?lang=${language}`;
   const canSetUp = ['leave.policy.manage', 'leave.policy.publish', 'leave.entitlement.manage'].some(
     (permission) => holds(profile, permission),
   );
@@ -120,7 +205,6 @@ const LeavePage = async ({ searchParams }: PageProps): Promise<ReactNode> => {
   // always "not signed in".
   const access = registerAnsweredNothing(register) ? await accessOf('/leave/dashboard') : 'ok';
   const screen = adminTranslator(language)('admin.nav.leave');
-  const names = namesOf(register.types, language);
 
   return (
     <div dir={directionOf(language)} lang={language}>
@@ -147,26 +231,19 @@ const LeavePage = async ({ searchParams }: PageProps): Promise<ReactNode> => {
 
         <FlashBanner flash={context.flash} language={language} />
 
-        {registerAnsweredNothing(register) ? (
-          <AccessState state={access} language={language} screen={screen} />
-        ) : (
-          <>
-            <LeaveOverview t={t} dashboard={register.dashboard} />
-            {holds(profile, 'leave.manage') && stale > 0 ? (
-              <Recalculate t={t} language={language} />
-            ) : null}
+        <Queues t={t} language={language} back={back} queues={queues} />
 
-            <RegisterBody
-              t={t}
-              language={language}
-              register={register}
-              names={names}
-              people={people}
-            />
-          </>
+        {doctorOnly ? null : (
+          <Main
+            t={t}
+            language={language}
+            register={register}
+            people={people}
+            access={access}
+            screen={screen}
+            recalculate={holds(profile, 'leave.manage') && stale > 0}
+          />
         )}
-
-        <RegisterBoundaries t={t} />
       </Page>
     </div>
   );

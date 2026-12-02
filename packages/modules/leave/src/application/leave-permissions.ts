@@ -48,6 +48,12 @@ export const LeavePermissions = {
   readTeam: 'leave.read-team',
   /** Deciding a direct report's request. Never anybody else's, and never one's own. */
   approveTeam: 'leave.approve-team',
+  /**
+   * The company doctor's step: seeing the requests waiting on it, with the employee's note, and
+   * deciding that step only (owner decision, 2 Dec 2026). Health information, so held alone by the
+   * company doctor and asking for a second factor.
+   */
+  approveMedical: 'leave.approve-medical',
 
   /** Amending, withdrawing or moving a request administratively. */
   manage: 'leave.manage',

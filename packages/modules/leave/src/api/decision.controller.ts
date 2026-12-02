@@ -72,6 +72,8 @@ export class LeaveDecisionController {
         commandName: 'leave.decide-request',
         leaveRequestId,
         ...body,
+        // The register is HR's door: on a request with named steps, it decides the HR step only.
+        step: 'hr',
       } as DecideLeaveRequestCommand),
     );
   }

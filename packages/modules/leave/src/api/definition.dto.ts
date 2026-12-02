@@ -1,5 +1,8 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
+  ArrayMaxSize,
+  ArrayMinSize,
+  IsArray,
   IsBoolean,
   IsIn,
   IsInt,
@@ -149,6 +152,18 @@ export class DefineLeavePolicyBody {
   @Min(0)
   public readonly approvalsRequired?: number;
 
+  @ApiPropertyOptional({
+    description:
+      'Who decides, in order. Each at most once. When given, the number of steps is the number of approvals.',
+    enum: ['line_manager', 'hr', 'company_doctor'],
+    isArray: true,
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(3)
+  @IsIn(['line_manager', 'hr', 'company_doctor'], { each: true })
+  public readonly approvalSteps?: string[];
+
   @ApiPropertyOptional({ description: 'Limits. Every one is optional and inert until set.' })
   @IsOptional()
   @IsObject()
@@ -198,4 +213,22 @@ export class AssignPolicyBody {
   @IsOptional()
   @Matches(CODE_PATTERN)
   public readonly reasonCode?: string;
+}
+
+export class ApprovalStepsBody {
+  @ApiProperty({
+    description: 'Who decides, in order. Applies to requests raised from now on.',
+    enum: ['line_manager', 'hr', 'company_doctor'],
+    isArray: true,
+  })
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(3)
+  @IsIn(['line_manager', 'hr', 'company_doctor'], { each: true })
+  public readonly approvalSteps!: string[];
+
+  @ApiProperty()
+  @IsInt()
+  @Min(0)
+  public readonly expectedVersion!: number;
 }

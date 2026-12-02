@@ -54,6 +54,8 @@ export interface LeavePolicyView {
   readonly carryOverMethod: string;
   readonly leaveYearCalendar: string;
   readonly approvalsRequired: number;
+  /** Who decides requests raised under this rule, in order. Empty: any approver, by count. */
+  readonly approvalSteps?: readonly ('line_manager' | 'hr' | 'company_doctor')[];
   readonly countryPackId?: string;
   readonly version: number;
   readonly assignments: readonly PolicyAssignmentView[];
@@ -174,6 +176,9 @@ export interface LeaveRequestView {
   readonly requestedAt: Date;
   readonly balanceAtRequestMinutes: number;
   readonly approvalsRequired: number;
+  readonly approvalSteps?: readonly ('line_manager' | 'hr' | 'company_doctor')[];
+  /** The step an undecided request waits on, where a screen asked for it. */
+  readonly awaiting?: 'line_manager' | 'hr' | 'company_doctor';
   readonly approvedAt?: Date;
   readonly cancelledAt?: Date;
   readonly cancelledBy?: string;
@@ -222,6 +227,10 @@ export interface LeaveApprovalChainView {
   readonly approvalRequired: boolean;
   readonly approvalsRequired: number;
   readonly steps: readonly LeaveApprovalStepView[];
+  /** Who decides, in order, as the rule said when the request was raised. Empty: no named steps. */
+  readonly approvalSteps?: readonly ('line_manager' | 'hr' | 'company_doctor')[];
+  /** The step an undecided request waits on, when it has named steps. */
+  readonly awaiting?: 'line_manager' | 'hr' | 'company_doctor';
   readonly completedAt?: Date;
   /**
    * Where an undecided request is waiting: the requester's primary line manager today, by

@@ -266,7 +266,11 @@
       "text_required": "{field} is needed.",
       "text_requires_both_languages": "{field} is needed in both English and Arabic.",
       "text_too_long": "{field} is too long.",
-      "wall_clock_malformed": "{field} is not a time of day. Use the form HH:MM on a 24-hour clock."
+      "wall_clock_malformed": "{field} is not a time of day. Use the form HH:MM on a 24-hour clock.",
+      "not_your_approval_step": "This request is waiting for another approver's step first.",
+      "approval_step_unknown": "That approval step is not one of direct manager, HR or company doctor.",
+      "approval_step_repeated": "Each approval step can appear only once.",
+      "approval_steps_required": "Choose at least one approval step."
     },
     "source": {
       "accrual_run": "Accrual run",

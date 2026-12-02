@@ -2210,6 +2210,8 @@ model LeavePolicy {
   leave_year_start_day               Int       @db.SmallInt
   approval_required                  Boolean
   approvals_required                 Int       @db.SmallInt
+  /// Who decides, in order: line_manager, hr, company_doctor. Empty: any approver, by count.
+  approval_steps                     String[]  @default([])
   self_approval_permitted            Boolean
   /// Eligibility only. What an encashable minute is worth is Payroll's (ADR-0054).
   encashable                         Boolean
@@ -2379,6 +2381,8 @@ model LeaveRequest {
   /// What they had when they asked. The first question in every dispute.
   balance_at_request_minutes Int
   approvals_required        Int       @db.SmallInt
+  /// The rule's steps when the request was raised. A later change to the rule never re-routes it.
+  approval_steps            String[]  @default([])
   approved_at               DateTime? @db.Timestamptz(6)
   rejected_at               DateTime? @db.Timestamptz(6)
   cancelled_at              DateTime? @db.Timestamptz(6)

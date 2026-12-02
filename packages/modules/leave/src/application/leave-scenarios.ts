@@ -29,6 +29,7 @@ export interface ConfigureOptions {
   readonly accrual?: Partial<AccrualSettings>;
   readonly carryOver?: Partial<CarryOverSettings>;
   readonly approvalsRequired?: number;
+  readonly approvalSteps?: readonly string[];
   readonly now?: Date;
   readonly workingDates?: readonly string[];
   readonly permissions?: readonly string[];
@@ -67,6 +68,7 @@ export const configured = async (options: ConfigureOptions = {}): Promise<Config
       name: { en: 'Standard', ar: 'قياسي' },
       effectiveFrom: '2020-01-01',
       approvalsRequired: options.approvalsRequired ?? 1,
+      ...(options.approvalSteps === undefined ? {} : { approvalSteps: options.approvalSteps }),
       limits: { halfDayPermitted: true, hourlyPermitted: true, ...options.limits },
       ...(options.accrual === undefined ? {} : { accrual: options.accrual }),
       ...(options.carryOver === undefined ? {} : { carryOver: options.carryOver }),

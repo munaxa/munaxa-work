@@ -29,6 +29,8 @@ export const LeaveEvents = {
   requestSubmitted: 'leave.request.submitted',
   requestApproved: 'leave.request.approved',
   requestRejected: 'leave.request.rejected',
+  /** One approval step passed and the request now waits on the next (`awaiting`). */
+  requestStepApproved: 'leave.request.step-approved',
   requestCancelled: 'leave.request.cancelled',
   requestAmended: 'leave.request.amended',
   balanceRecalculated: 'leave.balance.recalculated',

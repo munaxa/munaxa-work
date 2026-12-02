@@ -266,7 +266,11 @@
       "text_required": "الحقل {field} مطلوب.",
       "text_requires_both_languages": "الحقل {field} مطلوب بالعربية والإنجليزية معًا.",
       "text_too_long": "الحقل {field} أطول من المسموح.",
-      "wall_clock_malformed": "الحقل {field} ليس وقتًا. استخدم الصيغة HH:MM على مدار أربع وعشرين ساعة."
+      "wall_clock_malformed": "الحقل {field} ليس وقتًا. استخدم الصيغة HH:MM على مدار أربع وعشرين ساعة.",
+      "not_your_approval_step": "هذا الطلب بانتظار خطوة موافقة أخرى أولاً.",
+      "approval_step_unknown": "خطوة الموافقة هذه ليست من: المدير المباشر أو الموارد البشرية أو طبيب الشركة.",
+      "approval_step_repeated": "يمكن أن تظهر كل خطوة موافقة مرة واحدة فقط.",
+      "approval_steps_required": "اختر خطوة موافقة واحدة على الأقل."
     },
     "source": {
       "accrual_run": "دورة استحقاق",

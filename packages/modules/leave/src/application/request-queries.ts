@@ -139,6 +139,8 @@ export const readApprovalChainHandler = (
     const chain = approvalChainView(read.found, read.decisions);
 
     if (read.found.state !== 'pending_approval') return success(chain);
+    // Waiting on HR or the doctor: no manager to name, and `awaiting` already says who.
+    if (chain.awaiting !== undefined && chain.awaiting !== 'line_manager') return success(chain);
 
     // Routed after the transaction, not inside it: the line manager is Employment's answer, asked
     // through a port under its own grant, and holding Leave's transaction open across it would be

@@ -155,6 +155,8 @@ export const decideTeamLeaveRequestHandler = (
       leaveRequestId: command.leaveRequestId,
       decision: command.decision,
       expectedVersion: command.expectedVersion,
+      // The team screen is the direct manager's door, and only that step's.
+      step: 'line_manager',
       ...(command.comment === undefined ? {} : { comment: command.comment }),
     });
   },

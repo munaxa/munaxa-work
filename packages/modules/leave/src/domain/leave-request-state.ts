@@ -1,5 +1,6 @@
 import type { Metadata } from './leave-aggregate.js';
 import type {
+  ApprovalStep,
   DayPortion,
   Decision,
   DurationBasis,
@@ -41,6 +42,11 @@ export interface LeaveRequestState {
    */
   readonly balanceAtRequestMinutes: number;
   readonly approvalsRequired: number;
+  /**
+   * Who decides, in order, copied from the rule when the request was raised. Empty for a request
+   * raised under a rule with no steps, which any approver may decide (the older behaviour).
+   */
+  readonly approvalSteps: readonly ApprovalStep[];
   readonly approvedAt?: Date;
   readonly rejectedAt?: Date;
   readonly cancelledAt?: Date;

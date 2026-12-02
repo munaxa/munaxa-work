@@ -4370,6 +4370,61 @@
         "tags": ["leave"]
       }
     },
+    "/api/v1/leave/approval-steps/company-doctor/requests": {
+      "get": {
+        "operationId": "LeaveApprovalStepController_medicalQueue_v1",
+        "parameters": [],
+        "responses": {
+          "200": { "description": "`{ items: [{ request, employee }] }`, earliest leave first." },
+          "403": { "description": "The caller lacks the permission the operation requires." },
+          "404": { "description": "No such request waiting on this step." },
+          "422": { "description": "A well-formed request the domain refused." }
+        },
+        "summary": "Requests waiting on the company doctor's step, with who asked",
+        "tags": ["leave"]
+      }
+    },
+    "/api/v1/leave/approval-steps/company-doctor/requests/{leaveRequestId}/decision": {
+      "post": {
+        "operationId": "LeaveApprovalStepController_decideMedical_v1",
+        "parameters": [
+          {
+            "name": "leaveRequestId",
+            "required": true,
+            "in": "path",
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/DecideBody" } }
+          }
+        },
+        "responses": {
+          "201": { "description": "" },
+          "403": { "description": "The caller lacks the permission the operation requires." },
+          "404": { "description": "No such request waiting on this step." },
+          "422": { "description": "A well-formed request the domain refused." }
+        },
+        "summary": "Decide the company doctor's step of a request",
+        "tags": ["leave"]
+      }
+    },
+    "/api/v1/leave/approval-steps/hr/requests": {
+      "get": {
+        "operationId": "LeaveApprovalStepController_hrQueue_v1",
+        "parameters": [],
+        "responses": {
+          "200": { "description": "`{ items: [{ request, employee }] }`, earliest leave first." },
+          "403": { "description": "The caller lacks the permission the operation requires." },
+          "404": { "description": "No such request waiting on this step." },
+          "422": { "description": "A well-formed request the domain refused." }
+        },
+        "summary": "Requests waiting on HR's step, with who asked",
+        "tags": ["leave"]
+      }
+    },
     "/api/v1/leave/balances": {
       "get": {
         "operationId": "LeaveBalanceController_list_v1",
@@ -4566,6 +4621,32 @@
           "404": { "description": "No such record in this tenant." }
         },
         "summary": "Draft a policy version. Every threshold is inert until set",
+        "tags": ["leave"]
+      }
+    },
+    "/api/v1/leave/policies/{leavePolicyId}/approval-steps": {
+      "post": {
+        "operationId": "LeavePolicyController_approvalSteps_v1",
+        "parameters": [
+          {
+            "name": "leavePolicyId",
+            "required": true,
+            "in": "path",
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/ApprovalStepsBody" } }
+          }
+        },
+        "responses": {
+          "201": { "description": "" },
+          "403": { "description": "The caller lacks the permission the operation requires." },
+          "404": { "description": "No such record in this tenant." }
+        },
+        "summary": "Who approves requests under this rule, in order. Requests already asked keep theirs",
         "tags": ["leave"]
       }
     },
@@ -11100,6 +11181,18 @@
         "properties": { "tagCode": { "type": "string", "example": "graduate-intake-2026" } },
         "required": ["tagCode"]
       },
+      "ApprovalStepsBody": {
+        "type": "object",
+        "properties": {
+          "approvalSteps": {
+            "type": "array",
+            "description": "Who decides, in order. Applies to requests raised from now on.",
+            "items": { "type": "string", "enum": ["line_manager", "hr", "company_doctor"] }
+          },
+          "expectedVersion": { "type": "number" }
+        },
+        "required": ["approvalSteps", "expectedVersion"]
+      },
       "AssignBody": {
         "type": "object",
         "properties": {
@@ -12421,6 +12514,11 @@
           "approvalsRequired": {
             "type": "number",
             "description": "How many distinct humans must decide. Zero means no approval is required."
+          },
+          "approvalSteps": {
+            "type": "array",
+            "description": "Who decides, in order. Each at most once. When given, the number of steps is the number of approvals.",
+            "items": { "type": "string", "enum": ["line_manager", "hr", "company_doctor"] }
           },
           "limits": {
             "type": "object",
