@@ -15,6 +15,7 @@ import type { Request } from 'express';
 
 import { accountsOf, recordLogin } from './employee-logins.accounts.js';
 import { employmentNumberOf, retryAnswer } from './employee-logins.numbers.js';
+import { requireEmailOnRecord } from './employee-logins.on-record.js';
 import { undoAdd } from './employee-logins.undo.js';
 import {
   type AddLoginInput,
@@ -79,6 +80,10 @@ export class EmployeeLoginsService {
     const principal = principalOf(request);
     if (sameAddress(principal?.email, input.email)) throw isCaller();
     const employeeNumber = await this.employmentNumberOf(input.employmentId);
+    // Review H-1: without member administration, only an address already on the HR record.
+    if (input.email !== undefined && !(await this.checker.holds(MANAGE))) {
+      await requireEmailOnRecord(this.dispatcher, input.employmentId, input.email);
+    }
 
     const existing = await this.existingLogin(call, input, employeeNumber);
     if (existing !== undefined) return existing;

@@ -13,7 +13,7 @@ import { forbidden, type AddLoginInput } from './employee-logins.refusals.js';
 import { IdentityAccountsClient, type LoginDirectoryEntry } from './identity-accounts.client.js';
 import { PlatformPermissionChecker } from './permission-checker.js';
 import {
-  EMPLOYEE_LOGIN,
+  MANAGE,
   WORK_ROLES_CLIENT,
   WORK_ROLES_LIMITER,
   roleCallFor,
@@ -136,7 +136,7 @@ export const retryAnswer = (
   };
 };
 
-/** The administrator's side of employment numbers and setup codes, behind `identity.employee-login.manage` (F5). */
+/** The administrator's side of employment numbers and setup codes, behind `identity.membership.manage`. */
 @Injectable()
 export class EmployeeNumberLoginsService {
   private readonly checker = new PlatformPermissionChecker();
@@ -160,7 +160,10 @@ export class EmployeeNumberLoginsService {
   }
 
   private async calls(request: Request): Promise<NumberCalls> {
-    if (!(await this.checker.holds(EMPLOYEE_LOGIN))) throw forbidden(EMPLOYEE_LOGIN);
+    // Member administrators only (review of F5, H-1 and M-1, L-3): a setup code sets a password
+    // and a number is one more sign-in name. An HR officer adds the login; an administrator
+    // gives its code.
+    if (!(await this.checker.holds(MANAGE))) throw forbidden(MANAGE);
     return {
       dispatcher: this.dispatcher,
       identity: this.identity,

@@ -35,6 +35,8 @@ import { WORK_ROLES_CLIENT, WORK_ROLES_LIMITER } from './work-role-calls.js';
 export const TENANT = uuidV7();
 export const EMPLOYMENT = uuidV7();
 export const OTHER_EMPLOYMENT = uuidV7();
+const OMAR_PERSON = uuidV7();
+const OTHER_PERSON = uuidV7();
 export const BASE = 'https://identity.example.test/api/auth/organisation/products/work/';
 const environment = loadEnvironment({
   APP_NAME: 'munaxa-work-test',
@@ -134,9 +136,24 @@ const dispatcherWithEmployments = (): Dispatcher => {
                 employmentId: query.employmentId,
                 employmentNumber:
                   query.employmentId === EMPLOYMENT ? 'EMP-2026-000001' : 'EMP-2026-000002',
+                personId: query.employmentId === EMPLOYMENT ? OMAR_PERSON : OTHER_PERSON,
               },
             })
           : err({ kind: 'not_found' as const, resource: 'employment' }),
+      ),
+  });
+  // Omar's HR record holds his address (review of F5, H-1); the other person's holds none.
+  dispatcher.registerQuery({
+    queryName: 'people.read-profile',
+    permission: 'people.person.read',
+    handle: (query: Query & { personId?: string }) =>
+      Promise.resolve(
+        success({
+          contacts:
+            query.personId === OMAR_PERSON
+              ? [{ channel: 'email', purpose: 'personal', value: 'Omar@Nour.example' }]
+              : [],
+        }),
       ),
   });
   return dispatcher;

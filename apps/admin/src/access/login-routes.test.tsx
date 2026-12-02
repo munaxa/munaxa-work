@@ -187,8 +187,8 @@ describe('the members list', () => {
 describe('a login with no email address (ADR-0083)', () => {
   const NUMBERED = { ...SIGN_IN, email: null, employeeNumber: 'EMP-1' };
 
-  it('shows the employment number, a setup code button and withdraw to somebody who gives logins', async () => {
-    serve([LOGINS, 'identity.membership.read'], undefined, NUMBERED);
+  it('shows the employment number, a setup code button and withdraw to an administrator', async () => {
+    serve([LOGINS, 'identity.membership.manage', 'identity.membership.read'], undefined, NUMBERED);
 
     const markup = await memberPage();
 
@@ -199,6 +199,15 @@ describe('a login with no email address (ADR-0083)', () => {
     expect(markup).toContain(en('admin.login.withdrawNumber'));
     // No email, so nothing to resend.
     expect(markup).not.toContain(en('admin.login.resend'));
+  });
+
+  it('offers an HR officer withdraw but no setup code: an administrator gives it (F5 review)', async () => {
+    serve([LOGINS, 'identity.membership.read'], undefined, NUMBERED);
+
+    const markup = await memberPage();
+
+    expect(markup).toContain(en('admin.login.withdrawNumber'));
+    expect(markup).not.toContain(en('admin.login.setupCode.give'));
   });
 
   it('offers a reader no setup code', async () => {

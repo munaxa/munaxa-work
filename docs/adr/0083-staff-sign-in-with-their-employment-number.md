@@ -61,12 +61,15 @@ themselves, and the administrator never sets or sees it.
 ## Addendum (2 Dec 2026): HR gives employee logins (walkthrough F5)
 
 The walkthrough found that only the organisation administrator could give a new hire a login. A new
-sensitive permission, `identity.employee-login.manage`, now guards "Add employee login", resending
-and withdrawing its invitation, setup codes and "use the employment number" (the API routes and the
+sensitive permission, `identity.employee-login.manage`, now guards "Add employee login" and
+resending and withdrawing its invitation (the API routes and the
 Work commands `identity.add-employee-login`, `identity.withdraw-employee-login` and the
 `identity.account-membership` query). The production roles give it to `work-hr-admin` and
 `work-hr-officer`; `work-org-admin` holds it through the identity module. Resetting two-step
 sign-in, member lifecycle and roles stay behind `identity.membership.manage`. Identity (its
 ADR-0016) holds a caller without the administration grant to `work-employee` and to accounts
-holding nothing else. The admin "Employee login" card and the member page's login actions show for
-the new permission; the two-step reset button shows only for `identity.membership.manage`.
+holding nothing else. After the security review (H-1, M-1, L-3), somebody without
+`identity.membership.manage` may invite only an address already on the person's HR record
+(`403 work.login_email_not_on_record`), and setup codes, "use the employment number" and the two-step
+reset stay with `identity.membership.manage`: an HR officer adds a login with no address, an
+administrator gives its code. The admin screen follows the same split.

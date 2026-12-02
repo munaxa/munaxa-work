@@ -23,7 +23,12 @@ import {
   useEmploymentNumber,
   withdrawInvitation,
 } from './login-actions';
-import { LOGIN_PERMISSION, type EmploymentLogin, type MemberSignIn } from './sign-ins';
+import {
+  LOGIN_PERMISSION,
+  RESET_PERMISSION,
+  type EmploymentLogin,
+  type MemberSignIn,
+} from './sign-ins';
 
 /**
  * Giving an employee a way to sign in, and looking after an invitation nobody has used yet.
@@ -55,7 +60,15 @@ export const AddLoginCard = ({
 }): ReactNode => {
   if (!holds(profile, LOGIN_PERMISSION)) return null;
   if (login?.hasLogin === true) {
-    return <SignsInAs t={t} language={language} login={login} back={back} />;
+    return (
+      <SignsInAs
+        t={t}
+        language={language}
+        login={login}
+        back={back}
+        canSetNumber={holds(profile, RESET_PERMISSION)}
+      />
+    );
   }
   if (employment.status === 'ended') return null;
   const personName = nameIn(employment.personName, language);
@@ -76,11 +89,14 @@ const SignsInAs = ({
   language,
   login,
   back,
+  canSetNumber,
 }: {
   readonly t: Translate;
   readonly language: Language;
   readonly login: MemberSignIn & { readonly employmentId: string };
   readonly back: string;
+  /** Giving a login a sign-in number stays with member administrators (review of F5, L-3). */
+  readonly canSetNumber: boolean;
 }): ReactNode => (
   <Section title={t('admin.login.title')}>
     <p className="flex flex-wrap items-center gap-2 text-sm">
@@ -91,7 +107,7 @@ const SignsInAs = ({
       <Badge tone={TONE[stateOf(login)]}>{t(`admin.login.state.${stateOf(login)}`)}</Badge>
     </p>
     <NumberLine t={t} signIn={login} />
-    {login.employeeNumber === undefined || login.employeeNumber === null ? (
+    {canSetNumber && (login.employeeNumber === undefined || login.employeeNumber === null) ? (
       <div className="flex flex-wrap gap-2">
         <InlineAction
           action={useEmploymentNumber}
@@ -217,9 +233,12 @@ const offersReset = (
   self !== true &&
   signIn.accountStatus !== 'disabled';
 
-/** Whether the administrator is offered a setup code: a login with no email, not their own. */
-const offersSetupCode = (signIn: MemberSignIn, canManage: boolean, self: boolean | undefined) =>
-  withoutEmail(signIn) && canManage && self !== true && signIn.accountStatus !== 'disabled';
+/**
+ * Whether the administrator is offered a setup code: a login with no email, not their own. Member
+ * administrators only: a code sets the person's password (security review of walkthrough F5, H-1).
+ */
+const offersSetupCode = (signIn: MemberSignIn, canReset: boolean, self: boolean | undefined) =>
+  withoutEmail(signIn) && canReset && self !== true && signIn.accountStatus !== 'disabled';
 
 /** Resend or withdraw an unused invitation; withdraw an unused login with no email. */
 const InvitationActions = ({
@@ -303,7 +322,7 @@ export const SignInSection = ({
           <Badge tone={TONE[state]}>{t(`admin.login.state.${state}`)}</Badge>
         </p>
         <NumberLine t={t} signIn={signIn} />
-        {offersSetupCode(signIn, canManage, self) ? (
+        {offersSetupCode(signIn, canReset, self) ? (
           <SetupCode t={t} membershipId={membershipId} back={back} />
         ) : null}
         {canManage ? (

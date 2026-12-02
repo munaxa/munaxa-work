@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import {
   ADMIN,
   OMAR,
+  OTHER_EMPLOYMENT,
   TOKEN,
   closeStaged,
   directoryOf,
@@ -29,6 +30,7 @@ const HR_OFFICER = {
     'identity.membership.read',
     'identity.employment-link.read',
     'employment.employment.read',
+    'people.person.read',
   ],
   mfa: true,
 };
@@ -69,6 +71,45 @@ describe('an HR officer giving an employee login (F5)', () => {
     const ended = await request(staged.server).delete(path).set(TOKEN);
     expect(ended.status).toBe(200);
     expect(ended.body).toMatchObject({ membershipEnded: true });
+  });
+
+  it('invites only an address on the HR record (review H-1), and nothing is asked of Identity', async () => {
+    const staged = await stage([invited], HR_OFFICER);
+    const ownAddress = await request(staged.server)
+      .post('/api/v1/identity/employee-logins')
+      .set(TOKEN)
+      .send({ ...OMAR, email: 'hr.officer@gmail.example' });
+    const noneOnRecord = await request(staged.server)
+      .post('/api/v1/identity/employee-logins')
+      .set(TOKEN)
+      .send({ ...OMAR, employmentId: OTHER_EMPLOYMENT });
+
+    for (const response of [ownAddress, noneOnRecord]) {
+      expect(response.status).toBe(403);
+      expect((response.body as { code?: string }).code).toBe('work.login_email_not_on_record');
+    }
+    expect(staged.asked).toEqual([]);
+  });
+
+  it('gives no setup code and sets no employment number: an administrator does', async () => {
+    const staged = await stage(
+      [invited, directoryOf({ 'acct-omar': login('acct-omar', OMAR.email) })],
+      HR_OFFICER,
+    );
+    const added = await request(staged.server)
+      .post('/api/v1/identity/employee-logins')
+      .set(TOKEN)
+      .send(OMAR);
+    const { membershipId } = added.body as { membershipId: string };
+    const code = await request(staged.server)
+      .post(`/api/v1/identity/members/${membershipId}/setup-code`)
+      .set(TOKEN);
+    const number = await request(staged.server)
+      .post(`/api/v1/identity/employments/${OMAR.employmentId}/login/employee-number`)
+      .set(TOKEN);
+
+    expect([code.status, number.status]).toEqual([403, 403]);
+    expect(staged.asked.some((asked) => /setup-code|employee-number/.test(asked.path))).toBe(false);
   });
 
   it('is refused the two-step reset, and Identity is never asked for it', async () => {
