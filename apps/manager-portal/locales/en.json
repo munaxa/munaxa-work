@@ -61,5 +61,17 @@
       "company_doctor": "Company doctor"
     },
     "openDocument": "Open the document"
+  },
+  "claims": {
+    "heading": "Overtime and expense claims",
+    "none": "No claims from your team.",
+    "project": "Project",
+    "hoursFromTo": "{from} to {to} ({hours} h)",
+    "state": {
+      "pending_approval": "Awaiting a decision",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "withdrawn": "Withdrawn"
+    }
   }
 }

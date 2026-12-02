@@ -61,5 +61,17 @@
       "company_doctor": "طبيب الشركة"
     },
     "openDocument": "افتح المستند"
+  },
+  "claims": {
+    "heading": "مطالبات العمل الإضافي والمصاريف",
+    "none": "لا توجد مطالبات من فريقك.",
+    "project": "المشروع",
+    "hoursFromTo": "{from} إلى {to} ({hours} س)",
+    "state": {
+      "pending_approval": "بانتظار القرار",
+      "approved": "موافق عليها",
+      "rejected": "مرفوضة",
+      "withdrawn": "مسحوبة"
+    }
   }
 }

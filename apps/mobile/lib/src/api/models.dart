@@ -646,3 +646,92 @@ class SignedInDevice {
   final DateTime? signedInAt;
   final DateTime? lastActiveAt;
 }
+
+/// A kind of overtime or reimbursement claim the company offers (Work ADR-0087).
+class ClaimType {
+  const ClaimType({
+    required this.id,
+    required this.kind,
+    required this.name,
+    this.attachmentRequired = false,
+    this.currency,
+  });
+
+  factory ClaimType.from(Object? json) {
+    final map = _map(json);
+    return ClaimType(
+      id: _string(map['claimTypeId']),
+      kind: _string(map['kind']),
+      name: Bilingual.from(map['name']),
+      attachmentRequired: map['attachmentRequired'] == true,
+      currency: _optional(map['currency']),
+    );
+  }
+
+  static List<ClaimType> list(Object? json) =>
+      _items(json).map(ClaimType.from).toList();
+
+  final String id;
+
+  /// `overtime` or `expense`.
+  final String kind;
+  final Bilingual name;
+  final bool attachmentRequired;
+  final String? currency;
+}
+
+/// One overtime claim or reimbursement request. Approval only: an approved one is paid by HR.
+class Claim {
+  const Claim({
+    required this.id,
+    required this.kind,
+    required this.workDate,
+    required this.state,
+    required this.version,
+    this.typeName = const Bilingual(),
+    this.startTime,
+    this.endTime,
+    this.minutes = 0,
+    this.amount,
+    this.currency,
+    this.awaiting,
+  });
+
+  factory Claim.from(Object? json) {
+    final map = _map(json);
+    return Claim(
+      id: _string(map['claimId']),
+      kind: _string(map['kind']),
+      workDate: _string(map['workDate']),
+      state: _string(map['state']),
+      version: _int(map['version']),
+      typeName: Bilingual.from(map['typeName']),
+      startTime: _optional(map['startTime']),
+      endTime: _optional(map['endTime']),
+      minutes: _int(map['minutes']),
+      amount: _optional(map['amount']),
+      currency: _optional(map['currency']),
+      awaiting: _optional(map['awaiting']),
+    );
+  }
+
+  static List<Claim> list(Object? json) =>
+      _items(json).map(Claim.from).toList();
+
+  final String id;
+  final String kind;
+  final String workDate;
+  final String state;
+  final int version;
+  final Bilingual typeName;
+  final String? startTime;
+  final String? endTime;
+  final int minutes;
+  final String? amount;
+  final String? currency;
+  final String? awaiting;
+
+  bool get waiting => state == 'pending_approval';
+  bool get approved => state == 'approved';
+  bool get declined => state == 'rejected';
+}

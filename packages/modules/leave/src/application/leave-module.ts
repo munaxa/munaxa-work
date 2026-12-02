@@ -1,3 +1,16 @@
+import {
+  addUsualClaimTypesHandler,
+  changeClaimTypeHandler,
+  claimTypeReadHandlers,
+  defineClaimTypeHandler,
+} from './claim-types.use-case.js';
+import {
+  decideClaimHandler,
+  decideTeamClaimHandler,
+  raiseOwnClaimHandler,
+  withdrawOwnClaimHandler,
+} from './claim.use-case.js';
+import { claimReadHandlers } from './claim-queries.js';
 import type { Command, CommandHandler, Query, QueryHandler, WorkModule } from '@work/kernel';
 
 import { ALL_LEAVE_PERMISSIONS, LeavePermissions } from './leave-permissions.js';
@@ -139,6 +152,15 @@ const commandsOf = (dependencies: LeaveDependencies): readonly CommandHandler<Co
     // Documents attached to a request (ADR-0086).
     uploadOwnLeaveAttachmentHandler(dependencies),
     uploadLeaveAttachmentHandler(dependencies),
+
+    // Overtime claims and reimbursement requests (ADR-0087).
+    defineClaimTypeHandler(dependencies),
+    changeClaimTypeHandler(dependencies),
+    addUsualClaimTypesHandler(dependencies),
+    raiseOwnClaimHandler(dependencies),
+    withdrawOwnClaimHandler(dependencies),
+    decideTeamClaimHandler(dependencies),
+    decideClaimHandler(dependencies),
   ] as readonly CommandHandler<Command, unknown>[];
 
 const queriesOf = (dependencies: LeaveDependencies): readonly QueryHandler<Query, unknown>[] =>
@@ -179,4 +201,6 @@ const queriesOf = (dependencies: LeaveDependencies): readonly QueryHandler<Query
     readMedicalQueueHandler(dependencies),
     readHrQueueHandler(dependencies),
     ...attachmentReadHandlers(dependencies),
+    ...claimTypeReadHandlers(dependencies),
+    ...claimReadHandlers(dependencies),
   ] as readonly QueryHandler<Query, unknown>[];

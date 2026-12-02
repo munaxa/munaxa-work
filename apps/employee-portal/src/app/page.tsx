@@ -14,6 +14,7 @@ import {
 } from '../shell/locale';
 import { PortalHeader } from '../shell/portal-header';
 import { Balances } from '../leave/balances';
+import { ClaimSections } from '../claims/claim-sections';
 import { RequestForm } from '../leave/request-form';
 import { Requests } from '../leave/requests';
 import { Payslips } from '../payroll/payslips';
@@ -49,7 +50,7 @@ const problemOf = (outcome: ApiOutcome<unknown>): AccessProblem | undefined => {
 const itemsOf = <TItem,>(outcome: ApiOutcome<Paged<TItem>>): readonly TItem[] =>
   outcome.kind === 'ok' ? outcome.value.items : [];
 
-const NOTICES = new Set(['sent', 'approved', 'withdrawn']);
+const NOTICES = new Set(['sent', 'approved', 'withdrawn', 'claimSent', 'claimWithdrawn']);
 
 /** What the reader was told after a write: what happened, or why it did not. */
 /**
@@ -173,6 +174,7 @@ const Signedin = async ({
           <Requests requests={itemsOf(requests)} types={itemsOf(types)} t={t} language={language} />
         </Section>
       </div>
+      <ClaimSections t={t} language={language} />
       <MyPayslips t={t} language={language} />
     </>
   );
@@ -194,6 +196,8 @@ const QuickTiles = ({
   const tiles = [
     { key: 'request', href: `#new-request` },
     { key: 'requests', href: `#my-requests` },
+    { key: 'overtime', href: `#overtime` },
+    { key: 'reimbursement', href: `#reimbursement` },
     ...(manager ? [{ key: 'team', href: `/team/?lang=${language}` }] : []),
   ];
   return (

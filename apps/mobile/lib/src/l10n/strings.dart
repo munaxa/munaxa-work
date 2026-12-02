@@ -324,6 +324,49 @@ class S {
   String get removeDocument => _t('Remove the document', 'إزالة المستند');
   String get documentTooLarge => _t('The document is larger than 5 MB.', 'حجم المستند أكبر من 5 ميغابايت.');
 
+  // Overtime and reimbursement (Work ADR-0087)
+  String get overtime => _t('Overtime', 'عمل إضافي');
+  String get reimbursement => _t('Reimbursement', 'استرداد مصاريف');
+  String get askOvertime => _t('Claim overtime', 'طلب عمل إضافي');
+  String get askReimbursement =>
+      _t('Ask for a reimbursement', 'طلب استرداد مصاريف');
+  String get typeOfClaim => _t('Type', 'النوع');
+  String get project => _t('Project (optional)', 'المشروع (اختياري)');
+  String amountIn(String currency) =>
+      _t('Amount in $currency', 'المبلغ بـ $currency');
+  String get claimNote =>
+      _t('Reason or notes (optional)', 'السبب أو ملاحظات (اختياري)');
+  String get receiptNeeded => _t(
+    'This type needs a receipt or another document.',
+    'يتطلب هذا النوع إيصالًا أو مستندًا آخر.',
+  );
+  String get receiptHelp => _t(
+    'A receipt or another document. PDF, JPEG or PNG, up to 5 MB.',
+    'إيصال أو مستند آخر. ملف PDF أو JPEG أو PNG حتى 5 ميغابايت.',
+  );
+  String get pickDay => _t('Pick the day.', 'اختر اليوم.');
+  String get enterAmount => _t('Enter the amount.', 'أدخل المبلغ.');
+  String get claimSent => _t(
+    'Sent. Your manager and HR will answer here.',
+    'أُرسل الطلب. سيرد مديرك والموارد البشرية هنا.',
+  );
+  String get noClaimTypes => _t(
+    'Your company has not set up these claims yet.',
+    'لم تُعدّ شركتك هذه الطلبات بعد.',
+  );
+  String get myClaims =>
+      _t('My overtime and reimbursements', 'عملي الإضافي ومصاريفي المستردة');
+  String get noClaimsYet =>
+      _t('You have not claimed anything yet.', 'لم تقدّم أي طلب بعد.');
+  String get withdrawClaimQuestion =>
+      _t('Take back this claim?', 'هل تريد سحب هذا الطلب؟');
+  String get withdrawClaim => _t('Take it back', 'سحب الطلب');
+  String get claimWithdrawn => _t('Your claim is taken back.', 'تم سحب طلبك.');
+  String get claimNotPaid => _t(
+    'An approved claim is paid by HR, not automatically.',
+    'تصرف الموارد البشرية الطلب الموافق عليه، وليس تلقائيًا.',
+  );
+
   // Pay
   String get payTitle => _t('Payslips', 'قسائم الراتب');
   String get netPay => _t('Net pay, after deductions', 'صافي الراتب بعد الاقتطاعات');

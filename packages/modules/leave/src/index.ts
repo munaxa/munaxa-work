@@ -91,6 +91,9 @@ export { TeamLeaveController } from './api/team-leave.controller.js';
 export { LeaveApprovalStepController } from './api/approval-step.controller.js';
 export { LeaveDocumentController } from './api/document.controller.js';
 export { LeaveDocumentDownloadController } from './api/document-download.controller.js';
+export { ClaimSelfServiceController } from './api/claim-self.controller.js';
+export { ClaimTeamController } from './api/claim-team.controller.js';
+export { ClaimAdministrationController } from './api/claim-admin.controller.js';
 
 /**
  * Test infrastructure.
@@ -100,3 +103,5 @@ export { LeaveDocumentDownloadController } from './api/document-download.control
  * fake duplicated in two packages is a fake that will drift from the real thing in one of them.
  */
 export { inMemoryLeaveStores } from './application/in-memory-definitions.js';
+export type { ClaimDecisionView, ClaimView } from './application/claim-queries.js';
+export type { ClaimTypeView } from './application/claim-types.use-case.js';

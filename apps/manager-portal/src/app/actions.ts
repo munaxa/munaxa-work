@@ -61,3 +61,25 @@ export const decideLeave = async (form: FormData): Promise<void> => {
   if (decided.kind !== 'ok') back(language, 'failed', reasonOf(decided));
   back(language, decision);
 };
+
+/** Deciding a direct report's overtime or expense claim, on the manager's step (ADR-0087). */
+export const decideClaim = async (form: FormData): Promise<void> => {
+  const language = text(form, 'lang');
+  const claimId = text(form, 'claimId');
+  const decision = text(form, 'decision');
+  const expectedVersion = Number(text(form, 'version'));
+  const comment = text(form, 'comment').slice(0, MAX_COMMENT);
+
+  if (!UUID.test(claimId) || !DECISIONS.has(decision) || !Number.isInteger(expectedVersion)) {
+    back(language, 'failed', 'portal.failure.missing');
+  }
+
+  const decided = await apiPost(`/my-team/leave/claims/${claimId}/decision`, {
+    decision,
+    expectedVersion,
+    ...(comment === '' ? {} : { comment }),
+  });
+
+  if (decided.kind !== 'ok') back(language, 'failed', reasonOf(decided));
+  back(language, decision);
+};

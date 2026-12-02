@@ -13,8 +13,15 @@ import {
 } from '../shell/locale';
 import { PortalHeader } from '../shell/portal-header';
 import { Members } from '../team/members';
+import { TeamClaims } from '../team/claims';
 import { TeamRequests } from '../team/requests';
-import type { EmploymentSummary, LeaveRequestView, LeaveTypeView, Paged } from '../team/views';
+import type {
+  ClaimView,
+  EmploymentSummary,
+  LeaveRequestView,
+  LeaveTypeView,
+  Paged,
+} from '../team/views';
 
 interface PageProps {
   readonly searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -114,9 +121,10 @@ const Team = async ({
   readonly parameters: Record<string, string | string[] | undefined>;
 }): Promise<ReactNode> => {
   const t = translator(language);
-  const [types, requests] = await Promise.all([
+  const [types, requests, claims] = await Promise.all([
     apiGet<Paged<LeaveTypeView>>('/my-team/leave/types'),
     apiGet<Paged<LeaveRequestView>>('/my-team/leave/requests'),
+    apiGet<readonly ClaimView[]>('/my-team/leave/claims'),
   ]);
   const all = itemsOf(requests);
   const lookups = { members, types: itemsOf(types), t, language };
@@ -140,6 +148,14 @@ const Team = async ({
           decidable
           empty={t('team.noPending')}
           lookups={lookups}
+        />
+      </Section>
+      <Section title={t('claims.heading')}>
+        <TeamClaims
+          claims={claims.kind === 'ok' ? claims.value.slice(0, 30) : []}
+          members={members}
+          t={t}
+          language={language}
         />
       </Section>
       <Section title={t('team.decided')}>

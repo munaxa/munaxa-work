@@ -7,26 +7,37 @@ import '../../theme/theme.dart';
 import '../widgets/common.dart';
 import '../widgets/leave_widgets.dart';
 import 'ask_leave_sheet.dart';
+import 'claim_sheet.dart';
 
 class LeaveData {
-  const LeaveData(this.balances, this.types, this.requests);
+  const LeaveData(this.balances, this.types, this.requests, [this.claimTypes = const [], this.claims = const []]);
   final List<LeaveBalance> balances;
   final List<LeaveType> types;
   final List<LeaveRequest> requests;
+
+  /// Overtime and reimbursement (Work ADR-0087): empty where the company has none.
+  final List<ClaimType> claimTypes;
+  final List<Claim> claims;
 
   static Future<ApiResult<LeaveData>> load(AppState app) async {
     final balances = app.api.get('/me/leave/balances', LeaveBalance.list);
     final types = app.api.get('/me/leave/types', LeaveType.list);
     final requests = app.api.get('/me/leave/requests', LeaveRequest.list, query: {'size': '50'});
+    final claimTypes = app.api.get('/me/leave/claim-types', ClaimType.list);
+    final claims = app.api.get('/me/leave/claims', Claim.list);
     final r = await requests;
     if (r is! ApiOk<List<LeaveRequest>>) return failureAs(r);
     final b = await balances;
     final t = await types;
+    final ct = await claimTypes;
+    final c = await claims;
     return ApiOk(
       LeaveData(
         b is ApiOk<List<LeaveBalance>> ? b.value : const [],
         t is ApiOk<List<LeaveType>> ? t.value : const [],
         r.value,
+        ct is ApiOk<List<ClaimType>> ? ct.value : const [],
+        c is ApiOk<List<Claim>> ? c.value : const [],
       ),
     );
   }
@@ -123,7 +134,78 @@ class LeaveScreen extends StatelessWidget {
           ),
         ),
       if (data.requests.any((r) => r.canWithdraw)) Note(s.tapToCancel),
+      if (data.claimTypes.isNotEmpty) ..._claims(context, app, data, reload),
     ];
+  }
+
+  /// Overtime and reimbursement, beside leave (owner ask, 2 Dec 2026; Work ADR-0087).
+  List<Widget> _claims(BuildContext context, AppState app, LeaveData data, Future<void> Function() reload) {
+    final s = app.s;
+    Future<void> ask(String kind) async {
+      final sent = await showClaimSheet(context, kind: kind, types: data.claimTypes);
+      if (sent == true) await reload();
+    }
+
+    return [
+      const SizedBox(height: 16),
+      Row(
+        children: [
+          for (final (kind, label, icon) in [
+            ('overtime', s.overtime, Icons.more_time),
+            ('expense', s.reimbursement, Icons.receipt_long_outlined),
+          ])
+            if (data.claimTypes.any((t) => t.kind == kind))
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsetsDirectional.only(end: 8),
+                  child: OutlinedButton.icon(onPressed: () => ask(kind), icon: Icon(icon), label: Text(label)),
+                ),
+              ),
+        ],
+      ),
+      SectionTitle(s.myClaims),
+      if (data.claims.isEmpty)
+        CardBox(
+          child: Text(s.noClaimsYet, style: app.type.body(color: Palette.muted)),
+        )
+      else
+        CardBox(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          child: Column(
+            children: [
+              for (final (i, claim) in data.claims.indexed) ...[
+                if (i > 0) const Divider(height: 12, color: Palette.hairline),
+                ClaimRow(claim: claim, onTap: claim.waiting ? () => _withdrawClaim(context, app, claim, reload) : null),
+              ],
+            ],
+          ),
+        ),
+    ];
+  }
+
+  Future<void> _withdrawClaim(BuildContext context, AppState app, Claim claim, Future<void> Function() reload) async {
+    final s = app.s;
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(s.withdrawClaimQuestion, style: app.type.heading()),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(s.keepIt)),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: TextButton.styleFrom(foregroundColor: Palette.danger),
+            child: Text(s.withdrawClaim),
+          ),
+        ],
+      ),
+    );
+    if (yes != true || !context.mounted) return;
+    final result = await app.api.post('/me/leave/claims/${claim.id}/withdrawal', {
+      'expectedVersion': claim.version,
+    }, (json) => json);
+    if (!context.mounted) return;
+    showToast(context, result is ApiOk ? s.claimWithdrawn : problemText(app, result));
+    await reload();
   }
 
   Future<void> _withdraw(

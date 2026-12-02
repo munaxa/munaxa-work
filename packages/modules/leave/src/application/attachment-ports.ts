@@ -12,6 +12,12 @@ export interface AttachmentStore {
   unclaimed(transaction: Transaction, id: string): Promise<LeaveAttachmentState | undefined>;
   /** Links an unclaimed attachment to a request; false when somebody claimed it first. */
   claim(transaction: Transaction, id: string, leaveRequestId: string): Promise<boolean>;
+  /** Links an unclaimed attachment to an overtime or expense claim; false when it was taken. */
+  claimForClaim(transaction: Transaction, id: string, leaveClaimId: string): Promise<boolean>;
+  forClaim(
+    transaction: Transaction,
+    leaveClaimId: string,
+  ): Promise<LeaveAttachmentState | undefined>;
   forRequest(
     transaction: Transaction,
     leaveRequestId: string,

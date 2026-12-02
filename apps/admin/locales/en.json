@@ -642,7 +642,11 @@
       "workSiteRemoved": "The work site was removed.",
       "siteRuleSet": "The rule was saved.",
       "leaveStepsSet": "Approval steps saved. New requests follow them.",
-      "leaveTypeCreated": "Leave type added. Employees can ask for it now."
+      "leaveTypeCreated": "Leave type added. Employees can ask for it now.",
+      "claimDecided": "Your decision has been recorded.",
+      "claimTypeAdded": "Claim type added. Employees can choose it now.",
+      "claimTypeChanged": "Claim type saved.",
+      "claimTypesAdded": "The usual claim types have been added."
     },
     "unit": {
       "day": {
@@ -1099,6 +1103,40 @@
     },
     "leaveDocument": {
       "open": "Open the document"
+    },
+    "claims": {
+      "title": "Overtime and reimbursement",
+      "lead": "Claims for overtime and for money spent on the company's behalf. An approved claim is not paid automatically: add it to pay by hand.",
+      "to": " to ",
+      "someone": "An employee",
+      "openDocument": "Open the document",
+      "waiting": "Waiting for HR",
+      "noneWaiting": "Nothing is waiting for HR.",
+      "recent": "Other recent claims",
+      "noneRecent": "No other claims yet.",
+      "state": {
+        "pending_approval": "Waiting for approval",
+        "approved": "Approved",
+        "rejected": "Rejected",
+        "withdrawn": "Withdrawn"
+      },
+      "kind": {
+        "overtime": "Overtime",
+        "expense": "Reimbursement"
+      },
+      "kindLabel": "Kind",
+      "types": "Claim types",
+      "typesLead": "What employees can claim, and who approves each one, in order. Changes apply to claims made afterwards.",
+      "noTypes": "No claim types yet. Add the usual ones, or add your own below.",
+      "addUsual": "Add the usual types",
+      "change": "Change who approves, the document, or switch it off",
+      "documentRequired": "A document is required",
+      "active": "Employees can choose it",
+      "off": "switched off",
+      "newType": "Add a claim type",
+      "newTypeLead": "For example Overtime on a rest day, or Business travel.",
+      "addType": "Add claim type",
+      "code": "Code"
     }
   }
 }

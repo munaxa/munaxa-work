@@ -38,7 +38,9 @@
       "label": "Quick links",
       "request": "Request leave",
       "requests": "My requests",
-      "team": "My team"
+      "team": "My team",
+      "overtime": "Claim overtime",
+      "reimbursement": "Claim an expense"
     }
   },
   "mine": {
@@ -63,7 +65,9 @@
     "notices": {
       "sent": "Your request was sent to your manager.",
       "approved": "Your request was approved.",
-      "withdrawn": "Your request was withdrawn."
+      "withdrawn": "Your request was withdrawn.",
+      "claimSent": "Your claim was sent for approval.",
+      "claimWithdrawn": "Your claim was withdrawn."
     },
     "managerComment": "Manager's note:",
     "availableDays": "{days} days available",
@@ -101,6 +105,49 @@
       "jo-ssc-employee": "Social Security (your share)",
       "jo-income-tax": "Income tax",
       "jo-national-contribution": "National contribution"
+    }
+  },
+  "claims": {
+    "heading": "My claims",
+    "none": "You have not claimed overtime or an expense yet.",
+    "noTypes": "HR has not set up any types for this yet.",
+    "date": "Date",
+    "fromTime": "From",
+    "toTime": "To",
+    "project": "Project",
+    "projectHint": "Optional: what the overtime was for.",
+    "amount": "Amount ({currency})",
+    "document": "Receipt or document",
+    "documentHint": "PDF, JPEG or PNG, up to 5 MB.",
+    "documentNeeded": "document needed",
+    "typeHeading": "Type",
+    "claimedHeading": "Claimed",
+    "hoursFromTo": "{from} to {to} ({hours} h)",
+    "overtime": {
+      "heading": "Overtime",
+      "type": "Overtime type",
+      "note": "Reason",
+      "submit": "Claim overtime"
+    },
+    "expense": {
+      "heading": "Reimbursement",
+      "type": "Expense type",
+      "note": "Notes",
+      "submit": "Claim the expense"
+    },
+    "state": {
+      "pending_approval": "Awaiting a decision",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "withdrawn": "Withdrawn"
+    },
+    "awaiting": {
+      "line_manager": "With your manager",
+      "hr": "With HR"
+    },
+    "comment": {
+      "line_manager": "Manager's note:",
+      "hr": "HR's note:"
     }
   }
 }

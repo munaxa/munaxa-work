@@ -13,6 +13,9 @@ import {
   LeaveApprovalStepController,
   LeaveDocumentController,
   LeaveDocumentDownloadController,
+  ClaimSelfServiceController,
+  ClaimTeamController,
+  ClaimAdministrationController,
 } from '@work/leave';
 import { Dispatcher } from '@work/kernel';
 
@@ -54,6 +57,9 @@ import { IdentityModule } from '../identity/identity.module.js';
     LeaveApprovalStepController,
     LeaveDocumentController,
     LeaveDocumentDownloadController,
+    ClaimSelfServiceController,
+    ClaimTeamController,
+    ClaimAdministrationController,
   ],
   providers: [
     {

@@ -32,6 +32,8 @@ export interface LeaveAttachmentState {
   readonly employmentId: string;
   readonly uploadedBy: string;
   readonly leaveRequestId?: string;
+  /** Set instead of `leaveRequestId` when an overtime or expense claim took it (ADR-0087). */
+  readonly leaveClaimId?: string;
   readonly fileName: string;
   readonly mediaType: AttachmentMediaType;
   readonly sizeBytes: number;

@@ -295,6 +295,33 @@ class FakeBackend {
           },
         ],
       }),
+      ('GET', '/me/leave/claim-types') => _json([
+        {
+          'claimTypeId': 'ct-overtime',
+          'kind': 'overtime',
+          'name': {'en': 'Overtime on a working day', 'ar': 'عمل إضافي في يوم عمل'},
+        },
+        {
+          'claimTypeId': 'ct-fuel',
+          'kind': 'expense',
+          'name': {'en': 'Vehicle fuel', 'ar': 'وقود المركبة'},
+          'attachmentRequired': true,
+          'currency': 'JOD',
+        },
+      ]),
+      ('GET', '/me/leave/claims') => _json([
+        {
+          'claimId': 'c-1',
+          'kind': 'expense',
+          'typeName': {'en': 'Vehicle fuel', 'ar': 'وقود المركبة'},
+          'workDate': '2026-11-20',
+          'amount': '12.500',
+          'currency': 'JOD',
+          'state': 'pending_approval',
+          'version': 1,
+        },
+      ]),
+      ('POST', '/me/leave/claims/c-1/withdrawal') => _withdrawClaim(),
       ('GET', '/me/leave/requests') => _json({
         'items': [_request('r-1', 'e-1', 'pending_approval')],
       }),
@@ -509,6 +536,14 @@ class FakeBackend {
   http.Response _decide(http.Request request) {
     decisions.add(jsonDecode(request.body) as Map<String, Object?>);
     return _json(_request('r-2', 'e-2', 'approved'));
+  }
+
+  /// Claims taken back, by id (Work ADR-0087).
+  final List<String> withdrawnClaims = [];
+
+  http.Response _withdrawClaim() {
+    withdrawnClaims.add('c-1');
+    return _json({'claimId': 'c-1', 'state': 'withdrawn'});
   }
 
   static http.Response _json(Object body, [int status = 200]) =>

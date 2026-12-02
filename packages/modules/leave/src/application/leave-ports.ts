@@ -1,4 +1,5 @@
 import type { Transaction } from '@work/kernel';
+import type { ClaimStore } from './claim-ports.js';
 import type { AttachmentStore } from './attachment-ports.js';
 
 import type { BalanceState } from '../domain/balance.js';
@@ -305,6 +306,7 @@ export interface LeaveStores {
   readonly accrualRuns: AccrualRunStore;
   readonly leaveYears: LeaveYearStore;
   readonly attachments: AttachmentStore;
+  readonly claims: ClaimStore;
 }
 
 /**

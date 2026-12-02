@@ -70,6 +70,7 @@ line; the decision that replaced it is a new record.
 | [0084](0084-clock-in-is-checked-against-work-sites-a-company-draws.md) | An employee's own clock-in is checked against work sites a company draws | Accepted by implementation |
 | [0085](0085-leave-is-approved-in-ordered-steps.md) | Leave is approved in ordered steps a leave rule names | Accepted by implementation |
 | [0086](0086-leave-keeps-the-documents-attached-to-leave-requests.md) | Leave keeps the documents attached to leave requests | Accepted by implementation |
+| [0087](0087-overtime-and-reimbursement-claims-live-in-leave.md) | Overtime and reimbursement claims live in Leave, approval only | Accepted by implementation |
 
 Every ADR states: decision, reason, consequences, alternatives considered, date, author and
 approval status.
