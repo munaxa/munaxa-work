@@ -139,6 +139,8 @@ class _HomeScreenState extends State<HomeScreen> {
       _stale = offline;
       if (!offline) _data = data;
     });
+    final refused = app.punches.takeRefusal();
+    if (refused != null) showToast(context, app.s.waitingPunchRefused(app.s.refusal(refused)));
   }
 
   /// Reads the phone's position. With [ask], the phone's own prompt appears when the person has

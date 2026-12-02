@@ -37,6 +37,23 @@ void main() {
     expect(again.pending, isEmpty);
   });
 
+  test('a waiting punch the server refuses is dropped, and the reason is kept to show once', () async {
+    final backend = FakeBackend();
+    final app = await backend.signedInApp();
+    await app.session.restore();
+    await app.session.accessToken();
+    backend.online = false;
+    await app.punches.punch('clock_in');
+    backend
+      ..online = true
+      ..locationRequired = true
+      ..outsideArea = true;
+    expect(await app.punches.flush(), 1);
+    expect(app.punches.pending, isEmpty);
+    expect(app.punches.takeRefusal(), 'attendance.rejection.outside_work_site');
+    expect(app.punches.takeRefusal(), isNull);
+  });
+
   test('signing out drops unsent punches', () async {
     final backend = FakeBackend();
     final app = await backend.signedInApp();

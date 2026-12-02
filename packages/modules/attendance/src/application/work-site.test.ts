@@ -275,6 +275,43 @@ describe('Work sites and the clock-in check', () => {
     });
   });
 
+  it('an HR person cannot set their own rule, e.g. mark themselves remote', async () => {
+    const stores = inMemoryAttendanceStores();
+    const employment = new FakeEmployment();
+    const leave = new FakeLeave();
+    const admin = harnessWithStores(TENANT_A, stores, ALL, { employment, leave });
+
+    await asTenant(TENANT_A, async () => {
+      const mine = await anAssignedEmployment(admin, await aConfiguredSchedule(admin));
+      const me = harnessWithStores(TENANT_A, stores, ALL, {
+        employment,
+        leave,
+        audience: audienceOf(mine),
+      });
+
+      expect(
+        await send(me, {
+          commandName: 'attendance.set-site-rule',
+          employmentId: mine,
+          choice: 'remote',
+        }),
+      ).toMatchObject({
+        ok: false,
+        error: { kind: 'rejected', reason: 'attendance.rejection.site_rule_for_yourself' },
+      });
+      // Another HR person may.
+      expect(
+        (
+          await send(admin, {
+            commandName: 'attendance.set-site-rule',
+            employmentId: mine,
+            choice: 'remote',
+          })
+        ).ok,
+      ).toBe(true);
+    });
+  });
+
   it('an employee cannot read or change sites or rules', async () => {
     const { admin, employee } = world();
 

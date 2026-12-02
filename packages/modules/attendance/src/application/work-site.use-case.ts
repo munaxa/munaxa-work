@@ -22,6 +22,9 @@ import { conflicted, currentTenant, notFound, refusedBy } from './attendance-con
 import type { AttendanceDependencies } from './attendance-dependencies.js';
 import { AttendancePermissions } from './attendance-permissions.js';
 import { DEFAULT_ZONE } from './expectation-resolution.js';
+import { isUniqueViolation } from './ingest.use-case.js';
+import { noAttendanceAudience } from './attendance-audience-port.js';
+import { refuse } from '../domain/attendance-rejection.js';
 import type { SiteRuleView, WorkSitesView, WorkSiteView } from '../contracts/views.js';
 
 export type { SiteRuleView, WorkSitesView, WorkSiteView };
@@ -261,6 +264,15 @@ export const setSiteRuleHandler = (
     const employment = await dependencies.employment.find(command.employmentId, today);
 
     if (employment === undefined) return notFound<SiteRuleSet>('employment');
+    // Nobody sets their own rule: an HR officer could otherwise exempt themselves from the check,
+    // the same separation corrections keep between requesting and deciding (security review L-1).
+    const own = await (dependencies.audience ?? noAttendanceAudience).ownEmployment();
+
+    if (own !== undefined && own === command.employmentId) {
+      const refused = refuse<SiteRuleSet>('site_rule_for_yourself');
+
+      if (!refused.ok) return refusedBy<SiteRuleSet>(refused.error);
+    }
 
     return dependencies.unitOfWork.execute(async (transaction) => {
       if (command.choice === 'site') {
@@ -273,7 +285,14 @@ export const setSiteRuleHandler = (
         command.employmentId,
       );
 
-      return success(await writeRule(dependencies, transaction, command, current));
+      try {
+        return success(await writeRule(dependencies, transaction, command, current));
+      } catch (error: unknown) {
+        // Two first rules for one person at once: the unique index decides, and the loser is told
+        // to read again rather than shown a server error.
+        if (!isUniqueViolation(error)) throw error;
+        return conflicted<SiteRuleSet>('site_rule_changed');
+      }
     });
   },
 });

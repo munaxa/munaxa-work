@@ -42,6 +42,9 @@ A refused punch records nothing. The check uses the location as sent; only the c
 **Only an employee's own punch is checked.** A clock, an import and an administrator's or
 correction's entry are decisions by somebody accountable for them and stay unchecked.
 
+**Nobody sets their own rule**: setting a rule for the caller's own employment is refused
+(`site_rule_for_yourself`), so an HR officer cannot exempt themselves.
+
 **Who sets it up:** `attendance.policy.manage` (HR administrator and HR officer), on the admin's
 Clock-in areas screen, which draws the sites on Munaxa's own map (maps.munaxa.com). No new
 permission: where a person must stand to clock in is attendance policy.
@@ -53,11 +56,12 @@ permission: where a person must stand to clock in is attendance policy.
 
 - A company with no active site behaves exactly as before. Adding the first site turns the check on
   for everyone not marked remote, which the screen says in words.
-- A phone's position can be faked by a determined person with a rooted phone or a mock-location
-  app; the server cannot tell. The check stops the ordinary case (clocking in from home), not a
+- A phone's position can be faked: Android's developer options let any app supply a mock location
+  without rooting the phone, and the server cannot tell. The check stops the ordinary case (clocking in from home), not a
   forger. Device attestation is not part of this decision.
 - A punch tapped offline carries the location from the moment of the tap and is checked when it
-  is sent; a refused one is dropped from the phone's queue like any other refusal.
+  is sent; a refused one is dropped from the phone's queue and the app says once that it was not
+  recorded, and why.
 - Indoors a phone can be 20 to 40 m out, which the capped accuracy allowance absorbs; a site drawn
   too tight still refuses honest people, so 150 m is the default.
 - Removing a site removes the rules that named it, so those people fall back to any active site.

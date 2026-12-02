@@ -492,6 +492,10 @@ class S {
     'Location is off on this phone. Turn it on to clock in at your work site.',
     'خدمة الموقع متوقفة على هذا الهاتف. فعّلها لتسجيل الحضور في موقع عملك.',
   );
+  String waitingPunchRefused(String why) => _t(
+    'A clock-in saved on this phone was not recorded. $why',
+    'لم يُسجَّل تسجيل حضور محفوظ على هذا الهاتف. $why',
+  );
   String get locationNeeded => _t(
     'Your location is needed to clock in. Turn on location and try again.',
     'يلزم موقعك لتسجيل الحضور. فعّل الموقع ثم حاول مرة أخرى.',
