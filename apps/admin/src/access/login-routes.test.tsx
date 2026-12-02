@@ -8,8 +8,9 @@ import employeeRecordPage from '../app/employment/[employmentId]/page';
 import { translator } from '../shell/locale';
 
 /**
- * Where "Add employee login" shows (munaxa-work#73): on the job, for somebody who administers
- * members, and the sign-in it made on the member's page and in the members list.
+ * Where "Add employee login" shows (munaxa-work#73): on the job, for somebody who gives employee
+ * logins (`identity.employee-login.manage`, walkthrough F5), and the sign-in it made on the
+ * member's page and in the members list.
  */
 
 const BASE = 'http://127.0.0.1:3000/api/v1';
@@ -93,9 +94,11 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+const LOGINS = 'identity.employee-login.manage';
+
 describe('the employee login on the job record', () => {
-  it('is offered to somebody who administers members, with the name filled in', async () => {
-    serve(['identity.membership.manage']);
+  it('is offered to somebody who gives employee logins, with the name filled in', async () => {
+    serve([LOGINS]);
 
     const markup = await recordPage();
 
@@ -109,7 +112,7 @@ describe('the employee login on the job record', () => {
   });
 
   it('says who signs in when the job already has a login', async () => {
-    serve(['identity.membership.manage', 'identity.membership.read'], {
+    serve([LOGINS, 'identity.membership.read'], {
       employmentId: EMPLOYMENT,
       hasLogin: true,
       ...SIGN_IN,
@@ -124,21 +127,23 @@ describe('the employee login on the job record', () => {
   });
 
   it('offers the form when the job has no login yet', async () => {
-    serve(['identity.membership.manage'], { employmentId: EMPLOYMENT, hasLogin: false });
+    serve([LOGINS], { employmentId: EMPLOYMENT, hasLogin: false });
 
     expect(await recordPage()).toContain('name="email"');
   });
 
-  it('is not offered to anybody else', async () => {
+  it('is not offered to anybody else, including a member administrator without the grant', async () => {
     serve(['employment.employment.read']);
+    expect(await recordPage()).not.toContain(en('admin.login.title'));
 
+    serve(['identity.membership.manage']);
     expect(await recordPage()).not.toContain(en('admin.login.title'));
   });
 });
 
 describe('an unused invitation on the member page', () => {
   it('shows the address with resend and withdraw', async () => {
-    serve(['identity.membership.manage', 'identity.membership.read']);
+    serve([LOGINS, 'identity.membership.read']);
 
     const markup = await memberPage();
 
@@ -146,6 +151,15 @@ describe('an unused invitation on the member page', () => {
     expect(markup).toContain(en('admin.login.state.pending'));
     expect(markup).toContain(en('admin.login.resend'));
     expect(markup).toContain(en('admin.login.withdraw'));
+  });
+
+  it('offers two-step reset only to a member administrator, never to an HR officer (F5)', async () => {
+    const used = { ...SIGN_IN, emailVerified: true, invitationPending: false };
+    serve([LOGINS, 'identity.membership.read'], undefined, used);
+    expect(await memberPage()).not.toContain(en('admin.login.twoStep.reset'));
+
+    serve([LOGINS, 'identity.membership.manage', 'identity.membership.read'], undefined, used);
+    expect(await memberPage()).toContain(en('admin.login.twoStep.reset'));
   });
 
   it('shows the address but no buttons to a reader who cannot change it', async () => {
@@ -173,8 +187,8 @@ describe('the members list', () => {
 describe('a login with no email address (ADR-0083)', () => {
   const NUMBERED = { ...SIGN_IN, email: null, employeeNumber: 'EMP-1' };
 
-  it('shows the employment number, a setup code button and withdraw to an administrator', async () => {
-    serve(['identity.membership.manage', 'identity.membership.read'], undefined, NUMBERED);
+  it('shows the employment number, a setup code button and withdraw to somebody who gives logins', async () => {
+    serve([LOGINS, 'identity.membership.read'], undefined, NUMBERED);
 
     const markup = await memberPage();
 

@@ -33,6 +33,7 @@ const SENSITIVE = [
   'employment.export',
   'employment.import',
   'identity.delegation.manage',
+  'identity.employee-login.manage',
   'identity.employment-link.manage',
   'identity.invitation.manage',
   'identity.membership.manage',
@@ -147,6 +148,7 @@ describe('the permissions that need a second factor', () => {
       'performance.talent.read',
       'performance.calibrate',
       'identity.membership.manage',
+      'identity.employee-login.manage',
     ]) {
       expect([permission, isMfaSensitive(permission)]).toEqual([permission, true]);
     }

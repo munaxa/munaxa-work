@@ -212,6 +212,7 @@ export const closeStaged = async (): Promise<void> => {
 
 export const ADMIN = {
   grants: [
+    'identity.employee-login.manage',
     'identity.membership.manage',
     'identity.membership.read',
     'identity.employment-link.read',

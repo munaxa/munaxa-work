@@ -42,7 +42,7 @@ export const withdrawEmployeeLoginHandler = (
   dependencies: IdentityDependencies,
 ): CommandHandler<WithdrawEmployeeLogin, EmployeeLoginWithdrawn> => ({
   commandName: 'identity.withdraw-employee-login',
-  permission: IdentityPermissions.membershipManage,
+  permission: IdentityPermissions.employeeLoginManage,
 
   handle: async (command) =>
     dependencies.unitOfWork.execute(async (transaction) => {
@@ -139,7 +139,7 @@ export const accountMembershipHandler = (
   dependencies: IdentityDependencies,
 ): QueryHandler<AccountMembership, { readonly membershipId: string } | null> => ({
   queryName: 'identity.account-membership',
-  permission: IdentityPermissions.membershipManage,
+  permission: IdentityPermissions.employeeLoginManage,
 
   handle: async (query) =>
     dependencies.unitOfWork.execute(async (transaction) => {

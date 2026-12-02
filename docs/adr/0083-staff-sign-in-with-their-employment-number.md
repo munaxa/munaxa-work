@@ -57,3 +57,16 @@ themselves, and the administrator never sets or sees it.
   setup code.
 - **A separate number field typed by the administrator:** two numbers for one job to keep in step;
   the employment number already exists and is unique here.
+
+## Addendum (2 Dec 2026): HR gives employee logins (walkthrough F5)
+
+The walkthrough found that only the organisation administrator could give a new hire a login. A new
+sensitive permission, `identity.employee-login.manage`, now guards "Add employee login", resending
+and withdrawing its invitation, setup codes and "use the employment number" (the API routes and the
+Work commands `identity.add-employee-login`, `identity.withdraw-employee-login` and the
+`identity.account-membership` query). The production roles give it to `work-hr-admin` and
+`work-hr-officer`; `work-org-admin` holds it through the identity module. Resetting two-step
+sign-in, member lifecycle and roles stay behind `identity.membership.manage`. Identity (its
+ADR-0016) holds a caller without the administration grant to `work-employee` and to accounts
+holding nothing else. The admin "Employee login" card and the member page's login actions show for
+the new permission; the two-step reset button shows only for `identity.membership.manage`.

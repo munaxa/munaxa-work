@@ -59,8 +59,12 @@ to create for a rehire.
 ### Adding an employee's login
 
 Contract for the admin screen (walkthrough C-1, [ADR-0082](adr/0082-an-administrator-adds-an-employee-login-through-work.md)).
-Writes need `identity.membership.manage`, which is sensitive, so a session with a second factor
-(`403 work.mfa_required` otherwise). Reads need `identity.membership.read`. Every call forwards your
+Writes need `identity.employee-login.manage` (walkthrough F5, 2 Dec 2026: held by the organisation
+administrator, the HR administrator and the HR officer), which is sensitive, so a session with a
+second factor (`403 work.mfa_required` otherwise). Reads need `identity.membership.read`. Identity
+holds somebody who gives logins without administering members (no `identity.membership.manage`) to
+the `work-employee` role and to accounts that hold no other role in the organisation (`403`
+otherwise), and keeps the role routes and the two-step reset for member administrators. Every call forwards your
 own sign-in to Identity, which decides again as you, in your organisation, and audits it; Work
 records `work.employee_login` with the outcome and the correlation id it sent to Identity.
 
@@ -162,8 +166,8 @@ number").
 | `POST /api/v1/identity/members/{membershipId}/setup-code` | `200 { membershipId, code, expiresAt, organisation, employeeNumber }`, `Cache-Control: no-store` |
 | `POST /api/v1/identity/employments/{employmentId}/login/employee-number` | `200 { employmentId, membershipId, employeeNumber, changed }` |
 
-Identity decides and audits: `identity.membership.manage` with a second factor and a sign-in in the
-last five minutes for a code (`403 work.setup_code_reauthenticate`: sign in again and retry); only a
+Identity decides and audits: `identity.employee-login.manage` with a second factor and a sign-in in
+the last five minutes for a code (an HR officer only for people holding nothing but `work-employee`) (`403 work.setup_code_reauthenticate`: sign in again and retry); only a
 person with no email (`409 work.setup_code_has_email`: they use "Forgot your password?"); never your
 own login; never an administrator, approver or anyone who lost such a role in the last 30 days
 (`409 work.setup_code_privileged`: Munaxa support); 100 codes a day per company

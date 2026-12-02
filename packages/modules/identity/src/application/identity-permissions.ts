@@ -29,6 +29,15 @@ export const IdentityPermissions = {
   portalRead: 'identity.portal.read',
   portalManage: 'identity.portal.manage',
 
+  /**
+   * Giving a new hire a login, and only that (walkthrough F5, 2 Dec 2026): add an employee login
+   * (by invitation or employment number), send its invitation again, withdraw it while unused, give
+   * a setup code, and let it sign in with its employment number. Held by HR so the HR officer need
+   * not administer members; Identity holds its holder to `work-employee` and to accounts that hold
+   * nothing else. `membership.manage` (roles, two-step resets, member lifecycle) stays separate.
+   */
+  employeeLoginManage: 'identity.employee-login.manage',
+
   employmentLinkRead: 'identity.employment-link.read',
   employmentLinkManage: 'identity.employment-link.manage',
 

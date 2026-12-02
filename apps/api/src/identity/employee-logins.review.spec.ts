@@ -212,7 +212,7 @@ describe('S2-6: an account this request made is withdrawn when Work refuses', ()
   };
   const asAdmin = <T>(work: () => Promise<T>): Promise<T> =>
     runInContext({ tenantId: TENANT, correlationId: uuidV7(), actor: 'user:lina' }, () =>
-      runWithGrants(new Set(['identity.membership.manage']), work),
+      runWithGrants(new Set(['identity.employee-login.manage']), work),
     );
   const incoming = { get: () => 'Bearer token' } as unknown as Request;
 

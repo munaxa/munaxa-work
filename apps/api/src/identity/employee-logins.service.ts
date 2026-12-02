@@ -36,6 +36,7 @@ import { PlatformPermissionChecker } from './permission-checker.js';
 
 export type { AddLoginInput } from './employee-logins.refusals.js';
 import {
+  EMPLOYEE_LOGIN,
   MANAGE,
   WORK_ROLES_CLIENT,
   WORK_ROLES_LIMITER,
@@ -49,8 +50,10 @@ export const EMPLOYEE_ROLE = 'work-employee';
 /**
  * "Add employee login" and the member list's sign-in details (walkthrough C-1; ADR-0082).
  *
- * One guarded flow for a company administrator holding `identity.membership.manage` (a sensitive
- * permission, so a second factor): the employment must exist in this tenant; Identity adds the
+ * One guarded flow for somebody holding `identity.employee-login.manage` (walkthrough F5: the
+ * organisation administrator, the HR administrator and the HR officer; a sensitive permission, so
+ * a second factor; resetting two-step sign-in stays behind `identity.membership.manage`): the
+ * employment must exist in this tenant; Identity adds the
  * sign-in in the tenant's own Identity organisation with `work-employee` and emails the person a
  * link to choose their password; then Work, in one transaction, admits that account, links it to
  * the employment and opens the employee portal. Each step is idempotent, so a retry after any
@@ -71,7 +74,7 @@ export class EmployeeLoginsService {
   ) {}
 
   public async add(request: Request, input: AddLoginInput): Promise<Record<string, unknown>> {
-    if (!(await this.checker.holds(MANAGE))) throw forbidden(MANAGE);
+    if (!(await this.checker.holds(EMPLOYEE_LOGIN))) throw forbidden(EMPLOYEE_LOGIN);
     const call = roleCallFor(request, this.limiter);
     const principal = principalOf(request);
     if (sameAddress(principal?.email, input.email)) throw isCaller();
@@ -146,7 +149,7 @@ export class EmployeeLoginsService {
   }
 
   public async resend(request: Request, membershipId: string): Promise<Record<string, unknown>> {
-    if (!(await this.checker.holds(MANAGE))) throw forbidden(MANAGE);
+    if (!(await this.checker.holds(EMPLOYEE_LOGIN))) throw forbidden(EMPLOYEE_LOGIN);
     const call = roleCallFor(request, this.limiter);
     const [account] = await this.accountsOf([membershipId]);
     if (account === undefined) throw new NotFoundException('No such membership.');
@@ -156,7 +159,7 @@ export class EmployeeLoginsService {
   }
 
   public async withdraw(request: Request, membershipId: string): Promise<Record<string, unknown>> {
-    if (!(await this.checker.holds(MANAGE))) throw forbidden(MANAGE);
+    if (!(await this.checker.holds(EMPLOYEE_LOGIN))) throw forbidden(EMPLOYEE_LOGIN);
     const call = roleCallFor(request, this.limiter);
     const [account] = await this.accountsOf([membershipId]);
     if (account === undefined) throw new NotFoundException('No such membership.');

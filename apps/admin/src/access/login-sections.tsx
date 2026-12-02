@@ -208,12 +208,12 @@ const TONE = {
 const offersReset = (
   state: ReturnType<typeof stateOf>,
   signIn: MemberSignIn,
-  canManage: boolean,
+  canReset: boolean,
   self: boolean | undefined,
 ): boolean =>
   state !== 'pending' &&
   state !== 'setUpPending' &&
-  canManage &&
+  canReset &&
   self !== true &&
   signIn.accountStatus !== 'disabled';
 
@@ -277,13 +277,17 @@ export const SignInSection = ({
   membershipId,
   back,
   canManage,
+  canReset = false,
   self,
 }: {
   readonly t: Translate;
   readonly signIn: MemberSignIn | undefined;
   readonly membershipId: string;
   readonly back: string;
+  /** May give, re-send or withdraw a login and give setup codes (`identity.employee-login.manage`). */
   readonly canManage: boolean;
+  /** May reset two-step sign-in (`identity.membership.manage`). */
+  readonly canReset?: boolean;
   /** The administrator's own sign-in: Identity refuses resetting it, so no button is offered. */
   readonly self?: boolean;
 }): ReactNode => {
@@ -305,7 +309,7 @@ export const SignInSection = ({
         {canManage ? (
           <InvitationActions t={t} state={state} membershipId={membershipId} back={back} />
         ) : null}
-        {offersReset(state, signIn, canManage, self) ? (
+        {offersReset(state, signIn, canReset, self) ? (
           <TwoStepReset t={t} membershipId={membershipId} back={back} />
         ) : null}
       </div>

@@ -13,7 +13,7 @@ import { forbidden, type AddLoginInput } from './employee-logins.refusals.js';
 import { IdentityAccountsClient, type LoginDirectoryEntry } from './identity-accounts.client.js';
 import { PlatformPermissionChecker } from './permission-checker.js';
 import {
-  MANAGE,
+  EMPLOYEE_LOGIN,
   WORK_ROLES_CLIENT,
   WORK_ROLES_LIMITER,
   roleCallFor,
@@ -136,7 +136,7 @@ export const retryAnswer = (
   };
 };
 
-/** The administrator's side of employment numbers and setup codes, behind `identity.membership.manage`. */
+/** The administrator's side of employment numbers and setup codes, behind `identity.employee-login.manage` (F5). */
 @Injectable()
 export class EmployeeNumberLoginsService {
   private readonly checker = new PlatformPermissionChecker();
@@ -160,7 +160,7 @@ export class EmployeeNumberLoginsService {
   }
 
   private async calls(request: Request): Promise<NumberCalls> {
-    if (!(await this.checker.holds(MANAGE))) throw forbidden(MANAGE);
+    if (!(await this.checker.holds(EMPLOYEE_LOGIN))) throw forbidden(EMPLOYEE_LOGIN);
     return {
       dispatcher: this.dispatcher,
       identity: this.identity,
