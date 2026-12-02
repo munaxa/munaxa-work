@@ -125,7 +125,11 @@ const DoctorDecision = ({
     <input type="hidden" name="back" value={back} />
     <input type="hidden" name="leaveRequestId" value={request.leaveRequestId} />
     <input type="hidden" name="expectedVersion" value={String(request.version)} />
-    <TextAreaInput name="comment" label={t('admin.leaveDecision.comment')} />
+    <TextAreaInput
+      name="comment"
+      label={t('admin.leaveDecision.comment')}
+      hint={t('admin.leaveSteps.doctorCommentHint')}
+    />
     <div className="flex flex-wrap gap-2">
       <Button type="submit" name="decision" value="approved" size="sm">
         {t('admin.leaveDecision.approve')}

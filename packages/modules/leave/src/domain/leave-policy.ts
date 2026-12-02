@@ -310,6 +310,18 @@ const checkedSettings = (
 };
 
 /**
+ * The owner's default route (2 Dec 2026): a rule that names neither its steps nor a count is
+ * decided by the direct manager, then the HR officer. Only a rule that asks for a count, or for no
+ * approval, keeps the older count-only behaviour (security review M-2).
+ */
+export const DEFAULT_APPROVAL_STEPS: readonly ApprovalStep[] = ['line_manager', 'hr'];
+
+const defaultedSteps = (request: DefineLeavePolicy): readonly string[] | undefined =>
+  request.approvalSteps === undefined && request.approvalsRequired === undefined
+    ? DEFAULT_APPROVAL_STEPS
+    : request.approvalSteps;
+
+/**
  * How many decisions the policy requires, and whether the requester may make one.
  *
  * `approvalRequired` is derived from the count rather than supplied beside it, because two fields
@@ -328,7 +340,7 @@ const checkedApproval = (
   readonly encashable: boolean;
   readonly encashmentCapMinutes?: number;
 }> => {
-  const steps = checkedApprovalSteps(request.approvalSteps);
+  const steps = checkedApprovalSteps(defaultedSteps(request));
 
   if (!steps.ok) return steps;
 

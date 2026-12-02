@@ -21,7 +21,11 @@ is not wired to Leave.
 
 **A leave rule names its approval steps in order**, from three: `line_manager`, `hr` and
 `company_doctor`, each at most once. When steps are named, their number is the number of approvals.
-An empty list keeps the old count-only behaviour, so no existing rule changes.
+A rule defined with neither steps nor a count gets the owner's default route, direct manager then
+HR officer, and migration 20261202162000 gives that route to every existing rule that requires
+approval and named no steps (security review M-2). Only a rule that explicitly asks for a count
+keeps the old count-only behaviour. Nobody decides their own leave at any step, even when somebody
+else raised it for them, and their own leave never appears in their own queue (review M-1).
 
 **A request copies its rule's steps when it is raised** (`leave_request.approval_steps`), so
 changing a rule never re-routes a request already asked. Changing the steps of a published rule is

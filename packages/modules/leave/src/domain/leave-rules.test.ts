@@ -148,6 +148,9 @@ describe('definitions', () => {
     expect(policy.maximumPerYearMinutes).toBeUndefined();
     expect(policy.negativeBalanceLimitMinutes).toBeUndefined();
     expect(policy.selfApprovalPermitted).toBe(false);
+    // The owner's route, not a single anonymous approval (2 Dec 2026, review M-2).
+    expect(policy.approvalSteps).toEqual(['line_manager', 'hr']);
+    expect(policy.approvalsRequired).toBe(2);
   });
 
   it('refuses a capped carry-over with no cap, rather than carrying everything', () => {

@@ -155,9 +155,7 @@ describe('ordered approval steps', () => {
     );
 
     expect(team.items[0]?.awaiting).toBe('line_manager');
-    expect(JSON.stringify(await decide(w, 'doctor', id, 'approved', 3))).toContain(
-      'already_decided_by_this_approver',
-    );
+    expect(JSON.stringify(await decide(w, 'doctor', id, 'approved', 3))).toContain('not_found');
     expect(value(await decide(w, 'manager', id, 'approved', 3)).state).toBe('pending_approval');
 
     const hrQueue = await w.configuration.harness.as(HR, async () =>
@@ -203,6 +201,31 @@ describe('ordered approval steps', () => {
     expect(JSON.stringify(await decide(w, 'hr', before, 'approved', 2))).toContain(
       'not_your_approval_step',
     );
+  });
+
+  it('refuses a decider their own leave, even when somebody else raised it for them', async () => {
+    const w = await world(['hr']);
+    const id = await askForLeave(w);
+
+    // The HR officer holds the same job Sara's request is for (review M-1).
+    w.configuration.harness.audience.employs(HR, w.configuration.employmentId);
+
+    const queue = await w.configuration.harness.as(HR, async () =>
+      value(await w.hr.ask<StepQueueView>({ queryName: 'leave.hr-queue' })),
+    );
+
+    expect(queue.items).toEqual([]);
+    expect(JSON.stringify(await decide(w, 'hr', id, 'approved', 2))).toContain(
+      'self_approval_not_permitted',
+    );
+  });
+
+  it('answers as missing to the doctor once the doctor has decided', async () => {
+    const w = await world();
+    const id = await askForLeave(w);
+
+    expect(value(await decide(w, 'doctor', id, 'approved', 2)).state).toBe('pending_approval');
+    expect(JSON.stringify(await decide(w, 'doctor', id, 'approved', 3))).toContain('not_found');
   });
 
   it('refuses a step twice or an unknown step', async () => {

@@ -4,6 +4,7 @@ import {
   type CommandHandler,
   type Query,
   type QueryHandler,
+  type Transaction,
 } from '@work/kernel';
 
 import { LeavePolicy } from '../domain/leave-policy.js';
@@ -14,7 +15,8 @@ import { LeavePermissions } from './leave-permissions.js';
 import { requestView } from './leave-views.js';
 import { audienceOf } from './self-service-queries.js';
 import type { LeaveRequestView } from '../contracts/views.js';
-import type { ApprovalStep, Decision } from '../domain/leave-vocabulary.js';
+import { stepAwaiting, type ApprovalStep, type Decision } from '../domain/leave-vocabulary.js';
+import type { LeaveRequestState } from '../domain/leave-request-state.js';
 import type { EmploymentSummary } from './leave-audience-port.js';
 import type { LeaveDependencies } from './leave-dependencies.js';
 
@@ -31,7 +33,8 @@ import type { LeaveDependencies } from './leave-dependencies.js';
  *   searching the register.
  */
 
-const QUEUE_SCAN = 200;
+const QUEUE_PAGE = 200;
+const QUEUE_SCAN_MAX = 5000;
 
 export interface SetApprovalSteps extends Command {
   readonly commandName: 'leave.set-approval-steps';
@@ -79,17 +82,36 @@ export interface StepQueueView {
 }
 
 /** Undecided requests whose turn is `step`, oldest first, with who asked. */
+/** Every pending request, page by page, up to a bound no company's queue reaches (review L-1). */
+const allPending = async (
+  transaction: Transaction,
+  dependencies: LeaveDependencies,
+): Promise<readonly LeaveRequestState[]> => {
+  const found: LeaveRequestState[] = [];
+
+  for (let offset = 0; offset < QUEUE_SCAN_MAX; offset += QUEUE_PAGE) {
+    const page = await dependencies.stores.requests.search(transaction, {
+      state: 'pending_approval',
+      limit: QUEUE_PAGE,
+      offset,
+    });
+
+    found.push(...page.items);
+    if (page.items.length < QUEUE_PAGE) break;
+  }
+  return found;
+};
+
 const queueFor = async (
   dependencies: LeaveDependencies,
   step: ApprovalStep,
 ): Promise<readonly StepQueueItem[]> => {
+  // The decider's own leave never waits in their own queue (review M-1).
+  const own = await audienceOf(dependencies).ownEmployment();
   const pending = await dependencies.unitOfWork.execute(async (transaction) => {
-    const page = await dependencies.stores.requests.search(transaction, {
-      state: 'pending_approval',
-      limit: QUEUE_SCAN,
-      offset: 0,
-    });
-    const stepped = page.items.filter((one) => one.approvalSteps.includes(step));
+    const stepped = (await allPending(transaction, dependencies)).filter(
+      (one) => one.approvalSteps.includes(step) && one.employmentId !== own,
+    );
     const days = await dependencies.stores.requestDays.forRequests(
       transaction,
       stepped.map((one) => one.id),
@@ -177,11 +199,17 @@ export const decideMedicalLeaveRequestHandler = (
   handle: async (command) => {
     // Only a request with a doctor's step exists through this door; anything else answers as
     // missing, so the door says nothing about the rest of the register. Turn is checked inside.
-    const found = await dependencies.unitOfWork.execute((transaction) =>
-      dependencies.stores.requests.byId(transaction, command.leaveRequestId),
-    );
+    const found = await dependencies.unitOfWork.execute(async (transaction) => {
+      const request = await dependencies.stores.requests.byId(transaction, command.leaveRequestId);
 
-    if (found === undefined || !found.approvalSteps.includes('company_doctor')) {
+      if (request === undefined) return undefined;
+      const decided = await dependencies.stores.decisions.forRequest(transaction, request.id);
+
+      return { request, awaiting: stepAwaiting(request.approvalSteps, decided.length) };
+    });
+
+    // Past the doctor's turn, or never theirs, the request answers as missing (review nit).
+    if (found === undefined || found.awaiting !== 'company_doctor') {
       return notFound<LeaveRequestDecided>('leave request');
     }
 

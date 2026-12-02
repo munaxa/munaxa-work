@@ -16,6 +16,7 @@ import {
 import { LeavePermissions } from './leave-permissions.js';
 import { planRequest } from './request-planning.js';
 import { recordRequestEvent } from './request-history.js';
+import { audienceOf } from './self-service-queries.js';
 import { stepAwaiting, type ApprovalStep, type Decision } from '../domain/leave-vocabulary.js';
 import type { LeaveRequestState } from '../domain/leave-request-state.js';
 import type { LeaveDependencies } from './leave-dependencies.js';
@@ -134,6 +135,12 @@ const permitted = async (
   check: PermissionCheck,
 ): Promise<LeaveResult<true>> => {
   if (check.decider === check.request.requestedBy) return refuse('self_approval_not_permitted');
+  // Raised by somebody else on the decider's behalf is still the decider's own leave (review M-1).
+  const own = await audienceOf(dependencies).ownEmployment();
+
+  if (own !== undefined && own === check.request.employmentId) {
+    return refuse('self_approval_not_permitted');
+  }
   if (check.existing.includes(check.decider)) return refuse('already_decided_by_this_approver');
 
   const turn = inTurn(check);

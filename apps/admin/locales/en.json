@@ -1054,7 +1054,7 @@
     },
     "leaveSteps": {
       "title": "Who approves, in order",
-      "lead": "Each step is decided only by its own person, one after the other. For sick leave the usual order is Company doctor, then Direct manager, then HR officer.",
+      "lead": "Each step is decided only by its own person, one after the other. For sick leave the usual order is Company doctor, then Direct manager, then HR officer. Use Company doctor only on sick or other medical leave: the doctor reads the employee's note.",
       "first": "First",
       "next": "Then",
       "none": "No further step",
@@ -1078,7 +1078,8 @@
       },
       "queueEmpty": "Nothing is waiting for you.",
       "order": "Approval: {steps}.",
-      "waitingFor": "Waiting for: {step}."
+      "waitingFor": "Waiting for: {step}.",
+      "doctorCommentHint": "The direct manager, HR and the employee see this note. Do not write a diagnosis."
     }
   }
 }
