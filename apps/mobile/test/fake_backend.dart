@@ -48,6 +48,7 @@ class FakeBackend {
     if (path == '/api/auth/native/password') return _password(request);
     if (path == '/api/auth/native/two-step') return _twoStep(request);
     if (path.startsWith('/api/auth/native/password-reset')) return _reset(request);
+    if (path == '/api/auth/native/setup-code') return _setupCode(request);
     if (path.startsWith('/api/auth/native/account/')) return _account(request);
     if (request.headers['authorization'] != 'Bearer access-$tokenCalls') {
       return _json({'detail': 'Unauthorized'}, 401);
@@ -61,7 +62,9 @@ class FakeBackend {
     formBodies.add(body);
     userAgents.add(request.headers['user-agent']);
     if (body['client_id'] != 'work-mobile') return _json({'error': 'invalid_client'}, 401);
-    if (body['identifier'] != 'rania@example.test' || body['password'] != password) {
+    // Staff with no email sign in with the organisation and their employee number (ADR-0015).
+    final byNumber = body['organization'] == organization && body['identifier'] == employeeNumber;
+    if ((body['identifier'] != 'rania@example.test' && !byNumber) || body['password'] != password) {
       return _json({'error': 'invalid_credentials'}, 400);
     }
     if (twoStep) return _json({'next': 'two_step', 'challenge': 'challenge-1', 'expires_in': 300});
@@ -100,6 +103,23 @@ class FakeBackend {
         newPassword = body['password'] as String;
         return _json({'ok': true});
     }
+  }
+
+  /// A setup code from the administrator, for a login with no email address (Identity ADR-0015).
+  static const organization = 'nour-bakery';
+  static const employeeNumber = 'EMP-2026-000001';
+  static const setupCode = '48213907';
+
+  http.Response _setupCode(http.Request request) {
+    final body = jsonDecode(request.body) as Map<String, Object?>;
+    resetBodies.add(body);
+    if (body['client_id'] != 'work-mobile') return _json({'error': 'invalid_client'}, 401);
+    if (body['organization'] != organization ||
+        body['employee_number'] != employeeNumber ||
+        body['code'] != setupCode) {
+      return _json({'error': 'invalid_code'}, 400);
+    }
+    return _json({'reset_token': 'reset-token-1', 'organization': 'org-1', 'expires_in': 1800});
   }
 
   /// Two-step settings for this device's session.

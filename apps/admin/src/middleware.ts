@@ -14,6 +14,7 @@ import {
   PATH_HEADER,
   languageDecision,
 } from './shell/language-choice';
+import { FLASH_COOKIE, FLASH_PARAMETER } from './shell/form-result-names';
 
 /** `host[:port]`: letters, digits, dots and hyphens only, so no userinfo, path or second host. */
 const HOST_HEADER = /^[a-z0-9-]+(?:\.[a-z0-9-]+)*(?::\d{1,5})?$/;
@@ -78,6 +79,11 @@ export const middleware = (request: NextRequest): NextResponse => {
     // `Secure`, `HttpOnly` or `SameSite`), which a browser may refuse to let replace this one.
     if (decision.clearAttempt === true)
       passing.cookies.set(REFRESH_ATTEMPT_COOKIE, '', { ...PORTAL_COOKIE, maxAge: 0 });
+    // A result is shown once, on the page it names. The next page without it drops the cookie, so
+    // a setup code in it does not outlive the page that showed it (ADR-0083, review L-3).
+    if (request.cookies.has(FLASH_COOKIE) && !request.nextUrl.searchParams.has(FLASH_PARAMETER)) {
+      passing.cookies.set(FLASH_COOKIE, '', { ...PORTAL_COOKIE, maxAge: 0 });
+    }
     return passing;
   }
 

@@ -7,10 +7,14 @@ export class AddEmployeeLoginBody {
   @IsUUID()
   public readonly employmentId!: string;
 
-  @ApiProperty({ description: "The person's own work email address. Their sign-in." })
+  @ApiPropertyOptional({
+    description:
+      "The person's own work or personal email address. Left out: the person has no email and signs in with the organisation and their employment number only (ADR-0083); the administrator gives them a setup code.",
+  })
+  @IsOptional()
   @IsEmail({ allow_display_name: false, require_tld: true })
   @Length(3, 254)
-  public readonly email!: string;
+  public readonly email?: string;
 
   @ApiPropertyOptional({
     description: 'The name Identity shows administrators. Printable text, at most 200 characters.',

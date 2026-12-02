@@ -45,14 +45,18 @@ const EMPLOYMENT_VIEW = {
   version: 1,
 };
 
-const serve = (grants: readonly string[], login: unknown = undefined): void => {
+const serve = (
+  grants: readonly string[],
+  login: unknown = undefined,
+  signIn: Record<string, unknown> = SIGN_IN,
+): void => {
   vi.stubGlobal('fetch', (input: string) => {
     const path = input.slice(BASE.length).split('?')[0] ?? '';
     if (path === `/identity/employments/${EMPLOYMENT}/login` && login !== undefined)
       return Promise.resolve(json(login));
     if (path === '/session/me')
       return Promise.resolve(json({ tenantId: 't', membershipId: 'm', grants }));
-    if (path === '/identity/member-sign-ins') return Promise.resolve(json({ members: [SIGN_IN] }));
+    if (path === '/identity/member-sign-ins') return Promise.resolve(json({ members: [signIn] }));
     if (path === '/identity/members')
       return Promise.resolve(json({ items: [{ id: MEMBER, status: 'active' }], total: 1 }));
     if (path === '/identity/work-roles') return Promise.resolve(json({ roles: [] }));
@@ -99,6 +103,9 @@ describe('the employee login on the job record', () => {
     expect(markup).toContain('name="email"');
     expect(markup).toContain('value="Sara Haddad"');
     expect(markup).toContain(`value="${EMPLOYMENT}"`);
+    // Not every workplace has email: the person can be added by employment number (ADR-0083).
+    expect(markup).toContain('name="noEmail"');
+    expect(markup).toContain(en('admin.login.noEmailChoice'));
   });
 
   it('says who signs in when the job already has a login', async () => {
@@ -160,5 +167,32 @@ describe('the members list', () => {
     expect(markup).toContain('sara@nour.example');
     expect(markup).toContain('Sara Haddad');
     expect(markup).toContain(en('admin.login.state.pending'));
+  });
+});
+
+describe('a login with no email address (ADR-0083)', () => {
+  const NUMBERED = { ...SIGN_IN, email: null, employeeNumber: 'EMP-1' };
+
+  it('shows the employment number, a setup code button and withdraw to an administrator', async () => {
+    serve(['identity.membership.manage', 'identity.membership.read'], undefined, NUMBERED);
+
+    const markup = await memberPage();
+
+    expect(markup).toContain(en('admin.login.noEmail'));
+    expect(markup).toContain('EMP-1');
+    expect(markup).toContain(en('admin.login.state.setUpPending'));
+    expect(markup).toContain(en('admin.login.setupCode.give'));
+    expect(markup).toContain(en('admin.login.withdrawNumber'));
+    // No email, so nothing to resend.
+    expect(markup).not.toContain(en('admin.login.resend'));
+  });
+
+  it('offers a reader no setup code', async () => {
+    serve(['identity.membership.read'], undefined, NUMBERED);
+
+    const markup = await memberPage();
+
+    expect(markup).toContain('EMP-1');
+    expect(markup).not.toContain(en('admin.login.setupCode.give'));
   });
 });

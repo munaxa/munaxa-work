@@ -506,7 +506,17 @@
       "twoStepElsewhere": "This person also signs in to another organisation, so Munaxa support resets their two-step sign-in.",
       "twoStepLimit": "This company has reset as many two-step sign-ins as it can today. Try again tomorrow.",
       "twoStepUnavailable": "Two-step reset is not available here yet.",
-      "twoStepSecondAdmin": "Another administrator asked for this reset. It needs a different administrator, who was not given the role by them, to confirm it."
+      "twoStepSecondAdmin": "Another administrator asked for this reset. It needs a different administrator, who was not given the role by them, to confirm it.",
+      "emailOrNoEmail": "Type their email address, or tick that they have no email address.",
+      "invalidEmployeeNumber": "That employment number cannot be used to sign in.",
+      "employeeNumberTaken": "Another sign-in in this company already uses this employment number.",
+      "employeeNumberRequired": "This person has no email address, so they always sign in with their employment number.",
+      "employmentHasNoLogin": "This job has no login yet. Add one first.",
+      "setupCodeReauthenticate": "Giving a setup code needs you to confirm it is you. Sign in again, then try within five minutes.",
+      "setupCodeHasEmail": "This person has an email address. They reset their password with \"Forgot your password?\" instead.",
+      "setupCodePrivileged": "This person holds, or recently held, an administrator or approver role, so Munaxa support gives their setup code.",
+      "setupCodeLimit": "This company has given as many setup codes as it can today. Try again tomorrow.",
+      "setupCodeUnavailable": "Setup codes are not available right now. Try again shortly."
     },
     "result": {
       "approvalDecided": "Your decision has been recorded.",
@@ -541,14 +551,17 @@
         "reinvited": "A fresh invitation was sent. Older links no longer work.",
         "alreadyInvited": "An invitation went to this address in the last few minutes, so nothing new was sent.",
         "exists": "This address already signs in here. It is now linked to this job, and no email was sent.",
-        "companySignIn": "Your company sign-in handles this address, so no password or email is needed. It is now linked to this job."
+        "companySignIn": "Your company sign-in handles this address, so no password or email is needed. It is now linked to this job.",
+        "withoutEmail": "Login added. They sign in with the organisation and their employment number. Give them a setup code below so they can choose their password."
       },
       "invitationSent": "Invitation sent again. Older links no longer work.",
       "invitationWithdrawn": "Invitation withdrawn. Their Munaxa Work roles were removed and their membership and job link ended.",
       "statutorySaved": "Payroll profile saved. The next payroll run uses it.",
       "attendanceRecalculated": "The stale days are being recalculated.",
       "twoStepReset": "Two-step sign-in reset. They were signed out everywhere and emailed, and will set it up again at their next sign-in.",
-      "twoStepResetPending": "Request recorded. This person is an administrator or holds a sensitive role, so a second administrator must also press Reset within 24 hours."
+      "twoStepResetPending": "Request recorded. This person is an administrator or holds a sensitive role, so a second administrator must also press Reset within 24 hours.",
+      "setupCode": "Setup code ready. Give it to the employee.",
+      "employeeNumber": "They can now sign in with their employment number too."
     },
     "unit": {
       "day": {
@@ -634,8 +647,8 @@
     "login": {
       "title": "Employee login",
       "lead": "Give this employee their own sign-in to Munaxa Work. They get an email in the language you choose with a link to set their own password. They start with the employee portal only. Give more on their roles page.",
-      "email": "Work email address",
-      "emailHint": "The address they will sign in with. Nobody else can see or set their password.",
+      "email": "Email address (work or personal)",
+      "emailHint": "The address they sign in with (work or personal). Nobody else can see or set their password.",
       "displayName": "Name in the email greeting",
       "displayNameHint": "Optional. How Munaxa addresses them when they first sign in.",
       "locale": "Language of the email",
@@ -648,7 +661,9 @@
       "state": {
         "pending": "Invitation not used yet",
         "active": "Signs in",
-        "unknown": "Not confirmed"
+        "unknown": "Not confirmed",
+        "setUpPending": "Waiting for setup code",
+        "byNumber": "Signs in with employment number"
       },
       "resend": "Send the invitation again",
       "withdraw": "Withdraw invitation",
@@ -660,6 +675,17 @@
         "lead": "If they lost their phone and their recovery codes, reset two-step sign-in. They are signed out everywhere, get an email, and set two-step up again the next time they sign in. Resetting another administrator needs a second administrator to press this too.",
         "check": "Check it is really them first: in person, or by calling a number you already have. Never because of an email or a message alone.",
         "reset": "Reset two-step sign-in"
+      },
+      "noEmailChoice": "This employee has no email address",
+      "noEmailHint": "Tick this and leave the address empty. They sign in with your organisation and their employment number, and you give them a one-time setup code to choose their own password.",
+      "number": "Employment number for sign-in",
+      "useNumber": "Let them sign in with their employment number too",
+      "withdrawNumber": "Withdraw this login",
+      "setupCode": {
+        "title": "Setup code",
+        "lead": "For someone with no email: a one-time code to choose their own password, the first time or when they forget it. It works once, for 3 days. A new code replaces the last one.",
+        "check": "Give it to them yourself, in person or by calling a number you already have. Never because of a message alone.",
+        "give": "Give a setup code"
       }
     },
     "statutory": {
@@ -740,6 +766,14 @@
       "documents": "Documents and letters",
       "growth": "Career and learning",
       "company": "Conduct and assets"
+    },
+    "handover": {
+      "organisation": "Organisation",
+      "employeeNumber": "Employment number",
+      "code": "Setup code",
+      "until": "Works once, until",
+      "steps": "In the Munaxa Work app or on the sign-in page, they choose \"First time, or have a setup code from your manager?\", type these three, then choose their own password.",
+      "once": "This code is shown only now. If it is lost, give a new one."
     }
   }
 }

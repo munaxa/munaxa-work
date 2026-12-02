@@ -37,6 +37,49 @@ class S {
   String get waitingForBrowser => _t('Waiting for the browser…', 'بانتظار المتصفح…');
   String get fillBoth => _t('Enter your email and password.', 'أدخل بريدك الإلكتروني وكلمة المرور.');
 
+  // Employee number sign-in (Work ADR-0083): the organisation, the number, the password.
+  String get organization => _t('Organisation', 'المؤسسة');
+  String get changeOrganization => _t('Change', 'تغيير');
+  String get organizationHint =>
+      _t('The short name your employer gave you', 'الاسم المختصر الذي أعطاك إياه صاحب العمل');
+  String get withEmployeeNumber => _t('Sign in with your employee number', 'تسجيل الدخول بالرقم الوظيفي');
+  String get withEmail => _t('Sign in with your email', 'تسجيل الدخول بالبريد الإلكتروني');
+  String get fillNumber => _t(
+    'Enter your organisation, employee number and password.',
+    'أدخل المؤسسة والرقم الوظيفي وكلمة المرور.',
+  );
+  String get numberNotMatching => _t(
+    'That employee number and password do not match. Check them and try again.',
+    'الرقم الوظيفي وكلمة المرور غير متطابقين. تحقّق منهما وحاول مرة أخرى.',
+  );
+  String get haveSetupCode =>
+      _t('First time, or have a setup code from your manager?', 'أول مرة، أو لديك رمز إعداد من مديرك؟');
+
+  // Setup code from the administrator (Identity ADR-0015)
+  String get setupTitle => _t('Set your password', 'عيّن كلمة المرور');
+  String get setupBody => _t(
+    'Your administrator gives you an 8-digit setup code in Munaxa Work. It works once, for 3 days.',
+    'يعطيك المسؤول رمز إعداد من 8 أرقام في Munaxa Work. يعمل مرة واحدة، لمدة 3 أيام.',
+  );
+  String get setupCode => _t('Setup code', 'رمز الإعداد');
+  String get fillSetup => _t(
+    'Enter your organisation, employee number and the 8-digit setup code.',
+    'أدخل المؤسسة والرقم الوظيفي ورمز الإعداد المكوّن من 8 أرقام.',
+  );
+  String get passwordSet =>
+      _t('Your password is set. Sign in with it now.', 'تم تعيين كلمة المرور. سجّل الدخول بها الآن.');
+  String setupError(String code, {int? retryAfterSeconds}) => switch (code) {
+    'invalid_code' => _t(
+      'That code is not right, or it is not for this employee number. Try again.',
+      'الرمز غير صحيح، أو ليس لهذا الرقم الوظيفي. حاول مرة أخرى.',
+    ),
+    'expired' => _t(
+      'That code has ended or was tried too many times. Ask your administrator for a new one.',
+      'انتهت صلاحية الرمز أو جُرّب مرات كثيرة. اطلب رمزًا جديدًا من المسؤول.',
+    ),
+    _ => resetError(code, retryAfterSeconds: retryAfterSeconds),
+  };
+
   // Two-step
   String get twoStepTitle => _t('Two-step sign-in', 'التحقق بخطوتين');
   String get twoStepBody => _t(

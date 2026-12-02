@@ -47,6 +47,7 @@ describe('adding an employee login', () => {
       path: 'accounts',
       body: {
         email: 'omar@nour.example',
+        // No employment number unless an administrator asks for it (ADR-0083, review M-2).
         role: 'work-employee',
         displayName: 'Omar Haddad',
         locale: 'ar',
@@ -64,6 +65,7 @@ describe('adding an employee login', () => {
           membershipId,
           membershipStatus: 'active',
           email: 'omar@nour.example',
+          employeeNumber: null,
           displayName: 'Omar Haddad',
           emailVerified: false,
           invitationPending: true,

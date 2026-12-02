@@ -16,6 +16,8 @@ import { SlidingWindowRateLimiter } from '../security/rate-limiter.js';
 import { AuthenticatedTenantGuard } from '../tenancy/authenticated-tenant.guard.js';
 
 import { EmployeeLoginsController } from './employee-logins.controller.js';
+import { EmployeeNumberLoginsController } from './employee-number-logins.controller.js';
+import { EmployeeNumberLoginsService } from './employee-logins.numbers.js';
 import { EmployeeLoginsService } from './employee-logins.service.js';
 import { IdentityAccountsClient } from './identity-accounts.client.js';
 import { MemberAdmissionController } from './member-admission.controller.js';
@@ -126,7 +128,14 @@ const dispatcherWithEmployments = (): Dispatcher => {
     handle: (query: Query & { employmentId?: string }) =>
       Promise.resolve(
         query.employmentId === EMPLOYMENT || query.employmentId === OTHER_EMPLOYMENT
-          ? success({ employmentId: query.employmentId })
+          ? success({
+              employmentId: query.employmentId,
+              employment: {
+                employmentId: query.employmentId,
+                employmentNumber:
+                  query.employmentId === EMPLOYMENT ? 'EMP-2026-000001' : 'EMP-2026-000002',
+              },
+            })
           : err({ kind: 'not_found' as const, resource: 'employment' }),
       ),
   });
@@ -144,9 +153,14 @@ export const stage = async (routes: Route[], session: Session): Promise<Stage> =
   const dispatcher = dispatcherWithEmployments();
   const asked: Asked[] = [];
   const testing = await Test.createTestingModule({
-    controllers: [EmployeeLoginsController, MemberAdmissionController],
+    controllers: [
+      EmployeeLoginsController,
+      EmployeeNumberLoginsController,
+      MemberAdmissionController,
+    ],
     providers: [
       EmployeeLoginsService,
+      EmployeeNumberLoginsService,
       { provide: IdentityDispatcher, useValue: new IdentityDispatcher(dispatcher) },
       {
         provide: WORK_ROLES_CLIENT,

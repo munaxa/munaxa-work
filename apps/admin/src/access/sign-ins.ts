@@ -13,6 +13,8 @@ export interface MemberSignIn {
   readonly membershipId: string;
   readonly membershipStatus?: string;
   readonly email: string | null;
+  /** The employment number they sign in with, with the organisation (ADR-0083). */
+  readonly employeeNumber?: string | null;
   readonly displayName: string | null;
   readonly emailVerified?: boolean;
   readonly invitationPending?: boolean;
@@ -74,6 +76,7 @@ const LOGIN_RESULT: Readonly<Record<string, string>> = {
   'already-invited': 'admin.result.login.alreadyInvited',
   exists: 'admin.result.login.exists',
   'company-sign-in': 'admin.result.login.companySignIn',
+  'without-email': 'admin.result.login.withoutEmail',
 };
 
 export const loginResultKey = (login: string | undefined): string =>

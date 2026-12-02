@@ -63,7 +63,7 @@ export class EmployeeLoginsController {
   ): Promise<unknown> {
     const answer = await this.logins.add(request, {
       employmentId: body.employmentId,
-      email: body.email.trim(),
+      ...(body.email === undefined ? {} : { email: body.email.trim() }),
       ...(body.displayName === undefined ? {} : { displayName: body.displayName.trim() }),
       ...(body.locale === undefined ? {} : { locale: body.locale }),
     });

@@ -66,7 +66,7 @@ records `work.employee_login` with the outcome and the correlation id it sent to
 
 | Method and path | Body or query | Success |
 | --- | --- | --- |
-| `POST /api/v1/identity/employee-logins` | `{ "employmentId", "email", "displayName"?, "locale"?: "en" \| "ar" }` | `201` made now, `200` already there: `{ "membershipId", "accountId", "employmentId", "login", "emailVerified", "role": "work-employee", "created" }` |
+| `POST /api/v1/identity/employee-logins` | `{ "employmentId", "email"?, "displayName"?, "locale"?: "en" \| "ar" }` (no `email`: a login with no address, ADR-0083) | `201` made now, `200` already there: `{ "membershipId", "accountId", "employmentId", "login", "emailVerified", "role": "work-employee", "created", "employeeNumber" }` |
 | `POST /api/v1/identity/members/{membershipId}/login-invitation` | none | `200` `{ "membershipId", "invitation": "sent" }` |
 | `DELETE /api/v1/identity/members/{membershipId}/login-invitation` | none | `200` `{ "membershipId", "invitation": "withdrawn", "rolesRemoved": [...], "membershipEnded", "linksEnded" }` |
 | `GET /api/v1/identity/member-sign-ins?membershipIds=a,b` | up to 100 membership ids | `200` `{ "members": [{ "membershipId", "membershipStatus", "email", "displayName", "emailVerified", "invitationPending", "accountStatus" }] }` |
@@ -137,6 +137,39 @@ Refusals, besides the general ones below:
 | 503 | `work.invitation_not_sent` | Email cannot be delivered on this deployment |
 | 503 | `work.identity_unavailable` | Identity could not answer; retry. Nothing half-done stays wrong: a retry completes it |
 | 503 | `work.role_administration_unavailable` | Identity's organisation API is off, or Work's product credential is not set |
+
+### Staff with no email address: employment number and setup code
+
+([ADR-0083](adr/0083-staff-sign-in-with-their-employment-number.md), Identity ADR-0015.) A person
+with no email address signs in with your organisation's sign-in name, the job's **employment
+number** and their password, in the app and on the sign-in page ("Sign in with your employee
+number").
+
+- **Adding a login with no email:** tick "This employee has no email address" on the job card, or send
+  `POST /api/v1/identity/employee-logins` without `email`. The answer has `login: "without-email"`
+  and `employeeNumber`. Nothing is emailed.
+- **Their first password, or a forgotten one:** on the member's sign-in page press **Give a setup
+  code**. You see an 8-digit code once, with the organisation and number to type; hand it to the
+  person. It works once, for 3 days; a new code replaces the old one. They type it in the app ("First time, or have a setup code from your manager?") or on the sign-in page, then choose their own
+  password. You never see their password.
+- **Someone with an email address:** they sign in with it. On the job card, **Let them sign in with
+  their employment number too** lets them use the job's number as well. Only do this when they ask:
+  employment numbers follow each other, so every number given is one more name a stranger can try,
+  and after a few wrong tries the number (not the address) is paused for 15 minutes.
+
+| Method and path | Success |
+| --- | --- |
+| `POST /api/v1/identity/members/{membershipId}/setup-code` | `200 { membershipId, code, expiresAt, organisation, employeeNumber }`, `Cache-Control: no-store` |
+| `POST /api/v1/identity/employments/{employmentId}/login/employee-number` | `200 { employmentId, membershipId, employeeNumber, changed }` |
+
+Identity decides and audits: `identity.membership.manage` with a second factor and a sign-in in the
+last five minutes for a code (`403 work.setup_code_reauthenticate`: sign in again and retry); only a
+person with no email (`409 work.setup_code_has_email`: they use "Forgot your password?"); never your
+own login; never an administrator, approver or anyone who lost such a role in the last 30 days
+(`409 work.setup_code_privileged`: Munaxa support); 100 codes a day per company
+(`429 work.setup_code_limit`); `503 work.setup_code_unavailable` when password reset is off on this
+deployment. A number another login already uses is `409 work.employee_number_taken`; a job with no
+login is `404 work.employment_has_no_login`.
 
 ### Resetting a lost two-step sign-in
 
