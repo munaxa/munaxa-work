@@ -116,7 +116,16 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void dispose() {
     _tick?.cancel();
+    if (_showPay) SecureScreen.set(false);
     super.dispose();
+  }
+
+  /// The amount is shown only on request, and while it is on screen Home is kept out of
+  /// screenshots and the app switcher, as the Pay tab is.
+  void _togglePay() {
+    final show = !_showPay;
+    SecureScreen.set(show);
+    setState(() => _showPay = show);
   }
 
   Future<void> _reload() async {
@@ -228,7 +237,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   size: 20,
                   color: Palette.brand,
                 ),
-                onPressed: () => setState(() => _showPay = !_showPay),
+                onPressed: _togglePay,
               ),
         onTap: () => widget.openTab('pay'),
       ),

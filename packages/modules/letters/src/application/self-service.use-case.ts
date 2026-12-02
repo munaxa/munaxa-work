@@ -4,6 +4,7 @@ import {
   type CommandHandler,
   type Query,
   type QueryHandler,
+  type Transaction,
   type ValidationFailure,
 } from '@work/kernel';
 
@@ -37,6 +38,19 @@ import type { LettersAudiencePort } from './letters-ports.js';
 
 /** Two years of letters is far more than anybody asks for; the list stays bounded. */
 export const MAX_OWN_LETTERS = 50;
+
+/** How many letters one employee may ask for in a day from the app: HR's queue is not a spam target. */
+export const MAX_OWN_LETTERS_PER_DAY = 5;
+
+/** A request HR has not finished with: asking again for the same letter adds nothing. */
+const OPEN_STATUSES: readonly string[] = [
+  'requested',
+  'pending_approval',
+  'approved',
+  'generating',
+  'generated',
+];
+
 const PURPOSE_LIMIT = 200;
 const ADDRESSEE_LIMIT = 200;
 const LOCALES = ['en', 'ar'] as const;
@@ -202,18 +216,21 @@ export const requestMyLetterHandler = (
 
       if (own === undefined) return conflicted<LetterRequested>('no_own_employment');
 
-      const offered = await dependencies.unitOfWork.execute(async (transaction) => {
+      const standing = await dependencies.unitOfWork.execute(async (transaction) => {
         const template = await dependencies.stores.templates.byId(
           transaction,
           command.letterTemplateId,
         );
 
-        return template !== undefined && requestable(template);
+        if (template === undefined || !requestable(template)) return 'not_offered' as const;
+
+        return ownLimit(dependencies, transaction, own.employmentId, command.letterTemplateId);
       });
 
       // A template HR did not offer to employees is not found, exactly as a missing one is: its
       // existence is not the caller's business.
-      if (!offered) return notFound<LetterRequested>('letter_template');
+      if (standing === 'not_offered') return notFound<LetterRequested>('letter_template');
+      if (standing !== undefined) return conflicted<LetterRequested>(standing);
 
       return requesting.handle({
         commandName: 'letters.request',
@@ -226,4 +243,36 @@ export const requestMyLetterHandler = (
       });
     },
   };
+};
+
+/**
+ * Why this employee may not ask for this letter now, or undefined when they may: the same letter
+ * is already open, or the day's allowance is used.
+ */
+const ownLimit = async (
+  dependencies: LettersDependencies,
+  transaction: Transaction,
+  employmentId: string,
+  letterTemplateId: string,
+): Promise<'own_letter_already_open' | 'own_letter_daily_limit' | undefined> => {
+  const page = await dependencies.stores.requests.search(
+    transaction,
+    { employmentId },
+    { limit: MAX_OWN_LETTERS, offset: 0 },
+  );
+  const mine = page.items.filter((request) => request.employmentId === employmentId);
+  const dayAgo = dependencies.clock.now().getTime() - 24 * 60 * 60 * 1000;
+
+  if (
+    mine.some(
+      (request) =>
+        request.letterTemplateId === letterTemplateId && OPEN_STATUSES.includes(request.status),
+    )
+  ) {
+    return 'own_letter_already_open';
+  }
+  if (mine.filter((request) => request.requestedAt.getTime() > dayAgo).length >= MAX_OWN_LETTERS_PER_DAY) {
+    return 'own_letter_daily_limit';
+  }
+  return undefined;
 };

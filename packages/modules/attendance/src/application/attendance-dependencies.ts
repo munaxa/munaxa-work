@@ -1,4 +1,4 @@
-import type { UnitOfWork } from '@work/kernel';
+import type { PermissionChecker, UnitOfWork } from '@work/kernel';
 
 import type { AttendanceAudiencePort } from './attendance-audience-port.js';
 import type { AttendanceStores } from './attendance-ports.js';
@@ -40,4 +40,11 @@ export interface AttendanceDependencies {
   readonly clock: Clock;
   /** Who "me" is for self-service (`me/attendance`). Absent: nobody, every own read is empty. */
   readonly audience?: AttendanceAudiencePort;
+
+  /**
+   * What the caller holds, for a read whose answer depends on it: a day read shows punch evidence
+   * (coordinates, device) only to a caller who also holds `attendance.event.read`. Absent, the
+   * evidence is withheld, never shown.
+   */
+  readonly permissions?: PermissionChecker;
 }

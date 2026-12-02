@@ -16,7 +16,7 @@ class PendingPunch {
       kind: json['kind'] == 'clock_out' ? 'clock_out' : 'clock_in',
       clientKey: '${json['clientKey']}',
       tappedAt: DateTime.tryParse('${json['tappedAt']}') ?? DateTime.now(),
-      location: read != null && read.valid ? read : null,
+      location: read,
     );
   }
 

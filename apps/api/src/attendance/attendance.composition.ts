@@ -16,6 +16,7 @@ import {
   type Command,
   type Dispatcher,
   type HandlerFailure,
+  type PermissionChecker,
   type Query,
   type Result,
   type UnitOfWork,
@@ -251,6 +252,7 @@ const fromSnapshot = (snapshot: EmploymentSnapshot): EmploymentForAttendance => 
 /** Everything Attendance needs, assembled. Registered by the identity module's composition. */
 export const attendanceModuleFor = (
   unitOfWork: UnitOfWork,
+  permissions: PermissionChecker,
   sender: DeferredAttendanceSender,
 ): WorkModule =>
   attendanceModule(
@@ -264,6 +266,8 @@ export const attendanceModuleFor = (
       clock: systemClock,
       // Who "me" is for `me/attendance`: the caller's own primary employment, or nobody.
       audience: new AttendanceAudienceDirectory(sender),
+      // The pipeline's own checker: a day read shows punch evidence only with attendance.event.read.
+      permissions,
     },
     sender,
   );

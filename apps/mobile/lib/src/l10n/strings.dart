@@ -570,6 +570,10 @@ class S {
     'Two-step sign-in is on. Type the 6-digit code from your authenticator app.',
     'التحقق بخطوتين مفعّل. اكتب الرمز المكوّن من 6 أرقام من تطبيق المصادقة.',
   );
+  String get punchesWaitingFirst => _t(
+    'Some clock-ins are still waiting to be sent. Connect to the internet, then change your password.',
+    'هناك تسجيلات حضور لم تُرسل بعد. اتصل بالإنترنت، ثم غيّر كلمة المرور.',
+  );
   String get passwordRules => _t(
     'Use a long password that you do not use anywhere else.',
     'استخدم كلمة مرور طويلة لا تستخدمها في أي مكان آخر.',
@@ -666,6 +670,14 @@ class S {
       'working_week_needs_contracted_hours' => _t(
         'Your company has not finished setting up leave for you yet. Ask HR.',
         'لم تُكمل شركتك إعداد الإجازات لك بعد. اسأل الموارد البشرية.',
+      ),
+      'own_letter_already_open' => _t(
+        'You already asked for this letter. HR is working on it.',
+        'لقد طلبت هذا الخطاب من قبل، والموارد البشرية تعمل عليه.',
+      ),
+      'own_letter_daily_limit' => _t(
+        'You have asked for several letters today. Try again tomorrow.',
+        'طلبت عدة خطابات اليوم. حاول مرة أخرى غدًا.',
       ),
       'already_decided' || 'already_decided_by_this_approver' => _t(
         'This request was already decided.',

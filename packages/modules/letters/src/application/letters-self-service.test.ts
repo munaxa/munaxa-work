@@ -155,6 +155,58 @@ describe('My letters (self-service)', () => {
     expect(body).not.toContain('verification');
   });
 
+  it('refuses the same letter again while it is open, and caps a day’s requests', async () => {
+    const { audience } = switchable();
+    const harness = harnessFor({ audience });
+    const offered = await publishedTemplate(harness, { name: { en: 'Salary', ar: 'راتب' } });
+    const ask = () =>
+      harness.as(EMPLOYEE, () =>
+        attempt(harness, {
+          commandName: 'letters.request-own',
+          letterTemplateId: offered.letterTemplateId,
+          locale: 'en',
+        }),
+      );
+
+    expect((await ask()).ok).toBe(true);
+
+    const again = await ask();
+
+    expect(!again.ok && again.error.kind).toBe('conflict');
+    expect(JSON.stringify(!again.ok && again.error)).toContain('own_letter_already_open');
+
+    // Five different letters fill the day; the sixth waits for tomorrow.
+    for (let index = 0; index < 4; index += 1) {
+      const other = await publishedTemplate(harness, {
+        code: `letter-${String(index)}`,
+        name: { en: `Letter ${String(index)}`, ar: `خطاب ${String(index)}` },
+      });
+      const sent = await harness.as(EMPLOYEE, () =>
+        attempt(harness, {
+          commandName: 'letters.request-own',
+          letterTemplateId: other.letterTemplateId,
+          locale: 'en',
+        }),
+      );
+
+      expect(sent.ok).toBe(true);
+    }
+
+    const sixth = await publishedTemplate(harness, {
+      code: 'letter-6',
+      name: { en: 'Letter 6', ar: 'خطاب 6' },
+    });
+    const capped = await harness.as(EMPLOYEE, () =>
+      attempt(harness, {
+        commandName: 'letters.request-own',
+        letterTemplateId: sixth.letterTemplateId,
+        locale: 'en',
+      }),
+    );
+
+    expect(JSON.stringify(!capped.ok && capped.error)).toContain('own_letter_daily_limit');
+  });
+
   it('refuses a malformed request before it reaches the register', async () => {
     const { audience } = switchable();
     const harness = harnessFor({ audience });

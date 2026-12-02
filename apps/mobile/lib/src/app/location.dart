@@ -10,15 +10,19 @@ import 'package:geolocator/geolocator.dart';
 class PunchLocation {
   const PunchLocation({required this.latitude, required this.longitude, this.accuracyMetres});
 
-  factory PunchLocation.fromJson(Map<String, Object?> json) {
+  /// Null unless both coordinates are there and on the globe: a damaged entry is dropped, never
+  /// sent as a made-up point.
+  static PunchLocation? fromJson(Map<String, Object?> json) {
     final latitude = json['latitude'];
     final longitude = json['longitude'];
     final accuracy = json['accuracyMetres'];
-    return PunchLocation(
-      latitude: latitude is num ? latitude.toDouble() : 0,
-      longitude: longitude is num ? longitude.toDouble() : 0,
-      accuracyMetres: accuracy is num ? accuracy.toInt() : null,
+    if (latitude is! num || longitude is! num) return null;
+    final read = PunchLocation(
+      latitude: latitude.toDouble(),
+      longitude: longitude.toDouble(),
+      accuracyMetres: accuracy is num && accuracy >= 0 ? accuracy.toInt() : null,
     );
+    return read.valid ? read : null;
   }
 
   final double latitude;
@@ -27,7 +31,7 @@ class PunchLocation {
   /// How far the true position may be from this point, in whole metres.
   final int? accuracyMetres;
 
-  bool get valid => latitude.abs() <= 90 && longitude.abs() <= 180;
+  bool get valid => latitude.isFinite && longitude.isFinite && latitude.abs() <= 90 && longitude.abs() <= 180;
 
   /// The Work API's `location` on a punch (`PunchLocationBody`).
   Map<String, Object?> toJson() => {

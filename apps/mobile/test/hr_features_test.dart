@@ -227,6 +227,31 @@ void main() {
       expect(find.text('Work email'), findsOneWidget);
     });
 
+    testWidgets('change password waits while a clock-in is not yet sent', (tester) async {
+      final backend = await pump(tester);
+      backend.online = false;
+      await tester.tap(find.text('Clock out'));
+      await settle(tester);
+      // The "saved on this phone" note covers the bar for a few seconds.
+      await tester.pump(const Duration(seconds: 6));
+      await settle(tester);
+      await openFromMe(tester, 'Change password');
+      final fields = find.byType(TextField);
+      await tester.enterText(fields.at(0), FakeBackend.password);
+      await tester.enterText(fields.at(1), 'A-much-longer-pass-2');
+      await tester.enterText(fields.at(2), 'A-much-longer-pass-2');
+      await tester.tap(find.widgetWithText(FilledButton, 'Change password'));
+      await settle(tester);
+      expect(find.textContaining('still waiting to be sent'), findsOneWidget);
+      expect(backend.changedPassword, isNull);
+
+      backend.online = true;
+      await tester.tap(find.widgetWithText(FilledButton, 'Change password'));
+      await settle(tester);
+      expect(backend.punches.single['kind'], 'clock_out');
+      expect(backend.changedPassword, 'A-much-longer-pass-2');
+    });
+
     testWidgets('a company without letters or profile grants shows neither', (tester) async {
       await pump(tester, FakeBackend()..grants = ['leave.read-own', 'attendance.read-own']);
       expect(find.text('Ask for a letter'), findsNothing);
@@ -254,6 +279,11 @@ void main() {
         'location': {'latitude': 91, 'longitude': 35.91},
       });
       expect(broken.location, isNull);
+      final missing = PendingPunch.fromJson({
+        ...punch.toJson(),
+        'location': <String, Object?>{'accuracyMetres': 5},
+      });
+      expect(missing.location, isNull);
     });
 
     test('the place name is the nearest label the map drew, in the reader\'s language', () {

@@ -178,6 +178,7 @@ import { LicensingGate } from '../licensing/licensing.gate.js';
         ENVIRONMENT,
         DEFERRED_SENDERS,
         PERMISSION_AWARE_MODULES,
+        PERMISSION_CHECKER,
       ],
       useFactory: (
         unitOfWork: UnitOfWork,
@@ -185,6 +186,7 @@ import { LicensingGate } from '../licensing/licensing.gate.js';
         environment: Environment,
         senders: DeferredSenders,
         permissionAware: PermissionAwareModules,
+        permissions: PermissionChecker,
       ): ModuleRegistry => {
         const registry = new ModuleRegistry();
 
@@ -205,7 +207,7 @@ import { LicensingGate } from '../licensing/licensing.gate.js';
         registry.register(permissionAware.employment);
         registry.register(recruitmentModuleFor(unitOfWork, senders.recruitment));
         registry.register(onboardingModuleFor(unitOfWork, senders.onboarding));
-        registry.register(attendanceModuleFor(unitOfWork, senders.attendance));
+        registry.register(attendanceModuleFor(unitOfWork, permissions, senders.attendance));
         // Leave is registered after Attendance, and the order is not arbitrary: Attendance's leave
         // adapter asks Leave's published read, and Leave's working-day adapter asks Attendance's.
         // Both go through the one dispatcher assembled below, so neither module imports the other.

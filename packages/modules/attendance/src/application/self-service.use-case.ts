@@ -217,8 +217,16 @@ export const recordMyPunchHandler = (
 };
 
 /** Only the three fields a punch location has: nothing else the app sent is carried into the row. */
+/**
+ * Four decimal places, about 11 metres: enough to show which site a punch was made at, no finer
+ * than a phone's own accuracy, and not a trace of exactly where somebody stood. A value that is not
+ * a finite number is passed on unchanged, so the domain's own check refuses it.
+ */
+const coarse = (degrees: number): number =>
+  Number.isFinite(degrees) ? Math.round(degrees * 10_000) / 10_000 : degrees;
+
 const ownLocation = (location: PunchLocation): PunchLocation => ({
-  latitude: location.latitude,
-  longitude: location.longitude,
+  latitude: coarse(location.latitude),
+  longitude: coarse(location.longitude),
   ...(location.accuracyMetres === undefined ? {} : { accuracyMetres: location.accuracyMetres }),
 });
