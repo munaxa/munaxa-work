@@ -13,13 +13,15 @@ import {
   invited,
   login,
   stage,
+  type Route,
 } from './employee-logins.fixture.js';
 
 /**
  * Walkthrough F5 (2 Dec 2026): the HR officer gives a new hire a login with
  * `identity.employee-login.manage`, without `identity.membership.manage`. Identity holds them to
- * `work-employee` and to accounts holding nothing else; Work lets them reach the login routes only,
- * never the two-step reset or the role routes.
+ * `work-employee` and to accounts holding nothing else, and emails the administrators every login
+ * and setup code they give (owner decisions of 2 Dec 2026). Work lets them reach the login and
+ * setup-code routes only, never the employment number, the two-step reset or the role routes.
  */
 
 afterEach(closeStaged);
@@ -91,9 +93,22 @@ describe('an HR officer giving an employee login (F5)', () => {
     expect(staged.asked).toEqual([]);
   });
 
-  it('gives no setup code and sets no employment number: an administrator does', async () => {
+  it('gives a setup code (owner decision, 2 Dec), but sets no employment number', async () => {
+    const issued: Route = (asked) =>
+      asked.method === 'POST' && asked.path === 'accounts/acct-omar/setup-code'
+        ? {
+            status: 200,
+            body: {
+              accountId: 'acct-omar',
+              code: '48213907',
+              expiresAt: '2026-12-05T09:00:00.000Z',
+              organisation: 'nour-bakery',
+              employeeNumber: 'EMP-2026-000001',
+            },
+          }
+        : undefined;
     const staged = await stage(
-      [invited, directoryOf({ 'acct-omar': login('acct-omar', OMAR.email) })],
+      [invited, directoryOf({ 'acct-omar': login('acct-omar', OMAR.email) }), issued],
       HR_OFFICER,
     );
     const added = await request(staged.server)
@@ -101,15 +116,18 @@ describe('an HR officer giving an employee login (F5)', () => {
       .set(TOKEN)
       .send(OMAR);
     const { membershipId } = added.body as { membershipId: string };
+    // Identity holds HR to employee logins and emails the administrators (Identity ADR-0016).
     const code = await request(staged.server)
       .post(`/api/v1/identity/members/${membershipId}/setup-code`)
       .set(TOKEN);
+    expect(code.status).toBe(200);
+    expect(staged.asked.some((asked) => asked.path.endsWith('/setup-code'))).toBe(true);
+
     const number = await request(staged.server)
       .post(`/api/v1/identity/employments/${OMAR.employmentId}/login/employee-number`)
       .set(TOKEN);
-
-    expect([code.status, number.status]).toEqual([403, 403]);
-    expect(staged.asked.some((asked) => /setup-code|employee-number/.test(asked.path))).toBe(false);
+    expect(number.status).toBe(403);
+    expect(staged.asked.some((asked) => asked.path.includes('employee-number'))).toBe(false);
   });
 
   it('is refused the two-step reset, and Identity is never asked for it', async () => {

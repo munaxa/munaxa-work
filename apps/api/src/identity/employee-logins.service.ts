@@ -93,6 +93,7 @@ export class EmployeeLoginsService {
       ...input,
       ...(input.email === undefined ? { employeeNumber } : {}),
       role: EMPLOYEE_ROLE,
+      job: employeeNumber,
     });
     await this.refuseTaken(call, added, principal, input.employmentId);
     const joined = await this.join(call, added, input.employmentId);

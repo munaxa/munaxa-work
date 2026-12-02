@@ -234,11 +234,12 @@ const offersReset = (
   signIn.accountStatus !== 'disabled';
 
 /**
- * Whether the administrator is offered a setup code: a login with no email, not their own. Member
- * administrators only: a code sets the person's password (security review of walkthrough F5, H-1).
+ * Whether the caller is offered a setup code: a login with no email, not their own. Whoever gives
+ * logins (owner decision of 2 Dec 2026): Identity holds an HR officer to employee logins and emails
+ * the organisation's administrators every code an HR officer gives.
  */
-const offersSetupCode = (signIn: MemberSignIn, canReset: boolean, self: boolean | undefined) =>
-  withoutEmail(signIn) && canReset && self !== true && signIn.accountStatus !== 'disabled';
+const offersSetupCode = (signIn: MemberSignIn, canManage: boolean, self: boolean | undefined) =>
+  withoutEmail(signIn) && canManage && self !== true && signIn.accountStatus !== 'disabled';
 
 /** Resend or withdraw an unused invitation; withdraw an unused login with no email. */
 const InvitationActions = ({
@@ -322,7 +323,7 @@ export const SignInSection = ({
           <Badge tone={TONE[state]}>{t(`admin.login.state.${state}`)}</Badge>
         </p>
         <NumberLine t={t} signIn={signIn} />
-        {offersSetupCode(signIn, canReset, self) ? (
+        {offersSetupCode(signIn, canManage, self) ? (
           <SetupCode t={t} membershipId={membershipId} back={back} />
         ) : null}
         {canManage ? (

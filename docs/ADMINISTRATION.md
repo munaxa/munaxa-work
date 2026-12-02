@@ -66,8 +66,11 @@ holds somebody who gives logins without administering members (no `identity.memb
 the `work-employee` role and to unused accounts that hold no other role in the organisation (`403`
 otherwise), and keeps the role routes and the two-step reset for member administrators. Without
 `identity.membership.manage`, Work invites only an address already on the person's record
-(`403 work.login_email_not_on_record`); setup codes and employment numbers below stay with
-`identity.membership.manage`. Every call forwards your
+(`403 work.login_email_not_on_record`). They may give a setup code (below) for a login that holds
+only `work-employee`; "use the employment number" stays with `identity.membership.manage`.
+Identity emails the organisation's administrators every login and setup code given by somebody
+who does not administer members: who gave it, to which address or number, and the job's
+employment number (owner decisions of 2 Dec 2026). Every call forwards your
 own sign-in to Identity, which decides again as you, in your organisation, and audits it; Work
 records `work.employee_login` with the outcome and the correlation id it sent to Identity.
 

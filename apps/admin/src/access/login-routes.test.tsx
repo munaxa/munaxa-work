@@ -201,13 +201,14 @@ describe('a login with no email address (ADR-0083)', () => {
     expect(markup).not.toContain(en('admin.login.resend'));
   });
 
-  it('offers an HR officer withdraw but no setup code: an administrator gives it (F5 review)', async () => {
+  it('offers an HR officer withdraw and a setup code (owner decision, 2 Dec), but no two-step reset', async () => {
     serve([LOGINS, 'identity.membership.read'], undefined, NUMBERED);
 
     const markup = await memberPage();
 
     expect(markup).toContain(en('admin.login.withdrawNumber'));
-    expect(markup).not.toContain(en('admin.login.setupCode.give'));
+    expect(markup).toContain(en('admin.login.setupCode.give'));
+    expect(markup).not.toContain(en('admin.login.twoStep.reset'));
   });
 
   it('offers a reader no setup code', async () => {

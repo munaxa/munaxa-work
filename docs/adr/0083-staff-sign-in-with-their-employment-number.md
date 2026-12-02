@@ -70,6 +70,8 @@ sign-in, member lifecycle and roles stay behind `identity.membership.manage`. Id
 ADR-0016) holds a caller without the administration grant to `work-employee` and to accounts
 holding nothing else. After the security review (H-1, M-1, L-3), somebody without
 `identity.membership.manage` may invite only an address already on the person's HR record
-(`403 work.login_email_not_on_record`), and setup codes, "use the employment number" and the two-step
-reset stay with `identity.membership.manage`: an HR officer adds a login with no address, an
-administrator gives its code. The admin screen follows the same split.
+(`403 work.login_email_not_on_record`), and "use the employment number" and the two-step reset
+stay with `identity.membership.manage`. By the owner's decisions of 2 Dec 2026 an HR officer also
+gives the setup code for a login holding only `work-employee`, and Identity emails the
+organisation's administrators every login and code an HR officer gives (who, to whom, and the
+job's employment number, which Work sends as `job`). The admin screen follows the same split.
