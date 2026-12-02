@@ -23,7 +23,7 @@ import { accept, refuse, type LeaveResult } from '../domain/leave-rejection.js';
 import { stepAwaiting } from '../domain/leave-vocabulary.js';
 import { currentActor, currentTenant, notFound, refusedBy } from './leave-context.js';
 import { LeavePermissions } from './leave-permissions.js';
-import { audienceOf } from './self-service-queries.js';
+import { audienceOf, teamOf } from './self-service-queries.js';
 import type { LeaveRequestState } from '../domain/leave-request-state.js';
 import type { LeaveDependencies } from './leave-dependencies.js';
 
@@ -39,8 +39,7 @@ import type { LeaveDependencies } from './leave-dependencies.js';
  * else so it says nothing about other people's leave:
  * - the employee, on their own request;
  * - HR, who read the register (`leave.read`);
- * - the line manager, for their team, **except** where the rule has a company doctor's step: there
- *   the sick note is the doctor's to read;
+ * - the direct manager, on their reports' requests (owner decision, 2 Dec 2026);
  * - the company doctor, while the request waits on the doctor's step.
  */
 
@@ -249,6 +248,9 @@ const ownDoor: Door = async (_transaction, dependencies, request) => {
 
 const registerDoor: Door = () => Promise.resolve(true);
 
+const teamDoor: Door = async (_transaction, dependencies, request) =>
+  (await teamOf(dependencies)).includes(request.employmentId);
+
 const doctorDoor: Door = async (transaction, dependencies, request) => {
   if (!request.approvalSteps.includes('company_doctor')) return false;
   if (await ownDoor(transaction, dependencies, request)) return false;
@@ -279,6 +281,7 @@ const reader = <TName extends string>(
 
 export type ReadOwnLeaveAttachment = ReadAttachment<'leave.my-request-document'>;
 export type ReadLeaveAttachment = ReadAttachment<'leave.request-document'>;
+export type ReadTeamLeaveAttachment = ReadAttachment<'leave.team-request-document'>;
 export type ReadMedicalLeaveAttachment = ReadAttachment<'leave.medical-request-document'>;
 
 export const attachmentReadHandlers = (
@@ -286,6 +289,7 @@ export const attachmentReadHandlers = (
 ): readonly QueryHandler<ReadAttachment<string>, LeaveAttachmentDownload>[] => [
   reader(dependencies, 'leave.my-request-document', LeavePermissions.readOwn, ownDoor),
   reader(dependencies, 'leave.request-document', LeavePermissions.read, registerDoor),
+  reader(dependencies, 'leave.team-request-document', LeavePermissions.readTeam, teamDoor),
   reader(
     dependencies,
     'leave.medical-request-document',

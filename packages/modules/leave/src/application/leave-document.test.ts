@@ -90,13 +90,14 @@ const withDocument = async (w: World): Promise<string> => {
 };
 
 describe('a document attached to a leave request', () => {
-  it('satisfies a type that needs one, and opens for the employee and HR', async () => {
+  it('satisfies a type that needs one, and opens for the employee, HR and the manager', async () => {
     const w = await world();
     const id = await withDocument(w);
 
     for (const [actor, query] of [
       [SARA, 'leave.my-request-document'],
       [RAMI, 'leave.request-document'],
+      [OMAR, 'leave.team-request-document'],
     ] as const) {
       const file = valueOf<LeaveAttachmentDownload>(await open(w, actor, query, id));
 
@@ -104,25 +105,29 @@ describe('a document attached to a leave request', () => {
     }
   });
 
-  it('stays closed to the manager and anybody else (review M-3)', async () => {
+  it('stays closed to anybody else', async () => {
     const w = await world();
     const id = await withDocument(w);
 
     for (const [actor, query] of [
       [RAMI, 'leave.my-request-document'],
-      [OMAR, 'leave.team-request-document'],
+      [RAMI, 'leave.team-request-document'],
       [DOCTOR, 'leave.medical-request-document'],
     ] as const) {
-      expect((await open(w, actor, query, id)).ok).toBe(false);
+      expect(JSON.stringify(await open(w, actor, query, id))).toContain('not_found');
     }
   });
 
-  it('is the doctor’s to read, not the manager’s, on a rule with a doctor’s step', async () => {
+  it('opens for the doctor on their step, and for the manager too (owner decision)', async () => {
     const w = await world(['company_doctor', 'line_manager', 'hr']);
     const id = await withDocument(w);
 
     expect(
       valueOf<LeaveAttachmentDownload>(await open(w, DOCTOR, 'leave.medical-request-document', id))
+        .content.byteLength,
+    ).toBe(PDF.length);
+    expect(
+      valueOf<LeaveAttachmentDownload>(await open(w, OMAR, 'leave.team-request-document', id))
         .content.byteLength,
     ).toBe(PDF.length);
   });

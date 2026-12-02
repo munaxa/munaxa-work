@@ -31,10 +31,11 @@ review M-2). The request's reference becomes
 `leave-attachment:<id>`, which satisfies the rule's document requirement. An amendment keeps the
 document of the request it replaces.
 
-**Three doors open it, each answering 404 otherwise.** The employee's own request; the HR register
-(`leave.read`); and the company doctor's door, only while the request waits on the doctor. The line
-manager has no door: a document is often a sick note, and the team screen says only that one is
-attached (security review M-3). Files are served as downloads with `nosniff` and a sandboxing CSP, never
+**Four doors open it, each answering 404 otherwise.** The employee's own request; the HR register
+(`leave.read`); the direct manager's team door, on any request of a direct report; and the company
+doctor's door, only while the request waits on the doctor. The security review (M-3) pointed out
+that this lets the manager read sick notes; the owner decided on 2 Dec 2026 (21:13 Amman) that the
+doctor, the direct manager and HR all open the attachment. Files are served as downloads with `nosniff` and a sandboxing CSP, never
 inline.
 
 **The body of an upload is read by the route itself**, after authentication, the rate limits and

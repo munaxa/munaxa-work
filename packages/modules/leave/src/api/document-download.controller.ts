@@ -6,6 +6,7 @@ import type {
   ReadLeaveAttachment,
   ReadMedicalLeaveAttachment,
   ReadOwnLeaveAttachment,
+  ReadTeamLeaveAttachment,
 } from '../application/attachment.use-case.js';
 
 import { fileOf } from './document-files.js';
@@ -14,9 +15,8 @@ import { unwrapOrThrow } from './handler-result.js';
 
 /**
  * Opening the document on a leave request (ADR-0086), through the door that fits the reader: the
- * employee's own, HR's register, and the company doctor's while the request waits on the doctor.
- * The line manager has no door: a document is often a sick note, health data the manager does not
- * read (security review M-3); the team screen says only that one is attached.
+ * employee's own, HR's register, the direct manager's team, and the company doctor's while the
+ * request waits on the doctor (owner decision 2 Dec: the doctor, the direct manager and HR open it).
  *
  * Always sent as a download with the type checked at upload, so a file never renders on this
  * origin. A request the reader may not open, or one without a document, answers 404.
@@ -42,6 +42,16 @@ export class LeaveDocumentDownloadController {
     @Param('leaveRequestId', new ParseUUIDPipe()) leaveRequestId: string,
   ): Promise<StreamableFile> {
     return this.open<ReadLeaveAttachment>('leave.request-document', leaveRequestId);
+  }
+
+  @Get('my-team/leave/requests/:leaveRequestId/document')
+  @ApiOperation({
+    summary: 'The document on my direct report’s leave request',
+  })
+  public async team(
+    @Param('leaveRequestId', new ParseUUIDPipe()) leaveRequestId: string,
+  ): Promise<StreamableFile> {
+    return this.open<ReadTeamLeaveAttachment>('leave.team-request-document', leaveRequestId);
   }
 
   @Get('leave/approval-steps/company-doctor/requests/:leaveRequestId/document')

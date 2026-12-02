@@ -2,6 +2,7 @@ import { Badge, Button, Card, EmptyState, Input } from '@munaxa/ui';
 import type { ReactNode } from 'react';
 
 import { decideLeave } from '../app/actions';
+import { BASE_PATH } from '../shell/base-path';
 import { named, requestDays, type Language, type Translate } from '../shell/locale';
 import type { EmploymentSummary, LeaveRequestView, LeaveTypeView } from './views';
 
@@ -82,7 +83,13 @@ const RequestCard = ({
         {requestDays(request.days, request.totalMinutes)} {t('team.daysHeading')}
       </p>
       {request.hasDocument === true ? (
-        <p className="text-sm text-muted-foreground">{t('team.documentAttached')}</p>
+        <a
+          className="text-sm underline underline-offset-4"
+          href={`${BASE_PATH}/leave/${encodeURIComponent(request.leaveRequestId)}/document`}
+          download
+        >
+          {t('team.openDocument')}
+        </a>
       ) : null}
       <Turn request={request} decidable={decidable} t={t} language={language} />
     </Card>
