@@ -19,6 +19,7 @@ interface AttachmentRow {
   readonly employment_id: string;
   readonly uploaded_by: string;
   readonly leave_request_id: string | null;
+  readonly leave_claim_id: string | null;
   readonly file_name: string;
   readonly media_type: string;
   readonly size_bytes: number | string;
@@ -26,7 +27,7 @@ interface AttachmentRow {
   readonly version: number | string;
 }
 
-const COLUMNS = `a.id, a.tenant_id, a.employment_id, a.uploaded_by, a.leave_request_id, a.file_name,
+const COLUMNS = `a.id, a.tenant_id, a.employment_id, a.uploaded_by, a.leave_request_id, a.leave_claim_id, a.file_name,
   a.media_type, a.size_bytes, a.sha256, a.version`;
 
 const toAttachment = (row: AttachmentRow): LeaveAttachmentState => ({
@@ -35,6 +36,7 @@ const toAttachment = (row: AttachmentRow): LeaveAttachmentState => ({
   employmentId: row.employment_id,
   uploadedBy: row.uploaded_by,
   ...(row.leave_request_id === null ? {} : { leaveRequestId: row.leave_request_id }),
+  ...(row.leave_claim_id === null ? {} : { leaveClaimId: row.leave_claim_id }),
   fileName: row.file_name,
   mediaType: row.media_type as AttachmentMediaType,
   sizeBytes: asNumber(row.size_bytes),
@@ -57,6 +59,7 @@ export class LeaveAttachmentRepository implements AttachmentStore {
         employment_id: state.employmentId,
         uploaded_by: state.uploadedBy,
         leave_request_id: state.leaveRequestId ?? null,
+        leave_claim_id: state.leaveClaimId ?? null,
         file_name: state.fileName,
         media_type: state.mediaType,
         size_bytes: state.sizeBytes,
@@ -73,7 +76,7 @@ export class LeaveAttachmentRepository implements AttachmentStore {
   ): Promise<LeaveAttachmentState | undefined> {
     const rows = await transaction.execute<AttachmentRow>(
       `select ${COLUMNS} from leave_request_attachment a
-        where a.tenant_id = $1 and a.id = $2 and a.leave_request_id is null
+        where a.tenant_id = $1 and a.id = $2 and a.leave_request_id is null and a.leave_claim_id is null
           and a.deleted_at is null`,
       [transaction.tenantId, id],
     );
@@ -91,11 +94,43 @@ export class LeaveAttachmentRepository implements AttachmentStore {
     const rows = await transaction.execute<{ readonly id: string }>(
       `update leave_request_attachment
           set leave_request_id = $3, updated_at = $4, updated_by = $5, version = version + 1
-        where tenant_id = $1 and id = $2 and leave_request_id is null and deleted_at is null
+        where tenant_id = $1 and id = $2 and leave_request_id is null and leave_claim_id is null and deleted_at is null
         returning id`,
       [transaction.tenantId, id, leaveRequestId, audit.updated_at, audit.updated_by],
     );
     return rows.length === 1;
+  }
+
+  public async claimForClaim(
+    transaction: Transaction,
+    id: string,
+    leaveClaimId: string,
+  ): Promise<boolean> {
+    const audit = auditForUpdate(new Date());
+    const rows = await transaction.execute<{ readonly id: string }>(
+      `update leave_request_attachment
+          set leave_claim_id = $3, updated_at = $4, updated_by = $5, version = version + 1
+        where tenant_id = $1 and id = $2 and leave_request_id is null and leave_claim_id is null
+          and deleted_at is null
+        returning id`,
+      [transaction.tenantId, id, leaveClaimId, audit.updated_at, audit.updated_by],
+    );
+    return rows.length === 1;
+  }
+
+  public async forClaim(
+    transaction: Transaction,
+    leaveClaimId: string,
+  ): Promise<LeaveAttachmentState | undefined> {
+    const rows = await transaction.execute<AttachmentRow>(
+      `select ${COLUMNS} from leave_request_attachment a
+        where a.tenant_id = $1 and a.leave_claim_id = $2 and a.deleted_at is null
+        order by a.created_at desc limit 1`,
+      [transaction.tenantId, leaveClaimId],
+    );
+    const row = rows[0];
+
+    return row === undefined ? undefined : toAttachment(row);
   }
 
   public async forRequest(
@@ -125,7 +160,7 @@ export class LeaveAttachmentRepository implements AttachmentStore {
   public async unclaimedBy(transaction: Transaction, uploadedBy: string): Promise<number> {
     const rows = await transaction.execute<{ readonly waiting: number | string }>(
       `select count(*) as waiting from leave_request_attachment a
-        where a.tenant_id = $1 and a.uploaded_by = $2 and a.leave_request_id is null
+        where a.tenant_id = $1 and a.uploaded_by = $2 and a.leave_request_id is null and a.leave_claim_id is null
           and a.deleted_at is null`,
       [transaction.tenantId, uploadedBy],
     );
@@ -135,7 +170,7 @@ export class LeaveAttachmentRepository implements AttachmentStore {
   public async removeUnclaimedBefore(transaction: Transaction, before: Date): Promise<number> {
     const rows = await transaction.execute<{ readonly id: string }>(
       `delete from leave_request_attachment
-        where tenant_id = $1 and leave_request_id is null and created_at < $2
+        where tenant_id = $1 and leave_request_id is null and leave_claim_id is null and created_at < $2
         returning id`,
       [transaction.tenantId, before],
     );

@@ -38,7 +38,9 @@
       "label": "روابط سريعة",
       "request": "طلب إجازة",
       "requests": "طلباتي",
-      "team": "فريقي"
+      "team": "فريقي",
+      "overtime": "مطالبة بعمل إضافي",
+      "reimbursement": "مطالبة بمصروف"
     }
   },
   "mine": {
@@ -63,7 +65,9 @@
     "notices": {
       "sent": "أُرسل طلبك إلى مديرك.",
       "approved": "تمت الموافقة على طلبك.",
-      "withdrawn": "تم سحب طلبك."
+      "withdrawn": "تم سحب طلبك.",
+      "claimSent": "أُرسلت مطالبتك للموافقة.",
+      "claimWithdrawn": "سُحبت مطالبتك."
     },
     "managerComment": "ملاحظة المدير:",
     "availableDays": "{days} يوم متاح",
@@ -101,6 +105,49 @@
       "jo-ssc-employee": "الضمان الاجتماعي (حصتك)",
       "jo-income-tax": "ضريبة الدخل",
       "jo-national-contribution": "المساهمة الوطنية"
+    }
+  },
+  "claims": {
+    "heading": "مطالباتي",
+    "none": "لم تطالب بعمل إضافي أو مصروف بعد.",
+    "noTypes": "لم تُعدّ الموارد البشرية أي أنواع لهذا بعد.",
+    "date": "التاريخ",
+    "fromTime": "من",
+    "toTime": "إلى",
+    "project": "المشروع",
+    "projectHint": "اختياري: لأي عمل كان العمل الإضافي.",
+    "amount": "المبلغ ({currency})",
+    "document": "إيصال أو مستند",
+    "documentHint": "PDF أو JPEG أو PNG، حتى 5 ميغابايت.",
+    "documentNeeded": "يلزم مستند",
+    "typeHeading": "النوع",
+    "claimedHeading": "المطالَب به",
+    "hoursFromTo": "{from} إلى {to} ({hours} س)",
+    "overtime": {
+      "heading": "العمل الإضافي",
+      "type": "نوع العمل الإضافي",
+      "note": "السبب",
+      "submit": "المطالبة بالعمل الإضافي"
+    },
+    "expense": {
+      "heading": "استرداد المصاريف",
+      "type": "نوع المصروف",
+      "note": "ملاحظات",
+      "submit": "المطالبة بالمصروف"
+    },
+    "state": {
+      "pending_approval": "بانتظار القرار",
+      "approved": "موافق عليها",
+      "rejected": "مرفوضة",
+      "withdrawn": "مسحوبة"
+    },
+    "awaiting": {
+      "line_manager": "لدى مديرك",
+      "hr": "لدى الموارد البشرية"
+    },
+    "comment": {
+      "line_manager": "ملاحظة المدير:",
+      "hr": "ملاحظة الموارد البشرية:"
     }
   }
 }

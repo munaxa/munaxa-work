@@ -24,6 +24,15 @@ Future<bool?> showAskLeaveSheet(
   builder: (_) => _AskLeaveSheet(types: types, balances: balances),
 );
 
+/// The largest document the API takes, and the kinds it takes (ADR-0086).
+const maxDocument = 5 * 1024 * 1024;
+const documentTypes = {
+  'pdf': 'application/pdf',
+  'jpg': 'image/jpeg',
+  'jpeg': 'image/jpeg',
+  'png': 'image/png',
+};
+
 class _AskLeaveSheet extends StatefulWidget {
   const _AskLeaveSheet({required this.types, required this.balances});
 
@@ -45,13 +54,6 @@ class _AskLeaveSheetState extends State<_AskLeaveSheet> {
   bool _sending = false;
   String? _error;
 
-  static const _maxDocument = 5 * 1024 * 1024;
-  static const _documentTypes = {
-    'pdf': 'application/pdf',
-    'jpg': 'image/jpeg',
-    'jpeg': 'image/jpeg',
-    'png': 'image/png',
-  };
 
   bool get _hourly => widget.types.where((t) => t.id == _typeId).firstOrNull?.unit == 'hours';
 
@@ -145,16 +147,16 @@ class _AskLeaveSheetState extends State<_AskLeaveSheet> {
                 Row(
                   children: [
                     Expanded(
-                      child: _DateBox(label: s.from, value: _dates?.start, onTap: _pickDates),
+                      child: DateBox(label: s.from, value: _dates?.start, onTap: _pickDates),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
-                      child: _DateBox(label: s.to, value: _dates?.end, onTap: _pickDates),
+                      child: DateBox(label: s.to, value: _dates?.end, onTap: _pickDates),
                     ),
                   ],
                 ),
               const SizedBox(height: 12),
-              _DocumentRow(
+              DocumentRow(
                 name: _document?.name,
                 onPick: _pickDocument,
                 onRemove: () => setState(() {
@@ -235,13 +237,13 @@ class _AskLeaveSheetState extends State<_AskLeaveSheet> {
   Future<void> _pickDocument() async {
     final file = await FilePicker.pickFile(
       type: FileType.custom,
-      allowedExtensions: _documentTypes.keys.toList(),
+      allowedExtensions: documentTypes.keys.toList(),
     );
     if (file == null || !mounted) return;
     final bytes = await file.readAsBytes();
     if (!mounted) return;
     final app = AppScope.read(context);
-    if (bytes.length > _maxDocument) return setState(() => _error = app.s.documentTooLarge);
+    if (bytes.length > maxDocument) return setState(() => _error = app.s.documentTooLarge);
     setState(() {
       _document = file;
       _documentBytes = bytes;
@@ -258,7 +260,7 @@ class _AskLeaveSheetState extends State<_AskLeaveSheet> {
     final file = _document;
     final bytes = _documentBytes;
     if (file == null || bytes == null) return (true, null);
-    final type = _documentTypes[(file.extension ?? '').toLowerCase()] ?? 'application/octet-stream';
+    final type = documentTypes[(file.extension ?? '').toLowerCase()] ?? 'application/octet-stream';
     final stored = await app.api.upload(
       '/me/leave/documents',
       bytes,
@@ -318,8 +320,8 @@ class _AskLeaveSheetState extends State<_AskLeaveSheet> {
   }
 }
 
-class _DateBox extends StatelessWidget {
-  const _DateBox({required this.label, required this.value, required this.onTap});
+class DateBox extends StatelessWidget {
+  const DateBox({super.key, required this.label, required this.value, required this.onTap});
 
   final String label;
   final DateTime? value;
@@ -369,16 +371,16 @@ class _HoursRow extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _DateBox(label: s.day, value: day, onTap: onDay),
+        DateBox(label: s.day, value: day, onTap: onDay),
         const SizedBox(height: 12),
         Row(
           children: [
             Expanded(
-              child: _TimeBox(label: s.fromTime, value: start, onTap: onStart),
+              child: TimeBox(label: s.fromTime, value: start, onTap: onStart),
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: _TimeBox(label: s.toTime, value: end, onTap: onEnd),
+              child: TimeBox(label: s.toTime, value: end, onTap: onEnd),
             ),
           ],
         ),
@@ -387,8 +389,8 @@ class _HoursRow extends StatelessWidget {
   }
 }
 
-class _TimeBox extends StatelessWidget {
-  const _TimeBox({required this.label, required this.value, required this.onTap});
+class TimeBox extends StatelessWidget {
+  const TimeBox({super.key, required this.label, required this.value, required this.onTap});
 
   final String label;
   final TimeOfDay? value;
@@ -414,8 +416,8 @@ class _TimeBox extends StatelessWidget {
 }
 
 /// The optional document: a button to choose one, or its name and a way to take it off again.
-class _DocumentRow extends StatelessWidget {
-  const _DocumentRow({required this.name, required this.onPick, required this.onRemove});
+class DocumentRow extends StatelessWidget {
+  const DocumentRow({super.key, required this.name, required this.onPick, required this.onRemove});
 
   final String? name;
   final VoidCallback onPick;

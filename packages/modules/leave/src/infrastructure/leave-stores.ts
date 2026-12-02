@@ -11,10 +11,11 @@ import { LeaveLedgerRepository } from './ledger.repository.js';
 import { LeaveRequestRepository, RequestDayRepository } from './request.repository.js';
 import { RequestDecisionRepository, RequestEventRepository } from './decision.repository.js';
 import { LeaveAttachmentRepository } from './attachment.repository.js';
+import { LeaveClaimRepository } from './claim.repository.js';
 import type { LeaveStores } from '../application/leave-ports.js';
 
 /**
- * All fifteen repositories, assembled — the one thing the composition root needs from this layer.
+ * All sixteen repositories, assembled — the one thing the composition root needs from this layer.
  *
  * Assembled here rather than in the API so the API knows the module by its published surface only.
  * Every repository is stateless and holds no connection: the `Transaction` arrives per call from
@@ -37,4 +38,5 @@ export const postgresLeaveStores = (): LeaveStores => ({
   accrualRuns: new AccrualRunRepository(),
   leaveYears: new LeaveYearRepository(),
   attachments: new LeaveAttachmentRepository(),
+  claims: new LeaveClaimRepository(),
 });

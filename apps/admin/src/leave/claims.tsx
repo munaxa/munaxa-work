@@ -1,0 +1,249 @@
+import type { ReactNode } from 'react';
+import { Button, Card } from '@munaxa/ui';
+
+import {
+  BilingualInput,
+  CheckboxInput,
+  FieldRow,
+  FormCard,
+  InlineAction,
+  SelectInput,
+  TextAreaInput,
+  TextInput,
+} from '../shell/form-kit';
+import type { Language, Translate } from '../shell/locale';
+
+import { addUsualClaimTypes, changeClaimType, decideClaim, defineClaimType } from './claim-actions';
+import {
+  CLAIM_STEPS,
+  CLAIM_STEP_FIELDS,
+  claimedText,
+  type ClaimTypeView,
+  type ClaimView,
+} from './claim-values';
+
+/**
+ * Overtime and reimbursement claims for HR (owner ask, 2 Dec 2026; ADR-0087): what waits on the
+ * HR officer, with the receipt to open and Approve or Reject; the recent claims; and the claim
+ * types, each with who decides it, in order, and whether a document is needed. Approval only:
+ * HR adds an approved amount to pay by hand.
+ */
+
+interface Shared {
+  readonly t: Translate;
+  readonly language: Language;
+  readonly back: string;
+}
+
+/** "Direct manager, then HR officer". */
+const stepsOf = (t: Translate, steps: readonly string[]): string =>
+  steps.map((step) => t(`admin.leaveSteps.step.${step}`)).join(t('admin.leaveSteps.then'));
+
+const ClaimSteps = ({ t, steps }: { readonly t: Translate; readonly steps: readonly string[] }) => {
+  const choices = CLAIM_STEPS.map((step) => ({
+    value: step,
+    label: t(`admin.leaveSteps.step.${step}`),
+  }));
+  return (
+    <FieldRow>
+      {CLAIM_STEP_FIELDS.map((field, index) => (
+        <SelectInput
+          key={field}
+          name={field}
+          label={t(index === 0 ? 'admin.leaveSteps.first' : 'admin.leaveSteps.next')}
+          choices={choices}
+          required={index === 0}
+          placeholder={t(index === 0 ? 'admin.form.choose' : 'admin.leaveSteps.none')}
+          {...(steps[index] === undefined ? {} : { defaultValue: steps[index] })}
+        />
+      ))}
+    </FieldRow>
+  );
+};
+
+const ClaimDecision = ({ t, back, claim }: Shared & { readonly claim: ClaimView }): ReactNode => (
+  <form action={decideClaim} className="flex flex-col gap-2">
+    <input type="hidden" name="back" value={back} />
+    <input type="hidden" name="claimId" value={claim.claimId} />
+    <input type="hidden" name="expectedVersion" value={String(claim.version)} />
+    <TextAreaInput name="comment" label={t('admin.leaveDecision.comment')} />
+    <div className="flex flex-wrap gap-2">
+      <Button type="submit" name="decision" value="approved" size="sm">
+        {t('admin.leaveDecision.approve')}
+      </Button>
+      <Button type="submit" name="decision" value="rejected" variant="destructive" size="sm">
+        {t('admin.leaveDecision.reject')}
+      </Button>
+    </div>
+  </form>
+);
+
+const ClaimLine = ({
+  t,
+  language,
+  claim,
+  who,
+}: Shared & { readonly claim: ClaimView; readonly who: string }): ReactNode => (
+  <div className="flex flex-col gap-1 text-sm">
+    <div className="font-medium">
+      {who} · {claim.typeName?.[language] ?? claim.typeName?.en ?? claim.claimTypeId}
+    </div>
+    <div className="text-muted-foreground">
+      {claim.workDate} · {claimedText(claim, t('admin.claims.to'))}
+      {claim.project === undefined ? '' : ` · ${claim.project}`} ·{' '}
+      {t(`admin.claims.state.${claim.state}`)}
+    </div>
+    {claim.note === undefined ? null : <p className="whitespace-pre-wrap">{claim.note}</p>}
+    {claim.hasDocument ? (
+      <a
+        className="underline underline-offset-4"
+        href={`/leave/claims/${claim.claimId}/document`}
+        target="_blank"
+        rel="noopener"
+      >
+        {t('admin.claims.openDocument')}
+      </a>
+    ) : null}
+  </div>
+);
+
+export const ClaimQueue = ({
+  claims,
+  names,
+  canDecide,
+  ...shared
+}: Shared & {
+  readonly claims: readonly ClaimView[];
+  readonly names: ReadonlyMap<string, string>;
+  readonly canDecide: boolean;
+}): ReactNode => {
+  const waiting = claims.filter((claim) => claim.awaiting === 'hr');
+  const others = claims.filter((claim) => claim.awaiting !== 'hr');
+  const who = (claim: ClaimView): string =>
+    names.get(claim.employmentId) ?? shared.t('admin.claims.someone');
+  return (
+    <section className="flex flex-col gap-3">
+      <h2 className="text-lg font-semibold">{shared.t('admin.claims.waiting')}</h2>
+      {waiting.length === 0 ? (
+        <p className="text-sm text-muted-foreground">{shared.t('admin.claims.noneWaiting')}</p>
+      ) : null}
+      {waiting.map((claim) => (
+        <Card key={claim.claimId} className="flex flex-col gap-3 p-4">
+          <ClaimLine {...shared} claim={claim} who={who(claim)} />
+          {canDecide ? <ClaimDecision {...shared} claim={claim} /> : null}
+        </Card>
+      ))}
+      <h2 className="text-lg font-semibold">{shared.t('admin.claims.recent')}</h2>
+      {others.length === 0 ? (
+        <p className="text-sm text-muted-foreground">{shared.t('admin.claims.noneRecent')}</p>
+      ) : null}
+      {others.map((claim) => (
+        <Card key={claim.claimId} className="p-4">
+          <ClaimLine {...shared} claim={claim} who={who(claim)} />
+        </Card>
+      ))}
+    </section>
+  );
+};
+
+const TypeChange = ({ t, back, type }: Shared & { readonly type: ClaimTypeView }): ReactNode => (
+  <details className="w-full text-sm">
+    <summary className="cursor-pointer text-muted-foreground">{t('admin.claims.change')}</summary>
+    <form action={changeClaimType} className="mt-2 flex flex-col gap-2">
+      <input type="hidden" name="back" value={back} />
+      <input type="hidden" name="claimTypeId" value={type.claimTypeId} />
+      <input type="hidden" name="expectedVersion" value={String(type.version)} />
+      <ClaimSteps t={t} steps={type.approvalSteps} />
+      <CheckboxInput
+        name="attachmentRequired"
+        label={t('admin.claims.documentRequired')}
+        defaultChecked={type.attachmentRequired}
+      />
+      <CheckboxInput name="active" label={t('admin.claims.active')} defaultChecked={type.active} />
+      <div>
+        <Button type="submit" size="sm">
+          {t('admin.leaveSteps.save')}
+        </Button>
+      </div>
+    </form>
+  </details>
+);
+
+const TypeRow = ({
+  type,
+  canManage,
+  ...shared
+}: Shared & { readonly type: ClaimTypeView; readonly canManage: boolean }): ReactNode => (
+  <li className="flex flex-col gap-1 border-b py-2 text-sm last:border-b-0">
+    <span className="font-medium">
+      {type.name[shared.language] || type.name.en} · {shared.t(`admin.claims.kind.${type.kind}`)}
+      {type.active ? '' : ` · ${shared.t('admin.claims.off')}`}
+    </span>
+    <span className="text-muted-foreground">
+      {stepsOf(shared.t, type.approvalSteps)}
+      {type.attachmentRequired ? ` · ${shared.t('admin.claims.documentRequired')}` : ''}
+    </span>
+    {canManage ? <TypeChange {...shared} type={type} /> : null}
+  </li>
+);
+
+export const ClaimTypes = ({
+  types,
+  canManage,
+  ...shared
+}: Shared & {
+  readonly types: readonly ClaimTypeView[];
+  readonly canManage: boolean;
+}): ReactNode => (
+  <Card className="flex flex-col gap-2 p-4">
+    <h2 className="text-lg font-semibold">{shared.t('admin.claims.types')}</h2>
+    <p className="text-sm text-muted-foreground">{shared.t('admin.claims.typesLead')}</p>
+    {types.length === 0 ? (
+      <p className="text-sm text-muted-foreground">{shared.t('admin.claims.noTypes')}</p>
+    ) : (
+      <ul>
+        {types.map((type) => (
+          <TypeRow key={type.claimTypeId} {...shared} type={type} canManage={canManage} />
+        ))}
+      </ul>
+    )}
+    {canManage ? (
+      <InlineAction
+        action={addUsualClaimTypes}
+        back={shared.back}
+        fields={{}}
+        label={shared.t('admin.claims.addUsual')}
+        variant="outline"
+      />
+    ) : null}
+  </Card>
+);
+
+export const ClaimTypeForm = ({ t, language, back }: Shared): ReactNode => (
+  <FormCard
+    title={t('admin.claims.newType')}
+    description={t('admin.claims.newTypeLead')}
+    action={defineClaimType}
+    back={back}
+    submitLabel={t('admin.claims.addType')}
+  >
+    <SelectInput
+      name="kind"
+      label={t('admin.claims.kindLabel')}
+      required
+      choices={['overtime', 'expense'].map((kind) => ({
+        value: kind,
+        label: t(`admin.claims.kind.${kind}`),
+      }))}
+    />
+    <BilingualInput
+      name="name"
+      label={t('admin.leaveSetup.typeName')}
+      language={language}
+      required
+    />
+    <TextInput name="code" label={t('admin.claims.code')} hint={t('admin.leaveSetup.codeHint')} />
+    <ClaimSteps t={t} steps={['line_manager', 'hr']} />
+    <CheckboxInput name="attachmentRequired" label={t('admin.claims.documentRequired')} />
+  </FormCard>
+);

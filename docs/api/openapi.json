@@ -4545,6 +4545,114 @@
         "tags": ["leave"]
       }
     },
+    "/api/v1/leave/claim-types": {
+      "get": {
+        "operationId": "ClaimAdministrationController_types_v1",
+        "parameters": [],
+        "responses": {
+          "200": { "description": "" },
+          "404": { "description": "No such claim or claim type." }
+        },
+        "summary": "Every overtime and expense type, switched off ones included",
+        "tags": ["leave"]
+      },
+      "post": {
+        "operationId": "ClaimAdministrationController_define_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/DefineClaimTypeBody" } }
+          }
+        },
+        "responses": {
+          "201": { "description": "" },
+          "404": { "description": "No such claim or claim type." }
+        },
+        "summary": "Add an overtime or expense type",
+        "tags": ["leave"]
+      }
+    },
+    "/api/v1/leave/claim-types/{claimTypeId}": {
+      "patch": {
+        "operationId": "ClaimAdministrationController_change_v1",
+        "parameters": [
+          { "name": "claimTypeId", "required": true, "in": "path", "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/ChangeClaimTypeBody" } }
+          }
+        },
+        "responses": {
+          "200": { "description": "" },
+          "404": { "description": "No such claim or claim type." }
+        },
+        "summary": "Rename, re-route, require a document, or switch a type on or off",
+        "tags": ["leave"]
+      }
+    },
+    "/api/v1/leave/claim-types/usual": {
+      "post": {
+        "operationId": "ClaimAdministrationController_usual_v1",
+        "parameters": [],
+        "responses": {
+          "201": { "description": "" },
+          "404": { "description": "No such claim or claim type." }
+        },
+        "summary": "Add the usual overtime and expense types not already there",
+        "tags": ["leave"]
+      }
+    },
+    "/api/v1/leave/claims": {
+      "get": {
+        "operationId": "ClaimAdministrationController_list_v1",
+        "parameters": [
+          { "name": "state", "required": true, "in": "query", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "" },
+          "404": { "description": "No such claim or claim type." }
+        },
+        "summary": "Overtime and reimbursement claims across the company",
+        "tags": ["leave"]
+      }
+    },
+    "/api/v1/leave/claims/{claimId}/decision": {
+      "post": {
+        "operationId": "ClaimAdministrationController_decide_v1",
+        "parameters": [
+          { "name": "claimId", "required": true, "in": "path", "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/DecideBody" } }
+          }
+        },
+        "responses": {
+          "201": { "description": "" },
+          "404": { "description": "No such claim or claim type." }
+        },
+        "summary": "Decide a claim on the HR step",
+        "tags": ["leave"]
+      }
+    },
+    "/api/v1/leave/claims/{claimId}/document": {
+      "get": {
+        "operationId": "ClaimAdministrationController_document_v1",
+        "parameters": [
+          { "name": "claimId", "required": true, "in": "path", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "" },
+          "404": { "description": "No such claim or claim type." }
+        },
+        "summary": "The document on a claim (HR)",
+        "tags": ["leave"]
+      }
+    },
     "/api/v1/leave/dashboard": {
       "get": {
         "operationId": "LeaveAdministrationController_dashboard_v1",
@@ -5406,6 +5514,82 @@
         "tags": ["self-service"]
       }
     },
+    "/api/v1/me/leave/claim-types": {
+      "get": {
+        "operationId": "ClaimSelfServiceController_types_v1",
+        "parameters": [
+          { "name": "kind", "required": true, "in": "query", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "" },
+          "404": { "description": "No such claim through this door." }
+        },
+        "summary": "The overtime and expense types I can claim",
+        "tags": ["self-service"]
+      }
+    },
+    "/api/v1/me/leave/claims": {
+      "get": {
+        "operationId": "ClaimSelfServiceController_mine_v1",
+        "parameters": [],
+        "responses": {
+          "200": { "description": "" },
+          "404": { "description": "No such claim through this door." }
+        },
+        "summary": "My overtime and reimbursement claims, newest first",
+        "tags": ["self-service"]
+      },
+      "post": {
+        "operationId": "ClaimSelfServiceController_raise_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/OwnClaimBody" } }
+          }
+        },
+        "responses": {
+          "201": { "description": "" },
+          "404": { "description": "No such claim through this door." }
+        },
+        "summary": "Claim overtime or a reimbursement",
+        "tags": ["self-service"]
+      }
+    },
+    "/api/v1/me/leave/claims/{claimId}/document": {
+      "get": {
+        "operationId": "ClaimSelfServiceController_ownDocument_v1",
+        "parameters": [
+          { "name": "claimId", "required": true, "in": "path", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "" },
+          "404": { "description": "No such claim through this door." }
+        },
+        "summary": "The document on my claim",
+        "tags": ["self-service"]
+      }
+    },
+    "/api/v1/me/leave/claims/{claimId}/withdrawal": {
+      "post": {
+        "operationId": "ClaimSelfServiceController_withdraw_v1",
+        "parameters": [
+          { "name": "claimId", "required": true, "in": "path", "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/WithdrawClaimBody" } }
+          }
+        },
+        "responses": {
+          "201": { "description": "" },
+          "404": { "description": "No such claim through this door." }
+        },
+        "summary": "Take back my claim while it waits for a decision",
+        "tags": ["self-service"]
+      }
+    },
     "/api/v1/me/leave/documents": {
       "post": {
         "operationId": "LeaveDocumentController_uploadOwn_v1",
@@ -5655,6 +5839,54 @@
           "403": { "description": "The caller lacks people.read-own." }
         },
         "summary": "My name, contact details, addresses, emergency contacts and history",
+        "tags": ["self-service"]
+      }
+    },
+    "/api/v1/my-team/leave/claims": {
+      "get": {
+        "operationId": "ClaimSelfServiceController_team_v1",
+        "parameters": [
+          { "name": "state", "required": true, "in": "query", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "" },
+          "404": { "description": "No such claim through this door." }
+        },
+        "summary": "My direct reports’ overtime and reimbursement claims",
+        "tags": ["self-service"]
+      }
+    },
+    "/api/v1/my-team/leave/claims/{claimId}/decision": {
+      "post": {
+        "operationId": "ClaimSelfServiceController_decideTeam_v1",
+        "parameters": [
+          { "name": "claimId", "required": true, "in": "path", "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/DecideBody" } }
+          }
+        },
+        "responses": {
+          "201": { "description": "" },
+          "404": { "description": "No such claim through this door." }
+        },
+        "summary": "Decide a direct report’s claim, on the manager’s step",
+        "tags": ["self-service"]
+      }
+    },
+    "/api/v1/my-team/leave/claims/{claimId}/document": {
+      "get": {
+        "operationId": "ClaimSelfServiceController_teamDocument_v1",
+        "parameters": [
+          { "name": "claimId", "required": true, "in": "path", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "" },
+          "404": { "description": "No such claim through this door." }
+        },
+        "summary": "The document on a direct report’s claim",
         "tags": ["self-service"]
       }
     },
@@ -11551,6 +11783,23 @@
         },
         "required": ["expectedVersion", "status"]
       },
+      "ChangeClaimTypeBody": {
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "number",
+            "description": "The version read. A write that lost a race is refused, not merged."
+          },
+          "name": { "$ref": "#/components/schemas/ClaimTypeNameBody" },
+          "approvalSteps": {
+            "type": "array",
+            "items": { "type": "string", "enum": ["line_manager", "hr"] }
+          },
+          "attachmentRequired": { "type": "boolean" },
+          "active": { "type": "boolean" }
+        },
+        "required": ["expectedVersion"]
+      },
       "ChangeManagerBody": {
         "type": "object",
         "properties": {
@@ -11633,6 +11882,14 @@
           }
         },
         "required": ["expectedVersion", "name", "latitude", "longitude", "radiusMetres", "active"]
+      },
+      "ClaimTypeNameBody": {
+        "type": "object",
+        "properties": {
+          "en": { "type": "string" },
+          "ar": { "type": "string", "description": "Defaults to the English name." }
+        },
+        "required": ["en"]
       },
       "CloseApplicationBody": {
         "type": "object",
@@ -12383,6 +12640,22 @@
           "countryPackVersion": { "type": "number", "minimum": 1 }
         },
         "required": ["code", "name", "severity", "sequence", "repeatWindowDays", "source"]
+      },
+      "DefineClaimTypeBody": {
+        "type": "object",
+        "properties": {
+          "kind": { "type": "string", "enum": ["overtime", "expense"] },
+          "code": { "type": "string", "description": "Lowercase letters, digits and hyphens." },
+          "name": { "$ref": "#/components/schemas/ClaimTypeNameBody" },
+          "approvalSteps": {
+            "type": "array",
+            "description": "In order. Default: manager, HR.",
+            "items": { "type": "string", "enum": ["line_manager", "hr"] }
+          },
+          "attachmentRequired": { "type": "boolean" },
+          "currency": { "type": "string", "description": "Expense types only. Default JOD." }
+        },
+        "required": ["kind", "code", "name"]
       },
       "DefineCompetencyBody": {
         "type": "object",
@@ -13928,6 +14201,32 @@
         },
         "required": ["requisitionId", "title"]
       },
+      "OwnClaimBody": {
+        "type": "object",
+        "properties": {
+          "claimTypeId": { "type": "string" },
+          "workDate": {
+            "type": "string",
+            "description": "The day worked, or the day of the expense."
+          },
+          "startTime": { "type": "string", "description": "Overtime: from, HH:MM." },
+          "endTime": {
+            "type": "string",
+            "description": "Overtime: to, HH:MM, later the same day."
+          },
+          "amount": {
+            "type": "string",
+            "description": "Expense: the amount, in the type’s currency."
+          },
+          "project": { "type": "string" },
+          "note": { "type": "string" },
+          "attachmentId": {
+            "type": "string",
+            "description": "An upload from POST me/leave/documents."
+          }
+        },
+        "required": ["claimTypeId", "workDate"]
+      },
       "OwnPunchBody": {
         "type": "object",
         "properties": {
@@ -15397,6 +15696,16 @@
           }
         },
         "required": ["expectedVersion", "reasonCode"]
+      },
+      "WithdrawClaimBody": {
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "number",
+            "description": "The version read. A write that lost a race is refused, not merged."
+          }
+        },
+        "required": ["expectedVersion"]
       },
       "WithdrawFeedbackBody": {
         "type": "object",

@@ -9,7 +9,7 @@ import { FlashBanner, InlineAction } from '../../../shell/form-kit';
 import { recalculateLeaveBalances } from '../../../leave/actions';
 import { HeaderLinks } from '../../../shell/header-links';
 import { pageContext } from '../../../shell/page-context';
-import { holds } from '../../../shell/session-profile';
+import { holds, type SessionProfile } from '../../../shell/session-profile';
 
 import { loadLeaveRegister, registerAnsweredNothing } from '../../../leave/api';
 import { directionOf, leaveTranslator, type Language } from '../../../leave/locale';
@@ -184,6 +184,30 @@ const Queues = ({
   </>
 );
 
+/** Asking for leave, setting it up, and the overtime and reimbursement claims (ADR-0087). */
+const headerLinks = (
+  profile: SessionProfile | undefined,
+  language: Language,
+  t: ReturnType<typeof leaveTranslator>,
+): Parameters<typeof HeaderLinks>[0]['links'] => {
+  const can = (permission: string): boolean => holds(profile, permission);
+  return [
+    can('leave.request') && {
+      href: `/leave/requests/new?lang=${language}`,
+      label: t('admin.leaveRequest.title'),
+      primary: true,
+    },
+    ['leave.policy.manage', 'leave.policy.publish', 'leave.entitlement.manage'].some(can) && {
+      href: `/leave/setup?lang=${language}`,
+      label: t('admin.leaveSetup.title'),
+    },
+    (can('leave.read') || can('leave.policy.manage')) && {
+      href: `/leave/claims?lang=${language}`,
+      label: t('admin.claims.title'),
+    },
+  ];
+};
+
 const LeavePage = async ({ searchParams }: PageProps): Promise<ReactNode> => {
   const context = await pageContext('/leave', searchParams);
   const { language, profile } = context;
@@ -196,10 +220,6 @@ const LeavePage = async ({ searchParams }: PageProps): Promise<ReactNode> => {
   // The company doctor holds only their own step: the register is not theirs to see.
   const doctorOnly = queues.doctor !== undefined && !holds(profile, 'leave.read');
   const back = `/leave?lang=${language}`;
-  const canSetUp = ['leave.policy.manage', 'leave.policy.publish', 'leave.entitlement.manage'].some(
-    (permission) => holds(profile, permission),
-  );
-  const canRaise = holds(profile, 'leave.request');
   const stale = register.dashboard?.balancesAwaitingRecalculation ?? 0;
   // H-3: when nothing answered, say why — signed out, not permitted, or unavailable — rather than
   // always "not signed in".
@@ -212,21 +232,7 @@ const LeavePage = async ({ searchParams }: PageProps): Promise<ReactNode> => {
         <PageHeader
           title={t('leave.label.leave')}
           description={t('leave.label.leaveLead')}
-          actions={
-            <HeaderLinks
-              links={[
-                canRaise && {
-                  href: `/leave/requests/new?lang=${language}`,
-                  label: t('admin.leaveRequest.title'),
-                  primary: true,
-                },
-                canSetUp && {
-                  href: `/leave/setup?lang=${language}`,
-                  label: t('admin.leaveSetup.title'),
-                },
-              ]}
-            />
-          }
+          actions={<HeaderLinks links={headerLinks(profile, language, t)} />}
         />
 
         <FlashBanner flash={context.flash} language={language} />

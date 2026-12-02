@@ -248,23 +248,44 @@ export class InMemoryAttachmentStore {
     transaction: Transaction,
     id: string,
   ): Promise<LeaveAttachmentState | undefined> {
-    const row = scoped(this.rows, transaction).find(
-      (one) => one.id === id && one.leaveRequestId === undefined,
-    );
+    const row = scoped(this.rows, transaction).find((one) => one.id === id && free(one));
 
     return Promise.resolve(row === undefined ? undefined : withoutContent(row));
   }
 
   public claim(transaction: Transaction, id: string, leaveRequestId: string): Promise<boolean> {
     const index = this.rows.findIndex(
-      (one) =>
-        one.id === id && one.tenantId === transaction.tenantId && one.leaveRequestId === undefined,
+      (one) => one.id === id && one.tenantId === transaction.tenantId && free(one),
     );
     const row = this.rows[index];
 
     if (row === undefined) return Promise.resolve(false);
     this.rows[index] = { ...row, leaveRequestId, version: row.version + 1 };
     return Promise.resolve(true);
+  }
+
+  public claimForClaim(
+    transaction: Transaction,
+    id: string,
+    leaveClaimId: string,
+  ): Promise<boolean> {
+    const index = this.rows.findIndex(
+      (one) => one.id === id && one.tenantId === transaction.tenantId && free(one),
+    );
+    const row = this.rows[index];
+
+    if (row === undefined) return Promise.resolve(false);
+    this.rows[index] = { ...row, leaveClaimId, version: row.version + 1 };
+    return Promise.resolve(true);
+  }
+
+  public forClaim(
+    transaction: Transaction,
+    leaveClaimId: string,
+  ): Promise<LeaveAttachmentState | undefined> {
+    const row = scoped(this.rows, transaction).find((one) => one.leaveClaimId === leaveClaimId);
+
+    return Promise.resolve(row === undefined ? undefined : withoutContent(row));
   }
 
   public forRequest(
@@ -282,9 +303,8 @@ export class InMemoryAttachmentStore {
 
   public unclaimedBy(transaction: Transaction, uploadedBy: string): Promise<number> {
     return Promise.resolve(
-      scoped(this.rows, transaction).filter(
-        (one) => one.uploadedBy === uploadedBy && one.leaveRequestId === undefined,
-      ).length,
+      scoped(this.rows, transaction).filter((one) => one.uploadedBy === uploadedBy && free(one))
+        .length,
     );
   }
 
@@ -292,7 +312,7 @@ export class InMemoryAttachmentStore {
   public removeUnclaimedBefore(transaction: Transaction, before: Date): Promise<number> {
     const stale = (one: LeaveAttachmentState): boolean =>
       one.tenantId === transaction.tenantId &&
-      one.leaveRequestId === undefined &&
+      free(one) &&
       Number.parseInt(one.id.replaceAll('-', '').slice(0, 12), 16) < before.getTime();
     const count = this.rows.length;
     const kept = this.rows.filter((one) => !stale(one));
@@ -301,6 +321,10 @@ export class InMemoryAttachmentStore {
     return Promise.resolve(count - kept.length);
   }
 }
+
+/** Not yet taken by a request or a claim. */
+const free = (one: LeaveAttachmentState): boolean =>
+  one.leaveRequestId === undefined && one.leaveClaimId === undefined;
 
 const withoutContent = ({
   content: _content,

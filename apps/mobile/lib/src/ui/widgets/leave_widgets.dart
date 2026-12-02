@@ -55,3 +55,45 @@ class RequestRow extends StatelessWidget {
     );
   }
 }
+
+Pill claimStatePill(AppState app, Claim claim) {
+  final s = app.s;
+  if (claim.waiting) return Pill(s.stateWaiting, tone: PillTone.wait);
+  if (claim.approved) return Pill(s.stateApproved, tone: PillTone.ok);
+  if (claim.declined) return Pill(s.stateDeclined, tone: PillTone.danger);
+  return Pill(s.stateEnded);
+}
+
+/// "Overtime on a working day, 14 Jun" with 17:00 to 19:30, or "12.500 JOD", and its state.
+class ClaimRow extends StatelessWidget {
+  const ClaimRow({super.key, required this.claim, this.onTap});
+
+  final Claim claim;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final s = app.s;
+    final name = claim.typeName.inLanguage(app.language) ?? (claim.kind == 'overtime' ? s.overtime : s.reimbursement);
+    final detail = claim.kind == 'overtime'
+        ? '${claim.startTime ?? ''} ${s.to} ${claim.endTime ?? ''} · ${app.formats.hours(claim.minutes)}'
+        : '${claim.amount ?? ''} ${claim.currency ?? ''}';
+    final row = SideBySide(
+      main: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('$name${s.isArabic ? '، ' : ', '}${app.formats.shortDate(claim.workDate)}', style: app.type.body()),
+          Text(detail.trim(), style: app.type.small()),
+        ],
+      ),
+      trailing: claimStatePill(app, claim),
+    );
+    if (onTap == null) return row;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(8),
+      child: Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: row),
+    );
+  }
+}

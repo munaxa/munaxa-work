@@ -44,6 +44,9 @@ export const TENANT_B = '01920000-0000-7000-8000-0000000a2222';
 /** The fifteen tables this module owns, most dependent first, for truncation between tests. */
 export const LEAVE_TABLES = [
   'leave_request_attachment',
+  'leave_claim_decision',
+  'leave_claim',
+  'leave_claim_type',
   'leave_request_decision',
   'leave_request_event',
   'leave_request_day',

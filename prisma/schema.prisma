@@ -2497,8 +2497,90 @@ model LeaveRequestAttachment {
   deleted_by       String?   @db.VarChar(255)
   version          Int
   leave_request    LeaveRequest? @relation(fields: [leave_request_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "leave_request_attachment_request_fk")
+  leave_claim_id   String?   @db.Uuid
+  leave_claim      LeaveClaim? @relation(fields: [leave_claim_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "leave_request_attachment_claim_fk")
 
   @@map("leave_request_attachment")
+}
+
+/// Overtime and expense claim types a company defines (ADR-0087).
+model LeaveClaimType {
+  id                  String    @id @default(dbgenerated("app_uuid_v7()")) @db.Uuid
+  tenant_id           String    @db.Uuid
+  kind                String    @db.VarChar(16)
+  code                String    @db.VarChar(64)
+  name_en             String    @db.VarChar(120)
+  name_ar             String    @db.VarChar(120)
+  approval_steps      String[]
+  attachment_required Boolean
+  currency            String?   @db.Char(3)
+  active              Boolean
+  created_at          DateTime  @db.Timestamptz(6)
+  created_by          String    @db.VarChar(255)
+  updated_at          DateTime  @db.Timestamptz(6)
+  updated_by          String    @db.VarChar(255)
+  deleted_at          DateTime? @db.Timestamptz(6)
+  deleted_by          String?   @db.VarChar(255)
+  version             Int
+  claims              LeaveClaim[]
+
+  @@map("leave_claim_type")
+}
+
+/// An overtime claim or a reimbursement request (ADR-0087). Approval only; payroll does not read it.
+model LeaveClaim {
+  id             String    @id @default(dbgenerated("app_uuid_v7()")) @db.Uuid
+  tenant_id      String    @db.Uuid
+  employment_id  String    @db.Uuid
+  claim_type_id  String    @db.Uuid
+  kind           String    @db.VarChar(16)
+  work_date      DateTime  @db.Date
+  start_minute   Int?      @db.SmallInt
+  end_minute     Int?      @db.SmallInt
+  amount         Decimal?  @db.Decimal(12, 3)
+  currency       String?   @db.Char(3)
+  project        String?   @db.VarChar(120)
+  note           String?   @db.VarChar(1024)
+  approval_steps String[]
+  state          String    @db.VarChar(24)
+  requested_by   String    @db.VarChar(255)
+  requested_at   DateTime  @db.Timestamptz(6)
+  created_at     DateTime  @db.Timestamptz(6)
+  created_by     String    @db.VarChar(255)
+  updated_at     DateTime  @db.Timestamptz(6)
+  updated_by     String    @db.VarChar(255)
+  deleted_at     DateTime? @db.Timestamptz(6)
+  deleted_by     String?   @db.VarChar(255)
+  version        Int
+  claim_type     LeaveClaimType @relation(fields: [claim_type_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "leave_claim_type_fk")
+  decisions      LeaveClaimDecision[]
+  attachments    LeaveRequestAttachment[]
+
+  @@map("leave_claim")
+}
+
+/// One step's decision on a claim, in order.
+model LeaveClaimDecision {
+  id           String    @id @default(dbgenerated("app_uuid_v7()")) @db.Uuid
+  tenant_id    String    @db.Uuid
+  claim_id     String    @db.Uuid
+  sequence     Int       @db.SmallInt
+  step         String    @db.VarChar(24)
+  decision     String    @db.VarChar(16)
+  decided_by   String    @db.VarChar(255)
+  requested_by String    @db.VarChar(255)
+  comment      String?   @db.VarChar(1024)
+  decided_at   DateTime  @db.Timestamptz(6)
+  created_at   DateTime  @db.Timestamptz(6)
+  created_by   String    @db.VarChar(255)
+  updated_at   DateTime  @db.Timestamptz(6)
+  updated_by   String    @db.VarChar(255)
+  deleted_at   DateTime? @db.Timestamptz(6)
+  deleted_by   String?   @db.VarChar(255)
+  version      Int
+  claim        LeaveClaim @relation(fields: [claim_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "leave_claim_decision_claim_fk")
+
+  @@map("leave_claim_decision")
 }
 
 /// Every movement of a request, appended and never amended. What state a request was in on a date
