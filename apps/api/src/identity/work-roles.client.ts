@@ -166,6 +166,42 @@ const REFUSALS: Readonly<Record<string, readonly [number, string, string]>> = {
     'work.two_step_reset_second_admin',
     'Another administrator asked for this reset. A different administrator, who was not made one by them, must confirm it.',
   ],
+  // Employee numbers and setup codes (Identity ADR-0015, Work ADR-0083).
+  INVALID_EMPLOYEE_NUMBER: [
+    400,
+    'work.invalid_employee_number',
+    'That employment number cannot be used to sign in.',
+  ],
+  EMPLOYEE_NUMBER_TAKEN: [
+    409,
+    'work.employee_number_taken',
+    'Another sign-in in this company already uses this employment number.',
+  ],
+  EMPLOYEE_NUMBER_REQUIRED: [
+    409,
+    'work.employee_number_required',
+    'This person has no email address, so they always sign in with their employment number.',
+  ],
+  ACCOUNT_HAS_EMAIL: [
+    409,
+    'work.setup_code_has_email',
+    'This person has an email address. They reset their password with “Forgot your password?” instead.',
+  ],
+  PRIVILEGED_ACCOUNT: [
+    409,
+    'work.setup_code_privileged',
+    'This person holds, or recently held, an administrator or approver role, so Munaxa support gives their setup code.',
+  ],
+  SETUP_CODE_DAILY_LIMIT: [
+    429,
+    'work.setup_code_limit',
+    'This company has given as many setup codes as it can today. Try again tomorrow.',
+  ],
+  SETUP_CODE_UNAVAILABLE: [
+    503,
+    'work.setup_code_unavailable',
+    'Setup codes are not available on this deployment right now.',
+  ],
 };
 
 export const isString = (value: unknown): value is string => typeof value === 'string';
@@ -186,6 +222,7 @@ const NAMED_LIMITS: ReadonlySet<string> = new Set([
   'INVITED_RECENTLY',
   'NEW_ACCOUNT_LIMIT',
   'RESET_DAILY_LIMIT',
+  'SETUP_CODE_DAILY_LIMIT',
 ]);
 
 const refusalFrom = (status: number, body: unknown): HttpException => {

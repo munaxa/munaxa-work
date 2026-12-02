@@ -2982,6 +2982,20 @@
         "tags": ["identity"]
       }
     },
+    "/api/v1/identity/employments/{employmentId}/login/employee-number": {
+      "post": {
+        "operationId": "EmployeeNumberLoginsController_useEmploymentNumber_v1",
+        "parameters": [
+          { "name": "employmentId", "required": true, "in": "path", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "`{ employmentId, membershipId, employeeNumber, changed }`" },
+          "403": { "description": "Requires the permission named, or `work.mfa_required`." }
+        },
+        "summary": "Let this job's login sign in with the job's employment number too (ADR-0083)",
+        "tags": ["identity"]
+      }
+    },
     "/api/v1/identity/employments/{linkId}": {
       "delete": {
         "operationId": "EmploymentLinkController_unlinkEmployment_v1",
@@ -3345,6 +3359,22 @@
           "422": { "description": "The display name is missing one of the first-class languages." }
         },
         "summary": "The member’s name, title and work contact details",
+        "tags": ["identity"]
+      }
+    },
+    "/api/v1/identity/members/{membershipId}/setup-code": {
+      "post": {
+        "operationId": "EmployeeNumberLoginsController_setupCode_v1",
+        "parameters": [
+          { "name": "membershipId", "required": true, "in": "path", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "`{ membershipId, code, expiresAt, organisation, employeeNumber }`. Shown once; never stored by Work."
+          },
+          "403": { "description": "Requires the permission named, or `work.mfa_required`." }
+        },
+        "summary": "A one-time setup code for a member with no email address, to choose their own password (ADR-0083)",
         "tags": ["identity"]
       }
     },
@@ -10544,7 +10574,7 @@
           },
           "email": {
             "type": "string",
-            "description": "The person's own work email address. Their sign-in."
+            "description": "The person's own work or personal email address. Left out: the person has no email and signs in with the organisation and their employment number only (ADR-0083); the administrator gives them a setup code."
           },
           "displayName": {
             "type": "string",
@@ -10556,7 +10586,7 @@
             "description": "The language the invitation is in."
           }
         },
-        "required": ["employmentId", "email"]
+        "required": ["employmentId"]
       },
       "AddGroupMemberBody": {
         "type": "object",

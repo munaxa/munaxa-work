@@ -4,7 +4,7 @@ import { Alert, Button, Card, Field, Input, Select, Textarea } from '@munaxa/ui'
 import { Checkbox } from './client-checkbox';
 
 import { MFA_SIGN_IN } from './access-state';
-import type { Flash } from './form-result';
+import type { Flash, SetupCodeHandover } from './form-result';
 import { translator, type Language } from './locale';
 import { problemText } from './problem-text';
 
@@ -238,6 +238,7 @@ const SIGN_IN_AGAIN = new Set([
   'admin.problem.mfaRequired',
   'admin.problem.reauthenticate',
   'admin.problem.reauthenticateReset',
+  'admin.problem.setupCodeReauthenticate',
 ]);
 
 export const FlashBanner = ({
@@ -253,6 +254,9 @@ export const FlashBanner = ({
 
   return (
     <Alert tone={flash.tone} live="status" title={t(flash.message)}>
+      {flash.tone === 'success' && flash.handover !== undefined ? (
+        <SetupCodeCard handover={flash.handover} language={language} />
+      ) : null}
       {flash.tone === 'danger' && explained !== undefined ? <p>{explained}</p> : null}
       {SIGN_IN_AGAIN.has(flash.message) ? (
         <p>
@@ -262,6 +266,54 @@ export const FlashBanner = ({
         </p>
       ) : null}
     </Alert>
+  );
+};
+
+/**
+ * A setup code for an employee with no email (ADR-0083), shown once: what they type, and until
+ * when. Numbers and codes stay left-to-right in Arabic too.
+ */
+const SetupCodeCard = ({
+  handover,
+  language,
+}: {
+  readonly handover: SetupCodeHandover;
+  readonly language: Language;
+}): ReactNode => {
+  const t = translator(language);
+  const until = new Date(handover.expiresAt);
+  const when = Number.isNaN(until.getTime())
+    ? handover.expiresAt
+    : new Intl.DateTimeFormat(language === 'ar' ? 'ar' : 'en-GB', {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+        numberingSystem: 'latn',
+      }).format(until);
+  const rows: readonly (readonly [string, string])[] = [
+    [t('admin.handover.organisation'), handover.organisation],
+    [t('admin.handover.employeeNumber'), handover.employeeNumber],
+    [t('admin.handover.code'), `${handover.code.slice(0, 4)} ${handover.code.slice(4)}`],
+  ];
+  return (
+    <div className="mt-2 flex flex-col gap-2">
+      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+        {rows.map(([label, value]) => (
+          <div key={label} className="contents">
+            <dt className="text-muted-foreground">{label}</dt>
+            <dd>
+              <bdi dir="ltr" className="font-mono text-base font-semibold tracking-wider">
+                {value}
+              </bdi>
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <p className="text-sm">
+        {t('admin.handover.until')} <bdi dir="ltr">{when}</bdi>
+      </p>
+      <p className="text-sm">{t('admin.handover.steps')}</p>
+      <p className="text-xs text-muted-foreground">{t('admin.handover.once')}</p>
+    </div>
   );
 };
 

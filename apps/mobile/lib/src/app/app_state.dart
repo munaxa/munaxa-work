@@ -76,11 +76,20 @@ class AppState extends ChangeNotifier {
 
   static const _languageKey = 'language';
   static const _lockKey = 'app-lock';
+  static const _signInWithKey = 'sign-in-with';
+  static const _organizationKey = 'sign-in-organization';
 
   /// After this long in the background, an app with the lock on asks again.
   static const lockAfter = Duration(minutes: 5);
 
   String language = 'en';
+
+  /// Whether this phone signs in with the organisation and an employee number rather than an email
+  /// (Work ADR-0083, Identity ADR-0015), and the organisation last used: so the next sign-in, or a
+  /// colleague's on a shared phone, only asks for the number and password. Not secret; kept after
+  /// sign-out like the language.
+  bool signInByNumber = false;
+  String signInOrganization = '';
   bool lockEnabled = false;
   bool locked = false;
   DateTime? _backgroundSince;
@@ -113,6 +122,8 @@ class AppState extends ChangeNotifier {
   Future<void> start() async {
     final saved = await store.preference(_languageKey);
     language = saved == 'ar' ? 'ar' : (saved == 'en' ? 'en' : _deviceLanguage());
+    signInByNumber = await store.preference(_signInWithKey) == 'number';
+    signInOrganization = await store.preference(_organizationKey) ?? '';
     lockEnabled = await store.preference(_lockKey) == 'on';
     locked = lockEnabled;
     await punches.load();
@@ -171,6 +182,17 @@ class AppState extends ChangeNotifier {
       await punches.flush();
       notifyListeners();
     }
+  }
+
+  /// Remembers how this phone signs in: with an email, or with [organization] and a number.
+  Future<void> rememberSignIn({required bool byNumber, String? organization}) async {
+    signInByNumber = byNumber;
+    await store.setPreference(_signInWithKey, byNumber ? 'number' : null);
+    if (organization != null && organization.trim().isNotEmpty) {
+      signInOrganization = organization.trim();
+      await store.setPreference(_organizationKey, signInOrganization);
+    }
+    notifyListeners();
   }
 
   Future<void> setLanguage(String next) async {

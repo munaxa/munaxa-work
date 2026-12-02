@@ -193,6 +193,22 @@ class IdentityClient {
     body: {'identifier': identifier.trim(), 'code': code.replaceAll(RegExp(r'\s'), '')},
   );
 
+  /// A one-time setup code the person's administrator gave them in Munaxa Work, for a login with no
+  /// email address (Identity ADR-0015), exchanged for a one-time reset token like an emailed code.
+  Future<AccountAnswer> redeemSetupCode({
+    required String organization,
+    required String employeeNumber,
+    required String code,
+  }) => _account(
+    'setup-code',
+    null,
+    body: {
+      'organization': organization.trim(),
+      'employee_number': employeeNumber.trim(),
+      'code': code.replaceAll(RegExp(r'\s'), ''),
+    },
+  );
+
   /// The new password. Every session of the account ends, this phone's included.
   Future<AccountAnswer> setNewPassword({
     required String organization,

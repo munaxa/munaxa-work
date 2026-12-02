@@ -95,8 +95,9 @@ class SessionController extends ChangeNotifier {
 
   /// The sign-in screen's address and password. The password is passed straight to Identity and
   /// is not kept anywhere in the app.
-  Future<void> signInWithPassword(String identifier, String password) =>
-      _formStep(() => identity.signInWithPassword(identifier, password));
+  /// With [organization], [identifier] may be the person's employee number there (Identity ADR-0015).
+  Future<void> signInWithPassword(String identifier, String password, {String? organization}) =>
+      _formStep(() => identity.signInWithPassword(identifier, password, organization: organization));
 
   /// The six-digit code from the authenticator app, or a recovery code.
   Future<void> submitTwoStep({String? code, String? recoveryCode}) async {

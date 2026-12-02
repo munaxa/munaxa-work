@@ -13,7 +13,8 @@ import type { AddedLogin, LoginDirectoryEntry } from './identity-accounts.client
 
 export interface AddLoginInput {
   readonly employmentId: string;
-  readonly email: string;
+  /** Undefined: a login with no email address, by employment number only (ADR-0083). */
+  readonly email?: string;
   readonly displayName?: string;
   readonly locale?: 'en' | 'ar';
 }
@@ -54,14 +55,16 @@ export const unwrap = <T>(result: Result<T, HandlerFailure>): T => {
 export const principalOf = (request: Request): PlatformPrincipal | undefined =>
   (request as Request & { principal?: PlatformPrincipal }).principal;
 
-export const sameAddress = (a: string | undefined, b: string): boolean =>
-  a !== undefined && a.trim().toLowerCase() === b.trim().toLowerCase();
+export const sameAddress = (a: string | undefined, b: string | undefined): boolean =>
+  a !== undefined && b !== undefined && a.trim().toLowerCase() === b.trim().toLowerCase();
 
 /** Nobody has used this account: the person proves the address by choosing a password. */
 export const unused = (added: AddedLogin): boolean =>
   added.result === 'invited' ||
   added.result === 'reinvited' ||
   added.result === 'already-invited' ||
+  // A login with no email address holding this job's number: made now, or by an earlier try.
+  added.result === 'without-email' ||
   (added.result === 'company-sign-in' && added.created);
 
 /** Postgres unique violation: two requests raced; the loser is told so, never a 500 (M-4). */
@@ -92,6 +95,7 @@ export const signInOf = (login: LoginDirectoryEntry | undefined): Record<string,
   login === undefined
     ? {
         email: null,
+        employeeNumber: null,
         displayName: null,
         emailVerified: false,
         invitationPending: false,
@@ -99,6 +103,7 @@ export const signInOf = (login: LoginDirectoryEntry | undefined): Record<string,
       }
     : {
         email: login.email,
+        employeeNumber: login.employeeNumber,
         displayName: login.displayName,
         emailVerified: login.emailVerified,
         invitationPending: login.invitationPending,

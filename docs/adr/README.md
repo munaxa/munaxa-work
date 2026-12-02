@@ -66,6 +66,7 @@ line; the decision that replaced it is a new record.
 | [0080](0080-grants-are-bound-to-their-organisation-and-sessions-are-checked.md) | A token's grants apply only in the tenant bound to its organisation, and its session is checked with Identity | Accepted |
 | [0081](0081-grants-come-from-introspection-and-sensitive-permissions-need-a-second-factor.md) | Work's grants come from Identity's introspection answer, and sensitive permissions need a second factor | Accepted by implementation |
 | [0082](0082-an-administrator-adds-an-employee-login-through-work.md) | A company administrator adds an employee's login through Work, and a person accepts an invitation before they are a member | Accepted by implementation |
+| [0083](0083-staff-sign-in-with-their-employment-number.md) | Staff sign in with their organisation and employment number, and a login may have no email address | Accepted by implementation |
 
 Every ADR states: decision, reason, consequences, alternatives considered, date, author and
 approval status.

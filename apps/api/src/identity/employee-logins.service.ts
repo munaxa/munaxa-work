@@ -14,6 +14,7 @@ import type { PlatformPrincipal } from '@work/kernel';
 import type { Request } from 'express';
 
 import { accountsOf, recordLogin } from './employee-logins.accounts.js';
+import { employmentNumberOf, retryAnswer } from './employee-logins.numbers.js';
 import { undoAdd } from './employee-logins.undo.js';
 import {
   type AddLoginInput,
@@ -74,12 +75,20 @@ export class EmployeeLoginsService {
     const call = roleCallFor(request, this.limiter);
     const principal = principalOf(request);
     if (sameAddress(principal?.email, input.email)) throw isCaller();
-    await this.employmentExists(input.employmentId);
+    const employeeNumber = await this.employmentNumberOf(input.employmentId);
 
-    const existing = await this.existingLogin(call, input);
+    const existing = await this.existingLogin(call, input, employeeNumber);
     if (existing !== undefined) return existing;
 
-    const added = await this.identity.addLogin(call, { ...input, role: EMPLOYEE_ROLE });
+    // A login with no address signs in with the organisation and the job's employment number
+    // (ADR-0083). One with an address gets the number only when an administrator asks ("Let them
+    // sign in with their employment number too"): employment numbers are sequential, and every
+    // number given is one more sign-in name a stranger could try (security review M-2).
+    const added = await this.identity.addLogin(call, {
+      ...input,
+      ...(input.email === undefined ? { employeeNumber } : {}),
+      role: EMPLOYEE_ROLE,
+    });
     await this.refuseTaken(call, added, principal, input.employmentId);
     const joined = await this.join(call, added, input.employmentId);
     this.record('add', input.employmentId, added.result);
@@ -89,6 +98,7 @@ export class EmployeeLoginsService {
       employmentId: input.employmentId,
       login: added.result,
       emailVerified: added.emailVerified,
+      employeeNumber: added.employeeNumber ?? (input.email === undefined ? employeeNumber : null),
       role: EMPLOYEE_ROLE,
       created: added.created || joined.changed,
     };
@@ -233,17 +243,9 @@ export class EmployeeLoginsService {
     };
   }
 
-  private async employmentExists(employmentId: string): Promise<void> {
-    const found = await this.dispatcher.ask({
-      queryName: 'employment.read-employment',
-      employmentId,
-    });
-    if (found.ok) return;
-    if (found.error.kind === 'forbidden') throw forbidden(found.error.permission);
-    throw new NotFoundException({
-      message: 'No such employment.',
-      code: 'work.employment_not_found',
-    });
+  /** The job's employment number (`EMP-2026-000123`): it must exist in this tenant. */
+  private employmentNumberOf(employmentId: string): Promise<string> {
+    return employmentNumberOf(this.dispatcher, employmentId);
   }
 
   /**
@@ -254,6 +256,7 @@ export class EmployeeLoginsService {
   private async existingLogin(
     call: ReturnType<typeof roleCallFor>,
     input: AddLoginInput,
+    employeeNumber: string,
   ): Promise<Record<string, unknown> | undefined> {
     const holders = await this.dispatcher.ask<
       readonly { readonly id: string }[],
@@ -269,19 +272,9 @@ export class EmployeeLoginsService {
       call,
       accounts.map((account) => account.platformUserId),
     );
-    const wanted = input.email.trim().toLowerCase();
-    const same = logins.find((login) => login.email.trim().toLowerCase() === wanted);
-    const holder = accounts.find((account) => account.platformUserId === same?.accountId);
-    if (same === undefined || holder === undefined) throw hasAnotherLogin();
-    return {
-      membershipId: holder.membershipId,
-      accountId: same.accountId,
-      employmentId: input.employmentId,
-      login: same.invitationPending ? 'already-invited' : 'exists',
-      emailVerified: same.emailVerified,
-      role: EMPLOYEE_ROLE,
-      created: false,
-    };
+    const answer = retryAnswer(logins, accounts, input, employeeNumber);
+    if (answer === undefined) throw hasAnotherLogin();
+    return { ...answer, role: EMPLOYEE_ROLE };
   }
 
   private accountsOf(

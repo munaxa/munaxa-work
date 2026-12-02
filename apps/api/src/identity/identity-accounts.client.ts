@@ -22,7 +22,13 @@ import {
  */
 
 export type LoginResult =
-  'invited' | 'reinvited' | 'already-invited' | 'exists' | 'company-sign-in';
+  | 'invited'
+  | 'reinvited'
+  | 'already-invited'
+  | 'exists'
+  | 'company-sign-in'
+  /** A login with no email address: the person signs in with the organisation and number. */
+  | 'without-email';
 
 export interface AddedLogin {
   readonly accountId: string;
@@ -31,11 +37,16 @@ export interface AddedLogin {
   readonly created: boolean;
   /** Whether this call gave the role (false: the account held it already). */
   readonly roleChanged?: boolean;
+  /** The number the person signs in with, with the organisation (ADR-0083). */
+  readonly employeeNumber?: string;
 }
 
 export interface LoginDirectoryEntry {
   readonly accountId: string;
-  readonly email: string;
+  /** Null for a login with no email address (ADR-0083). */
+  readonly email: string | null;
+  /** The number the person signs in with, with the organisation; null when none. */
+  readonly employeeNumber: string | null;
   readonly displayName: string | null;
   readonly status: string;
   readonly emailVerified: boolean;
@@ -43,7 +54,10 @@ export interface LoginDirectoryEntry {
 }
 
 export interface NewLogin {
-  readonly email: string;
+  /** Undefined: a login with no email address (ADR-0083). */
+  readonly email?: string;
+  /** The employment's number: with the organisation, the person signs in with it. */
+  readonly employeeNumber?: string;
   readonly displayName?: string;
   readonly locale?: 'en' | 'ar';
   readonly role: string;
@@ -55,6 +69,7 @@ const RESULTS: ReadonlySet<string> = new Set([
   'already-invited',
   'exists',
   'company-sign-in',
+  'without-email',
 ]);
 
 const addedFrom = (body: unknown): AddedLogin | undefined =>
@@ -69,20 +84,38 @@ const addedFrom = (body: unknown): AddedLogin | undefined =>
         result: body.result as LoginResult,
         emailVerified: body.emailVerified,
         created: body.created,
+        ...(isString(body.employeeNumber) ? { employeeNumber: body.employeeNumber } : {}),
         ...(isRecord(body.role) && typeof body.role.changed === 'boolean'
           ? { roleChanged: body.role.changed }
           : {}),
       }
     : undefined;
 
+const nullableString = (value: unknown): value is string | null =>
+  value === null || isString(value);
+
 const entryFrom = (entry: unknown): LoginDirectoryEntry | undefined => {
   if (!isRecord(entry)) return undefined;
   const { accountId, email, displayName, status, emailVerified, invitationPending } = entry;
-  if (!isString(accountId) || !isString(email) || !isString(status)) return undefined;
-  if (typeof emailVerified !== 'boolean' || typeof invitationPending !== 'boolean')
-    return undefined;
-  if (displayName !== null && !isString(displayName)) return undefined;
-  return { accountId, email, displayName, status, emailVerified, invitationPending };
+  // Absent from an Identity older than employee numbers: none.
+  const employeeNumber = entry.employeeNumber ?? null;
+  const texts =
+    isString(accountId) &&
+    isString(status) &&
+    nullableString(email) &&
+    nullableString(employeeNumber) &&
+    nullableString(displayName);
+  const flags = typeof emailVerified === 'boolean' && typeof invitationPending === 'boolean';
+  if (!texts || !flags) return undefined;
+  return {
+    accountId,
+    email,
+    employeeNumber,
+    displayName,
+    status,
+    emailVerified,
+    invitationPending,
+  };
 };
 
 const directoryFrom = (body: unknown): readonly LoginDirectoryEntry[] | undefined => {
@@ -142,7 +175,8 @@ export class IdentityAccountsClient extends IdentityWorkRolesClient {
   /** Add (invite or link) a sign-in in the administrator's organisation, with a Work role. */
   public async addLogin(call: WorkRoleCall, login: NewLogin): Promise<AddedLogin> {
     return this.call('POST', 'accounts', call, addedFrom, {
-      email: login.email,
+      ...(login.email === undefined ? {} : { email: login.email }),
+      ...(login.employeeNumber === undefined ? {} : { employeeNumber: login.employeeNumber }),
       role: login.role,
       ...(login.displayName === undefined ? {} : { displayName: login.displayName }),
       ...(login.locale === undefined ? {} : { locale: login.locale }),
@@ -196,6 +230,50 @@ export class IdentityAccountsClient extends IdentityWorkRolesClient {
     }
   }
 
+  /**
+   * A setup code for a member with no email address (ADR-0083): eight digits, 72 hours, once. The
+   * administrator hands it over; the person types it with the organisation and their number to
+   * choose their own password. Identity decides who may: a fresh confirmation, own organisation,
+   * never themselves, never an administrator or privileged role, never a login with an address.
+   */
+  public async setupCode(call: WorkRoleCall, accountId: string): Promise<SetupCode> {
+    try {
+      return await this.call(
+        'POST',
+        `accounts/${encodeURIComponent(accountId)}/setup-code`,
+        call,
+        setupCodeFrom,
+      );
+    } catch (error: unknown) {
+      if (error instanceof HttpException && codeOf(error) === 'work.reauthentication_required') {
+        throw new HttpException(
+          {
+            message:
+              'Giving a setup code needs you to confirm it is you. Sign in again, then retry within five minutes.',
+            code: 'work.setup_code_reauthenticate',
+          },
+          HttpStatus.FORBIDDEN,
+        );
+      }
+      throw error;
+    }
+  }
+
+  /** Give a login its employee number, or change it (ADR-0083). */
+  public async setEmployeeNumber(
+    call: WorkRoleCall,
+    accountId: string,
+    employeeNumber: string,
+  ): Promise<{ readonly employeeNumber: string | null; readonly changed: boolean }> {
+    return this.call(
+      'PUT',
+      `accounts/${encodeURIComponent(accountId)}/employee-number`,
+      call,
+      employeeNumberFrom,
+      { employeeNumber },
+    );
+  }
+
   public async withdrawInvitation(
     call: WorkRoleCall,
     accountId: string,
@@ -208,6 +286,41 @@ export class IdentityAccountsClient extends IdentityWorkRolesClient {
     );
   }
 }
+
+/** A setup code, as Identity issued it: shown once to the administrator, never stored by Work. */
+export interface SetupCode {
+  readonly accountId: string;
+  readonly code: string;
+  readonly expiresAt: string;
+  readonly organisation: string;
+  readonly employeeNumber: string;
+}
+
+const setupCodeFrom = (body: unknown): SetupCode | undefined =>
+  isRecord(body) &&
+  isString(body.accountId) &&
+  isString(body.code) &&
+  /^\d{8}$/.test(body.code) &&
+  isString(body.expiresAt) &&
+  isString(body.organisation) &&
+  isString(body.employeeNumber)
+    ? {
+        accountId: body.accountId,
+        code: body.code,
+        expiresAt: body.expiresAt,
+        organisation: body.organisation,
+        employeeNumber: body.employeeNumber,
+      }
+    : undefined;
+
+const employeeNumberFrom = (
+  body: unknown,
+): { readonly employeeNumber: string | null; readonly changed: boolean } | undefined =>
+  isRecord(body) &&
+  (body.employeeNumber === null || isString(body.employeeNumber)) &&
+  typeof body.changed === 'boolean'
+    ? { employeeNumber: body.employeeNumber, changed: body.changed }
+    : undefined;
 
 const codeOf = (error: HttpException): string | undefined => {
   const answer = error.getResponse();
