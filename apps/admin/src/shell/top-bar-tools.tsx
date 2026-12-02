@@ -79,6 +79,38 @@ const JumpField = ({
   </button>
 );
 
+/** The screens, grouped as the rail groups them; picking one opens it. */
+const JumpList = ({
+  groups,
+  empty,
+  onPick,
+}: {
+  readonly groups: readonly JumpGroup[];
+  readonly empty: string;
+  readonly onPick: () => void;
+}): ReactNode => (
+  <CommandList>
+    <CommandEmpty>{empty}</CommandEmpty>
+    {groups.map((group) => (
+      <CommandGroup key={group.id} {...(group.title === undefined ? {} : { heading: group.title })}>
+        {group.items.map((item) => (
+          <CommandItem
+            key={item.id}
+            value={`${item.label} ${item.id}`}
+            onSelect={() => {
+              onPick();
+              window.location.assign(item.href);
+            }}
+          >
+            <span className="text-muted-foreground">{navIcon(item.id)}</span>
+            {item.label}
+          </CommandItem>
+        ))}
+      </CommandGroup>
+    ))}
+  </CommandList>
+);
+
 /**
  * "Go to a screen": a search field that finds a screen by name and opens it.
  *
@@ -131,29 +163,13 @@ export const JumpTo = ({
         title={label}
       >
         <CommandInput ref={input} placeholder={placeholder} />
-        <CommandList>
-          <CommandEmpty>{empty}</CommandEmpty>
-          {groups.map((group) => (
-            <CommandGroup
-              key={group.id}
-              {...(group.title === undefined ? {} : { heading: group.title })}
-            >
-              {group.items.map((item) => (
-                <CommandItem
-                  key={item.id}
-                  value={`${item.label} ${item.id}`}
-                  onSelect={() => {
-                    setOpen(false);
-                    window.location.assign(item.href);
-                  }}
-                >
-                  <span className="text-muted-foreground">{navIcon(item.id)}</span>
-                  {item.label}
-                </CommandItem>
-              ))}
-            </CommandGroup>
-          ))}
-        </CommandList>
+        <JumpList
+          groups={groups}
+          empty={empty}
+          onPick={() => {
+            setOpen(false);
+          }}
+        />
       </CommandPalette>
     </>
   );
