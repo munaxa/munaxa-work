@@ -8,6 +8,7 @@ import {
   AttendanceScheduleController,
   AttendanceShiftController,
   AttendanceTransferController,
+  AttendanceWorkSiteController,
   MyAttendanceController,
 } from '@work/attendance';
 import { Dispatcher } from '@work/kernel';
@@ -39,6 +40,7 @@ import { IdentityModule } from '../identity/identity.module.js';
   controllers: [
     // `me/attendance` claims a prefix no other controller declares, so its position is free.
     MyAttendanceController,
+    AttendanceWorkSiteController,
     AttendanceTransferController,
     AttendanceRosterController,
     AttendanceShiftController,

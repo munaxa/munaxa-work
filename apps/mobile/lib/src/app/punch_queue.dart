@@ -69,6 +69,17 @@ class PunchQueue {
 
   List<PendingPunch> pending = const [];
 
+  /// Why the server refused a punch that waited on the phone (outside the work area, say), kept
+  /// until the next screen shows it once, so a saved punch never just disappears.
+  String? _refusedWhileWaiting;
+
+  /// The last refusal of a waiting punch, once: reading it clears it.
+  String? takeRefusal() {
+    final reason = _refusedWhileWaiting;
+    _refusedWhileWaiting = null;
+    return reason;
+  }
+
   Future<void> load() async {
     final raw = await store.preference(_key);
     if (raw == null) {
@@ -128,6 +139,7 @@ class PunchQueue {
       final item = pending.first;
       final result = await _send(item, offline: true);
       if (result is ApiUnavailable || result is ApiSignedOut) break;
+      if (result is ApiRefused) _refusedWhileWaiting = result.reason;
       // Recorded, or refused for good (a refusal does not get better by retrying). Removed by its
       // key, because the queue may have been cleared (a sign-out) while it was being sent.
       await _save(pending.where((p) => p.clientKey != item.clientKey).toList());

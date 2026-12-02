@@ -11,6 +11,7 @@ import type {
 } from '../domain/schedule.js';
 import type { SegmentState, ShiftState } from '../domain/shift.js';
 import type { TimeEventState } from '../domain/time-event.js';
+import type { SiteRuleState, WorkSiteState } from '../domain/work-site.js';
 
 /**
  * What the application layer needs from persistence and from the modules Attendance depends on,
@@ -299,6 +300,24 @@ export interface ImportBatchStore {
 }
 
 /** Everything this module's use cases persist, in one injectable bundle. */
+/** A company's work sites (ADR-0084). Few per tenant, so read whole. Removal is soft. */
+export interface WorkSiteStore {
+  byId(transaction: Transaction, id: string): Promise<WorkSiteState | undefined>;
+  all(transaction: Transaction): Promise<readonly WorkSiteState[]>;
+  insert(transaction: Transaction, state: WorkSiteState): Promise<void>;
+  update(transaction: Transaction, state: WorkSiteState, expected: number): Promise<void>;
+  remove(transaction: Transaction, id: string, expected: number): Promise<void>;
+}
+
+/** How each employment is checked at clock-in: one rule at most per employment (ADR-0084). */
+export interface SiteRuleStore {
+  forEmployment(transaction: Transaction, employmentId: string): Promise<SiteRuleState | undefined>;
+  all(transaction: Transaction): Promise<readonly SiteRuleState[]>;
+  insert(transaction: Transaction, state: SiteRuleState): Promise<void>;
+  update(transaction: Transaction, state: SiteRuleState, expected: number): Promise<void>;
+  remove(transaction: Transaction, id: string, expected: number): Promise<void>;
+}
+
 export interface AttendanceStores {
   readonly events: TimeEventStore;
   readonly days: DayStore;
@@ -313,4 +332,6 @@ export interface AttendanceStores {
   readonly corrections: CorrectionStore;
   readonly snapshots: SnapshotStore;
   readonly imports: ImportBatchStore;
+  readonly workSites: WorkSiteStore;
+  readonly siteRules: SiteRuleStore;
 }

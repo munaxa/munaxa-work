@@ -9,6 +9,7 @@ import type {
   ScheduleState,
 } from '../domain/schedule.js';
 import type { SegmentState, ShiftState } from '../domain/shift.js';
+import type { SiteRuleState, WorkSiteState } from '../domain/work-site.js';
 
 import type {
   AttendanceStores,
@@ -28,7 +29,7 @@ import {
 } from './in-memory-stores.js';
 
 /**
- * The definition and record stores, and the bundle that assembles all thirteen.
+ * The definition and record stores, and the bundle that assembles all fifteen.
  *
  * Apart from the event, day and exception stores for size, and along a seam that means something:
  * those three are where the reliability properties live — the deduplication key and the stale mark
@@ -151,6 +152,35 @@ class InMemoryPolicyStore extends InMemoryStore<PolicyState> {
   }
 }
 
+/** Removal takes the row away, as the soft delete hides it from every read of the real store. */
+class InMemoryRemovableStore<
+  TState extends { id: string; tenantId: string; version: number },
+> extends InMemoryStore<TState> {
+  public remove(_transaction: Transaction, id: string, expected: number): Promise<void> {
+    const index = this.rows.findIndex((row) => row.id === id);
+
+    if (index === -1) throw new Error(`No such row ${id}.`);
+    if (this.rows[index]?.version !== expected) {
+      throw new Error(`Concurrent modification of ${id}.`);
+    }
+    this.rows.splice(index, 1);
+    return Promise.resolve();
+  }
+}
+
+class InMemoryWorkSiteStore extends InMemoryRemovableStore<WorkSiteState> {}
+
+class InMemorySiteRuleStore extends InMemoryRemovableStore<SiteRuleState> {
+  public forEmployment(
+    transaction: Transaction,
+    employmentId: string,
+  ): Promise<SiteRuleState | undefined> {
+    return Promise.resolve(
+      this.scoped(transaction).find((row) => row.employmentId === employmentId),
+    );
+  }
+}
+
 class InMemoryCorrectionStore extends InMemoryStore<CorrectionRequestState> {
   public appliedRemovals(
     transaction: Transaction,
@@ -261,4 +291,6 @@ export const inMemoryAttendanceStores = (): InMemoryAttendanceStores => ({
   corrections: new InMemoryCorrectionStore(),
   snapshots: new InMemorySnapshotStore(),
   imports: new InMemoryImportStore(),
+  workSites: new InMemoryWorkSiteStore(),
+  siteRules: new InMemorySiteRuleStore(),
 });

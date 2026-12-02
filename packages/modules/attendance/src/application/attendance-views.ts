@@ -49,6 +49,7 @@ export const timeEventView = (state: TimeEventState): TimeEventView => ({
   ...(state.locationAccuracyMetres === undefined
     ? {}
     : { locationAccuracyMetres: state.locationAccuracyMetres }),
+  ...(state.workSiteId === undefined ? {} : { workSiteId: state.workSiteId }),
   ...(state.note === undefined ? {} : { note: state.note }),
 });
 
@@ -58,6 +59,7 @@ export const withoutEvidence = (view: TimeEventView): TimeEventView => {
     latitude: _latitude,
     longitude: _longitude,
     locationAccuracyMetres: _accuracy,
+    workSiteId: _site,
     deviceReference: _device,
     ...rest
   } = view;

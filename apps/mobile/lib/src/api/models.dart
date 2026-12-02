@@ -302,7 +302,13 @@ class Punch {
 }
 
 class MyAttendance {
-  const MyAttendance({required this.linked, required this.today, required this.days, required this.punches});
+  const MyAttendance({
+    required this.linked,
+    required this.today,
+    required this.days,
+    required this.punches,
+    this.locationRequired = false,
+  });
 
   factory MyAttendance.from(Object? json) {
     final map = _map(json);
@@ -315,10 +321,15 @@ class MyAttendance {
       punches: punches is List
           ? punches.whereType<Map<String, Object?>>().map(Punch.from).toList()
           : const [],
+      locationRequired: map['locationRequired'] == true,
     );
   }
 
   final bool linked;
+
+  /// The company checks where this person clocks in (a work site's area): a clock-in or clock-out
+  /// without the phone's location, or outside the area, is refused by the server.
+  final bool locationRequired;
   final String today;
   final List<AttendanceDay> days;
   final List<Punch> punches;

@@ -50,6 +50,11 @@ export interface TimeEventView {
   readonly latitude?: number;
   readonly longitude?: number;
   readonly locationAccuracyMetres?: number;
+  /**
+   * The work site whose area this punch was checked inside (ADR-0084), under the same
+   * `attendance.event.read` rule. A checked punch keeps this and no coordinates.
+   */
+  readonly workSiteId?: string;
   readonly note?: string;
 }
 
@@ -221,4 +226,32 @@ export interface AttendanceDashboardView {
   readonly late: number;
   readonly openExceptions: number;
   readonly awaitingRecalculation: number;
+}
+
+/**
+ * A work site and the clock-in rules, as the set-up screen reads them (ADR-0084). Read only by
+ * holders of `attendance.policy.manage`; an employee is told only whether their clock-in is checked.
+ */
+export interface WorkSiteView {
+  readonly id: string;
+  readonly name: string;
+  readonly latitude: number;
+  readonly longitude: number;
+  readonly radiusMetres: number;
+  readonly active: boolean;
+  readonly version: number;
+}
+
+export interface SiteRuleView {
+  readonly employmentId: string;
+  readonly mode: 'site' | 'remote';
+  readonly siteId?: string;
+  readonly version: number;
+}
+
+export interface WorkSitesView {
+  /** Whether any active site exists. Without one, nobody's clock-in is checked. */
+  readonly checking: boolean;
+  readonly sites: readonly WorkSiteView[];
+  readonly rules: readonly SiteRuleView[];
 }

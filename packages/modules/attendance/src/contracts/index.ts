@@ -14,9 +14,9 @@
  * candidate and the word is load-bearing: what worked time is worth is Compensation's and
  * Payroll's (ADR-0054).
  *
- * **No work location.** There is no site, no geofence and no verdict. Punch coordinates on
- * `TimeEventView` are evidence a tenant chose to capture, not an authoritative place of work and
- * not a track (ADR-0055).
+ * **No work location in the record.** Punch coordinates on `TimeEventView` are evidence a tenant
+ * chose to capture, not a track (ADR-0055). Work sites exist only for the clock-in area check
+ * (ADR-0084): `WorkSiteView` is a place a company drew, and no day or event carries a verdict.
  *
  * **No leave.** `leaveState` carries `unknown` where Leave cannot be asked, and `unknown` is not
  * `none`. A consumer that reads the two the same way will assert that somebody was absent without
@@ -84,4 +84,7 @@ export type {
   ScheduleView,
   ShiftView,
   TimeEventView,
+  SiteRuleView,
+  WorkSitesView,
+  WorkSiteView,
 } from './views.js';
