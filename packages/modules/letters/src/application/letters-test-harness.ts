@@ -16,6 +16,7 @@ import type {
   LetterSourcePort,
   LetterSources,
   LetterSubject,
+  LettersAudiencePort,
   SourceFacts,
   VerificationTokenPort,
 } from './letters-ports.js';
@@ -113,6 +114,8 @@ export interface HarnessOptions {
   readonly permissions?: readonly string[];
   /** Which sources are wired at all. A field absent here refuses rather than resolving to blanks. */
   readonly wired?: readonly ExposableField[];
+  /** Who "me" is for the self-service handlers. Absent: nobody. */
+  readonly audience?: LettersAudiencePort;
 }
 
 export const harnessFor = (options: HarnessOptions = {}): Harness => {
@@ -142,6 +145,7 @@ export const harnessFor = (options: HarnessOptions = {}): Harness => {
     tokens,
     permissions,
     clock,
+    ...(options.audience === undefined ? {} : { audience: options.audience }),
   });
 
   for (const handler of module.commands ?? []) dispatcher.registerCommand(handler);

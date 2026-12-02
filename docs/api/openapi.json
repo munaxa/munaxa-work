@@ -5287,6 +5287,39 @@
         "tags": ["self-service"]
       }
     },
+    "/api/v1/me/letters": {
+      "get": {
+        "operationId": "MyLettersController_read_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "No approval chain, no letter content and no verification token."
+          },
+          "403": { "description": "The caller lacks letter.request-own." }
+        },
+        "summary": "My letter requests, newest first, and the letter types I may ask for",
+        "tags": ["self-service"]
+      }
+    },
+    "/api/v1/me/letters/requests": {
+      "post": {
+        "operationId": "MyLettersController_request_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/RequestMyLetterBody" } }
+          }
+        },
+        "responses": {
+          "403": { "description": "The caller lacks letter.request-own." },
+          "404": { "description": "No such letter type offered to employees." },
+          "409": { "description": "No employment is linked to this sign-in." }
+        },
+        "summary": "Ask for a letter. The letter type decides whether HR approves it",
+        "tags": ["self-service"]
+      }
+    },
     "/api/v1/me/payroll/payslips": {
       "get": {
         "operationId": "MyPayslipsController_list_v1",
@@ -5317,6 +5350,20 @@
           "404": { "description": "No such finalized payslip among the caller’s own." }
         },
         "summary": "One of my payslips, every line with how it was worked out",
+        "tags": ["self-service"]
+      }
+    },
+    "/api/v1/me/profile": {
+      "get": {
+        "operationId": "MyProfileController_read_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Only what is in force today. No identifier and no internal id."
+          },
+          "403": { "description": "The caller lacks people.read-own." }
+        },
+        "summary": "My name, contact details, addresses, emergency contacts and history",
         "tags": ["self-service"]
       }
     },
@@ -13514,7 +13561,8 @@
           "capturedOffline": {
             "type": "boolean",
             "description": "Tapped with no connection and sent later."
-          }
+          },
+          "location": { "$ref": "#/components/schemas/PunchLocationBody" }
         },
         "required": ["kind", "clientKey"]
       },
@@ -14444,6 +14492,19 @@
           "addressee": { "type": "string" }
         },
         "required": ["letterTemplateId", "employmentId", "personId", "locale"]
+      },
+      "RequestMyLetterBody": {
+        "type": "object",
+        "properties": {
+          "letterTemplateId": {
+            "type": "string",
+            "description": "A letter type HR offers to employees."
+          },
+          "locale": { "type": "string", "enum": ["en", "ar"] },
+          "purpose": { "type": "string", "example": "Bank account opening" },
+          "addressee": { "type": "string", "example": "Arab Bank" }
+        },
+        "required": ["letterTemplateId", "locale"]
       },
       "RescheduleInterviewBody": {
         "type": "object",

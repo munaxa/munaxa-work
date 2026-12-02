@@ -14,6 +14,7 @@ import {
   LetterPersonSource,
   LetterSalarySource,
 } from './letters-sources.js';
+import { OwnEmploymentDirectory } from '../people/own-employment.js';
 
 /**
  * Letters' composition: four source adapters, the PostgreSQL stores, and a real random token.
@@ -41,6 +42,8 @@ export const lettersModuleFor = (
     tokens: randomVerificationToken,
     permissions,
     clock: systemClock,
+    // Who "me" is for an employee's own letters, from the verified membership only.
+    audience: { ownEmployment: () => new OwnEmploymentDirectory(dispatcher, 'letters').own() },
   });
 
 const sourcesFor = (dispatcher: DeferredPayrollDispatcher): LetterSources => ({

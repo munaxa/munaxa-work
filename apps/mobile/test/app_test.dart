@@ -49,7 +49,7 @@ void main() {
     await pumpApp(tester, backend);
     expect(find.text('Hello, Rania'), findsOneWidget);
     expect(find.text('Clock out'), findsOneWidget);
-    expect(find.text('08:00 to 16:00'), findsOneWidget);
+    expect(find.textContaining('08:00 to 16:00'), findsOneWidget);
     expect(find.textContaining('1 waiting for you'), findsOneWidget);
     expect(find.text('Team'), findsOneWidget);
 

@@ -17,6 +17,7 @@ import {
 } from './attendance-test-harness.js';
 import { recalculate } from './attendance-day-helpers.js';
 import { AttendancePermissions } from './attendance-permissions.js';
+import type { AttendanceDaySnapshot } from '../contracts/views.js';
 import type { OwnPunchRecorded } from './self-service.use-case.js';
 import type { OwnAttendanceView } from './self-service-views.js';
 import type { AttendanceAudiencePort } from './attendance-audience-port.js';
@@ -150,6 +151,115 @@ describe('My attendance (self-service)', () => {
       expect(stores.events.rows.map((row) => row.employmentId).sort()).toEqual(
         [mine, theirs].sort(),
       );
+    });
+  });
+
+  it('keeps the phone’s location as the punch’s evidence, and never returns it to the employee', async () => {
+    const { admin, as, stores } = twoCallers();
+
+    await asTenant(TENANT_A, async () => {
+      const configured = await aConfiguredSchedule(admin);
+      const mine = await anAssignedEmployment(admin, configured);
+
+      testClock.value = at;
+      const punch = await send<OwnPunchRecorded>(as(mine), {
+        commandName: 'attendance.record-own-punch',
+        kind: 'clock_in',
+        clientKey: 'located-0001',
+        location: {
+          latitude: 31.953912,
+          longitude: 35.910648,
+          accuracyMetres: 12,
+          extra: 'dropped',
+        },
+      });
+
+      expect(punch.ok).toBe(true);
+      expect(stores.events.rows[0]).toMatchObject({
+        employmentId: mine,
+        latitude: 31.9539,
+        longitude: 35.9106,
+        locationAccuracyMetres: 12,
+      });
+      expect(JSON.stringify(punch.ok && punch.value)).not.toContain('31.9539');
+
+      const view = await ask<OwnAttendanceView>(as(mine), {
+        queryName: 'attendance.my-attendance',
+      });
+
+      expect(JSON.stringify(view.ok && view.value)).not.toContain('31.9539');
+    });
+  });
+
+  it('a day read shows where a punch was made only to a caller who holds attendance.event.read', async () => {
+    const { admin, as } = twoCallers();
+
+    await asTenant(TENANT_A, async () => {
+      const configured = await aConfiguredSchedule(admin);
+      const mine = await anAssignedEmployment(admin, configured);
+
+      testClock.value = at;
+      await send(as(mine), {
+        commandName: 'attendance.record-own-punch',
+        kind: 'clock_in',
+        clientKey: 'located-0003',
+        location: { latitude: 31.9539, longitude: 35.9106, accuracyMetres: 12 },
+      });
+      await recalculate(admin);
+
+      // Payroll holds attendance.read without attendance.event.read.
+      const payroll = await ask<AttendanceDaySnapshot>(
+        as(undefined, [AttendancePermissions.read]),
+        {
+          queryName: 'attendance.read-day',
+          employmentId: mine,
+          attendanceDate: '2026-05-04',
+        },
+      );
+
+      expect(payroll.ok && payroll.value.events).toHaveLength(1);
+      expect(JSON.stringify(payroll.ok && payroll.value)).not.toContain('31.9539');
+      expect(JSON.stringify(payroll.ok && payroll.value)).not.toContain('locationAccuracyMetres');
+
+      const investigator = await ask<AttendanceDaySnapshot>(
+        as(undefined, [AttendancePermissions.read, AttendancePermissions.eventRead]),
+        { queryName: 'attendance.read-day', employmentId: mine, attendanceDate: '2026-05-04' },
+      );
+
+      expect(investigator.ok && investigator.value.events[0]).toMatchObject({
+        latitude: 31.9539,
+        longitude: 35.9106,
+        locationAccuracyMetres: 12,
+      });
+    });
+  });
+
+  it('records a punch with no location exactly as before, and refuses half a position', async () => {
+    const { admin, as, stores } = twoCallers();
+
+    await asTenant(TENANT_A, async () => {
+      const configured = await aConfiguredSchedule(admin);
+      const mine = await anAssignedEmployment(admin, configured);
+
+      testClock.value = at;
+      const refused = await send(as(mine), {
+        commandName: 'attendance.record-own-punch',
+        kind: 'clock_in',
+        clientKey: 'located-0002',
+        location: { latitude: 91, longitude: 35.9 },
+      });
+
+      expect(refused.ok).toBe(false);
+      expect(stores.events.rows).toHaveLength(0);
+
+      const plain = await send(as(mine), {
+        commandName: 'attendance.record-own-punch',
+        kind: 'clock_in',
+        clientKey: 'located-0003',
+      });
+
+      expect(plain.ok).toBe(true);
+      expect(stores.events.rows[0]?.latitude).toBeUndefined();
     });
   });
 

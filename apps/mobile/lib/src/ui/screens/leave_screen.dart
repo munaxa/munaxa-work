@@ -103,7 +103,7 @@ class LeaveScreen extends StatelessWidget {
       SectionTitle(s.myRequests),
       if (data.requests.isEmpty)
         CardBox(
-          child: Text(s.noRequestsYet, style: type.body(color: Palette.muted)),
+          child: Text(s.noLeaveYet, style: type.body(color: Palette.muted)),
         )
       else
         CardBox(

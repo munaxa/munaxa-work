@@ -1,13 +1,16 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsBoolean, IsDate, IsIn, IsOptional, Matches } from 'class-validator';
+import { IsBoolean, IsDate, IsIn, IsOptional, Matches, ValidateNested } from 'class-validator';
 import { Type } from 'class-transformer';
 
 import { CLIENT_KEY_PATTERN } from '../application/self-service.use-case.js';
 import { OWN_EVENT_KINDS } from '../application/self-service-views.js';
 
+import { PunchLocationBody } from './attendance.dto.js';
+
 /**
- * The wire shape of an employee's own punch. No employment, no source, no device, no location:
- * the server decides all four (who from the session, `mobile`, none, none).
+ * The wire shape of an employee's own punch. No employment, no source and no device: the server
+ * decides all three (who from the session, `mobile`, none). A location is optional evidence the
+ * person allowed the app to send, validated exactly as any other source's.
  */
 export class OwnPunchBody {
   @ApiProperty({ enum: OWN_EVENT_KINDS })
@@ -33,4 +36,11 @@ export class OwnPunchBody {
   @IsOptional()
   @IsBoolean()
   public readonly capturedOffline?: boolean;
+
+  /** Where the phone was, if the person allowed it. Evidence only: never a verdict. */
+  @ApiPropertyOptional({ type: PunchLocationBody })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => PunchLocationBody)
+  public readonly location?: PunchLocationBody;
 }

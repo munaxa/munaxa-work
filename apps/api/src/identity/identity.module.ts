@@ -54,10 +54,7 @@ import {
   DeferredOnboardingSender,
   onboardingModuleFor,
 } from '../onboarding/onboarding.composition.js';
-import {
-  DeferredAttendanceSender,
-  attendanceModuleFor,
-} from '../attendance/attendance.composition.js';
+import { DeferredAttendanceSender } from '../attendance/attendance.composition.js';
 import { DeferredLeaveDispatcher, leaveModuleFor } from '../leave/leave.composition.js';
 import {
   DeferredCompensationDispatcher,
@@ -205,7 +202,7 @@ import { LicensingGate } from '../licensing/licensing.gate.js';
         registry.register(permissionAware.employment);
         registry.register(recruitmentModuleFor(unitOfWork, senders.recruitment));
         registry.register(onboardingModuleFor(unitOfWork, senders.onboarding));
-        registry.register(attendanceModuleFor(unitOfWork, senders.attendance));
+        registry.register(permissionAware.attendance);
         // Leave is registered after Attendance, and the order is not arbitrary: Attendance's leave
         // adapter asks Leave's published read, and Leave's working-day adapter asks Attendance's.
         // Both go through the one dispatcher assembled below, so neither module imports the other.

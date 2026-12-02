@@ -3,6 +3,7 @@ import type { PermissionChecker, UnitOfWork } from '@work/kernel';
 import type {
   Clock,
   LetterSources,
+  LettersAudiencePort,
   LettersStores,
   VerificationTokenPort,
 } from './letters-ports.js';
@@ -26,4 +27,9 @@ export interface LettersDependencies {
   readonly tokens: VerificationTokenPort;
   readonly permissions: PermissionChecker;
   readonly clock: Clock;
+  /**
+   * Who "me" is, for an employee's own letters. Absent in a composition without Identity, where
+   * nobody asks for a letter this way.
+   */
+  readonly audience?: LettersAudiencePort;
 }

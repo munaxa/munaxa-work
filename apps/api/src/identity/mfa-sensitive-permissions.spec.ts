@@ -126,9 +126,10 @@ describe('the permissions that need a second factor', () => {
 
   it("include a person's private record, and leave the plain record usable", () => {
     for (const permission of CATALOGUE.filter((name) => name.startsWith('people.'))) {
-      const plain = /^people\.(person\.(read|manage)$|tag\.|capability\.|preference\.)/.test(
-        permission,
-      );
+      const plain =
+        /^people\.(person\.(read|manage)$|read-own$|tag\.|capability\.|preference\.)/.test(
+          permission,
+        );
       expect([permission, isMfaSensitive(permission)]).toEqual([permission, !plain]);
     }
   });
