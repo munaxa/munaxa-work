@@ -10,10 +10,15 @@
 //   forbids is every script from another origin, `eval`, plugins, `<base>` rewriting and framing,
 //   which are the directives that turn a partial injection into account takeover or clickjacking.
 // - `'unsafe-eval'` only under `next dev`, whose hot reload needs it. Never in a production build.
-// - `connect-src 'self'`: the admin talks to the Work API and Identity through its own origin
-//   (the load balancer routes /api/v1 and /api/auth), so nothing else is needed.
+// - `connect-src 'self'` plus Munaxa's own map host: the admin talks to the Work API and Identity
+//   through its own origin (the load balancer routes /api/v1 and /api/auth). The clock-in areas
+//   screen (ADR-0084) reads map styles, fonts, icons and the PMTiles file from maps.munaxa.com,
+//   and nothing else. The map's worker is served from this site.
 //
 // HSTS is sent only by the production build, which is served behind the HTTPS load balancer.
+
+/** Munaxa's own map host (munaxa-platform infra/maps). The same value as src/attendance/site-map.tsx. */
+export const MAP_ORIGIN = 'https://maps.munaxa.com';
 
 /** @param {{ production: boolean }} options */
 export const contentSecurityPolicy = ({ production }) =>
@@ -23,7 +28,7 @@ export const contentSecurityPolicy = ({ production }) =>
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
     "font-src 'self' data:",
-    "connect-src 'self'",
+    `connect-src 'self' ${MAP_ORIGIN}`,
     "frame-src 'none'",
     "frame-ancestors 'none'",
     "object-src 'none'",

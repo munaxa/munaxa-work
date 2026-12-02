@@ -26,6 +26,10 @@ class FakeBackend {
 
   bool clockedIn = true;
 
+  /// The company checks where people clock in (ADR-0084), and whether this phone is outside it.
+  bool locationRequired = false;
+  bool outsideArea = false;
+
   /// What the signed-in person may do in their company (`/session/me`).
   List<String> grants = [
     'leave.read-own',
@@ -487,11 +491,16 @@ class FakeBackend {
       'recentPunches': [
         if (clockedIn) {'kind': 'clock_in', 'occurredAt': inAt},
       ],
+      'locationRequired': locationRequired,
     };
   }
 
   http.Response _punch(http.Request request) {
     final body = jsonDecode(request.body) as Map<String, Object?>;
+    if (locationRequired && (outsideArea || body['location'] == null)) {
+      final reason = outsideArea ? 'outside_work_site' : 'location_required';
+      return _json({'status': 422, 'detail': 'attendance.rejection.$reason'}, 422);
+    }
     punches.add(body);
     clockedIn = body['kind'] == 'clock_in';
     return _json({'kind': body['kind'], 'occurredAt': body['reportedAt'], 'alreadyRecorded': false});

@@ -21,6 +21,13 @@ import {
 import { assignScheduleHandler, endAssignmentHandler } from './assignment.use-case.js';
 import { definePolicyHandler, publishPolicyHandler, rosterHandler } from './roster.use-case.js';
 import { freezePeriodHandler } from './snapshot.use-case.js';
+import {
+  changeWorkSiteHandler,
+  defineWorkSiteHandler,
+  listWorkSitesHandler,
+  removeWorkSiteHandler,
+  setSiteRuleHandler,
+} from './work-site.use-case.js';
 import { exportAttendanceHandler, importEventsHandler } from './transfer.use-case.js';
 import {
   readDashboardHandler,
@@ -105,6 +112,11 @@ const commandsOf = (
     definePolicyHandler(dependencies),
     publishPolicyHandler(dependencies),
 
+    defineWorkSiteHandler(dependencies),
+    changeWorkSiteHandler(dependencies),
+    removeWorkSiteHandler(dependencies),
+    setSiteRuleHandler(dependencies),
+
     freezePeriodHandler(dependencies),
     importEventsHandler(dependencies, sender),
   ] as readonly CommandHandler<Command, unknown>[];
@@ -127,4 +139,5 @@ const queriesOf = (dependencies: AttendanceDependencies): readonly QueryHandler<
     readRosterHandler(dependencies),
     searchCorrectionsHandler(dependencies),
     listImportsHandler(dependencies),
+    listWorkSitesHandler(dependencies),
   ] as readonly QueryHandler<Query, unknown>[];

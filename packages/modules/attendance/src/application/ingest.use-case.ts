@@ -9,7 +9,7 @@ import {
 
 import { AttendanceDay } from '../domain/attendance-day.js';
 import { recordTimeEvent, type PunchLocation, type RecordTimeEvent } from '../domain/time-event.js';
-import { policyOn } from '../domain/attendance-policy.js';
+import { INERT_POLICY, policyOn } from '../domain/attendance-policy.js';
 import type { EventKind, EventSource } from '../domain/attendance-vocabulary.js';
 import { civilDateAt } from '../domain/zoned-time.js';
 
@@ -17,7 +17,6 @@ import { conflicted, currentTenant, notFound, refusedBy } from './attendance-con
 import { DEFAULT_ZONE, zoneFor } from './expectation-resolution.js';
 import { AttendancePermissions } from './attendance-permissions.js';
 import type { AttendanceDependencies } from './attendance-dependencies.js';
-import { INERT_POLICY } from '../domain/attendance-policy.js';
 
 /**
  * Recording a time event, idempotently.
@@ -53,6 +52,7 @@ export interface RecordEventCommand extends Command {
   readonly reportedAt?: Date;
   readonly capturedOffline?: boolean;
   readonly location?: PunchLocation;
+  readonly workSiteId?: string;
   readonly note?: string;
   readonly importBatchId?: string;
   readonly metadata?: Readonly<Record<string, string>>;
@@ -162,6 +162,7 @@ const optional = (
     | 'deviceReference'
     | 'capturedOffline'
     | 'location'
+    | 'workSiteId'
     | 'note'
     | 'importBatchId'
     | 'metadata'
@@ -172,6 +173,7 @@ const optional = (
   ...(command.deviceReference === undefined ? {} : { deviceReference: command.deviceReference }),
   ...(command.capturedOffline === undefined ? {} : { capturedOffline: command.capturedOffline }),
   ...(command.location === undefined ? {} : { location: command.location }),
+  ...(command.workSiteId === undefined ? {} : { workSiteId: command.workSiteId }),
   ...(command.note === undefined ? {} : { note: command.note }),
   ...(command.importBatchId === undefined ? {} : { importBatchId: command.importBatchId }),
   ...(command.metadata === undefined ? {} : { metadata: command.metadata }),

@@ -84,8 +84,9 @@ asserting that somebody was absent without leave.
 - **no employment fact** — no employee number, status, contracted hours, manager or person
   ([ADR-0051](../adr/0051-attendance-owns-no-employment-fact.md));
 - **no money** — `overtimeCandidateMinutes` is a candidate, in minutes;
-- **no work location** — a punch may carry coordinates a tenant chose to capture; there is no site,
-  no geofence and no verdict;
+- **no work location in the record** — a punch may carry coordinates a tenant chose to capture,
+  and no day or event carries a verdict. Work sites exist only for the clock-in area check
+  ([ADR-0084](../adr/0084-clock-in-is-checked-against-work-sites-a-company-draws.md));
 - **no leave** — only what Leave could say, including that it could not be asked.
 
 ## Permissions
@@ -98,13 +99,26 @@ regardless of who was granted what. Publishing a schedule is not drafting one. F
 its own permission, because it is the number Payroll pays. Exporting is held by fewer people than
 reading, because attendance data says when a named person came and went.
 
+## Clock-in areas (ADR-0084)
+
+A company may draw work sites (a centre and a radius, 150 m by default, 50 to 5000 m) on the admin's
+**Attendance → Clock-in areas** screen. While at least one site is on, an employee's own clock-in
+and clock-out from the Munaxa Work app (`POST me/attendance/events`) is refused unless the phone's
+location is sent and falls inside a site the person may use (`location_required`,
+`outside_work_site`). A person may be held to one site, or marked remote (not checked); everyone
+else may use any active site. Clocks, imports and an administrator's entries are not checked.
+Managing sites and rules needs `attendance.policy.manage` (HR administrator and HR officer). The
+employee's own read says only `locationRequired`, never where a site is. A punch that passed the
+check keeps which site it was made at and no coordinates (owner decision 2 Dec 2026); an unchecked
+punch keeps the rounded location as before.
+
 ## What it does not do, and where that is written
 
 | Not here | Where | Why |
 | --- | --- | --- |
 | Leave balances, entitlements, approvals | Phase 9 | Attendance reads what Leave says; `unknown` is a real answer (ADR-0056) |
 | Pay rates, multipliers, amounts | Compensation, Payroll | Minutes are attendance; what they are worth is not (ADR-0054) |
-| Work locations, sites, geofences | Not modelled | ADR-0041, and D-4 forbade inventing one here (ADR-0055) |
+| A place of work for anything but clock-in | Not modelled | Work sites exist only for the employee's own clock-in check (ADR-0084); ADR-0041 still holds for the rest |
 | Public-holiday calendars | Country packs | A roster entry is the fallback; two owners give two answers (D-2) |
 | Approval routing | Phase 16 | `approvalReference` is reserved and null; a human decides directly |
 | Notifications, documents | Phases 20/21 | No adapter is wired, and none is claimed |

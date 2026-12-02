@@ -54,6 +54,7 @@ export type {
   OwnPunchView,
 } from './application/self-service-views.js';
 export type { CommandSender } from './application/transfer.use-case.js';
+export type { SiteRuleChoice } from './application/work-site.use-case.js';
 export { postgresAttendanceStores } from './infrastructure/attendance-stores.js';
 
 /**
@@ -98,6 +99,7 @@ export { AttendanceShiftController } from './api/shift.controller.js';
 export { AttendanceScheduleController } from './api/schedule.controller.js';
 export { AttendanceRosterController } from './api/roster.controller.js';
 export { AttendanceTransferController } from './api/transfer.controller.js';
+export { AttendanceWorkSiteController } from './api/work-site.controller.js';
 
 /**
  * Test infrastructure.

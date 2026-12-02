@@ -51,6 +51,11 @@ export interface TimeEventState {
   readonly latitude?: number;
   readonly longitude?: number;
   readonly locationAccuracyMetres?: number;
+  /**
+   * The work site whose area the punch was checked inside (ADR-0084). When it is set, no
+   * coordinates are kept: the owner chose to keep only which site it was (2 Dec 2026).
+   */
+  readonly workSiteId?: string;
   readonly note?: string;
   readonly importBatchId?: string;
   readonly metadata: Metadata;
@@ -75,6 +80,7 @@ export interface RecordTimeEvent {
   readonly clockSkewToleranceSeconds: number;
   readonly supersedesEventId?: string;
   readonly location?: PunchLocation;
+  readonly workSiteId?: string;
   readonly note?: string;
   readonly importBatchId?: string;
   readonly metadata?: Metadata;
@@ -133,6 +139,7 @@ export const recordTimeEvent = (request: RecordTimeEvent): AttendanceResult<Time
       supersedesEventId: request.supersedesEventId,
       note: shape.value.note,
       importBatchId: request.importBatchId,
+      workSiteId: request.workSiteId,
     }),
     ...locationFields(location),
     eventKey: eventKeyFor(request, occurredAt),

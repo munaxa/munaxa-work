@@ -139,6 +139,8 @@ class _HomeScreenState extends State<HomeScreen> {
       _stale = offline;
       if (!offline) _data = data;
     });
+    final refused = app.punches.takeRefusal();
+    if (refused != null) showToast(context, app.s.waitingPunchRefused(app.s.refusal(refused)));
   }
 
   /// Reads the phone's position. With [ask], the phone's own prompt appears when the person has
@@ -389,10 +391,18 @@ class _HomeScreenState extends State<HomeScreen> {
         : (_access == LocationAccess.deniedForever || _access == LocationAccess.serviceOff
               ? null
               : await _locate(ask: true));
+    if (!mounted) return;
+    final s = app.s;
+    // Where the company checks the work site, a punch without a location would be refused by the
+    // server (or, saved offline, refused later), so it is not sent and the person is told why.
+    if (location == null && (_data?.attendance?.locationRequired ?? false)) {
+      setState(() => _punching = false);
+      showToast(context, s.locationNeeded);
+      return;
+    }
     final result = await app.punches.punch(kind, location: location);
     if (!mounted) return;
     setState(() => _punching = false);
-    final s = app.s;
     switch (result.outcome) {
       case PunchOutcome.recorded:
         HapticFeedback.mediumImpact();
@@ -574,11 +584,18 @@ class _ClockCard extends StatelessWidget {
   /// Says plainly what happens with the phone's location, and how to turn it on when it is off.
   Widget _locationLine(AppState app) {
     final s = app.s;
+    final checked = data?.attendance?.locationRequired ?? false;
+    final off = access == LocationAccess.serviceOff
+        ? (checked ? s.locationNeededServiceOff : s.locationServiceOff)
+        : (checked ? s.locationNeededOff : s.locationRefused);
     return switch (access) {
-      LocationAccess.granted => _Line(icon: Icons.my_location, text: s.locationSaved),
+      LocationAccess.granted => _Line(
+        icon: Icons.my_location,
+        text: checked ? s.locationChecked : s.locationSaved,
+      ),
       LocationAccess.deniedForever || LocationAccess.serviceOff => _Line(
         icon: Icons.location_off_outlined,
-        text: access == LocationAccess.serviceOff ? s.locationServiceOff : s.locationRefused,
+        text: off,
         action: access == LocationAccess.deniedForever ? s.openSettings : null,
         onAction: onLocationSettings,
       ),

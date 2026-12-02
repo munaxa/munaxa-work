@@ -612,7 +612,11 @@
       "contactClosed": "That contact is no longer used.",
       "addressAdded": "Address added.",
       "emergencyContactAdded": "Emergency contact added.",
-      "nameRecorded": "Name saved."
+      "nameRecorded": "Name saved.",
+      "workSiteAdded": "The work site was added.",
+      "workSiteChanged": "The work site was saved.",
+      "workSiteRemoved": "The work site was removed.",
+      "siteRuleSet": "The rule was saved."
     },
     "unit": {
       "day": {
@@ -941,6 +945,50 @@
         "archived": "Archived",
         "merged": "Merged"
       }
+    },
+    "workSites": {
+      "title": "Clock-in areas",
+      "back": "Back to attendance",
+      "lead": "Draw where each work site is. While a site is on, people can clock in and out from the Munaxa Work app only inside a site's area, with their phone's location on. Clocks, imports and entries made by HR are not checked.",
+      "linkLead": "Set where people may clock in from the app, and who works remotely.",
+      "checkingOn": "The check is on: clock-in and clock-out from the app outside a work site's area, or without the phone's location, are refused.",
+      "checkingOff": "The check is off: no work site is on, so people can clock in from anywhere. Add a site to turn it on.",
+      "sites": "Work sites",
+      "noSites": "No work sites yet.",
+      "name": "Name",
+      "radius": "Radius",
+      "metres": "metres",
+      "state": "State",
+      "on": "On",
+      "off": "Off",
+      "actions": "Actions",
+      "change": "Change",
+      "remove": "Remove",
+      "add": "Add a work site",
+      "changeTitle": "Change a work site",
+      "formLead": "Click the map at the centre of the site, then set how far from it people may clock in. 150 metres suits most offices.",
+      "addSubmit": "Add site",
+      "save": "Save",
+      "activeLabel": "On (switched off, this site checks nobody)",
+      "map": "Map of the work site's area",
+      "mapUnavailable": "The map could not load. You can still type the centre's latitude and longitude.",
+      "mapHint": "Click the map to put the centre. The coloured circle is the area people must be inside.",
+      "latitude": "Latitude",
+      "longitude": "Longitude",
+      "people": "People with their own rule",
+      "peopleLead": "Everyone else may clock in at any site that is on.",
+      "noRules": "Nobody has their own rule. Everyone may clock in at any site that is on.",
+      "person": "Person",
+      "rule": "Rule",
+      "ruleRemote": "Works remotely, not checked",
+      "ruleSite": "Only at {site}",
+      "unnamed": "A job with no name shown",
+      "clearRule": "Use any site",
+      "setRule": "Set one person's rule",
+      "choiceAny": "Any site that is on",
+      "choiceRemote": "Works remotely (not checked)",
+      "choiceSite": "Only at {site}",
+      "ruleHint": "Remote people can clock in from anywhere, even without location."
     }
   }
 }

@@ -13,7 +13,8 @@
       "period_malformed": "That is not a period this product can freeze.",
       "import_too_large": "That batch holds more rows than one request can carry. Split the file.",
       "export_too_large": "That range holds more days than one export can carry. Narrow the dates.",
-      "no_own_employment": "Your sign-in is not linked to an employment in this company yet. Ask HR to link it."
+      "no_own_employment": "Your sign-in is not linked to an employment in this company yet. Ask HR to link it.",
+      "site_rule_changed": "This person’s rule was just changed by someone else. Read it again."
     },
     "correction": {
       "add_event": "Add a punch",
@@ -278,7 +279,13 @@
       "correction_not_approved": "This correction has not been approved.",
       "correction_self_approval": "A correction cannot be decided by the person who asked for it.",
       "correction_not_yours_to_withdraw": "Only the person who asked for a correction can withdraw it.",
-      "justification_required": "A correction has to say what actually happened."
+      "justification_required": "A correction has to say what actually happened.",
+      "location_required": "Your location is needed to clock in here. Turn on location for Munaxa Work and try again.",
+      "outside_work_site": "You are outside your work area, so this clock-in was not recorded. Clock in when you are at work.",
+      "work_site_name_invalid": "Give the work site a name of up to 120 characters.",
+      "work_site_place_invalid": "Choose the work site’s place on the map.",
+      "work_site_radius_invalid": "The area’s radius must be between {min} and {max} metres.",
+      "site_rule_for_yourself": "You cannot set your own clock-in rule. Ask another HR colleague."
     },
     "roster": {
       "holiday": "Holiday",

@@ -97,6 +97,15 @@ const ViewBody = ({
     case 'setup':
       return (
         <Stack gap={8}>
+          <a
+            href={`/attendance/work-sites?lang=${language}`}
+            className="flex flex-col gap-1 rounded-2xl border bg-card px-5 py-4 hover:bg-muted"
+          >
+            <span className="text-sm font-semibold text-foreground">
+              {t('admin.workSites.title')}
+            </span>
+            <span className="text-sm text-muted-foreground">{t('admin.workSites.linkLead')}</span>
+          </a>
           <RosterSection
             t={t}
             language={language}

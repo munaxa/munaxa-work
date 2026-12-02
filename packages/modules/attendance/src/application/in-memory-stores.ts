@@ -18,7 +18,7 @@ import type { DayQuery, EventQuery, ExceptionQuery, Page } from './attendance-po
  * and a fake that failed differently would leave the branch untested until a punch clock found it.
  *
  * The definition stores — shifts, schedules, rotas, policies, corrections, snapshots and imports —
- * are in `in-memory-definitions.ts`, and the bundle that assembles all thirteen with them.
+ * are in `in-memory-definitions.ts`, and the bundle that assembles all fifteen with them.
  *
  * They are not a substitute for the integration suites. Row-level security, the real indexes and
  * the check constraints are the database's, and only a real one can prove them.

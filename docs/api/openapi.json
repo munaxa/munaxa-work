@@ -919,6 +919,97 @@
         "tags": ["attendance"]
       }
     },
+    "/api/v1/attendance/work-sites": {
+      "get": {
+        "operationId": "AttendanceWorkSiteController_list_v1",
+        "parameters": [],
+        "responses": {
+          "200": { "description": "`checking` is false while no site is active." },
+          "403": { "description": "The caller lacks attendance.policy.manage." },
+          "404": { "description": "No such site or employment in this tenant." }
+        },
+        "summary": "Work sites, and who is held to one site or not checked",
+        "tags": ["attendance"]
+      },
+      "post": {
+        "operationId": "AttendanceWorkSiteController_define_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/DefineWorkSiteBody" } }
+          }
+        },
+        "responses": {
+          "201": { "description": "" },
+          "403": { "description": "The caller lacks attendance.policy.manage." },
+          "404": { "description": "No such site or employment in this tenant." }
+        },
+        "summary": "Add a work site: a name, a centre and a radius",
+        "tags": ["attendance"]
+      }
+    },
+    "/api/v1/attendance/work-sites/{siteId}": {
+      "put": {
+        "operationId": "AttendanceWorkSiteController_change_v1",
+        "parameters": [
+          { "name": "siteId", "required": true, "in": "path", "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/ChangeWorkSiteBody" } }
+          }
+        },
+        "responses": {
+          "403": { "description": "The caller lacks attendance.policy.manage." },
+          "404": { "description": "No such site or employment in this tenant." },
+          "409": { "description": "The site changed since it was read." }
+        },
+        "summary": "Change a work site, or switch it off or on",
+        "tags": ["attendance"]
+      },
+      "delete": {
+        "operationId": "AttendanceWorkSiteController_remove_v1",
+        "parameters": [
+          { "name": "siteId", "required": true, "in": "path", "schema": { "type": "string" } },
+          {
+            "name": "expectedVersion",
+            "required": true,
+            "in": "query",
+            "schema": { "type": "number" }
+          }
+        ],
+        "responses": {
+          "403": { "description": "The caller lacks attendance.policy.manage." },
+          "404": { "description": "No such site or employment in this tenant." },
+          "409": { "description": "The site changed since it was read." }
+        },
+        "summary": "Remove a work site. People held to it may then use any active site",
+        "tags": ["attendance"]
+      }
+    },
+    "/api/v1/attendance/work-sites/people/{employmentId}": {
+      "put": {
+        "operationId": "AttendanceWorkSiteController_setRule_v1",
+        "parameters": [
+          { "name": "employmentId", "required": true, "in": "path", "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/SetSiteRuleBody" } }
+          }
+        },
+        "responses": {
+          "200": { "description": "" },
+          "403": { "description": "The caller lacks attendance.policy.manage." },
+          "404": { "description": "No such site or employment in this tenant." }
+        },
+        "summary": "Hold one person to a site, let them use any site, or mark them remote",
+        "tags": ["attendance"]
+      }
+    },
     "/api/v1/audit/identifier-disclosures": {
       "get": {
         "operationId": "IdentifierDisclosuresController_list_v1",
@@ -11294,6 +11385,24 @@
         },
         "required": ["expectedVersion", "status", "effectiveAt"]
       },
+      "ChangeWorkSiteBody": {
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "number",
+            "description": "The version read. A write that lost a race is refused, not merged."
+          },
+          "name": { "type": "string" },
+          "latitude": { "type": "number" },
+          "longitude": { "type": "number" },
+          "radiusMetres": { "type": "number", "minimum": 50, "maximum": 5000 },
+          "active": {
+            "type": "boolean",
+            "description": "Switched off, the site checks nobody until it is switched on."
+          }
+        },
+        "required": ["expectedVersion", "name", "latitude", "longitude", "radiusMetres", "active"]
+      },
       "CloseApplicationBody": {
         "type": "object",
         "properties": {
@@ -12749,6 +12858,24 @@
           }
         },
         "required": ["code", "name", "ordinal"]
+      },
+      "DefineWorkSiteBody": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "What people call the place, e.g. \"Head office\"."
+          },
+          "latitude": { "type": "number", "description": "The centre of the area." },
+          "longitude": { "type": "number", "description": "The centre of the area." },
+          "radiusMetres": {
+            "type": "number",
+            "description": "How far from the centre a clock-in is accepted, in metres. 150 when left out.",
+            "minimum": 50,
+            "maximum": 5000
+          }
+        },
+        "required": ["name", "latitude", "longitude"]
       },
       "DetachUnitBody": {
         "type": "object",
@@ -14778,6 +14905,18 @@
           "expectedVersion": { "type": "number", "example": 1 }
         },
         "required": ["expectedVersion"]
+      },
+      "SetSiteRuleBody": {
+        "type": "object",
+        "properties": {
+          "choice": {
+            "type": "string",
+            "enum": ["any", "site", "remote"],
+            "description": "`any`: any active site. `site`: the named site only. `remote`: not checked (works remotely)."
+          },
+          "siteId": { "type": "string", "description": "Required when `choice` is `site`." }
+        },
+        "required": ["choice"]
       },
       "StartAssessmentBody": {
         "type": "object",

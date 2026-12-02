@@ -18,6 +18,7 @@ import {
   AttendanceScheduleController,
   AttendanceShiftController,
   AttendanceTransferController,
+  AttendanceWorkSiteController,
   attendanceModule,
   inMemoryAttendanceStores,
   leaveUnavailable,
@@ -95,6 +96,7 @@ const applicationWith = async (checker: PermissionChecker): Promise<Wired> => {
     // The same order the Nest module declares, because that order is what makes
     // `POST /attendance/days/:id/approval` resolve to approval rather than to a day read.
     controllers: [
+      AttendanceWorkSiteController,
       AttendanceTransferController,
       AttendanceRosterController,
       AttendanceShiftController,
