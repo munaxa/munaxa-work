@@ -11,7 +11,7 @@ import {
 import { boundedText, claimRefusal, stateAfter, type ClaimState } from '../domain/leave-claim.js';
 import { isoOf } from '../domain/leave-year.js';
 import { stepAwaiting, type ApprovalStep, type Decision } from '../domain/leave-vocabulary.js';
-import { checkedClaim } from './claim-checks.js';
+import { checkedClaim, type RaiseOwnClaim } from './claim-checks.js';
 import { conflicted, currentActor, currentTenant, notFound, refusedBy } from './leave-context.js';
 import { LeavePermissions } from './leave-permissions.js';
 import { audienceOf, teamOf } from './self-service-queries.js';
@@ -26,17 +26,7 @@ import type { LeaveDependencies } from './leave-dependencies.js';
  * own claim (the database refuses it too), and nobody decides one claim twice.
  */
 
-export interface RaiseOwnClaim extends Command {
-  readonly commandName: 'leave.raise-own-claim';
-  readonly claimTypeId: string;
-  readonly workDate: string;
-  readonly startTime?: string;
-  readonly endTime?: string;
-  readonly amount?: string;
-  readonly project?: string;
-  readonly note?: string;
-  readonly attachmentId?: string;
-}
+export type { RaiseOwnClaim } from './claim-checks.js';
 
 export interface WithdrawOwnClaim extends Command {
   readonly commandName: 'leave.withdraw-own-claim';

@@ -1,4 +1,10 @@
-import { success, type HandlerFailure, type Result, type Transaction } from '@work/kernel';
+import {
+  success,
+  type Command,
+  type HandlerFailure,
+  type Result,
+  type Transaction,
+} from '@work/kernel';
 
 import {
   checkedAmount,
@@ -10,11 +16,22 @@ import {
   type ClaimTypeState,
 } from '../domain/leave-claim.js';
 import { claimableAttachment } from './attachment.use-case.js';
-import type { RaiseOwnClaim } from './claim.use-case.js';
 import { refusedBy } from './leave-context.js';
 import type { LeaveDependencies } from './leave-dependencies.js';
 
 /** What a new claim must pass before it is stored (ADR-0087). */
+
+export interface RaiseOwnClaim extends Command {
+  readonly commandName: 'leave.raise-own-claim';
+  readonly claimTypeId: string;
+  readonly workDate: string;
+  readonly startTime?: string;
+  readonly endTime?: string;
+  readonly amount?: string;
+  readonly project?: string;
+  readonly note?: string;
+  readonly attachmentId?: string;
+}
 
 /**
  * Whether this job already has overtime waiting or approved for any of these minutes of this day
