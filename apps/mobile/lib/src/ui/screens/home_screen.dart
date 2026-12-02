@@ -389,6 +389,7 @@ class _HomeScreenState extends State<HomeScreen> {
         : (_access == LocationAccess.deniedForever || _access == LocationAccess.serviceOff
               ? null
               : await _locate(ask: true));
+    if (!mounted) return;
     final s = app.s;
     // Where the company checks the work site, a punch without a location would be refused by the
     // server (or, saved offline, refused later), so it is not sent and the person is told why.
