@@ -470,3 +470,33 @@ class ErrorNote extends StatelessWidget {
     );
   }
 }
+
+/// A screen opened from another one: a title bar with the way back, then scrolling content, pull to
+/// refresh.
+class SubPage extends StatelessWidget {
+  const SubPage({super.key, required this.title, required this.children, this.onRefresh});
+
+  final String title;
+  final List<Widget> children;
+  final Future<void> Function()? onRefresh;
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final list = ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+      children: children,
+    );
+    return Scaffold(
+      appBar: AppBar(
+        backgroundColor: Palette.page,
+        surfaceTintColor: Palette.page,
+        title: Text(title, style: app.type.heading()),
+      ),
+      body: onRefresh == null
+          ? list
+          : RefreshIndicator(color: Palette.brand, onRefresh: onRefresh!, child: list),
+    );
+  }
+}

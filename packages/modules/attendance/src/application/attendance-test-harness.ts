@@ -179,7 +179,10 @@ export const harnessWithStores = (
   // dispatcher rather than through a shortcut only the tests have.
   const sender: CommandSender = { send: (command) => dispatcher.send(command) };
   const module = attendanceModule(
-    withAudience({ unitOfWork: work, stores, employment, leave, clock }, shared?.audience),
+    withAudience(
+      { unitOfWork: work, stores, employment, leave, clock, permissions },
+      shared?.audience,
+    ),
     sender,
   );
 

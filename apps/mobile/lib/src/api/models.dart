@@ -131,6 +131,7 @@ class LeaveRequest {
     required this.state,
     required this.version,
     this.dayCount = 0,
+    this.requestedAt,
   });
 
   factory LeaveRequest.from(Object? json) {
@@ -146,6 +147,7 @@ class LeaveRequest {
       state: _string(map['state']),
       version: _int(map['version']),
       dayCount: days is List ? days.length : 0,
+      requestedAt: _instant(map['requestedAt']),
     );
   }
 
@@ -160,6 +162,7 @@ class LeaveRequest {
   final String state;
   final int version;
   final int dayCount;
+  final DateTime? requestedAt;
 
   bool get waiting => state == 'submitted' || state == 'pending_approval';
   bool get draft => state == 'draft';
@@ -349,4 +352,278 @@ class MyAttendance {
     if (openedAt != null) total += now.difference(openedAt).inMinutes;
     return total < 0 ? 0 : total;
   }
+}
+
+// -------------------------------------------------------------------------------------------------
+// My profile (`GET /me/profile`): only what is in force today, never an identifier or an id.
+
+class OwnContact {
+  const OwnContact({required this.channel, required this.purpose, required this.value, this.primary = false});
+
+  factory OwnContact.from(Json map) => OwnContact(
+    channel: _string(map['channel']),
+    purpose: _string(map['purpose']),
+    value: _string(map['value']),
+    primary: map['isPrimary'] == true,
+  );
+
+  /// `email`, `mobile`, `telephone`, ...
+  final String channel;
+  final String purpose;
+  final String value;
+  final bool primary;
+}
+
+class OwnAddress {
+  const OwnAddress({
+    required this.kind,
+    required this.lines,
+    required this.city,
+    required this.countryCode,
+    this.region = const Bilingual(),
+    this.postalCode,
+  });
+
+  factory OwnAddress.from(Json map) {
+    final lines = map['lines'];
+    return OwnAddress(
+      kind: _string(map['kind']),
+      lines: lines is List ? lines.map(Bilingual.from).toList() : const [],
+      city: Bilingual.from(map['city']),
+      region: Bilingual.from(map['region']),
+      postalCode: _optional(map['postalCode']),
+      countryCode: _string(map['countryCode']),
+    );
+  }
+
+  final String kind;
+  final List<Bilingual> lines;
+  final Bilingual city;
+  final Bilingual region;
+  final String? postalCode;
+  final String countryCode;
+}
+
+class OwnEmergencyContact {
+  const OwnEmergencyContact({
+    required this.name,
+    required this.relationshipCode,
+    required this.telephone,
+    this.alternateTelephone,
+    this.email,
+    this.priority = 1,
+  });
+
+  factory OwnEmergencyContact.from(Json map) => OwnEmergencyContact(
+    name: Bilingual.from(map['name']),
+    relationshipCode: _string(map['relationshipCode']),
+    telephone: _string(map['telephone']),
+    alternateTelephone: _optional(map['alternateTelephone']),
+    email: _optional(map['email']),
+    priority: _int(map['priority']),
+  );
+
+  final Bilingual name;
+  final String relationshipCode;
+  final String telephone;
+  final String? alternateTelephone;
+  final String? email;
+  final int priority;
+}
+
+/// A school or university, a past job, or a certificate.
+class OwnHistory {
+  const OwnHistory({
+    required this.organizationName,
+    required this.title,
+    this.fieldOfStudy = const Bilingual(),
+    this.fromDate,
+    this.toDate,
+    this.expiresOn,
+  });
+
+  factory OwnHistory.from(Json map) => OwnHistory(
+    organizationName: Bilingual.from(map['organizationName']),
+    title: Bilingual.from(map['title']),
+    fieldOfStudy: Bilingual.from(map['fieldOfStudy']),
+    fromDate: _optional(map['fromDate']),
+    toDate: _optional(map['toDate']),
+    expiresOn: _optional(map['expiresOn']),
+  );
+
+  static List<OwnHistory> list(Object? value) =>
+      value is List ? value.whereType<Map<String, Object?>>().map(OwnHistory.from).toList() : const [];
+
+  final Bilingual organizationName;
+  final Bilingual title;
+  final Bilingual fieldOfStudy;
+  final String? fromDate;
+  final String? toDate;
+  final String? expiresOn;
+}
+
+class OwnProfile {
+  const OwnProfile({
+    required this.linked,
+    this.personNumber,
+    this.legalName = const Bilingual(),
+    this.preferredName = const Bilingual(),
+    this.contacts = const [],
+    this.addresses = const [],
+    this.emergencyContacts = const [],
+    this.education = const [],
+    this.experience = const [],
+    this.certificates = const [],
+  });
+
+  factory OwnProfile.from(Object? json) {
+    final map = _map(json);
+    List<T> rows<T>(String key, T Function(Json) read) {
+      final value = map[key];
+      return value is List ? value.whereType<Map<String, Object?>>().map(read).toList() : const [];
+    }
+
+    return OwnProfile(
+      linked: map['linked'] == true,
+      personNumber: _optional(map['personNumber']),
+      legalName: Bilingual.from(map['legalName']),
+      preferredName: Bilingual.from(map['preferredName']),
+      contacts: rows('contacts', OwnContact.from),
+      addresses: rows('addresses', OwnAddress.from),
+      emergencyContacts: rows('emergencyContacts', OwnEmergencyContact.from)
+        ..sort((a, b) => a.priority.compareTo(b.priority)),
+      education: OwnHistory.list(map['education']),
+      experience: OwnHistory.list(map['experience']),
+      certificates: OwnHistory.list(map['certificates']),
+    );
+  }
+
+  final bool linked;
+  final String? personNumber;
+  final Bilingual legalName;
+  final Bilingual preferredName;
+  final List<OwnContact> contacts;
+  final List<OwnAddress> addresses;
+  final List<OwnEmergencyContact> emergencyContacts;
+  final List<OwnHistory> education;
+  final List<OwnHistory> experience;
+  final List<OwnHistory> certificates;
+}
+
+// -------------------------------------------------------------------------------------------------
+// My letters (`GET /me/letters`, `POST /me/letters/requests`).
+
+/// A letter HR lets employees ask for, such as a salary certificate.
+class LetterType {
+  const LetterType({
+    required this.id,
+    required this.name,
+    required this.category,
+    this.needsApproval = false,
+  });
+
+  factory LetterType.from(Json map) => LetterType(
+    id: _string(map['letterTemplateId']),
+    name: Bilingual.from(map['name']),
+    category: _string(map['category']),
+    needsApproval: map['requiresApproval'] == true,
+  );
+
+  final String id;
+  final Bilingual name;
+  final String category;
+  final bool needsApproval;
+}
+
+class LetterRequest {
+  const LetterRequest({
+    required this.id,
+    required this.name,
+    required this.status,
+    required this.locale,
+    this.requestedAt,
+    this.purpose,
+    this.referenceNumber,
+    this.issuedAt,
+  });
+
+  factory LetterRequest.from(Json map) => LetterRequest(
+    id: _string(map['letterRequestId']),
+    name: Bilingual.from(map['name']),
+    status: _string(map['status']),
+    locale: _string(map['locale'], 'en'),
+    requestedAt: _instant(map['requestedAt']),
+    purpose: _optional(map['purpose']),
+    referenceNumber: _optional(map['referenceNumber']),
+    issuedAt: _instant(map['issuedAt']),
+  );
+
+  final String id;
+  final Bilingual name;
+  final String status;
+  final String locale;
+  final DateTime? requestedAt;
+  final String? purpose;
+  final String? referenceNumber;
+  final DateTime? issuedAt;
+
+  bool get waiting => status == 'requested' || status == 'pending_approval';
+  bool get preparing =>
+      status == 'approved' || status == 'generating' || status == 'generated' || status == 'failed';
+  bool get ready => status == 'issued';
+  bool get declined => status == 'rejected';
+  bool get ended => status == 'cancelled' || status == 'superseded';
+}
+
+class OwnLetters {
+  const OwnLetters({required this.linked, this.types = const [], this.requests = const []});
+
+  factory OwnLetters.from(Object? json) {
+    final map = _map(json);
+    final types = map['types'];
+    final requests = map['requests'];
+    return OwnLetters(
+      linked: map['linked'] == true,
+      types: types is List ? types.whereType<Map<String, Object?>>().map(LetterType.from).toList() : const [],
+      requests: requests is List
+          ? requests.whereType<Map<String, Object?>>().map(LetterRequest.from).toList()
+          : const [],
+    );
+  }
+
+  final bool linked;
+  final List<LetterType> types;
+  final List<LetterRequest> requests;
+}
+
+// -------------------------------------------------------------------------------------------------
+// My devices (Identity `GET account/sessions`).
+
+class SignedInDevice {
+  const SignedInDevice({
+    required this.id,
+    required this.device,
+    required this.current,
+    this.signedInAt,
+    this.lastActiveAt,
+  });
+
+  factory SignedInDevice.from(Json map) => SignedInDevice(
+    id: _string(map['id']),
+    device: _string(map['device'], 'Unknown device'),
+    current: map['current'] == true,
+    signedInAt: _instant(map['signed_in_at']),
+    lastActiveAt: _instant(map['last_active_at']),
+  );
+
+  static List<SignedInDevice> list(Object? value) =>
+      value is List ? value.whereType<Map<String, Object?>>().map(SignedInDevice.from).toList() : const [];
+
+  final String id;
+
+  /// Identity's fixed vocabulary: "Android", "Chrome on Windows", "Unknown device", ...
+  final String device;
+  final bool current;
+  final DateTime? signedInAt;
+  final DateTime? lastActiveAt;
 }

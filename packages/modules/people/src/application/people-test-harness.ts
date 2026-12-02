@@ -14,6 +14,7 @@ import { inMemoryPeopleStores } from './in-memory-stores.js';
 import { peopleModule } from './people-module.js';
 import { ALL_PEOPLE_PERMISSIONS } from './people-permissions.js';
 import type { Clock, DisclosurePort, IdentifierDigestPort, PeopleStores } from './people-ports.js';
+import type { PeopleAudiencePort } from './people-audience-port.js';
 import type { CommandSender } from './transfer.use-case.js';
 
 /**
@@ -99,6 +100,7 @@ export const harnessWithStores = (
   tenantId: string,
   stores: PeopleStores,
   granted: readonly string[] = ALL,
+  audience?: PeopleAudiencePort,
 ): Harness => {
   const work = new InMemoryUnitOfWork(tenantId);
   const permissions: PermissionChecker = permitting(...granted);
@@ -108,7 +110,15 @@ export const harnessWithStores = (
   // dispatcher rather than through a shortcut only the tests have.
   const sender: CommandSender = { send: (command) => dispatcher.send(command) };
   const module = peopleModule(
-    { unitOfWork: work, stores, permissions, digest: testDigest, disclosure: disclosures, clock },
+    {
+      unitOfWork: work,
+      stores,
+      permissions,
+      digest: testDigest,
+      disclosure: disclosures,
+      clock,
+      ...(audience === undefined ? {} : { audience }),
+    },
     sender,
   );
 

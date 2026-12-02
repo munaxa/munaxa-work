@@ -6,18 +6,21 @@ import {
   postgresPeopleStores,
   systemClock,
 } from '@work/people';
-import type { CommandSender } from '@work/people';
+import type { CommandSender, PeopleAudiencePort } from '@work/people';
 import {
   type Command,
   type Dispatcher,
   type HandlerFailure,
   type PermissionChecker,
+  type Query,
   type Result,
   type UnitOfWork,
   type WorkModule,
 } from '@work/kernel';
 import type { Environment } from '@work/config';
 import type { Logger } from 'pino';
+
+import { OwnEmploymentDirectory } from './own-employment.js';
 
 /**
  * People's composition, kept out of its Nest module on purpose — the same split Organization
@@ -54,6 +57,16 @@ export class DeferredPeopleSender implements CommandSender {
     }
     return this.dispatcher.send<TResult>(command);
   }
+
+  /** The published reads "my profile" resolves the caller through (`OwnEmploymentDirectory`). */
+  public ask<TResult>(query: Query): Promise<Result<TResult, HandlerFailure>> {
+    if (this.dispatcher === undefined) {
+      throw new Error(
+        'People was used before the dispatcher was attached. The composition root must call attach().',
+      );
+    }
+    return this.dispatcher.ask<TResult>(query);
+  }
 }
 
 /**
@@ -80,7 +93,7 @@ export const peopleModuleFor = (
   permissions: PermissionChecker,
   environment: Environment,
   logger: Logger,
-  sender: CommandSender,
+  sender: DeferredPeopleSender,
 ): WorkModule =>
   peopleModule(
     {
@@ -94,6 +107,15 @@ export const peopleModuleFor = (
         }),
       ),
       clock: systemClock,
+      // Who "me" is for the Work app's "My profile", from the verified membership only.
+      audience: peopleAudienceFor(sender),
     },
     sender,
   );
+
+/** "Me" as a person: membership → primary employment → that employment's person. */
+const peopleAudienceFor = (sender: DeferredPeopleSender): PeopleAudiencePort => {
+  const directory = new OwnEmploymentDirectory(sender, 'people');
+
+  return { ownPerson: async () => (await directory.own())?.personId };
+};

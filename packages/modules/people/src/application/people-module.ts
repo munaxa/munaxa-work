@@ -17,6 +17,7 @@ import {
   withdrawCapabilityHandler,
 } from './profile.use-case.js';
 import { readPersonProfileHandler } from './profile.query.js';
+import { readMyProfileHandler } from './my-profile.query.js';
 import {
   closeAddressHandler,
   recordAddressHandler,
@@ -127,6 +128,9 @@ const queriesOf = (dependencies: PeopleDependencies): readonly QueryHandler<Quer
     searchPeopleHandler(dependencies),
     readPersonHandler(dependencies),
     readPersonProfileHandler(dependencies),
+    // A person's own record (the Work app's "My profile"), behind `people.read-own`, resolved on
+    // the server.
+    readMyProfileHandler(dependencies),
     listDuplicatesHandler(dependencies),
     exportPeopleHandler(dependencies),
   ] as readonly QueryHandler<Query, unknown>[];

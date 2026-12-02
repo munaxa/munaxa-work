@@ -57,6 +57,17 @@ export class MyAttendanceController {
         clientKey: body.clientKey,
         ...(body.reportedAt === undefined ? {} : { reportedAt: body.reportedAt }),
         ...(body.capturedOffline === undefined ? {} : { capturedOffline: body.capturedOffline }),
+        ...(body.location === undefined
+          ? {}
+          : {
+              location: {
+                latitude: body.location.latitude,
+                longitude: body.location.longitude,
+                ...(body.location.accuracyMetres === undefined
+                  ? {}
+                  : { accuracyMetres: body.location.accuracyMetres }),
+              },
+            }),
       }),
     );
   }

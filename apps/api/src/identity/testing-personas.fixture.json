@@ -387,6 +387,7 @@
       "work:letter:request-own",
       "work:onboarding:task:complete-own",
       "work:payroll:read-own",
+      "work:people:read-own",
       "work:performance:feedback:give",
       "work:performance:feedback:read-about-self",
       "work:performance:review:read-own",

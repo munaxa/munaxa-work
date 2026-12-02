@@ -10,6 +10,7 @@ import '../config.dart';
 import '../l10n/formats.dart';
 import '../l10n/strings.dart';
 import '../theme/theme.dart';
+import 'location.dart';
 import 'punch_queue.dart';
 
 /// Unlocks the app with the phone's own fingerprint or face check. Replaceable in tests.
@@ -55,7 +56,10 @@ class AppState extends ChangeNotifier {
     required this.api,
     required this.punches,
     DeviceLock? lock,
-  }) : lock = lock ?? LocalAuthLock();
+    PhoneLocation? location,
+    this.clockMap,
+  }) : lock = lock ?? LocalAuthLock(),
+       location = location ?? GeolocatorPhoneLocation();
 
   final AppConfig config;
   final SessionController session;
@@ -63,6 +67,12 @@ class AppState extends ChangeNotifier {
   final WorkApi api;
   final PunchQueue punches;
   final DeviceLock lock;
+
+  /// The phone's location, read only at a punch (and for the clock card's map while Home is open).
+  final PhoneLocation location;
+
+  /// The clock card's map; null draws Munaxa's live map.
+  final ClockMapBuilder? clockMap;
 
   static const _languageKey = 'language';
   static const _lockKey = 'app-lock';
@@ -96,6 +106,10 @@ class AppState extends ChangeNotifier {
   S get s => S.of(language);
   Formats get formats => Formats(language);
   AppType get type => AppType(language);
+
+  /// Letters and my profile follow the company's grants, so the app offers only what works.
+  bool get canAskForLetters => profile?.can('letter.request-own') ?? false;
+  bool get canSeeOwnProfile => profile?.can('people.read-own') ?? false;
 
   bool get canSeeTeam => (profile?.can('leave.approve-team') ?? false) && (me?.directReports ?? 0) > 0;
 

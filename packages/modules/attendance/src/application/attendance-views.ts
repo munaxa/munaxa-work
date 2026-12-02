@@ -52,6 +52,19 @@ export const timeEventView = (state: TimeEventState): TimeEventView => ({
   ...(state.note === undefined ? {} : { note: state.note }),
 });
 
+/** A punch without its evidence: no coordinates and no device, for a reader without `attendance.event.read`. */
+export const withoutEvidence = (view: TimeEventView): TimeEventView => {
+  const {
+    latitude: _latitude,
+    longitude: _longitude,
+    locationAccuracyMetres: _accuracy,
+    deviceReference: _device,
+    ...rest
+  } = view;
+
+  return rest;
+};
+
 const optionalInstants = (
   state: AttendanceDayState,
 ): Partial<

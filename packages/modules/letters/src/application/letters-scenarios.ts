@@ -27,6 +27,8 @@ export interface TemplateOptions {
   readonly variables?: readonly string[];
   readonly exposedFields?: readonly string[];
   readonly requiresSignature?: boolean;
+  readonly employeeRequestable?: boolean;
+  readonly name?: { readonly en: string; readonly ar: string };
 }
 
 /** A template with one published version — the state most assertions start from. */
@@ -41,10 +43,10 @@ export const publishedTemplate = async (
     send<TemplateDefined>(harness, {
       commandName: 'letters.define-template',
       code: options.code ?? 'employment-certificate',
-      name: { en: 'Employment certificate', ar: 'شهادة عمل' },
+      name: options.name ?? { en: 'Employment certificate', ar: 'شهادة عمل' },
       category: 'employment',
       requiresApproval: options.requiresApproval ?? false,
-      employeeRequestable: true,
+      employeeRequestable: options.employeeRequestable ?? true,
     }),
   );
   const drafted = await harness.as(ADMINISTRATOR, () =>

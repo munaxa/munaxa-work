@@ -24,6 +24,7 @@ import {
   exceptionView,
   snapshotView,
   timeEventView,
+  withoutEvidence,
 } from './attendance-views.js';
 import type { AttendanceDependencies } from './attendance-dependencies.js';
 
@@ -131,10 +132,16 @@ export const readDayHandler = (
         query.attendanceDate,
       );
       const exceptions = await dependencies.stores.exceptions.forDay(transaction, day.id);
+      // `attendance.read` is held by roles (payroll) that have no business with where somebody
+      // stood when they clocked in: the evidence goes only with `attendance.event.read`.
+      const evidence =
+        (await dependencies.permissions?.holds(AttendancePermissions.eventRead)) ?? false;
 
       return success({
         day: attendanceDayView(day),
-        events: events.map(timeEventView),
+        events: events.map((event) =>
+          evidence ? timeEventView(event) : withoutEvidence(timeEventView(event)),
+        ),
         exceptions: exceptions.map(exceptionView),
       });
     }),

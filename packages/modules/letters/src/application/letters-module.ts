@@ -12,6 +12,7 @@ import {
   requestLetterHandler,
 } from './letter-request.use-case.js';
 import { issueLetterHandler } from './letter-issue.use-case.js';
+import { readMyLettersHandler, requestMyLetterHandler } from './self-service.use-case.js';
 import {
   listTemplatesHandler,
   readIssuedLetterHandler,
@@ -26,7 +27,7 @@ import { ALL_LETTERS_PERMISSIONS, LettersPermissions } from './letters-permissio
 import type { LettersDependencies } from './letters-dependencies.js';
 
 /**
- * Letters' module declaration: eight commands, eight queries, one navigation entry.
+ * Letters' module declaration: nine commands, nine queries, one navigation entry.
  *
  * Registered on the same dispatcher as every other module. **Nothing here subscribes to an event**,
  * and nothing runs asynchronously: the dispatch is at-most-once with no outbox, and there is no
@@ -66,6 +67,9 @@ const commandsOf = (
     cancelLetterHandler(dependencies),
 
     issueLetterHandler(dependencies),
+
+    // An employee asking for their own letter from the Work app, behind `letter.request-own`.
+    requestMyLetterHandler(dependencies),
   ] as readonly CommandHandler<Command, unknown>[];
 
 const queriesOf = (dependencies: LettersDependencies): readonly QueryHandler<Query, unknown>[] =>
@@ -82,4 +86,7 @@ const queriesOf = (dependencies: LettersDependencies): readonly QueryHandler<Que
     // The third-party check, and what reconciliation found.
     verifyLetterHandler(dependencies),
     readLettersReconciliationHandler(dependencies),
+
+    // An employee's own letters and the types HR offers them, behind `letter.request-own`.
+    readMyLettersHandler(dependencies),
   ] as readonly QueryHandler<Query, unknown>[];

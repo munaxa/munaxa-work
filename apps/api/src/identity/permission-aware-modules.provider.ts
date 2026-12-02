@@ -1,6 +1,10 @@
 import type { Provider } from '@nestjs/common';
 import type { PermissionChecker, UnitOfWork, WorkModule } from '@work/kernel';
 
+import {
+  attendanceModuleFor,
+  type DeferredAttendanceSender,
+} from '../attendance/attendance.composition.js';
 import { careerModuleFor } from '../career/career.composition.js';
 import { documentsModuleFor } from '../documents/documents.composition.js';
 import type { Integrations } from '../integrations/integrations.js';
@@ -21,8 +25,9 @@ import {
   PERMISSION_CHECKER,
 } from './identity.tokens.js';
 
-/** The two deferred senders these compositions use, out of the composition root's set. */
+/** The deferred senders these compositions use, out of the composition root's set. */
 interface Senders {
+  readonly attendance: DeferredAttendanceSender;
   readonly payroll: DeferredPayrollDispatcher;
   readonly recruitment: DeferredRecruitmentSender;
 }
@@ -31,6 +36,7 @@ interface Senders {
 export interface PermissionAwareModules {
   readonly people: WorkModule;
   readonly employment: WorkModule;
+  readonly attendance: WorkModule;
   readonly documents: WorkModule;
   readonly letters: WorkModule;
   readonly performance: WorkModule;
@@ -43,6 +49,8 @@ export interface PermissionAwareModules {
 /**
  * Moved out of `identity.module.ts` when the deployment's integrations joined it (H-6): Documents
  * receives the file storage and Workflow the notification port the environment selected.
+ * Attendance joined it when a day's read started hiding punch evidence from callers without
+ * `attendance.event.read`.
  *
  * `useFactory` takes a rest tuple, in the order of `inject`, because six inputs exceed the
  * five-parameter budget and splitting the provider would only hide the same six somewhere else.
@@ -69,6 +77,7 @@ export const permissionAwareModulesProvider: Provider = {
   ): PermissionAwareModules => ({
     people,
     employment,
+    attendance: attendanceModuleFor(unitOfWork, permissions, senders.attendance),
     documents: documentsModuleFor(
       unitOfWork,
       senders.payroll,

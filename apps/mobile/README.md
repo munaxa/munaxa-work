@@ -19,12 +19,12 @@ CI job (`Mobile` in `ci.yml`) and its own publish workflow (`mobile-testing-apk.
 
 | Tab        | For whom             | API                                                           |
 | ---------- | -------------------- | ------------------------------------------------------------- |
-| Home       | everyone             | clock in and out, today's shift, shortcuts, my requests       |
+| Home       | everyone             | clock card on Munaxa's map, last pay, balances, my requests   |
 | Attendance | everyone (from Home) | `GET /me/attendance`, a week at a time, read only             |
 | Leave      | everyone             | `me/leave/*`: balances, ask for leave, cancel a waiting one   |
 | Pay        | everyone             | `me/payroll/payslips`: kept out of screenshots (FLAG_SECURE)  |
 | Team       | managers only        | `my-team/leave/*`: approve or decline, who is off soon        |
-| Me         | everyone             | profile, language, two-step sign-in, app lock, sign out       |
+| Me         | everyone             | my profile, my letters, password, devices, two-step, settings |
 
 No business logic: the same `/api/v1` routes and permission checks as the web portals. Amounts are
 shown exactly as the API computed them. Arabic and English, right to left and left to right;
@@ -62,6 +62,16 @@ answers `/.well-known/assetlinks.json` from `WORK_MOBILE_ANDROID_SHA256` (and op
 `WORK_MOBILE_ANDROID_PACKAGE`), and `/app/signed-in` shows an "Open Munaxa Work" button when a
 browser displays the return link instead of handing it over. Identity must list the client:
 `IDENTITY_NATIVE_SIGN_IN=enabled` and `work-mobile` with that redirect URI.
+
+## Where a punch was made
+
+The clock card shows Munaxa's own map (`maps.munaxa.com`, MapLibre; `--dart-define=MAP_BASE_URL`
+for another host) with the live time and the place name read from the map's own labels; no outside
+map or geocoding service is called. The phone's location is read only while the app is open: when
+Home opens (if already allowed) and at the tap. The first punch shows the phone's own prompt. The
+position (latitude, longitude, accuracy) goes with the punch as evidence (`location` on
+`POST /me/attendance/events`) and is never shown back by the API. Refusing it, location off on the
+phone, or no fix within 6 seconds never stops a punch.
 
 ## Clocking in without a connection
 
