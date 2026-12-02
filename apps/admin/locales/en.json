@@ -402,7 +402,22 @@
         "opening": "Opening balance",
         "statutory": "Legal entitlement",
         "adjustment": "Correction"
-      }
+      },
+      "newTypeOneStep": "For example sick, annual, hourly or maternity leave. Employees can ask for it as soon as you add it, and its rule applies to the whole company from today.",
+      "unit": "Counted in",
+      "unitOf": {
+        "days": "Days",
+        "hours": "Hours (from and to a time)"
+      },
+      "document": "Document from the employee",
+      "documentRule": {
+        "none": "Not needed",
+        "always": "Always needed",
+        "after1": "Needed for more than 1 day",
+        "after2": "Needed for more than 2 days",
+        "after3": "Needed for more than 3 days"
+      },
+      "codeOptionalHint": "Optional. A short unique code, for example sick. Made from the English name when left empty."
     },
     "org": {
       "setup": "Set up your company",
@@ -626,7 +641,8 @@
       "workSiteChanged": "The work site was saved.",
       "workSiteRemoved": "The work site was removed.",
       "siteRuleSet": "The rule was saved.",
-      "leaveStepsSet": "Approval steps saved. New requests follow them."
+      "leaveStepsSet": "Approval steps saved. New requests follow them.",
+      "leaveTypeCreated": "Leave type added. Employees can ask for it now."
     },
     "unit": {
       "day": {
@@ -1080,6 +1096,9 @@
       "order": "Approval: {steps}.",
       "waitingFor": "Waiting for: {step}.",
       "doctorCommentHint": "The direct manager, HR and the employee see this note. Do not write a diagnosis."
+    },
+    "leaveDocument": {
+      "open": "Open the document"
     }
   }
 }

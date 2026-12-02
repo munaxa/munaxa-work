@@ -1,4 +1,5 @@
 import type { Transaction } from '@work/kernel';
+import type { AttachmentStore } from './attachment-ports.js';
 
 import type { BalanceState } from '../domain/balance.js';
 import type { AdjustmentState, EntitlementState } from '../domain/entitlement.js';
@@ -303,6 +304,7 @@ export interface LeaveStores {
   readonly adjustments: AdjustmentStore;
   readonly accrualRuns: AccrualRunStore;
   readonly leaveYears: LeaveYearStore;
+  readonly attachments: AttachmentStore;
 }
 
 /**

@@ -1,4 +1,5 @@
 import type { Transaction } from '@work/kernel';
+import type { LeaveAttachmentState } from '../domain/leave-attachment.js';
 
 import type {
   LeaveRequestState,
@@ -230,3 +231,57 @@ export class InMemoryRequestEventStore {
     return Promise.resolve();
   }
 }
+
+export class InMemoryAttachmentStore {
+  public readonly rows: (LeaveAttachmentState & { readonly content: Uint8Array })[] = [];
+
+  public insert(
+    _transaction: Transaction,
+    state: LeaveAttachmentState,
+    content: Uint8Array,
+  ): Promise<void> {
+    this.rows.push({ ...state, content, version: 1 });
+    return Promise.resolve();
+  }
+
+  public unclaimed(
+    transaction: Transaction,
+    id: string,
+  ): Promise<LeaveAttachmentState | undefined> {
+    const row = scoped(this.rows, transaction).find(
+      (one) => one.id === id && one.leaveRequestId === undefined,
+    );
+
+    return Promise.resolve(row === undefined ? undefined : withoutContent(row));
+  }
+
+  public claim(transaction: Transaction, id: string, leaveRequestId: string): Promise<boolean> {
+    const index = this.rows.findIndex(
+      (one) =>
+        one.id === id && one.tenantId === transaction.tenantId && one.leaveRequestId === undefined,
+    );
+    const row = this.rows[index];
+
+    if (row === undefined) return Promise.resolve(false);
+    this.rows[index] = { ...row, leaveRequestId, version: row.version + 1 };
+    return Promise.resolve(true);
+  }
+
+  public forRequest(
+    transaction: Transaction,
+    leaveRequestId: string,
+  ): Promise<LeaveAttachmentState | undefined> {
+    const row = scoped(this.rows, transaction).find((one) => one.leaveRequestId === leaveRequestId);
+
+    return Promise.resolve(row === undefined ? undefined : withoutContent(row));
+  }
+
+  public content(transaction: Transaction, id: string): Promise<Uint8Array | undefined> {
+    return Promise.resolve(scoped(this.rows, transaction).find((one) => one.id === id)?.content);
+  }
+}
+
+const withoutContent = ({
+  content: _content,
+  ...state
+}: LeaveAttachmentState & { readonly content: Uint8Array }): LeaveAttachmentState => state;

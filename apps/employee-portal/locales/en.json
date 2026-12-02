@@ -67,7 +67,13 @@
     },
     "managerComment": "Manager's note:",
     "availableDays": "{days} days available",
-    "oneOfThoseDays": "one of those days"
+    "oneOfThoseDays": "one of those days",
+    "fromTime": "From time",
+    "toTime": "To time",
+    "hoursHint": "Only for leave counted in hours, on one day.",
+    "document": "Document (optional)",
+    "documentHint": "For example a sick note. PDF, JPEG or PNG, up to 5 MB. HR, and your manager or the company doctor deciding it, can open it.",
+    "openDocument": "Open the document"
   },
   "payslips": {
     "heading": "My payslips",

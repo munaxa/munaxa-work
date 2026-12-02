@@ -124,6 +124,14 @@ export class OwnRequestBody {
   @IsOptional()
   @IsObject()
   public readonly metadata?: Record<string, string>;
+
+  @ApiPropertyOptional({
+    description:
+      'A document uploaded just before, by the same person for the same job (ADR-0086). Claimed once.',
+  })
+  @IsOptional()
+  @IsUUID()
+  public readonly attachmentId?: string;
 }
 
 /** The register's form: an administrator raising leave for a named employment. */

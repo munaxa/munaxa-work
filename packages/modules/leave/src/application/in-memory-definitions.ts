@@ -16,6 +16,7 @@ import {
 } from './in-memory-support.js';
 import { InMemoryBalanceStore, InMemoryLedgerStore } from './in-memory-stores.js';
 import {
+  InMemoryAttachmentStore,
   InMemoryDecisionStore,
   InMemoryRequestDayStore,
   InMemoryRequestEventStore,
@@ -230,6 +231,7 @@ export const inMemoryLeaveStores = (): LeaveStores => {
     // request and copying the state onto the day row would create a second copy that could differ.
     requestDays: new InMemoryRequestDayStore(requests),
     decisions: new InMemoryDecisionStore(),
+    attachments: new InMemoryAttachmentStore(),
     requestEvents: new InMemoryRequestEventStore(),
     adjustments: new InMemoryAdjustmentStore(),
     accrualRuns: new InMemoryAccrualRunStore(),

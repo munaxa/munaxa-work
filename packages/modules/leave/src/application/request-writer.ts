@@ -6,6 +6,7 @@ import { accept, refuse, type LeaveResult } from '../domain/leave-rejection.js';
 import { currentActor, currentTenant } from './leave-context.js';
 import { planRequest } from './request-planning.js';
 import { recordRequestEvent } from './request-history.js';
+import { claimAttachment, claimableAttachment } from './attachment.use-case.js';
 import type { Breakdown, DayDraft, PortionRequest } from '../domain/duration.js';
 import type { Metadata } from '../domain/leave-aggregate.js';
 import type { LeaveRequestState, RequestDayState } from '../domain/leave-request-state.js';
@@ -37,6 +38,8 @@ export interface CreateRequest {
   readonly replacementEmploymentId?: string;
   readonly delegationId?: string;
   readonly attachmentReference?: string;
+  /** A document uploaded for this request (ADR-0086); claimed when the request is created. */
+  readonly attachmentId?: string;
   readonly supersedesRequestId?: string;
   readonly metadata?: Metadata;
 }
@@ -52,6 +55,11 @@ export const createLeaveRequest = async (
   command: CreateRequest,
 ): Promise<LeaveResult<CreatedRequest>> => {
   const now = dependencies.clock.now();
+  const document = await documentOf(transaction, dependencies, command);
+
+  if (!document.ok) return document;
+
+  const attachmentReference = document.value ?? command.attachmentReference;
   const plan = await planRequest(transaction, dependencies, {
     employmentId: command.employmentId,
     leaveTypeId: command.leaveTypeId,
@@ -59,7 +67,7 @@ export const createLeaveRequest = async (
     toDate: command.toDate,
     portions: command.portions ?? [],
     // What is stored, not what was sent: a blank reference is trimmed away and is no document.
-    hasAttachment: (command.attachmentReference?.trim() ?? '') !== '',
+    hasAttachment: (attachmentReference?.trim() ?? '') !== '',
     today: isoOf(now),
   });
 
@@ -67,7 +75,7 @@ export const createLeaveRequest = async (
 
   const raised = LeaveRequest.raise(
     {
-      ...command,
+      ...withReference(command, attachmentReference),
       tenantId: currentTenant(),
       leavePolicyId: plan.value.policy.id,
       totalMinutes: plan.value.breakdown.totalMinutes,
@@ -85,6 +93,7 @@ export const createLeaveRequest = async (
   const state = raised.value.snapshot();
 
   await dependencies.stores.requests.insert(transaction, state);
+  await claimAttachment(transaction, dependencies, command.attachmentId, state.id);
 
   const written = await writeDays(transaction, dependencies, state, plan.value.breakdown.days);
 
@@ -103,6 +112,26 @@ export const createLeaveRequest = async (
 
   return accept({ state: stored ?? state, breakdown: plan.value.breakdown });
 };
+
+/** The request's fields, with the document's reference in place of the upload's id. */
+const withReference = (
+  command: CreateRequest,
+  attachmentReference: string | undefined,
+): Omit<CreateRequest, 'attachmentId'> => {
+  const { attachmentId: _claimed, attachmentReference: _sent, ...fields } = command;
+
+  return attachmentReference === undefined ? fields : { ...fields, attachmentReference };
+};
+
+/** The reference of an uploaded document this request may claim, or none was named. */
+const documentOf = async (
+  transaction: Transaction,
+  dependencies: LeaveDependencies,
+  command: CreateRequest,
+): Promise<LeaveResult<string | undefined>> =>
+  command.attachmentId === undefined
+    ? accept(undefined)
+    : claimableAttachment(transaction, dependencies, command.attachmentId, command.employmentId);
 
 /**
  * The day rows, one at a time, with the overlap constraint translated into a refusal.

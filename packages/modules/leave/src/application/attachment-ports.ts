@@ -1,0 +1,20 @@
+import type { Transaction } from '@work/kernel';
+
+import type { LeaveAttachmentState } from '../domain/leave-attachment.js';
+
+/**
+ * Files attached to leave requests (ADR-0086). The bytes are read only through `content`, and only
+ * after the caller has been allowed the request they belong to.
+ */
+export interface AttachmentStore {
+  insert(transaction: Transaction, state: LeaveAttachmentState, content: Uint8Array): Promise<void>;
+  /** An attachment nobody has claimed yet, or `undefined`. */
+  unclaimed(transaction: Transaction, id: string): Promise<LeaveAttachmentState | undefined>;
+  /** Links an unclaimed attachment to a request; false when somebody claimed it first. */
+  claim(transaction: Transaction, id: string, leaveRequestId: string): Promise<boolean>;
+  forRequest(
+    transaction: Transaction,
+    leaveRequestId: string,
+  ): Promise<LeaveAttachmentState | undefined>;
+  content(transaction: Transaction, id: string): Promise<Uint8Array | undefined>;
+}

@@ -139,9 +139,9 @@ const checkLimits = (policy: LeavePolicyState, facts: RequestFacts): LeaveResult
 /**
  * Whether supporting evidence is required.
  *
- * Leave can require that a **reference is present**; it cannot verify that a document exists,
- * because no `DocumentPort` adapter is wired anywhere in this repository. The completion report
- * says so rather than claiming document upload works (§35.7).
+ * A request has one when it carries a reference. Leave keeps the document itself (ADR-0086): the
+ * employee uploads it first and the request claims it once, so a request raised through the
+ * self-service doors carries a `leave-attachment:` reference only to a file that exists.
  */
 const checkAttachment = (policy: LeavePolicyState, facts: RequestFacts): LeaveResult<true> => {
   const threshold = policy.attachmentRequiredBeyondMinutes;

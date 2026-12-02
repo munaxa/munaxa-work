@@ -2,7 +2,7 @@
 
 import { redirect } from 'next/navigation';
 
-import { apiPost, type ApiOutcome } from '../shell/api';
+import { apiPost, apiUpload, type ApiOutcome } from '../shell/api';
 
 /**
  * The portal's two writes: asking for one's own leave, and taking an undecided request back.
@@ -15,6 +15,9 @@ import { apiPost, type ApiOutcome } from '../shell/api';
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX_NOTE = 1024;
+const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+const MAX_DOCUMENT = 5 * 1024 * 1024;
+const DOCUMENT_TYPES = new Set(['application/pdf', 'image/jpeg', 'image/png']);
 
 const text = (form: FormData, name: string): string => {
   const value = form.get(name);
@@ -34,6 +37,35 @@ const back: (language: string, notice: string, reason?: string) => never = (
     }`,
   );
 
+/**
+ * Hourly leave: a from and to time on the first date makes that date an `hours` portion (a type
+ * counted in hours, ADR-0086). Leave refuses it where the type's rule does not permit hours.
+ */
+const hoursOf = (form: FormData, onDate: string): Record<string, unknown> => {
+  const startLocal = text(form, 'startTime');
+  const endLocal = text(form, 'endTime');
+
+  return TIME.test(startLocal) && TIME.test(endLocal)
+    ? { portions: [{ onDate, portion: 'hours', startLocal, endLocal }] }
+    : {};
+};
+
+/** The document chosen on the form, uploaded first; its id is what the request claims. */
+const uploaded = async (form: FormData, language: string): Promise<string | undefined> => {
+  const file = form.get('document');
+
+  if (!(file instanceof File) || file.size === 0) return undefined;
+  if (file.size > MAX_DOCUMENT) back(language, 'failed', 'leave.rejection.attachment_too_large');
+  if (!DOCUMENT_TYPES.has(file.type)) {
+    back(language, 'failed', 'leave.rejection.attachment_type_not_allowed');
+  }
+
+  const stored = await apiUpload<{ readonly attachmentId: string }>('/me/leave/documents', file);
+
+  if (stored.kind !== 'ok') back(language, 'failed', reasonOf(stored));
+  return stored.value.attachmentId;
+};
+
 export const askForLeave = async (form: FormData): Promise<void> => {
   const language = text(form, 'lang');
   const leaveTypeId = text(form, 'leaveTypeId');
@@ -45,11 +77,14 @@ export const askForLeave = async (form: FormData): Promise<void> => {
     back(language, 'failed', 'leave.rejection.date_malformed');
   }
 
+  const attachmentId = await uploaded(form, language);
   const raised = await apiPost<{ readonly leaveRequestId: string }>('/me/leave/requests', {
     leaveTypeId,
     fromDate,
     toDate,
+    ...hoursOf(form, fromDate),
     ...(note === '' ? {} : { justification: note }),
+    ...(attachmentId === undefined ? {} : { attachmentId }),
   });
 
   if (raised.kind !== 'ok') back(language, 'failed', reasonOf(raised));

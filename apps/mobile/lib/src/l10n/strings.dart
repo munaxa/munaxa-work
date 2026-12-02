@@ -311,6 +311,18 @@ class S {
     'لا توجد لدى شركتك أنواع إجازات يمكنك طلبها بعد.',
   );
   String get pickDates => _t('Pick the first and last day.', 'اختر اليوم الأول والأخير.');
+  String get day => _t('Day', 'اليوم');
+  String get fromTime => _t('From time', 'من الساعة');
+  String get toTime => _t('To time', 'إلى الساعة');
+  String get pickDayAndTimes =>
+      _t('Pick the day and the from and to time.', 'اختر اليوم ووقت البداية والنهاية.');
+  String get attachDocument => _t('Attach a document', 'إرفاق مستند');
+  String get attachDocumentHelp => _t(
+    'For example a sick note. PDF, JPEG or PNG, up to 5 MB.',
+    'مثل تقرير طبي. ملف PDF أو JPEG أو PNG حتى 5 ميغابايت.',
+  );
+  String get removeDocument => _t('Remove the document', 'إزالة المستند');
+  String get documentTooLarge => _t('The document is larger than 5 MB.', 'حجم المستند أكبر من 5 ميغابايت.');
 
   // Pay
   String get payTitle => _t('Payslips', 'قسائم الراتب');
