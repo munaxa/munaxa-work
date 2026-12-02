@@ -5734,6 +5734,25 @@
         "tags": ["self-service"]
       }
     },
+    "/api/v1/my-team/leave/requests/{leaveRequestId}/document": {
+      "get": {
+        "operationId": "LeaveDocumentDownloadController_team_v1",
+        "parameters": [
+          {
+            "name": "leaveRequestId",
+            "required": true,
+            "in": "path",
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": { "description": "" },
+          "404": { "description": "No such request this reader may open, or no document." }
+        },
+        "summary": "The document on my direct report’s leave request",
+        "tags": ["leave"]
+      }
+    },
     "/api/v1/my-team/leave/types": {
       "get": {
         "operationId": "TeamLeaveController_types_v1",
