@@ -332,6 +332,7 @@
       "work:career:successor:nominate",
       "work:leave:approve",
       "work:leave:approve-team",
+      "work:leave:approve-medical",
       "work:leave:read",
       "work:leave:read-team",
       "work:letter:approve",

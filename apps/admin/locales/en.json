@@ -625,7 +625,8 @@
       "workSiteAdded": "The work site was added.",
       "workSiteChanged": "The work site was saved.",
       "workSiteRemoved": "The work site was removed.",
-      "siteRuleSet": "The rule was saved."
+      "siteRuleSet": "The rule was saved.",
+      "leaveStepsSet": "Approval steps saved. New requests follow them."
     },
     "unit": {
       "day": {
@@ -1050,6 +1051,35 @@
       "choiceRemote": "Works remotely (not checked)",
       "choiceSite": "Only at {site}",
       "ruleHint": "Remote people can clock in from anywhere, even without location."
+    },
+    "leaveSteps": {
+      "title": "Who approves, in order",
+      "lead": "Each step is decided only by its own person, one after the other. For sick leave the usual order is Company doctor, then Direct manager, then HR officer. Use Company doctor only on sick or other medical leave: the doctor reads the employee's note.",
+      "first": "First",
+      "next": "Then",
+      "none": "No further step",
+      "step": {
+        "line_manager": "Direct manager",
+        "hr": "HR officer",
+        "company_doctor": "Company doctor"
+      },
+      "then": ", then ",
+      "anyApprover": "Approved by {count} of the people who may approve, in any order",
+      "summary": "Approval: {steps}. Change",
+      "changeHint": "Applies to requests asked from now on. Requests already waiting keep their steps.",
+      "save": "Save approval steps",
+      "someone": "An employee",
+      "note": "Employee's note:",
+      "open": "Open the request",
+      "queue": {
+        "company_doctor": "Leave waiting for the company doctor",
+        "hr": "Leave waiting for HR",
+        "line_manager": "Leave waiting for the direct manager"
+      },
+      "queueEmpty": "Nothing is waiting for you.",
+      "order": "Approval: {steps}.",
+      "waitingFor": "Waiting for: {step}.",
+      "doctorCommentHint": "The direct manager, HR and the employee see this note. Do not write a diagnosis."
     }
   }
 }

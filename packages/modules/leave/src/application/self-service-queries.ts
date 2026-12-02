@@ -2,6 +2,7 @@ import { success, type Query, type QueryHandler } from '@work/kernel';
 
 import { readBalancesHandler, type BalancesView } from './balance-queries.js';
 import { listTypesHandler, type TypesView } from './definition-queries.js';
+import { withAwaiting } from './awaiting.js';
 import { notFound } from './leave-context.js';
 import { LeavePermissions } from './leave-permissions.js';
 import { noAudience, type LeaveAudiencePort } from './leave-audience-port.js';
@@ -243,7 +244,7 @@ export const readTeamRequestsHandler = (
       });
 
       if (!page.ok) return page;
-      items.push(...page.value.items.map(forTeam));
+      items.push(...(await withAwaiting(dependencies, page.value.items)).map(forTeam));
     }
 
     items.sort((left, right) => left.fromDate.localeCompare(right.fromDate));
@@ -314,6 +315,8 @@ const forTeam = (view: LeaveRequestView): LeaveRequestView => ({
   requestedAt: view.requestedAt,
   balanceAtRequestMinutes: view.balanceAtRequestMinutes,
   approvalsRequired: view.approvalsRequired,
+  ...(view.approvalSteps === undefined ? {} : { approvalSteps: view.approvalSteps }),
+  ...(view.awaiting === undefined ? {} : { awaiting: view.awaiting }),
   ...(view.approvedAt === undefined ? {} : { approvedAt: view.approvedAt }),
   ...(view.cancelledAt === undefined ? {} : { cancelledAt: view.cancelledAt }),
   version: view.version,

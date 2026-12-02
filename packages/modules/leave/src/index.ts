@@ -88,6 +88,7 @@ export { LeaveAdministrationController } from './api/administration.controller.j
 export { LeaveRunController } from './api/run.controller.js';
 export { MyLeaveController } from './api/my-leave.controller.js';
 export { TeamLeaveController } from './api/team-leave.controller.js';
+export { LeaveApprovalStepController } from './api/approval-step.controller.js';
 
 /**
  * Test infrastructure.

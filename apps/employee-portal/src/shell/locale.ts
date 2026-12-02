@@ -65,13 +65,18 @@ export const named = (
  */
 export const requestDays = (
   days: readonly { readonly minutes: number; readonly expectedMinutes: number }[],
+  totalMinutes = 0,
 ): string =>
-  rounded(
-    days.reduce(
-      (sum, day) => sum + (day.expectedMinutes > 0 ? day.minutes / day.expectedMinutes : 0),
-      0,
-    ),
-  );
+  // A rejected, withdrawn or cancelled request has released its dates, so it lists no days: its
+  // recorded total, in days of eight hours, says how long it was.
+  days.length === 0 && totalMinutes > 0
+    ? rounded(totalMinutes / 480)
+    : rounded(
+        days.reduce(
+          (sum, day) => sum + (day.expectedMinutes > 0 ? day.minutes / day.expectedMinutes : 0),
+          0,
+        ),
+      );
 
 /** A balance in hours. A balance has no day length of its own, so none is invented for it. */
 export const hoursOf = (minutes: number): string => rounded(minutes / 60);

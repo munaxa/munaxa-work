@@ -2,6 +2,12 @@ import type { Command, CommandHandler, Query, QueryHandler, WorkModule } from '@
 
 import { ALL_LEAVE_PERMISSIONS, LeavePermissions } from './leave-permissions.js';
 import { amendLeaveRequestHandler } from './amendment.use-case.js';
+import {
+  decideMedicalLeaveRequestHandler,
+  readHrQueueHandler,
+  readMedicalQueueHandler,
+  setApprovalStepsHandler,
+} from './approval-steps.use-case.js';
 import { cancelLeaveRequestHandler, withdrawLeaveRequestHandler } from './cancellation.use-case.js';
 import { decideLeaveRequestHandler } from './decision.use-case.js';
 import { adjustBalanceHandler, grantEntitlementHandler } from './entitlement.use-case.js';
@@ -120,6 +126,10 @@ const commandsOf = (dependencies: LeaveDependencies): readonly CommandHandler<Co
     submitOwnLeaveRequestHandler(dependencies),
     withdrawOwnLeaveRequestHandler(dependencies),
     decideTeamLeaveRequestHandler(dependencies),
+
+    // Ordered approval steps: a rule's steps, and the company doctor's door.
+    setApprovalStepsHandler(dependencies),
+    decideMedicalLeaveRequestHandler(dependencies),
   ] as readonly CommandHandler<Command, unknown>[];
 
 const queriesOf = (dependencies: LeaveDependencies): readonly QueryHandler<Query, unknown>[] =>
@@ -157,4 +167,6 @@ const queriesOf = (dependencies: LeaveDependencies): readonly QueryHandler<Query
     readMyProfileHandler(dependencies),
     readTeamMembersHandler(dependencies),
     readTeamTypesHandler(dependencies),
+    readMedicalQueueHandler(dependencies),
+    readHrQueueHandler(dependencies),
   ] as readonly QueryHandler<Query, unknown>[];

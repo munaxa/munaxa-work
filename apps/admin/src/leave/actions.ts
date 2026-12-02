@@ -16,6 +16,7 @@ import {
 } from '../shell/form-data';
 import { finish } from '../shell/form-result';
 import { leaveCode } from './codes';
+import { stepsFrom } from './step-values';
 import { MINUTES_PER_DAY } from '../shell/format';
 
 /**
@@ -53,14 +54,17 @@ export const publishLeaveDefinition = async (form: FormData): Promise<void> => {
   return finish(outcome, backOf(form), 'admin.result.leavePublished');
 };
 
-/** A policy for a type: from when, and how many people must approve a request. */
+/** A policy for a type: from when, and who approves a request, in order. */
 export const defineLeavePolicy = async (form: FormData): Promise<void> => {
+  const steps = stepsFrom(form);
   const outcome = await apiSend('POST', '/leave/policies', {
     leaveTypeId: text(form, 'leaveTypeId'),
     code: leaveCode(text(form, 'code')),
     name: bilingual(form, 'name'),
     effectiveFrom: text(form, 'effectiveFrom'),
-    approvalsRequired: optionalNumber(form, 'approvalsRequired') ?? 1,
+    ...(steps.length > 0
+      ? { approvalSteps: steps }
+      : { approvalsRequired: optionalNumber(form, 'approvalsRequired') ?? 1 }),
   });
   return finish(outcome, backOf(form), 'admin.result.leavePolicyDefined');
 };

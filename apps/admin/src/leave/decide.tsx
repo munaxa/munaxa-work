@@ -7,6 +7,7 @@ import type { Translate } from '../shell/locale';
 import { holds, type SessionProfile } from '../shell/session-profile';
 
 import { decideLeaveRequest, unmakeLeaveRequest } from './actions';
+import { stepsText } from './approval-steps';
 
 /**
  * Deciding a leave request (C-2): approve or reject with an optional comment, and withdraw or cancel.
@@ -69,26 +70,59 @@ const Unmake = ({
   />
 );
 
+/** On a rule with steps, who decides now; HR decides here only on the HR step. */
+const StepNote = ({
+  t,
+  awaiting,
+  steps,
+}: {
+  readonly t: Translate;
+  readonly awaiting: string | undefined;
+  readonly steps: readonly string[] | undefined;
+}): ReactNode =>
+  awaiting === undefined ? null : (
+    <p className="text-sm text-muted-foreground">
+      {t('admin.leaveSteps.order').replace('{steps}', stepsText(t, steps))}{' '}
+      {t('admin.leaveSteps.waitingFor').replace('{step}', t(`admin.leaveSteps.step.${awaiting}`))}
+    </p>
+  );
+
+const abilitiesOf = (
+  profile: SessionProfile | undefined,
+  request: LeaveRequestView,
+  awaiting: string | undefined,
+): { readonly canDecide: boolean; readonly canWithdraw: boolean; readonly canCancel: boolean } => {
+  const inTurn = awaiting === undefined || awaiting === 'hr';
+  return {
+    canDecide: holds(profile, 'leave.approve') && AWAITING.has(request.state) && inTurn,
+    canWithdraw: holds(profile, 'leave.request') && WITHDRAWABLE.has(request.state),
+    canCancel: holds(profile, 'leave.cancel') && request.state === 'approved',
+  };
+};
+
 export const DecisionPanel = ({
   t,
   request,
   profile,
   back,
+  awaiting,
+  steps,
 }: {
   readonly t: Translate;
   readonly request: LeaveRequestView;
   readonly profile: SessionProfile | undefined;
   readonly back: string;
+  readonly awaiting?: string | undefined;
+  readonly steps?: readonly string[] | undefined;
 }): ReactNode => {
-  const canDecide = holds(profile, 'leave.approve') && AWAITING.has(request.state);
-  const canWithdraw = holds(profile, 'leave.request') && WITHDRAWABLE.has(request.state);
-  const canCancel = holds(profile, 'leave.cancel') && request.state === 'approved';
-  if (!canDecide && !canWithdraw && !canCancel) return null;
+  const { canDecide, canWithdraw, canCancel } = abilitiesOf(profile, request, awaiting);
+  if (!canDecide && !canWithdraw && !canCancel && awaiting === undefined) return null;
   const props = { t, request, back };
 
   return (
     <Card className="flex flex-col gap-4 p-6">
       <h2 className="text-lg font-medium">{t('admin.leaveDecision.title')}</h2>
+      <StepNote t={t} awaiting={awaiting} steps={steps} />
       {canDecide ? <DecideForm {...props} /> : null}
       <div className="flex flex-wrap gap-2">
         {canWithdraw ? <Unmake {...props} mode="withdraw" /> : null}

@@ -13,7 +13,14 @@ import type {
   RequestState,
 } from '../domain/leave-vocabulary.js';
 
-import { asNumber, asVersion, civilDateColumn, orNull, type RowValues } from './row-writer.js';
+import {
+  asNumber,
+  asVersion,
+  civilDateColumn,
+  orNull,
+  stepsOf,
+  type RowValues,
+} from './row-writer.js';
 
 /**
  * Row shapes and mappers for the request and its three children.
@@ -42,6 +49,7 @@ export interface LeaveRequestRow {
   readonly submitted_at: Date | null;
   readonly balance_at_request_minutes: number;
   readonly approvals_required: number;
+  readonly approval_steps: readonly string[] | null;
   readonly approved_at: Date | null;
   readonly rejected_at: Date | null;
   readonly cancelled_at: Date | null;
@@ -63,7 +71,7 @@ export const REQUEST_COLUMNS = `q.id, q.tenant_id, q.employment_id, q.leave_type
   q.leave_policy_id, ${civilDateColumn('q.from_date', 'from_date')},
   ${civilDateColumn('q.to_date', 'to_date')}, q.total_minutes, q.duration_basis, q.state,
   q.reason_code, q.justification, q.requested_by, q.requested_at, q.submitted_at,
-  q.balance_at_request_minutes, q.approvals_required, q.approved_at, q.rejected_at, q.cancelled_at,
+  q.balance_at_request_minutes, q.approvals_required, q.approval_steps, q.approved_at, q.rejected_at, q.cancelled_at,
   q.cancelled_by, q.cancellation_reason_code, q.withdrawn_at, q.contact_during_absence,
   q.address_during_absence, q.replacement_employment_id, q.delegation_id, q.attachment_reference,
   q.supersedes_request_id, q.approval_id, q.metadata, q.version`;
@@ -107,6 +115,7 @@ export const toRequest = (row: LeaveRequestRow): LeaveRequestState => ({
   requestedAt: row.requested_at,
   balanceAtRequestMinutes: asNumber(row.balance_at_request_minutes),
   approvalsRequired: asNumber(row.approvals_required),
+  approvalSteps: stepsOf(row.approval_steps),
   metadata: row.metadata,
   version: asVersion(row.version),
   ...optionalFields(row),
@@ -130,6 +139,7 @@ export const requestValues = (state: LeaveRequestState): RowValues => ({
   submitted_at: orNull(state.submittedAt),
   balance_at_request_minutes: state.balanceAtRequestMinutes,
   approvals_required: state.approvalsRequired,
+  approval_steps: [...state.approvalSteps],
   approved_at: orNull(state.approvedAt),
   rejected_at: orNull(state.rejectedAt),
   cancelled_at: orNull(state.cancelledAt),

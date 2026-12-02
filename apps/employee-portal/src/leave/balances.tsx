@@ -23,15 +23,21 @@ export const Balances = ({
       </Card>
     );
   }
+  // Two leave years of one type (this year and next) read as the same card twice unless each says
+  // which year it is.
+  const yearOf = (balance: LeaveBalanceView): string =>
+    balances.filter((other) => other.leaveTypeId === balance.leaveTypeId).length > 1
+      ? ` · ${balance.leaveYearStart.slice(0, 4)}`
+      : '';
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
       {balances.map((balance) => (
         <StatCard
           key={`${balance.leaveTypeId}-${balance.leaveYearStart}`}
-          label={
+          label={`${
             named(types.find((type) => type.leaveTypeId === balance.leaveTypeId)?.name, language) ??
             t('mine.type')
-          }
+          }${yearOf(balance)}`}
           value={
             types.find((type) => type.leaveTypeId === balance.leaveTypeId)?.unit === 'hours'
               ? t('mine.available', { hours: hoursOf(balance.availableMinutes) })

@@ -49,7 +49,8 @@ export const SCREEN_PERMISSIONS: Readonly<Record<string, string | readonly strin
   onboarding: 'onboarding.read',
   approvals: 'workflow.approval.read-own',
   attendance: 'attendance.read',
-  leave: 'leave.read',
+  // The company doctor opens Leave for their own queue and nothing else (2 Dec 2026).
+  leave: ['leave.read', 'leave.approve-medical'],
   compensation: 'compensation.read',
   payroll: 'payroll.read',
   assets: 'assets.asset.read',

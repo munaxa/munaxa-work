@@ -40,6 +40,7 @@ const SENSITIVE = [
   'identity.portal.manage',
   'identity.user.manage',
   'leave.approve',
+  'leave.approve-medical',
   'leave.export',
   'leave.read',
   'letter.include-salary',

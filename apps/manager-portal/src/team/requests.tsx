@@ -78,12 +78,38 @@ const RequestCard = ({
       <p className="text-sm">
         {named(type?.name, language) ?? '—'} ·{' '}
         <time dateTime={request.fromDate}>{request.fromDate}</time> –{' '}
-        <time dateTime={request.toDate}>{request.toDate}</time> · {requestDays(request.days)}{' '}
-        {t('team.daysHeading')}
+        <time dateTime={request.toDate}>{request.toDate}</time> ·{' '}
+        {requestDays(request.days, request.totalMinutes)} {t('team.daysHeading')}
       </p>
-      {decidable ? <Decision request={request} t={t} language={language} /> : null}
+      <Turn request={request} decidable={decidable} t={t} language={language} />
     </Card>
   );
+};
+
+/**
+ * On a rule with ordered steps, the manager decides only on their own step. Before it (the company
+ * doctor first, on sick leave) or after it (HR), the card says whose turn it is instead.
+ */
+const Turn = ({
+  request,
+  decidable,
+  t,
+  language,
+}: {
+  readonly request: LeaveRequestView;
+  readonly decidable: boolean;
+  readonly t: Translate;
+  readonly language: Language;
+}): ReactNode => {
+  if (!decidable) return null;
+  if (request.awaiting !== undefined && request.awaiting !== 'line_manager') {
+    return (
+      <p className="text-sm text-muted-foreground">
+        {t('team.waitingFor', { step: t(`team.step.${request.awaiting}`) })}
+      </p>
+    );
+  }
+  return <Decision request={request} t={t} language={language} />;
 };
 
 const Decision = ({

@@ -55,6 +55,8 @@ const SENSITIVE_AREAS: ReadonlySet<string> = new Set([
   'identity.portal.manage',
   'leave.read',
   'leave.approve',
+  // The company doctor's step reads the employee's own note on sick leave: health information.
+  'leave.approve-medical',
   'letter.include-salary',
   'recruitment.offer',
   'workflow.definition.manage',

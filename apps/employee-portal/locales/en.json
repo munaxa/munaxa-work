@@ -52,7 +52,7 @@
     "to": "To",
     "type": "Leave type",
     "reason": "Note for HR (optional)",
-    "reasonHint": "Your manager does not see this note. HR does.",
+    "reasonHint": "HR sees this note, and for sick leave the company doctor too. Your manager does not.",
     "submit": "Ask for leave",
     "withdraw": "Withdraw",
     "noTypes": "No leave types are open for requests yet. Ask your HR administrator.",
@@ -66,7 +66,8 @@
       "withdrawn": "Your request was withdrawn."
     },
     "managerComment": "Manager's note:",
-    "availableDays": "{days} days available"
+    "availableDays": "{days} days available",
+    "oneOfThoseDays": "one of those days"
   },
   "payslips": {
     "heading": "My payslips",

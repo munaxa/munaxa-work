@@ -60,7 +60,9 @@ const knownReason = (reason: string | undefined, t: Translate): string => {
   if (reason === undefined || !/^[a-z]+(\.[a-z_]+)+$/.test(reason)) return '';
   const text = t(reason);
 
-  return text === reason ? '' : text;
+  // The refusal's values (a date, a field) do not travel back through the address bar, so a
+  // placeholder left in the sentence is named in words instead of shown as "{onDate}".
+  return text === reason ? '' : text.replace(/\{[a-zA-Z]+\}/g, t('mine.oneOfThoseDays'));
 };
 
 const Notice = ({

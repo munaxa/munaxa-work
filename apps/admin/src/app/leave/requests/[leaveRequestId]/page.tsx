@@ -137,6 +137,8 @@ const LeaveRequestPage = async ({ params, searchParams }: PageProps): Promise<Re
           request={request}
           profile={context.profile}
           back={context.back}
+          awaiting={detail.approvals?.awaiting}
+          steps={detail.approvals?.approvalSteps}
         />
 
         <Stack gap={8}>

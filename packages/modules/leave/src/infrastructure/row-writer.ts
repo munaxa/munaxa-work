@@ -1,5 +1,6 @@
 import { auditForInsert, type AuditColumns } from '@work/persistence';
 import type { Transaction } from '@work/kernel';
+import { isApprovalStep, type ApprovalStep } from '../domain/leave-vocabulary.js';
 
 /**
  * The insert half of persistence, which the shared `Repository` base deliberately does not provide:
@@ -156,3 +157,7 @@ export const predicateFor = (
   }
   return { clause: clauses.join(' and '), parameters, next: parameters.length + 1 };
 };
+
+/** An approval-steps column, keeping only the steps this version of the code knows. */
+export const stepsOf = (value: readonly string[] | null | undefined): readonly ApprovalStep[] =>
+  (value ?? []).filter(isApprovalStep);

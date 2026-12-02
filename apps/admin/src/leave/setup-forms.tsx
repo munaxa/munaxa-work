@@ -22,6 +22,7 @@ import {
   grantEntitlement,
   publishLeaveDefinition,
 } from './actions';
+import { PolicySteps, StepFields } from './approval-steps';
 
 /**
  * The forms of the leave set-up screen (C-2): types, policies, and the days people start with.
@@ -130,6 +131,7 @@ const PolicyRow = ({
           />
         ) : null}
       </span>
+      <PolicySteps t={t} back={back} policy={policy} canChange={canPublish} />
     </li>
   );
 };
@@ -206,17 +208,12 @@ export const PolicyForm = ({
       hint={types.length === 0 ? t('admin.leaveSetup.needPublishedType') : undefined}
     />
     <BilingualInput name="name" label={t('admin.leaveSetup.policyName')} language={language} />
-    <FieldRow>
-      <TextInput name="code" label={t('admin.form.code')} required dir="ltr" />
-      <TextInput
-        name="approvalsRequired"
-        type="number"
-        label={t('admin.leaveSetup.approvals')}
-        hint={t('admin.leaveSetup.approvalsHint')}
-        defaultValue="1"
-        required
-      />
-    </FieldRow>
+    <TextInput name="code" label={t('admin.form.code')} required dir="ltr" />
+    <div className="flex flex-col gap-1">
+      <span className="text-sm font-medium">{t('admin.leaveSteps.title')}</span>
+      <span className="text-xs text-muted-foreground">{t('admin.leaveSteps.lead')}</span>
+    </div>
+    <StepFields t={t} steps={['line_manager', 'hr']} />
     <TextInput
       name="effectiveFrom"
       type="date"

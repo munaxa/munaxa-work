@@ -21,6 +21,7 @@ import {
   civilDateColumn,
   orNull,
   orUndefined,
+  stepsOf,
   type RowValues,
 } from './row-writer.js';
 
@@ -150,6 +151,7 @@ export interface LeavePolicyRow {
   readonly leave_year_start_day: number;
   readonly approval_required: boolean;
   readonly approvals_required: number;
+  readonly approval_steps: readonly string[] | null;
   readonly self_approval_permitted: boolean;
   readonly encashable: boolean;
   readonly encashment_cap_minutes: number | null;
@@ -172,7 +174,7 @@ export const POLICY_COLUMNS = `p.id, p.tenant_id, p.leave_type_id, p.code, p.nam
   p.duration_basis, p.negative_balance_limit_minutes, p.accrual_method, p.accrual_amount_minutes,
   p.proration_basis, p.carry_over_method, p.carry_over_cap_minutes, p.carry_over_cap_percent,
   p.carry_over_expiry_months, p.leave_year_calendar, p.leave_year_start_month,
-  p.leave_year_start_day, p.approval_required, p.approvals_required, p.self_approval_permitted,
+  p.leave_year_start_day, p.approval_required, p.approvals_required, p.approval_steps, p.self_approval_permitted,
   p.encashable, p.encashment_cap_minutes, p.attachment_required_beyond_minutes,
   p.country_pack_id, p.country_pack_version, p.published_at, p.published_by, p.metadata, p.version`;
 
@@ -236,6 +238,7 @@ export const toPolicy = (row: LeavePolicyRow): LeavePolicyState => ({
   leaveYearStartDay: asNumber(row.leave_year_start_day),
   approvalRequired: row.approval_required,
   approvalsRequired: asNumber(row.approvals_required),
+  approvalSteps: stepsOf(row.approval_steps),
   selfApprovalPermitted: row.self_approval_permitted,
   encashable: row.encashable,
   metadata: row.metadata,
@@ -282,6 +285,7 @@ export const policyValues = (state: LeavePolicyState): RowValues => ({
   leave_year_start_day: state.leaveYearStartDay,
   approval_required: state.approvalRequired,
   approvals_required: state.approvalsRequired,
+  approval_steps: [...state.approvalSteps],
   self_approval_permitted: state.selfApprovalPermitted,
   encashable: state.encashable,
   encashment_cap_minutes: orNull(state.encashmentCapMinutes),

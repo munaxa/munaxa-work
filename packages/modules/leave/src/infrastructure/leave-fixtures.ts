@@ -164,6 +164,7 @@ export const aRequest = (
   approvedAt: AT,
   balanceAtRequestMinutes: 9600,
   approvalsRequired: 1,
+  approvalSteps: [],
   metadata: {},
   version: 0,
   ...overrides,

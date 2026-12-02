@@ -11,7 +11,14 @@ import {
   type Metadata,
 } from './leave-aggregate.js';
 import { accept, refuse, type LeaveResult } from './leave-rejection.js';
-import { canTransition, isApproved, type Decision, type RequestState } from './leave-vocabulary.js';
+import {
+  canTransition,
+  isApproved,
+  stepAwaiting,
+  type ApprovalStep,
+  type Decision,
+  type RequestState,
+} from './leave-vocabulary.js';
 import type { DurationBasis } from './leave-vocabulary.js';
 import type { LeaveRequestState } from './leave-request-state.js';
 
@@ -49,6 +56,7 @@ export interface RaiseLeaveRequest {
   readonly requestedBy: string;
   readonly balanceAtRequestMinutes: number;
   readonly approvalsRequired: number;
+  readonly approvalSteps?: readonly ApprovalStep[];
   readonly reasonCode?: string;
   readonly justification?: string;
   readonly contactDuringAbsence?: string;
@@ -98,6 +106,7 @@ export class LeaveRequest extends LeaveAggregate {
         requestedAt: occurredAt,
         balanceAtRequestMinutes: request.balanceAtRequestMinutes,
         approvalsRequired: request.approvalsRequired,
+        approvalSteps: request.approvalSteps ?? [],
         ...text.value,
         ...definedOnly({
           replacementEmploymentId: request.replacementEmploymentId,
@@ -130,6 +139,11 @@ export class LeaveRequest extends LeaveAggregate {
     return this.state.approvalsRequired;
   }
 
+  /** The step a pending request waits on, or undefined when it has no steps. */
+  public awaiting(decisionsSoFar: number): ApprovalStep | undefined {
+    return stepAwaiting(this.state.approvalSteps, decisionsSoFar);
+  }
+
   /**
    * Asserted, and from here on it blocks a date and holds balance.
    *
@@ -146,7 +160,11 @@ export class LeaveRequest extends LeaveAggregate {
     this.state = { ...this.state, submittedAt: at };
     this.raise(
       LeaveEvents.requestSubmitted,
-      { employmentId: this.state.employmentId, fromDate: this.state.fromDate },
+      {
+        employmentId: this.state.employmentId,
+        fromDate: this.state.fromDate,
+        ...definedOnly({ awaiting: this.awaiting(0) }),
+      },
       origin,
       at,
     );
@@ -185,7 +203,24 @@ export class LeaveRequest extends LeaveAggregate {
       return accept(this.state);
     }
 
-    if (outcome.decisionsSoFar < this.state.approvalsRequired) return accept(this.state);
+    if (outcome.decisionsSoFar < this.state.approvalsRequired) {
+      const next = this.awaiting(outcome.decisionsSoFar);
+
+      // A step passed and the next one waits: its approver is told (the line manager by email).
+      if (next !== undefined) {
+        this.raise(
+          LeaveEvents.requestStepApproved,
+          {
+            employmentId: this.state.employmentId,
+            fromDate: this.state.fromDate,
+            awaiting: next,
+          },
+          origin,
+          at,
+        );
+      }
+      return accept(this.state);
+    }
 
     return this.approve(origin, at);
   }

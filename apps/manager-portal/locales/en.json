@@ -45,7 +45,7 @@
     "stateHeading": "Status",
     "approve": "Approve",
     "reject": "Reject",
-    "comment": "Comment (optional)",
+    "comment": "Note for the employee (optional, they will see it)",
     "privacy": "You see the dates and the type. The employee’s own note stays with HR.",
     "unknownPerson": "Someone in your team",
     "employeePortal": "Open my own leave",
@@ -53,6 +53,12 @@
     "notices": {
       "approved": "The request was approved.",
       "rejected": "The request was rejected."
+    },
+    "waitingFor": "Waiting for: {step}",
+    "step": {
+      "line_manager": "Direct manager",
+      "hr": "HR officer",
+      "company_doctor": "Company doctor"
     }
   }
 }

@@ -132,6 +132,7 @@ class LeaveRequest {
     required this.version,
     this.dayCount = 0,
     this.requestedAt,
+    this.awaiting,
   });
 
   factory LeaveRequest.from(Object? json) {
@@ -148,6 +149,7 @@ class LeaveRequest {
       version: _int(map['version']),
       dayCount: days is List ? days.length : 0,
       requestedAt: _instant(map['requestedAt']),
+      awaiting: map['awaiting'] is String ? map['awaiting'] as String : null,
     );
   }
 
@@ -164,7 +166,13 @@ class LeaveRequest {
   final int dayCount;
   final DateTime? requestedAt;
 
+  /// The approval step an undecided request waits on, on a rule with ordered steps.
+  final String? awaiting;
+
   bool get waiting => state == 'submitted' || state == 'pending_approval';
+
+  /// Whether it is the line manager's turn (always, on a rule without ordered steps).
+  bool get managersTurn => awaiting == null || awaiting == 'line_manager';
   bool get draft => state == 'draft';
   bool get approved => state == 'approved' || state == 'taken' || state == 'closed';
   bool get declined => state == 'rejected';
