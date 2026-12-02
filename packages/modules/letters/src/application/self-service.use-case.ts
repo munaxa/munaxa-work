@@ -271,7 +271,10 @@ const ownLimit = async (
   ) {
     return 'own_letter_already_open';
   }
-  if (mine.filter((request) => request.requestedAt.getTime() > dayAgo).length >= MAX_OWN_LETTERS_PER_DAY) {
+  if (
+    mine.filter((request) => request.requestedAt.getTime() > dayAgo).length >=
+    MAX_OWN_LETTERS_PER_DAY
+  ) {
     return 'own_letter_daily_limit';
   }
   return undefined;

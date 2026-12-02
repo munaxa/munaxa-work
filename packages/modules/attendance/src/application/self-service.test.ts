@@ -208,11 +208,14 @@ describe('My attendance (self-service)', () => {
       await recalculate(admin);
 
       // Payroll holds attendance.read without attendance.event.read.
-      const payroll = await ask<AttendanceDaySnapshot>(as(undefined, [AttendancePermissions.read]), {
-        queryName: 'attendance.read-day',
-        employmentId: mine,
-        attendanceDate: '2026-05-04',
-      });
+      const payroll = await ask<AttendanceDaySnapshot>(
+        as(undefined, [AttendancePermissions.read]),
+        {
+          queryName: 'attendance.read-day',
+          employmentId: mine,
+          attendanceDate: '2026-05-04',
+        },
+      );
 
       expect(payroll.ok && payroll.value.events).toHaveLength(1);
       expect(JSON.stringify(payroll.ok && payroll.value)).not.toContain('31.9539');
