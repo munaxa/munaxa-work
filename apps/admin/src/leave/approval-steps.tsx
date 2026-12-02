@@ -170,6 +170,15 @@ const QueueEntry = ({
               {t('admin.leaveSteps.note')} {request.justification}
             </span>
           )}
+          {request.hasDocument === true ? (
+            <a
+              className="underline underline-offset-4"
+              href={`/leave/doctor/${encodeURIComponent(request.leaveRequestId)}/document`}
+              download
+            >
+              {t('admin.leaveDocument.open')}
+            </a>
+          ) : null}
           <DoctorDecision t={t} back={back} request={request} />
         </>
       ) : (

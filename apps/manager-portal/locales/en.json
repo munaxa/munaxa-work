@@ -59,6 +59,7 @@
       "line_manager": "Direct manager",
       "hr": "HR officer",
       "company_doctor": "Company doctor"
-    }
+    },
+    "openDocument": "Open the document"
   }
 }

@@ -61,21 +61,37 @@ class WorkApi {
   Future<ApiResult<T>> post<T>(String path, Map<String, Object?> body, T Function(Object? json) parse) =>
       _call(() => config.api(path), 'POST', body, parse);
 
+  /// Uploads one file as the body of a POST (a document for a leave request, ADR-0086).
+  Future<ApiResult<T>> upload<T>(
+    String path,
+    List<int> bytes, {
+    required String mediaType,
+    required String fileName,
+    required T Function(Object? json) parse,
+  }) => _call(
+    () => config.api(path),
+    'POST',
+    null,
+    parse,
+    file: (bytes: bytes, mediaType: mediaType, name: fileName),
+  );
+
   Future<ApiResult<T>> _call<T>(
     Uri Function() address,
     String method,
     Map<String, Object?>? body,
-    T Function(Object? json) parse,
-  ) async {
+    T Function(Object? json) parse, {
+    _File? file,
+  }) async {
     final token = await session.accessToken();
     if (token == null) return _noSession();
-    var response = await _send(address(), method, body, token);
+    var response = await _send(address(), method, body, token, file);
     if (response == null) return const ApiUnavailable();
     if (response.statusCode == 401 && !_detail(response).toLowerCase().contains(_noTenant)) {
       // An access token can be ended early (sign-out elsewhere, a password change): refresh once.
       final again = await session.recoverFromUnauthorized();
       if (again == null) return _noSession();
-      response = await _send(address(), method, body, again);
+      response = await _send(address(), method, body, again, file);
       if (response == null) return const ApiUnavailable();
     }
     return _outcome(response, parse);
@@ -84,15 +100,23 @@ class WorkApi {
   ApiResult<T> _noSession<T>() =>
       session.phase == SessionPhase.signedIn ? const ApiUnavailable() : const ApiSignedOut();
 
-  Future<http.Response?> _send(Uri uri, String method, Map<String, Object?>? body, String token) async {
+  Future<http.Response?> _send(
+    Uri uri,
+    String method,
+    Map<String, Object?>? body,
+    String token, [
+    _File? file,
+  ]) async {
     final headers = {
       'authorization': 'Bearer $token',
       'accept': 'application/json',
       if (body != null) 'content-type': 'application/json',
+      if (file != null) 'content-type': file.mediaType,
+      if (file != null) 'x-file-name': Uri.encodeComponent(file.name),
     };
     try {
       final future = method == 'POST'
-          ? _http.post(uri, headers: headers, body: jsonEncode(body))
+          ? _http.post(uri, headers: headers, body: file?.bytes ?? jsonEncode(body))
           : _http.get(uri, headers: headers);
       return await future.timeout(_timeout);
     } on Object {
@@ -144,3 +168,5 @@ ApiResult<U> failureAs<U>(ApiResult<Object?> result) => switch (result) {
   ApiRefused(:final reason) => ApiRefused<U>(reason),
   _ => ApiUnavailable<U>(),
 };
+
+typedef _File = ({List<int> bytes, String mediaType, String name});

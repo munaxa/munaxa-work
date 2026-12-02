@@ -25,6 +25,7 @@ import type {
   LedgerEntryView,
   PolicyAssignmentView,
 } from '../contracts/views.js';
+import { ATTACHMENT_REFERENCE_PREFIX } from '../domain/leave-attachment.js';
 
 /**
  * State to published view, in one place.
@@ -160,6 +161,7 @@ export const requestView = (
   balanceAtRequestMinutes: state.balanceAtRequestMinutes,
   approvalsRequired: state.approvalsRequired,
   approvalSteps: state.approvalSteps,
+  hasDocument: state.attachmentReference?.startsWith(ATTACHMENT_REFERENCE_PREFIX) ?? false,
   version: state.version,
   days: days.map(dayView),
   ...definedOnly({

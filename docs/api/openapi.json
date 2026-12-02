@@ -4411,6 +4411,25 @@
         "tags": ["leave"]
       }
     },
+    "/api/v1/leave/approval-steps/company-doctor/requests/{leaveRequestId}/document": {
+      "get": {
+        "operationId": "LeaveDocumentDownloadController_medical_v1",
+        "parameters": [
+          {
+            "name": "leaveRequestId",
+            "required": true,
+            "in": "path",
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": { "description": "" },
+          "404": { "description": "No such request this reader may open, or no document." }
+        },
+        "summary": "The document on a request waiting for the company doctor",
+        "tags": ["leave"]
+      }
+    },
     "/api/v1/leave/approval-steps/hr/requests": {
       "get": {
         "operationId": "LeaveApprovalStepController_hrQueue_v1",
@@ -4538,6 +4557,30 @@
           "404": { "description": "No such record in this tenant." }
         },
         "summary": "Pending approvals, who is away, and what is awaiting recalculation",
+        "tags": ["leave"]
+      }
+    },
+    "/api/v1/leave/documents": {
+      "post": {
+        "operationId": "LeaveDocumentController_upload_v1",
+        "parameters": [
+          {
+            "name": "employmentId",
+            "required": true,
+            "in": "query",
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "X-File-Name",
+            "in": "header",
+            "description": "The file name, URI-encoded.",
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "201": { "description": "`{ attachmentId, fileName, mediaType, sizeBytes }`" }
+        },
+        "summary": "Upload a document for leave HR is about to raise for an employee",
         "tags": ["leave"]
       }
     },
@@ -4856,6 +4899,25 @@
           "422": { "description": "A well-formed request the domain refused." }
         },
         "summary": "Decide. The decider comes from the context, never from the body",
+        "tags": ["leave"]
+      }
+    },
+    "/api/v1/leave/requests/{leaveRequestId}/document": {
+      "get": {
+        "operationId": "LeaveDocumentDownloadController_register_v1",
+        "parameters": [
+          {
+            "name": "leaveRequestId",
+            "required": true,
+            "in": "path",
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": { "description": "" },
+          "404": { "description": "No such request this reader may open, or no document." }
+        },
+        "summary": "The document on a leave request (HR)",
         "tags": ["leave"]
       }
     },
@@ -5344,6 +5406,24 @@
         "tags": ["self-service"]
       }
     },
+    "/api/v1/me/leave/documents": {
+      "post": {
+        "operationId": "LeaveDocumentController_uploadOwn_v1",
+        "parameters": [
+          {
+            "name": "X-File-Name",
+            "in": "header",
+            "description": "The file name, URI-encoded.",
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "201": { "description": "`{ attachmentId, fileName, mediaType, sizeBytes }`" }
+        },
+        "summary": "Upload a document for a leave request I am about to ask for",
+        "tags": ["leave"]
+      }
+    },
     "/api/v1/me/leave/profile": {
       "get": {
         "operationId": "MyLeaveController_profile_v1",
@@ -5409,6 +5489,25 @@
         },
         "summary": "One of my requests",
         "tags": ["self-service"]
+      }
+    },
+    "/api/v1/me/leave/requests/{leaveRequestId}/document": {
+      "get": {
+        "operationId": "LeaveDocumentDownloadController_own_v1",
+        "parameters": [
+          {
+            "name": "leaveRequestId",
+            "required": true,
+            "in": "path",
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": { "description": "" },
+          "404": { "description": "No such request this reader may open, or no document." }
+        },
+        "summary": "The document on my own leave request",
+        "tags": ["leave"]
       }
     },
     "/api/v1/me/leave/requests/{leaveRequestId}/submission": {
@@ -5633,6 +5732,25 @@
         },
         "summary": "Approve or reject a direct report’s request",
         "tags": ["self-service"]
+      }
+    },
+    "/api/v1/my-team/leave/requests/{leaveRequestId}/document": {
+      "get": {
+        "operationId": "LeaveDocumentDownloadController_team_v1",
+        "parameters": [
+          {
+            "name": "leaveRequestId",
+            "required": true,
+            "in": "path",
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": { "description": "" },
+          "404": { "description": "No such request this reader may open, or no document." }
+        },
+        "summary": "The document on my direct report’s leave request",
+        "tags": ["leave"]
       }
     },
     "/api/v1/my-team/leave/types": {
@@ -13857,7 +13975,11 @@
           },
           "contactDuringAbsence": { "type": "string" },
           "addressDuringAbsence": { "type": "string" },
-          "metadata": { "type": "object" }
+          "metadata": { "type": "object" },
+          "attachmentId": {
+            "type": "string",
+            "description": "A document uploaded just before, by the same person for the same job (ADR-0086). Claimed once."
+          }
         },
         "required": ["leaveTypeId", "fromDate", "toDate"]
       },
@@ -14035,6 +14157,10 @@
           "contactDuringAbsence": { "type": "string" },
           "addressDuringAbsence": { "type": "string" },
           "metadata": { "type": "object" },
+          "attachmentId": {
+            "type": "string",
+            "description": "A document uploaded just before, by the same person for the same job (ADR-0086). Claimed once."
+          },
           "employmentId": { "type": "string" },
           "attachmentReference": {
             "type": "string",

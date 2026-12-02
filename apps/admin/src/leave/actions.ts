@@ -8,7 +8,6 @@ import {
   backOf,
   bilingual,
   defined,
-  flag,
   optionalNumber,
   optionalText,
   segment,
@@ -31,19 +30,6 @@ import { MINUTES_PER_DAY } from '../shell/format';
  * Every state change carries the version the person read, so two people deciding the same request
  * at once cannot both win: the second is told the request changed and to look again.
  */
-
-/** A leave type, such as "Annual leave", counted in days. */
-export const defineLeaveType = async (form: FormData): Promise<void> => {
-  const outcome = await apiSend('POST', '/leave/types', {
-    code: leaveCode(text(form, 'code')),
-    name: bilingual(form, 'name'),
-    unit: 'days',
-    paidTreatmentCode: text(form, 'paidTreatmentCode') || 'paid',
-    accrues: true,
-    requiresAttachment: flag(form, 'requiresAttachment'),
-  });
-  return finish(outcome, backOf(form), 'admin.result.leaveTypeDefined');
-};
 
 /** Freezes a draft type or policy so it can be used. */
 export const publishLeaveDefinition = async (form: FormData): Promise<void> => {

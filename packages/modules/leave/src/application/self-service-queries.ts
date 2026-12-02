@@ -299,7 +299,8 @@ export const teamOf = async (dependencies: LeaveDependencies): Promise<readonly 
  * until somebody decides a manager needs it.
  *
  * Withheld: the requester's own words, the reason code and the attachment reference (on sick leave
- * each of them is close to health data, §30), and who cancelled or what it superseded.
+ * each of them is close to health data, §30), and who cancelled or what it superseded. The manager
+ * may open an attached document only where no company doctor checks it (ADR-0086).
  */
 const forTeam = (view: LeaveRequestView): LeaveRequestView => ({
   leaveRequestId: view.leaveRequestId,
@@ -319,6 +320,8 @@ const forTeam = (view: LeaveRequestView): LeaveRequestView => ({
   ...(view.awaiting === undefined ? {} : { awaiting: view.awaiting }),
   ...(view.approvedAt === undefined ? {} : { approvedAt: view.approvedAt }),
   ...(view.cancelledAt === undefined ? {} : { cancelledAt: view.cancelledAt }),
+  // Whether a document is attached; the direct manager can open it (ADR-0086, owner decision).
+  hasDocument: view.hasDocument === true,
   version: view.version,
   days: view.days,
 });

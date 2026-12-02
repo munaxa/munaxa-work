@@ -184,6 +184,8 @@ export interface LeaveRequestView {
   readonly cancelledBy?: string;
   readonly supersedesRequestId?: string;
   readonly attachmentReference?: string;
+  /** A document is attached that this reader may open (ADR-0086). */
+  readonly hasDocument?: boolean;
   readonly version: number;
   readonly days: readonly LeaveRequestDayView[];
   /**

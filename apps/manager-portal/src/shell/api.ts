@@ -102,3 +102,41 @@ export const apiPost = <TValue>(path: string, body: unknown): Promise<ApiOutcome
 
 export const signInUrl = (): string | undefined =>
   loadPortalProcessEnvironment().PLATFORM_SIGN_IN_URL;
+
+const FILE_TYPES = new Set(['application/pdf', 'image/jpeg', 'image/png']);
+
+/**
+ * A file from the API, passed to the browser as a download that is never cached or rendered
+ * (ADR-0086: the document on a team member's leave request). The API decides; 404 otherwise.
+ */
+export const apiFile = async (path: string): Promise<Response> => {
+  const headers = await headersFor();
+  const missing = new Response('Not found', {
+    status: 404,
+    headers: { 'cache-control': 'no-store' },
+  });
+
+  if (headers === undefined) return missing;
+  try {
+    const answer = await fetch(`${loadPortalProcessEnvironment().WORK_API_URL}/api/v1${path}`, {
+      cache: 'no-store',
+      headers,
+    });
+    const type = (answer.headers.get('content-type') ?? '').split(';')[0]?.trim() ?? '';
+
+    if (!answer.ok || !FILE_TYPES.has(type)) return missing;
+    return new Response(await answer.arrayBuffer(), {
+      status: 200,
+      headers: {
+        'content-type': type,
+        'content-disposition': answer.headers.get('content-disposition') ?? 'attachment',
+        'cache-control': 'no-store',
+        'x-content-type-options': 'nosniff',
+        'content-security-policy': "default-src 'none'; sandbox",
+        'referrer-policy': 'no-referrer',
+      },
+    });
+  } catch {
+    return missing;
+  }
+};

@@ -1,4 +1,5 @@
 import type { Transaction } from '@work/kernel';
+import type { LeaveAttachmentState } from '../domain/leave-attachment.js';
 
 import type {
   LeaveRequestState,
@@ -230,3 +231,78 @@ export class InMemoryRequestEventStore {
     return Promise.resolve();
   }
 }
+
+export class InMemoryAttachmentStore {
+  public readonly rows: (LeaveAttachmentState & { readonly content: Uint8Array })[] = [];
+
+  public insert(
+    _transaction: Transaction,
+    state: LeaveAttachmentState,
+    content: Uint8Array,
+  ): Promise<void> {
+    this.rows.push({ ...state, content, version: 1 });
+    return Promise.resolve();
+  }
+
+  public unclaimed(
+    transaction: Transaction,
+    id: string,
+  ): Promise<LeaveAttachmentState | undefined> {
+    const row = scoped(this.rows, transaction).find(
+      (one) => one.id === id && one.leaveRequestId === undefined,
+    );
+
+    return Promise.resolve(row === undefined ? undefined : withoutContent(row));
+  }
+
+  public claim(transaction: Transaction, id: string, leaveRequestId: string): Promise<boolean> {
+    const index = this.rows.findIndex(
+      (one) =>
+        one.id === id && one.tenantId === transaction.tenantId && one.leaveRequestId === undefined,
+    );
+    const row = this.rows[index];
+
+    if (row === undefined) return Promise.resolve(false);
+    this.rows[index] = { ...row, leaveRequestId, version: row.version + 1 };
+    return Promise.resolve(true);
+  }
+
+  public forRequest(
+    transaction: Transaction,
+    leaveRequestId: string,
+  ): Promise<LeaveAttachmentState | undefined> {
+    const row = scoped(this.rows, transaction).find((one) => one.leaveRequestId === leaveRequestId);
+
+    return Promise.resolve(row === undefined ? undefined : withoutContent(row));
+  }
+
+  public content(transaction: Transaction, id: string): Promise<Uint8Array | undefined> {
+    return Promise.resolve(scoped(this.rows, transaction).find((one) => one.id === id)?.content);
+  }
+
+  public unclaimedBy(transaction: Transaction, uploadedBy: string): Promise<number> {
+    return Promise.resolve(
+      scoped(this.rows, transaction).filter(
+        (one) => one.uploadedBy === uploadedBy && one.leaveRequestId === undefined,
+      ).length,
+    );
+  }
+
+  /** The upload time is the one a version 7 id carries in its first 48 bits. */
+  public removeUnclaimedBefore(transaction: Transaction, before: Date): Promise<number> {
+    const stale = (one: LeaveAttachmentState): boolean =>
+      one.tenantId === transaction.tenantId &&
+      one.leaveRequestId === undefined &&
+      Number.parseInt(one.id.replaceAll('-', '').slice(0, 12), 16) < before.getTime();
+    const count = this.rows.length;
+    const kept = this.rows.filter((one) => !stale(one));
+
+    this.rows.splice(0, this.rows.length, ...kept);
+    return Promise.resolve(count - kept.length);
+  }
+}
+
+const withoutContent = ({
+  content: _content,
+  ...state
+}: LeaveAttachmentState & { readonly content: Uint8Array }): LeaveAttachmentState => state;

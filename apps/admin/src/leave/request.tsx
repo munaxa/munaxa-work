@@ -166,6 +166,18 @@ const Given = ({
   readonly value: ReactNode | undefined;
 }): ReactNode => (value === undefined ? undefined : <Fact label={label} value={value} />);
 
+/** The attached document, opened through HR's own door (ADR-0086). */
+const documentLink = (t: LeaveProps['t'], request: LeaveRequestView): ReactNode =>
+  request.hasDocument === true ? (
+    <a
+      className="underline underline-offset-4"
+      href={`/leave/requests/${encodeURIComponent(request.leaveRequestId)}/document`}
+      download
+    >
+      {t('admin.leaveDocument.open')}
+    </a>
+  ) : undefined;
+
 /**
  * What the request also carries, when it carries it.
  *
@@ -180,12 +192,19 @@ export const RequestNarrative = ({
 }: RequestProps & { readonly request: LeaveRequestView }): ReactNode => {
   const facts = [
     ['leave.label.reason', request.reasonCode],
-    ['leave.label.attachment', request.attachmentReference],
+    [
+      'leave.label.attachment',
+      request.hasDocument === true ? undefined : request.attachmentReference,
+    ],
     ['leave.label.supersedes', request.supersedesRequestId],
     ['leave.label.cancelledBy', request.cancelledBy],
   ] as const;
 
-  if (request.justification === undefined && request.cancelledAt === undefined) {
+  if (
+    request.justification === undefined &&
+    request.cancelledAt === undefined &&
+    request.hasDocument !== true
+  ) {
     if (facts.every(([, value]) => value === undefined)) return undefined;
   }
 
@@ -204,6 +223,7 @@ export const RequestNarrative = ({
             value={value === undefined ? undefined : <Reference value={value} />}
           />
         ))}
+        <Given label={t('leave.label.attachment')} value={documentLink(t, request)} />
         <Given
           label={t('leave.label.cancelledAt')}
           value={

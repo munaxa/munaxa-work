@@ -67,7 +67,13 @@
     },
     "managerComment": "ملاحظة المدير:",
     "availableDays": "{days} يوم متاح",
-    "oneOfThoseDays": "أحد تلك الأيام"
+    "oneOfThoseDays": "أحد تلك الأيام",
+    "fromTime": "من الساعة",
+    "toTime": "إلى الساعة",
+    "hoursHint": "فقط للإجازة التي تُحسب بالساعات، في يوم واحد.",
+    "document": "مستند (اختياري)",
+    "documentHint": "مثل تقرير طبي. ملف PDF أو JPEG أو PNG حتى 5 ميغابايت. يمكن للموارد البشرية، ولمديرك أو طبيب الشركة عند البت في الطلب، فتحه.",
+    "openDocument": "افتح المستند"
   },
   "payslips": {
     "heading": "قسائم راتبي",

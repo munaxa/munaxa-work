@@ -3,6 +3,11 @@ import type { Command, CommandHandler, Query, QueryHandler, WorkModule } from '@
 import { ALL_LEAVE_PERMISSIONS, LeavePermissions } from './leave-permissions.js';
 import { amendLeaveRequestHandler } from './amendment.use-case.js';
 import {
+  attachmentReadHandlers,
+  uploadLeaveAttachmentHandler,
+  uploadOwnLeaveAttachmentHandler,
+} from './attachment.use-case.js';
+import {
   decideMedicalLeaveRequestHandler,
   readHrQueueHandler,
   readMedicalQueueHandler,
@@ -130,6 +135,10 @@ const commandsOf = (dependencies: LeaveDependencies): readonly CommandHandler<Co
     // Ordered approval steps: a rule's steps, and the company doctor's door.
     setApprovalStepsHandler(dependencies),
     decideMedicalLeaveRequestHandler(dependencies),
+
+    // Documents attached to a request (ADR-0086).
+    uploadOwnLeaveAttachmentHandler(dependencies),
+    uploadLeaveAttachmentHandler(dependencies),
   ] as readonly CommandHandler<Command, unknown>[];
 
 const queriesOf = (dependencies: LeaveDependencies): readonly QueryHandler<Query, unknown>[] =>
@@ -169,4 +178,5 @@ const queriesOf = (dependencies: LeaveDependencies): readonly QueryHandler<Query
     readTeamTypesHandler(dependencies),
     readMedicalQueueHandler(dependencies),
     readHrQueueHandler(dependencies),
+    ...attachmentReadHandlers(dependencies),
   ] as readonly QueryHandler<Query, unknown>[];

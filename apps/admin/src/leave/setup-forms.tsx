@@ -4,7 +4,6 @@ import type { LeavePolicyView, LeaveTypeView } from '@work/leave/contracts';
 
 import {
   BilingualInput,
-  CheckboxInput,
   FieldRow,
   FormCard,
   InlineAction,
@@ -18,11 +17,12 @@ import { today } from '../shell/page-context';
 import {
   assignPolicyToCompany,
   defineLeavePolicy,
-  defineLeaveType,
   grantEntitlement,
   publishLeaveDefinition,
 } from './actions';
 import { PolicySteps, StepFields } from './approval-steps';
+import { createLeaveType } from './type-actions';
+import { DOCUMENT_RULES, UNITS } from './type-values';
 
 /**
  * The forms of the leave set-up screen (C-2): types, policies, and the days people start with.
@@ -157,19 +157,22 @@ export const PoliciesList = ({
 export const TypeForm = ({ t, language, back }: Props): ReactNode => (
   <FormCard
     title={t('admin.leaveSetup.newType')}
-    description={t('admin.leaveSetup.newTypeLead')}
-    action={defineLeaveType}
+    description={t('admin.leaveSetup.newTypeOneStep')}
+    action={createLeaveType}
     back={back}
     submitLabel={t('admin.leaveSetup.addType')}
   >
     <BilingualInput name="name" label={t('admin.leaveSetup.typeName')} language={language} />
     <FieldRow>
-      <TextInput
-        name="code"
-        label={t('admin.form.code')}
-        hint={t('admin.leaveSetup.codeHint')}
+      <SelectInput
+        name="unit"
+        label={t('admin.leaveSetup.unit')}
+        choices={UNITS.map((unit) => ({
+          value: unit,
+          label: t(`admin.leaveSetup.unitOf.${unit}`),
+        }))}
         required
-        dir="ltr"
+        defaultValue="days"
       />
       <SelectInput
         name="paidTreatmentCode"
@@ -181,9 +184,35 @@ export const TypeForm = ({ t, language, back }: Props): ReactNode => (
         required
         defaultValue="paid"
       />
+      <SelectInput
+        name="document"
+        label={t('admin.leaveSetup.document')}
+        choices={DOCUMENT_RULES.map((rule) => ({
+          value: rule,
+          label: t(`admin.leaveSetup.documentRule.${rule}`),
+        }))}
+        required
+        defaultValue="none"
+      />
     </FieldRow>
-    <CheckboxInput name="requiresAttachment" label={t('admin.leaveSetup.requiresAttachment')} />
+    <TypeSteps t={t} />
   </FormCard>
+);
+
+const TypeSteps = ({ t }: { readonly t: Translate }): ReactNode => (
+  <>
+    <div className="flex flex-col gap-1">
+      <span className="text-sm font-medium">{t('admin.leaveSteps.title')}</span>
+      <span className="text-xs text-muted-foreground">{t('admin.leaveSteps.lead')}</span>
+    </div>
+    <StepFields t={t} steps={['line_manager', 'hr']} />
+    <TextInput
+      name="code"
+      label={t('admin.form.code')}
+      hint={t('admin.leaveSetup.codeOptionalHint')}
+      dir="ltr"
+    />
+  </>
 );
 
 export const PolicyForm = ({

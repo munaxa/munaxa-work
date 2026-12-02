@@ -270,7 +270,12 @@
       "not_your_approval_step": "هذا الطلب بانتظار خطوة موافقة أخرى أولاً.",
       "approval_step_unknown": "خطوة الموافقة هذه ليست من: المدير المباشر أو الموارد البشرية أو طبيب الشركة.",
       "approval_step_repeated": "يمكن أن تظهر كل خطوة موافقة مرة واحدة فقط.",
-      "approval_steps_required": "اختر خطوة موافقة واحدة على الأقل."
+      "approval_steps_required": "اختر خطوة موافقة واحدة على الأقل.",
+      "attachment_type_not_allowed": "يجب أن يكون المستند ملف PDF أو JPEG أو PNG.",
+      "attachment_empty": "المستند فارغ.",
+      "attachment_too_large": "حجم المستند أكبر من 5 ميغابايت.",
+      "attachment_not_found": "تعذّر استخدام هذا المستند. اختر الملف مرة أخرى.",
+      "attachment_limit_reached": "لديك عدة مستندات بانتظار إرسالها مع طلب. أرسل طلبك أو انتظر يومًا ثم حاول مرة أخرى."
     },
     "source": {
       "accrual_run": "دورة استحقاق",

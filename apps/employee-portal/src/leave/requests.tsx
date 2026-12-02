@@ -2,6 +2,7 @@ import { Badge, Button, Card, EmptyState, TBody, TD, TH, THead, TR, Table } from
 import type { ReactNode } from 'react';
 
 import { withdrawLeave } from '../app/actions';
+import { BASE_PATH } from '../shell/base-path';
 import { named, requestDays, type Language, type Translate } from '../shell/locale';
 import type { LeaveRequestView, LeaveTypeView } from './views';
 
@@ -96,6 +97,15 @@ const RequestRow = ({
           {t('mine.managerComment')} {request.ownDecision.comment}
         </p>
       )}
+      {request.hasDocument === true ? (
+        <a
+          className="mt-1 block text-xs underline underline-offset-4"
+          href={`${BASE_PATH}/leave/${encodeURIComponent(request.leaveRequestId)}/document`}
+          download
+        >
+          {t('mine.openDocument')}
+        </a>
+      ) : null}
     </TD>
     <TD>
       {UNDECIDED.has(request.state) ? (

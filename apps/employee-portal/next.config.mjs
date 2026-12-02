@@ -18,7 +18,9 @@ const config = {
   poweredByHeader: false,
   // Server actions accept a post only from this origin, which is Next's default; restated so it
   // is not widened by accident.
-  experimental: { serverActions: { allowedOrigins: [] } },
+  // The body limit is raised from 1 MB to fit one leave document (at most 5 MB, ADR-0086) with the
+  // rest of the form.
+  experimental: { serverActions: { allowedOrigins: [], bodySizeLimit: '6mb' } },
   // Every route, page and static file (M-5). Next sets NODE_ENV: production under build and start.
   async headers() {
     return [

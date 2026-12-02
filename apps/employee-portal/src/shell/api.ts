@@ -102,3 +102,64 @@ export const apiPost = <TValue>(path: string, body: unknown): Promise<ApiOutcome
 
 export const signInUrl = (): string | undefined =>
   loadPortalProcessEnvironment().PLATFORM_SIGN_IN_URL;
+
+/**
+ * Uploads one file as the body of a POST, as the reader (ADR-0086: a document for a leave request).
+ * The API checks the type by the file's first bytes and its size; this only sends it.
+ */
+export const apiUpload = async <TValue>(path: string, file: File): Promise<ApiOutcome<TValue>> => {
+  const headers = await headersFor();
+
+  if (headers === undefined) return { kind: 'unauthenticated' };
+  try {
+    const response = await fetch(`${loadPortalProcessEnvironment().WORK_API_URL}/api/v1${path}`, {
+      method: 'POST',
+      cache: 'no-store',
+      headers: {
+        ...headers,
+        'content-type': file.type,
+        'x-file-name': encodeURIComponent(file.name.slice(0, 120)),
+      },
+      body: new Uint8Array(await file.arrayBuffer()),
+    });
+
+    return await outcomeOf<TValue>(response);
+  } catch {
+    return { kind: 'unavailable' };
+  }
+};
+
+const FILE_TYPES = new Set(['application/pdf', 'image/jpeg', 'image/png']);
+
+/** A file from the API, passed to the browser as a download that is never cached or rendered. */
+export const apiFile = async (path: string): Promise<Response> => {
+  const headers = await headersFor();
+  const missing = new Response('Not found', {
+    status: 404,
+    headers: { 'cache-control': 'no-store' },
+  });
+
+  if (headers === undefined) return missing;
+  try {
+    const answer = await fetch(`${loadPortalProcessEnvironment().WORK_API_URL}/api/v1${path}`, {
+      cache: 'no-store',
+      headers,
+    });
+    const type = (answer.headers.get('content-type') ?? '').split(';')[0]?.trim() ?? '';
+
+    if (!answer.ok || !FILE_TYPES.has(type)) return missing;
+    return new Response(await answer.arrayBuffer(), {
+      status: 200,
+      headers: {
+        'content-type': type,
+        'content-disposition': answer.headers.get('content-disposition') ?? 'attachment',
+        'cache-control': 'no-store',
+        'x-content-type-options': 'nosniff',
+        'content-security-policy': "default-src 'none'; sandbox",
+        'referrer-policy': 'no-referrer',
+      },
+    });
+  } catch {
+    return missing;
+  }
+};

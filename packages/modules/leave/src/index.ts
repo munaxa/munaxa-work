@@ -89,6 +89,8 @@ export { LeaveRunController } from './api/run.controller.js';
 export { MyLeaveController } from './api/my-leave.controller.js';
 export { TeamLeaveController } from './api/team-leave.controller.js';
 export { LeaveApprovalStepController } from './api/approval-step.controller.js';
+export { LeaveDocumentController } from './api/document.controller.js';
+export { LeaveDocumentDownloadController } from './api/document-download.controller.js';
 
 /**
  * Test infrastructure.
