@@ -68,6 +68,7 @@
     },
     "rejection": {
       "adjustment_currencies_differ": "The amounts on an adjustment must be in one currency.",
+      "already_decided_by_you": "You have already decided on this change. Another approver must give the next decision.",
       "amount_malformed": "An amount must be whole minor units.",
       "amount_negative": "An amount cannot be negative.",
       "amount_outside_grade_range": "That amount is outside the pay grade's range on that date.",
@@ -75,6 +76,7 @@
       "basis_points_out_of_range": "A percentage must be whole basis points within range.",
       "change_after_employment_end": "A compensation change cannot take effect after the employment ended.",
       "change_before_employment_start": "A compensation change cannot take effect before the employment started.",
+      "change_kind_unknown": "That change kind is not one this product recognises.",
       "code_malformed": "A code may contain lower-case letters, digits and dashes.",
       "compensation_already_recorded": "That compensation has already been recorded from this source.",
       "compensation_source_unknown": "That source is not one this product recognises.",
@@ -91,6 +93,7 @@
       "country_pack_version_required": "A country pack must name its version.",
       "currency_code_malformed": "A currency must be a three-letter ISO 4217 code.",
       "currency_exponent_implausible": "That number of decimal places is not plausible for a currency.",
+      "decision_not_pending": "This change is no longer waiting for a decision. To change an approved or rejected change, reverse the decision or record a new change.",
       "decision_sequence_out_of_range": "A decision's sequence must be a positive whole number.",
       "decision_unknown": "A decision is either an approval or a rejection.",
       "employment_not_found": "No such employment on that date.",
@@ -126,8 +129,7 @@
       "subject_not_found": "No such compensation record.",
       "text_required": "That text is required.",
       "text_requires_both_languages": "Both English and Arabic are required.",
-      "text_too_long": "That text is too long.",
-      "change_kind_unknown": "That change kind is not one this product recognises."
+      "text_too_long": "That text is too long."
     }
   }
 }

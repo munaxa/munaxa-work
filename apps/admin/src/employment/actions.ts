@@ -1,5 +1,6 @@
 'use server';
 
+import { apiRead } from '../shell/api-request';
 import { apiSend, type WriteOutcome } from '../shell/api-write';
 import { backOf, defined, optionalNumber, optionalText, segment, text } from '../shell/form-data';
 import { finish } from '../shell/form-result';
@@ -105,17 +106,38 @@ export const setManager = async (form: FormData): Promise<void> => {
   return finish(outcome, backOf(form), 'admin.result.managerSet');
 };
 
+/**
+ * A person whose job has started is no longer a draft (walkthrough 2 Dec, F3): every hired person
+ * stayed "Draft, not yet active" beside an active job. Best effort, and only from draft: the job has
+ * started whatever People answers, and a person HR archived is never brought back by it.
+ */
+const activateDraftPerson = async (employmentId: string): Promise<void> => {
+  const read = await apiRead<{ readonly employment?: { readonly personId?: string } }>(
+    `/employments/${encodeURIComponent(employmentId)}`,
+  );
+  const personId = read?.employment?.personId;
+  if (personId === undefined) return;
+  const path = `/people/${encodeURIComponent(personId)}`;
+  const person = await apiRead<{ readonly status?: string; readonly version?: number }>(path);
+  if (person?.status !== 'draft' || person.version === undefined) return;
+  await apiSend('PATCH', `${path}/status`, { status: 'active', expectedVersion: person.version });
+};
+
 /** Activates, suspends or reinstates a job. */
 export const changeEmploymentStatus = async (form: FormData): Promise<void> => {
+  const status = text(form, 'status');
   const outcome = await apiSend(
     'POST',
     `/employments/${segment(form, 'employmentId')}/status`,
     defined({
-      status: text(form, 'status'),
+      status,
       reasonCode: optionalText(form, 'reasonCode'),
       expectedVersion: optionalNumber(form, 'expectedVersion') ?? 0,
     }),
   );
+  if (outcome.kind === 'ok' && status === 'active') {
+    await activateDraftPerson(text(form, 'employmentId'));
+  }
   return finish(outcome, backOf(form), 'admin.result.employmentStatusChanged');
 };
 

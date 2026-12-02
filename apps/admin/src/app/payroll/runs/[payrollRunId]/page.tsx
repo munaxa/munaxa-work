@@ -13,13 +13,17 @@ import {
 import { Isolated, Term } from '../../../../payroll/frame';
 import {
   ExceptionsSection,
-  PostureSection,
   RunBoundaries,
   RunCounts,
   RunSummary,
   runTone,
 } from '../../../../payroll/run';
 import { ResultsSection } from '../../../../payroll/results';
+import { RunActions } from '../../../../payroll/controls';
+import { FlashBanner } from '../../../../shell/form-kit';
+import { readFlash } from '../../../../shell/form-result';
+import { currentProfile } from '../../../../shell/session-profile';
+import { employmentNames } from '../../../../shell/choices';
 import {
   AccountingSection,
   AdjustmentsSection,
@@ -69,7 +73,12 @@ const PayrollRunPage = async ({ params, searchParams }: PageProps): Promise<Reac
   // refusals about a payroll that may not exist.
   if (run === undefined) notFound();
 
-  const detail = await loadRunDetail(run);
+  const [detail, profile, flash, names] = await Promise.all([
+    loadRunDetail(run),
+    currentProfile(),
+    readFlash(single(parameters['r'])),
+    employmentNames(language),
+  ]);
 
   return (
     <div dir={directionOf(language)} lang={language}>
@@ -92,13 +101,21 @@ const PayrollRunPage = async ({ params, searchParams }: PageProps): Promise<Reac
           actions={<Term t={t} group="status" value={run.status} tone={runTone(run.status)} />}
         />
 
+        <FlashBanner flash={flash} language={language} />
+
         <RunCounts t={t} run={run} />
 
         <RunSummary t={t} language={language} run={run} />
 
         <Stack gap={8}>
-          <PostureSection t={t} run={run} exceptions={detail.exceptions} />
-          <ResultsSection t={t} language={language} results={detail.results} />
+          <RunActions
+            t={t}
+            language={language}
+            run={run}
+            exceptions={detail.exceptions ?? []}
+            profile={profile}
+          />
+          <ResultsSection t={t} language={language} names={names} results={detail.results} />
           <ExceptionsSection t={t} language={language} exceptions={detail.exceptions} />
           <ApprovalsSection t={t} language={language} approvals={detail.approvals} />
           <AdjustmentsSection t={t} language={language} adjustments={detail.adjustments} />

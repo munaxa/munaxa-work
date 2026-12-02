@@ -1,6 +1,10 @@
 import type { ReactNode } from 'react';
 
 import { loadCompensation } from '../../compensation/api';
+import { employmentNames } from '../../shell/choices';
+import { FlashBanner } from '../../shell/form-kit';
+import { readFlash } from '../../shell/form-result';
+import { currentProfile, holds } from '../../shell/session-profile';
 import { directionOf, isLanguage, translator, type Language } from '../../compensation/locale';
 import {
   AdjustmentsSection,
@@ -44,12 +48,30 @@ interface PageProps {
 const single = (value: string | string[] | undefined): string | undefined =>
   Array.isArray(value) ? value[0] : value;
 
+/** The register, the names behind it, and whether this reader may decide pay changes. */
+const loadPage = async (
+  language: Language,
+  parameters: Record<string, string | string[] | undefined>,
+) => {
+  const [compensation, names, profile, flash] = await Promise.all([
+    loadCompensation(),
+    employmentNames(language),
+    currentProfile(),
+    readFlash(single(parameters['r'])),
+  ]);
+  const approval = holds(profile, 'compensation.approve')
+    ? { back: `/compensation?lang=${language}`, language }
+    : undefined;
+  return { compensation, names, flash, approval };
+};
+
 const CompensationPage = async ({ searchParams }: PageProps): Promise<ReactNode> => {
   const parameters = await searchParams;
   const requested = single(parameters['lang']);
   const language: Language = isLanguage(requested) ? requested : 'en';
   const t = translator(language);
-  const compensation = await loadCompensation();
+  const { compensation, flash, approval, names } = await loadPage(language, parameters);
+  const decisions = { names, ...(approval === undefined ? {} : { approval }) };
 
   return (
     <div
@@ -61,15 +83,27 @@ const CompensationPage = async ({ searchParams }: PageProps): Promise<ReactNode>
         <h1 className="text-2xl font-semibold">{t('compensation.label.compensation')}</h1>
       </header>
 
+      <FlashBanner flash={flash} language={language} />
+
       <DashboardSection
         t={t}
         language={language}
         dashboard={compensation.dashboard}
         unavailable={compensation.unavailable}
       />
-      <RecurringSection t={t} language={language} recurring={compensation.recurring} />
-      <OneTimeSection t={t} language={language} oneTime={compensation.oneTime} />
-      <AdjustmentsSection t={t} language={language} adjustments={compensation.adjustments} />
+      <RecurringSection
+        t={t}
+        language={language}
+        {...decisions}
+        recurring={compensation.recurring}
+      />
+      <OneTimeSection t={t} language={language} {...decisions} oneTime={compensation.oneTime} />
+      <AdjustmentsSection
+        t={t}
+        language={language}
+        {...decisions}
+        adjustments={compensation.adjustments}
+      />
       <PlansSection t={t} language={language} plans={compensation.plans} />
       <StructuresSection
         t={t}

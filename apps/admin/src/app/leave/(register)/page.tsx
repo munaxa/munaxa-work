@@ -5,7 +5,8 @@ import { AccessState } from '../../../shell/access-state';
 import { translator as adminTranslator } from '../../../shell/locale';
 import { accessOf } from '../../../shell/screen-access';
 import { employmentNames } from '../../../shell/choices';
-import { FlashBanner } from '../../../shell/form-kit';
+import { FlashBanner, InlineAction } from '../../../shell/form-kit';
+import { recalculateLeaveBalances } from '../../../leave/actions';
 import { HeaderLinks } from '../../../shell/header-links';
 import { pageContext } from '../../../shell/page-context';
 import { holds } from '../../../shell/session-profile';
@@ -83,6 +84,28 @@ const RegisterBody = ({
   </Stack>
 );
 
+/**
+ * Nothing else runs Leave's recalculation: without this button every balance stays at its last
+ * calculation (0 for a new company) after days are given or taken. Shown only when some wait.
+ */
+const Recalculate = ({
+  t,
+  language,
+}: {
+  readonly t: ReturnType<typeof leaveTranslator>;
+  readonly language: Language;
+}): ReactNode => (
+  <div>
+    <InlineAction
+      action={recalculateLeaveBalances}
+      back={`/leave?lang=${language}`}
+      fields={{}}
+      label={t('admin.leaveSetup.recalculateBalances')}
+      variant="default"
+    />
+  </div>
+);
+
 const LeavePage = async ({ searchParams }: PageProps): Promise<ReactNode> => {
   const context = await pageContext('/leave', searchParams);
   const { language, profile } = context;
@@ -92,6 +115,7 @@ const LeavePage = async ({ searchParams }: PageProps): Promise<ReactNode> => {
     (permission) => holds(profile, permission),
   );
   const canRaise = holds(profile, 'leave.request');
+  const stale = register.dashboard?.balancesAwaitingRecalculation ?? 0;
   // H-3: when nothing answered, say why — signed out, not permitted, or unavailable — rather than
   // always "not signed in".
   const access = registerAnsweredNothing(register) ? await accessOf('/leave/dashboard') : 'ok';
@@ -128,6 +152,9 @@ const LeavePage = async ({ searchParams }: PageProps): Promise<ReactNode> => {
         ) : (
           <>
             <LeaveOverview t={t} dashboard={register.dashboard} />
+            {holds(profile, 'leave.manage') && stale > 0 ? (
+              <Recalculate t={t} language={language} />
+            ) : null}
 
             <RegisterBody
               t={t}

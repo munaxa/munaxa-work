@@ -57,6 +57,9 @@
       "openDirectory": "Open the workforce directory",
       "greeting": "Welcome, {name}",
       "getStarted": "Get started",
+      "forYou": "For you",
+      "myApp": "My leave, requests and payslips",
+      "myTeam": "My team",
       "start": {
         "organization": {
           "title": "Set up your company",
@@ -359,6 +362,7 @@
       "submit": "Send for approval"
     },
     "leaveSetup": {
+      "recalculateBalances": "Recalculate balances",
       "title": "Leave setup",
       "lead": "Set up the kinds of leave your company offers, the rules for approving them, and how many days each person has.",
       "back": "Back to leave",
@@ -486,7 +490,7 @@
       "legalName": "Legal name",
       "preferredName": "Preferred name",
       "personNumber": "Person number",
-      "personNumberHint": "Leave empty to have one given automatically.",
+      "personNumberHint": "Your own number for this person, for example E-1001. Letters, digits and hyphens.",
       "dateOfBirth": "Date of birth",
       "nationalId": "National ID number",
       "nationalIdHint": "Stored protected. Each time someone views it, it is recorded in Audit.",
@@ -497,7 +501,8 @@
       "acknowledgeDuplicates": "Add even if this looks like someone already here",
       "draftHint": "New, not yet active",
       "activate": "Activate",
-      "giveJob": "Give a job"
+      "giveJob": "Give a job",
+      "openProfile": "Open profile"
     },
     "problem": {
       "signedOut": "Your session has ended. Sign in again and try once more.",
@@ -505,6 +510,7 @@
       "forbidden": "You don't have permission to do this. Ask your HR administrator.",
       "notFound": "That record no longer exists, or you can't see it.",
       "conflict": "Someone changed this while you were working on it. Look again and retry.",
+      "refused": "This change could not be made.",
       "invalid": "Some of the details could not be accepted. Check them and try again.",
       "tooMany": "Too many attempts. Wait a minute and try again.",
       "unavailable": "Munaxa Work could not complete this just now. Try again in a moment.",
@@ -564,6 +570,7 @@
       "leaveRequested": "The request has been sent for approval.",
       "leaveTypeDefined": "Leave type added. Make it available when it is ready.",
       "leaveWithdrawn": "The request has been withdrawn.",
+      "leaveBalancesRecalculated": "Leave balances recalculated. Everyone now sees the days they have.",
       "legalEntityRegistered": "Legal registration saved.",
       "managerSet": "Manager saved.",
       "personCreated": "Person added.",
@@ -592,7 +599,20 @@
       "twoStepReset": "Two-step sign-in reset. They were signed out everywhere and emailed, and will set it up again at their next sign-in.",
       "twoStepResetPending": "Request recorded. This person is an administrator or holds a sensitive role, so a second administrator must also press Reset within 24 hours.",
       "setupCode": "Setup code ready. Give it to the employee.",
-      "employeeNumber": "They can now sign in with their employment number too."
+      "employeeNumber": "They can now sign in with their employment number too.",
+      "payrollCalculated": "Payroll calculated. Check the figures, then ask the approver to approve it.",
+      "payrollApproved": "Payroll approved. It can now be finalized.",
+      "payrollFinalized": "Payroll finalized. Payslips are ready for employees.",
+      "payrollReversed": "Payroll reversed. A new run cancels it.",
+      "deductionDefined": "Deduction added. It applies from the next calculation.",
+      "payApproved": "Pay change approved.",
+      "payRejected": "Pay change rejected.",
+      "payApprovedAll": "Pay changes approved. They are used from the next payroll calculation.",
+      "contactAdded": "Contact added.",
+      "contactClosed": "That contact is no longer used.",
+      "addressAdded": "Address added.",
+      "emergencyContactAdded": "Emergency contact added.",
+      "nameRecorded": "Name saved."
     },
     "unit": {
       "day": {
@@ -805,6 +825,122 @@
       "until": "Works once, until",
       "steps": "In the Munaxa Work app or on the sign-in page, they choose \"First time, or have a setup code from your manager?\", type these three, then choose their own password.",
       "once": "This code is shown only now. If it is lost, give a new one."
+    },
+    "payrollRun": {
+      "runTitle": "Run payroll",
+      "runLead": "Calculate the pay for an open period. You can check the figures before anyone approves them.",
+      "calculate": "Calculate payroll",
+      "recalculate": "Recalculate",
+      "approve": "Approve",
+      "finalize": "Finalize",
+      "actionsTitle": "What you can do with this run",
+      "reverseTitle": "Reverse this run",
+      "reverseLead": "A finalized run cannot be edited. Reversing it creates a new run that cancels it, and both stay in the history.",
+      "reverse": "Reverse run",
+      "reason": "Reason",
+      "reasonInvalid": "Choose a reason for the reversal.",
+      "reasons": {
+        "incorrect-input": "Wrong input (salary, attendance or leave)",
+        "missing-employee": "Someone was left out",
+        "wrong-period": "Wrong period",
+        "other": "Other"
+      }
+    },
+    "payrollDeduction": {
+      "title": "Add a deduction",
+      "lead": "A deduction everyone in this payroll group has, such as union dues or a loan repayment. Social security and income tax are calculated by Munaxa from the Jordan rules, so do not add them here.",
+      "save": "Add deduction",
+      "name": "Name",
+      "code": "Short code",
+      "codeHint": "Lower-case letters, digits and hyphens, for example union-dues.",
+      "source": "Kind",
+      "sources": {
+        "voluntary": "Voluntary",
+        "loan_advance": "Loan or advance",
+        "benefit": "Benefit",
+        "payroll_adjustment": "Payroll adjustment"
+      },
+      "basis": "Measured as",
+      "fixed": "A fixed amount",
+      "percentOfGross": "A percentage of gross pay",
+      "amount": "Amount",
+      "amountHint": "Used when it is a fixed amount, for example 5.000.",
+      "percent": "Percentage",
+      "percentHint": "Used when it is a percentage, for example 1.5.",
+      "percentRequired": "Enter the percentage of gross pay.",
+      "amountRequired": "Enter the amount, using no more decimal places than the currency has.",
+      "sourceUnknown": "Choose what the deduction is from the list."
+    },
+    "pay": {
+      "approve": "Approve",
+      "reject": "Reject",
+      "waiting": "{count} pay changes are waiting for your decision.",
+      "approveAll": "Approve all {count}"
+    },
+    "person": {
+      "withheld": "You can't see this part of the profile.",
+      "nothingYet": "Nothing recorded yet.",
+      "contacts": "How to reach them",
+      "channels": {
+        "mobile": "Mobile",
+        "email": "Email",
+        "phone": "Phone",
+        "fax": "Fax",
+        "messaging": "Messaging"
+      },
+      "purposes": {
+        "personal": "Personal",
+        "work": "Work",
+        "emergency": "Emergency"
+      },
+      "primary": "Main",
+      "stopUsing": "Stop using",
+      "addContact": "Add a way to reach them",
+      "add": "Add",
+      "channel": "Type",
+      "purpose": "Use",
+      "value": "Number or address",
+      "makePrimary": "Make this the main one",
+      "addresses": "Address",
+      "addAddress": "Add an address",
+      "addressLead": "The new address starts on the date you choose. The old one stays in the history.",
+      "addressKind": "Kind",
+      "addressKinds": {
+        "residential": "Home",
+        "mailing": "Mailing",
+        "national": "National",
+        "other": "Other"
+      },
+      "street": "Street and building",
+      "city": "City",
+      "country": "Country code",
+      "from": "Starting",
+      "since": "since",
+      "emergency": "Emergency contact",
+      "addEmergency": "Add an emergency contact",
+      "name": "Name",
+      "relationship": "Relationship",
+      "relationships": {
+        "spouse": "Spouse",
+        "parent": "Parent",
+        "child": "Child",
+        "sibling": "Brother or sister",
+        "relative": "Relative",
+        "friend": "Friend"
+      },
+      "telephone": "Telephone",
+      "changeName": "Change the legal name",
+      "changeNameLead": "Use this for a correction or a legal change. The previous name stays in the history.",
+      "saveName": "Save name",
+      "legalName": "Legal name",
+      "back": "Back to people",
+      "openJob": "Open their job",
+      "status": {
+        "draft": "New, not yet active",
+        "active": "Active",
+        "archived": "Archived",
+        "merged": "Merged"
+      }
     }
   }
 }

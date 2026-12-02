@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { redirect } from 'next/navigation';
 import { Card } from '@munaxa/ui';
 
 import { navigationFor } from '../shell/navigation';
@@ -124,6 +125,68 @@ const ScreenLinks = ({
   </div>
 );
 
+interface SelfService {
+  readonly key: 'myTeam' | 'myApp';
+  readonly href: '/team' | '/me';
+}
+
+/**
+ * The person's own apps on this host, team first: the manager portal links to the manager's own
+ * leave, the employee portal does not link to the team. The grants are the ones each portal checks.
+ */
+const selfServiceOf = (profile: SessionProfile | undefined): readonly SelfService[] => [
+  ...(holds(profile, 'leave.read-team') ? [{ key: 'myTeam', href: '/team' } as const] : []),
+  ...(holds(profile, 'leave.read-own') ? [{ key: 'myApp', href: '/me' } as const] : []),
+];
+
+/** Whether any admin screen other than Approvals, which everyone holds, is open to this person. */
+const holdsAdminScreen = (profile: SessionProfile): boolean =>
+  navigationFor(profile.grants).some((section) =>
+    section.destinations.some((destination) => destination.key !== 'approvals'),
+  );
+
+/**
+ * Somebody with no HR screen here (an employee, or a line manager) was left on an empty admin home
+ * with nothing pointing at their own app (walkthrough 2 Dec). Send them to it instead.
+ */
+const sendToOwnApp = (
+  profile: SessionProfile | undefined,
+  own: readonly SelfService[],
+  language: string,
+): void => {
+  const first = own[0];
+  if (profile !== undefined && first !== undefined && !holdsAdminScreen(profile)) {
+    redirect(`${first.href}/?lang=${language}`);
+  }
+};
+
+const ForYou = ({
+  t,
+  language,
+  links,
+}: {
+  readonly t: Translate;
+  readonly language: string;
+  readonly links: readonly SelfService[];
+}): ReactNode =>
+  links.length === 0 ? null : (
+    <Card className="flex flex-col gap-3 rounded-2xl p-5">
+      <h2 className="font-display text-base font-semibold">{t('admin.home.forYou')}</h2>
+      <ul className="flex flex-wrap gap-4">
+        {links.map((link) => (
+          <li key={link.key}>
+            <a
+              href={`${link.href}/?lang=${language}`}
+              className="text-sm underline underline-offset-4"
+            >
+              {t(`admin.home.${link.key}`)}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+
 const HomePage = async ({
   searchParams,
 }: {
@@ -132,6 +195,9 @@ const HomePage = async ({
   const { language, t, profile } = await pageContext('/', searchParams);
 
   if (!(await isSignedIn())) return <AccessState state="unauthenticated" language={language} />;
+
+  const own = selfServiceOf(profile);
+  sendToOwnApp(profile, own, language);
 
   const name = nameIn(profile?.displayName, language);
   const company = nameIn(profile?.organizationName, language);
@@ -166,6 +232,7 @@ const HomePage = async ({
         <GetStarted t={t} language={language} profile={profile} />
       </div>
 
+      <ForYou t={t} language={language} links={own} />
       <ScreenLinks t={t} language={language} profile={profile} />
     </div>
   );

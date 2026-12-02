@@ -149,3 +149,13 @@ export const unmakeLeaveRequest = async (form: FormData): Promise<void> => {
     cancel ? 'admin.result.leaveCancelled' : 'admin.result.leaveWithdrawn',
   );
 };
+
+/**
+ * Recalculates the balances whose ledger moved after they were last calculated (walkthrough 2 Dec:
+ * every balance read 0 because nothing ever ran this). Leave's own command behind `leave.manage`,
+ * idempotent and bounded by the module, so pressing it twice does no harm.
+ */
+export const recalculateLeaveBalances = async (form: FormData): Promise<void> => {
+  const outcome = await apiSend('POST', '/leave/balances/recalculation', {});
+  return finish(outcome, backOf(form), 'admin.result.leaveBalancesRecalculated');
+};

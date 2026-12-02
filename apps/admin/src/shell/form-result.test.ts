@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { bilingual, defined, flag, optionalNumber, optionalText, segment } from './form-data';
-import { problemKey, withFlash } from './form-result';
+import { problemKey, refusalKey, withFlash } from './form-result';
 
 /**
  * The plumbing every form shares (C-2): reading a posted form, and what a refusal is called.
@@ -51,6 +51,14 @@ describe('what a refusal is called', () => {
     expect(problemKey(409)).toBe('admin.problem.conflict');
     expect(problemKey(422)).toBe('admin.problem.invalid');
     expect(problemKey(503)).toBe('admin.problem.unavailable');
+  });
+
+  it('calls a refused business rule refused, not a colleague’s edit', () => {
+    expect(
+      refusalKey(409, undefined, 'employment.rejection.reporting_line_would_close_a_loop'),
+    ).toBe('admin.problem.refused');
+    expect(refusalKey(409, undefined, 'Version 3 was expected.')).toBe('admin.problem.conflict');
+    expect(refusalKey(409, undefined)).toBe('admin.problem.conflict');
   });
 
   it('only ever sends the person back inside this portal', () => {

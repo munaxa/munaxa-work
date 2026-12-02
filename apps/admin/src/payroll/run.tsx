@@ -240,13 +240,9 @@ export const ExceptionsSection = ({
 
 /** What the run record does not do. */
 const RUN_BOUNDARIES = [
-  'payroll.label.boundaryWrites',
-  'payroll.notice.noStatutory',
   'payroll.label.boundaryFigures',
-  'payroll.label.boundaryNames',
   'payroll.notice.noPosting',
   'payroll.notice.noPayment',
-  'admin.notice.readOnly',
 ] as const;
 
 export const RunBoundaries = ({ t }: PayrollProps): ReactNode => (

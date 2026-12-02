@@ -37,22 +37,31 @@ import type { Listing } from './api';
 
 export interface ResultsProps extends PayrollProps {
   readonly language: Language;
+  /** Employment to person name, where the reader may see it; the identifier is shown otherwise. */
+  readonly names?: ReadonlyMap<string, string>;
 }
 
 const ResultRow = ({
   t,
   language,
+  names,
   result,
 }: ResultsProps & { readonly result: PayrollResultView }): ReactNode => (
   <Row>
-    {/* The employment is what identifies the row, so it is the link. Payroll holds no name for it,
-        so the identifier is shown whole — and three rows reading "Open" would identify nothing. */}
-    <TD className="whitespace-nowrap font-mono text-xs">
+    {/* The person is what identifies the row, so it is the link. Payroll holds no name; the name
+        comes from Employment where the reader may see it (F21), else the identifier is shown whole. */}
+    <TD
+      className={
+        names?.has(result.employmentId)
+          ? 'whitespace-nowrap'
+          : 'whitespace-nowrap font-mono text-xs'
+      }
+    >
       <a
         href={`/payroll/results/${result.payrollResultId}?lang=${language}`}
         className="underline underline-offset-4"
       >
-        <Isolated>{reference(result.employmentId)}</Isolated>
+        <Isolated>{names?.get(result.employmentId) ?? reference(result.employmentId)}</Isolated>
       </a>
     </TD>
     <Cell numeric>
@@ -76,6 +85,7 @@ const ResultRow = ({
 export const ResultsSection = ({
   t,
   language,
+  names,
   results,
 }: ResultsProps & { readonly results: Listing<PayrollResultView> | undefined }): ReactNode => {
   const title = t('payroll.label.results');
@@ -101,7 +111,13 @@ export const ResultsSection = ({
         numeric={[1, 2, 3]}
       >
         {results.items.map((result) => (
-          <ResultRow key={result.payrollResultId} t={t} language={language} result={result} />
+          <ResultRow
+            key={result.payrollResultId}
+            t={t}
+            language={language}
+            {...(names === undefined ? {} : { names })}
+            result={result}
+          />
         ))}
       </Rows>
       <p className="text-xs text-muted-foreground">{t('payroll.label.oneResultPerCurrency')}</p>
