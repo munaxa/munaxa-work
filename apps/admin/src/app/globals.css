@@ -39,19 +39,43 @@
 }
 
 /*
- * The rail, matched to Munaxa Docs and School (owner direction, 1 Dec 2026): the platform's light
- * floating rail, kept compact enough to fit a desktop screen whole (about 750px for every screen and
- * group), a hairline before each group after the first, and the current page as a tinted row with a
- * burgundy bar on its leading edge, which is how Docs marks it. On a shorter window the list still
- * scrolls, with a thin scrollbar. The selectors name the platform's own structure (`SidebarNav` is
- * the rail's only `flex-1` navigation), so the platform components are used unchanged.
+ * The rail (2 Dec 2026 restyle, owner's choice on the decision card: "Dark menu like the demo", in
+ * Work's own colours). The rail is Work's deepest maroon (`--primary-950` → `--primary-900`), its
+ * text white, and the current page a pale brand pill (`--primary-100`) with maroon text, as the
+ * reference marks it. The logo sits on its own light tile so the maroon mark never meets the maroon
+ * rail: that is what made the 30 Nov burgundy rail unreadable.
+ *
+ * Set as theme variables on the rail, so every platform piece inside it (the collapse button, the
+ * phone drawer, the group headings) takes the rail's colours rather than the page's. It stays
+ * compact enough to fit a desktop screen whole, with a hairline before each group after the first;
+ * on a shorter window the list scrolls. The selectors name the platform's own structure
+ * (`SidebarNav` is the rail's only `flex-1` navigation), so the platform components are unchanged.
  */
+.work-rail {
+  --card: #370b1f;
+  --card-foreground: #ffffff;
+  --foreground: #ffffff;
+  --muted: rgb(255 255 255 / 0.08);
+  --muted-foreground: rgb(255 255 255 / 0.7);
+  --accent: rgb(255 255 255 / 0.1);
+  --accent-foreground: #ffffff;
+  --border: rgb(255 255 255 / 0.1);
+  --ring: #de95b0;
+  color: #ffffff;
+}
+
+.work-rail .rounded-2xl.bg-card,
+.work-rail.bg-card {
+  background-image: linear-gradient(180deg, #511531 0%, #370b1f 42%, #2b0818 100%);
+  border-color: transparent;
+}
+
 .work-rail nav.flex-1 {
   gap: 0.5rem;
 }
 
 .work-rail nav.flex-1 > div {
-  gap: 0.0625rem;
+  gap: 0.125rem;
 }
 
 .work-rail nav.flex-1 > div + div {
@@ -62,28 +86,230 @@
 .work-rail nav.flex-1 > div > p {
   padding-bottom: 0.125rem;
   font-size: 0.6875rem;
+  color: rgb(255 255 255 / 0.5);
 }
 
 .work-rail nav.flex-1 a {
   padding-block: 0.3125rem;
+  border-radius: 0.75rem;
   font-size: 0.8125rem;
+  transition:
+    background-color 180ms ease,
+    color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.work-rail nav.flex-1 a:not([aria-current='page']):hover {
+  background-color: rgb(255 255 255 / 0.08);
+  color: #ffffff;
 }
 
 .work-rail nav.flex-1 a[aria-current='page'] {
-  background-color: color-mix(in oklab, var(--primary) 8%, transparent);
-  color: var(--foreground);
+  background-color: #f0d6de;
+  color: #370b1f;
   font-weight: 600;
-  box-shadow: inset 2px 0 0 var(--primary);
-}
-
-[dir='rtl'] .work-rail nav.flex-1 a[aria-current='page'] {
-  box-shadow: inset -2px 0 0 var(--primary);
+  box-shadow: 0 6px 16px -8px rgb(0 0 0 / 0.5);
 }
 
 .work-rail nav.flex-1 a[aria-current='page'] svg {
-  color: var(--primary);
+  color: #6e1e43;
+}
+
+.work-rail nav.flex-1 a:focus-visible {
+  box-shadow: 0 0 0 2px #de95b0;
 }
 
 .work-rail .overflow-y-auto {
   scrollbar-width: thin;
+  scrollbar-color: rgb(255 255 255 / 0.25) transparent;
+}
+
+/*
+ * The logo's light tile. The light lockup is shown whatever the page's colour scheme, because the
+ * tile is light in both: the platform picks the lockup by the page's scheme, so this undoes that
+ * choice inside the tile only.
+ */
+.work-logo-tile {
+  background-color: #ffffff;
+}
+.work-logo-tile img.dark\:hidden {
+  display: block;
+}
+.work-logo-tile img.dark\:block {
+  display: none;
+}
+
+/*
+ * The top bar floats over the page: the page shows through it, softly, as the content scrolls
+ * under it.
+ */
+.work-topbar {
+  background-color: color-mix(in oklab, var(--background) 82%, transparent);
+  backdrop-filter: saturate(1.4) blur(12px);
+}
+
+/*
+ * Movement (2 Dec 2026 restyle). Everything below is decoration over a page that is complete
+ * without it, and none of it runs for a reader who asked their system for less motion: the whole
+ * block is inside `prefers-reduced-motion: no-preference`.
+ *
+ * - A page arrives in a short cascade: each block of the page rises into place a moment after the
+ *   one above it. `.work-page` is the shell's wrapper around every screen; its child is the page's
+ *   own column, and the blocks are that column's children.
+ * - Cards that are links lift a little under the pointer; buttons press in when clicked.
+ * - Tabs, rows and pills ease their colours rather than snapping.
+ */
+@keyframes work-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes work-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes work-grow-x {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes work-toast-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 16px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .work-page > * > * {
+    animation: work-rise 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .work-page > * > *:nth-child(2) {
+    animation-delay: 50ms;
+  }
+  .work-page > * > *:nth-child(3) {
+    animation-delay: 100ms;
+  }
+  .work-page > * > *:nth-child(4) {
+    animation-delay: 150ms;
+  }
+  .work-page > * > *:nth-child(5) {
+    animation-delay: 200ms;
+  }
+  .work-page > * > *:nth-child(n + 6) {
+    animation-delay: 250ms;
+  }
+
+  .work-stagger > * {
+    animation: work-rise 480ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  .work-stagger > *:nth-child(2) {
+    animation-delay: 60ms;
+  }
+  .work-stagger > *:nth-child(3) {
+    animation-delay: 120ms;
+  }
+  .work-stagger > *:nth-child(4) {
+    animation-delay: 180ms;
+  }
+  .work-stagger > *:nth-child(5) {
+    animation-delay: 240ms;
+  }
+  .work-stagger > *:nth-child(n + 6) {
+    animation-delay: 300ms;
+  }
+
+  .work-fade-in {
+    animation: work-fade 400ms ease both;
+  }
+
+  .work-grow {
+    transform-origin: left center;
+    animation: work-grow-x 900ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  [dir='rtl'] .work-grow {
+    transform-origin: right center;
+  }
+
+  .work-rail nav.flex-1 a svg {
+    transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .work-rail nav.flex-1 a:hover svg {
+    transform: translateX(2px);
+  }
+  [dir='rtl'] .work-rail nav.flex-1 a:hover svg {
+    transform: translateX(-2px);
+  }
+
+  .work-lift {
+    transition:
+      transform 220ms cubic-bezier(0.16, 1, 0.3, 1),
+      box-shadow 220ms ease,
+      border-color 220ms ease;
+  }
+  .work-lift:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 24px -12px rgb(59 13 34 / 0.25);
+  }
+
+  .work-page :is(button, a.inline-flex) {
+    transition:
+      transform 120ms ease,
+      background-color 160ms ease,
+      color 160ms ease,
+      border-color 160ms ease;
+  }
+  .work-page :is(button, a.inline-flex):active {
+    transform: scale(0.97);
+  }
+
+  .work-page nav ul a,
+  .work-page tbody tr {
+    transition:
+      background-color 180ms ease,
+      color 180ms ease,
+      box-shadow 180ms ease;
+  }
+
+  .work-toast {
+    animation: work-toast-in 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+}
+
+/* Rows of a table answer the pointer, as the demo's do. */
+.work-page tbody tr:hover {
+  background-color: color-mix(in oklab, var(--muted) 60%, transparent);
+}
+
+/* The home ring draws itself from empty; its final state is in the markup. */
+@keyframes work-ring-draw {
+  from {
+    stroke-dashoffset: var(--work-ring-from);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .work-ring {
+    animation: work-ring-draw 1100ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
 }

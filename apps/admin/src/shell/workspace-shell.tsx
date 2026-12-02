@@ -9,22 +9,14 @@ import {
   ProductLogo,
   Sidebar,
   SidebarNav,
-  SidebarTrigger,
-  TopBar,
   type NavigationGroup,
 } from '@munaxa/ui';
 
 import { UNTITLED_GROUP, isCurrent, navigationFor } from './navigation';
 import { navIcon } from './nav-icons';
-import {
-  directionOf,
-  isLanguage,
-  otherThan,
-  translator,
-  type Language,
-  type Translate,
-} from './locale';
-import { SignOutButton } from './sign-out-button';
+import { directionOf, isLanguage, translator, type Language, type Translate } from './locale';
+import type { ShellSession } from './shell-session';
+import { WorkTopBar, nameIn } from './top-bar';
 
 /**
  * The frame every Admin screen sits inside.
@@ -53,44 +45,21 @@ import { SignOutButton } from './sign-out-button';
  * workspace's naming rule refuses — a rule is changed by an ADR, never worked around, and a soft
  * navigation is not worth an ADR. When one is taken, this file is the only place that changes.
  *
- * **It offers no control that does nothing.** There is no search box and no notification bell:
- * search has no endpoint and notifications are not delivered to this portal. The header says who is
- * signed in and for which company, and offers signing out (H-3), because all three are real.
+ * **It offers no control that does nothing.** The search field finds *screens*, which is what it
+ * can find, and says so ("Go to a screen"); there is no people search and no notification bell,
+ * because neither has an endpoint. The account menu says who is signed in and for which company, and
+ * offers switching company, two-step sign-in and signing out (H-3), because all of them are real.
  *
  * **The menu is the person's own.** It lists only the screens the person's Work permissions open
  * (`navigationFor`); a screen they would only be refused from is left out. That is a courtesy, not
  * the check: the API refuses the same requests whether or not the menu showed the way.
  */
 
-/** What the frame knows about the person, read once on the server by the root layout. */
-export interface ShellSession {
-  readonly signedIn: boolean;
-  readonly displayName?: { readonly en?: string; readonly ar?: string };
-  readonly organizationName?: { readonly en?: string; readonly ar?: string };
-  /** The person's Work permissions, or nothing when the API did not say. */
-  readonly grants?: readonly string[];
-  /** Where signing out lands: the sign-in page, or this portal's home. */
-  readonly signOutDestination: string;
-}
-
-const nameIn = (
-  name: { readonly en?: string; readonly ar?: string } | undefined,
-  language: Language,
-): string | undefined => {
-  const chosen = language === 'ar' ? (name?.ar ?? name?.en) : (name?.en ?? name?.ar);
-  return chosen === undefined || chosen.trim() === '' ? undefined : chosen;
-};
+export type { ShellSession } from './shell-session';
 
 /** Keeps the reader on the same screen and changes only the language. */
 const withLanguage = (pathname: string, language: Language): string =>
   `${pathname}?lang=${language}`;
-
-/**
- * Switching language goes through `/session/language`, which remembers the choice in this browser
- * (M-3) and sends the reader back to the same screen in the other language.
- */
-const switchTo = (pathname: string, language: Language): string =>
-  `/session/language?to=${language}&back=${encodeURIComponent(pathname)}`;
 
 const groupsFor = (
   t: (key: string) => string,
@@ -126,11 +95,10 @@ const groupsFor = (
 };
 
 /**
- * The rail, matched to Munaxa Docs and School (owner direction, 1 Dec 2026): the platform's light
- * floating rail with the product logo, an icon on every item, a hairline between groups, and the
- * current page as a tinted row with a burgundy bar on its leading edge, as Docs marks it. The
- * burgundy rail of 30 Nov was dropped: its logo could not be seen and it set Work apart from the
- * other products. `work-rail` sets only spacing and the current-row treatment in `globals.css`.
+ * The rail: Work's deep maroon with white text and a pale pill for the current page (owner's choice
+ * on 2 Dec 2026, "Dark menu like the demo", in Work's own colours), an icon on every item and a
+ * hairline between groups. `work-rail` sets its colours as theme variables in `globals.css`, so the
+ * platform components inside it are used unchanged.
  */
 const RAIL = 'work-rail';
 
@@ -166,114 +134,17 @@ const CompanyCard = ({
   );
 };
 
-/** The product's own logo, as Docs and School show it on their light rails. */
+/**
+ * The product's own logo, on a light tile so the maroon mark is never set on the maroon rail.
+ */
 const Brand = (collapsed: boolean): ReactNode => (
-  <a href="/" aria-label="Munaxa Work">
-    <ProductLogo variant={collapsed ? 'symbol' : 'horizontal'} height={collapsed ? 26 : 24} />
-  </a>
-);
-
-/**
- * The two-language switch.
- *
- * A link rather than a control with state: the language *is* the URL, so switching is navigation,
- * and a button would need client state that the address bar already holds. It names the language it
- * switches to, in that language, which is the one label a reader of either language can read.
- *
- * A plain anchor, like every link in this portal — see the note on `SidebarNav` below.
- */
-const LanguageSwitch = ({
-  pathname,
-  language,
-  label,
-  target,
-}: {
-  readonly pathname: string;
-  readonly language: Language;
-  readonly label: string;
-  readonly target: string;
-}): ReactNode => (
   <a
-    href={switchTo(pathname, otherThan(language))}
-    hrefLang={otherThan(language)}
-    lang={otherThan(language)}
-    aria-label={`${label}: ${target}`}
-    className="rounded-md px-2 py-1 text-sm text-muted-foreground hover:bg-muted hover:text-foreground"
+    href="/"
+    aria-label="Munaxa Work"
+    className={`work-logo-tile inline-flex items-center rounded-xl shadow-sm ${collapsed ? 'p-1.5' : 'px-3 py-2'}`}
   >
-    {target}
+    <ProductLogo variant={collapsed ? 'symbol' : 'horizontal'} height={collapsed ? 24 : 22} />
   </a>
-);
-
-/**
- * Who is signed in (H-3) and in which company, with the way to another (Identity ADR-0010). In the
- * top bar rather than the rail, so the rail holds only the menu and fits a screen without scrolling.
- */
-const Identity = ({
-  t,
-  session,
-  pathname,
-  language,
-}: {
-  readonly t: Translate;
-  readonly session: ShellSession;
-  readonly pathname: string;
-  readonly language: Language;
-}): ReactNode => {
-  const person = nameIn(session.displayName, language);
-  const company = nameIn(session.organizationName, language);
-  if (!session.signedIn) return null;
-  return (
-    <p className="hidden flex-col text-end text-xs leading-tight sm:flex">
-      {person === undefined ? null : (
-        <span className="font-medium text-foreground">
-          <span className="sr-only">{t('admin.shell.signedInAs')} </span>
-          {person}
-        </span>
-      )}
-      <span className="text-muted-foreground">
-        {company === undefined ? null : <span>{company} · </span>}
-        <a
-          className="underline underline-offset-4 hover:text-foreground"
-          href={`/api/auth/organisations?lang=${language}&returnTo=${encodeURIComponent(pathname)}`}
-        >
-          {t('admin.shell.switchOrganisation')}
-        </a>
-        {' · '}
-        <a
-          className="underline underline-offset-4 hover:text-foreground"
-          href={`/api/auth/mfa/recovery-codes?lang=${language}&product=work&returnTo=${encodeURIComponent(pathname)}`}
-        >
-          {t('admin.shell.recoveryCodes')}
-        </a>
-      </span>
-    </p>
-  );
-};
-
-/** The top bar's right-hand side: the person, the language switch, and signing out. */
-const HeaderActions = ({
-  t,
-  session,
-  pathname,
-  language,
-}: {
-  readonly t: Translate;
-  readonly session: ShellSession;
-  readonly pathname: string;
-  readonly language: Language;
-}): ReactNode => (
-  <div className="flex items-center gap-2">
-    <Identity t={t} session={session} pathname={pathname} language={language} />
-    <LanguageSwitch
-      pathname={pathname}
-      language={language}
-      label={t('admin.shell.language')}
-      target={t(otherThan(language) === 'ar' ? 'admin.shell.arabic' : 'admin.shell.english')}
-    />
-    {session.signedIn ? (
-      <SignOutButton label={t('admin.shell.signOut')} destination={session.signOutDestination} />
-    ) : null}
-  </div>
 );
 
 /** The phone menu: the same dark rail, opened over the page. */
@@ -352,17 +223,18 @@ export const WorkspaceShell = ({
             />
           }
           topBar={
-            <TopBar
-              sticky
-              actions={
-                <HeaderActions t={t} session={session} pathname={pathname} language={language} />
-              }
-            >
-              <SidebarTrigger label={t('admin.shell.openNavigation')} />
-            </TopBar>
+            <WorkTopBar
+              t={t}
+              session={session}
+              pathname={pathname}
+              language={language}
+              groups={groups}
+            />
           }
         >
-          {children}
+          <div key={pathname} className="work-page">
+            {children}
+          </div>
         </AppShell>
       </AppShellProvider>
     </div>

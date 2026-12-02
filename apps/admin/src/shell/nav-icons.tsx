@@ -50,8 +50,8 @@ const SHAPES: Readonly<Record<string, Shape>> = {
   recruitment: [
     ['path', { d: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2' }],
     ['circle', { cx: '9', cy: '7', r: '4' }],
-    ['line', {}],
-    ['line', {}],
+    ['line', { x1: '19', x2: '19', y1: '8', y2: '14' }],
+    ['line', { x1: '22', x2: '16', y1: '11', y2: '11' }],
   ],
   // clipboard-check
   onboarding: [
@@ -174,6 +174,21 @@ const SHAPES: Readonly<Record<string, Shape>> = {
       },
     ],
     ['circle', { cx: '16.5', cy: '7.5', r: '.5', fill: 'currentColor' }],
+  ],
+  // search: the top bar's "go to a screen" field
+  search: [
+    ['circle', { cx: '11', cy: '11', r: '8' }],
+    ['path', { d: 'm21 21-4.3-4.3' }],
+  ],
+  // clock: the top bar's date and time
+  clock: [
+    ['circle', { cx: '12', cy: '12', r: '10' }],
+    ['polyline', { points: '12 6 12 12 16 14' }],
+  ],
+  // arrow-right: an action that opens another screen
+  arrow: [
+    ['path', { d: 'M5 12h14' }],
+    ['path', { d: 'm12 5 7 7-7 7' }],
   ],
 };
 

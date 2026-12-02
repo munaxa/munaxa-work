@@ -9,7 +9,10 @@ import { isSignedIn } from '../shell/platform-session';
 import { holds, nameIn, type SessionProfile } from '../shell/session-profile';
 import type { Translate } from '../shell/locale';
 import { todayIn } from '../attendance/exact';
-import { Decisions, QuickActions, TodayFigures, loadHome } from '../home/sections';
+import { navIcon } from '../shell/nav-icons';
+import { Decisions, QuickActions, Summary, loadHome } from '../home/sections';
+import { PayrollCard } from '../home/payroll-card';
+import { TodayCard } from '../home/today';
 
 /**
  * The portal's home: a greeting, the first steps a new company takes, and the screens this person
@@ -49,19 +52,34 @@ const GetStarted = ({
   const steps = START.filter((step) => holds(profile, step.permission));
   if (steps.length === 0) return null;
   return (
-    <Card className="flex flex-col gap-3 rounded-2xl p-5">
+    <Card className="flex flex-col gap-4 rounded-2xl p-5">
       <h2 className="font-display text-lg font-semibold">{t('admin.home.getStarted')}</h2>
-      <ol className="flex flex-col gap-3">
+      <ol className="work-stagger flex flex-col">
         {steps.map((step, index) => (
-          <li key={step.key} className="flex flex-col gap-0.5">
-            <a
-              href={`${step.href}?lang=${language}`}
-              className="text-sm font-medium underline underline-offset-4"
+          <li key={step.key} className="relative flex gap-3 pb-4 last:pb-0">
+            {index === steps.length - 1 ? null : (
+              <span
+                aria-hidden="true"
+                className="absolute start-4 top-9 bottom-1 w-px -translate-x-1/2 bg-border rtl:translate-x-1/2"
+              />
+            )}
+            <span
+              aria-hidden="true"
+              className="flex size-8 shrink-0 items-center justify-center rounded-full border border-primary/30 bg-primary/10 text-sm font-semibold text-primary"
             >
-              {`${String(index + 1)}. ${t(`admin.home.start.${step.key}.title`)}`}
-            </a>
-            <span className="text-sm text-muted-foreground">
-              {t(`admin.home.start.${step.key}.lead`)}
+              {String(index + 1)}
+            </span>
+            <span className="flex min-w-0 flex-col gap-0.5 pt-1">
+              <a
+                href={`${step.href}?lang=${language}`}
+                className="text-sm font-semibold text-foreground underline-offset-4 hover:text-primary hover:underline"
+              >
+                <span className="sr-only">{`${String(index + 1)}. `}</span>
+                {t(`admin.home.start.${step.key}.title`)}
+              </a>
+              <span className="text-sm text-muted-foreground">
+                {t(`admin.home.start.${step.key}.lead`)}
+              </span>
             </span>
           </li>
         ))}
@@ -89,9 +107,15 @@ const ScreenLinks = ({
             <li key={entry.key}>
               <a
                 href={`${entry.href}?lang=${language}`}
-                className="text-sm underline underline-offset-4"
+                className="work-lift flex items-center gap-2.5 rounded-xl border border-border bg-background/60 px-3 py-2 text-sm font-medium hover:border-primary/40 hover:text-primary"
               >
-                {t(`admin.nav.${entry.key}`)}
+                <span
+                  aria-hidden="true"
+                  className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary [&_svg]:size-3.5"
+                >
+                  {navIcon(entry.key)}
+                </span>
+                <span className="truncate">{t(`admin.nav.${entry.key}`)}</span>
               </a>
             </li>
           ))}
@@ -183,7 +207,7 @@ const HomePage = async ({
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-6 md:p-8">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-1">
-          <p className="text-sm text-muted-foreground">
+          <p className="text-sm font-medium text-primary">
             {company === undefined ? t('admin.home.lead') : company}
           </p>
           <h1 className="font-display text-3xl font-semibold tracking-tight">
@@ -191,13 +215,19 @@ const HomePage = async ({
               ? t('admin.home.title')
               : t('admin.home.greeting').replace('{name}', name)}
           </h1>
+          <Summary t={t} data={data} />
         </div>
         <QuickActions t={t} language={language} profile={profile} />
       </header>
 
-      <TodayFigures t={t} data={data} />
+      {data.attendance === undefined && data.payroll === undefined ? null : (
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
+          <TodayCard t={t} language={language} attendance={data.attendance} />
+          <PayrollCard t={t} language={language} payroll={data.payroll} />
+        </div>
+      )}
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
         <Decisions t={t} language={language} pending={data.pending} />
         <GetStarted t={t} language={language} profile={profile} />
       </div>
