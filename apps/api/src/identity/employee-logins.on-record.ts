@@ -1,5 +1,8 @@
 import { ForbiddenException } from '@nestjs/common';
 import { unwrapOrThrow, type IdentityDispatcher } from '@work/identity';
+import type { PermissionChecker } from '@work/kernel';
+
+import { MANAGE } from './work-role-calls.js';
 
 /**
  * Security review of walkthrough F5, H-1: somebody who gives employee logins without administering
@@ -30,12 +33,16 @@ const currentEmail = (contact: ContactLike, today: string): string | undefined =
   return contact.value.trim().toLowerCase();
 };
 
-/** Refuses unless `email` is a current email contact of the person who holds `employmentId`. */
+/**
+ * Unless the caller administers members, refuses an `email` that is not a current email contact of
+ * the person who holds `employmentId`. A login with no address is not this rule's (see ADR-0083).
+ */
 export const requireEmailOnRecord = async (
   dispatcher: IdentityDispatcher,
-  employmentId: string,
-  email: string,
+  checker: PermissionChecker,
+  { employmentId, email }: { readonly employmentId: string; readonly email?: string | undefined },
 ): Promise<void> => {
+  if (email === undefined || (await checker.holds(MANAGE))) return;
   const found = unwrapOrThrow(
     await dispatcher.ask<
       { readonly employment?: { readonly personId?: unknown } },
