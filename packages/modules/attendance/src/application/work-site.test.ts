@@ -81,11 +81,15 @@ describe('Work sites and the clock-in check', () => {
       testClock.value = at;
 
       expect((await punch(employee(mine), 'no-site-0001')).ok).toBe(true);
+      // Not checked, so the rounded location is kept as before, and no site is named.
+      expect((await punch(employee(mine), 'no-site-0002', atTheOffice)).ok).toBe(true);
+      expect(stores.events.rows[1]).toMatchObject({ latitude: 31.9541, longitude: 35.9107 });
+      expect(stores.events.rows[1]?.workSiteId).toBeUndefined();
       const view = await ask<OwnAttendanceView>(employee(mine), {
         queryName: 'attendance.my-attendance',
       });
       expect(view.ok && view.value.locationRequired).toBe(false);
-      expect(stores.events.rows).toHaveLength(1);
+      expect(stores.events.rows).toHaveLength(2);
     });
   });
 
@@ -111,6 +115,11 @@ describe('Work sites and the clock-in check', () => {
 
       expect((await punch(employee(mine), 'inside-0001', atTheOffice)).ok).toBe(true);
       expect(stores.events.rows).toHaveLength(1);
+      // Owner decision 2 Dec 2026: a checked punch keeps which site it was, and no coordinates.
+      expect(stores.events.rows[0]).toMatchObject({ workSiteId: site.id });
+      expect(stores.events.rows[0]?.latitude).toBeUndefined();
+      expect(stores.events.rows[0]?.longitude).toBeUndefined();
+      expect(stores.events.rows[0]?.locationAccuracyMetres).toBeUndefined();
 
       const view = await ask<OwnAttendanceView>(employee(mine), {
         queryName: 'attendance.my-attendance',

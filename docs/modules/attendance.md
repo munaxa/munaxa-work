@@ -108,7 +108,9 @@ location is sent and falls inside a site the person may use (`location_required`
 `outside_work_site`). A person may be held to one site, or marked remote (not checked); everyone
 else may use any active site. Clocks, imports and an administrator's entries are not checked.
 Managing sites and rules needs `attendance.policy.manage` (HR administrator and HR officer). The
-employee's own read says only `locationRequired`, never where a site is.
+employee's own read says only `locationRequired`, never where a site is. A punch that passed the
+check keeps which site it was made at and no coordinates (owner decision 2 Dec 2026); an unchecked
+punch keeps the rounded location as before.
 
 ## What it does not do, and where that is written
 

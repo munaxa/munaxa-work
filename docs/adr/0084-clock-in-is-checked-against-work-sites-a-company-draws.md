@@ -34,10 +34,14 @@ tenant has at least one active site and the person is not remote:
 - no location in the request: refused, `attendance.rejection.location_required`;
 - the location is farther from every allowed site than its radius plus the phone's reported
   accuracy, capped at 50 m: refused, `attendance.rejection.outside_work_site`;
-- otherwise the punch is recorded exactly as before.
+- otherwise the punch is recorded, with the site it was made at.
 
-A refused punch records nothing. The check uses the location as sent; only the coarsened one
-(4 decimal places, about 11 m) is stored on the event, unchanged from work#96.
+**What is kept (owner decision 2 Dec 2026, 14:03 UTC, "keep only the site name"):** a punch that
+passed the check keeps which site it was made at (`work_site_id` on the event, the nearest site
+when areas overlap) and **no coordinates**; the database refuses a row with both. A refused punch
+records nothing. A punch that is not checked (a remote person, or a company with no active site)
+keeps the coarsened location (4 decimal places, about 11 m) as before, unchanged from work#96.
+The site, like coordinates, is shown only to a reader holding `attendance.event.read`.
 
 **Only an employee's own punch is checked.** A clock, an import and an administrator's or
 correction's entry are decisions by somebody accountable for them and stay unchecked.
@@ -65,8 +69,9 @@ permission: where a person must stand to clock in is attendance policy.
 - Indoors a phone can be 20 to 40 m out, which the capped accuracy allowance absorbs; a site drawn
   too tight still refuses honest people, so 150 m is the default.
 - Removing a site removes the rules that named it, so those people fall back to any active site.
-- No history of where people were is added: sites and rules are a company's settings, and the
-  punch's own evidence is unchanged.
+- No history of where people were is added: sites and rules are a company's settings, and a
+  checked punch keeps less than before (a site, not a position). This answers the security
+  review's M-1 (platform#314).
 
 ## Alternatives considered
 

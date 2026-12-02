@@ -125,6 +125,40 @@ suite('Attendance persistence', () => {
     expect(events[0]?.locationAccuracyMetres).toBe(12);
   });
 
+  /** A punch checked inside a work site keeps the site and no coordinates (ADR-0084). */
+  it('round-trips the work site of a checked punch, and refuses it beside coordinates', async () => {
+    const employmentId = await fixture.seedEmployment(TENANT_A);
+    const workSiteId = '01900000-0000-7000-8000-0000000000a1';
+
+    await fixture.asTenant(TENANT_A, (transaction) =>
+      fixture.stores.events.insert(transaction, anEvent(TENANT_A, employmentId, { workSiteId })),
+    );
+
+    const events = await fixture.asTenant(TENANT_A, (transaction) =>
+      fixture.stores.events.forDay(transaction, employmentId, '2026-05-04'),
+    );
+
+    expect(events[0]?.workSiteId).toBe(workSiteId);
+    expect(events[0]?.latitude).toBeUndefined();
+
+    const both = await fixture
+      .asTenant(TENANT_A, (transaction) =>
+        fixture.stores.events.insert(
+          transaction,
+          anEvent(TENANT_A, employmentId, {
+            workSiteId,
+            latitude: 24.7136,
+            longitude: 46.6753,
+            idempotencyKey: 'both-place-kinds',
+          }),
+        ),
+      )
+      .then(() => undefined)
+      .catch((error: unknown) => error);
+
+    expect((both as { code?: string } | undefined)?.code).toBe('23514');
+  });
+
   /**
    * The reconciliation read, against the real partial index.
    *

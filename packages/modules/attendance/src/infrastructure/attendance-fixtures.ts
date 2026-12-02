@@ -116,6 +116,7 @@ export interface EventOverrides {
   readonly deviceReference?: string;
   readonly latitude?: number;
   readonly longitude?: number;
+  readonly workSiteId?: string;
 }
 
 export const anEvent = (
@@ -148,6 +149,7 @@ export const anEvent = (
         ? {}
         : { deviceReference: overrides.deviceReference }),
       ...location,
+      ...(overrides.workSiteId === undefined ? {} : { workSiteId: overrides.workSiteId }),
       reportedAt,
       receivedAt: reportedAt,
       zone: 'Asia/Riyadh',

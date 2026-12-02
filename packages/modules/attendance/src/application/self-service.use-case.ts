@@ -19,7 +19,7 @@ import { AttendancePermissions } from './attendance-permissions.js';
 import { DEFAULT_ZONE, zoneFor } from './expectation-resolution.js';
 import { recordEventHandler, type EventRecorded } from './ingest.use-case.js';
 import type { PunchLocation } from '../domain/time-event.js';
-import { checkPunchPlace, sitesFor } from '../domain/work-site.js';
+import { checkPunchPlace, sitesFor, type WorkSiteState } from '../domain/work-site.js';
 import {
   currentPunches,
   MAX_OWN_RANGE_DAYS,
@@ -49,13 +49,15 @@ import {
  *   used can never return their punch (`alreadyRecorded`) to this caller.
  *
  * Reads leave out device evidence and coordinates, which `attendance.read-own` does not cover.
- * The app may send where the phone was (`location`); it is stored as the punch's evidence through
- * the same validation as any other source, and the employee's own reads never return it.
+ * The app may send where the phone was (`location`). Where no work site applies it is stored,
+ * coarsened, as the punch's evidence through the same validation as any other source, and the
+ * employee's own reads never return it.
  *
  * **Where the company has work sites, the punch must be made inside one (ADR-0084).** Checked here,
  * on the server, before ingestion: a punch with no location, or outside every site this person may
  * use, is refused (`location_required`, `outside_work_site`) and nothing is recorded. Checked
- * against the location exactly as the phone sent it; only the coarsened one is stored.
+ * against the location exactly as the phone sent it. A punch that passes keeps only which site it
+ * was made at and no coordinates (owner decision 2 Dec 2026, "keep only the site name").
  */
 
 export interface ReadMyAttendance extends Query {
@@ -225,7 +227,7 @@ export const recordMyPunchHandler = (
         ...(command.capturedOffline === undefined
           ? {}
           : { capturedOffline: command.capturedOffline }),
-        ...(command.location === undefined ? {} : { location: ownLocation(command.location) }),
+        ...evidenceOf(place.value.site, command.location),
       });
 
       if (!recorded.ok) return recorded;
@@ -242,6 +244,18 @@ export const recordMyPunchHandler = (
       });
     },
   };
+};
+
+/**
+ * What a punch keeps about where it was made: the site, when the area check matched one, and
+ * otherwise the coarsened location, when the phone sent one. Never both.
+ */
+const evidenceOf = (
+  site: WorkSiteState | undefined,
+  location: PunchLocation | undefined,
+): { readonly workSiteId: string } | { readonly location: PunchLocation } | object => {
+  if (site !== undefined) return { workSiteId: site.id };
+  return location === undefined ? {} : { location: ownLocation(location) };
 };
 
 /** Only the three fields a punch location has: nothing else the app sent is carried into the row. */

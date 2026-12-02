@@ -39,6 +39,7 @@ export interface TimeEventRow {
   readonly latitude: string | number | null;
   readonly longitude: string | number | null;
   readonly location_accuracy_metres: number | string | null;
+  readonly work_site_id: string | null;
   readonly note: string | null;
   readonly import_batch_id: string | null;
   readonly metadata: Metadata;
@@ -48,8 +49,8 @@ export interface TimeEventRow {
 export const EVENT_COLUMNS = `e.id, e.tenant_id, e.employment_id, e.kind, e.source, e.source_reference,
   e.device_reference, e.event_key, e.occurred_at, e.reported_at, e.received_at, e.clock_skew_seconds,
   e.captured_offline, e.zone, ${civilDateColumn('e.attendance_date', 'attendance_date')},
-  e.supersedes_event_id, e.latitude, e.longitude, e.location_accuracy_metres, e.note,
-  e.import_batch_id, e.metadata, e.version`;
+  e.supersedes_event_id, e.latitude, e.longitude, e.location_accuracy_metres,
+  e.work_site_id, e.note, e.import_batch_id, e.metadata, e.version`;
 
 /**
  * Punch location evidence, and nothing derived from it.
@@ -77,7 +78,12 @@ const provenanceOf = (
 ): Partial<
   Pick<
     TimeEventState,
-    'sourceReference' | 'deviceReference' | 'supersedesEventId' | 'note' | 'importBatchId'
+    | 'sourceReference'
+    | 'deviceReference'
+    | 'supersedesEventId'
+    | 'note'
+    | 'importBatchId'
+    | 'workSiteId'
   >
 > => ({
   ...(row.source_reference === null ? {} : { sourceReference: row.source_reference }),
@@ -85,6 +91,7 @@ const provenanceOf = (
   ...(row.supersedes_event_id === null ? {} : { supersedesEventId: row.supersedes_event_id }),
   ...(row.note === null ? {} : { note: row.note }),
   ...(row.import_batch_id === null ? {} : { importBatchId: row.import_batch_id }),
+  ...(row.work_site_id === null ? {} : { workSiteId: row.work_site_id }),
 });
 
 export const toTimeEvent = (row: TimeEventRow): TimeEventState => ({
@@ -128,6 +135,7 @@ export const timeEventInsert = (state: TimeEventState): RowValues => ({
   latitude: orNull(state.latitude),
   longitude: orNull(state.longitude),
   location_accuracy_metres: orNull(state.locationAccuracyMetres),
+  work_site_id: orNull(state.workSiteId),
   note: orNull(state.note),
   import_batch_id: orNull(state.importBatchId),
   metadata: JSON.stringify(state.metadata),

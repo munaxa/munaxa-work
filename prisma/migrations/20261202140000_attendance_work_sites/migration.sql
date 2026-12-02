@@ -67,3 +67,14 @@ comment on table attendance_work_site is
   'A place a company drew for the clock-in check: a centre and a radius. Read only by that check and the screen that sets it up (ADR-0084).';
 comment on table attendance_site_rule is
   'How one employment is checked at clock-in: held to one site, or remote (not checked). No row: any active site (ADR-0084).';
+
+-- Owner decision 2 Dec 2026, "keep only the site name": a punch that passed the area check keeps
+-- which site it was made at, and no coordinates. No foreign key, for the same reason as the rule's
+-- site_id: a removed site must not take the punches made there with it.
+alter table attendance_time_event add column work_site_id uuid;
+alter table attendance_time_event
+  add constraint attendance_time_event_work_site_check
+    check (work_site_id is null or (latitude is null and longitude is null));
+
+comment on column attendance_time_event.work_site_id is
+  'The work site whose area this own punch was checked inside (ADR-0084). Set only with no coordinates: a checked punch keeps the site, not the position.';

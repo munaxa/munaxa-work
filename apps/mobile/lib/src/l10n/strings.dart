@@ -481,8 +481,8 @@ class S {
 
   /// When the company checks where people clock in (a work site's area).
   String get locationChecked => _t(
-    'Clock in and out at your work site. Your location is checked and saved with each punch.',
-    'سجّل الحضور والانصراف في موقع عملك. يُتحقَّق من موقعك ويُحفظ مع كل تسجيل.',
+    'Clock in and out at your work site. Your location is checked, and only the site name is saved.',
+    'سجّل الحضور والانصراف في موقع عملك. يُتحقَّق من موقعك، ويُحفظ اسم الموقع فقط.',
   );
   String get locationNeededOff => _t(
     'Location is off for Munaxa Work. Turn it on to clock in at your work site.',

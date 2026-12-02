@@ -85,7 +85,14 @@ describe('Work sites and the clock-in area check (ADR-0084)', () => {
   });
 
   it('an employment with no rule may use any active site', () => {
-    expect(checkPunchPlace([office, warehouse], undefined, northOf(warehouse, 20)).ok).toBe(true);
+    expect(checkPunchPlace([office, warehouse], undefined, northOf(warehouse, 20))).toMatchObject({
+      ok: true,
+      value: { site: { id: warehouse.id } },
+    });
+  });
+
+  it('names no site when the check does not apply', () => {
+    expect(checkPunchPlace([], undefined, northOf(office, 20))).toEqual({ ok: true, value: {} });
   });
 
   it('an employment held to one site may not clock in at another', () => {

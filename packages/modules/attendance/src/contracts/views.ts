@@ -50,6 +50,11 @@ export interface TimeEventView {
   readonly latitude?: number;
   readonly longitude?: number;
   readonly locationAccuracyMetres?: number;
+  /**
+   * The work site whose area this punch was checked inside (ADR-0084), under the same
+   * `attendance.event.read` rule. A checked punch keeps this and no coordinates.
+   */
+  readonly workSiteId?: string;
   readonly note?: string;
 }
 

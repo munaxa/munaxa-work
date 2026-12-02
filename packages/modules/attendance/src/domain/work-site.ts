@@ -140,19 +140,29 @@ export const sitesFor = (
   return active;
 };
 
+/** What the check found: the site the punch was made at, or nothing when no site applies. */
+export interface PunchPlace {
+  readonly site?: WorkSiteState;
+}
+
 /**
- * The check itself. Accepted when no site applies to this employment, or when the reading is inside
- * one of the sites that do. Refused when a site applies and there is no reading, or it is outside.
+ * The check itself. Accepted when no site applies to this employment (no `site`), or when the
+ * reading is inside one of the sites that do (that `site`, the nearest when areas overlap). Refused
+ * when a site applies and there is no reading, or it is outside.
  */
 export const checkPunchPlace = (
   sites: readonly WorkSiteState[],
   rule: SiteRuleState | undefined,
   location: PunchLocation | undefined,
-): AttendanceResult<true> => {
+): AttendanceResult<PunchPlace> => {
   const allowed = sitesFor(sites, rule);
 
-  if (allowed.length === 0) return accept(true);
+  if (allowed.length === 0) return accept({});
   if (location === undefined) return refuse('location_required');
-  if (allowed.some((site) => insideSite(site, location))) return accept(true);
-  return refuse('outside_work_site');
+
+  const inside = allowed
+    .filter((site) => insideSite(site, location))
+    .sort((a, b) => distanceMetres(a, location) - distanceMetres(b, location));
+
+  return inside[0] === undefined ? refuse('outside_work_site') : accept({ site: inside[0] });
 };

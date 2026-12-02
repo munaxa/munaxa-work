@@ -1671,6 +1671,9 @@ model AttendanceTimeEvent {
   latitude           Decimal?  @db.Decimal(9, 6)
   longitude          Decimal?  @db.Decimal(9, 6)
   location_accuracy_metres Int?
+  /// The work site whose area an own punch was checked inside (ADR-0084). Set only with no
+  /// coordinates: the owner chose to keep only which site it was (2 Dec 2026).
+  work_site_id       String?   @db.Uuid
   note               String?   @db.VarChar(1024)
   import_batch_id    String?   @db.Uuid
   metadata           Json
