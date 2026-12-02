@@ -172,4 +172,17 @@ describeWithDatabase('what the repositories return', () => {
     expect(closed?.value).toBe('+966501234567');
     expect(closed?.effectiveTo).toEqual(june);
   });
+
+  it('lists possible duplicates with and without a status filter (both answered 500)', async () => {
+    const page = { limit: 10, offset: 0 };
+    const all = await fixture.asTenant(TENANT_A, (transaction) =>
+      fixture.stores.duplicates.list(transaction, page),
+    );
+    const pending = await fixture.asTenant(TENANT_A, (transaction) =>
+      fixture.stores.duplicates.list(transaction, { ...page, status: 'pending' }),
+    );
+
+    expect(all).toEqual({ items: [], total: 0 });
+    expect(pending).toEqual({ items: [], total: 0 });
+  });
 });

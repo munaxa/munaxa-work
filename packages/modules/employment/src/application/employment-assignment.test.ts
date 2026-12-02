@@ -289,6 +289,53 @@ describe('the managerial relationship', () => {
       expect(inJune.value.employment.managerEmploymentId).toBe(first.employmentId);
     }));
 
+  /** A back-dated manager change answered 500 against PostgreSQL (walkthrough 2 Dec). */
+  it('bounds a back-dated manager change at the start of the change that already followed it', () =>
+    asTenant(TENANT_A, async () => {
+      const employee = await anActiveEmployment(harness);
+      const first = await anActiveEmployment(harness);
+      const second = await anActiveEmployment(harness);
+      const third = await anActiveEmployment(harness);
+
+      await send(harness, {
+        commandName: 'employment.change-manager',
+        employmentId: employee.employmentId,
+        managerEmploymentId: first.employmentId,
+        effectiveFrom: MARCH,
+      });
+      await send(harness, {
+        commandName: 'employment.change-manager',
+        employmentId: employee.employmentId,
+        managerEmploymentId: second.employmentId,
+        effectiveFrom: SEPTEMBER,
+      });
+
+      const backDated = await send(harness, {
+        commandName: 'employment.change-manager',
+        employmentId: employee.employmentId,
+        managerEmploymentId: third.employmentId,
+        effectiveFrom: JUNE,
+      });
+
+      expect(backDated.ok).toBe(true);
+
+      const managerOn = async (asOf: Date): Promise<string | undefined> => {
+        const read = await ask<EmploymentSnapshot>(harness, {
+          queryName: 'employment.read-employment',
+          employmentId: employee.employmentId,
+          asOf,
+        });
+
+        if (!read.ok) throw new Error('expected a snapshot');
+        return read.value.employment.managerEmploymentId;
+      };
+
+      // March→June the first, June→September the third, September onward the second.
+      expect(await managerOn(new Date('2026-04-15T00:00:00Z'))).toBe(first.employmentId);
+      expect(await managerOn(new Date('2026-07-15T00:00:00Z'))).toBe(third.employmentId);
+      expect(await managerOn(new Date('2026-10-15T00:00:00Z'))).toBe(second.employmentId);
+    }));
+
   it('refuses a manager whose own employment has ended', () =>
     asTenant(TENANT_A, async () => {
       const employee = await anActiveEmployment(harness);
@@ -331,6 +378,41 @@ describe('the managerial relationship', () => {
         commandName: 'employment.change-manager',
         employmentId: top.employmentId,
         managerEmploymentId: middle.employmentId,
+      });
+
+      expect(circular.ok).toBe(false);
+      if (!circular.ok && circular.error.kind === 'conflict') {
+        expect(circular.error.reason).toBe('reporting_line_would_close_a_loop');
+      } else {
+        throw new Error('expected a conflict');
+      }
+    }));
+
+  /** Saved against PostgreSQL once a later change was scheduled (walkthrough 2 Dec). */
+  it('refuses a loop that exists today although a later change is already scheduled', () =>
+    asTenant(TENANT_A, async () => {
+      const top = await anActiveEmployment(harness);
+      const middle = await anActiveEmployment(harness);
+      const elsewhere = await anActiveEmployment(harness);
+
+      await send(harness, {
+        commandName: 'employment.change-manager',
+        employmentId: middle.employmentId,
+        managerEmploymentId: top.employmentId,
+        effectiveFrom: MARCH,
+      });
+      await send(harness, {
+        commandName: 'employment.change-manager',
+        employmentId: middle.employmentId,
+        managerEmploymentId: elsewhere.employmentId,
+        effectiveFrom: SEPTEMBER,
+      });
+
+      const circular = await send(harness, {
+        commandName: 'employment.change-manager',
+        employmentId: top.employmentId,
+        managerEmploymentId: middle.employmentId,
+        effectiveFrom: JUNE,
       });
 
       expect(circular.ok).toBe(false);

@@ -118,7 +118,12 @@ const writeAssignment = async (
   transaction: Transaction,
   dependencies: EmploymentDependencies,
   command: CreateAssignmentCommand,
-  placement: { readonly assignmentType: AssignmentType; readonly effectiveFrom: Date },
+  placement: {
+    readonly assignmentType: AssignmentType;
+    readonly effectiveFrom: Date;
+    /** Where a back-dated move ends: the start of the move that already followed it. */
+    readonly effectiveTo?: Date | undefined;
+  },
 ): Promise<Result<AssignmentAffected, HandlerFailure>> => {
   const now = dependencies.clock.now();
   const assignment = EmploymentAssignment.create(
@@ -132,6 +137,7 @@ const writeAssignment = async (
       ...(command.fte === undefined ? {} : { fte: command.fte }),
       ...(command.reasonCode === undefined ? {} : { reasonCode: command.reasonCode }),
       effectiveFrom: placement.effectiveFrom,
+      ...(placement.effectiveTo === undefined ? {} : { effectiveTo: placement.effectiveTo }),
     },
     originOfCurrentRequest(),
     now,
@@ -205,15 +211,17 @@ export const changeAssignmentHandler = (
 
       if (closed !== undefined) return closed;
 
+      // A back-dated move is written already bounded at the start of the move that followed it.
+      // Writing it open and closing it afterwards meant two open primaries for an instant, which
+      // the database's one-open-primary index refuses: the transfer answered 500 (walkthrough 2 Dec).
+      // Without the bound, March→ and June→ would both be in force from June, which the kernel's
+      // `Timeline` refuses to represent.
       return writeAssignment(
         transaction,
         dependencies,
         { ...command, commandName: 'employment.create-assignment' },
-        {
-          assignmentType: 'primary',
-          effectiveFrom,
-        },
-      ).then((result) => boundNewPeriod(result, transaction, dependencies, boundedAt, now));
+        { assignmentType: 'primary', effectiveFrom, effectiveTo: boundedAt },
+      );
     }),
 });
 
@@ -237,37 +245,4 @@ const closeSuperseded = async (
   );
   transaction.collect(previous.pullEvents());
   return undefined;
-};
-
-/**
- * Bounds a back-dated move at the start of whatever already followed it.
- *
- * Without this, recording a March transfer for somebody who also moved in June would leave two
- * periods in force from June onward — which the kernel's `Timeline` refuses to represent, so the
- * next read of that employment's history would throw rather than answer.
- */
-const boundNewPeriod = async (
-  result: Result<AssignmentAffected, HandlerFailure>,
-  transaction: Transaction,
-  dependencies: EmploymentDependencies,
-  boundedAt: Date | undefined,
-  now: Date,
-): Promise<Result<AssignmentAffected, HandlerFailure>> => {
-  if (!result.ok || boundedAt === undefined) return result;
-
-  const created = await dependencies.stores.assignments.byId(
-    transaction,
-    result.value.assignmentId,
-  );
-
-  if (created === undefined) return result;
-
-  const assignment = EmploymentAssignment.rehydrate(created);
-  const closed = assignment.closeAt(boundedAt, originOfCurrentRequest(), now);
-
-  if (!closed.ok) return refusedBy(closed.error);
-
-  await dependencies.stores.assignments.update(transaction, assignment.snapshot(), created.version);
-  transaction.collect(assignment.pullEvents());
-  return result;
 };

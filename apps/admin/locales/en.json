@@ -52,6 +52,9 @@
       "openDirectory": "Open the workforce directory",
       "greeting": "Welcome, {name}",
       "getStarted": "Get started",
+      "forYou": "For you",
+      "myApp": "My leave, requests and payslips",
+      "myTeam": "My team",
       "start": {
         "organization": {
           "title": "Set up your company",
@@ -329,6 +332,7 @@
       "submit": "Send for approval"
     },
     "leaveSetup": {
+      "recalculateBalances": "Recalculate balances",
       "title": "Leave setup",
       "lead": "Set up the kinds of leave your company offers, the rules for approving them, and how many days each person has.",
       "back": "Back to leave",
@@ -456,7 +460,7 @@
       "legalName": "Legal name",
       "preferredName": "Preferred name",
       "personNumber": "Person number",
-      "personNumberHint": "Leave empty to have one given automatically.",
+      "personNumberHint": "Your own number for this person, for example E-1001. Letters, digits and hyphens.",
       "dateOfBirth": "Date of birth",
       "nationalId": "National ID number",
       "nationalIdHint": "Stored protected. Each time someone views it, it is recorded in Audit.",
@@ -475,6 +479,7 @@
       "forbidden": "You don't have permission to do this. Ask your HR administrator.",
       "notFound": "That record no longer exists, or you can't see it.",
       "conflict": "Someone changed this while you were working on it. Look again and retry.",
+      "refused": "This change could not be made.",
       "invalid": "Some of the details could not be accepted. Check them and try again.",
       "tooMany": "Too many attempts. Wait a minute and try again.",
       "unavailable": "Munaxa Work could not complete this just now. Try again in a moment.",
@@ -533,6 +538,7 @@
       "leaveRequested": "The request has been sent for approval.",
       "leaveTypeDefined": "Leave type added. Make it available when it is ready.",
       "leaveWithdrawn": "The request has been withdrawn.",
+      "leaveBalancesRecalculated": "Leave balances recalculated. Everyone now sees the days they have.",
       "legalEntityRegistered": "Legal registration saved.",
       "managerSet": "Manager saved.",
       "personCreated": "Person added.",

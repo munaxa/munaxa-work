@@ -75,8 +75,17 @@ interface Page<TItem> {
 const read = async <TValue>(path: string): Promise<TValue | undefined> =>
   apiRead<TValue>(`${path}`);
 
-const items = async <TItem>(path: string): Promise<readonly TItem[] | undefined> =>
-  (await read<Page<TItem>>(path))?.items;
+/**
+ * A list, whichever of the two shapes the module answers with: a page (`{ items }`) or, for an
+ * employment's own children (assignments, reporting lines, contracts), a bare array. Reading only
+ * `.items` turned every bare array into `undefined`, so "Placement and manager" and "Contracts"
+ * said "You do not have access" to every role, HR administrators included (walkthrough 2 Dec).
+ */
+const items = async <TItem>(path: string): Promise<readonly TItem[] | undefined> => {
+  const answer = await read<Page<TItem> | readonly TItem[]>(path);
+  if (answer === undefined) return undefined;
+  return Array.isArray(answer) ? (answer as readonly TItem[]) : (answer as Page<TItem>).items;
+};
 
 /**
  * One employee, as far as this deployment could answer.

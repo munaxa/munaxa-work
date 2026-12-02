@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 
 import type { WriteOutcome } from './api-write';
 import { MFA_REQUIRED } from './api-request';
+import { problemText } from './problem-text';
 import { PORTAL_COOKIE, safeReturnTo } from './session-continuity';
 
 /**
@@ -147,9 +148,22 @@ const CODE_KEYS: Readonly<Record<string, string>> = {
   'work.setup_code_unavailable': 'admin.problem.setupCodeUnavailable',
 };
 
-/** The catalogue key for a refusal: its code's when it has one, else its status's. */
-export const refusalKey = (status: number, code: string | undefined): string =>
-  (code === undefined ? undefined : CODE_KEYS[code]) ?? problemKey(status);
+/**
+ * The catalogue key for a refusal: its code's when it has one, else its status's.
+ *
+ * A 409 is not always a stale write. When its detail is a business rule the module words (a
+ * manager loop, a placement changed before one exists), "someone changed this" sent HR looking for
+ * a colleague who did not exist (walkthrough 2 Dec); the title then says the change was refused and
+ * the detail says why.
+ */
+export const refusalKey = (status: number, code: string | undefined, detail?: string): string => {
+  const byCode = code === undefined ? undefined : CODE_KEYS[code];
+  if (byCode !== undefined) return byCode;
+  if (status === 409 && detail !== undefined && problemText(detail, 'en') !== detail) {
+    return 'admin.problem.refused';
+  }
+  return problemKey(status);
+};
 
 /**
  * Records what happened and sends the person back.
@@ -176,7 +190,7 @@ export const finish = async (
       : {
           id,
           tone: 'danger',
-          message: refusalKey(outcome.status, outcome.code),
+          message: refusalKey(outcome.status, outcome.code, outcome.detail),
           status: outcome.status,
           ...(outcome.detail === undefined ? {} : { detail: outcome.detail }),
         };

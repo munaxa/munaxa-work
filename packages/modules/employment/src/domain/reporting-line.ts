@@ -32,6 +32,8 @@ export interface CreateReportingLine {
   readonly managerEmploymentId: string;
   readonly lineType: ReportingLineType;
   readonly effectiveFrom: Date;
+  /** Where a back-dated change ends: the start of the change that already followed it. */
+  readonly effectiveTo?: Date | undefined;
 }
 
 export class ReportingLine extends VersionedChild<ReportingLineState> {
@@ -47,6 +49,12 @@ export class ReportingLine extends VersionedChild<ReportingLineState> {
     if (request.managerEmploymentId === request.employmentId) {
       return refuse('manager_cannot_be_self');
     }
+    if (
+      request.effectiveTo !== undefined &&
+      request.effectiveTo.getTime() <= request.effectiveFrom.getTime()
+    ) {
+      return refuse('period_ends_before_it_begins', { field: 'effectiveTo' });
+    }
 
     const line = new ReportingLine({
       id: uuidV7(occurredAt.getTime()),
@@ -55,6 +63,7 @@ export class ReportingLine extends VersionedChild<ReportingLineState> {
       managerEmploymentId: request.managerEmploymentId,
       lineType: request.lineType,
       effectiveFrom: request.effectiveFrom,
+      ...(request.effectiveTo === undefined ? {} : { effectiveTo: request.effectiveTo }),
       version: 0,
     });
 
