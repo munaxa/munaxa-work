@@ -93,6 +93,11 @@ class _PasswordFormState extends State<_PasswordForm> {
   bool? _byNumber;
   String? _local;
 
+  /// Whether the organisation is typed here. Once this phone has signed in with one, it is kept and
+  /// shown as a line with "Change", like a connection setting: the person types only their number
+  /// and password (owner request, 2 Dec 2026).
+  bool _editOrganization = true;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -100,6 +105,7 @@ class _PasswordFormState extends State<_PasswordForm> {
       final app = AppScope.of(context);
       _byNumber = app.signInByNumber;
       _organization.text = app.signInOrganization;
+      _editOrganization = app.signInOrganization.isEmpty;
     }
   }
 
@@ -131,6 +137,7 @@ class _PasswordFormState extends State<_PasswordForm> {
     if (session.phase == SessionPhase.signedIn || session.step != null) {
       // The password was right: remember how this phone signs in, and the organisation.
       await app.rememberSignIn(byNumber: byNumber, organization: byNumber ? organization : null);
+      if (byNumber && mounted) setState(() => _editOrganization = false);
     }
     if (session.phase == SessionPhase.signedIn) {
       TextInput.finishAutofillContext();
@@ -165,27 +172,41 @@ class _PasswordFormState extends State<_PasswordForm> {
       ? app.s.numberNotMatching
       : app.s.signInError(error, retryAfterSeconds: app.session.retryAfterSeconds);
 
+  Widget _organizationField(AppState app, {required bool enabled}) {
+    final s = app.s;
+    final type = app.type;
+    return TextField(
+      key: const ValueKey('sign-in-organization'),
+      controller: _organization,
+      enabled: enabled,
+      keyboardType: TextInputType.url,
+      textInputAction: TextInputAction.next,
+      autocorrect: false,
+      enableSuggestions: false,
+      textDirection: TextDirection.ltr,
+      style: type.body(),
+      decoration: InputDecoration(
+        labelText: s.organization,
+        helperText: s.organizationHint,
+        prefixIcon: const Icon(Icons.apartment_outlined),
+      ),
+      onSubmitted: (_) => _numberFocus.requestFocus(),
+    );
+  }
+
   List<Widget> _numberFields(AppState app, {required bool enabled}) {
     final s = app.s;
     final type = app.type;
     return [
-      TextField(
-        key: const ValueKey('sign-in-organization'),
-        controller: _organization,
-        enabled: enabled,
-        keyboardType: TextInputType.url,
-        textInputAction: TextInputAction.next,
-        autocorrect: false,
-        enableSuggestions: false,
-        textDirection: TextDirection.ltr,
-        style: type.body(),
-        decoration: InputDecoration(
-          labelText: s.organization,
-          helperText: s.organizationHint,
-          prefixIcon: const Icon(Icons.apartment_outlined),
+      if (_editOrganization || _organization.text.trim().isEmpty)
+        _organizationField(app, enabled: enabled)
+      else
+        _KeptOrganization(
+          label: s.organization,
+          name: _organization.text.trim(),
+          change: s.changeOrganization,
+          onChange: enabled ? () => setState(() => _editOrganization = true) : null,
         ),
-        onSubmitted: (_) => _numberFocus.requestFocus(),
-      ),
       const SizedBox(height: 12),
       TextField(
         key: const ValueKey('sign-in-number'),
@@ -526,3 +547,36 @@ final _busyStyle = FilledButton.styleFrom(
   disabledBackgroundColor: Palette.brand.withValues(alpha: 0.85),
   disabledForegroundColor: Palette.onBand,
 );
+
+/// The organisation this phone signs in to, kept from the last sign-in, with a way to change it.
+class _KeptOrganization extends StatelessWidget {
+  const _KeptOrganization({required this.label, required this.name, required this.change, this.onChange});
+
+  final String label;
+  final String name;
+  final String change;
+  final VoidCallback? onChange;
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final type = app.type;
+    return Row(
+      key: const ValueKey('sign-in-organization-kept'),
+      children: [
+        const Icon(Icons.apartment_outlined),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(label, style: type.small()),
+              Text(name, style: type.body(), textDirection: TextDirection.ltr),
+            ],
+          ),
+        ),
+        TextButton(onPressed: onChange, child: Text(change)),
+      ],
+    );
+  }
+}

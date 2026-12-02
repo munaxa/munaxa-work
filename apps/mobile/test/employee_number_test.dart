@@ -73,13 +73,20 @@ void main() {
     expect(store.preferences['sign-in-organization'], FakeBackend.organization);
   });
 
-  testWidgets('a remembered phone opens on the number form with the organisation filled in', (tester) async {
+  testWidgets('a remembered phone asks only for the number and password, and the organisation can change', (
+    tester,
+  ) async {
     final store = MemoryTokenStore()
       ..preferences['sign-in-with'] = 'number'
       ..preferences['sign-in-organization'] = FakeBackend.organization;
     await pump(tester, FakeBackend(), store);
     expect(find.text('Employee number'), findsOneWidget);
     expect(find.text(FakeBackend.organization), findsOneWidget);
+    // Kept like a connection setting: no organisation field to type in, only "Change".
+    expect(find.byKey(const ValueKey('sign-in-organization')), findsNothing);
+    expect(find.byKey(const ValueKey('sign-in-organization-kept')), findsOneWidget);
+    await tapText(tester, 'Change');
+    expect(find.byKey(const ValueKey('sign-in-organization')), findsOneWidget);
     await tapText(tester, 'Sign in with your email');
     expect(find.text('Work email'), findsOneWidget);
   });

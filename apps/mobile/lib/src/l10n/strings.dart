@@ -39,6 +39,7 @@ class S {
 
   // Employee number sign-in (Work ADR-0083): the organisation, the number, the password.
   String get organization => _t('Organisation', 'المؤسسة');
+  String get changeOrganization => _t('Change', 'تغيير');
   String get organizationHint =>
       _t('The short name your employer gave you', 'الاسم المختصر الذي أعطاك إياه صاحب العمل');
   String get withEmployeeNumber => _t('Sign in with your employee number', 'تسجيل الدخول بالرقم الوظيفي');

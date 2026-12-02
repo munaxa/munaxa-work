@@ -40,6 +40,8 @@ themselves, and the administrator never sets or sees it.
    number" on the job card).
 5. **The mobile app** offers "Sign in with your employee number" (organisation, number, password,
    remembered on the phone, not secret) and "First time, or have a setup code from your manager?".
+   After the first sign-in the organisation is kept like a connection setting: the screen shows it
+   as one line with "Change" and asks only for the number and password (owner request, 2 Dec 2026).
    The password and the reset token stay in memory only.
 
 ## Consequences
