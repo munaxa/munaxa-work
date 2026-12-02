@@ -7,8 +7,11 @@
 -- names the decision it reverses and may come from an approver who decided before), and neither
 -- are deleted rows.
 --
--- If a tenant already holds two original decisions by one approver on one change, the index build
--- stops and names the key, and the operator settles it by reversing one of them first.
+-- An original decision counts even after it is reversed, so an approver whose decision was reversed
+-- leaves the next decision on that change to another approver (`compensation.decide` refuses the
+-- same way, in words). If a tenant already holds two original decisions by one approver on one
+-- change, the index build stops and names the key; the operator then soft-deletes the later
+-- duplicate (setting deleted_at) after checking which one the approval state rests on.
 
 create unique index compensation_approval_decision_one_per_approver
   on compensation_approval_decision (tenant_id, subject_kind, subject_id, decided_by)

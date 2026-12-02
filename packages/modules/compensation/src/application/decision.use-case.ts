@@ -2,7 +2,6 @@ import { success, type Command, type CommandHandler } from '@work/kernel';
 
 import {
   approvalDecision,
-  effectiveDecisions,
   nextSequence,
   reversalPermitted,
   stateFromChain,
@@ -59,7 +58,14 @@ export interface CompensationDecided {
   readonly approvalState: string;
 }
 
-/** Why this person may not decide this change now, or undefined when they may (H-1, M-1). */
+/**
+ * Why this person may not decide this change now, or undefined when they may (H-1, M-1).
+ *
+ * Every original decision by this person counts, even one later reversed: that is the line the
+ * database's unique index draws, so the refusal is said in words rather than met as a constraint
+ * violation (re-review N-1). Somebody whose approval was reversed leaves the next decision to
+ * another approver.
+ */
 const whyNotDecidable = (
   existing: readonly ApprovalDecisionState[],
   approvalsRequired: number,
@@ -67,7 +73,10 @@ const whyNotDecidable = (
   if (stateFromChain(existing, approvalsRequired) !== 'pending') {
     return 'compensation.rejection.decision_not_pending';
   }
-  return effectiveDecisions(existing).some((decision) => decision.decidedBy === currentActor())
+  return existing.some(
+    (decision) =>
+      decision.reversesDecisionId === undefined && decision.decidedBy === currentActor(),
+  )
     ? 'compensation.rejection.already_decided_by_you'
     : undefined;
 };
