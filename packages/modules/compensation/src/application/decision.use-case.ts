@@ -2,9 +2,11 @@ import { success, type Command, type CommandHandler } from '@work/kernel';
 
 import {
   approvalDecision,
+  effectiveDecisions,
   nextSequence,
   reversalPermitted,
   stateFromChain,
+  type ApprovalDecisionState,
 } from '../domain/approval.js';
 import { recordChange } from './recurring-writer.js';
 import { applyState, subjectOf } from './decision-subject.js';
@@ -31,6 +33,12 @@ import type { CompensationDependencies } from './compensation-dependencies.js';
  * naming the decision it reverses. Both stay in the chain, and neither counts toward the approvals
  * a plan requires.
  *
+ * **A decision is accepted only on a change still waiting for one, and once per approver.** A
+ * change already approved or rejected is changed by a reversal (with its date rule) or a new change,
+ * never by a second decision; and a plan that requires two approvals requires two people, so an
+ * approver whose decision stands cannot add another (security review 2 Dec, H-1 and M-1). A partial
+ * unique index on the decider holds the same line in the database.
+ *
  * **A reversal is permitted only while the change is still future-dated.** Compensation cannot know
  * whether a payroll period has consumed a change that is already in force — that is Payroll's fact,
  * and asking for it would be a reverse dependency on a module that does not exist yet. So the rule
@@ -50,6 +58,19 @@ export interface CompensationDecided {
   readonly decisionId: string;
   readonly approvalState: string;
 }
+
+/** Why this person may not decide this change now, or undefined when they may (H-1, M-1). */
+const whyNotDecidable = (
+  existing: readonly ApprovalDecisionState[],
+  approvalsRequired: number,
+): string | undefined => {
+  if (stateFromChain(existing, approvalsRequired) !== 'pending') {
+    return 'compensation.rejection.decision_not_pending';
+  }
+  return effectiveDecisions(existing).some((decision) => decision.decidedBy === currentActor())
+    ? 'compensation.rejection.already_decided_by_you'
+    : undefined;
+};
 
 export const decideCompensationHandler = (
   dependencies: CompensationDependencies,
@@ -74,6 +95,9 @@ export const decideCompensationHandler = (
         command.subjectKind,
         command.subjectId,
       );
+
+      const refusal = whyNotDecidable(existing, approvalsRequired);
+      if (refusal !== undefined) return conflicted<CompensationDecided>(refusal);
 
       const built = approvalDecision(
         {

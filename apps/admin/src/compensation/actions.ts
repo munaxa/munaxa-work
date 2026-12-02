@@ -9,8 +9,9 @@ import { finish } from '../shell/form-result';
  *
  * The demo company had 72 salary lines waiting for a decision and no button anywhere to give one.
  * Each decision is Compensation's own `compensation.decide`, behind `compensation.approve`, recorded
- * against the signed-in person; Compensation refuses self-approval and a decision on a change that
- * is no longer pending, whatever this screen offered.
+ * against the signed-in person; Compensation refuses self-approval, a second decision by the same
+ * approver, and a decision on a change that is no longer pending (security review 2 Dec, H-1 and
+ * M-1), whatever this screen offered.
  */
 
 const SUBJECT_KINDS = new Set(['recurring', 'one_time', 'adjustment']);

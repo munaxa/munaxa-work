@@ -9,6 +9,7 @@ import {
 } from './compensation-database.fixture.js';
 import {
   aComponent,
+  aDecision,
   aGrade,
   aOneTime,
   aRecurring,
@@ -104,6 +105,33 @@ describe.skipIf(CONNECTION === undefined)('compensation constraints', () => {
         );
       }),
     ).rejects.toThrow(/source_key/i);
+  });
+
+  it('refuses a second standing decision by the same approver on one change (H-1)', async () => {
+    const employmentId = await fixture.seedEmployment(TENANT_A);
+
+    await expect(
+      fixture.asTenant(TENANT_A, async (transaction) => {
+        const { planId, componentId } = await configuredTenant(
+          transaction,
+          fixture.stores,
+          TENANT_A,
+        );
+        const record = aRecurring(TENANT_A, employmentId, componentId, planId, {
+          approvalState: 'pending',
+        });
+
+        await fixture.stores.recurring.insert(transaction, record);
+        await fixture.stores.decisions.insert(
+          transaction,
+          aDecision(TENANT_A, record.id, 'user:manager'),
+        );
+        await fixture.stores.decisions.insert(transaction, {
+          ...aDecision(TENANT_A, record.id, 'user:manager'),
+          sequence: 2,
+        });
+      }),
+    ).rejects.toThrow(/one_per_approver/i);
   });
 
   it('resolves a page of employments in one set-based read', async () => {

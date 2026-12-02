@@ -837,7 +837,8 @@
       "percent": "Percentage",
       "percentHint": "Used when it is a percentage, for example 1.5.",
       "percentRequired": "Enter the percentage of gross pay.",
-      "amountRequired": "Enter the amount, using no more decimal places than the currency has."
+      "amountRequired": "Enter the amount, using no more decimal places than the currency has.",
+      "sourceUnknown": "Choose what the deduction is from the list."
     },
     "pay": {
       "approve": "Approve",

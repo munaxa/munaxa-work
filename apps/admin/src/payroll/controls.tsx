@@ -24,6 +24,7 @@ import {
   finalizePayrollRun,
   reversePayrollRun,
 } from './actions';
+import { DEDUCTION_SOURCES } from './currency';
 import { PayrollSection } from './frame';
 import { day } from './exact';
 import { actionsFor, withheldBecause } from './lifecycle';
@@ -45,10 +46,7 @@ const FINALIZE = 'payroll.finalize';
 const REVERSE = 'payroll.reverse';
 const MANAGE = 'payroll.manage';
 
-/** Currencies whose minor unit is a thousandth (ADR-0061); everything else here is a hundredth. */
-const THOUSANDTHS = new Set(['JOD', 'KWD', 'BHD', 'OMR', 'TND', 'LYD', 'IQD']);
-
-export const exponentOf = (currencyCode: string): number => (THOUSANDTHS.has(currencyCode) ? 3 : 2);
+export { exponentOf } from './currency';
 
 /** "Run payroll": one Calculate button per open period. */
 export const RunPayrollSection = ({
@@ -206,8 +204,6 @@ export const RunActions = (props: RunActionsProps): ReactNode => {
   );
 };
 
-const SOURCES = ['voluntary', 'loan_advance', 'benefit', 'payroll_adjustment'] as const;
-
 /** How much: a fixed amount in the group's currency, or a percentage of gross pay. */
 const MeasureFields = ({
   t,
@@ -264,7 +260,7 @@ const DeductionFields = ({
         name="deductionSource"
         label={t('admin.payrollDeduction.source')}
         required
-        choices={SOURCES.map((value) => ({
+        choices={DEDUCTION_SOURCES.map((value) => ({
           value,
           label: t(`admin.payrollDeduction.sources.${value}`),
         }))}
@@ -308,7 +304,6 @@ export const DeductionForm = ({
     >
       <input type="hidden" name="payrollGroupId" value={group.payrollGroupId} />
       <input type="hidden" name="currencyCode" value={currencyCode} />
-      <input type="hidden" name="currencyExponent" value={String(exponentOf(currencyCode))} />
       <DeductionFields t={t} language={language} currencyCode={currencyCode} />
     </FormCard>
   );

@@ -3,6 +3,7 @@
 import { apiSend, type WriteOutcome } from '../shell/api-write';
 import { backOf, bilingual, optionalNumber, optionalText, segment, text } from '../shell/form-data';
 import { finish, refuse } from '../shell/form-result';
+import { DEDUCTION_SOURCES, exponentOf, isCurrencyCode, minorUnits } from './currency';
 
 /**
  * What the Payroll screens can do, as the signed-in person (walkthrough 2 Dec, F26).
@@ -89,19 +90,6 @@ const basisPointsOf = (form: FormData): number | undefined => {
   return percent === undefined ? undefined : Math.round(percent * 100);
 };
 
-/** Minor units from an amount typed in major units, at the group's currency exponent. */
-const minorOf = (form: FormData): string | undefined => {
-  const amount = optionalText(form, 'amount');
-  const exponent = optionalNumber(form, 'currencyExponent') ?? 2;
-  if (amount === undefined || !/^\d+(\.\d+)?$/.test(amount)) return undefined;
-  const [whole = '0', fraction = ''] = amount.split('.');
-  if (fraction.length > exponent) return undefined;
-  return (
-    BigInt(whole) * 10n ** BigInt(exponent) +
-    BigInt(fraction.padEnd(exponent, '0') || '0')
-  ).toString();
-};
-
 /** How the deduction is measured: a fixed amount or a share of gross, or why the form is incomplete. */
 const measureOf = (
   form: FormData,
@@ -115,13 +103,12 @@ const measureOf = (
       ? { ok: false, key: 'admin.payrollDeduction.percentRequired' }
       : { ok: true, body: { basis, basisPoints } };
   }
-  const amountMinor = minorOf(form);
+  const currencyCode = text(form, 'currencyCode');
+  const amountMinor = isCurrencyCode(currencyCode)
+    ? minorUnits(optionalText(form, 'amount') ?? '', currencyCode)
+    : undefined;
   if (amountMinor === undefined) return { ok: false, key: 'admin.payrollDeduction.amountRequired' };
-  const fixedAmount = {
-    amountMinor,
-    currencyCode: text(form, 'currencyCode'),
-    currencyExponent: optionalNumber(form, 'currencyExponent') ?? 2,
-  };
+  const fixedAmount = { amountMinor, currencyCode, currencyExponent: exponentOf(currencyCode) };
   return { ok: true, body: { basis: 'fixed_amount', fixedAmount } };
 };
 
@@ -131,6 +118,9 @@ export const defineDeduction = async (form: FormData): Promise<void> => {
   const measure = measureOf(form);
   if (!measure.ok) return refuse(back, measure.key);
   const source = text(form, 'deductionSource') || 'voluntary';
+  if (!(DEDUCTION_SOURCES as readonly string[]).includes(source)) {
+    return refuse(back, 'admin.payrollDeduction.sourceUnknown');
+  }
 
   return finish(
     await apiSend('POST', '/payroll/deduction-definitions', {

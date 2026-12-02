@@ -108,7 +108,7 @@ describe('the payroll controls', () => {
       html(
         <DeductionForm t={en} language="en" group={group} profile={holding('payroll.manage')} />,
       ),
-    ).toContain('name="currencyExponent" value="3"');
+    ).toContain('name="currencyCode" value="JOD"');
     expect(
       html(<DeductionForm t={en} language="en" group={group} profile={holding('payroll.read')} />),
     ).toBe('');

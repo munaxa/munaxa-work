@@ -68,6 +68,7 @@
     },
     "rejection": {
       "adjustment_currencies_differ": "يجب أن تكون مبالغ التعديل بعملة واحدة.",
+      "already_decided_by_you": "لقد اتخذت قرارًا بشأن هذا التغيير من قبل. يجب أن يتخذ معتمد آخر القرار التالي.",
       "amount_malformed": "يجب أن يكون المبلغ بوحدات صغرى صحيحة.",
       "amount_negative": "لا يمكن أن يكون المبلغ سالبًا.",
       "amount_outside_grade_range": "المبلغ خارج نطاق درجة الأجر في ذلك التاريخ.",
@@ -75,6 +76,7 @@
       "basis_points_out_of_range": "يجب أن تكون النسبة بنقاط أساس صحيحة ضمن النطاق.",
       "change_after_employment_end": "لا يسري تغيير التعويض بعد انتهاء التوظيف.",
       "change_before_employment_start": "لا يسري تغيير التعويض قبل بدء التوظيف.",
+      "change_kind_unknown": "نوع التغيير غير معروف في هذا المنتج.",
       "code_malformed": "يتكوّن الرمز من حروف لاتينية صغيرة وأرقام وشرطات.",
       "compensation_already_recorded": "سُجّل هذا التعويض من هذا المصدر مسبقًا.",
       "compensation_source_unknown": "هذا المصدر غير معروف في هذا المنتج.",
@@ -91,6 +93,7 @@
       "country_pack_version_required": "يجب أن تحدّد حزمة الدولة إصدارها.",
       "currency_code_malformed": "يجب أن تكون العملة رمزًا من ثلاثة أحرف وفق ISO 4217.",
       "currency_exponent_implausible": "عدد الخانات العشرية غير معقول لعملة.",
+      "decision_not_pending": "لم يعد هذا التغيير بانتظار قرار. لتعديل تغيير معتمد أو مرفوض، تراجع عن القرار أو سجّل تغييرًا جديدًا.",
       "decision_sequence_out_of_range": "يجب أن يكون تسلسل القرار عددًا صحيحًا موجبًا.",
       "decision_unknown": "القرار إمّا موافقة أو رفض.",
       "employment_not_found": "لا يوجد توظيف بهذا المعرّف في ذلك التاريخ.",
@@ -126,8 +129,7 @@
       "subject_not_found": "لا يوجد سجل تعويض بهذا المعرّف.",
       "text_required": "هذا النص مطلوب.",
       "text_requires_both_languages": "المطلوب اللغتان الإنجليزية والعربية.",
-      "text_too_long": "هذا النص طويل جدًا.",
-      "change_kind_unknown": "نوع التغيير غير معروف في هذا المنتج."
+      "text_too_long": "هذا النص طويل جدًا."
     }
   }
 }
