@@ -12,13 +12,14 @@ import {
 
 import { civilDateAt } from '../domain/zoned-time.js';
 
-import { conflicted } from './attendance-context.js';
+import { conflicted, refusedBy } from './attendance-context.js';
 import { noAttendanceAudience } from './attendance-audience-port.js';
 import type { AttendanceDependencies } from './attendance-dependencies.js';
 import { AttendancePermissions } from './attendance-permissions.js';
 import { DEFAULT_ZONE, zoneFor } from './expectation-resolution.js';
 import { recordEventHandler, type EventRecorded } from './ingest.use-case.js';
 import type { PunchLocation } from '../domain/time-event.js';
+import { checkPunchPlace, sitesFor } from '../domain/work-site.js';
 import {
   currentPunches,
   MAX_OWN_RANGE_DAYS,
@@ -50,6 +51,11 @@ import {
  * Reads leave out device evidence and coordinates, which `attendance.read-own` does not cover.
  * The app may send where the phone was (`location`); it is stored as the punch's evidence through
  * the same validation as any other source, and the employee's own reads never return it.
+ *
+ * **Where the company has work sites, the punch must be made inside one (ADR-0084).** Checked here,
+ * on the server, before ingestion: a punch with no location, or outside every site this person may
+ * use, is refused (`location_required`, `outside_work_site`) and nothing is recorded. Checked
+ * against the location exactly as the phone sent it; only the coarsened one is stored.
  */
 
 export interface ReadMyAttendance extends Query {
@@ -66,9 +72,9 @@ export interface RecordMyPunch extends Command {
   readonly reportedAt?: Date;
   readonly capturedOffline?: boolean;
   /**
-   * Where the phone was, when the person allowed the app to tell. Evidence kept on the punch for
-   * whoever reviews the day, never a verdict: there is no work location to check it against
-   * (ADR-0055), so a punch without one, or far from the office, is recorded exactly the same.
+   * Where the phone was, when the person allowed the app to tell. Kept on the punch as evidence.
+   * Where the company has work sites it is also checked (ADR-0084): without it, or outside the
+   * area, the punch is refused.
    */
   readonly location?: PunchLocation;
 }
@@ -112,6 +118,7 @@ const unlinked = (today: string): OwnAttendanceView => ({
   toDate: today,
   days: [],
   recentPunches: [],
+  locationRequired: false,
 });
 
 const readOwn = async (
@@ -140,7 +147,18 @@ const readOwn = async (
     .sort((left, right) => left.attendanceDate.localeCompare(right.attendanceDate))
     .map(ownDayView);
 
-  return { linked: true, today, zone, ...range, days, recentPunches: currentPunches(events, own) };
+  const sites = await dependencies.stores.workSites.all(transaction);
+  const rule = await dependencies.stores.siteRules.forEmployment(transaction, own);
+
+  return {
+    linked: true,
+    today,
+    zone,
+    ...range,
+    days,
+    recentPunches: currentPunches(events, own),
+    locationRequired: sitesFor(sites, rule).length > 0,
+  };
 };
 
 export const readMyAttendanceHandler = (
@@ -186,6 +204,16 @@ export const recordMyPunchHandler = (
       const own = await ownEmployment(dependencies);
 
       if (own === undefined) return conflicted('no_own_employment');
+
+      const place = await dependencies.unitOfWork.execute(async (transaction) =>
+        checkPunchPlace(
+          await dependencies.stores.workSites.all(transaction),
+          await dependencies.stores.siteRules.forEmployment(transaction, own),
+          command.location,
+        ),
+      );
+
+      if (!place.ok) return refusedBy(place.error);
 
       const recorded: Result<EventRecorded, HandlerFailure> = await ingestion.handle({
         commandName: 'attendance.record-event',

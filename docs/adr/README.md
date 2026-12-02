@@ -67,6 +67,7 @@ line; the decision that replaced it is a new record.
 | [0081](0081-grants-come-from-introspection-and-sensitive-permissions-need-a-second-factor.md) | Work's grants come from Identity's introspection answer, and sensitive permissions need a second factor | Accepted by implementation |
 | [0082](0082-an-administrator-adds-an-employee-login-through-work.md) | A company administrator adds an employee's login through Work, and a person accepts an invitation before they are a member | Accepted by implementation |
 | [0083](0083-staff-sign-in-with-their-employment-number.md) | Staff sign in with their organisation and employment number, and a login may have no email address | Accepted by implementation |
+| [0084](0084-clock-in-is-checked-against-work-sites-a-company-draws.md) | An employee's own clock-in is checked against work sites a company draws | Accepted by implementation |
 
 Every ADR states: decision, reason, consequences, alternatives considered, date, author and
 approval status.

@@ -14,7 +14,7 @@ import { postgresAttendanceStores } from './attendance-stores.js';
  * The database fixture this module's integration suites share.
  *
  * They run against a real PostgreSQL because what they check belongs to the database: the row-level
- * security that isolates thirteen tables, the **partial unique index that makes ingestion
+ * security that isolates fifteen tables, the **partial unique index that makes ingestion
  * idempotent**, the partial index the reconciliation read depends on, the foreign keys that make it
  * impossible for Attendance to invent an employment, and the check constraint that refuses a
  * self-approved correction. A mock would only prove the mock behaves as instructed — and the
@@ -55,6 +55,8 @@ export const ATTENDANCE_TABLES = [
   'attendance_shift_segment',
   'attendance_shift',
   'attendance_policy',
+  'attendance_site_rule',
+  'attendance_work_site',
 ];
 
 /**

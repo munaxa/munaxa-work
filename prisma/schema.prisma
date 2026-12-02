@@ -1971,6 +1971,48 @@ model AttendancePolicy {
   @@map("attendance_policy")
 }
 
+/// A place a company drew for the clock-in check: a centre and a radius (ADR-0084). Where at least
+/// one is active, an employee's own punch must be made inside a site or it is refused.
+model AttendanceWorkSite {
+  id            String    @id @default(dbgenerated("app_uuid_v7()")) @db.Uuid
+  tenant_id     String    @db.Uuid
+  name          String    @db.VarChar(120)
+  latitude      Decimal   @db.Decimal(9, 6)
+  longitude     Decimal   @db.Decimal(9, 6)
+  radius_metres Int
+  active        Boolean
+  metadata      Json      @default("{}")
+  created_at    DateTime  @db.Timestamptz(6)
+  created_by    String    @db.VarChar(255)
+  updated_at    DateTime  @db.Timestamptz(6)
+  updated_by    String    @db.VarChar(255)
+  deleted_at    DateTime? @db.Timestamptz(6)
+  deleted_by    String?   @db.VarChar(255)
+  version       Int
+
+  @@map("attendance_work_site")
+}
+
+/// How one employment is checked at clock-in: held to one site (`site`), or not checked
+/// (`remote`). No row: any active site (ADR-0084).
+model AttendanceSiteRule {
+  id            String    @id @default(dbgenerated("app_uuid_v7()")) @db.Uuid
+  tenant_id     String    @db.Uuid
+  employment_id String    @db.Uuid
+  mode          String    @db.VarChar(16)
+  site_id       String?   @db.Uuid
+  metadata      Json      @default("{}")
+  created_at    DateTime  @db.Timestamptz(6)
+  created_by    String    @db.VarChar(255)
+  updated_at    DateTime  @db.Timestamptz(6)
+  updated_by    String    @db.VarChar(255)
+  deleted_at    DateTime? @db.Timestamptz(6)
+  deleted_by    String?   @db.VarChar(255)
+  version       Int
+
+  @@map("attendance_site_rule")
+}
+
 /// A request to change what an attendance day says, and the decision on it. The original event is
 /// never touched: applying a correction writes a *new* event that supersedes it.
 model AttendanceCorrectionRequest {

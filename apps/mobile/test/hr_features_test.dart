@@ -109,6 +109,37 @@ void main() {
       expect(backend.location.asked, 1);
     });
 
+    testWidgets('where the work site is checked, the card says so and a punch outside is refused', (
+      tester,
+    ) async {
+      final backend = FakeBackend()
+        ..locationRequired = true
+        ..outsideArea = true;
+      await pump(tester, backend);
+      expect(find.textContaining('Your location is checked'), findsOneWidget);
+
+      await tester.tap(find.text('Clock out'));
+      await settle(tester);
+      expect(backend.punches, isEmpty);
+      expect(find.textContaining('outside your work area'), findsOneWidget);
+    });
+
+    testWidgets('where the work site is checked, no location means no punch is sent', (tester) async {
+      final backend = FakeBackend()..locationRequired = true;
+      backend.location
+        ..access = LocationAccess.denied
+        ..answer = LocationAccess.deniedForever;
+      await pump(tester, backend);
+
+      await tester.tap(find.text('Clock out'));
+      await settle(tester);
+      expect(backend.location.asked, 1);
+      expect(backend.punches, isEmpty);
+      expect(backend.calls.where((call) => call.contains('/me/attendance/events')), isEmpty);
+      expect(find.textContaining('Your location is needed to clock in'), findsOneWidget);
+      expect(find.textContaining('Turn it on to clock in at your work site'), findsOneWidget);
+    });
+
     testWidgets('ask for a letter from Home', (tester) async {
       final backend = await pump(tester);
       await tester.ensureVisible(find.text('Ask for a letter'));

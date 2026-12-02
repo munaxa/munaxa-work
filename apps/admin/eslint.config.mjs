@@ -10,6 +10,9 @@ export default [
   // project, like the *.config.mjs files the root config leaves out. Its tests live in
   // tooling/smoke/admin-built-app.test.mjs.
   { ignores: ['security-headers.mjs'] },
+  // Run by node before dev and build (copies the map's worker into public/), outside the
+  // TypeScript project for the same reason.
+  { ignores: ['scripts/**', 'public/maplibre/**'] },
   ...next,
   ...standards,
 ];

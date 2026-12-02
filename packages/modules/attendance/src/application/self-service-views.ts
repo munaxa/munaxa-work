@@ -48,6 +48,12 @@ export interface OwnAttendanceView {
   readonly days: readonly OwnDayView[];
   /** Yesterday's and today's punches, earliest first: enough to say "in since 07:52". */
   readonly recentPunches: readonly OwnPunchView[];
+  /**
+   * Whether this person's clock-in is checked against a work site (ADR-0084). When true, a punch
+   * without the phone's location, or from outside the area, is refused, so the app asks for the
+   * location first. Never which site, nor where it is.
+   */
+  readonly locationRequired: boolean;
 }
 
 export const shiftDate = (civilDate: string, days: number): string =>

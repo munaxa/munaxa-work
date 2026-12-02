@@ -54,7 +54,7 @@ suite('Attendance isolation', () => {
   });
 
   /** Every table this module owns carries the policy. There is no exception, so none is asserted. */
-  it('protects every one of its thirteen tables with row-level security', async () => {
+  it('protects every one of its fifteen tables with row-level security', async () => {
     const protectedTables = await fixture.admin.query<{ tablename: string }>(
       `select tablename from pg_tables
         where schemaname = 'public' and tablename = any($1::text[]) and rowsecurity`,
@@ -302,5 +302,89 @@ suite('Attendance isolation', () => {
       .catch((error: unknown) => error);
 
     expect(String(refused)).toContain('attendance_day_employment_fk');
+  });
+  /**
+   * Work sites and site rules (ADR-0084): one company's sites never reach another's clock-in check,
+   * and one employment has one standing rule, decided by the database.
+   */
+  it("hides one tenant's work sites and site rules from another", async () => {
+    const employmentId = await fixture.seedEmployment(TENANT_A);
+    const site = {
+      id: '01920000-0000-7000-8000-0000000051e1',
+      tenantId: TENANT_A,
+      name: 'Head office',
+      latitude: 31.953912,
+      longitude: 35.910648,
+      radiusMetres: 150,
+      active: true,
+      version: 1,
+    };
+    const remote = {
+      id: '01920000-0000-7000-8000-00000000a1e1',
+      tenantId: TENANT_A,
+      employmentId,
+      mode: 'remote' as const,
+      version: 1,
+    };
+    const rule = {
+      id: '01920000-0000-7000-8000-00000000a1e1',
+      tenantId: TENANT_A,
+      employmentId,
+      mode: 'site' as const,
+      siteId: site.id,
+      version: 1,
+    };
+
+    await fixture.asTenant(TENANT_A, async (transaction) => {
+      await fixture.stores.workSites.insert(transaction, site);
+      await fixture.stores.siteRules.insert(transaction, rule);
+    });
+
+    const mine = await fixture.asTenant(TENANT_A, async (transaction) => ({
+      sites: await fixture.stores.workSites.all(transaction),
+      rule: await fixture.stores.siteRules.forEmployment(transaction, employmentId),
+    }));
+    const theirs = await fixture.asTenant(TENANT_B, async (transaction) => ({
+      sites: await fixture.stores.workSites.all(transaction),
+      byId: await fixture.stores.workSites.byId(transaction, site.id),
+      rules: await fixture.stores.siteRules.all(transaction),
+    }));
+
+    expect(mine.sites).toEqual([site]);
+    expect(mine.rule).toEqual(rule);
+    expect(theirs).toEqual({ sites: [], byId: undefined, rules: [] });
+
+    const second = await fixture
+      .asTenant(TENANT_A, (transaction) =>
+        fixture.stores.siteRules.insert(transaction, {
+          ...remote,
+          id: '01920000-0000-7000-8000-00000000a1e2',
+        }),
+      )
+      .then(() => undefined)
+      .catch((error: unknown) => error);
+
+    expect(String(second)).toContain('attendance_site_rule_employment_key');
+
+    await fixture.asTenant(TENANT_A, async (transaction) => {
+      await fixture.stores.siteRules.update(transaction, remote, 1);
+      await fixture.stores.workSites.update(transaction, { ...site, radiusMetres: 300 }, 1);
+    });
+    const changed = await fixture.asTenant(TENANT_A, async (transaction) => ({
+      rule: await fixture.stores.siteRules.forEmployment(transaction, employmentId),
+      site: await fixture.stores.workSites.byId(transaction, site.id),
+    }));
+
+    expect(changed.rule).toEqual({ ...remote, version: 2 });
+    expect(changed.site).toMatchObject({ radiusMetres: 300, version: 2 });
+
+    await fixture.asTenant(TENANT_A, (transaction) =>
+      fixture.stores.workSites.remove(transaction, site.id, 2),
+    );
+    const removed = await fixture.asTenant(TENANT_A, (transaction) =>
+      fixture.stores.workSites.all(transaction),
+    );
+
+    expect(removed).toEqual([]);
   });
 });

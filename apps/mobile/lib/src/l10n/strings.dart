@@ -478,6 +478,24 @@ class S {
     'خدمة الموقع متوقفة على هذا الهاتف. يمكنك تسجيل الحضور بدونها.',
   );
   String get openSettings => _t('Turn on', 'تفعيل');
+
+  /// When the company checks where people clock in (a work site's area).
+  String get locationChecked => _t(
+    'Clock in and out at your work site. Your location is checked and saved with each punch.',
+    'سجّل الحضور والانصراف في موقع عملك. يُتحقَّق من موقعك ويُحفظ مع كل تسجيل.',
+  );
+  String get locationNeededOff => _t(
+    'Location is off for Munaxa Work. Turn it on to clock in at your work site.',
+    'الموقع متوقف لتطبيق Munaxa Work. فعّله لتسجيل الحضور في موقع عملك.',
+  );
+  String get locationNeededServiceOff => _t(
+    'Location is off on this phone. Turn it on to clock in at your work site.',
+    'خدمة الموقع متوقفة على هذا الهاتف. فعّلها لتسجيل الحضور في موقع عملك.',
+  );
+  String get locationNeeded => _t(
+    'Your location is needed to clock in. Turn on location and try again.',
+    'يلزم موقعك لتسجيل الحضور. فعّل الموقع ثم حاول مرة أخرى.',
+  );
   String get recentRequests => _t('Recent requests', 'أحدث الطلبات');
   String get seeAll => _t('See all', 'عرض الكل');
   String askedOn(String date) => _t('Asked on $date', 'طُلب في $date');
@@ -658,6 +676,11 @@ class S {
     final key = reason.split('.').last;
     return switch (key) {
       'no_own_employment' || 'no_linked_employment' => notLinked,
+      'location_required' => locationNeeded,
+      'outside_work_site' => _t(
+        'You are outside your work area, so this was not recorded. Clock in when you are at work.',
+        'أنت خارج منطقة العمل، لذلك لم يُسجَّل. سجّل حضورك عندما تكون في العمل.',
+      ),
       'employment_ended' => _t('Your employment has ended.', 'انتهت علاقتك الوظيفية.'),
       'insufficient_balance' || 'exceeds_negative_balance_limit' => _t(
         'Not enough leave left for these days.',
