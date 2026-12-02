@@ -14,7 +14,12 @@
       "signOut": "تسجيل الخروج",
       "switchOrganisation": "تبديل المؤسسة",
       "signedInAs": "مسجّل الدخول باسم",
-      "recoveryCodes": "التحقق بخطوتين"
+      "recoveryCodes": "التحقق بخطوتين",
+      "trail": "موقعك",
+      "jumpTo": "الانتقال إلى شاشة",
+      "jumpPlaceholder": "اكتب اسم الشاشة",
+      "jumpEmpty": "لا توجد شاشة بهذا الاسم.",
+      "account": "الحساب"
     },
     "group": {
       "start": "عملك",
@@ -80,7 +85,8 @@
         "waiting": "بانتظارك",
         "present": "في العمل اليوم",
         "late": "متأخرون اليوم",
-        "exceptions": "حضور يحتاج إلى تصحيح"
+        "exceptions": "حضور يحتاج إلى تصحيح",
+        "absent": "غائبون دون سبب"
       },
       "decisions": "بانتظار قرارك",
       "allApprovals": "كل الموافقات",
@@ -93,6 +99,30 @@
         "recruitment": {
           "requisition": "طلب توظيف"
         }
+      },
+      "summary": {
+        "present": "{present} من {expected} في العمل اليوم",
+        "late": "{late} متأخرون",
+        "waiting": "{waiting} بانتظارك"
+      },
+      "todayAtWork": "العمل اليوم",
+      "openAttendance": "فتح الحضور",
+      "ofExpected": "من {expected}",
+      "inToday": "من المتوقَّع حضورهم موجودون",
+      "day": {
+        "onTime": "في الموعد",
+        "late": "متأخرون",
+        "absent": "غائبون دون سبب بعد",
+        "notYet": "لم يصلوا بعد"
+      },
+      "payroll": {
+        "title": "الرواتب",
+        "awaiting": "مسيّرات رواتب بانتظار الموافقة",
+        "openPeriods": "فترات رواتب مفتوحة",
+        "problems": "مشكلات تحتاج إلى حل",
+        "stale": "مسيّرات تحتاج إلى إعادة احتساب",
+        "finalized": "أُنجزت هذا الشهر",
+        "open": "فتح الرواتب"
       }
     },
     "record": {

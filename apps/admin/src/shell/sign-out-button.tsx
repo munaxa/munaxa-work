@@ -13,7 +13,20 @@ import { Button } from '@munaxa/ui';
  *
  * The person is sent on whatever the answer, because "you are signed out" is what they asked for and
  * Identity answers 200 even for a session it no longer knows. Where they land is the sign-in page.
+ * Shared by the button and the account menu in the top bar.
  */
+export const signOutTo = async (destination: string): Promise<void> => {
+  try {
+    await fetch('/api/auth/logout', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { accept: 'application/json' },
+    });
+  } finally {
+    window.location.assign(destination);
+  }
+};
+
 export const SignOutButton = ({
   label,
   destination,
@@ -25,15 +38,7 @@ export const SignOutButton = ({
 
   const signOut = async (): Promise<void> => {
     setBusy(true);
-    try {
-      await fetch('/api/auth/logout', {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { accept: 'application/json' },
-      });
-    } finally {
-      window.location.assign(destination);
-    }
+    await signOutTo(destination);
   };
 
   return (

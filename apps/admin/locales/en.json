@@ -14,7 +14,12 @@
       "signOut": "Sign out",
       "switchOrganisation": "Switch organisation",
       "signedInAs": "Signed in as",
-      "recoveryCodes": "Two-step sign-in"
+      "recoveryCodes": "Two-step sign-in",
+      "trail": "You are here",
+      "jumpTo": "Go to a screen",
+      "jumpPlaceholder": "Type a screen name",
+      "jumpEmpty": "No screen by that name.",
+      "account": "Account"
     },
     "group": {
       "start": "Your work",
@@ -80,7 +85,8 @@
         "waiting": "Waiting for you",
         "present": "At work today",
         "late": "Late today",
-        "exceptions": "Attendance to fix"
+        "exceptions": "Attendance to fix",
+        "absent": "Absent, no reason"
       },
       "decisions": "Needs your decision",
       "allApprovals": "All approvals",
@@ -93,6 +99,30 @@
         "recruitment": {
           "requisition": "Hiring request"
         }
+      },
+      "summary": {
+        "present": "{present} of {expected} at work today",
+        "late": "{late} late",
+        "waiting": "{waiting} waiting for you"
+      },
+      "todayAtWork": "Today at work",
+      "openAttendance": "Open attendance",
+      "ofExpected": "of {expected}",
+      "inToday": "of the people expected are in",
+      "day": {
+        "onTime": "On time",
+        "late": "Late",
+        "absent": "Absent, no reason yet",
+        "notYet": "Not in yet"
+      },
+      "payroll": {
+        "title": "Payroll",
+        "awaiting": "pay runs waiting for approval",
+        "openPeriods": "Open pay periods",
+        "problems": "Problems to resolve",
+        "stale": "Runs to recalculate",
+        "finalized": "Finished this month",
+        "open": "Open payroll"
       }
     },
     "record": {

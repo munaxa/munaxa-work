@@ -1,0 +1,267 @@
+import type { CSSProperties, ReactNode } from 'react';
+import { Card, CountUp } from '@munaxa/ui';
+import type { AttendanceDashboardView } from '@work/attendance/contracts';
+
+import { navIcon } from '../shell/nav-icons';
+import type { Translate } from '../shell/locale';
+import { fill } from './sections';
+
+/**
+ * The home's "today at work" card (2 Dec 2026 restyle): a ring of the people in against the people
+ * expected, a bar of how the day splits, and the counts that need somebody. Every figure is the
+ * Attendance dashboard's own.
+ */
+
+/**
+ * A ring that draws itself from empty to `share` of its circumference. The final state is in the
+ * markup (`stroke-dashoffset`), so without the animation (reduced motion, no CSS) it is simply
+ * there.
+ */
+const Ring = ({
+  share,
+  label,
+  children,
+}: {
+  readonly share: number;
+  readonly label: string;
+  readonly children: ReactNode;
+}): ReactNode => {
+  const size = 132;
+  const thickness = 12;
+  const radius = (size - thickness) / 2;
+  const circumference = 2 * Math.PI * radius;
+  const clamped = Math.min(1, Math.max(0, share));
+  const offset = circumference * (1 - clamped);
+  return (
+    <div
+      className="relative flex shrink-0 items-center justify-center"
+      style={{ width: size, height: size }}
+      role="img"
+      aria-label={label}
+    >
+      <svg width={size} height={size} className="-rotate-90" aria-hidden="true">
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          fill="none"
+          strokeWidth={thickness}
+          className="stroke-muted"
+        />
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          fill="none"
+          strokeWidth={thickness}
+          strokeLinecap="round"
+          strokeDasharray={circumference}
+          strokeDashoffset={offset}
+          className="work-ring stroke-primary"
+          style={{ '--work-ring-from': String(circumference) } as CSSProperties}
+        />
+      </svg>
+      <div
+        className="absolute inset-0 flex flex-col items-center justify-center"
+        aria-hidden="true"
+      >
+        {children}
+      </div>
+    </div>
+  );
+};
+
+interface Segment {
+  readonly key: string;
+  readonly value: number;
+  readonly className: string;
+}
+
+/** One bar split by how the day is going, each part growing in from the start edge. */
+const DayBar = ({
+  t,
+  segments,
+  total,
+}: {
+  readonly t: Translate;
+  readonly segments: readonly Segment[];
+  readonly total: number;
+}): ReactNode => (
+  <div className="flex flex-col gap-3">
+    <div className="flex h-3 w-full overflow-hidden rounded-full bg-muted" aria-hidden="true">
+      {segments.map((segment) =>
+        segment.value <= 0 ? null : (
+          <span
+            key={segment.key}
+            className={`work-grow h-full ${segment.className}`}
+            style={{ width: `${String((segment.value / total) * 100)}%` }}
+          />
+        ),
+      )}
+    </div>
+    <ul className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-muted-foreground">
+      {segments.map((segment) => (
+        <li key={segment.key} className="flex items-center gap-1.5">
+          <span aria-hidden="true" className={`size-2.5 rounded-full ${segment.className}`} />
+          <span>{t(`admin.home.day.${segment.key}`)}</span>
+          <span className="font-semibold tabular-nums text-foreground">{segment.value}</span>
+        </li>
+      ))}
+    </ul>
+  </div>
+);
+
+/** A small labelled count that counts up into place. */
+const MiniFigure = ({
+  label,
+  value,
+  tone,
+  href,
+}: {
+  readonly label: string;
+  readonly value: number;
+  readonly tone?: 'warning' | 'danger';
+  readonly href?: string;
+}): ReactNode => {
+  const body = (
+    <>
+      <span className="text-xs text-muted-foreground">{label}</span>
+      <span
+        className={[
+          'font-display text-2xl font-semibold tabular-nums',
+          tone === 'warning' && value > 0 ? 'text-warning-strong' : '',
+          tone === 'danger' && value > 0 ? 'text-destructive-strong' : '',
+        ].join(' ')}
+      >
+        <CountUp value={value} durationMs={900} />
+      </span>
+    </>
+  );
+  const frame =
+    'flex flex-col gap-0.5 rounded-xl border border-border bg-background/60 px-3 py-2.5';
+  return href === undefined ? (
+    <div className={frame}>{body}</div>
+  ) : (
+    <a href={href} className={`${frame} work-lift hover:border-primary/40`}>
+      {body}
+    </a>
+  );
+};
+
+/** A card's heading with an optional "open" link at the end. */
+export const CardHeading = ({
+  title,
+  action,
+}: {
+  readonly title: string;
+  readonly action?: { readonly href: string; readonly label: string };
+}): ReactNode => (
+  <div className="flex items-center justify-between gap-2">
+    <h2 className="font-display text-lg font-semibold">{title}</h2>
+    {action === undefined ? null : (
+      <a
+        href={action.href}
+        className="group inline-flex items-center gap-1 text-sm font-medium text-primary"
+      >
+        {action.label}
+        <span className="transition-transform group-hover:translate-x-0.5 rtl:-scale-x-100 rtl:group-hover:-translate-x-0.5 [&_svg]:size-3.5">
+          {navIcon('arrow')}
+        </span>
+      </a>
+    )}
+  </div>
+);
+
+/** The side of the card beside the ring: the share in, the bar, and the counts that need somebody. */
+const DayDetail = ({
+  t,
+  language,
+  attendance,
+  percent,
+  segments,
+}: {
+  readonly t: Translate;
+  readonly language: string;
+  readonly attendance: AttendanceDashboardView;
+  readonly percent: number;
+  readonly segments: readonly Segment[];
+}): ReactNode => (
+  <div className="flex w-full min-w-0 flex-1 flex-col gap-4">
+    <div className="flex items-baseline gap-2">
+      <span className="font-display text-xl font-semibold tabular-nums">
+        <CountUp value={percent} suffix="%" durationMs={1000} />
+      </span>
+      <span className="text-sm text-muted-foreground">{t('admin.home.inToday')}</span>
+    </div>
+    {attendance.expected > 0 ? (
+      <DayBar t={t} segments={segments} total={attendance.expected} />
+    ) : null}
+    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+      <MiniFigure label={t('admin.home.figure.late')} value={attendance.late} tone="warning" />
+      <MiniFigure
+        label={t('admin.home.figure.exceptions')}
+        value={attendance.openExceptions}
+        tone="danger"
+        href={`/attendance?view=exceptions&lang=${language}`}
+      />
+      <MiniFigure
+        label={t('admin.home.figure.absent')}
+        value={attendance.absencePendingExplanation}
+        tone="warning"
+      />
+    </div>
+  </div>
+);
+
+/**
+ * Today at work: how many of the people expected are in, as a ring, and how the day splits, as a
+ * bar. Every figure is the Attendance dashboard's own; the only arithmetic here is the remainder the
+ * bar needs ("not in yet"), which is the expected count less what the dashboard already placed.
+ */
+export const TodayCard = ({
+  t,
+  language,
+  attendance,
+}: {
+  readonly t: Translate;
+  readonly language: string;
+  readonly attendance: AttendanceDashboardView | undefined;
+}): ReactNode => {
+  if (attendance === undefined) return null;
+  const { expected, present, late, absencePendingExplanation } = attendance;
+  const onTime = Math.max(0, present - late);
+  const notYet = Math.max(0, expected - present - absencePendingExplanation);
+  const share = expected > 0 ? present / expected : 0;
+  const percent = Math.round(share * 100);
+  const segments: readonly Segment[] = [
+    { key: 'onTime', value: onTime, className: 'bg-primary' },
+    { key: 'late', value: late, className: 'bg-warning' },
+    { key: 'absent', value: absencePendingExplanation, className: 'bg-destructive' },
+    { key: 'notYet', value: notYet, className: 'bg-muted-foreground/30' },
+  ];
+  return (
+    <Card className="flex flex-col gap-5 rounded-2xl p-5">
+      <CardHeading
+        title={t('admin.home.todayAtWork')}
+        action={{ href: `/attendance?lang=${language}`, label: t('admin.home.openAttendance') }}
+      />
+      <div className="flex flex-1 flex-col items-center gap-6 sm:flex-row sm:items-center">
+        <Ring share={share} label={fill(t('admin.home.summary.present'), { present, expected })}>
+          <span className="font-display text-3xl font-semibold tabular-nums">
+            <CountUp value={present} durationMs={1000} />
+          </span>
+          <span className="text-xs text-muted-foreground">
+            {fill(t('admin.home.ofExpected'), { expected })}
+          </span>
+        </Ring>
+        <DayDetail
+          t={t}
+          language={language}
+          attendance={attendance}
+          percent={percent}
+          segments={segments}
+        />
+      </div>
+    </Card>
+  );
+};

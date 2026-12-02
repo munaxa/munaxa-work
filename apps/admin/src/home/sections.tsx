@@ -1,15 +1,23 @@
 import type { ReactNode } from 'react';
 import { Card } from '@munaxa/ui';
 import type { AttendanceDashboardView } from '@work/attendance/contracts';
+import type { PayrollDashboardView } from '@work/payroll/contracts';
 import type { PendingApprovalView } from '@work/workflow/contracts';
 
 import { apiRead } from '../shell/api-request';
+import { navIcon } from '../shell/nav-icons';
 import { holds, type SessionProfile } from '../shell/session-profile';
 import type { Translate } from '../shell/locale';
 
 /**
- * The admin home of the 2026-11-30 redesign (owner-approved, step 2 of 6): what needs the reader
- * today, before the list of screens.
+ * The admin home: what needs the reader today, before the list of screens.
+ *
+ * Laid out on 2 Dec 2026 after the owner's reference dashboard ("make Munaxa Work like this template
+ * and movement"): a one-line summary under the greeting, a "today at work" card with a ring and a
+ * bar that draw themselves in, a payroll card, the decisions waiting, and the screens as tiles. The
+ * look is Munaxa's own (the Work palette and the platform's components); nothing of the reference is
+ * copied but the idea of the layout and its movement, and every movement stops for a reader who asked
+ * their system for less.
  *
  * **Only reads the reader may make.** Each panel is asked for only when the person holds the
  * permission behind it, so a role without Attendance does not spend a request to be refused. A read
@@ -23,6 +31,7 @@ export interface HomeData {
   readonly pending:
     { readonly items: readonly PendingApprovalView[]; readonly total: number } | undefined;
   readonly attendance: AttendanceDashboardView | undefined;
+  readonly payroll: PayrollDashboardView | undefined;
 }
 
 interface Page<TItem> {
@@ -36,7 +45,7 @@ export const loadHome = async (
   profile: SessionProfile | undefined,
   onDate: string,
 ): Promise<HomeData> => {
-  const [pending, attendance] = await Promise.all([
+  const [pending, attendance, payroll] = await Promise.all([
     holds(profile, 'workflow.approval.read-own')
       ? apiRead<Page<PendingApprovalView>>(
           `/workflow/approvals/pending?page=1&size=${String(DECISIONS_SHOWN)}`,
@@ -45,10 +54,14 @@ export const loadHome = async (
     holds(profile, 'attendance.read')
       ? apiRead<AttendanceDashboardView>(`/attendance/dashboard?onDate=${onDate}`)
       : Promise.resolve(undefined),
+    holds(profile, 'payroll.read')
+      ? apiRead<PayrollDashboardView>('/payroll/dashboard')
+      : Promise.resolve(undefined),
   ]);
   return {
     pending: pending === undefined ? undefined : { items: pending.items, total: pending.total },
     attendance,
+    payroll,
   };
 };
 
@@ -57,6 +70,12 @@ const labelOr = (t: Translate, key: string, fallback: string): string => {
   const value = t(key);
   return value === key ? fallback : value;
 };
+
+export const fill = (template: string, values: Readonly<Record<string, number>>): string =>
+  Object.entries(values).reduce(
+    (text, [name, value]) => text.replaceAll(`{${name}}`, String(value)),
+    template,
+  );
 
 const LinkButton = ({
   href,
@@ -71,8 +90,8 @@ const LinkButton = ({
     href={href}
     className={
       primary === true
-        ? 'inline-flex h-10 items-center rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90'
-        : 'inline-flex h-10 items-center rounded-xl border border-border bg-card px-4 text-sm font-medium text-foreground hover:bg-accent'
+        ? 'inline-flex h-10 items-center rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-sm hover:bg-primary/90'
+        : 'inline-flex h-10 items-center rounded-xl border border-border bg-card px-4 text-sm font-medium text-foreground shadow-xs hover:bg-accent'
     }
   >
     {children}
@@ -110,57 +129,92 @@ export const QuickActions = ({
   );
 };
 
-const Figure = ({
-  label,
-  value,
-  tone,
-}: {
-  readonly label: string;
-  readonly value: number | undefined;
-  readonly tone?: 'warning' | 'danger';
-}): ReactNode => (
-  <Card className="flex flex-col gap-1 rounded-2xl p-4">
-    <span className="text-sm text-muted-foreground">{label}</span>
-    <span
-      className={[
-        'font-display text-3xl font-semibold tabular-nums',
-        tone === 'warning' ? 'text-warning-strong' : '',
-        tone === 'danger' ? 'text-destructive-strong' : '',
-      ].join(' ')}
-    >
-      {value === undefined ? '—' : String(value)}
-    </span>
-  </Card>
-);
-
-/** Today at a glance: the reader's own queue and, for Attendance readers, the day so far. */
-export const TodayFigures = ({
+/**
+ * The day in one sentence under the greeting, as the reference puts it ("11 people on the floor
+ * right now · …"). Built only from what was read: a figure that was not answered is left out of the
+ * sentence rather than said as zero.
+ */
+export const Summary = ({
   t,
   data,
 }: {
   readonly t: Translate;
   readonly data: HomeData;
 }): ReactNode => {
-  if (data.pending === undefined && data.attendance === undefined) return null;
-  return (
-    <section aria-label={t('admin.home.today')} className="grid grid-cols-2 gap-4 md:grid-cols-4">
-      {data.pending === undefined ? null : (
-        <Figure label={t('admin.home.figure.waiting')} value={data.pending.total} />
-      )}
-      {data.attendance === undefined ? null : (
-        <>
-          <Figure label={t('admin.home.figure.present')} value={data.attendance.present} />
-          <Figure label={t('admin.home.figure.late')} value={data.attendance.late} tone="warning" />
-          <Figure
-            label={t('admin.home.figure.exceptions')}
-            value={data.attendance.openExceptions}
-            tone="danger"
-          />
-        </>
-      )}
-    </section>
-  );
+  const parts: string[] = [];
+  if (data.attendance !== undefined) {
+    parts.push(
+      fill(t('admin.home.summary.present'), {
+        present: data.attendance.present,
+        expected: data.attendance.expected,
+      }),
+    );
+    if (data.attendance.late > 0)
+      parts.push(fill(t('admin.home.summary.late'), { late: data.attendance.late }));
+  }
+  if (data.pending !== undefined && data.pending.total > 0)
+    parts.push(fill(t('admin.home.summary.waiting'), { waiting: data.pending.total }));
+  if (parts.length === 0) return null;
+  return <p className="text-sm text-muted-foreground">{parts.join(' · ')}</p>;
 };
+
+/** Which menu icon stands for a kind of request, so the list reads at a glance. */
+const subjectIcon = (subjectType: string): string => {
+  const module = subjectType.split('.')[0] ?? '';
+  const known: Readonly<Record<string, string>> = {
+    leave: 'leave',
+    letter: 'letters',
+    letters: 'letters',
+    recruitment: 'recruitment',
+    compensation: 'compensation',
+    payroll: 'payroll',
+    employment: 'employment',
+    people: 'people',
+    document: 'documents',
+    documents: 'documents',
+    assets: 'assets',
+    attendance: 'attendance',
+  };
+  return known[module] ?? 'approvals';
+};
+
+/** One request waiting for the reader: what it is, since when, and the way to it. */
+const DecisionRow = ({
+  t,
+  language,
+  step,
+}: {
+  readonly t: Translate;
+  readonly language: string;
+  readonly step: PendingApprovalView;
+}): ReactNode => (
+  <li className="border-t border-border first:border-t-0">
+    <a
+      href={`/approvals/${step.instanceId}?lang=${language}`}
+      className="group -mx-2 flex items-center justify-between gap-3 rounded-xl px-2 py-3 transition-colors hover:bg-muted/60"
+    >
+      <span className="flex min-w-0 items-center gap-3">
+        <span
+          aria-hidden="true"
+          className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"
+        >
+          {navIcon(subjectIcon(step.subjectType))}
+        </span>
+        <span className="flex min-w-0 flex-col">
+          <span className="truncate font-medium">
+            {labelOr(t, `admin.home.subject.${step.subjectType}`, step.definitionCode)}
+          </span>
+          <span className="text-sm text-muted-foreground">
+            <bdi>{step.startedOn.slice(0, 10)}</bdi>
+          </span>
+        </span>
+      </span>
+      <span className="inline-flex shrink-0 items-center rounded-lg border border-border px-3 py-1 text-sm font-semibold text-primary transition-colors group-hover:border-primary group-hover:bg-primary group-hover:text-primary-foreground">
+        {t('admin.home.review')}
+      </span>
+    </a>
+  </li>
+);
 
 /** What is waiting for the reader's decision, newest work first, each opening its own page. */
 export const Decisions = ({
@@ -176,7 +230,14 @@ export const Decisions = ({
   return (
     <Card className="flex flex-col gap-2 rounded-2xl p-5">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="font-display text-lg font-semibold">{t('admin.home.decisions')}</h2>
+        <h2 className="flex items-center gap-2 font-display text-lg font-semibold">
+          {t('admin.home.decisions')}
+          {pending.total > 0 ? (
+            <span className="rounded-full bg-primary px-2 py-0.5 text-xs font-semibold tabular-nums text-primary-foreground">
+              {pending.total}
+            </span>
+          ) : null}
+        </h2>
         <a href={`/approvals?lang=${language}`} className="text-sm font-medium text-primary">
           {t('admin.home.allApprovals')}
         </a>
@@ -184,26 +245,9 @@ export const Decisions = ({
       {pending.items.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t('admin.home.noDecisions')}</p>
       ) : (
-        <ul className="flex flex-col">
+        <ul className="work-stagger flex flex-col">
           {pending.items.map((step) => (
-            <li key={step.stepId} className="border-t border-border py-3 first:border-t-0">
-              <a
-                href={`/approvals/${step.instanceId}?lang=${language}`}
-                className="flex items-center justify-between gap-3 hover:text-primary"
-              >
-                <span className="flex min-w-0 flex-col">
-                  <span className="truncate font-medium">
-                    {labelOr(t, `admin.home.subject.${step.subjectType}`, step.definitionCode)}
-                  </span>
-                  <span className="text-sm text-muted-foreground">
-                    <bdi>{step.startedOn.slice(0, 10)}</bdi>
-                  </span>
-                </span>
-                <span className="shrink-0 text-sm font-semibold text-primary">
-                  {t('admin.home.review')}
-                </span>
-              </a>
-            </li>
+            <DecisionRow key={step.stepId} t={t} language={language} step={step} />
           ))}
         </ul>
       )}
