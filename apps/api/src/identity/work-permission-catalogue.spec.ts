@@ -53,7 +53,7 @@ const emitted = (...args: readonly string[]): readonly string[] =>
 
 describe('the declared catalogue', () => {
   it('holds every permission Work declares', () => {
-    expect(WORK_PERMISSION_CATALOGUE.size).toBe(287);
+    expect(WORK_PERMISSION_CATALOGUE.size).toBe(288);
   });
 
   it('is sorted and free of duplicates when listed', () => {
