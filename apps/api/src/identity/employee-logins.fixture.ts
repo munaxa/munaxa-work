@@ -16,6 +16,8 @@ import { SlidingWindowRateLimiter } from '../security/rate-limiter.js';
 import { AuthenticatedTenantGuard } from '../tenancy/authenticated-tenant.guard.js';
 
 import { EmployeeLoginsController } from './employee-logins.controller.js';
+import { EmployeeNumberLoginsController } from './employee-number-logins.controller.js';
+import { EmployeeNumberLoginsService } from './employee-logins.numbers.js';
 import { EmployeeLoginsService } from './employee-logins.service.js';
 import { IdentityAccountsClient } from './identity-accounts.client.js';
 import { MemberAdmissionController } from './member-admission.controller.js';
@@ -151,9 +153,14 @@ export const stage = async (routes: Route[], session: Session): Promise<Stage> =
   const dispatcher = dispatcherWithEmployments();
   const asked: Asked[] = [];
   const testing = await Test.createTestingModule({
-    controllers: [EmployeeLoginsController, MemberAdmissionController],
+    controllers: [
+      EmployeeLoginsController,
+      EmployeeNumberLoginsController,
+      MemberAdmissionController,
+    ],
     providers: [
       EmployeeLoginsService,
+      EmployeeNumberLoginsService,
       { provide: IdentityDispatcher, useValue: new IdentityDispatcher(dispatcher) },
       {
         provide: WORK_ROLES_CLIENT,

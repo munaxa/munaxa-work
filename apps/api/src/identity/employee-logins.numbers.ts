@@ -1,20 +1,29 @@
-import { NotFoundException } from '@nestjs/common';
+import { Inject, Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
 import {
+  IdentityDispatcher,
   unwrapOrThrow,
   type EmploymentLogin,
   type EmploymentLoginEntry,
-  type IdentityDispatcher,
+  type MemberPlatformAccountEntry,
 } from '@work/identity';
+import type { Request } from 'express';
 
-import { accountsOf } from './employee-logins.accounts.js';
-import { forbidden } from './employee-logins.refusals.js';
-import type { IdentityAccountsClient } from './identity-accounts.client.js';
-import type { roleCallFor } from './work-role-calls.js';
+import { accountsOf, recordLogin } from './employee-logins.accounts.js';
+import { forbidden, type AddLoginInput } from './employee-logins.refusals.js';
+import { IdentityAccountsClient, type LoginDirectoryEntry } from './identity-accounts.client.js';
+import { PlatformPermissionChecker } from './permission-checker.js';
+import {
+  MANAGE,
+  WORK_ROLES_CLIENT,
+  WORK_ROLES_LIMITER,
+  roleCallFor,
+  type WorkRolesLimiter,
+} from './work-role-calls.js';
 
 /**
  * Employment numbers as sign-in numbers, and setup codes (ADR-0083, Identity ADR-0015, owner
  * request and decision of 2 Dec 2026). The caller's permission is checked by
- * `EmployeeLoginsService` before any of these runs; Identity decides again and audits.
+ * `EmployeeNumberLoginsService` before any of these runs; Identity decides again and audits.
  */
 
 export interface NumberCalls {
@@ -96,3 +105,67 @@ export const useEmploymentNumber = async (
   calls.record('employee-number', employmentId, set.changed ? 'set' : 'unchanged');
   return { employmentId, membershipId: holder.membershipId, employeeNumber, changed: set.changed };
 };
+
+/**
+ * A retry of "Add employee login" for a job that already has one: the same address, or (no
+ * address) the login with no address holding this job's number. `undefined` for anyone else.
+ */
+export const retryAnswer = (
+  logins: readonly LoginDirectoryEntry[],
+  accounts: readonly MemberPlatformAccountEntry[],
+  input: AddLoginInput,
+  employeeNumber: string,
+): Record<string, unknown> | undefined => {
+  const wanted = input.email?.trim().toLowerCase();
+  const same = logins.find((login) =>
+    wanted === undefined
+      ? login.email === null && login.employeeNumber?.toLowerCase() === employeeNumber.toLowerCase()
+      : login.email?.trim().toLowerCase() === wanted,
+  );
+  const holder = accounts.find((account) => account.platformUserId === same?.accountId);
+  if (same === undefined || holder === undefined) return undefined;
+  const pending = same.invitationPending ? 'already-invited' : 'exists';
+  return {
+    membershipId: holder.membershipId,
+    accountId: same.accountId,
+    employmentId: input.employmentId,
+    login: same.email === null ? 'without-email' : pending,
+    emailVerified: same.emailVerified,
+    employeeNumber: same.employeeNumber,
+    created: false,
+  };
+};
+
+/** The administrator's side of employment numbers and setup codes, behind `identity.membership.manage`. */
+@Injectable()
+export class EmployeeNumberLoginsService {
+  private readonly checker = new PlatformPermissionChecker();
+  private readonly logger = new Logger('EmployeeLogins');
+
+  public constructor(
+    @Inject(IdentityDispatcher) private readonly dispatcher: IdentityDispatcher,
+    @Inject(WORK_ROLES_CLIENT) private readonly identity: IdentityAccountsClient,
+    @Optional() @Inject(WORK_ROLES_LIMITER) private readonly limiter?: WorkRolesLimiter,
+  ) {}
+
+  public async setupCode(request: Request, membershipId: string): Promise<Record<string, unknown>> {
+    return issueSetupCode(await this.calls(request), membershipId);
+  }
+
+  public async useEmploymentNumber(
+    request: Request,
+    employmentId: string,
+  ): Promise<Record<string, unknown>> {
+    return useEmploymentNumber(await this.calls(request), employmentId);
+  }
+
+  private async calls(request: Request): Promise<NumberCalls> {
+    if (!(await this.checker.holds(MANAGE))) throw forbidden(MANAGE);
+    return {
+      dispatcher: this.dispatcher,
+      identity: this.identity,
+      call: roleCallFor(request, this.limiter),
+      record: (action, subject, outcome) => recordLogin(this.logger, action, subject, outcome),
+    };
+  }
+}

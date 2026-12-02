@@ -14,12 +14,7 @@ import type { PlatformPrincipal } from '@work/kernel';
 import type { Request } from 'express';
 
 import { accountsOf, recordLogin } from './employee-logins.accounts.js';
-import {
-  employmentNumberOf,
-  issueSetupCode,
-  useEmploymentNumber,
-  type NumberCalls,
-} from './employee-logins.numbers.js';
+import { employmentNumberOf, retryAnswer } from './employee-logins.numbers.js';
 import { undoAdd } from './employee-logins.undo.js';
 import {
   type AddLoginInput,
@@ -104,30 +99,6 @@ export class EmployeeLoginsService {
       employeeNumber: added.employeeNumber ?? employeeNumber,
       role: EMPLOYEE_ROLE,
       created: added.created || joined.changed,
-    };
-  }
-
-  /** A setup code for a member with no email address (ADR-0083): `issueSetupCode`. */
-  public async setupCode(request: Request, membershipId: string): Promise<Record<string, unknown>> {
-    if (!(await this.checker.holds(MANAGE))) throw forbidden(MANAGE);
-    return issueSetupCode(this.numbers(request), membershipId);
-  }
-
-  /** The job's holder signs in with its employment number too (ADR-0083): `useEmploymentNumber`. */
-  public async useEmploymentNumber(
-    request: Request,
-    employmentId: string,
-  ): Promise<Record<string, unknown>> {
-    if (!(await this.checker.holds(MANAGE))) throw forbidden(MANAGE);
-    return useEmploymentNumber(this.numbers(request), employmentId);
-  }
-
-  private numbers(request: Request): NumberCalls {
-    return {
-      dispatcher: this.dispatcher,
-      identity: this.identity,
-      call: roleCallFor(request, this.limiter),
-      record: (action, subject, outcome) => this.record(action, subject, outcome),
     };
   }
 
@@ -299,31 +270,9 @@ export class EmployeeLoginsService {
       call,
       accounts.map((account) => account.platformUserId),
     );
-    const wanted = input.email?.trim().toLowerCase();
-    // The same address, or (no address) the login with no address holding this job's number.
-    const same = logins.find((login) =>
-      wanted === undefined
-        ? login.email === null &&
-          login.employeeNumber?.toLowerCase() === employeeNumber.toLowerCase()
-        : login.email?.trim().toLowerCase() === wanted,
-    );
-    const holder = accounts.find((account) => account.platformUserId === same?.accountId);
-    if (same === undefined || holder === undefined) throw hasAnotherLogin();
-    return {
-      membershipId: holder.membershipId,
-      accountId: same.accountId,
-      employmentId: input.employmentId,
-      login:
-        same.email === null
-          ? 'without-email'
-          : same.invitationPending
-            ? 'already-invited'
-            : 'exists',
-      emailVerified: same.emailVerified,
-      employeeNumber: same.employeeNumber,
-      role: EMPLOYEE_ROLE,
-      created: false,
-    };
+    const answer = retryAnswer(logins, accounts, input, employeeNumber);
+    if (answer === undefined) throw hasAnotherLogin();
+    return { ...answer, role: EMPLOYEE_ROLE };
   }
 
   private accountsOf(
