@@ -16,9 +16,12 @@
       "signedInAs": "Signed in as",
       "recoveryCodes": "Two-step sign-in",
       "trail": "You are here",
-      "jumpTo": "Go to a screen",
-      "jumpPlaceholder": "Type a screen name",
-      "jumpEmpty": "No screen by that name.",
+      "jumpTo": "Search people or screens",
+      "jumpPlaceholder": "Name, employee number, email or screen",
+      "jumpEmpty": "No person or screen found.",
+      "searchPeople": "People",
+      "searching": "Searching…",
+      "searchEnded": "Ended",
       "account": "Account"
     },
     "group": {
@@ -130,6 +133,7 @@
     },
     "record": {
       "title": "Employee record",
+      "openPerson": "Open personal details",
       "openRecord": "Open",
       "identity": "Identity",
       "employment": "Employment",
@@ -311,6 +315,8 @@
       "transfer": "Move to another department",
       "manager": "Manager",
       "managerLead": "Who this person reports to. Their manager can then approve their leave.",
+      "managerSearch": "Type a name or employee number",
+      "managerNone": "No one by that name or number.",
       "managerJob": "Manager",
       "end": "End this job",
       "endLead": "Records the last day of work. The person's history is kept.",

@@ -37,6 +37,7 @@ const SERVED: readonly string[] = [
   'learning',
   'leave',
   'letters',
+  'organization',
   'people',
   'relations',
 ].flatMap((module) => {
@@ -134,9 +135,10 @@ describe('reading one employee', () => {
 
     await loadRecord(anEmployment());
 
-    // Thirteen: the employment's own facts, the operational modules, and the tenant's leave types.
-    // The manager is the fourteenth and is not among them, because this employment names none.
-    expect(asked).toHaveLength(13);
+    // Fifteen: the employment's own facts, the operational modules, the tenant's leave types and the
+    // company's departments and positions (for their names). The manager is not among them,
+    // because this employment names none.
+    expect(asked).toHaveLength(15);
     const other = '01900000-0000-7000-8000-00000000e002';
     for (const url of asked) expect(url).not.toContain(other);
     // The person's own read is keyed on the person; every other read is keyed on the employment.
@@ -159,7 +161,7 @@ describe('reading one employee', () => {
 
     await loadRecord({ ...anEmployment(), managerEmploymentId: manager });
 
-    expect(asked).toHaveLength(14);
+    expect(asked).toHaveLength(16);
     expect(asked.filter((url) => url.includes(manager))).toHaveLength(1);
   });
 
@@ -172,8 +174,61 @@ describe('reading one employee', () => {
     const record = await loadRecord({ ...anEmployment(), managerEmploymentId: manager });
 
     expect(record.managerName).toEqual({ en: 'Omar Nasser', ar: 'عمر ناصر' });
-    // Nothing else was resolved to a name: a unit and a position have no bounded read by identifier.
+    expect(record.managerNames.get(manager)).toEqual({ en: 'Omar Nasser', ar: 'عمر ناصر' });
     expect(record.assignments).toBeUndefined();
+  });
+
+  it('names departments and positions from the company catalogue (3 Dec)', async () => {
+    const unit = '01900000-0000-7000-8000-00000000u001';
+    const position = '01900000-0000-7000-8000-00000000j001';
+    vi.stubGlobal('fetch', (input: string) => {
+      const json = (body: unknown): Promise<Response> =>
+        Promise.resolve(
+          new Response(JSON.stringify(body), {
+            status: 200,
+            headers: { 'content-type': 'application/json' },
+          }),
+        );
+      if (input.startsWith(`${BASE}/api/v1/organization/units`)) {
+        return json({ items: [{ id: unit, code: 'FIN', name: { en: 'Finance', ar: 'المالية' } }] });
+      }
+      if (input.startsWith(`${BASE}/api/v1/organization/positions`)) {
+        return json({ items: [{ id: position, code: 'ACC', title: { en: 'Accountant' } }] });
+      }
+      return Promise.resolve(new Response('', { status: 401 }));
+    });
+
+    const record = await loadRecord(anEmployment());
+
+    expect(record.unitNames.get(unit)).toEqual({
+      name: { en: 'Finance', ar: 'المالية' },
+      code: 'FIN',
+    });
+    expect(record.positionNames.get(position)).toEqual({ name: { en: 'Accountant' }, code: 'ACC' });
+  });
+
+  it('names a past manager on an older reporting line, not today’s', async () => {
+    const past = '01900000-0000-7000-8000-00000000e003';
+    vi.stubGlobal('fetch', (input: string) => {
+      const json = (body: unknown): Promise<Response> =>
+        Promise.resolve(
+          new Response(JSON.stringify(body), {
+            status: 200,
+            headers: { 'content-type': 'application/json' },
+          }),
+        );
+      if (input.includes('/reporting-lines')) {
+        return json([{ reportingLineId: 'r1', managerEmploymentId: past, lineType: 'primary' }]);
+      }
+      if (input.startsWith(`${BASE}/api/v1/employments/${past}`)) {
+        return json({ employment: { ...anEmployment(), personName: { en: 'Lina Haddad' } } });
+      }
+      return Promise.resolve(new Response('', { status: 401 }));
+    });
+
+    const record = await loadRecord(anEmployment());
+
+    expect(record.managerNames.get(past)).toEqual({ en: 'Lina Haddad' });
   });
 
   it('never caches a page of one named person’s data', async () => {

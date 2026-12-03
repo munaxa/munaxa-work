@@ -10,8 +10,8 @@ import { AccountMenu, Clock, JumpTo, type JumpGroup } from './top-bar-tools';
 import type { ShellSession } from './shell-session';
 
 /**
- * The top bar of every Admin screen (2 Dec 2026 restyle): where the reader is, the "go to a screen"
- * search, and the clock, the language switch and the account menu on the far side. Kept apart from
+ * The top bar of every Admin screen (2 Dec 2026 restyle): where the reader is, the search for
+ * people and screens, and the clock, the language switch and the account menu on the far side. Kept apart from
  * the rail and the frame in `workspace-shell.tsx` so each file stays within the size budget.
  */
 
@@ -104,7 +104,7 @@ const Trail = ({
   );
 };
 
-/** The rail's groups again, for the "go to a screen" search: same names, same filter. */
+/** The rail's groups again, for the search: same names, same filter. */
 const jumpGroups = (groups: NavigationGroup[]): JumpGroup[] =>
   groups.map((group) => ({
     id: group.id ?? '',
@@ -164,7 +164,7 @@ const HeaderActions = ({
 };
 
 /**
- * The top bar: where the reader is, the "go to a screen" search, and the clock, language and
+ * The top bar: where the reader is, the search for people and screens, and the clock, language and
  * account on the far side. It stays at the top while the page scrolls under it.
  */
 export const WorkTopBar = ({
@@ -194,6 +194,12 @@ export const WorkTopBar = ({
           label={t('admin.shell.jumpTo')}
           placeholder={t('admin.shell.jumpPlaceholder')}
           empty={t('admin.shell.jumpEmpty')}
+          language={language}
+          people={{
+            heading: t('admin.shell.searchPeople'),
+            searching: t('admin.shell.searching'),
+            ended: t('admin.shell.searchEnded'),
+          }}
         />
       </div>
     ) : null}

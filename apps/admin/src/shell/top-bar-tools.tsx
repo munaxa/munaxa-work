@@ -12,6 +12,7 @@ import {
 } from '@munaxa/ui';
 
 import { navIcon } from './nav-icons';
+import { PeopleGroup, usePeopleSearch, type PeopleLabels } from './people-search-results';
 import { signOutTo } from './sign-out-button';
 
 /**
@@ -82,15 +83,12 @@ const JumpField = ({
 /** The screens, grouped as the rail groups them; picking one opens it. */
 const JumpList = ({
   groups,
-  empty,
   onPick,
 }: {
   readonly groups: readonly JumpGroup[];
-  readonly empty: string;
   readonly onPick: () => void;
 }): ReactNode => (
-  <CommandList>
-    <CommandEmpty>{empty}</CommandEmpty>
+  <>
     {groups.map((group) => (
       <CommandGroup key={group.id} {...(group.title === undefined ? {} : { heading: group.title })}>
         {group.items.map((item) => (
@@ -108,32 +106,42 @@ const JumpList = ({
         ))}
       </CommandGroup>
     ))}
-  </CommandList>
+  </>
 );
 
 /**
- * "Go to a screen": a search field that finds a screen by name and opens it.
+ * The top bar's search: people by name, employee number or email, and screens by name.
  *
- * Honest about what it searches. There is no search endpoint for people or records, so this does
- * not say "Search people…": it searches the menu, which is what it can actually find. The palette
- * is the platform's (`CommandPalette`), so focus trapping, Escape and focus return are the dialog's.
+ * People come from the API as the signed-in person (`people-search.ts`), so it finds only who they
+ * could already open; screens come from the menu the rail shows. The palette is the platform's
+ * (`CommandPalette`), so focus trapping, Escape and focus return are the dialog's.
  */
 export const JumpTo = ({
   groups,
   label,
   placeholder,
   empty,
+  language,
+  people,
 }: {
   readonly groups: readonly JumpGroup[];
   readonly label: string;
   readonly placeholder: string;
   readonly empty: string;
+  readonly language: string;
+  readonly people: PeopleLabels;
 }): ReactNode => {
   const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
   const input = useRef<HTMLInputElement | null>(null);
   const mac = useShortcut(() => {
     setOpen((was) => !was);
   });
+  const { hits, busy } = usePeopleSearch(open ? query : '', language);
+  const close = (): void => {
+    setOpen(false);
+    setQuery('');
+  };
 
   // The dialog moves focus to itself when it opens; the reader came to type, so the field takes it.
   useEffect(() => {
@@ -155,21 +163,21 @@ export const JumpTo = ({
           setOpen(true);
         }}
       />
-      <CommandPalette
-        open={open}
-        onClose={() => {
-          setOpen(false);
-        }}
-        title={label}
-      >
-        <CommandInput ref={input} placeholder={placeholder} />
-        <JumpList
-          groups={groups}
-          empty={empty}
-          onPick={() => {
-            setOpen(false);
-          }}
+      <CommandPalette open={open} onClose={close} title={label}>
+        <CommandInput
+          ref={input}
+          placeholder={placeholder}
+          value={query}
+          onValueChange={setQuery}
         />
+        <p aria-live="polite" className="sr-only">
+          {busy ? people.searching : ''}
+        </p>
+        {hits.length === 0 ? <CommandEmpty>{busy ? people.searching : empty}</CommandEmpty> : null}
+        <CommandList>
+          <PeopleGroup hits={hits} labels={people} onPick={close} />
+          <JumpList groups={groups} onPick={close} />
+        </CommandList>
       </CommandPalette>
     </>
   );
