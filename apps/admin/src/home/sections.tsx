@@ -109,7 +109,7 @@ export const QuickActions = ({
   readonly profile: SessionProfile | undefined;
 }): ReactNode => {
   const actions = [
-    { key: 'addEmployee', href: '/people/new', permission: 'people.person.manage' },
+    { key: 'addEmployee', href: '/people/hire', permission: 'people.person.manage' },
     { key: 'newJob', href: '/employment/new', permission: 'employment.employment.manage' },
     { key: 'payroll', href: '/payroll', permission: 'payroll.read' },
   ].filter((action) => holds(profile, action.permission));

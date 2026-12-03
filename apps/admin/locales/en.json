@@ -1158,6 +1158,55 @@
       "newTypeLead": "For example Overtime on a rest day, or Business travel.",
       "addType": "Add claim type",
       "code": "Code"
+    },
+    "hire": {
+      "title": "New employee",
+      "lead": "Hire someone in three steps: their details, their job, then their salary and login. Each step is saved as you go.",
+      "add": "New employee",
+      "stepsLabel": "Steps",
+      "step": {
+        "person": "Personal details",
+        "job": "Job",
+        "finish": "Pay and login"
+      },
+      "personLead": "Who they are. Only the name in both languages and a person number are required.",
+      "jobLead": "Where they work and from when.",
+      "finishLead": "Both are optional. You can also do them later from the employee's job page.",
+      "next": "Save and continue",
+      "finishSubmit": "Finish",
+      "nationality": "Nationality",
+      "startNow": "They have started work (start the job now)",
+      "startNowHint": "Leave this unticked if they start later. Start the job on their first day from the job page.",
+      "payNotSetUp": "Salaries are not set up for your company yet, so there is no salary to fill in here.",
+      "payNotSetUpLink": "Set up pay",
+      "salaryHint": "Leave empty to add it later. It waits for the payroll approver before it is paid.",
+      "loginNow": "Give them a login to Munaxa Work",
+      "loginYes": "Yes, now",
+      "loginLater": "Later",
+      "emailHint": "Filled in from their work email. It must be the address on their record.",
+      "noEmailHint": "Tick this if they have no email. They sign in with your organisation and their employee number, and you get a one-time setup code to give them in person.",
+      "saved": {
+        "person": "Personal details saved.",
+        "job": "Job saved.",
+        "done": "New employee added."
+      },
+      "done": {
+        "title": "All done",
+        "lead": "added to Munaxa Work.",
+        "number": "Employee number:",
+        "person": "Open their personal record",
+        "job": "Open their job",
+        "another": "Add another employee",
+        "next": "If you ticked \"no email\", the setup code is shown above. It is shown only once."
+      },
+      "newPosition": "+ New position",
+      "newPositionTitle": "New position",
+      "newPositionLead": "Add a position your company does not have yet. It is chosen for this employee, and what you filled in for the job stays.",
+      "newPositionCodeHint": "Optional. Leave empty and one is made from the English title.",
+      "newPositionSubmit": "Add and choose it",
+      "cancel": "Cancel",
+      "positionTitleMissing": "Write the position's title in both English and Arabic.",
+      "positionAdded": "Position added and chosen for this job."
     }
   }
 }

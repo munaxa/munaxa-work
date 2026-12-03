@@ -96,7 +96,7 @@ const PersonActions = ({
   );
 };
 
-/** The list's title, its search and "Add a person" (3 Dec 2026). */
+/** The list's title, its search, "New employee" and "Add a person" (3 Dec 2026). */
 const PeopleHeader = ({
   t,
   language,
@@ -117,10 +117,11 @@ const PeopleHeader = ({
     <HeaderLinks
       links={[
         canManage && {
-          href: `/people/new?lang=${language}`,
-          label: t('admin.people.add'),
+          href: `/people/hire?lang=${language}`,
+          label: t('admin.hire.add'),
           primary: true,
         },
+        canManage && { href: `/people/new?lang=${language}`, label: t('admin.people.add') },
       ]}
     />
   </header>

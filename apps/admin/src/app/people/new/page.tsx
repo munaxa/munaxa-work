@@ -2,16 +2,9 @@ import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 
 import { createPerson } from '../../../people/actions';
-import type { Language, Translate } from '../../../shell/locale';
 import { FormPage } from '../../../shell/form-page';
-import {
-  BilingualInput,
-  CheckboxInput,
-  FieldRow,
-  FormCard,
-  ReadOnlyNote,
-  TextInput,
-} from '../../../shell/form-kit';
+import { ContactFields, IdentityFields, NationalityField } from '../../../people/person-fields';
+import { CheckboxInput, FormCard, ReadOnlyNote, TextInput } from '../../../shell/form-kit';
 import { pageContext, today, type SearchParameters } from '../../../shell/page-context';
 import { holds } from '../../../shell/session-profile';
 
@@ -30,62 +23,6 @@ export const metadata: Metadata = { title: 'Add a person' };
 interface PageProps {
   readonly searchParams: Promise<SearchParameters>;
 }
-
-const IdentityFields = ({
-  t,
-  language,
-}: {
-  readonly t: Translate;
-  readonly language: Language;
-}): ReactNode => (
-  <>
-    <BilingualInput name="legalName" label={t('admin.people.legalName')} language={language} />
-    <BilingualInput
-      name="preferredName"
-      label={t('admin.people.preferredName')}
-      language={language}
-      required={false}
-    />
-    <FieldRow>
-      <TextInput
-        name="personNumber"
-        label={t('admin.people.personNumber')}
-        hint={t('admin.people.personNumberHint')}
-        required
-      />
-      <TextInput name="dateOfBirth" type="date" label={t('admin.people.dateOfBirth')} />
-    </FieldRow>
-    <FieldRow>
-      <TextInput
-        name="nationalId"
-        label={t('admin.people.nationalId')}
-        hint={t('admin.people.nationalIdHint')}
-        inputMode="numeric"
-        dir="ltr"
-      />
-      <TextInput
-        name="issuingCountry"
-        label={t('admin.people.issuingCountry')}
-        defaultValue="JO"
-        maxLength={2}
-        dir="ltr"
-      />
-    </FieldRow>
-  </>
-);
-
-const ContactFields = ({ t }: { readonly t: Translate }): ReactNode => (
-  <FieldRow>
-    <TextInput name="workEmail" type="email" label={t('admin.people.workEmail')} dir="ltr" />
-    <TextInput
-      name="mobile"
-      type="tel"
-      label={t('admin.people.mobile')}
-      hint={t('admin.people.mobileHint')}
-      dir="ltr"
-    />
-  </FieldRow>
-);
 
 const NewPersonPage = async ({ searchParams }: PageProps): Promise<ReactNode> => {
   const { language, t, flash, profile, back } = await pageContext('/people/new', searchParams);
@@ -108,6 +45,7 @@ const NewPersonPage = async ({ searchParams }: PageProps): Promise<ReactNode> =>
         >
           <input type="hidden" name="next" value={`/people?lang=${language}`} />
           <IdentityFields t={t} language={language} />
+          <NationalityField t={t} language={language} />
           <ContactFields t={t} />
           <TextInput
             name="effectiveFrom"
