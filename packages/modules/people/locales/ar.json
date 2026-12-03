@@ -19,6 +19,8 @@
       "merge_is_not_a_status_change": "استخدم عملية الدمج، فهي تحتاج إلى السجل الذي سيُدمج فيه.",
       "person_cannot_merge_into_itself": "لا يمكن دمج الشخص في نفسه.",
       "person_cannot_duplicate_itself": "لا يمكن أن يكون الشخص تكرارًا لنفسه.",
+      "photo_type_not_allowed": "يجب أن تكون الصورة بصيغة JPEG أو PNG.",
+      "photo_too_large": "يجب ألا يزيد حجم الصورة على 1 ميغابايت.",
       "document_reference_malformed": "هذا ليس مرجع مستند صحيحًا.",
 
       "identifier_value_empty": "قيمة المُعرِّف مطلوبة.",

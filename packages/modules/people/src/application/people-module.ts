@@ -18,6 +18,7 @@ import {
 } from './profile.use-case.js';
 import { readPersonProfileHandler } from './profile.query.js';
 import { readMyProfileHandler } from './my-profile.query.js';
+import { readPersonPhotoHandler, uploadPersonPhotoHandler } from './photo.use-case.js';
 import {
   closeAddressHandler,
   recordAddressHandler,
@@ -96,6 +97,7 @@ const commandsOf = (
     recordPersonNameHandler(dependencies),
     revisePersonMetadataHandler(dependencies),
     setPersonPhotoHandler(dependencies),
+    uploadPersonPhotoHandler(dependencies),
     mergePeopleHandler(dependencies),
 
     recordIdentifierHandler(dependencies),
@@ -128,6 +130,7 @@ const queriesOf = (dependencies: PeopleDependencies): readonly QueryHandler<Quer
     searchPeopleHandler(dependencies),
     readPersonHandler(dependencies),
     readPersonProfileHandler(dependencies),
+    readPersonPhotoHandler(dependencies),
     // A person's own record (the Work app's "My profile"), behind `people.read-own`, resolved on
     // the server.
     readMyProfileHandler(dependencies),

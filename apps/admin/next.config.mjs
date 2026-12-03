@@ -16,6 +16,9 @@ const config = {
   // React copy and lets Tailwind see their classes.
   transpilePackages: ['@munaxa/ui', '@munaxa/theme'],
   poweredByHeader: false,
+  // A profile picture is at most 1 MB (People refuses more); the form around it needs a little
+  // room over Next's 1 MB default for a server action body (3 Dec 2026).
+  experimental: { serverActions: { bodySizeLimit: '2mb' } },
   // The mobile app's App Link statement lives at a fixed address Android asks for; the route that
   // answers it is an ordinary one (src/app/app/assetlinks).
   async rewrites() {

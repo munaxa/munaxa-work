@@ -804,6 +804,28 @@ model PersonNote {
   @@map("person_note")
 }
 
+/// A person's profile picture (3 Dec 2026): JPEG or PNG, at most 1 MB, one per person, replaced in
+/// place. The person's `photo_document_id` names it as `people-photo.<id>`.
+model PersonPhoto {
+  id         String    @id @default(dbgenerated("app_uuid_v7()")) @db.Uuid
+  tenant_id  String    @db.Uuid
+  person_id  String    @db.Uuid
+  media_type String    @db.VarChar(32)
+  size_bytes Int
+  sha256     String    @db.Char(64)
+  content    Bytes
+  created_at DateTime  @db.Timestamptz(6)
+  created_by String    @db.VarChar(255)
+  updated_at DateTime  @db.Timestamptz(6)
+  updated_by String    @db.VarChar(255)
+  deleted_at DateTime? @db.Timestamptz(6)
+  deleted_by String?   @db.VarChar(255)
+  version    Int
+
+  @@unique([tenant_id, person_id], map: "person_photo_tenant_person_key")
+  @@map("person_photo")
+}
+
 /// Two records the system suspects are one human being, awaiting a decision. The pair is stored
 /// ordered, so detecting A against B and later B against A queues one decision rather than two.
 model PersonDuplicateCandidate {

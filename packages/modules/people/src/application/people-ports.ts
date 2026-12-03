@@ -12,6 +12,7 @@ import type { PersonNameState } from '../domain/person-name.js';
 import type { PersonNationalityState } from '../domain/person-nationality.js';
 import type { PersonNoteState, PersonTagState } from '../domain/person-annotation.js';
 import type { PersonPreferenceState } from '../domain/person-preference.js';
+import type { PersonPhotoState, PhotoMediaType } from '../domain/person-photo.js';
 
 /**
  * What the application layer needs from persistence and from the platform, stated as interfaces it
@@ -108,6 +109,23 @@ export interface ContactStore extends ChildStore<PersonContactState> {
   ): Promise<readonly PersonContactState[]>;
 }
 
+/**
+ * Where People keeps profile pictures (3 Dec 2026). Metadata and bytes are read separately: the
+ * bytes only after the caller was allowed the person.
+ */
+export interface PhotoStore {
+  /** Stores the picture and retires any earlier one of the same person. */
+  replace(transaction: Transaction, state: PersonPhotoState, content: Uint8Array): Promise<void>;
+  /** Deletes the person's stored picture, bytes and all (review M-1). */
+  remove(transaction: Transaction, personId: string): Promise<void>;
+  /** The picture's bytes, when it is this person's current one. */
+  content(
+    transaction: Transaction,
+    personId: string,
+    photoId: string,
+  ): Promise<{ readonly mediaType: PhotoMediaType; readonly content: Uint8Array } | undefined>;
+}
+
 export interface DuplicateStore {
   byId(transaction: Transaction, id: string): Promise<DuplicateCandidateState | undefined>;
   /** The pair, ordered, so detecting A against B twice does not queue two decisions. */
@@ -143,6 +161,7 @@ export interface PeopleStores {
   readonly tags: ChildStore<PersonTagState>;
   readonly notes: ChildStore<PersonNoteState>;
   readonly duplicates: DuplicateStore;
+  readonly photos: PhotoStore;
 }
 
 /**

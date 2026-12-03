@@ -11,6 +11,7 @@ import type {
 import type { LearningHistoryView } from '@work/learning/contracts';
 import type { LeaveBalanceView, LeaveTypeView } from '@work/leave/contracts';
 import type { IssuedLetterView } from '@work/letters/contracts';
+import type { OrganizationUnitView, PositionView } from '@work/organization/contracts';
 import type { PersonProfileView } from '@work/people/contracts';
 import type { ViolationView } from '@work/relations/contracts';
 import { apiRead } from '../shell/api-request';
@@ -120,13 +121,48 @@ export interface EmployeeRecord {
   /**
    * The manager's name, when the reporting line names one and the caller may read them.
    *
-   * The only cross-module identifier this record resolves to a name, because it is the only one an
-   * existing bounded read answers: `GET /employments/:id` returns `personName` when the caller may
-   * see the person. A unit and a position need a lookup by identifier that Organization publishes
-   * no route for, so those stay identifiers and the screen says why.
+   * `GET /employments/:id` returns `personName` when the caller may see the person.
    */
   readonly managerName: Readonly<Record<string, string>> | undefined;
+  /**
+   * The company's departments and positions by identifier, so the placement shows names (owner
+   * request 3 Dec 2026: the job screen showed the department and position as raw identifiers).
+   *
+   * Organization publishes no read by identifier, but it publishes its catalogue lists, and a
+   * company's units and positions are its own configuration rather than a table that grows with the
+   * workforce. Closed ones are kept: a past placement names the department it was in.
+   */
+  readonly unitNames: ReadonlyMap<string, BilingualName>;
+  /**
+   * Every manager the reporting lines name, by employment, so a past line shows the manager it had
+   * rather than today's. Read one by one, as the manager is, and only for lines that name somebody
+   * other than the current manager: most jobs have had one or two.
+   */
+  readonly managerNames: ReadonlyMap<string, Readonly<Record<string, string>>>;
+  readonly positionNames: ReadonlyMap<string, BilingualName>;
 }
+
+/** A name in both languages, and the code that tells two "Operations" apart. */
+export interface BilingualName {
+  readonly name: Readonly<Record<string, string>> | undefined;
+  readonly code: string;
+}
+
+/** How many earlier managers a record names; older lines than that show a short reference. */
+const EARLIER_MANAGERS = 5;
+
+/** The largest page the catalogue lists answer; a company with more shows the code for the rest. */
+const CATALOGUE = 'page=1&size=100';
+
+const unitNamesOf = (units: readonly OrganizationUnitView[] | undefined) =>
+  new Map((units ?? []).map((unit) => [unit.id, { name: unit.name, code: unit.code }] as const));
+
+const positionNamesOf = (positions: readonly PositionView[] | undefined) =>
+  new Map(
+    (positions ?? []).map(
+      (position) => [position.id, { name: position.title, code: position.code }] as const,
+    ),
+  );
 
 /**
  * The employment itself, asked first and on its own.
@@ -146,6 +182,75 @@ export const loadEmployment = async (
   );
 
 /**
+ * Every manager the reporting lines name, as a name: today's from the read already made, earlier
+ * ones read now, at most `EARLIER_MANAGERS` of them.
+ */
+const namesOfManagers = async (
+  employment: EmploymentView,
+  lines: readonly ReportingLineView[] | undefined,
+  manager: EmploymentView | undefined,
+): Promise<ReadonlyMap<string, Readonly<Record<string, string>>>> => {
+  const earlier = [...new Set((lines ?? []).map((line) => line.managerEmploymentId))]
+    .filter((managerId) => managerId !== employment.managerEmploymentId)
+    .slice(0, EARLIER_MANAGERS);
+  const answers = await Promise.all(
+    earlier.map(async (managerId) =>
+      read<EmploymentSnapshotBody>(`/employments/${managerId}`).then(employmentOf),
+    ),
+  );
+  const names = new Map<string, Readonly<Record<string, string>>>();
+  earlier.forEach((managerId, index) => {
+    const name = answers[index]?.personName;
+    if (name !== undefined) names.set(managerId, name);
+  });
+  if (employment.managerEmploymentId !== undefined && manager?.personName !== undefined) {
+    names.set(employment.managerEmploymentId, manager.personName);
+  }
+  return names;
+};
+
+/**
+ * The manager, by employment. Asked only when there is one to ask about: an employment with no
+ * manager must not cost a request, and `undefined` in means `undefined` out.
+ */
+const managerOf = async (
+  employment: EmploymentView,
+  dated: string,
+): Promise<EmploymentView | undefined> =>
+  employment.managerEmploymentId === undefined
+    ? undefined
+    : employmentOf(
+        await read<EmploymentSnapshotBody>(
+          `/employments/${employment.managerEmploymentId}${dated}`,
+        ),
+      );
+
+/** The company's departments and positions by identifier, read once for the whole record. */
+const catalogueNames = async (): Promise<Pick<EmployeeRecord, 'unitNames' | 'positionNames'>> => {
+  const [units, positions] = await Promise.all([
+    items<OrganizationUnitView>(`/organization/units?${CATALOGUE}`),
+    items<PositionView>(`/organization/positions?${CATALOGUE}`),
+  ]);
+  return { unitNames: unitNamesOf(units), positionNames: positionNamesOf(positions) };
+};
+
+/** Every name the record resolves: the manager's, the earlier managers', departments, positions. */
+const namesFor = async (
+  catalogue: Promise<Pick<EmployeeRecord, 'unitNames' | 'positionNames'>>,
+  employment: EmploymentView,
+  lines: readonly ReportingLineView[] | undefined,
+  manager: EmploymentView | undefined,
+): Promise<
+  Pick<EmployeeRecord, 'managerName' | 'managerNames' | 'unitNames' | 'positionNames'>
+> => {
+  const [names, managerNames] = await Promise.all([
+    catalogue,
+    namesOfManagers(employment, lines, manager),
+  ]);
+  return { ...names, managerName: manager?.personName, managerNames };
+};
+
+/**
  * Everything else, in one round of parallel requests.
  *
  * Issued together rather than in sequence: fourteen requests one after another is fourteen times the
@@ -158,6 +263,7 @@ export const loadRecord = async (
 ): Promise<EmployeeRecord> => {
   const id = employment.employmentId;
   const dated = asOf === undefined ? '' : `?asOf=${encodeURIComponent(asOf)}`;
+  const catalogue = catalogueNames();
 
   const [
     profile,
@@ -188,14 +294,9 @@ export const loadRecord = async (
     read<LearningHistoryView>(`/learning/history/${id}`),
     items<ViolationView>(`/relations/violations?employmentId=${id}&pageSize=${RECENT}`),
     read<AssetClearanceView>(`/assets/custody/clearance?employmentId=${id}`),
-    // The manager, by employment. Asked only when there is one to ask about: an employment with no
-    // manager must not cost a request, and `undefined` in means `undefined` out.
-    employment.managerEmploymentId === undefined
-      ? Promise.resolve(undefined)
-      : read<EmploymentSnapshotBody>(`/employments/${employment.managerEmploymentId}${dated}`).then(
-          employmentOf,
-        ),
+    managerOf(employment, dated),
   ]);
+  const names = await namesFor(catalogue, employment, reportingLines, manager);
 
   return {
     employment,
@@ -212,6 +313,6 @@ export const loadRecord = async (
     learning,
     violations,
     clearance,
-    managerName: manager?.personName,
+    ...names,
   };
 };

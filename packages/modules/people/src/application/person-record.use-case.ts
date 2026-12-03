@@ -1,6 +1,7 @@
 import { success, type Command, type CommandHandler } from '@work/kernel';
 
 import { PersonName } from '../domain/person-name.js';
+import { isPhotoReference } from '../domain/person-photo.js';
 import type { Metadata } from '../domain/people-aggregate.js';
 
 import { closeSuperseded, insertChild, placementOf } from './child-writes.js';
@@ -142,6 +143,14 @@ export const setPersonPhotoHandler = (
 
       if (!loaded.ok) return loaded;
 
+      // A People-held picture is named only by an upload, never by hand (review L-5); and when
+      // this replaces or removes one, its bytes go with it rather than stay stored unseen (M-1).
+      if (isPhotoReference(command.documentId)) {
+        return refusedBy({
+          reason: 'document_reference_malformed',
+          messageKey: 'people.rejection.document_reference_malformed',
+        });
+      }
       const person = personFrom(loaded.value);
       const attached = person.setPhoto(
         command.documentId,
@@ -156,6 +165,9 @@ export const setPersonPhotoHandler = (
         person.snapshot(),
         command.expectedVersion,
       );
+      if (isPhotoReference(loaded.value.photoDocumentId)) {
+        await dependencies.stores.photos.remove(transaction, person.id);
+      }
       transaction.collect(person.pullEvents());
       return success({ personId: person.id });
     }),
