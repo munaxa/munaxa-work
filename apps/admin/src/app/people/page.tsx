@@ -78,12 +78,6 @@ const PersonActions = ({
           label={t('admin.people.activate')}
         />
       ) : null}
-      <a
-        className="text-sm underline underline-offset-4"
-        href={`/people/${encodeURIComponent(person.personId)}?lang=${language}`}
-      >
-        {t('admin.people.openProfile')}
-      </a>
       {job === undefined && canEmploy && employable ? (
         <a
           className="text-sm underline underline-offset-4"
