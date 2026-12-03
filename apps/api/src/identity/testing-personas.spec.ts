@@ -166,11 +166,13 @@ const SCOPES: Readonly<Record<string, Scope>> = {
   'work-testing-recruiter': {
     reaches: [
       ['recruitment.create-candidate', 'recruitment.candidate.manage'],
-      ['recruitment.draft-offer', 'recruitment.offer.manage'],
       ['onboarding.start-onboarding', 'onboarding.start'],
       ['letters.issue', 'letter.issue'],
     ],
     refused: [
+      // An offer carries the proposed salary, so it needs the salary grant beside the recruiter's
+      // own (ADR-0088), which only the two pay personas carry.
+      ['recruitment.draft-offer', 'recruitment.offer.manage'],
       ['recruitment.decide-offer', 'recruitment.offer.approve'],
       ['recruitment.decide-requisition', 'recruitment.requisition.approve'],
       ['payroll.define-group', 'payroll.manage'],
@@ -181,7 +183,6 @@ const SCOPES: Readonly<Record<string, Scope>> = {
       ['leave.decide-request', 'leave.approve'],
       ['attendance.approve-day', 'attendance.approve'],
       ['workflow.decide-step', 'workflow.approval.decide'],
-      ['recruitment.decide-offer', 'recruitment.offer.approve'],
       ['organization.approve-establishment', 'organization.establishment.approve'],
       ['performance.schedule-calibration', 'performance.calibrate'],
       ['career.recommend-move', 'career.mobility.recommend'],
@@ -191,6 +192,8 @@ const SCOPES: Readonly<Record<string, Scope>> = {
       // Nominating and recommending are the manager's; agreeing with them is not (M2).
       ['career.decide-move', 'career.mobility.decide'],
       ['career.confirm-successor', 'career.successor.confirm'],
+      // Held, but an offer carries a salary: refused without the salary grant (ADR-0088).
+      ['recruitment.decide-offer', 'recruitment.offer.approve'],
       ['payroll.approve', 'payroll.approve'],
       ['compensation.decide', 'compensation.approve'],
       ['leave.grant-entitlement', 'leave.entitlement.manage'],

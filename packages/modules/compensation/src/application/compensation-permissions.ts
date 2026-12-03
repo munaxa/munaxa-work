@@ -29,10 +29,20 @@
  *
  * *Exporting is held by fewer people than reading.* An export is the highest-volume disclosure this
  * module can make, and what it discloses is everybody's pay.
+ *
+ * *Seeing salaries is its own role* (owner decision, 3 Dec 2026, ADR-0088). `salary.read` is the
+ * key every pay permission needs beside it: without it, Work drops every compensation and payroll
+ * permission (bar the person's own), `letter.include-salary` and the offer permissions from the
+ * session, whatever role conferred them, so not even an HR manager sees a salary without it.
  */
 export const CompensationPermissions = {
   /** Compensation across the tenant. **The most sensitive read in this product.** */
   read: 'compensation.read',
+  /**
+   * **Seeing anybody's salary at all.** Held through the dedicated salary role only. Without it the
+   * session holds no pay permission but the person's own (`salary-permissions.ts` in the API).
+   */
+  viewSalaries: 'compensation.salary.read',
   /** An employee's own compensation. The portal's permission; Phase 18 wires it to a person. */
   readOwn: 'compensation.read-own',
 
