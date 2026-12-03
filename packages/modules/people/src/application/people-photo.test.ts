@@ -19,8 +19,13 @@ import {
 
 /** A person's profile picture (3 Dec 2026), through the real pipeline. */
 
-const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4]);
-const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 9]);
+const JPEG = new Uint8Array([
+  0xff, 0xd8, 0xff, 0xe0, 0x00, 0x04, 1, 2, 0xff, 0xda, 0x00, 0x02, 3, 4, 0xff, 0xd9,
+]);
+const PNG = new Uint8Array([
+  0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42,
+  0x60, 0x82,
+]);
 
 const upload = (harness: Harness, personId: string, mediaType: string, content: Uint8Array) =>
   send<PersonPhotoUploaded>(harness, {
@@ -101,6 +106,43 @@ describe('a profile picture', () => {
     const other = harnessWithStores(TENANT_B, harness.stores);
     await asTenant(TENANT_B, async () => {
       expect((await photoOf(other, personId)).ok).toBe(false);
+    });
+  });
+
+  it('is deleted, bytes and all, when the photograph is removed (review M-1)', async () => {
+    await asTenant(TENANT_A, async () => {
+      const personId = await aPerson(harness, 'P-0001');
+      await upload(harness, personId, 'image/jpeg', JPEG);
+      const before = await ask<PersonView>(harness, { queryName: 'people.read-person', personId });
+      const reference = before.ok ? before.value.photoDocumentId : undefined;
+      const photoId = reference?.slice('people-photo.'.length) ?? '';
+
+      const removed = await send(harness, {
+        commandName: 'people.set-person-photo',
+        personId,
+        expectedVersion: before.ok ? before.value.version : -1,
+      });
+      expect(removed.ok).toBe(true);
+      expect((await photoOf(harness, personId)).ok).toBe(false);
+      // Not merely unnamed: the store no longer holds it, so naming it again shows nothing.
+      expect(
+        await harness.stores.photos.content(undefined as never, personId, photoId),
+      ).toBeUndefined();
+    });
+  });
+
+  it('is never named by hand, only by an upload (review L-5)', async () => {
+    await asTenant(TENANT_A, async () => {
+      const personId = await aPerson(harness, 'P-0001');
+      const person = await ask<PersonView>(harness, { queryName: 'people.read-person', personId });
+
+      const named = await send(harness, {
+        commandName: 'people.set-person-photo',
+        personId,
+        documentId: 'people-photo.01900000-0000-7000-8000-000000000001',
+        expectedVersion: person.ok ? person.value.version : -1,
+      });
+      expect(named.ok ? 'named' : named.error.kind).toBe('rejected');
     });
   });
 });
