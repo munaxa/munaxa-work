@@ -1,4 +1,4 @@
-import type { UnitOfWork } from '@work/kernel';
+import type { PermissionChecker, UnitOfWork } from '@work/kernel';
 
 import type {
   Clock,
@@ -43,4 +43,10 @@ export interface RecruitmentDependencies {
   readonly organization: OrganizationDirectoryPort;
   readonly employment: EmploymentDirectoryPort;
   readonly clock: Clock;
+  /**
+   * Asked by the one read that carries offers beside other records (`recruitment.read-application`):
+   * an offer states the proposed salary, so it is returned only to a holder of `recruitment.offer.read`
+   * (security review of 3 Dec 2026, M-1; ADR-0088).
+   */
+  readonly permissions: PermissionChecker;
 }

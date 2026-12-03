@@ -126,6 +126,8 @@ export interface IssuedLetterDetailView {
   readonly substitutedValues: Readonly<Record<string, string>>;
   /** Which source each value came from, and at what version. What makes the letter reproducible. */
   readonly sourceVersions: Readonly<Record<string, string>>;
+  /** Present when the letter states pay and the caller may not see it (ADR-0088): values are empty. */
+  readonly valuesWithheld?: true;
 }
 
 /**

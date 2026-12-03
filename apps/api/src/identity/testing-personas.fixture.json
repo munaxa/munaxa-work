@@ -59,7 +59,7 @@
   {
     "key": "work-testing-hr-officer",
     "name": "Munaxa Work - Testing only - HR records officer",
-    "description": "TESTING ONLY. People records (including sensitive fields and identifiers), employment records and contracts, and employee relations cases. Decides career matters for the organisation (confirms successors, decides mobility recommendations) that the manager persona nominates and recommends, and prepares none of them.",
+    "description": "TESTING ONLY. People records (including sensitive fields and identifiers), employment records and contracts, and employee relations cases. Decides career matters for the organisation (confirms successors, decides mobility recommendations) that the manager persona nominates and recommends, and prepares none of them. Approves leave across the organisation, which the time and leave officer prepares.",
     "grants": [
       "work:career:mobility:decide",
       "work:career:mobility:read",
@@ -78,6 +78,7 @@
       "work:employment:import",
       "work:employment:reporting-line:manage",
       "work:employment:reporting-line:read",
+      "work:leave:approve",
       "work:people:address:manage",
       "work:people:address:read",
       "work:people:capability:manage",
@@ -105,6 +106,7 @@
       "work:people:person:read-sensitive",
       "work:people:preference:manage",
       "work:people:preference:read",
+      "work:people:read-own",
       "work:people:tag:manage",
       "work:people:tag:read",
       "work:relations:action:issue",
@@ -150,6 +152,7 @@
       "work:leave:policy:publish",
       "work:leave:read",
       "work:leave:read-own",
+      "work:leave:read-team",
       "work:leave:request",
       "work:leave:request-own",
       "work:people:address:read",
@@ -169,7 +172,7 @@
   {
     "key": "work-testing-payroll-preparer",
     "name": "Munaxa Work - Testing only - payroll preparer",
-    "description": "TESTING ONLY. Payroll configuration, calculation, adjustment and accounting output, compensation administration, company assets and learning administration. Cannot approve, finalize, release payment for or reverse a payroll, and cannot approve a compensation change.",
+    "description": "TESTING ONLY. Payroll configuration, calculation, adjustment and accounting output, compensation administration, company assets and learning administration, and sees salaries. Cannot approve, finalize, release payment for or reverse a payroll, and cannot approve a compensation change.",
     "grants": [
       "work:assets:asset:manage",
       "work:assets:asset:read",
@@ -187,6 +190,7 @@
       "work:compensation:plan:publish",
       "work:compensation:read",
       "work:compensation:read-own",
+      "work:compensation:salary:read",
       "work:employment:contract:read",
       "work:employment:employment:read",
       "work:learning:assessment:read",
@@ -229,10 +233,11 @@
   {
     "key": "work-testing-payroll-approver",
     "name": "Munaxa Work - Testing only - payroll approver",
-    "description": "TESTING ONLY. Approves, finalizes, releases payment for and reverses payroll runs, and approves compensation changes, with the reads those decisions need. Prepares nothing: holds no payroll calculation, adjustment or configuration grant.",
+    "description": "TESTING ONLY. Approves, finalizes, releases payment for and reverses payroll runs, and approves compensation changes, with the reads those decisions need, and sees salaries. Prepares nothing: holds no payroll calculation, adjustment or configuration grant.",
     "grants": [
       "work:compensation:approve",
       "work:compensation:read",
+      "work:compensation:salary:read",
       "work:employment:employment:read",
       "work:payroll:approve",
       "work:payroll:finalize",
@@ -306,7 +311,7 @@
   {
     "key": "work-testing-manager",
     "name": "Munaxa Work - Testing only - approver and manager",
-    "description": "TESTING ONLY. Decides what the other personas prepare (attendance, leave, letters, establishment, requisitions, offers, workflow approvals), and runs performance and career for a team: nominates successors and recommends moves, which the HR records officer persona confirms or decides. Holds no payroll, compensation or career decision.",
+    "description": "TESTING ONLY. Decides what the other personas prepare (attendance, leave for their own team, letters, establishment, requisitions, offers, workflow approvals), and runs performance and career for a team: nominates successors and recommends moves, which the HR records officer persona confirms or decides. Holds no payroll, compensation or career decision.",
     "grants": [
       "work:attendance:approve",
       "work:attendance:correct:approve",
@@ -330,10 +335,8 @@
       "work:career:succession:manage",
       "work:career:succession:read",
       "work:career:successor:nominate",
-      "work:leave:approve",
-      "work:leave:approve-team",
       "work:leave:approve-medical",
-      "work:leave:read",
+      "work:leave:approve-team",
       "work:leave:read-team",
       "work:letter:approve",
       "work:organization:establishment:approve",

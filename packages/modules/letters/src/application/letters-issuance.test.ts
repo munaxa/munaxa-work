@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { ADMINISTRATOR, ask, attempt, harnessFor, send, tryAsk } from './letters-test-harness.js';
 import { SALARY_BODY, publishedTemplate, requestFor } from './letters-scenarios.js';
-import { LettersPermissions } from './letters-permissions.js';
+import { ALL_LETTERS_PERMISSIONS, LettersPermissions } from './letters-permissions.js';
 import type { IssuedLetterDetailView, LetterVerificationView } from '../contracts/views.js';
 import type { LetterIssued } from './letter-issue.use-case.js';
 
@@ -146,6 +146,61 @@ describe('the salary gate', () => {
     );
 
     expect(issued.body).toContain('1200.000 JOD');
+  });
+
+  it('withholds an issued salary letter’s values from a reader without it (ADR-0088, H-1)', async () => {
+    // One mutable grant list, so the same harness issues with the gate and then reads without it.
+    const granted: string[] = [...ALL_LETTERS_PERMISSIONS];
+    const harness = harnessFor({ permissions: granted });
+    const { letterTemplateId } = await salaryTemplate(harness);
+    const requested = await requestFor(harness, letterTemplateId);
+    const issued = await harness.as(ADMINISTRATOR, () =>
+      send<LetterIssued>(harness, {
+        commandName: 'letters.issue',
+        letterRequestId: requested.letterRequestId,
+      }),
+    );
+    const read = () =>
+      harness.as(ADMINISTRATOR, () =>
+        ask<IssuedLetterDetailView>(harness, {
+          queryName: 'letters.read-issued',
+          issuedLetterId: issued.issuedLetterId,
+        }),
+      );
+
+    expect((await read()).substitutedValues['salary.monthly']).toBe('1200.000 JOD');
+
+    granted.splice(granted.indexOf(LettersPermissions.includeSalary), 1);
+    const withheld = await read();
+
+    expect(withheld.substitutedValues).toEqual({});
+    expect(withheld.valuesWithheld).toBe(true);
+    expect(withheld.letter.issuedLetterId).toBe(issued.issuedLetterId);
+  });
+
+  it('still shows a letter without pay to a reader without it', async () => {
+    const harness = harnessFor({
+      permissions: [...ALL_LETTERS_PERMISSIONS].filter(
+        (permission) => permission !== LettersPermissions.includeSalary,
+      ),
+    });
+    const { letterTemplateId } = await publishedTemplate(harness);
+    const requested = await requestFor(harness, letterTemplateId);
+    const issued = await harness.as(ADMINISTRATOR, () =>
+      send<LetterIssued>(harness, {
+        commandName: 'letters.issue',
+        letterRequestId: requested.letterRequestId,
+      }),
+    );
+    const detail = await harness.as(ADMINISTRATOR, () =>
+      ask<IssuedLetterDetailView>(harness, {
+        queryName: 'letters.read-issued',
+        issuedLetterId: issued.issuedLetterId,
+      }),
+    );
+
+    expect(detail.substitutedValues['person.fullName']).toBe('Layla Haddad');
+    expect(detail.valuesWithheld).toBeUndefined();
   });
 
   it('refuses a template that uses a field it does not expose', async () => {

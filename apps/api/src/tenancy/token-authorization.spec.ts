@@ -88,7 +88,10 @@ const request = async (
 };
 
 const AUTHORIZED = { authorization: 'Bearer a-genuine-platform-token' };
-const GRANTED = { perms: ['work:payroll:read', 'work:leave:read'] };
+// `payroll.read` needs the salary role beside it (ADR-0088), so the token carries both.
+const GRANTED = {
+  perms: ['work:payroll:read', 'work:leave:read', 'work:compensation:salary:read'],
+};
 
 describe('a granted permission, in a tenant the caller belongs to', () => {
   it('is held', async () => {
@@ -112,7 +115,12 @@ describe('a permission never implies a membership', () => {
     // Every Work permission in the token, and not one tenant. The request resolves no context, so
     // there is nothing to be authorized *in*.
     const everything = {
-      perms: ['work:payroll:read', 'work:leave:read', 'work:assets:asset:read'],
+      perms: [
+        'work:payroll:read',
+        'work:leave:read',
+        'work:assets:asset:read',
+        'work:compensation:salary:read',
+      ],
     };
     const middleware = middlewareFor(everything, directoryWith());
 

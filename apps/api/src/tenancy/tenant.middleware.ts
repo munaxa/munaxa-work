@@ -12,6 +12,7 @@ import {
   grantsForSession,
   type MfaWithheldRequest,
 } from '../identity/mfa-sensitive-permissions.js';
+import { withSalaryRule } from '../identity/salary-permissions.js';
 
 import { actorFor, resolveForPrincipal } from './tenant-resolution.js';
 
@@ -113,11 +114,14 @@ export class TenantMiddleware implements NestMiddleware {
     // already reduced to exact Work names; a principal Platform granted nothing gets an empty set,
     // which refuses every operation while the request still runs as a properly resolved member.
     // Sensitive grants are withheld from a session that did not pass a second factor (H-5); they
-    // are remembered on the request only so a refusal can say so.
-    const { usable, withheld } = grantsForSession(principal.permissions ?? [], {
-      requirement: this.environment?.WORK_SENSITIVE_PERMISSIONS_MFA ?? 'required',
-      ...(principal.mfaSatisfied === undefined ? {} : { mfaSatisfied: principal.mfaSatisfied }),
-    });
+    // are remembered on the request only so a refusal can say so. Pay grants then need the salary
+    // role beside them (ADR-0088).
+    const { usable, withheld } = withSalaryRule(
+      grantsForSession(principal.permissions ?? [], {
+        requirement: this.environment?.WORK_SENSITIVE_PERMISSIONS_MFA ?? 'required',
+        ...(principal.mfaSatisfied === undefined ? {} : { mfaSatisfied: principal.mfaSatisfied }),
+      }),
+    );
     const remembering = request as Request & MfaWithheldRequest;
     remembering.mfaWithheld = withheld;
     runInContext(context, () => {

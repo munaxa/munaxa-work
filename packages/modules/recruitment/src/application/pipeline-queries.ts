@@ -111,10 +111,10 @@ export const readApplicationHandler = (
         transaction,
         query.applicationId,
       );
-      const offers = await dependencies.stores.offers.forApplication(
-        transaction,
-        query.applicationId,
-      );
+      // An offer carries the proposed salary: only a holder of `offer.read` sees one (ADR-0088).
+      const offers = (await dependencies.permissions.holds(RecruitmentPermissions.offerRead))
+        ? await dependencies.stores.offers.forApplication(transaction, query.applicationId)
+        : [];
 
       return success({
         application: applicationView(state),

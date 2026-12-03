@@ -38,6 +38,7 @@ import { DATABASE_POOL } from '../persistence/database.module.js';
 import { PrincipalRoute } from '../tenancy/principal-route.decorator.js';
 
 import { grantsForSession } from './mfa-sensitive-permissions.js';
+import { withSalaryRule } from './salary-permissions.js';
 import { runWithGrants } from './request-grants.js';
 
 /**
@@ -125,10 +126,12 @@ export class InvitationAcceptanceController {
     request: Request,
     work: () => Promise<T>,
   ): Promise<T> {
-    const { usable, withheld } = grantsForSession(principal.permissions ?? [], {
-      requirement: this.environment?.WORK_SENSITIVE_PERMISSIONS_MFA ?? 'required',
-      ...(principal.mfaSatisfied === undefined ? {} : { mfaSatisfied: principal.mfaSatisfied }),
-    });
+    const { usable, withheld } = withSalaryRule(
+      grantsForSession(principal.permissions ?? [], {
+        requirement: this.environment?.WORK_SENSITIVE_PERMISSIONS_MFA ?? 'required',
+        ...(principal.mfaSatisfied === undefined ? {} : { mfaSatisfied: principal.mfaSatisfied }),
+      }),
+    );
     const correlationId = (request as CorrelatedRequest).correlationId;
     return runInContext(
       { tenantId, correlationId, actor: `platform:${principal.platformUserId}` },

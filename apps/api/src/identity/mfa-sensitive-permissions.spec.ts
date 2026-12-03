@@ -23,6 +23,7 @@ const SENSITIVE = [
   'compensation.plan.manage',
   'compensation.plan.publish',
   'compensation.read',
+  'compensation.salary.read',
   'document.audit',
   'document.download',
   'document.manage',

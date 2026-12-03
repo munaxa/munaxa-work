@@ -126,7 +126,8 @@ const forIssued = async (
 
   const detail = await read<IssuedLetterDetailView>(`/issued/${letter.issuedLetterId}`);
 
-  // The letter was listed and its values were not readable. That difference is a permission
-  // boundary, and the screen says which rather than showing an empty panel.
-  return { detail, valuesWithheld: detail === undefined };
+  // The letter was listed and its values were not readable, or the API withheld the values of a
+  // letter that may state pay (ADR-0088). Either is a permission boundary, and the screen says so
+  // rather than showing an empty panel.
+  return { detail, valuesWithheld: detail === undefined || detail.valuesWithheld === true };
 };

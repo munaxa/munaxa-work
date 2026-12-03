@@ -15,6 +15,7 @@ import {
   type Command,
   type Dispatcher,
   type HandlerFailure,
+  type PermissionChecker,
   type Query,
   type Result,
   type UnitOfWork,
@@ -321,6 +322,7 @@ export class EmploymentDirectory implements EmploymentDirectoryPort {
 export const recruitmentModuleFor = (
   unitOfWork: UnitOfWork,
   sender: DeferredRecruitmentSender,
+  permissions: PermissionChecker,
 ): WorkModule =>
   recruitmentModule(
     {
@@ -330,6 +332,7 @@ export const recruitmentModuleFor = (
       organization: new OrganizationDirectory(sender),
       employment: new EmploymentDirectory(sender),
       clock: systemClock,
+      permissions,
     },
     sender,
   );

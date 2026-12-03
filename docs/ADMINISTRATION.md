@@ -299,6 +299,17 @@ Refusals are Problem Details with a `code`:
 | 503    | `work.identity_unavailable`          | Identity could not answer; try again shortly                         |
 | 503    | `work.role_administration_unavailable` | Role administration is not set up for this deployment              |
 
+### Who sees salaries: the salary viewer role
+
+Salaries are seen only by members who hold **`work-salary-viewer`** ("Munaxa Work - salary viewer",
+ADR-0088). Without it, nobody sees compensation, payroll runs and results, another person's
+payslip, a salary letter or a job offer, whatever other role they hold: an HR administrator,
+payroll administrator or payroll approver gets every other screen of their job but no pay. With it,
+they get exactly the pay access their job role gives; the salary role on its own opens nothing.
+Every employee still sees their own payslip and compensation without it.
+
+Give it on this screen like any other role. It needs two-step verification.
+
 ### Two-step verification for sensitive work
 
 Pay, payroll, documents, disciplinary relations, national identifiers and personal details, leave

@@ -183,7 +183,7 @@ const dispatcherFor = (application: Pool, checker: PermissionChecker): Dispatche
     { send: () => Promise.reject(new Error('Employment sends no command in this fixture.')) },
   );
   const recruitmentSender = new DeferredRecruitmentSender();
-  const recruitment = recruitmentModuleFor(unitOfWork, recruitmentSender);
+  const recruitment = recruitmentModuleFor(unitOfWork, recruitmentSender, checker);
 
   recruitmentSender.attach(dispatcher);
 

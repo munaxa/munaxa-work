@@ -3,11 +3,14 @@ import { uuidV7 } from '@work/kernel';
 
 import type { ApplicationSnapshot, FeedbackView } from '../contracts/views.js';
 
+import { RecruitmentPermissions } from './recruitment-permissions.js';
 import {
+  ALL,
   TENANT_A,
   asTenant,
   ask,
   harnessFor,
+  harnessWithStores,
   send,
   testClock,
   type Harness,
@@ -134,6 +137,25 @@ describe('offers', () => {
         period: 'monthly',
       });
       expect(read.value.offers[0]?.status).toBe('accepted');
+    }));
+
+  it('leaves offers out of an application for a reader without offer.read (ADR-0088, M-1)', () =>
+    asTenant(TENANT_A, async () => {
+      const application = await anAcceptedOffer(harness);
+      const reader = harnessWithStores(
+        TENANT_A,
+        harness.stores,
+        ALL.filter((permission) => permission !== RecruitmentPermissions.offerRead),
+      );
+      const read = await ask<ApplicationSnapshot>(reader, {
+        queryName: 'recruitment.read-application',
+        applicationId: application.applicationId,
+      });
+
+      if (!read.ok) throw new Error('expected an application');
+      // The proposed salary is in the offer; the rest of the application is still answered.
+      expect(read.value.offers).toEqual([]);
+      expect(read.value.application.applicationId).toBe(application.applicationId);
     }));
 
   it('refuses a second live offer for one application', () =>

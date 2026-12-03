@@ -194,7 +194,7 @@ export const harnessWithStores = (
   // dispatcher rather than through a shortcut only the tests have.
   const sender: CommandSender = { send: (command) => dispatcher.send(command) };
   const module = recruitmentModule(
-    { unitOfWork: work, stores, people, organization, employment, clock },
+    { unitOfWork: work, stores, people, organization, employment, clock, permissions },
     sender,
   );
 

@@ -45,7 +45,13 @@ const vouchingFor = (claims: Record<string, unknown>): AccessTokenVerifier => ({
     exp: 1_780_000_900,
     tid: 'org-a',
     sid: 'sess-mfa',
-    perms: ['work:payroll:read', 'work:payroll:read-own', 'work:leave:read-team'],
+    perms: [
+      'work:payroll:read',
+      'work:payroll:read-own',
+      'work:leave:read-team',
+      // The salary role, without which `payroll.read` is not held at all (ADR-0088).
+      'work:compensation:salary:read',
+    ],
     ...claims,
   }),
 });
@@ -100,7 +106,7 @@ describe('a session that did not pass a second factor', () => {
       expect(seen.payroll).toBe(false);
       expect(seen.own).toBe(true);
       expect(seen.grants).toEqual(['payroll.read-own', 'leave.read-team']);
-      expect(seen.withheld).toEqual(['payroll.read']);
+      expect(seen.withheld).toEqual(['payroll.read', 'compensation.salary.read']);
     }
   });
 
@@ -136,6 +142,23 @@ describe('a session that passed a second factor', () => {
   it('uses every grant it holds', async () => {
     const seen = await asSession({ mfa: true });
     expect([seen.payroll, seen.own]).toEqual([true, true]);
+    expect(seen.withheld).toEqual([]);
+  });
+});
+
+describe('a session without the salary role (ADR-0088)', () => {
+  const withoutSalaryRole = ['work:payroll:read', 'work:payroll:read-own', 'work:leave:read-team'];
+
+  it('holds no pay permission even after a second factor, and keeps its own payslip', async () => {
+    const seen = await asSession({ mfa: true, perms: withoutSalaryRole });
+    expect([seen.payroll, seen.own]).toEqual([false, true]);
+    expect(seen.grants).toEqual(['payroll.read-own', 'leave.read-team']);
+    expect(seen.withheld).toEqual([]);
+  });
+
+  it('is not told that a second factor would show it pay', async () => {
+    const seen = await asSession({ mfa: false, perms: withoutSalaryRole });
+    expect(seen.payroll).toBe(false);
     expect(seen.withheld).toEqual([]);
   });
 });
