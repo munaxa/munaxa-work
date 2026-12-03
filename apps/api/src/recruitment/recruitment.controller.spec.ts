@@ -79,6 +79,7 @@ const applicationWith = async (
       organization,
       employment,
       clock: { now: () => new Date('2026-08-09T09:00:00Z') },
+      permissions: checker,
     },
     // The same deferred seam the composition root uses, so candidate import goes through the real
     // dispatcher here too rather than a shortcut only the tests have.

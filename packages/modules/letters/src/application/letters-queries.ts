@@ -219,7 +219,14 @@ export interface ReadIssuedLetter extends Query {
   readonly issuedLetterId: string;
 }
 
-/** One issued letter with what it said. Separate from the register because the values may be money. */
+/**
+ * One issued letter with what it said. Separate from the register because the values may be money.
+ *
+ * A letter whose template exposed salary or payroll froze that figure in its values, so they are
+ * returned only to a caller holding `letter.include-salary`, the same gate that issuing such a letter
+ * passes (AD-005). Without it the values are withheld whole (`valuesWithheld`), because a field name
+ * is no reliable guide to which value is money (security review of 3 Dec 2026, H-1; ADR-0088).
+ */
 export const readIssuedLetterHandler = (
   dependencies: LettersDependencies,
 ): QueryHandler<ReadIssuedLetter, IssuedLetterDetailView> => ({
@@ -232,10 +239,23 @@ export const readIssuedLetterHandler = (
 
       if (issued === undefined) return notFound<IssuedLetterDetailView>('issued_letter');
 
+      const version = await dependencies.stores.templateVersions.byId(
+        transaction,
+        issued.letterTemplateVersionId,
+      );
+      // An unknown version is treated as exposing money: fail closed.
+      const exposesMoney =
+        version === undefined ||
+        version.exposedFields.includes('salary') ||
+        version.exposedFields.includes('payroll');
+      const withheld =
+        exposesMoney && !(await dependencies.permissions.holds(LettersPermissions.includeSalary));
+
       return success({
         letter: issuedLetterView(issued),
-        substitutedValues: issued.substitutedValues,
+        substitutedValues: withheld ? {} : issued.substitutedValues,
         sourceVersions: issued.sourceVersions,
+        ...(withheld ? { valuesWithheld: true as const } : {}),
       });
     }),
 });

@@ -175,6 +175,7 @@ import { LicensingGate } from '../licensing/licensing.gate.js';
         ENVIRONMENT,
         DEFERRED_SENDERS,
         PERMISSION_AWARE_MODULES,
+        PERMISSION_CHECKER,
       ],
       useFactory: (
         unitOfWork: UnitOfWork,
@@ -182,6 +183,7 @@ import { LicensingGate } from '../licensing/licensing.gate.js';
         environment: Environment,
         senders: DeferredSenders,
         permissionAware: PermissionAwareModules,
+        permissions: PermissionChecker,
       ): ModuleRegistry => {
         const registry = new ModuleRegistry();
 
@@ -200,7 +202,7 @@ import { LicensingGate } from '../licensing/licensing.gate.js';
         );
         registry.register(permissionAware.people);
         registry.register(permissionAware.employment);
-        registry.register(recruitmentModuleFor(unitOfWork, senders.recruitment));
+        registry.register(recruitmentModuleFor(unitOfWork, senders.recruitment, permissions));
         registry.register(onboardingModuleFor(unitOfWork, senders.onboarding));
         registry.register(permissionAware.attendance);
         // Leave is registered after Attendance, and the order is not arbitrary: Attendance's leave

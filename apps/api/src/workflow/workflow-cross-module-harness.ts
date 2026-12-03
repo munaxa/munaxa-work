@@ -222,7 +222,7 @@ const register = (
   // aggregate and its own repository against the real tables under its own policy. The seam under
   // test is a command going into a module, so a stub here would test nothing.
   const recruitmentSender = new DeferredRecruitmentSender();
-  const recruitment = recruitmentModuleFor(unitOfWork, recruitmentSender);
+  const recruitment = recruitmentModuleFor(unitOfWork, recruitmentSender, permissions);
 
   recruitmentSender.attach(dispatcher);
 
