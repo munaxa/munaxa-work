@@ -210,6 +210,47 @@ const namesOfManagers = async (
 };
 
 /**
+ * The manager, by employment. Asked only when there is one to ask about: an employment with no
+ * manager must not cost a request, and `undefined` in means `undefined` out.
+ */
+const managerOf = async (
+  employment: EmploymentView,
+  dated: string,
+): Promise<EmploymentView | undefined> =>
+  employment.managerEmploymentId === undefined
+    ? undefined
+    : employmentOf(
+        await read<EmploymentSnapshotBody>(
+          `/employments/${employment.managerEmploymentId}${dated}`,
+        ),
+      );
+
+/** The company's departments and positions by identifier, read once for the whole record. */
+const catalogueNames = async (): Promise<Pick<EmployeeRecord, 'unitNames' | 'positionNames'>> => {
+  const [units, positions] = await Promise.all([
+    items<OrganizationUnitView>(`/organization/units?${CATALOGUE}`),
+    items<PositionView>(`/organization/positions?${CATALOGUE}`),
+  ]);
+  return { unitNames: unitNamesOf(units), positionNames: positionNamesOf(positions) };
+};
+
+/** Every name the record resolves: the manager's, the earlier managers', departments, positions. */
+const namesFor = async (
+  catalogue: Promise<Pick<EmployeeRecord, 'unitNames' | 'positionNames'>>,
+  employment: EmploymentView,
+  lines: readonly ReportingLineView[] | undefined,
+  manager: EmploymentView | undefined,
+): Promise<
+  Pick<EmployeeRecord, 'managerName' | 'managerNames' | 'unitNames' | 'positionNames'>
+> => {
+  const [names, managerNames] = await Promise.all([
+    catalogue,
+    namesOfManagers(employment, lines, manager),
+  ]);
+  return { ...names, managerName: manager?.personName, managerNames };
+};
+
+/**
  * Everything else, in one round of parallel requests.
  *
  * Issued together rather than in sequence: fourteen requests one after another is fourteen times the
@@ -222,6 +263,7 @@ export const loadRecord = async (
 ): Promise<EmployeeRecord> => {
   const id = employment.employmentId;
   const dated = asOf === undefined ? '' : `?asOf=${encodeURIComponent(asOf)}`;
+  const catalogue = catalogueNames();
 
   const [
     profile,
@@ -238,8 +280,6 @@ export const loadRecord = async (
     violations,
     clearance,
     manager,
-    units,
-    positions,
   ] = await Promise.all([
     read<PersonProfileView>(`/people/${employment.personId}/profile${dated}`),
     items<AssignmentView>(`/employments/${id}/assignments`),
@@ -254,18 +294,9 @@ export const loadRecord = async (
     read<LearningHistoryView>(`/learning/history/${id}`),
     items<ViolationView>(`/relations/violations?employmentId=${id}&pageSize=${RECENT}`),
     read<AssetClearanceView>(`/assets/custody/clearance?employmentId=${id}`),
-    // The manager, by employment. Asked only when there is one to ask about: an employment with no
-    // manager must not cost a request, and `undefined` in means `undefined` out.
-    employment.managerEmploymentId === undefined
-      ? Promise.resolve(undefined)
-      : read<EmploymentSnapshotBody>(`/employments/${employment.managerEmploymentId}${dated}`).then(
-          employmentOf,
-        ),
-    items<OrganizationUnitView>(`/organization/units?${CATALOGUE}`),
-    items<PositionView>(`/organization/positions?${CATALOGUE}`),
+    managerOf(employment, dated),
   ]);
-
-  const managerNames = await namesOfManagers(employment, reportingLines, manager);
+  const names = await namesFor(catalogue, employment, reportingLines, manager);
 
   return {
     employment,
@@ -282,9 +313,6 @@ export const loadRecord = async (
     learning,
     violations,
     clearance,
-    managerName: manager?.personName,
-    unitNames: unitNamesOf(units),
-    positionNames: positionNamesOf(positions),
-    managerNames,
+    ...names,
   };
 };

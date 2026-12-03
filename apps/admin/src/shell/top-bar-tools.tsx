@@ -110,6 +110,24 @@ const JumpList = ({
 );
 
 /**
+ * The dialog moves focus to itself when it opens; the reader came to type, so the field takes it.
+ */
+const useFocusOnOpen = (
+  open: boolean,
+  input: { readonly current: HTMLInputElement | null },
+): void => {
+  useEffect(() => {
+    if (!open) return undefined;
+    const timer = window.setTimeout(() => {
+      input.current?.focus();
+    }, 30);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [open, input]);
+};
+
+/**
  * The top bar's search: people by name, employee number or email, and screens by name.
  *
  * People come from the API as the signed-in person (`people-search.ts`), so it finds only who they
@@ -143,16 +161,7 @@ export const JumpTo = ({
     setQuery('');
   };
 
-  // The dialog moves focus to itself when it opens; the reader came to type, so the field takes it.
-  useEffect(() => {
-    if (!open) return undefined;
-    const timer = window.setTimeout(() => {
-      input.current?.focus();
-    }, 30);
-    return () => {
-      window.clearTimeout(timer);
-    };
-  }, [open]);
+  useFocusOnOpen(open, input);
 
   return (
     <>

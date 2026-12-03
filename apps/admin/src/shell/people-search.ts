@@ -38,11 +38,15 @@ interface Paged<TItem> {
 const itemsOf = <TItem>(answer: Paged<TItem> | undefined): readonly TItem[] => answer?.items ?? [];
 
 const nameIn = (
-  name: Readonly<Record<string, string | undefined>> | undefined,
+  name:
+    | { readonly en?: string; readonly ar?: string }
+    | Readonly<Record<string, string>>
+    | undefined,
   language: Language,
 ): string | undefined => {
   if (name === undefined) return undefined;
-  const chosen = name[language]?.trim() || name[language === 'ar' ? 'en' : 'ar']?.trim();
+  const record = name as Readonly<Record<string, string | undefined>>;
+  const chosen = record[language]?.trim() || record[language === 'ar' ? 'en' : 'ar']?.trim();
   return chosen === undefined || chosen === '' ? undefined : chosen;
 };
 
