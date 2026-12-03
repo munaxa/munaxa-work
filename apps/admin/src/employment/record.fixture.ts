@@ -246,6 +246,21 @@ export const aFullRecord = (): EmployeeRecord => ({
   violations: [aViolation()],
   clearance: aClearance(),
   managerName: { en: 'Omar Nasser', ar: 'عمر ناصر' },
+  unitNames: new Map([
+    [
+      '01900000-0000-7000-8000-00000000u001',
+      { name: { en: 'Finance', ar: 'المالية' }, code: 'FIN' },
+    ],
+  ]),
+  positionNames: new Map([
+    [
+      '01900000-0000-7000-8000-00000000j001',
+      { name: { en: 'Senior accountant', ar: 'محاسب أول' }, code: 'ACC-2' },
+    ],
+  ]),
+  managerNames: new Map([
+    ['01900000-0000-7000-8000-00000000e002', { en: 'Omar Nasser', ar: 'عمر ناصر' }],
+  ]),
 });
 
 /** Nothing answered — the ordinary state of this deployment, and the one every screen must survive. */
@@ -265,6 +280,9 @@ export const aWithheldRecord = (): EmployeeRecord => ({
   violations: undefined,
   clearance: undefined,
   managerName: undefined,
+  unitNames: new Map(),
+  positionNames: new Map(),
+  managerNames: new Map(),
 });
 
 /** Every module answered, and every answer was empty. Not the same thing as the above. */
@@ -284,4 +302,7 @@ export const anEmptyRecord = (): EmployeeRecord => ({
   violations: [],
   clearance: { ...aClearance(), assetsClear: true, outstandingCount: 0, blockers: [] },
   managerName: undefined,
+  unitNames: new Map(),
+  positionNames: new Map(),
+  managerNames: new Map(),
 });

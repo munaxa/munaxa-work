@@ -1,6 +1,6 @@
 'use server';
 
-import { apiSend } from '../shell/api-write';
+import { apiSend, apiUpload } from '../shell/api-write';
 import {
   backOf,
   bilingual,
@@ -99,3 +99,23 @@ export const recordPersonName = async (form: FormData): Promise<void> =>
     backOf(form),
     'admin.result.nameRecorded',
   );
+
+/** Largest picture the API keeps (1 MB); checked here too so an oversized one says so at once. */
+const PHOTO_MAX_BYTES = 1024 * 1024;
+
+/**
+ * The person's profile picture (owner request 3 Dec 2026). People checks the type and the bytes;
+ * a file that is not a JPEG or PNG, or is over 1 MB, is refused there and the page says so.
+ */
+export const uploadPersonPhoto = async (form: FormData): Promise<void> => {
+  const file = form.get('photo');
+  const outcome =
+    file instanceof File && file.size > 0 && file.size <= PHOTO_MAX_BYTES
+      ? await apiUpload(`/people/${segment(form, 'personId')}/photo/file`, file)
+      : ({
+          kind: 'failed',
+          status: 422,
+          detail: 'photo: choose a JPEG or PNG of at most 1 MB',
+        } as const);
+  return finish(outcome, backOf(form), 'admin.result.photoSaved');
+};

@@ -9,7 +9,6 @@ import {
   DASH,
   Fact,
   Facts,
-  Identifier,
   NothingToShow,
   RecordSection,
   Row,
@@ -20,7 +19,22 @@ import {
 } from './record-frame';
 import { nameIn } from './locale';
 import { dayOf, short, textIn } from './record-locale';
-import type { EmployeeRecord } from './record-api';
+import type { BilingualName, EmployeeRecord } from './record-api';
+
+/**
+ * A department or position by name (owner request 3 Dec 2026), the code when it has no name in
+ * either language, and a short identifier only when the company's catalogue did not answer for it.
+ */
+const catalogueName = (
+  names: ReadonlyMap<string, BilingualName>,
+  id: string | undefined,
+  language: Language,
+): string => {
+  if (id === undefined) return DASH;
+  const entry = names.get(id);
+  if (entry === undefined) return short(id);
+  return nameIn(entry.name, language) ?? entry.code;
+};
 
 /**
  * Who this person is, where they sit, and what they signed.
@@ -56,7 +70,17 @@ const Identity = ({
         />
         <Fact label={t('people.label.personNumber')} value={person.personNumber} />
         <Fact label={t('people.label.status')} value={t(`people.status.${person.status}`)} />
-        <Fact label={t('admin.label.personId')} value={short(person.personId)} />
+        <Fact
+          label={t('admin.label.personId')}
+          value={
+            <a
+              href={`/people/${encodeURIComponent(person.personId)}?lang=${language}`}
+              className="underline underline-offset-4"
+            >
+              {t('admin.record.openPerson')}
+            </a>
+          }
+        />
         <Fact label={t('people.label.asOf')} value={person.asOf} />
         <Fact
           label={t('people.label.nationalities')}
@@ -87,8 +111,14 @@ export const IdentitySection = ({
 
 const AssignmentRows = ({
   t,
+  language,
   assignments,
-}: SectionProps & { readonly assignments: readonly AssignmentView[] }): ReactNode => (
+  record,
+}: SectionProps & {
+  readonly language: Language;
+  readonly assignments: readonly AssignmentView[];
+  readonly record: EmployeeRecord;
+}): ReactNode => (
   <Rows
     headings={[
       t('employment.label.assignmentType'),
@@ -103,8 +133,8 @@ const AssignmentRows = ({
     {assignments.map((assignment) => (
       <Row key={assignment.assignmentId}>
         <Cell>{t(`employment.assignmentType.${assignment.assignmentType}`)}</Cell>
-        <Identifier value={short(assignment.unitId)} />
-        <Identifier value={short(assignment.positionId)} />
+        <Cell>{catalogueName(record.unitNames, assignment.unitId, language)}</Cell>
+        <Cell>{catalogueName(record.positionNames, assignment.positionId, language)}</Cell>
         <Cell numeric>{assignment.fte}</Cell>
         <Cell>{dayOf(assignment.effectiveFrom)}</Cell>
         <Cell>{dayOf(assignment.effectiveTo)}</Cell>
@@ -115,11 +145,13 @@ const AssignmentRows = ({
 
 const ReportingRows = ({
   t,
+  language,
   lines,
-  managerName,
+  managerNames,
 }: SectionProps & {
+  readonly language: Language;
   readonly lines: readonly ReportingLineView[];
-  readonly managerName: string | undefined;
+  readonly managerNames: EmployeeRecord['managerNames'];
 }): ReactNode => (
   <Rows
     headings={[
@@ -132,7 +164,10 @@ const ReportingRows = ({
     {lines.map((line) => (
       <Row key={line.reportingLineId}>
         <Cell>{t(`employment.lineType.${line.lineType}`)}</Cell>
-        <Cell>{managerName ?? short(line.managerEmploymentId)}</Cell>
+        <Cell>
+          {nameIn(managerNames.get(line.managerEmploymentId), language) ??
+            short(line.managerEmploymentId)}
+        </Cell>
         <Cell>{dayOf(line.effectiveFrom)}</Cell>
         <Cell>{dayOf(line.effectiveTo)}</Cell>
       </Row>
@@ -140,14 +175,21 @@ const ReportingRows = ({
   </Rows>
 );
 
+/** Whether any row above had to fall back to a short reference, so the notice explains it. */
+const anyUnnamed = (record: EmployeeRecord): boolean =>
+  (record.assignments ?? []).some(
+    (assignment) =>
+      !record.unitNames.has(assignment.unitId) ||
+      (assignment.positionId !== undefined && !record.positionNames.has(assignment.positionId)),
+  ) ||
+  (record.reportingLines ?? []).some((line) => !record.managerNames.has(line.managerEmploymentId));
+
 /**
  * Where this employment sits, and who it reports to — both **as at a date**, never "now".
  *
- * The manager is a name, because Employment publishes a bounded read for one employment and that
- * read carries the person's name when the caller may see it. The unit and the position are not:
- * resolving either needs a lookup by identifier that Organization does not publish, so the record
- * shows the identifier and the notice under the tables says exactly why rather than leaving a
- * reader to conclude the data is missing.
+ * Every column is a name: the manager from Employment's read of the manager's job, the department
+ * and position from Organization's catalogue lists. A short identifier appears only where the
+ * caller may not read the name, and the notice under the tables says so.
  */
 export const PlacementSection = ({
   t,
@@ -166,9 +208,16 @@ export const PlacementSection = ({
 
   return (
     <RecordSection title={t('admin.record.placement')}>
-      <AssignmentRows t={t} assignments={assignments ?? []} />
-      <ReportingRows t={t} lines={lines ?? []} managerName={nameIn(record.managerName, language)} />
-      <p className="text-xs text-muted-foreground">{t('admin.notice.identifiersNotNames')}</p>
+      <AssignmentRows t={t} language={language} assignments={assignments ?? []} record={record} />
+      <ReportingRows
+        t={t}
+        language={language}
+        lines={lines ?? []}
+        managerNames={record.managerNames}
+      />
+      {anyUnnamed(record) ? (
+        <p className="text-xs text-muted-foreground">{t('admin.notice.identifiersNotNames')}</p>
+      ) : null}
     </RecordSection>
   );
 };

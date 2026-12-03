@@ -19,6 +19,8 @@
       "merge_is_not_a_status_change": "Use the merge operation, which needs the record to merge into.",
       "person_cannot_merge_into_itself": "A person cannot be merged into themselves.",
       "person_cannot_duplicate_itself": "A person cannot be a duplicate of themselves.",
+      "photo_type_not_allowed": "A photo must be a JPEG or PNG image.",
+      "photo_too_large": "A photo can be at most 1 MB.",
       "document_reference_malformed": "That is not a valid document reference.",
 
       "identifier_value_empty": "An identifier value is required.",

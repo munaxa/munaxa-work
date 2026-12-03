@@ -5,10 +5,11 @@ import { changePersonStatus } from '../../people/actions';
 import { loadRegister } from '../../people/api';
 import { directionOf, translator } from '../../people/locale';
 import type { Language, Translate } from '../../shell/locale';
-import { BoundariesSection, DuplicatesSection, RegisterSection } from '../../people/sections';
+import { BoundariesSection, DuplicatesSection } from '../../people/sections';
+import { loadEmployeeJobs, matches } from '../../people/employee-jobs';
+import { EmployeeSearch, EmployeeTable } from '../../people/employee-table';
 import { AccessState } from '../../shell/access-state';
-import { currentJobs } from '../../shell/choices';
-import { HeaderLinks, type HeaderLink } from '../../shell/header-links';
+import { HeaderLinks } from '../../shell/header-links';
 import { FlashBanner, InlineAction } from '../../shell/form-kit';
 import { pageContext, type SearchParameters } from '../../shell/page-context';
 import { holds } from '../../shell/session-profile';
@@ -64,10 +65,7 @@ const PersonActions = ({
   const draft = person.status === 'draft';
   const employable = person.status !== 'archived' && person.status !== 'merged';
   return (
-    <div className="flex flex-wrap items-center gap-2 pt-1">
-      {draft ? (
-        <span className="text-xs text-muted-foreground">{t('admin.people.draftHint')}</span>
-      ) : null}
+    <div className="flex flex-wrap items-center justify-end gap-2">
       {canManage && draft ? (
         <InlineAction
           action={changePersonStatus}
@@ -86,14 +84,7 @@ const PersonActions = ({
       >
         {t('admin.people.openProfile')}
       </a>
-      {job !== undefined ? (
-        <a
-          className="text-sm underline underline-offset-4"
-          href={`/employment/${encodeURIComponent(job)}?lang=${language}`}
-        >
-          {t('admin.person.openJob')}
-        </a>
-      ) : canEmploy && employable ? (
+      {job === undefined && canEmploy && employable ? (
         <a
           className="text-sm underline underline-offset-4"
           href={`/employment/new?personId=${encodeURIComponent(person.personId)}&lang=${language}`}
@@ -105,50 +96,72 @@ const PersonActions = ({
   );
 };
 
-/** New employee (all three steps) first; adding only a person's record stays beside it. */
-const addLinks = (t: (key: string) => string, language: string): HeaderLink[] => [
-  { href: `/people/hire?lang=${language}`, label: t('admin.hire.add'), primary: true },
-  { href: `/people/new?lang=${language}`, label: t('admin.people.add') },
-];
+/** The list's title, its search, "New employee" and "Add a person" (3 Dec 2026). */
+const PeopleHeader = ({
+  t,
+  language,
+  query,
+  canManage,
+}: {
+  readonly t: Translate;
+  readonly language: Language;
+  readonly query: string | undefined;
+  readonly canManage: boolean;
+}): ReactNode => (
+  <header className="flex flex-wrap items-start justify-between gap-4">
+    <div className="flex flex-col gap-1">
+      <h1 className="text-2xl font-semibold">{t('admin.nav.people')}</h1>
+      <p className="text-sm opacity-80">{t('admin.people.lead')}</p>
+    </div>
+    <EmployeeSearch t={t} language={language} query={query} />
+    <HeaderLinks
+      links={[
+        canManage && {
+          href: `/people/hire?lang=${language}`,
+          label: t('admin.hire.add'),
+          primary: true,
+        },
+        canManage && { href: `/people/new?lang=${language}`, label: t('admin.people.add') },
+      ]}
+    />
+  </header>
+);
 
 const PeoplePage = async ({ searchParams }: PageProps): Promise<ReactNode> => {
   const context = await pageContext('/people', searchParams);
   const { language, t: admin, profile, back } = context;
   const asOf = context.parameter('asOf');
   const t = translator(language);
-  const [register, jobs] = await Promise.all([loadRegister(asOf), currentJobs()]);
+  const query = context.parameter('q');
+  const [register, jobs] = await Promise.all([loadRegister(asOf), loadEmployeeJobs(language)]);
   const canManage = holds(profile, 'people.person.manage');
   const canEmploy = holds(profile, 'employment.employment.manage');
 
   const can = { t: admin, language, back, canManage, canEmploy };
   const actionsFor = (person: PersonView): ReactNode => (
-    <PersonActions {...can} person={person} job={jobs.get(person.personId)} />
+    <PersonActions {...can} person={person} job={jobs.get(person.personId)?.employmentId} />
   );
 
   return (
     <div
       dir={directionOf(language)}
       lang={language}
-      className="mx-auto flex max-w-4xl flex-col gap-6 p-8"
+      className="mx-auto flex max-w-6xl flex-col gap-6 p-8"
     >
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div className="flex flex-col gap-1">
-          <h1 className="text-2xl font-semibold">{t('people.label.register')}</h1>
-          <p className="text-sm opacity-80">{admin('admin.people.lead')}</p>
-        </div>
-        <HeaderLinks links={canManage ? addLinks(admin, language) : []} />
-      </header>
+      <PeopleHeader t={admin} language={language} query={query} canManage={canManage} />
 
       <FlashBanner flash={context.flash} language={language} />
 
       {register.state === 'ok' ? (
         <>
-          <RegisterSection
-            t={t}
+          <EmployeeTable
+            t={admin}
+            people={t}
             language={language}
-            people={register.people}
-            unavailable={register.unavailable}
-            asOf={asOf}
+            total={register.people.length}
+            rows={register.people
+              .map((person) => ({ person, job: jobs.get(person.personId) }))
+              .filter(({ person, job }) => matches(person, job, query))}
             actionsFor={actionsFor}
           />
           <DuplicatesSection t={t} duplicates={register.duplicates} />

@@ -153,10 +153,33 @@ describe('the employee record', () => {
     }
   });
 
-  it('shows an identifier where a name belongs to a module it did not ask, and says why', () => {
+  it('names the department, the position and the manager, with no identifiers (3 Dec)', () => {
     const markup = html(<PlacementSection t={en} language="en" record={aFullRecord()} />);
 
-    // A shortened identifier for the unit, the position and the manager — never a name.
+    for (const name of ['Finance', 'Senior accountant', 'Omar Nasser']) {
+      expect([name, markup.includes(name)]).toEqual([name, true]);
+    }
+    expect(markup).not.toContain('01900000…');
+    expect(markup).not.toContain(escaped(admin('admin.notice.identifiersNotNames')));
+  });
+
+  it('names them in Arabic for an Arabic reader', () => {
+    const markup = html(<PlacementSection t={ar} language="ar" record={aFullRecord()} />);
+
+    for (const name of ['المالية', 'محاسب أول', 'عمر ناصر']) {
+      expect([name, markup.includes(name)]).toEqual([name, true]);
+    }
+  });
+
+  it('falls back to a short reference only where a name was not readable, and says why', () => {
+    const record = {
+      ...aFullRecord(),
+      unitNames: new Map(),
+      positionNames: new Map(),
+      managerNames: new Map(),
+    };
+    const markup = html(<PlacementSection t={en} language="en" record={record} />);
+
     expect(markup).toContain('01900000…');
     expect(markup).toContain(escaped(admin('admin.notice.identifiersNotNames')));
   });
@@ -276,8 +299,7 @@ describe('the employee record', () => {
     const markup = everySection(en, 'en', aFullRecord());
 
     expect(markup).toContain('Omar Nasser');
-    // The unit and the position stay identifiers: Organization publishes no lookup by identifier.
-    expect(markup).toContain('01900000…');
+    expect(markup).toContain('Finance');
   });
 
   /**

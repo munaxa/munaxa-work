@@ -175,7 +175,7 @@ const SHAPES: Readonly<Record<string, Shape>> = {
     ],
     ['circle', { cx: '16.5', cy: '7.5', r: '.5', fill: 'currentColor' }],
   ],
-  // search: the top bar's "go to a screen" field
+  // search: the top bar's search field
   search: [
     ['circle', { cx: '11', cy: '11', r: '8' }],
     ['path', { d: 'm21 21-4.3-4.3' }],

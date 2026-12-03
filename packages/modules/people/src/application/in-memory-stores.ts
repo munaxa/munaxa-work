@@ -17,6 +17,7 @@ import type {
   Page,
   PersonQuery,
   PersonStore,
+  PhotoStore,
 } from './people-ports.js';
 
 /**
@@ -113,6 +114,36 @@ export const inMemoryPeopleStores = (): PeopleStores => {
     tags: childStore(new Table('person_tag')),
     notes: childStore(new Table('person_note')),
     duplicates: duplicateStore(duplicates),
+    photos: photoStore(),
+  };
+};
+
+/** Pictures by tenant and person: only the current one of each person can be read. */
+const photoStore = (): PhotoStore => {
+  const current = new Map<
+    string,
+    {
+      readonly id: string;
+      readonly mediaType: 'image/jpeg' | 'image/png';
+      readonly content: Uint8Array;
+    }
+  >();
+  const keyOf = (personId: string): string => `${currentTenantId()}:${personId}`;
+  return {
+    replace: (_: Transaction, state, content) => {
+      current.set(keyOf(state.personId), { id: state.id, mediaType: state.mediaType, content });
+      return Promise.resolve();
+    },
+    remove: (_: Transaction, personId) => {
+      current.delete(keyOf(personId));
+      return Promise.resolve();
+    },
+    content: (_: Transaction, personId, photoId) => {
+      const found = current.get(keyOf(personId));
+      return Promise.resolve(
+        found?.id === photoId ? { mediaType: found.mediaType, content: found.content } : undefined,
+      );
+    },
   };
 };
 

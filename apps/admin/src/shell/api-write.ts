@@ -94,3 +94,34 @@ export const apiSend = async <TValue = unknown>(
     return { kind: 'failed', status: 0 };
   }
 };
+
+/**
+ * Sends a file as the body of a write (3 Dec 2026: a person's profile picture), with its own type
+ * as `Content-Type`. The API checks the type against the bytes and the size; this only carries it.
+ */
+export const apiUpload = async <TValue = unknown>(
+  path: string,
+  file: File,
+): Promise<WriteOutcome<TValue>> => {
+  const credential = await authorization();
+  if (credential === undefined) return { kind: 'failed', status: 401 };
+
+  const tenant = await selectedTenant();
+  try {
+    const response = await fetch(`${BASE}/api/v1${path}`, {
+      method: 'POST',
+      cache: 'no-store',
+      headers: {
+        authorization: credential,
+        accept: 'application/json',
+        'content-type': file.type,
+        ...(tenant === undefined ? {} : { [TENANT_HEADER]: tenant }),
+      },
+      body: new Uint8Array(await file.arrayBuffer()),
+    });
+    if (response.ok) return { kind: 'ok', value: undefined };
+    return { kind: 'failed', status: response.status, ...(await problemOf(response)) };
+  } catch {
+    return { kind: 'failed', status: 0 };
+  }
+};

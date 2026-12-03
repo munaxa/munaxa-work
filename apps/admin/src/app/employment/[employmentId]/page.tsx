@@ -38,12 +38,8 @@ import { accessOf } from '../../../shell/screen-access';
 import type { ApiState } from '../../../shell/api-request';
 import { pageContext } from '../../../shell/page-context';
 import { formatDate } from '../../../shell/format';
-import {
-  RecordTabs,
-  initialsOf,
-  recordTabOf,
-  type RecordTab,
-} from '../../../employment/record-tabs';
+import { PersonAvatar } from '../../../shell/person-avatar';
+import { RecordTabs, recordTabOf, type RecordTab } from '../../../employment/record-tabs';
 
 /**
  * One employee, as an HR administrator needs to see them.
@@ -188,10 +184,12 @@ const RecordHeader = ({
   t,
   language,
   employment,
+  photoReference,
 }: {
   readonly t: ReturnType<typeof recordTranslator>;
   readonly language: Language;
   readonly employment: EmploymentView;
+  readonly photoReference: string | undefined;
 }): ReactNode => (
   <PageHeader
     above={
@@ -204,15 +202,17 @@ const RecordHeader = ({
     }
     title={
       <span className="flex items-center gap-4">
-        {initialsOf(nameIn(employment.personName, language)) === undefined ? null : (
-          <span
-            aria-hidden="true"
-            className="grid size-14 shrink-0 place-items-center rounded-full bg-accent font-display text-xl font-semibold text-accent-foreground"
-          >
-            {initialsOf(nameIn(employment.personName, language))}
-          </span>
-        )}
-        <span>{nameIn(employment.personName, language) ?? short(employment.personId)}</span>
+        <PersonAvatar
+          personId={employment.personId}
+          photoReference={photoReference}
+          name={nameIn(employment.personName, language)}
+          size="md"
+        />
+        {/* "Name, employee number" (owner request 3 Dec 2026). */}
+        <span>
+          {nameIn(employment.personName, language) ?? short(employment.personId)},{' '}
+          <Isolated>{employment.employmentNumber}</Isolated>
+        </span>
       </span>
     }
     description={
@@ -296,7 +296,12 @@ const EmployeeRecordPage = async ({ params, searchParams }: PageProps): Promise<
   return (
     <div dir={directionOf(language)} lang={language}>
       <Page width="wide">
-        <RecordHeader t={t} language={language} employment={employment} />
+        <RecordHeader
+          t={t}
+          language={language}
+          employment={employment}
+          photoReference={record.profile?.person.photoDocumentId}
+        />
 
         <FlashBanner flash={context.flash} language={language} />
 
