@@ -73,23 +73,38 @@ interface LoginAdded {
  * the summary (ADR-0083; HR may give a code to an employee-only login, and every code emails the
  * company's administrators).
  */
+/** The body of `POST /identity/employee-logins`: by email, or by number when there is none. */
+const loginBody = (form: FormData, noEmail: boolean): Record<string, string> => {
+  const email = optionalText(form, 'email');
+  const displayName = optionalText(form, 'displayName');
+  return {
+    employmentId: text(form, 'employmentId'),
+    ...(noEmail || email === undefined ? {} : { email }),
+    locale: text(form, 'locale') === 'ar' ? 'ar' : 'en',
+    ...(displayName === undefined ? {} : { displayName }),
+  };
+};
+
 const recordLogin = async (
   form: FormData,
 ): Promise<{ readonly outcome?: WriteOutcome<unknown>; readonly handover?: SetupCodeHandover }> => {
   if (text(form, 'login') !== 'yes') return {};
   const noEmail = flag(form, 'noEmail');
-  const email = optionalText(form, 'email');
-  if (!noEmail && email === undefined) return {};
-  const added = await apiSend<LoginAdded>('POST', '/identity/employee-logins', {
-    employmentId: text(form, 'employmentId'),
-    ...(noEmail ? {} : { email }),
-    locale: text(form, 'locale') === 'ar' ? 'ar' : 'en',
-    ...(optionalText(form, 'displayName') === undefined
-      ? {}
-      : { displayName: optionalText(form, 'displayName') }),
-  });
+  if (!noEmail && optionalText(form, 'email') === undefined) return {};
+  const added = await apiSend<LoginAdded>(
+    'POST',
+    '/identity/employee-logins',
+    loginBody(form, noEmail),
+  );
   const membershipId = added.kind === 'ok' ? added.value?.membershipId : undefined;
-  if (added.kind !== 'ok' || !noEmail || membershipId === undefined) return { outcome: added };
+  if (!noEmail || membershipId === undefined) return { outcome: added };
+  return giveSetupCode(membershipId);
+};
+
+/** The one-time setup code for a login with no email, to hand over on the summary. */
+const giveSetupCode = async (
+  membershipId: string,
+): Promise<{ readonly outcome: WriteOutcome<unknown>; readonly handover?: SetupCodeHandover }> => {
   const code = await apiSend<SetupCodeHandover>(
     'POST',
     `/identity/members/${encodeURIComponent(membershipId)}/setup-code`,
@@ -100,15 +115,14 @@ const recordLogin = async (
 };
 
 /** Step 3: salary and login, each optional, then the summary. */
+const missingAddress = (form: FormData): boolean =>
+  text(form, 'login') === 'yes' &&
+  !flag(form, 'noEmail') &&
+  optionalText(form, 'email') === undefined;
+
 export const hireFinish = async (form: FormData): Promise<void> => {
   const back = backOf(form);
-  if (
-    text(form, 'login') === 'yes' &&
-    !flag(form, 'noEmail') &&
-    optionalText(form, 'email') === undefined
-  ) {
-    return refuse(back, 'admin.problem.emailOrNoEmail');
-  }
+  if (missingAddress(form)) return refuse(back, 'admin.problem.emailOrNoEmail');
   const salary = await recordSalary(form);
   if (salary === 'invalid') return refuse(back, 'admin.paySetup.amountInvalid');
   if (salary !== undefined && salary.kind !== 'ok') {

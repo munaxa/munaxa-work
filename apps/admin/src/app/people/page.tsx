@@ -8,7 +8,7 @@ import type { Language, Translate } from '../../shell/locale';
 import { BoundariesSection, DuplicatesSection, RegisterSection } from '../../people/sections';
 import { AccessState } from '../../shell/access-state';
 import { currentJobs } from '../../shell/choices';
-import { HeaderLinks } from '../../shell/header-links';
+import { HeaderLinks, type HeaderLink } from '../../shell/header-links';
 import { FlashBanner, InlineAction } from '../../shell/form-kit';
 import { pageContext, type SearchParameters } from '../../shell/page-context';
 import { holds } from '../../shell/session-profile';
@@ -105,6 +105,12 @@ const PersonActions = ({
   );
 };
 
+/** New employee (all three steps) first; adding only a person's record stays beside it. */
+const addLinks = (t: (key: string) => string, language: string): HeaderLink[] => [
+  { href: `/people/hire?lang=${language}`, label: t('admin.hire.add'), primary: true },
+  { href: `/people/new?lang=${language}`, label: t('admin.people.add') },
+];
+
 const PeoplePage = async ({ searchParams }: PageProps): Promise<ReactNode> => {
   const context = await pageContext('/people', searchParams);
   const { language, t: admin, profile, back } = context;
@@ -130,19 +136,7 @@ const PeoplePage = async ({ searchParams }: PageProps): Promise<ReactNode> => {
           <h1 className="text-2xl font-semibold">{t('people.label.register')}</h1>
           <p className="text-sm opacity-80">{admin('admin.people.lead')}</p>
         </div>
-        <HeaderLinks
-          links={[
-            canManage && {
-              href: `/people/hire?lang=${language}`,
-              label: admin('admin.hire.add'),
-              primary: true,
-            },
-            canManage && {
-              href: `/people/new?lang=${language}`,
-              label: admin('admin.people.add'),
-            },
-          ]}
-        />
+        <HeaderLinks links={canManage ? addLinks(admin, language) : []} />
       </header>
 
       <FlashBanner flash={context.flash} language={language} />

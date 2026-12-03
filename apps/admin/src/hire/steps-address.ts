@@ -16,9 +16,30 @@ export const hireStep = (
   language: 'en' | 'ar',
   step: HireStep,
   ids: { readonly personId?: string; readonly employmentId?: string } = {},
+  /** What the job form held, shown again after adding a position (never personal data). */
+  kept: Readonly<Record<string, string>> = {},
 ): string => {
   const query = new URLSearchParams({ lang: language, step });
   if (ids.personId !== undefined) query.set('personId', ids.personId);
   if (ids.employmentId !== undefined) query.set('employmentId', ids.employmentId);
+  for (const [name, value] of Object.entries(kept)) query.set(name, value);
   return `/people/hire?${query.toString()}`;
 };
+
+/** The job form's fields carried through "add a position": none of them is about the person. */
+export const KEPT_JOB_FIELDS = [
+  'employmentTypeCode',
+  'startDate',
+  'contractTypeCode',
+  'workingHoursPerWeek',
+  'externalEmployeeNumber',
+  'unitId',
+  'managerEmploymentId',
+  'startNow',
+] as const;
+
+const KEPT_LIMIT = 64;
+
+/** A kept value, or nothing when it is missing or longer than any of these fields can be. */
+export const keptValue = (value: string | undefined): string | undefined =>
+  value === undefined || value === '' || value.length > KEPT_LIMIT ? undefined : value;

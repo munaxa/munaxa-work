@@ -2,19 +2,17 @@ import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import type { CompensationComponentView, CompensationPlanView } from '@work/compensation/contracts';
 import type { EmploymentView } from '@work/employment/contracts';
-import type { PersonProfileView, PersonView } from '@work/people/contracts';
+import type { PersonProfileView } from '@work/people/contracts';
 
 import { loadEmploymentLogin, LOGIN_PERMISSION } from '../../../access/sign-ins';
-import { JobFields } from '../../../employment/job-fields';
 import { nameIn } from '../../../employment/locale';
-import { hireJob, hirePerson } from '../../../hire/actions';
+import { hirePerson } from '../../../hire/actions';
+import { JobStep } from '../../../hire/job-step';
 import { FinishForm, type FinishFacts } from '../../../hire/finish-form';
 import { HireSteps, HireSummary } from '../../../hire/steps';
 import { carried, hireStep, isHireStep, type HireStep } from '../../../hire/steps-address';
-import { textIn } from '../../../people/locale';
 import { ContactFields, IdentityFields, NationalityField } from '../../../people/person-fields';
 import { apiRead } from '../../../shell/api-request';
-import { employmentChoices, positionChoices, unitChoices } from '../../../shell/choices';
 import { CheckboxInput, FormCard, ReadOnlyNote } from '../../../shell/form-kit';
 import { FormPage } from '../../../shell/form-page';
 import type { Language, Translate } from '../../../shell/locale';
@@ -64,47 +62,6 @@ const PersonStep = ({
     <CheckboxInput name="acknowledgedDuplicates" label={t('admin.people.acknowledgeDuplicates')} />
   </FormCard>
 );
-
-const JobStep = async ({
-  t,
-  language,
-  personId,
-  back,
-}: {
-  readonly t: Translate;
-  readonly language: Language;
-  readonly personId: string;
-  readonly back: string;
-}): Promise<ReactNode> => {
-  const [person, units, positions, managers] = await Promise.all([
-    apiRead<PersonView>(`/people/${encodeURIComponent(personId)}`),
-    unitChoices(language),
-    positionChoices(language),
-    employmentChoices(language),
-  ]);
-  const name = person === undefined ? undefined : textIn(person.legalName, language) || undefined;
-  return (
-    <FormCard
-      title={t('admin.hire.step.job')}
-      description={
-        name === undefined ? t('admin.hire.jobLead') : `${name}: ${t('admin.hire.jobLead')}`
-      }
-      action={hireJob}
-      back={back}
-      submitLabel={t('admin.hire.next')}
-    >
-      <input type="hidden" name="lang" value={language} />
-      <JobFields
-        t={t}
-        choices={{ people: [], units, positions, managers }}
-        chosen={personId}
-        fixedPerson
-      />
-      <CheckboxInput name="startNow" label={t('admin.hire.startNow')} defaultChecked />
-      <p className="text-xs text-muted-foreground">{t('admin.hire.startNowHint')}</p>
-    </FormCard>
-  );
-};
 
 const page = <TItem,>(value: { readonly items?: readonly TItem[] } | undefined): readonly TItem[] =>
   value?.items ?? [];
@@ -221,7 +178,7 @@ const StepBody = async ({
   if (!allowed(context, step)) return <ReadOnlyNote language={language} />;
   if (step === 'person') return <PersonStep t={t} language={language} back={back} />;
   if (step === 'job' && personId !== undefined) {
-    return <JobStep t={t} language={language} personId={personId} back={back} />;
+    return <JobStep context={context} personId={personId} back={back} />;
   }
   if (step === 'finish' && personId !== undefined && employmentId !== undefined) {
     const facts = await finishFacts(context, personId, employmentId);

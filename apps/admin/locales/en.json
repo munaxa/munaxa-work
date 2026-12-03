@@ -1177,7 +1177,15 @@
         "job": "Open their job",
         "another": "Add another employee",
         "next": "If you ticked \"no email\", the setup code is shown above. It is shown only once."
-      }
+      },
+      "newPosition": "+ New position",
+      "newPositionTitle": "New position",
+      "newPositionLead": "Add a position your company does not have yet. It is chosen for this employee, and what you filled in for the job stays.",
+      "newPositionCodeHint": "Optional. Leave empty and one is made from the English title.",
+      "newPositionSubmit": "Add and choose it",
+      "cancel": "Cancel",
+      "positionTitleMissing": "Write the position's title in both English and Arabic.",
+      "positionAdded": "Position added and chosen for this job."
     }
   }
 }

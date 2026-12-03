@@ -26,7 +26,26 @@ export interface JobChoices {
   readonly managers?: readonly Choice[];
 }
 
-const ContractFields = ({ t }: { readonly t: Translate }): ReactNode => (
+/** Values a form shows again after a round trip (New employee, after adding a position). */
+export type JobValues = Readonly<Partial<Record<JobValueName, string>>>;
+
+export type JobValueName =
+  | 'employmentTypeCode'
+  | 'startDate'
+  | 'contractTypeCode'
+  | 'workingHoursPerWeek'
+  | 'externalEmployeeNumber'
+  | 'unitId'
+  | 'positionId'
+  | 'managerEmploymentId';
+
+const ContractFields = ({
+  t,
+  values,
+}: {
+  readonly t: Translate;
+  readonly values: JobValues;
+}): ReactNode => (
   <>
     <FieldRow>
       <SelectInput
@@ -37,7 +56,7 @@ const ContractFields = ({ t }: { readonly t: Translate }): ReactNode => (
           label: t(`admin.employment.contractTypes.${value}`),
         }))}
         required
-        defaultValue="indefinite"
+        defaultValue={values.contractTypeCode ?? 'indefinite'}
       />
       <TextInput
         name="workingHoursPerWeek"
@@ -45,13 +64,16 @@ const ContractFields = ({ t }: { readonly t: Translate }): ReactNode => (
         label={t('admin.employment.weeklyHours')}
         hint={t('admin.employment.weeklyHoursHint')}
         required
-        defaultValue="40"
+        defaultValue={values.workingHoursPerWeek ?? '40'}
       />
     </FieldRow>
     <TextInput
       name="externalEmployeeNumber"
       label={t('admin.employment.externalNumber')}
       hint={t('admin.employment.externalNumberHint')}
+      {...(values.externalEmployeeNumber === undefined
+        ? {}
+        : { defaultValue: values.externalEmployeeNumber })}
     />
   </>
 );
@@ -85,9 +107,13 @@ const PersonField = ({
 const PlacementFields = ({
   t,
   choices,
+  values,
+  positionSlot,
 }: {
   readonly t: Translate;
   readonly choices: JobChoices;
+  readonly values: JobValues;
+  readonly positionSlot: ReactNode;
 }): ReactNode => (
   <>
     <FieldRow>
@@ -97,14 +123,17 @@ const PlacementFields = ({
         choices={choices.units}
         placeholder={t('admin.form.optional')}
         hint={choices.units.length === 0 ? t('admin.employment.noUnits') : undefined}
+        {...(values.unitId === undefined ? {} : { defaultValue: values.unitId })}
       />
       <SelectInput
         name="positionId"
         label={t('admin.employment.position')}
         choices={choices.positions}
         placeholder={t('admin.form.optional')}
+        {...(values.positionId === undefined ? {} : { defaultValue: values.positionId })}
       />
     </FieldRow>
+    {positionSlot}
     {choices.managers === undefined ? null : (
       <SelectInput
         name="managerEmploymentId"
@@ -112,6 +141,9 @@ const PlacementFields = ({
         choices={choices.managers}
         placeholder={t('admin.form.optional')}
         hint={t('admin.employment.managerLead')}
+        {...(values.managerEmploymentId === undefined
+          ? {}
+          : { defaultValue: values.managerEmploymentId })}
       />
     )}
   </>
@@ -122,12 +154,17 @@ export const JobFields = ({
   choices,
   chosen,
   fixedPerson = false,
+  values = {},
+  positionSlot = null,
 }: {
   readonly t: Translate;
   readonly choices: JobChoices;
   readonly chosen: string | undefined;
   /** The person is already decided (New employee, step 2): carried, not chosen again. */
   readonly fixedPerson?: boolean;
+  readonly values?: JobValues;
+  /** Beside the position: New employee offers adding a missing position there. */
+  readonly positionSlot?: ReactNode;
 }): ReactNode => (
   <>
     <PersonField t={t} people={choices.people} chosen={chosen} fixed={fixedPerson} />
@@ -140,17 +177,17 @@ export const JobFields = ({
           label: t(`admin.employment.types.${value}`),
         }))}
         required
-        defaultValue="full-time"
+        defaultValue={values.employmentTypeCode ?? 'full-time'}
       />
       <TextInput
         name="startDate"
         type="date"
         label={t('admin.employment.startDate')}
         required
-        defaultValue={today()}
+        defaultValue={values.startDate ?? today()}
       />
     </FieldRow>
-    <ContractFields t={t} />
-    <PlacementFields t={t} choices={choices} />
+    <ContractFields t={t} values={values} />
+    <PlacementFields t={t} choices={choices} values={values} positionSlot={positionSlot} />
   </>
 );
