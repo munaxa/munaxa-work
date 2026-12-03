@@ -12,6 +12,7 @@ import {
   type Choice,
 } from '../shell/form-kit';
 import type { Language, Translate } from '../shell/locale';
+import { SearchSelectInput } from '../shell/search-select';
 import { today } from '../shell/page-context';
 import { holds, type SessionProfile } from '../shell/session-profile';
 
@@ -159,12 +160,15 @@ const ManagerForm = ({
   >
     <input type="hidden" name="employmentId" value={employment.employmentId} />
     <FieldRow>
-      <SelectInput
+      {/* Searchable (3 Dec): a company's whole workforce is too long a list to scroll. */}
+      <SearchSelectInput
         name="managerEmploymentId"
         label={t('admin.employment.managerJob')}
         choices={jobs.filter((job) => job.value !== employment.employmentId)}
         required
         placeholder={t('admin.form.choose')}
+        searchPlaceholder={t('admin.employment.managerSearch')}
+        empty={t('admin.employment.managerNone')}
         {...(employment.managerEmploymentId === undefined
           ? {}
           : { defaultValue: employment.managerEmploymentId })}

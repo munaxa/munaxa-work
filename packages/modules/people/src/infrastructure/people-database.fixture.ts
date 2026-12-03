@@ -41,6 +41,7 @@ export const TENANT_B = '01920000-0000-7000-8000-00000000ffff';
 
 /** The tables this module owns, most dependent first, for truncation between tests. */
 export const PEOPLE_TABLES = [
+  'person_photo',
   'person_duplicate_candidate',
   'person_note',
   'person_tag',

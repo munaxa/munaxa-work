@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import type { PersonProfileView } from '@work/people/contracts';
 
 import { changePersonStatus } from '../../../people/actions';
+import { uploadPersonPhoto } from '../../../people/person-actions';
 import { textIn } from '../../../people/locale';
 import {
   AddressesSection,
@@ -14,7 +15,8 @@ import {
 import { apiOutcome } from '../../../shell/api-request';
 import { currentJobs } from '../../../shell/choices';
 import { AccessState } from '../../../shell/access-state';
-import { FlashBanner, InlineAction } from '../../../shell/form-kit';
+import { FlashBanner, FormCard, InlineAction } from '../../../shell/form-kit';
+import { PersonAvatar } from '../../../shell/person-avatar';
 import { directionOf } from '../../../shell/locale';
 import { pageContext, type SearchParameters } from '../../../shell/page-context';
 import { holds } from '../../../shell/session-profile';
@@ -49,7 +51,15 @@ const PersonHeader = ({
       >
         {t('admin.person.back')}
       </a>
-      <h1 className="text-2xl font-semibold">{textIn(person.legalName, language)}</h1>
+      <div className="flex items-center gap-4">
+        <PersonAvatar
+          personId={personId}
+          photoReference={person.photoDocumentId}
+          name={textIn(person.legalName, language)}
+          size="lg"
+        />
+        <h1 className="text-2xl font-semibold">{textIn(person.legalName, language)}</h1>
+      </div>
       <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
         <span>
           {person.personNumber} · {t(`admin.person.status.${person.status}`)}
@@ -74,6 +84,28 @@ const PersonHeader = ({
     </header>
   );
 };
+
+/** The person's picture (3 Dec 2026), for somebody People lets change the person. */
+const PhotoSection = ({ t, profile, reader, back }: PersonPageProps): ReactNode =>
+  holds(reader, 'people.person.manage') ? (
+    <FormCard
+      title={t('admin.person.photo')}
+      description={t('admin.person.photoLead')}
+      action={uploadPersonPhoto}
+      back={back}
+      submitLabel={t('admin.person.photoSave')}
+    >
+      <input type="hidden" name="personId" value={profile.person.personId} />
+      <input
+        type="file"
+        name="photo"
+        accept="image/jpeg,image/png"
+        required
+        aria-label={t('admin.person.photo')}
+        className="text-sm file:me-3 file:rounded-md file:border file:border-border file:bg-card file:px-3 file:py-1.5 file:text-sm"
+      />
+    </FormCard>
+  ) : null;
 
 const PersonPage = async ({ params, searchParams }: PageProps): Promise<ReactNode> => {
   const { personId } = await params;
@@ -103,6 +135,7 @@ const PersonPage = async ({ params, searchParams }: PageProps): Promise<ReactNod
 
       <FlashBanner flash={context.flash} language={language} />
 
+      <PhotoSection {...props} />
       <ContactsSection {...props} />
       <AddressesSection {...props} />
       <EmergencySection {...props} />

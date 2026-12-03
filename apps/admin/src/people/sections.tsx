@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 import { Card } from '@munaxa/ui';
-import type { DuplicateCandidateView, PersonView } from '@work/people/contracts';
+import type { DuplicateCandidateView } from '@work/people/contracts';
 
-import { textIn, type Language } from './locale';
+import type { Language } from './locale';
 
 /**
  * The sections of the people screen, one component each.
@@ -29,55 +29,6 @@ interface SectionProps {
   readonly t: Translate;
   readonly language: Language;
 }
-
-export const RegisterSection = ({
-  t,
-  language,
-  people,
-  unavailable,
-  asOf,
-  actionsFor,
-}: SectionProps & {
-  readonly people: readonly PersonView[];
-  readonly unavailable: boolean;
-  readonly asOf: string | undefined;
-  /** What the reader may do to one person, when the page offers anything (C-2, L-7). */
-  readonly actionsFor?: (person: PersonView) => ReactNode;
-}): ReactNode => (
-  <Card className="flex flex-col gap-3 p-6">
-    <div className="flex items-baseline justify-between gap-4">
-      <h2 className="text-lg font-medium">{t('people.label.register')}</h2>
-      <span className="text-xs opacity-60">
-        {t('people.label.asOf')}: {asOf ?? t('people.label.today')}
-      </span>
-    </div>
-    <p className="text-sm opacity-70">{t('people.hint.nameHasHistory')}</p>
-    {unavailable ? (
-      <p className="text-sm opacity-70">{t('people.empty.unavailable')}</p>
-    ) : people.length === 0 ? (
-      <p className="text-sm opacity-70">{t('people.empty.register')}</p>
-    ) : (
-      <ul className="flex flex-col gap-2">
-        {people.map((person) => (
-          <li
-            key={person.personId}
-            className="flex flex-col gap-1 border-s-2 border-s-current/10 ps-3"
-          >
-            <span className="font-medium">{textIn(person.legalName, language)}</span>
-            <span className="text-xs opacity-70">
-              {t('people.label.personNumber')}: {person.personNumber} ·{' '}
-              {t(`people.status.${person.status}`)}
-            </span>
-            {person.sensitiveWithheld ? (
-              <span className="text-xs opacity-60">{t('people.hint.sensitiveWithheld')}</span>
-            ) : null}
-            {actionsFor === undefined ? null : actionsFor(person)}
-          </li>
-        ))}
-      </ul>
-    )}
-  </Card>
-);
 
 /**
  * The review queue.

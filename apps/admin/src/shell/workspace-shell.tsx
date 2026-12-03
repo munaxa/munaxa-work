@@ -45,9 +45,9 @@ import { WorkTopBar, nameIn } from './top-bar';
  * workspace's naming rule refuses — a rule is changed by an ADR, never worked around, and a soft
  * navigation is not worth an ADR. When one is taken, this file is the only place that changes.
  *
- * **It offers no control that does nothing.** The search field finds *screens*, which is what it
- * can find, and says so ("Go to a screen"); there is no people search and no notification bell,
- * because neither has an endpoint. The account menu says who is signed in and for which company, and
+ * **It offers no control that does nothing.** The search field finds people (by name, employee
+ * number or email, through the API's own searches) and screens; there is no notification bell,
+ * because it has no endpoint. The account menu says who is signed in and for which company, and
  * offers switching company, two-step sign-in and signing out (H-3), because all of them are real.
  *
  * **The menu is the person's own.** It lists only the screens the person's Work permissions open
