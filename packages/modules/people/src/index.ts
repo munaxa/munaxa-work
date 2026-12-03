@@ -44,6 +44,7 @@ export { LedgerDisclosureLog } from './infrastructure/disclosure-ledger.js';
 export { PeopleDispatcher } from './api/people-dispatcher.js';
 export { PeopleController } from './api/people.controller.js';
 export { PersonLifecycleController } from './api/person-lifecycle.controller.js';
+export { PersonPhotoController } from './api/photo.controller.js';
 export { IdentifiersController } from './api/identifiers.controller.js';
 export { ContactsController } from './api/contacts.controller.js';
 export { PersonalDetailsController } from './api/personal-details.controller.js';

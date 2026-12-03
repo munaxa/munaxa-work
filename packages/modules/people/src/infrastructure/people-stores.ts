@@ -9,6 +9,7 @@ import {
 } from './contact-tables.js';
 import { ContactRepository, IdentifierRepository } from './identifier.repository.js';
 import { DuplicateRepository } from './duplicate.repository.js';
+import { PersonPhotoRepository } from './photo.repository.js';
 import { PersonRepository } from './person.repository.js';
 import {
   CAPABILITY_TABLE,
@@ -38,4 +39,5 @@ export const postgresPeopleStores = (): PeopleStores => ({
   tags: new ChildRepository(TAG_TABLE),
   notes: new ChildRepository(NOTE_TABLE),
   duplicates: new DuplicateRepository(),
+  photos: new PersonPhotoRepository(),
 });

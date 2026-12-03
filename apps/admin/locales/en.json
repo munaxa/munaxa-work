@@ -523,6 +523,17 @@
       "draftHint": "New, not yet active",
       "activate": "Activate",
       "giveJob": "Give a job",
+      "search": "Search employees",
+      "searchPlaceholder": "Name, employee number or person number",
+      "total": "Total",
+      "shown": "Shown",
+      "noMatch": "No one matches that search.",
+      "employee": "Employee",
+      "department": "Department",
+      "started": "Started",
+      "status": "Status",
+      "actions": "Actions",
+      "jobEnded": "Left",
       "openProfile": "Open profile"
     },
     "problem": {
@@ -629,6 +640,7 @@
       "payApproved": "Pay change approved.",
       "payRejected": "Pay change rejected.",
       "payApprovedAll": "Pay changes approved. They are used from the next payroll calculation.",
+      "photoSaved": "Photo saved.",
       "contactAdded": "Contact added.",
       "contactClosed": "That contact is no longer used.",
       "addressAdded": "Address added.",
@@ -918,6 +930,9 @@
       "approveAll": "Approve all {count}"
     },
     "person": {
+      "photo": "Photo",
+      "photoLead": "A JPEG or PNG of at most 1 MB. It shows on their profile and in the employee list.",
+      "photoSave": "Save photo",
       "withheld": "You can't see this part of the profile.",
       "nothingYet": "Nothing recorded yet.",
       "contacts": "How to reach them",

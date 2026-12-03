@@ -8130,6 +8130,28 @@
         "tags": ["people"]
       }
     },
+    "/api/v1/people/{personId}/photo/file": {
+      "post": {
+        "operationId": "PersonPhotoController_upload_v1",
+        "parameters": [
+          { "name": "personId", "required": true, "in": "path", "schema": { "type": "string" } }
+        ],
+        "responses": { "201": { "description": "`{ personId, photoDocumentId }`" } },
+        "summary": "Upload a profile picture (JPEG or PNG, at most 1 MB)",
+        "tags": ["people"]
+      },
+      "get": {
+        "operationId": "PersonPhotoController_read_v1",
+        "parameters": [
+          { "name": "personId", "required": true, "in": "path", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "image/jpeg or image/png. 404 when there is none to show." }
+        },
+        "summary": "The profile picture, as an image",
+        "tags": ["people"]
+      }
+    },
     "/api/v1/people/{personId}/preferences": {
       "post": {
         "operationId": "PersonalDetailsController_recordPreference_v1",
