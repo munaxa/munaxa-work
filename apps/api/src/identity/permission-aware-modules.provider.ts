@@ -16,7 +16,10 @@ import { lettersModuleFor } from '../letters/letters.composition.js';
 import { UNIT_OF_WORK } from '../persistence/database.module.js';
 import { performanceModuleFor } from '../performance/performance.composition.js';
 import type { DeferredPayrollDispatcher } from '../payroll/payroll.composition.js';
-import type { DeferredRecruitmentSender } from '../recruitment/recruitment.composition.js';
+import {
+  recruitmentModuleFor,
+  type DeferredRecruitmentSender,
+} from '../recruitment/recruitment.composition.js';
 import { relationsModuleFor } from '../relations/relations.composition.js';
 import { workflowModuleFor } from '../workflow/workflow.composition.js';
 import {
@@ -47,6 +50,8 @@ export interface PermissionAwareModules {
   readonly career: WorkModule;
   readonly workflow: WorkModule;
   readonly relations: WorkModule;
+  /** Offers carry the proposed salary, so an application shows them only with `offer.read`. */
+  readonly recruitment: WorkModule;
   /** Leave's emails to the manager and the employee (walkthrough E14): event handlers only. */
   readonly leaveNotifications: WorkModule;
 }
@@ -101,6 +106,7 @@ export const permissionAwareModulesProvider: Provider = {
       integrations.notifications,
     ),
     relations: relationsModuleFor(unitOfWork, senders.payroll, permissions),
+    recruitment: recruitmentModuleFor(unitOfWork, senders.recruitment, permissions),
     leaveNotifications: new LeaveNotifier(
       senders.leave,
       integrations.addresses,

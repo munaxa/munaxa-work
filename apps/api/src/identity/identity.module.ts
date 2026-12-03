@@ -46,10 +46,7 @@ import {
   employmentModuleProvider,
 } from '../employment/employment.composition.js';
 import { assignmentFilledHeadcount, postgresEmploymentStores } from '@work/employment';
-import {
-  DeferredRecruitmentSender,
-  recruitmentModuleFor,
-} from '../recruitment/recruitment.composition.js';
+import { DeferredRecruitmentSender } from '../recruitment/recruitment.composition.js';
 import {
   DeferredOnboardingSender,
   onboardingModuleFor,
@@ -175,7 +172,6 @@ import { LicensingGate } from '../licensing/licensing.gate.js';
         ENVIRONMENT,
         DEFERRED_SENDERS,
         PERMISSION_AWARE_MODULES,
-        PERMISSION_CHECKER,
       ],
       useFactory: (
         unitOfWork: UnitOfWork,
@@ -183,7 +179,6 @@ import { LicensingGate } from '../licensing/licensing.gate.js';
         environment: Environment,
         senders: DeferredSenders,
         permissionAware: PermissionAwareModules,
-        permissions: PermissionChecker,
       ): ModuleRegistry => {
         const registry = new ModuleRegistry();
 
@@ -202,7 +197,7 @@ import { LicensingGate } from '../licensing/licensing.gate.js';
         );
         registry.register(permissionAware.people);
         registry.register(permissionAware.employment);
-        registry.register(recruitmentModuleFor(unitOfWork, senders.recruitment, permissions));
+        registry.register(permissionAware.recruitment);
         registry.register(onboardingModuleFor(unitOfWork, senders.onboarding));
         registry.register(permissionAware.attendance);
         // Leave is registered after Attendance, and the order is not arbitrary: Attendance's leave
