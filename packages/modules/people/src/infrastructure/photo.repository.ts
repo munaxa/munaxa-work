@@ -42,6 +42,17 @@ export class PersonPhotoRepository implements PhotoStore {
     );
   }
 
+  /**
+   * Deletes the row, not only marks it: a removed picture must not stay readable in the table or
+   * its backups' future (review M-1).
+   */
+  public async remove(transaction: Transaction, personId: string): Promise<void> {
+    await transaction.execute(`delete from person_photo where tenant_id = $1 and person_id = $2`, [
+      transaction.tenantId,
+      personId,
+    ]);
+  }
+
   public async content(
     transaction: Transaction,
     personId: string,

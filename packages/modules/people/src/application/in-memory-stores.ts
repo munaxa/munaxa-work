@@ -134,6 +134,10 @@ const photoStore = (): PhotoStore => {
       current.set(keyOf(state.personId), { id: state.id, mediaType: state.mediaType, content });
       return Promise.resolve();
     },
+    remove: (_: Transaction, personId) => {
+      current.delete(keyOf(personId));
+      return Promise.resolve();
+    },
     content: (_: Transaction, personId, photoId) => {
       const found = current.get(keyOf(personId));
       return Promise.resolve(

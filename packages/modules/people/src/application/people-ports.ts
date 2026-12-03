@@ -116,6 +116,8 @@ export interface ContactStore extends ChildStore<PersonContactState> {
 export interface PhotoStore {
   /** Stores the picture and retires any earlier one of the same person. */
   replace(transaction: Transaction, state: PersonPhotoState, content: Uint8Array): Promise<void>;
+  /** Deletes the person's stored picture, bytes and all (review M-1). */
+  remove(transaction: Transaction, personId: string): Promise<void>;
   /** The picture's bytes, when it is this person's current one. */
   content(
     transaction: Transaction,
