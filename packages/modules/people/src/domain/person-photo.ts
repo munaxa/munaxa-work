@@ -55,24 +55,34 @@ const KEPT_APPLICATION_SEGMENTS = new Set([0xe0, 0xe2, 0xee]);
 
 const EXIF_HEADER = [0x45, 0x78, 0x69, 0x66, 0x00, 0x00];
 
-/** The EXIF orientation (1 to 8) in an APP1 segment's body, when it names one. */
-const orientationIn = (body: Uint8Array): number | undefined => {
+/** The TIFF block of an APP1 segment and its byte order, when the segment holds EXIF. */
+const tiffIn = (body: Uint8Array): { view: DataView; little: boolean } | undefined => {
   if (body.byteLength < 14 || !EXIF_HEADER.every((byte, index) => body[index] === byte)) {
     return undefined;
   }
-  const tiff = new DataView(body.buffer, body.byteOffset + 6, body.byteLength - 6);
-  const little = tiff.getUint16(0) === 0x4949;
-  if (!little && tiff.getUint16(0) !== 0x4d4d) return undefined;
-  const first = tiff.getUint32(4, little);
-  if (first + 2 > tiff.byteLength) return undefined;
-  const entries = tiff.getUint16(first, little);
+  const view = new DataView(body.buffer, body.byteOffset + 6, body.byteLength - 6);
+  const order = view.getUint16(0);
+  if (order !== 0x4949 && order !== 0x4d4d) return undefined;
+  return { view, little: order === 0x4949 };
+};
+
+const validOrientation = (value: number): number | undefined =>
+  value >= 1 && value <= 8 ? value : undefined;
+
+/** The EXIF orientation (1 to 8) in an APP1 segment's body, when it names one. */
+const orientationIn = (body: Uint8Array): number | undefined => {
+  const tiff = tiffIn(body);
+  if (tiff === undefined) return undefined;
+  const { view, little } = tiff;
+  const first = view.getUint32(4, little);
+  if (first + 2 > view.byteLength) return undefined;
+  const entries = view.getUint16(first, little);
   for (let index = 0; index < entries; index += 1) {
     const at = first + 2 + index * 12;
-    if (at + 12 > tiff.byteLength) return undefined;
-    if (tiff.getUint16(at, little) === 0x0112 && tiff.getUint16(at + 2, little) === 3) {
-      const value = tiff.getUint16(at + 8, little);
-      return value >= 1 && value <= 8 ? value : undefined;
-    }
+    if (at + 12 > view.byteLength) return undefined;
+    const isOrientation =
+      view.getUint16(at, little) === 0x0112 && view.getUint16(at + 2, little) === 3;
+    if (isOrientation) return validOrientation(view.getUint16(at + 8, little));
   }
   return undefined;
 };
@@ -97,41 +107,60 @@ const orientationSegment = (orientation: number): Uint8Array =>
     0x00,
   ]);
 
+/** One JPEG segment: its marker and where it ends, or `undefined` when the file is broken there. */
+interface Segment {
+  readonly start: number;
+  readonly marker: number;
+  readonly end: number;
+}
+
+const segmentAt = (content: Uint8Array, from: number): Segment | undefined => {
+  if (from >= content.byteLength || content[from] !== 0xff) return undefined;
+  let start = from;
+  while (content[start + 1] === 0xff) start += 1;
+  const marker = content[start + 1];
+  if (marker === undefined) return undefined;
+  if (standsAlone(marker)) return { start, marker, end: start + 2 };
+  if (start + 4 > content.byteLength) return undefined;
+  const length = ((content[start + 2] ?? 0) << 8) | (content[start + 3] ?? 0);
+  const end = start + 2 + length;
+  return length < 2 || end > content.byteLength ? undefined : { start, marker, end };
+};
+
+/** Whether a segment is kept: everything but comments and application segments we do not need. */
+const keeps = (marker: number): boolean =>
+  marker !== 0xfe && (marker < 0xe0 || marker > 0xef || KEPT_APPLICATION_SEGMENTS.has(marker));
+
+/** The kept segments and the picture, with the orientation after the JFIF segment if any. */
+const assembled = (
+  kept: Uint8Array[],
+  orientation: number | undefined,
+  scan: Uint8Array,
+): Uint8Array => {
+  if (orientation !== undefined) {
+    const place = kept[1]?.[1] === 0xe0 ? 2 : 1;
+    kept.splice(place, 0, orientationSegment(orientation));
+  }
+  return concatenated([...kept, scan]);
+};
+
 /** The JPEG with its metadata segments removed, or `undefined` when it cannot be walked. */
 const jpegWithoutMetadata = (content: Uint8Array): Uint8Array | undefined => {
   const kept: Uint8Array[] = [content.subarray(0, 2)];
   let orientation: number | undefined;
-  let at = 2;
-  for (;;) {
-    if (at >= content.byteLength || content[at] !== 0xff) return undefined;
-    while (content[at + 1] === 0xff) at += 1;
-    const marker = content[at + 1];
-    if (marker === undefined) return undefined;
-    if (standsAlone(marker)) {
-      kept.push(content.subarray(at, at + 2));
-      at += 2;
-      continue;
+  let segment = segmentAt(content, 2);
+  while (segment !== undefined) {
+    // Start of scan: the picture itself, to the end of the file.
+    if (segment.marker === 0xda) {
+      return assembled(kept, orientation, content.subarray(segment.start));
     }
-    if (at + 4 > content.byteLength) return undefined;
-    const length = ((content[at + 2] ?? 0) << 8) | (content[at + 3] ?? 0);
-    const end = at + 2 + length;
-    if (length < 2 || end > content.byteLength) return undefined;
-    if (marker === 0xda) {
-      // Start of scan: the picture itself, to the end of the file. The orientation goes after
-      // the JFIF segment when there is one, which readers expect first.
-      if (orientation !== undefined) {
-        const place = kept[1]?.[1] === 0xe0 ? 2 : 1;
-        kept.splice(place, 0, orientationSegment(orientation));
-      }
-      return concatenated([...kept, content.subarray(at)]);
+    if (segment.marker === 0xe1) {
+      orientation ??= orientationIn(content.subarray(segment.start + 4, segment.end));
     }
-    const isApplication = marker >= 0xe0 && marker <= 0xef;
-    if (marker === 0xe1) orientation ??= orientationIn(content.subarray(at + 4, end));
-    if (marker !== 0xfe && (!isApplication || KEPT_APPLICATION_SEGMENTS.has(marker))) {
-      kept.push(content.subarray(at, end));
-    }
-    at = end;
+    if (keeps(segment.marker)) kept.push(content.subarray(segment.start, segment.end));
+    segment = segmentAt(content, segment.end);
   }
+  return undefined;
 };
 
 /** PNG chunks that carry words or EXIF rather than the picture. */
