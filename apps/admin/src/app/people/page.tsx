@@ -96,6 +96,36 @@ const PersonActions = ({
   );
 };
 
+/** The list's title, its search and "Add a person" (3 Dec 2026). */
+const PeopleHeader = ({
+  t,
+  language,
+  query,
+  canManage,
+}: {
+  readonly t: Translate;
+  readonly language: Language;
+  readonly query: string | undefined;
+  readonly canManage: boolean;
+}): ReactNode => (
+  <header className="flex flex-wrap items-start justify-between gap-4">
+    <div className="flex flex-col gap-1">
+      <h1 className="text-2xl font-semibold">{t('admin.nav.people')}</h1>
+      <p className="text-sm opacity-80">{t('admin.people.lead')}</p>
+    </div>
+    <EmployeeSearch t={t} language={language} query={query} />
+    <HeaderLinks
+      links={[
+        canManage && {
+          href: `/people/new?lang=${language}`,
+          label: t('admin.people.add'),
+          primary: true,
+        },
+      ]}
+    />
+  </header>
+);
+
 const PeoplePage = async ({ searchParams }: PageProps): Promise<ReactNode> => {
   const context = await pageContext('/people', searchParams);
   const { language, t: admin, profile, back } = context;
@@ -117,22 +147,7 @@ const PeoplePage = async ({ searchParams }: PageProps): Promise<ReactNode> => {
       lang={language}
       className="mx-auto flex max-w-6xl flex-col gap-6 p-8"
     >
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div className="flex flex-col gap-1">
-          <h1 className="text-2xl font-semibold">{admin('admin.nav.people')}</h1>
-          <p className="text-sm opacity-80">{admin('admin.people.lead')}</p>
-        </div>
-        <EmployeeSearch t={admin} language={language} query={query} />
-        <HeaderLinks
-          links={[
-            canManage && {
-              href: `/people/new?lang=${language}`,
-              label: admin('admin.people.add'),
-              primary: true,
-            },
-          ]}
-        />
-      </header>
+      <PeopleHeader t={admin} language={language} query={query} canManage={canManage} />
 
       <FlashBanner flash={context.flash} language={language} />
 

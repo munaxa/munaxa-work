@@ -39,6 +39,34 @@ const preferred = (left: EmploymentView, right: EmploymentView): number =>
   Number(left.status === 'ended') - Number(right.status === 'ended') ||
   right.startDate.localeCompare(left.startDate);
 
+type Catalogue<TItem> = ReadonlyMap<string, TItem>;
+
+const labelOf = (
+  entry: { readonly code: string } | undefined,
+  name: Readonly<Record<string, string>> | undefined,
+  language: Language,
+): string | undefined => (entry === undefined ? undefined : (nameIn(name, language) ?? entry.code));
+
+/** One job as the list shows it, with its department and position named. */
+const employeeJobOf = (
+  job: EmploymentView,
+  units: Catalogue<OrganizationUnitView>,
+  positions: Catalogue<PositionView>,
+  language: Language,
+): EmployeeJob => {
+  const unit = job.assignment === undefined ? undefined : units.get(job.assignment.unitId);
+  const positionId = job.assignment?.positionId;
+  const position = positionId === undefined ? undefined : positions.get(positionId);
+  return {
+    employmentId: job.employmentId,
+    employmentNumber: job.employmentNumber,
+    startDate: job.startDate,
+    ended: job.status === 'ended',
+    position: labelOf(position, position?.title, language),
+    department: labelOf(unit, unit?.name, language),
+  };
+};
+
 export const loadEmployeeJobs = async (
   language: Language,
 ): Promise<ReadonlyMap<string, EmployeeJob>> => {
@@ -47,26 +75,14 @@ export const loadEmployeeJobs = async (
     apiRead<Paged<OrganizationUnitView>>(`/organization/units?${PAGE}`),
     apiRead<Paged<PositionView>>(`/organization/positions?${PAGE}`),
   ]);
-  const unitName = new Map((units?.items ?? []).map((unit) => [unit.id, unit] as const));
-  const positionName = new Map((positions?.items ?? []).map((item) => [item.id, item] as const));
+  const unitById = new Map((units?.items ?? []).map((unit) => [unit.id, unit] as const));
+  const positionById = new Map((positions?.items ?? []).map((item) => [item.id, item] as const));
 
   const byPerson = new Map<string, EmployeeJob>();
   for (const job of [...(jobs?.items ?? [])].sort(preferred)) {
-    if (byPerson.has(job.personId)) continue;
-    const unit = job.assignment === undefined ? undefined : unitName.get(job.assignment.unitId);
-    const position =
-      job.assignment?.positionId === undefined
-        ? undefined
-        : positionName.get(job.assignment.positionId);
-    byPerson.set(job.personId, {
-      employmentId: job.employmentId,
-      employmentNumber: job.employmentNumber,
-      startDate: job.startDate,
-      ended: job.status === 'ended',
-      position:
-        position === undefined ? undefined : (nameIn(position.title, language) ?? position.code),
-      department: unit === undefined ? undefined : (nameIn(unit.name, language) ?? unit.code),
-    });
+    if (!byPerson.has(job.personId)) {
+      byPerson.set(job.personId, employeeJobOf(job, unitById, positionById, language));
+    }
   }
   return byPerson;
 };
