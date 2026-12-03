@@ -108,10 +108,11 @@ const SCOPES: Readonly<Record<string, Scope>> = {
       // The organisation's side of career: deciding what the manager put forward.
       ['career.decide-move', 'career.mobility.decide'],
       ['career.confirm-successor', 'career.successor.confirm'],
+      // Tenant-wide leave approval moved here from the manager persona (H-4).
+      ['leave.decide-request', 'leave.approve'],
     ],
     refused: [
       ['payroll.define-group', 'payroll.manage'],
-      ['leave.decide-request', 'leave.approve'],
       ['compensation.assign-recurring', 'compensation.manage'],
       ['career.recommend-move', 'career.mobility.recommend'],
       ['career.nominate-successor', 'career.successor.nominate'],
@@ -180,7 +181,8 @@ const SCOPES: Readonly<Record<string, Scope>> = {
   },
   'work-testing-manager': {
     reaches: [
-      ['leave.decide-request', 'leave.approve'],
+      // Leave for the manager's own team only (H-4).
+      ['leave.decide-team-request', 'leave.approve-team'],
       ['attendance.approve-day', 'attendance.approve'],
       ['workflow.decide-step', 'workflow.approval.decide'],
       ['organization.approve-establishment', 'organization.establishment.approve'],
@@ -194,6 +196,7 @@ const SCOPES: Readonly<Record<string, Scope>> = {
       ['career.confirm-successor', 'career.successor.confirm'],
       // Held, but an offer carries a salary: refused without the salary grant (ADR-0088).
       ['recruitment.decide-offer', 'recruitment.offer.approve'],
+      ['leave.decide-request', 'leave.approve'],
       ['payroll.approve', 'payroll.approve'],
       ['compensation.decide', 'compensation.approve'],
       ['leave.grant-entitlement', 'leave.entitlement.manage'],
