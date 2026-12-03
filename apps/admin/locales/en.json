@@ -533,8 +533,7 @@
       "started": "Started",
       "status": "Status",
       "actions": "Actions",
-      "jobEnded": "Left",
-      "openProfile": "Open profile"
+      "jobEnded": "Left"
     },
     "problem": {
       "signedOut": "Your session has ended. Sign in again and try once more.",

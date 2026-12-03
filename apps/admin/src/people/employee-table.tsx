@@ -54,10 +54,8 @@ const EmployeeCell = ({
   readonly job: EmployeeJob | undefined;
 }): ReactNode => {
   const name = textIn(person.legalName, language);
-  const href =
-    job === undefined
-      ? `/people/${encodeURIComponent(person.personId)}?lang=${language}`
-      : `/employment/${encodeURIComponent(job.employmentId)}?lang=${language}`;
+  // The name is the way into the profile (owner, 3 Dec 2026): no separate "Open profile" link.
+  const href = `/people/${encodeURIComponent(person.personId)}?lang=${language}`;
   return (
     <div className="flex items-center gap-3">
       <PersonAvatar

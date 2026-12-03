@@ -49,13 +49,13 @@ const table = (rows: readonly { person: PersonView; job: EmployeeJob | undefined
   );
 
 describe('the Employees list', () => {
-  it('shows "Name, employee number", the position, the department, and opens the job', () => {
+  it('shows "Name, employee number", the position, the department, and opens the profile', () => {
     const markup = table([{ person: person(), job }]);
 
     expect(markup).toContain('Yousef Haddad, <bdi>EMP-2026-000007</bdi>');
     expect(markup).toContain('Accountant');
     expect(markup).toContain('Finance');
-    expect(markup).toContain(`/employment/${job.employmentId}?lang=en`);
+    expect(markup).toContain(`href="/people/${PERSON}?lang=en"`);
     expect(markup).not.toContain('01900000…');
   });
 
