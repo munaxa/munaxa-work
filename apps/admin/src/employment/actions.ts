@@ -1,9 +1,10 @@
 'use server';
 
-import { apiRead } from '../shell/api-request';
-import { apiSend, type WriteOutcome } from '../shell/api-write';
+import { apiSend } from '../shell/api-write';
 import { backOf, defined, optionalNumber, optionalText, segment, text } from '../shell/form-data';
 import { finish } from '../shell/form-result';
+
+import { activateDraftPerson, addJob } from './job-writes';
 
 /**
  * What the Employment screens can change, as the signed-in person (C-2).
@@ -15,66 +16,13 @@ import { finish } from '../shell/form-result';
  * `employment.employment.end`); the API decides, and the screen reports what it answered.
  */
 
-/**
- * The contract that goes with a new job, when the form gave its weekly hours.
- *
- * Leave counts a day as the contracted weekly hours spread over the working week, so a job with no
- * contracted hours cannot take a day of leave. Asking for them with the job, not later on a screen
- * somebody has to find, is what keeps a new company's first leave request from being refused.
- */
-const recordContract = async (
-  employmentId: string,
-  form: FormData,
-): Promise<WriteOutcome | undefined> => {
-  const hours = optionalNumber(form, 'workingHoursPerWeek');
-  if (hours === undefined) return undefined;
-  return apiSend('POST', `/employments/${encodeURIComponent(employmentId)}/contracts`, {
-    contractTypeCode: optionalText(form, 'contractTypeCode') ?? 'indefinite',
-    startDate: text(form, 'startDate'),
-    workingHoursPerWeek: hours,
-  });
-};
-
-/** Creates a job for a person and, when the form named one, places it straight away. */
+/** Gives a person a job; a refused placement or contract is reported on the job's own record. */
 export const createEmployment = async (form: FormData): Promise<void> => {
   const back = backOf(form);
-  const created = await apiSend<{ readonly employmentId?: string }>(
-    'POST',
-    '/employments',
-    defined({
-      personId: text(form, 'personId'),
-      employmentTypeCode: text(form, 'employmentTypeCode'),
-      employmentCategoryCode: optionalText(form, 'employmentCategoryCode'),
-      externalEmployeeNumber: optionalText(form, 'externalEmployeeNumber'),
-      startDate: text(form, 'startDate'),
-    }),
-  );
-  const employmentId = created.kind === 'ok' ? created.value?.employmentId : undefined;
-  if (created.kind !== 'ok' || employmentId === undefined) {
-    return finish(created, back, 'admin.result.employmentCreated');
-  }
+  const { outcome, employmentId } = await addJob(form);
+  if (employmentId === undefined) return finish(outcome, back, 'admin.result.employmentCreated');
   const record = `/employment/${encodeURIComponent(employmentId)}?lang=${optionalText(form, 'lang') ?? 'en'}`;
-
-  const unitId = optionalText(form, 'unitId');
-  if (unitId !== undefined) {
-    const placed = await apiSend(
-      'POST',
-      `/employments/${encodeURIComponent(employmentId)}/assignments`,
-      defined({
-        unitId,
-        positionId: optionalText(form, 'positionId'),
-        effectiveFrom: text(form, 'startDate'),
-      }),
-    );
-    // The job exists either way; a refused placement is reported on the job's own record, where
-    // the placement form is.
-    if (placed.kind !== 'ok') return finish(placed, record, 'admin.result.employmentCreated');
-  }
-  const contract = await recordContract(employmentId, form);
-  if (contract !== undefined && contract.kind !== 'ok') {
-    return finish(contract, record, 'admin.result.employmentCreated');
-  }
-  return finish(created, back, 'admin.result.employmentCreated', record);
+  return finish(outcome, record, 'admin.result.employmentCreated', record);
 };
 
 /** Places a job in the organization, or transfers it when it already has a placement. */
@@ -104,23 +52,6 @@ export const setManager = async (form: FormData): Promise<void> => {
     }),
   );
   return finish(outcome, backOf(form), 'admin.result.managerSet');
-};
-
-/**
- * A person whose job has started is no longer a draft (walkthrough 2 Dec, F3): every hired person
- * stayed "Draft, not yet active" beside an active job. Best effort, and only from draft: the job has
- * started whatever People answers, and a person HR archived is never brought back by it.
- */
-const activateDraftPerson = async (employmentId: string): Promise<void> => {
-  const read = await apiRead<{ readonly employment?: { readonly personId?: string } }>(
-    `/employments/${encodeURIComponent(employmentId)}`,
-  );
-  const personId = read?.employment?.personId;
-  if (personId === undefined) return;
-  const path = `/people/${encodeURIComponent(personId)}`;
-  const person = await apiRead<{ readonly status?: string; readonly version?: number }>(path);
-  if (person?.status !== 'draft' || person.version === undefined) return;
-  await apiSend('PATCH', `${path}/status`, { status: 'active', expectedVersion: person.version });
 };
 
 /** Activates, suspends or reinstates a job. */

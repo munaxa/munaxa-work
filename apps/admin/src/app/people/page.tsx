@@ -133,9 +133,13 @@ const PeoplePage = async ({ searchParams }: PageProps): Promise<ReactNode> => {
         <HeaderLinks
           links={[
             canManage && {
+              href: `/people/hire?lang=${language}`,
+              label: admin('admin.hire.add'),
+              primary: true,
+            },
+            canManage && {
               href: `/people/new?lang=${language}`,
               label: admin('admin.people.add'),
-              primary: true,
             },
           ]}
         />
