@@ -114,6 +114,14 @@ interface Segment {
   readonly end: number;
 }
 
+/** A segment with a length after its marker, when the length fits the file. */
+const sizedSegment = (content: Uint8Array, start: number, marker: number): Segment | undefined => {
+  if (start + 4 > content.byteLength) return undefined;
+  const length = ((content[start + 2] ?? 0) << 8) | (content[start + 3] ?? 0);
+  const end = start + 2 + length;
+  return length < 2 || end > content.byteLength ? undefined : { start, marker, end };
+};
+
 const segmentAt = (content: Uint8Array, from: number): Segment | undefined => {
   if (from >= content.byteLength || content[from] !== 0xff) return undefined;
   let start = from;
@@ -121,10 +129,7 @@ const segmentAt = (content: Uint8Array, from: number): Segment | undefined => {
   const marker = content[start + 1];
   if (marker === undefined) return undefined;
   if (standsAlone(marker)) return { start, marker, end: start + 2 };
-  if (start + 4 > content.byteLength) return undefined;
-  const length = ((content[start + 2] ?? 0) << 8) | (content[start + 3] ?? 0);
-  const end = start + 2 + length;
-  return length < 2 || end > content.byteLength ? undefined : { start, marker, end };
+  return sizedSegment(content, start, marker);
 };
 
 /** Whether a segment is kept: everything but comments and application segments we do not need. */
