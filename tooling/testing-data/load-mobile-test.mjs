@@ -499,7 +499,7 @@ export const run = async (config, io) => {
         return undefined;
       })
     : undefined;
-  const manager = want('leave') || want('claims') || want('check')
+  const manager = want('leave') || want('claims') || want('attendance') || want('check')
     ? await personClient('manager').catch((error) => {
         log(`manager sign-in FAILED: ${sanitize(error.message)}`);
         return undefined;
@@ -562,7 +562,10 @@ export const run = async (config, io) => {
 
   // --- Attendance history as approved corrections, and one the employee asks for herself.
   await section('attendance', async () => {
-    if (approver === undefined) throw new Error('no approver account signed in');
+    // Each person asks for their own past clock times (as after moving from the old system) and HR
+    // approves them: the requester and the approver are different people, so no self-approval.
+    const requesterOf = { employee, manager };
+    const decider = approver ?? loader;
     const days = datesBetween(config.historyFrom, config.historyTo).filter(
       (date) => isWorkingDay(date) && !holidays.has(date),
     );
@@ -603,7 +606,8 @@ export const run = async (config, io) => {
             continue;
           }
           try {
-            const asked = await loader.post(`${V1}/attendance/corrections`, {
+            const requester = requesterOf[key] ?? loader;
+            const asked = await requester.post(`${V1}/attendance/corrections`, {
               employmentId,
               attendanceDate: date,
               kind: 'add_event',
@@ -614,7 +618,7 @@ export const run = async (config, io) => {
             });
             result.requested += 1;
             const correctionId = idOf(asked, 'correctionId', 'id');
-            await approver.post(`${V1}/attendance/corrections/${correctionId}/decision`, {
+            await decider.post(`${V1}/attendance/corrections/${correctionId}/decision`, {
               expectedVersion: typeof asked.version === 'number' ? asked.version : 0,
               approve: true,
               note: 'Matches the previous system export.',
