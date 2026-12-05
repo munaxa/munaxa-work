@@ -204,17 +204,21 @@ class LeaveRequest {
 
 /// One approval step's answer on the employee's own request: which step, approved or rejected, when.
 class StepDecision {
-  const StepDecision({required this.step, required this.decision, this.decidedAt});
+  const StepDecision({required this.step, required this.decision, this.decidedAt, this.comment});
 
   factory StepDecision.from(Json map) => StepDecision(
     step: _string(map['step']),
     decision: _string(map['decision']),
     decidedAt: _instant(map['decidedAt']),
+    comment: map['comment'] is String ? map['comment'] as String : null,
   );
 
   final String step;
   final String decision;
   final DateTime? decidedAt;
+
+  /// The approver's note on this step, on a claim (Work ADR-0087).
+  final String? comment;
 
   bool get approved => decision == 'approved';
 }
@@ -727,19 +731,28 @@ class Claim {
     required this.workDate,
     required this.state,
     required this.version,
+    this.employmentId = '',
     this.typeName = const Bilingual(),
     this.startTime,
     this.endTime,
     this.minutes = 0,
     this.amount,
     this.currency,
+    this.project,
+    this.note,
     this.awaiting,
+    this.approvalSteps = const [],
+    this.stepDecisions = const [],
+    this.hasDocument = false,
+    this.requestedAt,
   });
 
   factory Claim.from(Object? json) {
     final map = _map(json);
+    final steps = map['approvalSteps'];
     return Claim(
       id: _string(map['claimId']),
+      employmentId: _string(map['employmentId']),
       kind: _string(map['kind']),
       workDate: _string(map['workDate']),
       state: _string(map['state']),
@@ -750,7 +763,13 @@ class Claim {
       minutes: _int(map['minutes']),
       amount: _optional(map['amount']),
       currency: _optional(map['currency']),
+      project: _optional(map['project']),
+      note: _optional(map['note']),
       awaiting: _optional(map['awaiting']),
+      approvalSteps: steps is List ? steps.whereType<String>().toList() : const [],
+      stepDecisions: _items(map['decisions']).map(StepDecision.from).toList(),
+      hasDocument: map['hasDocument'] == true,
+      requestedAt: _instant(map['requestedAt']),
     );
   }
 
@@ -758,6 +777,7 @@ class Claim {
       _items(json).map(Claim.from).toList();
 
   final String id;
+  final String employmentId;
   final String kind;
   final String workDate;
   final String state;
@@ -768,9 +788,34 @@ class Claim {
   final int minutes;
   final String? amount;
   final String? currency;
+  final String? project;
+  final String? note;
+
+  /// The approval step a waiting claim is on (line_manager or hr).
   final String? awaiting;
+
+  /// Who decides, in order, as the claim's type named them when it was made (Work ADR-0087).
+  final List<String> approvalSteps;
+
+  /// Each step decided so far, in order, with its answer, time and note.
+  final List<StepDecision> stepDecisions;
+  final bool hasDocument;
+  final DateTime? requestedAt;
 
   bool get waiting => state == 'pending_approval';
   bool get approved => state == 'approved';
   bool get declined => state == 'rejected';
+  bool get canWithdraw => waiting;
+
+  /// Whether the direct manager decides now.
+  bool get managersTurn => waiting && awaiting == 'line_manager';
+
+  /// The latest approver's note, when they left one.
+  String? get comment {
+    for (final decision in stepDecisions.reversed) {
+      final note = decision.comment?.trim();
+      if (note != null && note.isNotEmpty) return note;
+    }
+    return null;
+  }
 }

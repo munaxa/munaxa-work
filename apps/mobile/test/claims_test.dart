@@ -40,7 +40,7 @@ void main() {
 
   testWidgets('lists my claims and opens the overtime and reimbursement forms', (tester) async {
     await openLeave(tester);
-    await reveal(tester, find.text('12.500 JOD'));
+    await reveal(tester, find.textContaining('12.500 JOD'));
     expect(find.text('My overtime and reimbursements'), findsOneWidget);
     expect(find.textContaining('Vehicle fuel'), findsOneWidget);
 
@@ -64,13 +64,72 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('a waiting claim can be taken back', (tester) async {
+  testWidgets('tapping a waiting claim shows its approvers, like leave, and can take it back', (tester) async {
     final backend = await openLeave(tester);
-    await reveal(tester, find.text('12.500 JOD'));
-    await tester.tap(find.text('12.500 JOD'));
+    await reveal(tester, find.textContaining('12.500 JOD'));
+    expect(find.text('12.500 JOD · Waiting for HR'), findsOneWidget);
+    await tester.tap(find.text('12.500 JOD · Waiting for HR'));
     await settle(tester);
+
+    expect(find.text('Approvals'), findsOneWidget);
+    expect(find.text('Client visit in Zarqa'), findsOneWidget);
+    expect(find.text('Document attached'), findsOneWidget);
+    expect(find.text('1. Direct manager · Karim Jaber'), findsOneWidget);
+    expect(find.text('Approved on 4 Dec'), findsOneWidget);
+    expect(find.text('2. HR'), findsOneWidget);
+    expect(find.text('Waiting for a decision'), findsOneWidget);
+    expect(find.text('Fine'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Take it back'));
     await tester.tap(find.text('Take it back'));
     await settle(tester);
+    await tester.tap(find.text('Take it back').last);
+    await settle(tester);
     expect(backend.withdrawnClaims, ['c-1']);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a declined claim opens with the manager\'s note and no take-back', (tester) async {
+    await openLeave(tester);
+    await reveal(tester, find.textContaining('17:00 To 19:30'));
+    await tester.tap(find.textContaining('17:00 To 19:30'));
+    await settle(tester);
+
+    expect(find.text('Project: Year-end stock count'), findsOneWidget);
+    expect(find.text('Declined on 11 Nov'), findsOneWidget);
+    expect(find.text('Not needed'), findsOneWidget);
+    expect(find.text('Not agreed beforehand'), findsOneWidget);
+    expect(find.text('Take it back'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a manager answers a direct report\'s claim on My team, and can open it', (tester) async {
+    final backend = FakeBackend()..teamClaim = true;
+    tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final app = await backend.signedInApp();
+    await tester.pumpWidget(MunaxaWorkApp(app: app));
+    await tester.runAsync(app.start);
+    await settle(tester);
+    await tester.tap(find.text('Team'));
+    await settle(tester);
+
+    expect(find.text('Waiting for you (2)'), findsOneWidget);
+    expect(find.textContaining('Vehicle fuel · '), findsOneWidget);
+    expect(find.textContaining('20.000 JOD'), findsOneWidget);
+
+    await tester.tap(find.textContaining('20.000 JOD'));
+    await settle(tester);
+    expect(find.text('Site visit'), findsOneWidget);
+    expect(find.text('1. Direct manager'), findsOneWidget);
+    expect(find.text('Take it back'), findsNothing);
+    await tester.tapAt(const Offset(20, 20));
+    await settle(tester);
+
+    await tester.tap(find.text('Approve').last);
+    await settle(tester);
+    expect(backend.claimDecisions.single, {'decision': 'approved', 'expectedVersion': 1});
+    expect(tester.takeException(), isNull);
   });
 }

@@ -67,27 +67,41 @@ Pill claimStatePill(AppState app, Claim claim) {
   return Pill(s.stateEnded);
 }
 
-/// "Overtime on a working day, 14 Jun" with 17:00 to 19:30, or "12.500 JOD", and its state.
+/// A claim's type name in the reader's language, or "Overtime" / "Reimbursement".
+String claimName(AppState app, Claim claim) =>
+    claim.typeName.inLanguage(app.language) ?? (claim.kind == 'overtime' ? app.s.overtime : app.s.reimbursement);
+
+/// "17:00 to 19:30 · 2.5 hours", or "12.500 JOD".
+String claimAmountText(AppState app, Claim claim) => (claim.kind == 'overtime'
+        ? '${claim.startTime ?? ''} ${app.s.to} ${claim.endTime ?? ''} · ${app.formats.hours(claim.minutes)}'
+        : '${claim.amount ?? ''} ${claim.currency ?? ''}')
+    .trim();
+
+/// "Overtime on a working day, 14 Jun" with 17:00 to 19:30, or "12.500 JOD", its state, and who it
+/// waits for now, as a leave request shows it.
 class ClaimRow extends StatelessWidget {
-  const ClaimRow({super.key, required this.claim, this.onTap});
+  const ClaimRow({super.key, required this.claim, this.manager, this.onTap});
 
   final Claim claim;
+  final EmploymentSummary? manager;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
     final s = app.s;
-    final name = claim.typeName.inLanguage(app.language) ?? (claim.kind == 'overtime' ? s.overtime : s.reimbursement);
-    final detail = claim.kind == 'overtime'
-        ? '${claim.startTime ?? ''} ${s.to} ${claim.endTime ?? ''} · ${app.formats.hours(claim.minutes)}'
-        : '${claim.amount ?? ''} ${claim.currency ?? ''}';
+    final managerName = manager?.name.inLanguage(app.language);
+    final detail = [
+      claimAmountText(app, claim),
+      if (claim.waiting && claim.awaiting == 'hr') s.waitingForHr
+      else if (claim.waiting && managerName != null) s.waitingFor(managerName),
+    ].where((t) => t.isNotEmpty).join(' · ');
     final row = SideBySide(
       main: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('$name${s.isArabic ? '، ' : ', '}${app.formats.shortDate(claim.workDate)}', style: app.type.body()),
-          Text(detail.trim(), style: app.type.small()),
+          Text('${claimName(app, claim)}${s.isArabic ? '، ' : ', '}${app.formats.shortDate(claim.workDate)}', style: app.type.body()),
+          if (detail.isNotEmpty) Text(detail, style: app.type.small()),
         ],
       ),
       trailing: claimStatePill(app, claim),

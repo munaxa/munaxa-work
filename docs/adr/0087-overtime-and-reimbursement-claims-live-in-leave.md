@@ -47,6 +47,12 @@ claim to pay by hand; every screen says so.
 - Employee portal and app: Overtime and Reimbursement beside leave, and My claims with "take it
   back" while waiting. Manager portal: team claims with Approve or Reject and the document. Admin:
   `/leave/claims` with HR's queue, other recent claims, and the claim types.
+- 5 Dec 2026 (owner: "reimbursement and overtime should have workflow approval that can be set
+  like leaves, and in the app should be like leaves when pressed"): the steps were already set per
+  claim type by HR. The app now opens a claim exactly as it opens a leave request: what was claimed,
+  each step in order with its answer, day and note, and "Take it back" while it waits. The direct
+  manager answers a direct report's claim on My team and the Home approvals count includes it; the
+  HR screen shows where each step of a claim stands. No server rule changed.
 - Payroll is unchanged. Paying approved claims automatically is a later decision for the owner.
 
 ## Alternatives considered

@@ -7,6 +7,7 @@ import '../../theme/theme.dart';
 import '../widgets/common.dart';
 import '../widgets/leave_widgets.dart';
 import 'ask_leave_sheet.dart';
+import 'claim_detail_sheet.dart';
 import 'claim_sheet.dart';
 import 'leave_detail_sheet.dart';
 
@@ -176,12 +177,24 @@ class LeaveScreen extends StatelessWidget {
             children: [
               for (final (i, claim) in data.claims.indexed) ...[
                 if (i > 0) const Divider(height: 12, color: Palette.hairline),
-                ClaimRow(claim: claim, onTap: claim.waiting ? () => _withdrawClaim(context, app, claim, reload) : null),
+                ClaimRow(
+                  claim: claim,
+                  manager: app.me?.manager,
+                  onTap: () => _openClaim(context, app, claim, reload),
+                ),
               ],
             ],
           ),
         ),
+      if (data.claims.isNotEmpty) Note(s.tapToOpenClaim),
     ];
+  }
+
+  /// Who approves it and where each step stands, with "Take it back" while it waits (owner ask,
+  /// 5 Dec 2026: a claim opens like a leave request).
+  Future<void> _openClaim(BuildContext context, AppState app, Claim claim, Future<void> Function() reload) async {
+    final takeBack = await showClaimDetailSheet(context, claim: claim, manager: app.me?.manager);
+    if (takeBack == true && context.mounted && claim.canWithdraw) await _withdrawClaim(context, app, claim, reload);
   }
 
   Future<void> _withdrawClaim(BuildContext context, AppState app, Claim claim, Future<void> Function() reload) async {

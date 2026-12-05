@@ -29,17 +29,42 @@ List<StepLine> stepLines(LeaveRequest request) {
       ),
     ];
   }
-  final current = request.waiting ? (request.awaiting ?? request.approvalSteps.first) : null;
-  final decided = request.stepDecisions.length;
+  return orderedStepLines(
+    steps: request.approvalSteps,
+    decisions: request.stepDecisions,
+    waiting: request.waiting,
+    awaiting: request.awaiting,
+  );
+}
+
+/// Steps named in order, each with its answer, the one waiting now, and the rest "not yet".
+/// Leave and claims share it (Work ADR-0085, ADR-0087).
+List<StepLine> orderedStepLines({
+  required List<String> steps,
+  required List<StepDecision> decisions,
+  required bool waiting,
+  String? awaiting,
+}) {
+  if (steps.isEmpty) return const [];
+  final current = waiting ? (awaiting ?? steps.first) : null;
+  final decided = decisions.length;
   return [
-    for (final (i, step) in request.approvalSteps.indexed)
+    for (final (i, step) in steps.indexed)
       StepLine(
         step: step,
-        decision: i < decided ? request.stepDecisions[i] : null,
+        decision: i < decided ? decisions[i] : null,
         current: i == decided && step == current,
       ),
   ];
 }
+
+/// A claim's steps (Work ADR-0087): always named, by the claim's type.
+List<StepLine> claimStepLines(Claim claim) => orderedStepLines(
+  steps: claim.approvalSteps,
+  decisions: claim.stepDecisions,
+  waiting: claim.waiting,
+  awaiting: claim.awaiting,
+);
 
 /// The employee's own leave request: dates, days, who approves it in order and each step's
 /// status, the approver's note, and a cancel button while it can still be cancelled (owner test,
@@ -73,25 +98,6 @@ class LeaveDetail extends StatelessWidget {
     final name = leaveTypeName(app, types, request.leaveTypeId);
     final managerName = manager?.name.inLanguage(app.language);
 
-    String who(String step) => switch (step) {
-      'hr' => s.stepHr,
-      'company_doctor' => s.stepDoctor,
-      _ => managerName == null ? s.stepDirectManager : '${s.stepDirectManager} · $managerName',
-    };
-
-    (String, PillTone, IconData) status(StepLine line) {
-      final decision = line.decision;
-      if (decision != null) {
-        final day = decision.decidedAt == null ? '' : app.formats.shortDay(decision.decidedAt!);
-        return decision.approved
-            ? (day.isEmpty ? s.stateApproved : s.approvedOn(day), PillTone.ok, Icons.check_circle)
-            : (day.isEmpty ? s.stateDeclined : s.declinedOn(day), PillTone.danger, Icons.cancel);
-      }
-      if (line.current) return (s.stepWaiting, PillTone.wait, Icons.hourglass_top);
-      if (request.waiting) return (s.stepNotYet, PillTone.neutral, Icons.radio_button_unchecked);
-      return (s.stepNotReached, PillTone.neutral, Icons.remove_circle_outline);
-    }
-
     final lines = stepLines(request);
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
@@ -111,43 +117,7 @@ class LeaveDetail extends StatelessWidget {
             style: type.small(),
           ),
           SectionTitle(s.approvals),
-          CardBox(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            child: Column(
-              children: [
-                for (final (i, line) in lines.indexed) ...[
-                  if (i > 0) const Divider(height: 12, color: Palette.hairline),
-                  () {
-                    final (label, tone, icon) = status(line);
-                    final ink = switch (tone) {
-                      PillTone.ok => Palette.okInk,
-                      PillTone.danger => Palette.danger,
-                      PillTone.wait => Palette.waitInk,
-                      _ => Palette.muted,
-                    };
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 6),
-                      child: Row(
-                        children: [
-                          Icon(icon, color: ink, size: 22),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text('${i + 1}. ${who(line.step)}', style: type.body()),
-                                Text(label, style: type.small(color: ink)),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    );
-                  }(),
-                ],
-              ],
-            ),
-          ),
+          ApprovalSteps(lines: lines, waiting: request.waiting, managerName: managerName),
           if (request.comment != null && request.comment!.trim().isNotEmpty) ...[
             SectionTitle(s.approverNote),
             CardBox(child: Text(request.comment!, style: type.body())),
@@ -160,6 +130,84 @@ class LeaveDetail extends StatelessWidget {
               icon: const Icon(Icons.close),
               label: Text(s.cancelRequest),
             ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// The approval steps in order, each with its icon and where it stands: decided (with the day),
+/// waiting now, not yet, or not needed any more. The leave and claim detail sheets share it.
+class ApprovalSteps extends StatelessWidget {
+  const ApprovalSteps({super.key, required this.lines, required this.waiting, this.managerName});
+
+  final List<StepLine> lines;
+
+  /// Whether the request or claim still waits for a decision.
+  final bool waiting;
+
+  /// The direct manager's name, when known, shown beside "Direct manager".
+  final String? managerName;
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final s = app.s;
+    final type = app.type;
+
+    String who(String step) => switch (step) {
+      'hr' => s.stepHr,
+      'company_doctor' => s.stepDoctor,
+      _ => managerName == null ? s.stepDirectManager : '${s.stepDirectManager} · $managerName',
+    };
+
+    (String, PillTone, IconData) status(StepLine line) {
+      final decision = line.decision;
+      if (decision != null) {
+        final day = decision.decidedAt == null ? '' : app.formats.shortDay(decision.decidedAt!);
+        return decision.approved
+            ? (day.isEmpty ? s.stateApproved : s.approvedOn(day), PillTone.ok, Icons.check_circle)
+            : (day.isEmpty ? s.stateDeclined : s.declinedOn(day), PillTone.danger, Icons.cancel);
+      }
+      if (line.current) return (s.stepWaiting, PillTone.wait, Icons.hourglass_top);
+      if (waiting) return (s.stepNotYet, PillTone.neutral, Icons.radio_button_unchecked);
+      return (s.stepNotReached, PillTone.neutral, Icons.remove_circle_outline);
+    }
+
+    return CardBox(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      child: Column(
+        children: [
+          for (final (i, line) in lines.indexed) ...[
+            if (i > 0) const Divider(height: 12, color: Palette.hairline),
+            () {
+              final (label, tone, icon) = status(line);
+              final ink = switch (tone) {
+                PillTone.ok => Palette.okInk,
+                PillTone.danger => Palette.danger,
+                PillTone.wait => Palette.waitInk,
+                _ => Palette.muted,
+              };
+              return Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Row(
+                  children: [
+                    Icon(icon, color: ink, size: 22),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('${i + 1}. ${who(line.step)}', style: type.body()),
+                          Text(label, style: type.small(color: ink)),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            }(),
           ],
         ],
       ),
