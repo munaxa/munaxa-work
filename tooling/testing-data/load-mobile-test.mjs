@@ -696,7 +696,8 @@ export const run = async (config, io) => {
       }
       const pending = ['submitted', 'pending_approval'].includes(request.state);
       if (item.decide && pending && manager !== undefined) {
-        const seen = (await manager.get(`${V1}/my-team/leave/requests/${requestId}`)) ?? request;
+        const team = await manager.get(`${V1}/my-team/leave/requests/${requestId}`);
+        const seen = team?.request ?? team ?? request;
         await manager.post(`${V1}/my-team/leave/requests/${requestId}/decision`, {
           expectedVersion: versionOf(seen),
           decision: item.decide,
@@ -705,7 +706,8 @@ export const run = async (config, io) => {
         result.decided += 1;
       }
       if (item.hrDecide && pending) {
-        const seen = (await loader.get(`${V1}/leave/requests/${requestId}`)) ?? request;
+        const hr = await loader.get(`${V1}/leave/requests/${requestId}`);
+        const seen = hr?.request ?? hr ?? request;
         await loader.post(`${V1}/leave/requests/${requestId}/decision`, {
           expectedVersion: versionOf(seen),
           decision: item.hrDecide,
