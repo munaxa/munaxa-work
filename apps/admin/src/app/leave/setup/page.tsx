@@ -65,7 +65,7 @@ const LeaveSetupPage = async ({ searchParams }: PageProps): Promise<ReactNode> =
         {...props}
         types={types?.items ?? []}
         canPublish={can('leave.policy.publish')}
-        canAddUsual={can('leave.policy.manage') && can('leave.policy.publish')}
+        canAddUsual={['leave.policy.manage', 'leave.policy.publish'].every(can)}
       />
       {can('leave.policy.manage') ? <TypeForm {...props} /> : null}
 
