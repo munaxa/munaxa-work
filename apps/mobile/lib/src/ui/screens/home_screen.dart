@@ -68,7 +68,9 @@ class HomeData {
       types: ok(await types) ?? const [],
       requests: ok(await requests) ?? const [],
       latestPayslip: slips.isEmpty ? null : slips.first,
-      waitingForMe: (ok(await team) ?? const []).where((r) => r.waiting).length,
+      // The same rule as My team's list: only requests on the line manager's own step, so a
+      // request moved on to HR or the company doctor is no longer counted here.
+      waitingForMe: (ok(await team) ?? const []).where((r) => r.waiting && r.managersTurn).length,
       letters: ok(await letters),
     );
   }
@@ -247,7 +249,7 @@ class _HomeScreenState extends State<HomeScreen> {
         _StripCard(
           icon: Icons.beach_access_outlined,
           label: leaveTypeName(app, data.types, balance.leaveTypeId),
-          value: app.formats.hours(balance.availableMinutes),
+          value: app.formats.days(balance.availableMinutes),
           detail: s.available,
           onTap: () => widget.openTab('leave'),
         ),
@@ -329,7 +331,7 @@ class _HomeScreenState extends State<HomeScreen> {
     if (data.balances.isEmpty) return app.s.noBalances;
     final balance = data.balances.first;
     final type = data.types.where((t) => t.id == balance.leaveTypeId).firstOrNull;
-    final hours = app.formats.hours(balance.availableMinutes);
+    final hours = app.formats.days(balance.availableMinutes);
     final name = type?.name.inLanguage(app.language);
     return name == null ? app.s.hoursLeft(hours) : '${app.s.hoursLeft(hours)} · $name';
   }

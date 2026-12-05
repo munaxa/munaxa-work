@@ -292,12 +292,25 @@ class S {
   String get stateDraft => _t('Not sent', 'غير مرسلة');
   String get stateEnded => _t('Cancelled', 'ملغاة');
   String waitingFor(String name) => _t('Waiting for $name', 'بانتظار $name');
+  String get waitingForHr => _t('Waiting for HR', 'بانتظار الموارد البشرية');
+  String get waitingForDoctor => _t('Waiting for the company doctor', 'بانتظار طبيب الشركة');
+  // Leave detail: who approves, in order, and where each step stands (owner test, 5 Dec 2026).
+  String get stepDirectManager => _t('Direct manager', 'المدير المباشر');
+  String get stepHr => _t('HR', 'الموارد البشرية');
+  String get stepDoctor => _t('Company doctor', 'طبيب الشركة');
+  String approvedOn(String day) => _t('Approved on $day', 'تمت الموافقة في $day');
+  String declinedOn(String day) => _t('Declined on $day', 'رُفض في $day');
+  String get stepWaiting => _t('Waiting for a decision', 'بانتظار القرار');
+  String get stepNotYet => _t('Not yet', 'لم يحن بعد');
+  String get stepNotReached => _t('Not needed', 'لم تعد مطلوبة');
+  String get approverNote => _t('Note from the approver', 'ملاحظة من صاحب القرار');
+  String get leaveDetail => _t('Leave request', 'طلب الإجازة');
   String get cancelRequest => _t('Cancel this request', 'إلغاء هذا الطلب');
   String get cancelRequestQuestion => _t('Cancel this leave request?', 'هل تريد إلغاء طلب الإجازة هذا؟');
   String get keepIt => _t('Keep it', 'إبقاء الطلب');
   String get requestCancelled => _t('Your request is cancelled.', 'أُلغي طلبك.');
   String get tapToCancel =>
-      _t('Tap a request that is still waiting to cancel it.', 'اضغط على طلب ما زال قيد الانتظار لإلغائه.');
+      _t('Tap a request to see who approves it, or to cancel it while it waits.', 'اضغط على طلب لترى من يوافق عليه، أو لإلغائه ما دام قيد الانتظار.');
 
   // Ask for leave
   String get typeOfLeave => _t('Type of leave', 'نوع الإجازة');

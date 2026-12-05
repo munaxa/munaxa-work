@@ -326,8 +326,19 @@ class FakeBackend {
       ]),
       ('POST', '/me/leave/claims/c-1/withdrawal') => _withdrawClaim(),
       ('GET', '/me/leave/requests') => _json({
-        'items': [_request('r-1', 'e-1', 'pending_approval')],
+        'items': [
+          {
+            ..._request('r-1', 'e-1', 'pending_approval'),
+            // Owner test, 5 Dec 2026: the manager approved; it now waits for HR.
+            'approvalSteps': ['line_manager', 'hr'],
+            'awaiting': 'hr',
+            'stepDecisions': [
+              {'step': 'line_manager', 'decision': 'approved', 'decidedAt': '2026-12-04T09:00:00Z'},
+            ],
+          },
+        ],
       }),
+      ('POST', '/me/leave/requests/r-1/withdrawal') => _withdrawRequest(),
       ('GET', '/my-team/leave/members') => _json({
         'items': [
           {
@@ -558,6 +569,12 @@ class FakeBackend {
 
   /// Claims taken back, by id (Work ADR-0087).
   final List<String> withdrawnClaims = [];
+  final List<String> withdrawnRequests = [];
+
+  http.Response _withdrawRequest() {
+    withdrawnRequests.add('r-1');
+    return _json({'leaveRequestId': 'r-1', 'state': 'withdrawn', 'version': 3});
+  }
 
   http.Response _withdrawClaim() {
     withdrawnClaims.add('c-1');
