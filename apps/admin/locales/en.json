@@ -368,6 +368,8 @@
       "submit": "Send for approval"
     },
     "leaveSetup": {
+      "addUsual": "Add the usual leave types",
+      "usualLead": "Add the usual leave types in one go: annual, sick, hospital sick, unpaid, paternity, Hajj, bereavement, marriage, official mission, work from home, and hourly personal, sick, unpaid and business leave. Types you already have are kept as they are.",
       "recalculateBalances": "Recalculate balances",
       "title": "Leave setup",
       "lead": "Set up the kinds of leave your company offers, the rules for approving them, and how many days each person has.",
@@ -660,6 +662,7 @@
       "siteRuleSet": "The rule was saved.",
       "leaveStepsSet": "Approval steps saved. New requests follow them.",
       "leaveTypeCreated": "Leave type added. Employees can ask for it now.",
+      "leaveTypesAdded": "The usual leave types have been added. Employees can ask for them now.",
       "claimDecided": "Your decision has been recorded.",
       "claimTypeAdded": "Claim type added. Employees can choose it now.",
       "claimTypeChanged": "Claim type saved.",

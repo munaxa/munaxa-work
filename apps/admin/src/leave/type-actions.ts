@@ -2,12 +2,16 @@
 
 import { randomUUID } from 'node:crypto';
 
+import type { LeaveTypeView } from '@work/leave/contracts';
+
+import { apiRead } from '../shell/api-request';
 import { apiSend, type WriteOutcome } from '../shell/api-write';
 import { backOf, bilingual, text } from '../shell/form-data';
 import { finish } from '../shell/form-result';
 import { leaveCode } from './codes';
 import { stepsFrom } from './step-values';
 import { DOCUMENT_RULES, documentLimitMinutes, unitOf } from './type-values';
+import { missingUsualTypes } from './usual-leave-types';
 
 /**
  * A new leave type in one step (owner ask, 2 Dec 2026: "HR can create leave types, like sick,
@@ -50,45 +54,54 @@ const inOrder = async (steps: readonly Step[]): Promise<WriteOutcome> => {
 const publish = (kind: 'types' | 'policies', id: string): Promise<WriteOutcome> =>
   apiSend('POST', `/leave/${kind}/${id}/publication`, { expectedVersion: 1 });
 
-const ruleOf = (form: FormData, leaveTypeId: string, code: string): Record<string, unknown> => {
-  const unit = unitOf(text(form, 'unit'));
-  const documentAfter = documentLimitMinutes(text(form, 'document'));
-  return {
-    leaveTypeId,
-    code: `${code}-rule`.slice(0, 64),
-    name: bilingual(form, 'name'),
-    effectiveFrom: today(),
-    approvalSteps: stepsFrom(form),
-    limits: {
-      halfDayPermitted: unit === 'days',
-      hourlyPermitted: unit === 'hours',
-      ...(documentAfter === undefined ? {} : { attachmentRequiredBeyondMinutes: documentAfter }),
-    },
-  };
-};
+interface TypeSpec {
+  readonly code: string;
+  readonly name: unknown;
+  readonly unit: 'days' | 'hours';
+  readonly paidTreatmentCode: string;
+  readonly requiresAttachment: boolean;
+  readonly steps: readonly string[];
+  readonly documentBeyondMinutes?: number;
+  readonly limits?: Readonly<Record<string, number>>;
+}
 
-export const createLeaveType = async (form: FormData): Promise<void> => {
-  const code = codeFor(form);
-  const unit = unitOf(text(form, 'unit'));
+const ruleOf = (spec: TypeSpec, leaveTypeId: string): Record<string, unknown> => ({
+  leaveTypeId,
+  code: `${spec.code}-rule`.slice(0, 64),
+  name: spec.name,
+  effectiveFrom: today(),
+  approvalSteps: spec.steps,
+  limits: {
+    halfDayPermitted: spec.unit === 'days',
+    hourlyPermitted: spec.unit === 'hours',
+    ...(spec.limits ?? {}),
+    ...(spec.documentBeyondMinutes === undefined
+      ? {}
+      : { attachmentRequiredBeyondMinutes: spec.documentBeyondMinutes }),
+  },
+});
+
+/** The type, its rule, both published, and the rule applied to the whole company from today. */
+const makeType = async (spec: TypeSpec): Promise<WriteOutcome> => {
   let leaveTypeId: string | undefined;
   let leavePolicyId: string | undefined;
 
-  const outcome = await inOrder([
+  return inOrder([
     async () => {
       const made = await apiSend('POST', '/leave/types', {
-        code,
-        name: bilingual(form, 'name'),
-        unit,
-        paidTreatmentCode: text(form, 'paidTreatmentCode') || 'paid',
-        accrues: unit === 'days',
-        requiresAttachment: text(form, 'document') !== DOCUMENT_RULES[0],
+        code: spec.code,
+        name: spec.name,
+        unit: spec.unit,
+        paidTreatmentCode: spec.paidTreatmentCode,
+        accrues: spec.unit === 'days',
+        requiresAttachment: spec.requiresAttachment,
       });
       leaveTypeId = idOf(made, 'leaveTypeId');
       return made;
     },
     () => publish('types', leaveTypeId ?? ''),
     async () => {
-      const made = await apiSend('POST', '/leave/policies', ruleOf(form, leaveTypeId ?? '', code));
+      const made = await apiSend('POST', '/leave/policies', ruleOf(spec, leaveTypeId ?? ''));
       leavePolicyId = idOf(made, 'leavePolicyId');
       return made;
     },
@@ -99,6 +112,48 @@ export const createLeaveType = async (form: FormData): Promise<void> => {
         effectiveFrom: today(),
       }),
   ]);
+};
+
+export const createLeaveType = async (form: FormData): Promise<void> => {
+  const unit = unitOf(text(form, 'unit'));
+  const documentAfter = documentLimitMinutes(text(form, 'document'));
+  const outcome = await makeType({
+    code: codeFor(form),
+    name: bilingual(form, 'name'),
+    unit,
+    paidTreatmentCode: text(form, 'paidTreatmentCode') || 'paid',
+    requiresAttachment: text(form, 'document') !== DOCUMENT_RULES[0],
+    steps: stepsFrom(form),
+    ...(documentAfter === undefined ? {} : { documentBeyondMinutes: documentAfter }),
+  });
 
   return finish(outcome, backOf(form), 'admin.result.leaveTypeCreated');
+};
+
+/**
+ * The usual leave types (owner ask, 5 Dec 2026), each made as the form above would make it. Types
+ * already there are skipped; the first refusal stops the run and is what the person is shown, and
+ * the types made before it stay.
+ */
+export const addUsualLeaveTypes = async (form: FormData): Promise<void> => {
+  const existing = await apiRead<{ readonly items: readonly LeaveTypeView[] }>('/leave/types');
+  let outcome: WriteOutcome = { kind: 'ok', value: undefined };
+
+  for (const usual of missingUsualTypes(existing?.items ?? [])) {
+    outcome = await makeType({
+      code: usual.code,
+      name: usual.name,
+      unit: usual.unit,
+      paidTreatmentCode: usual.paid ? 'paid' : 'unpaid',
+      requiresAttachment: usual.documentBeyondMinutes !== undefined,
+      steps: usual.steps,
+      limits: usual.limits,
+      ...(usual.documentBeyondMinutes === undefined
+        ? {}
+        : { documentBeyondMinutes: usual.documentBeyondMinutes }),
+    });
+    if (outcome.kind !== 'ok') break;
+  }
+
+  return finish(outcome, backOf(form), 'admin.result.leaveTypesAdded');
 };

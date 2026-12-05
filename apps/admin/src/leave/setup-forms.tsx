@@ -21,7 +21,7 @@ import {
   publishLeaveDefinition,
 } from './actions';
 import { PolicySteps, StepFields } from './approval-steps';
-import { createLeaveType } from './type-actions';
+import { addUsualLeaveTypes, createLeaveType } from './type-actions';
 import { DOCUMENT_RULES, UNITS } from './type-values';
 
 /**
@@ -48,12 +48,25 @@ export const TypesList = ({
   back,
   types,
   canPublish,
+  canAddUsual = false,
 }: Props & {
   readonly types: readonly LeaveTypeView[];
   readonly canPublish: boolean;
+  readonly canAddUsual?: boolean;
 }): ReactNode => (
   <Card className="flex flex-col gap-3 p-6">
     <h2 className="text-lg font-medium">{t('admin.leaveSetup.types')}</h2>
+    {canAddUsual ? (
+      <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+        <p className="text-muted-foreground">{t('admin.leaveSetup.usualLead')}</p>
+        <InlineAction
+          action={addUsualLeaveTypes}
+          back={back}
+          fields={{}}
+          label={t('admin.leaveSetup.addUsual')}
+        />
+      </div>
+    ) : null}
     {types.length === 0 ? (
       <p className="text-sm text-muted-foreground">{t('admin.leaveSetup.noTypes')}</p>
     ) : (

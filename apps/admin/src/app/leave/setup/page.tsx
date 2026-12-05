@@ -61,7 +61,12 @@ const LeaveSetupPage = async ({ searchParams }: PageProps): Promise<ReactNode> =
       <FlashBanner flash={context.flash} language={language} />
       {!anything ? <ReadOnlyNote language={language} /> : null}
 
-      <TypesList {...props} types={types?.items ?? []} canPublish={can('leave.policy.publish')} />
+      <TypesList
+        {...props}
+        types={types?.items ?? []}
+        canPublish={can('leave.policy.publish')}
+        canAddUsual={can('leave.policy.manage') && can('leave.policy.publish')}
+      />
       {can('leave.policy.manage') ? <TypeForm {...props} /> : null}
 
       <PoliciesList
