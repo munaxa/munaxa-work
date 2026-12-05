@@ -233,13 +233,21 @@ const signIn = async (config, io, account, memory, { needMfa = false } = {}) => 
   const enrolConfig = { ...config, mfaEnroll: needMfa };
   let response = await login();
   let challenged = false;
+  let firstCode;
   if (response.status === 401) {
     challenged = true;
+    firstCode = await response.clone().json().then((body) => body.code, () => undefined);
     response = (await answerChallenge(enrolConfig, io, response, memory)) ?? response;
   }
   let cookie = cookieValue(response, SESSION_COOKIE);
   if (response.status !== 200 || cookie === undefined) {
-    throw new Error(`Identity sign-in answered ${response.status}`);
+    let why = firstCode ?? '';
+    try {
+      why = (await response.clone().json()).code ?? why;
+    } catch {
+      // body already read
+    }
+    throw new Error(`Identity sign-in answered ${response.status} ${why}`.trim());
   }
   if (needMfa && !challenged) {
     // Two-step is optional for this account and not on yet: turn it on from the session, as the
