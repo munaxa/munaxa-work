@@ -291,7 +291,6 @@ class S {
   String get waitingForHr => _t('Waiting for HR', 'بانتظار الموارد البشرية');
   String get waitingForDoctor => _t('Waiting for the company doctor', 'بانتظار طبيب الشركة');
   // Leave detail: who approves, in order, and where each step stands (owner test, 5 Dec 2026).
-  String get approvals => _t('Approvals', 'الموافقات');
   String get stepDirectManager => _t('Direct manager', 'المدير المباشر');
   String get stepHr => _t('HR', 'الموارد البشرية');
   String get stepDoctor => _t('Company doctor', 'طبيب الشركة');
