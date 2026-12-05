@@ -2,7 +2,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsIn, IsOptional, IsString, Length, Matches } from 'class-validator';
 
 /** A Firebase Cloud Messaging registration token: printable, no spaces. */
-const TOKEN = /^[A-Za-z0-9_:.\-]+$/;
+const TOKEN = /^[A-Za-z0-9_:.-]+$/;
 
 export class RegisterPushDeviceBody {
   @ApiProperty({ description: 'The Firebase Cloud Messaging token of this installation.' })

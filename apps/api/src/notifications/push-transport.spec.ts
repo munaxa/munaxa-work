@@ -50,7 +50,7 @@ describe('FCM push transport', () => {
 
     await expect(transport.send(message)).resolves.toEqual({ delivered: true });
 
-    const assertion = new URLSearchParams(String(calls[0]?.init.body)).get('assertion') ?? '';
+    const assertion = new URLSearchParams(calls[0]?.init.body as string).get('assertion') ?? '';
     const [header, claims, signature] = assertion.split('.');
     const verifier = createVerify('RSA-SHA256');
     verifier.update(`${header ?? ''}.${claims ?? ''}`);
@@ -64,7 +64,7 @@ describe('FCM push transport', () => {
     expect(calls[1]?.url).toBe(
       'https://fcm.googleapis.com/v1/projects/munaxa-work-test/messages:send',
     );
-    const sent = JSON.parse(String(calls[1]?.init.body)) as { message: Record<string, unknown> };
+    const sent = JSON.parse(calls[1]?.init.body as string) as { message: Record<string, unknown> };
     expect(sent.message['token']).toBe(message.token);
     expect(sent.message['notification']).toEqual({ title: message.title, body: message.body });
     expect(sent.message['data']).toEqual({ screen: 'requests' });

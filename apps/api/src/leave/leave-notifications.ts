@@ -110,33 +110,40 @@ export interface Delivery {
  * Emails stay exactly as E14 sent them. HR and the company doctor see their turn on their own
  * queue and are not pushed to: their step names a role, not a person.
  */
-export const deliveriesFor = (eventName: string, payload: LeavePayload): readonly Delivery[] => {
-  const claim = eventName.startsWith('leave.claim.');
-  const kind = claim ? 'claim' : 'leave';
+const OUTCOMES: Readonly<Record<string, Delivery>> = {
+  [APPROVED]: { to: 'employee', email: APPROVED, push: 'leave.approved' },
+  [REJECTED]: { to: 'employee', email: REJECTED, push: 'leave.rejected' },
+  [CLAIM_APPROVED]: { to: 'employee', push: 'claim.approved' },
+  [CLAIM_REJECTED]: { to: 'employee', push: 'claim.rejected' },
+};
+
+/** What the employee is told while the request is still on its way. */
+const PROGRESS: Readonly<Record<string, PushTemplateKey>> = {
+  [SUBMITTED]: 'leave.received',
+  [CLAIM_SUBMITTED]: 'claim.received',
+  [STEP_APPROVED]: 'leave.next-step',
+  [CLAIM_STEP_APPROVED]: 'claim.next-step',
+};
+
+const SUBMISSIONS: ReadonlySet<string> = new Set([SUBMITTED, CLAIM_SUBMITTED]);
+
+/** The line manager, when the step now waiting is theirs (or the rule names no steps). */
+const managerDeliveries = (eventName: string, payload: LeavePayload): readonly Delivery[] => {
   const managerStep =
     payload.awaiting === 'line_manager' ||
-    (payload.awaiting === undefined && (eventName === SUBMITTED || eventName === CLAIM_SUBMITTED));
-  const manager: Delivery[] = managerStep
-    ? [{ to: 'manager', push: `${kind}.waiting`, ...(claim ? {} : { email: SUBMITTED }) }]
-    : [];
-  switch (eventName) {
-    case SUBMITTED:
-    case CLAIM_SUBMITTED:
-      return [...manager, { to: 'employee', push: `${kind}.received` }];
-    case STEP_APPROVED:
-    case CLAIM_STEP_APPROVED:
-      return [...manager, { to: 'employee', push: `${kind}.next-step` }];
-    case APPROVED:
-      return [{ to: 'employee', email: APPROVED, push: 'leave.approved' }];
-    case REJECTED:
-      return [{ to: 'employee', email: REJECTED, push: 'leave.rejected' }];
-    case CLAIM_APPROVED:
-      return [{ to: 'employee', push: 'claim.approved' }];
-    case CLAIM_REJECTED:
-      return [{ to: 'employee', push: 'claim.rejected' }];
-    default:
-      return [];
-  }
+    (payload.awaiting === undefined && SUBMISSIONS.has(eventName));
+  if (!managerStep) return [];
+  return eventName.startsWith('leave.claim.')
+    ? [{ to: 'manager', push: 'claim.waiting' }]
+    : [{ to: 'manager', email: SUBMITTED, push: 'leave.waiting' }];
+};
+
+export const deliveriesFor = (eventName: string, payload: LeavePayload): readonly Delivery[] => {
+  const outcome = OUTCOMES[eventName];
+  if (outcome !== undefined) return [outcome];
+  const progress = PROGRESS[eventName];
+  if (progress === undefined) return [];
+  return [...managerDeliveries(eventName, payload), { to: 'employee', push: progress }];
 };
 
 const today = (): string => new Date().toISOString().slice(0, 10);
