@@ -414,7 +414,8 @@ export const run = async (config, io) => {
   const accounts = {};
   await section('logins', async () => {
     if (!config.testPassword) throw new Error('TEST_PASSWORD is not set');
-    const roles = itemsOf(await loader.get(`${V1}/identity/work-roles`)).map((one) => one.key ?? one.roleKey ?? one);
+    const listed = await loader.get(`${V1}/identity/work-roles`);
+    const roles = (listed?.roles ?? itemsOf(listed)).map((one) => one.key ?? one.roleKey ?? one);
     const managerRole = ['work-manager', 'work-testing-manager'].find((key) => roles.includes(key));
     const result = {};
     for (const person of PEOPLE) {
@@ -433,7 +434,7 @@ export const run = async (config, io) => {
         organisation: config.organisation,
       });
       let password = 'already set';
-      if (probe.status !== 200 && probe.status !== 401) {
+      if (probe.status !== 200) {
         const issued = await loader.post(`${V1}/identity/members/${login.membershipId}/setup-code`, {});
         io.secret(issued.code);
         const redeemed = await identityPost(config, io, '/api/auth/native/setup-code', {
@@ -467,7 +468,7 @@ export const run = async (config, io) => {
       result[person.key] = { employmentNumber: number, membershipId: login.membershipId, password };
       outcome.people[person.key] = { employmentNumber: number, employmentId };
     }
-    result.managerRole = managerRole ?? 'none found';
+    result.managerRole = managerRole ?? `none found among ${roles.join(',')}`;
     return result;
   });
 
