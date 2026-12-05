@@ -51,7 +51,7 @@ jobs:
 
       # The build number is the run number, so every APK installs over the one before it.
       # Push notifications (ADR-0089): the app's Firebase settings for Testing (Firebase project
-      # munaxa-work, app com.munaxa.work) are committed in apps/mobile/config/firebase-testing.json.
+      # munaxa-work, app com.munaxa.work) are committed in apps/mobile/config/firebase_testing.json.
       # They are not secrets: they ship inside every APK, as google-services.json would. A repository
       # variable WORK_FIREBASE_* replaces the committed value when set.
       - name: Build
@@ -65,7 +65,7 @@ jobs:
         run: |
           setting() {
             local name="$1" override="VAR_$1"
-            if [ -n "${!override}" ]; then printf '%s' "${!override}"; else jq -er --arg n "$name" '.[$n]' config/firebase-testing.json; fi
+            if [ -n "${!override}" ]; then printf '%s' "${!override}"; else jq -er --arg n "$name" '.[$n]' config/firebase_testing.json; fi
           }
           api_key="$api_key"
           app_id="$app_id"
