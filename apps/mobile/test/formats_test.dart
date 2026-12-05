@@ -34,6 +34,20 @@ void main() {
     expect(const Formats('ar').days(960), 'يومان');
   });
 
+  test('hourly leave reads in hours, day leave in days', () {
+    expect(const Formats('en').leaveLength(150, hourly: true), '2 h 30 min');
+    expect(const Formats('en').leaveLength(240, hourly: false), '0.5 days');
+    final hourly = LeaveRequest.from({
+      'leaveRequestId': 'r1',
+      'totalMinutes': 120,
+      'days': [
+        {'onDate': '2026-12-06', 'portion': 'hours', 'startLocal': '09:00', 'endLocal': '11:00'},
+      ],
+    });
+    expect(hourly.hourly, isTrue);
+    expect(LeaveRequest.from({'days': [{'onDate': '2026-12-06', 'portion': 'full'}]}).hourly, isFalse);
+  });
+
   test('ranges', () {
     expect(const Formats('en').range('2026-12-06', '2026-12-10'), '6 to 10 Dec');
     expect(const Formats('en').range('2026-12-06', '2026-12-06'), '6 Dec');
