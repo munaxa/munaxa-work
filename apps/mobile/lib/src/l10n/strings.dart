@@ -206,6 +206,10 @@ class S {
       _t('Sign in with my password instead', 'تسجيل الدخول بكلمة المرور بدلًا من ذلك');
   String get unlockReason => _t('Unlock Munaxa Work', 'افتح قفل Munaxa Work');
 
+  // Push notifications shown while the app is open (Work ADR-0089)
+  String get pushOpen => _t('Open', 'فتح');
+  String get pushDismiss => _t('Dismiss', 'إغلاق');
+
   // Tabs
   String get tabHome => _t('Home', 'الرئيسية');
   String get tabLeave => _t('Leave', 'الإجازات');

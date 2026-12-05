@@ -5842,6 +5842,46 @@
         "tags": ["self-service"]
       }
     },
+    "/api/v1/me/push-device": {
+      "put": {
+        "operationId": "PushDevicesController_register_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/RegisterPushDeviceBody" }
+            }
+          }
+        },
+        "responses": {
+          "204": { "description": "Registered, or seen again." },
+          "403": { "description": "The caller lacks identity.preference.manage." }
+        },
+        "summary": "Send my push notifications to this phone",
+        "tags": ["self-service"]
+      }
+    },
+    "/api/v1/me/push-device/forget": {
+      "post": {
+        "operationId": "PushDevicesController_forget_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/ForgetPushDeviceBody" }
+            }
+          }
+        },
+        "responses": {
+          "204": { "description": "Forgotten, or was not registered." },
+          "403": { "description": "The caller lacks identity.preference.manage." }
+        },
+        "summary": "Stop sending my push notifications to this phone (sign-out)",
+        "tags": ["self-service"]
+      }
+    },
     "/api/v1/my-team/leave/claims": {
       "get": {
         "operationId": "ClaimTeamController_team_v1",
@@ -13537,6 +13577,13 @@
         },
         "required": ["ordinal", "approverMembershipId"]
       },
+      "ForgetPushDeviceBody": {
+        "type": "object",
+        "properties": {
+          "token": { "type": "string", "description": "The token this phone registered." }
+        },
+        "required": ["token"]
+      },
       "FreezePeriodBody": {
         "type": "object",
         "properties": {
@@ -15129,6 +15176,22 @@
           "currencyCode",
           "effectiveFrom"
         ]
+      },
+      "RegisterPushDeviceBody": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "The Firebase Cloud Messaging token of this installation."
+          },
+          "platform": { "type": "string", "enum": ["android", "ios"] },
+          "language": {
+            "type": "string",
+            "enum": ["en", "ar"],
+            "description": "The language the app shows."
+          }
+        },
+        "required": ["token", "platform"]
       },
       "RemoveFromPoolBody": {
         "type": "object",

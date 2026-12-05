@@ -9,6 +9,7 @@ import 'screens/no_company_screen.dart';
 import 'screens/shell.dart';
 import 'screens/sign_in_screen.dart';
 import 'widgets/common.dart';
+import 'widgets/push_banner.dart';
 
 class MunaxaWorkApp extends StatefulWidget {
   const MunaxaWorkApp({super.key, required this.app});
@@ -67,6 +68,8 @@ class _MunaxaWorkAppState extends State<MunaxaWorkApp> with WidgetsBindingObserv
             builder: (context, child) => Stack(
               children: [
                 ?child,
+                if (app.session.phase == SessionPhase.signedIn && !app.locked)
+                  Positioned(top: 0, left: 0, right: 0, child: PushBanner(app: app)),
                 if (_covered)
                   const Positioned.fill(
                     child: ColoredBox(

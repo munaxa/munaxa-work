@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:local_auth/local_auth.dart';
@@ -12,6 +14,7 @@ import '../l10n/strings.dart';
 import '../theme/theme.dart';
 import 'location.dart';
 import 'punch_queue.dart';
+import 'push.dart';
 
 /// Unlocks the app with the phone's own fingerprint or face check. Replaceable in tests.
 abstract class DeviceLock {
@@ -58,8 +61,10 @@ class AppState extends ChangeNotifier {
     DeviceLock? lock,
     PhoneLocation? location,
     this.clockMap,
+    PushService? push,
   }) : lock = lock ?? LocalAuthLock(),
-       location = location ?? GeolocatorPhoneLocation();
+       location = location ?? GeolocatorPhoneLocation(),
+       push = push ?? const NoPush();
 
   final AppConfig config;
   final SessionController session;
@@ -73,6 +78,19 @@ class AppState extends ChangeNotifier {
 
   /// The clock card's map; null draws Munaxa's live map.
   final ClockMapBuilder? clockMap;
+
+  /// Push notifications (Work ADR-0089); off in a build without Firebase settings.
+  final PushService push;
+
+  /// The token this phone registered for the person signed in, to forget at sign-out.
+  String? _pushToken;
+  StreamSubscription<String>? _tokenRefresh;
+
+  /// The tab a tapped notification asks for, taken once by the tab bar.
+  String? _openTab;
+
+  /// A push that arrived while the app was open, shown once by the app as a banner.
+  final ValueNotifier<ForegroundPush?> foregroundPush = ValueNotifier(null);
 
   static const _languageKey = 'language';
   static const _lockKey = 'app-lock';
@@ -127,6 +145,8 @@ class AppState extends ChangeNotifier {
     lockEnabled = await store.preference(_lockKey) == 'on';
     locked = lockEnabled;
     await punches.load();
+    // Before anything can start Firebase: the notification that opened the app arrives once.
+    push.opened.listen(_openFromPush);
     session.addListener(_onSession);
     await session.restore();
   }
@@ -139,7 +159,9 @@ class AppState extends ChangeNotifier {
     }
     if (session.phase == SessionPhase.signedOut) {
       // However the session ended (sign out, revoked, expired), nothing of this account may be
-      // left for the next person who signs in on this phone: not its unsent punches, not its lock.
+      // left for the next person who signs in on this phone: not its unsent punches, not its lock,
+      // not its notifications.
+      _endPush();
       profile = null;
       me = null;
       noCompany = false;
@@ -178,6 +200,7 @@ class AppState extends ChangeNotifier {
       if (mine is ApiOk<MyProfile>) me = mine.value;
     }
     notifyListeners();
+    if (profile != null) unawaited(_startPush());
     if (punches.pending.isNotEmpty) {
       await punches.flush();
       notifyListeners();
@@ -199,6 +222,9 @@ class AppState extends ChangeNotifier {
     language = next == 'ar' ? 'ar' : 'en';
     await store.setPreference(_languageKey, language);
     notifyListeners();
+    // Notifications follow the app's language.
+    final token = _pushToken;
+    if (token != null) unawaited(_registerPush(token));
   }
 
   /// Turns the lock on only after the person has passed the check once, so they cannot lock
@@ -235,8 +261,68 @@ class AppState extends ChangeNotifier {
     }
   }
 
+  /// Registers this phone for the signed-in person's notifications, once permission is given.
+  /// Needs the permission a person holds to choose their own language; without it, no push.
+  Future<void> _startPush() async {
+    if (!push.enabled || !(profile?.can('identity.preference.manage') ?? false)) return;
+    final token = await push.start();
+    if (token == null || session.phase != SessionPhase.signedIn) return;
+    await _registerPush(token);
+    await _tokenRefresh?.cancel();
+    _tokenRefresh = push.tokenRefreshed.listen((next) => _registerPush(next));
+    _foreground ??= push.received.listen((message) => foregroundPush.value = message);
+  }
+
+  StreamSubscription<ForegroundPush>? _foreground;
+
+  Future<void> _registerPush(String token) async {
+    final result = await api.put(
+      '/me/push-device',
+      {'token': token, 'platform': defaultTargetPlatform == TargetPlatform.iOS ? 'ios' : 'android', 'language': language},
+      (_) => true,
+    );
+    if (result is ApiOk) _pushToken = token;
+  }
+
+  /// Tells the server to stop (while the session still works), then ends the token itself.
+  Future<void> _forgetPush() async {
+    final token = _pushToken;
+    if (token == null) return;
+    await api.post('/me/push-device/forget', {'token': token}, (_) => true);
+  }
+
+  void _endPush() {
+    _pushToken = null;
+    _tokenRefresh?.cancel();
+    _tokenRefresh = null;
+    _foreground?.cancel();
+    _foreground = null;
+    foregroundPush.value = null;
+    unawaited(push.stop());
+  }
+
+  void _openFromPush(String screen) {
+    _openTab = screen == 'approvals' ? 'team' : 'leave';
+    foregroundPush.value = null;
+    notifyListeners();
+  }
+
+  /// The tab a tapped notification asked for, once; null when none.
+  String? takeOpenTab() {
+    final tab = _openTab;
+    _openTab = null;
+    return tab;
+  }
+
+  /// Opens what a push shown inside the app points to.
+  void openForegroundPush() {
+    final shown = foregroundPush.value;
+    if (shown != null) _openFromPush(shown.screen);
+  }
+
   /// Everything this account left on the phone goes: the session, unsent punches, the lock.
   Future<void> signOut() async {
+    await _forgetPush();
     screenCache.clear();
     await punches.clear();
     lockEnabled = false;
