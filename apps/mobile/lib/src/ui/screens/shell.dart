@@ -22,6 +22,9 @@ class _ShellState extends State<Shell> {
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
     final s = app.s;
+    // A tapped notification opens its tab: Team for an approval, Leave for one's own request.
+    final requested = app.takeOpenTab();
+    if (requested != null) _tab = requested;
     final tabs = [
       ('home', Icons.home_outlined, Icons.home, s.tabHome),
       ('leave', Icons.event_outlined, Icons.event, s.tabLeave),

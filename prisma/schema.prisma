@@ -6094,3 +6094,19 @@ model LicensingState {
 
   @@map("licensing_state")
 }
+
+/// Phones registered for Munaxa Work push notifications, one row per phone token (ADR-0089).
+model PushDevice {
+  id            String    @id @default(dbgenerated("app_uuid_v7()")) @db.Uuid
+  tenant_id     String    @db.Uuid
+  membership_id String    @db.Uuid
+  token         String    @db.VarChar(4096)
+  platform      String    @db.VarChar(16)
+  language      String?   @db.VarChar(16)
+  created_at    DateTime  @db.Timestamptz(6)
+  last_seen_at  DateTime  @db.Timestamptz(6)
+
+  @@unique([tenant_id, token], map: "push_device_tenant_token_key")
+  @@index([tenant_id, membership_id], map: "push_device_tenant_membership_idx")
+  @@map("push_device")
+}

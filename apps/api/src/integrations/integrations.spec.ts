@@ -302,7 +302,12 @@ describe('integrationsFor', () => {
 
     expect(integrations.notifications).toBeInstanceOf(RecordingNotificationPort);
     expect(integrations.documentStorage).toBe(storageUnavailable);
-    expect(integrations.description).toEqual({ notifications: 'none', documentStorage: 'none' });
+    expect(integrations.push).toBeUndefined();
+    expect(integrations.description).toEqual({
+      notifications: 'none',
+      push: 'none',
+      documentStorage: 'none',
+    });
   });
 
   it('delivers through SES and stores in S3 when chosen', () => {

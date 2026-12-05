@@ -107,10 +107,20 @@ Arabic. It is skipped in normal runs:
 flutter test --update-goldens --tags screenshots --run-skipped test/screens
 ```
 
+## Push notifications (ADR-0089)
+
+Firebase Cloud Messaging. A build gets its Firebase settings from `--dart-define`
+(`FIREBASE_API_KEY`, `FIREBASE_APP_ID`, `FIREBASE_MESSAGING_SENDER_ID`, `FIREBASE_PROJECT_ID`);
+`mobile-testing-apk.yml` reads them from the repository variables `WORK_FIREBASE_*`. Without them
+push is off. After sign-in the app asks permission once and registers the phone
+(`PUT /api/v1/me/push-device`); sign-out forgets it. A push that arrives while the app is open is
+shown at the top; a tapped one opens Team (an approval) or Leave (one's own request).
+
 ## Not yet
 
 - iPhone: the Dart code is shared and ready. The iOS host project (`flutter create --platforms
   ios`), an Associated Domains entitlement and an `apple-app-site-association` route beside
   `assetlinks.json` are added with TestFlight, which needs an Apple Developer account. Its Xcode
   file names need a naming rule of their own (an ADR, like ADR-0031 for Android).
-- Hijri dates, switching company inside the app, and push notifications.
+- Hijri dates, and switching company inside the app. Push on iPhone needs an Apple push key in
+  Firebase, added with TestFlight.

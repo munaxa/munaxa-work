@@ -228,6 +228,17 @@ export const environmentSchema = z.object({
   NOTIFICATIONS_SES_CONFIGURATION_SET: z.string().min(1).optional(),
 
   /**
+   * How push notifications reach the Munaxa Work app (ADR-0089).
+   *
+   * - `none` (default): no push, exactly as before this variable existed.
+   * - `log`: written to the application log. Refused in production.
+   * - `fcm`: Firebase Cloud Messaging, HTTP v1. Needs `FCM_SERVICE_ACCOUNT_JSON`, the Google
+   *   service account key, injected from the task's secret and never committed.
+   */
+  NOTIFICATIONS_PUSH_TRANSPORT: z.enum(['none', 'log', 'fcm']).default('none'),
+  FCM_SERVICE_ACCOUNT_JSON: z.string().min(2).max(20_000).optional(),
+
+  /**
    * Where document files live (H-6).
    *
    * - `none` (default): no storage. Downloads answer "unavailable" and no upload slot is issued,
@@ -306,6 +317,21 @@ const hardeningIssues = (environment: Environment): readonly string[] =>
     ? ['RATE_LIMIT_ENABLED: rate limiting must stay on in production.']
     : [];
 
+/** The three fields the push transport reads; the key itself is never logged. */
+const validServiceAccount = (json: string | undefined): boolean => {
+  if (json === undefined) return false;
+  try {
+    const value = JSON.parse(json) as Record<string, unknown>;
+    return (
+      typeof value['project_id'] === 'string' &&
+      typeof value['client_email'] === 'string' &&
+      typeof value['private_key'] === 'string'
+    );
+  } catch {
+    return false;
+  }
+};
+
 /** H-6: an integration is either fully configured or not selected; never half of one. */
 const integrationIssues = (environment: Environment): readonly string[] => {
   const issues: string[] = [];
@@ -316,6 +342,17 @@ const integrationIssues = (environment: Environment): readonly string[] => {
     !environment.NOTIFICATIONS_EMAIL_FROM
   ) {
     issues.push('NOTIFICATIONS_EMAIL_FROM: required when NOTIFICATIONS_EMAIL_TRANSPORT=ses.');
+  }
+  if (
+    environment.NOTIFICATIONS_PUSH_TRANSPORT === 'fcm' &&
+    !validServiceAccount(environment.FCM_SERVICE_ACCOUNT_JSON)
+  ) {
+    issues.push(
+      'FCM_SERVICE_ACCOUNT_JSON: required when NOTIFICATIONS_PUSH_TRANSPORT=fcm, as a Google service account key (project_id, client_email, private_key).',
+    );
+  }
+  if (production && environment.NOTIFICATIONS_PUSH_TRANSPORT === 'log') {
+    issues.push('NOTIFICATIONS_PUSH_TRANSPORT: log is refused in production.');
   }
   if (production && environment.NOTIFICATIONS_EMAIL_TRANSPORT === 'log') {
     issues.push(

@@ -12,6 +12,8 @@ import {
 
 import type { EmailTransport, IntegrationLogger } from '../integrations/email-transport.js';
 import { renderNotification } from '../integrations/notification-templates.js';
+import type { PushSender } from '../notifications/push-sender.js';
+import type { PushTemplateKey } from '../notifications/push-templates.js';
 
 /**
  * Leave's emails (new-customer walkthrough E14, 2 Dec 2026): before this, a manager learned of a
@@ -47,7 +49,7 @@ export interface Asking {
   ask<TResult>(query: Query): Promise<Result<TResult, HandlerFailure>>;
 }
 
-interface LeavePayload {
+export interface LeavePayload {
   readonly employmentId?: unknown;
   readonly fromDate?: unknown;
   /** The approval step now waiting, on a rule with named steps. Absent: the older behaviour. */
@@ -73,13 +75,68 @@ const CONTACT_READ = 'people.contact.read';
 
 const SUBMITTED = 'leave.request.submitted';
 const STEP_APPROVED = 'leave.request.step-approved';
-const TEMPLATES = [SUBMITTED, STEP_APPROVED, 'leave.request.approved', 'leave.request.rejected'];
+const APPROVED = 'leave.request.approved';
+const REJECTED = 'leave.request.rejected';
+const CLAIM_SUBMITTED = 'leave.claim.submitted';
+const CLAIM_STEP_APPROVED = 'leave.claim.step-approved';
+const CLAIM_APPROVED = 'leave.claim.approved';
+const CLAIM_REJECTED = 'leave.claim.rejected';
+const TEMPLATES = [
+  SUBMITTED,
+  STEP_APPROVED,
+  APPROVED,
+  REJECTED,
+  CLAIM_SUBMITTED,
+  CLAIM_STEP_APPROVED,
+  CLAIM_APPROVED,
+  CLAIM_REJECTED,
+];
 
-/** Whether this event asks the line manager to decide now. */
-const forTheManager = (eventName: string, payload: LeavePayload): boolean => {
-  if (eventName === SUBMITTED)
-    return payload.awaiting === undefined || payload.awaiting === 'line_manager';
-  return eventName === STEP_APPROVED && payload.awaiting === 'line_manager';
+/** One person to tell: by email (the older templates) and/or by push (ADR-0089). */
+export interface Delivery {
+  readonly to: 'manager' | 'employee';
+  readonly email?: string;
+  readonly push: PushTemplateKey;
+}
+
+/**
+ * Who is told what, per event (owner request, 5 Dec 2026).
+ *
+ * - Submitted: the line manager, when their step is the one waiting ("waiting for your approval");
+ *   the employee ("received").
+ * - A step passed: the line manager when the step now waiting is theirs; the employee ("moved on").
+ * - Approved or rejected: the employee.
+ *
+ * Emails stay exactly as E14 sent them. HR and the company doctor see their turn on their own
+ * queue and are not pushed to: their step names a role, not a person.
+ */
+export const deliveriesFor = (eventName: string, payload: LeavePayload): readonly Delivery[] => {
+  const claim = eventName.startsWith('leave.claim.');
+  const kind = claim ? 'claim' : 'leave';
+  const managerStep =
+    payload.awaiting === 'line_manager' ||
+    (payload.awaiting === undefined && (eventName === SUBMITTED || eventName === CLAIM_SUBMITTED));
+  const manager: Delivery[] = managerStep
+    ? [{ to: 'manager', push: `${kind}.waiting`, ...(claim ? {} : { email: SUBMITTED }) }]
+    : [];
+  switch (eventName) {
+    case SUBMITTED:
+    case CLAIM_SUBMITTED:
+      return [...manager, { to: 'employee', push: `${kind}.received` }];
+    case STEP_APPROVED:
+    case CLAIM_STEP_APPROVED:
+      return [...manager, { to: 'employee', push: `${kind}.next-step` }];
+    case APPROVED:
+      return [{ to: 'employee', email: APPROVED, push: 'leave.approved' }];
+    case REJECTED:
+      return [{ to: 'employee', email: REJECTED, push: 'leave.rejected' }];
+    case CLAIM_APPROVED:
+      return [{ to: 'employee', push: 'claim.approved' }];
+    case CLAIM_REJECTED:
+      return [{ to: 'employee', push: 'claim.rejected' }];
+    default:
+      return [];
+  }
 };
 
 const today = (): string => new Date().toISOString().slice(0, 10);
@@ -104,6 +161,7 @@ export class LeaveNotifier {
     private readonly addresses: NotificationAddressBook,
     private readonly mail: LeaveMail | undefined,
     private readonly logger: IntegrationLogger,
+    private readonly push?: Pick<PushSender, 'toPerson'>,
   ) {}
 
   public module(): WorkModule {
@@ -117,7 +175,7 @@ export class LeaveNotifier {
   }
 
   private async handle(event: DomainEvent): Promise<void> {
-    if (this.mail === undefined) return;
+    if (this.mail === undefined && this.push === undefined) return;
     try {
       await runInContext(
         { tenantId: event.tenantId, correlationId: event.correlationId, actor: event.actor },
@@ -130,37 +188,38 @@ export class LeaveNotifier {
     }
   }
 
-  /** Whose job the email goes to: the manager's when it is their turn, else the employee's. */
-  private async recipientOf(
-    eventName: string,
-    payload: LeavePayload & { readonly employmentId: string },
-  ): Promise<string | undefined> {
-    if (eventName !== SUBMITTED && eventName !== STEP_APPROVED) return payload.employmentId;
-    return this.managerOf(payload.employmentId, payload.fromDate);
-  }
-
   private async notify(event: DomainEvent): Promise<void> {
     const payload = event.payload as LeavePayload;
     if (typeof payload.employmentId !== 'string') return;
-    const toManager = event.eventName === SUBMITTED || event.eventName === STEP_APPROVED;
-    if (toManager && !forTheManager(event.eventName, payload)) return;
-    const recipientJob = await this.recipientOf(event.eventName, {
-      ...payload,
-      employmentId: payload.employmentId,
-    });
-    if (recipientJob === undefined) {
-      this.log('no-recipient', event.eventName, event.correlationId);
-      return;
+    const employmentId = payload.employmentId;
+    for (const delivery of deliveriesFor(event.eventName, payload)) {
+      const job =
+        delivery.to === 'employee'
+          ? employmentId
+          : await this.managerOf(employmentId, payload.fromDate);
+      if (job === undefined) {
+        this.log('no-recipient', event.eventName, event.correlationId);
+        continue;
+      }
+      await this.deliver(event, job, delivery);
     }
-    for (const holder of await this.holdersOf(recipientJob)) {
+  }
+
+  private async deliver(event: DomainEvent, job: string, delivery: Delivery): Promise<void> {
+    const sendsEmail = delivery.email !== undefined && this.mail !== undefined;
+    for (const holder of await this.holdersOf(job)) {
+      if (this.push !== undefined) {
+        await this.push.toPerson(holder.workforceUserId, delivery.push, event.correlationId);
+      }
+      if (!sendsEmail || delivery.email === undefined) continue;
       const address =
         (await this.addresses.addressOf(holder.workforceUserId)) ??
-        (await this.recordAddressOf(recipientJob));
+        (await this.recordAddressOf(job));
       if (address === undefined) {
         this.log('no-address', event.eventName, event.correlationId);
         continue;
       }
-      await this.send(event, address, toManager ? SUBMITTED : event.eventName);
+      await this.send(event, address, delivery.email);
     }
   }
 
@@ -189,7 +248,7 @@ export class LeaveNotifier {
     const asOf = typeof fromDate === 'string' ? new Date(`${fromDate}T00:00:00.000Z`) : new Date();
     const found = await this.granted<{
       readonly employment?: { readonly managerEmploymentId?: unknown };
-    }>([EMPLOYMENT_READ], 'emailing the line manager that a leave request waits for them', {
+    }>([EMPLOYMENT_READ], 'telling the line manager that a request waits for them', {
       queryName: 'employment.read-employment',
       employmentId,
       asOf,
@@ -201,7 +260,7 @@ export class LeaveNotifier {
   private async holdersOf(employmentId: string): Promise<readonly Holder[]> {
     const found = await this.granted<readonly Holder[]>(
       [LINK_READ],
-      'finding who signs in for the job a leave email is addressed to',
+      'finding who signs in for the job a leave notification is addressed to',
       { queryName: 'identity.active-memberships-for-employment', employmentId },
     );
     return (found ?? []).filter((holder) => typeof holder.workforceUserId === 'string');

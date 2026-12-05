@@ -112,6 +112,7 @@ export const permissionAwareModulesProvider: Provider = {
       integrations.addresses,
       integrations.mail,
       integrations.logger,
+      integrations.push,
     ).module(),
   }),
 };
