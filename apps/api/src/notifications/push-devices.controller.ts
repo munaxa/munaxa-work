@@ -11,7 +11,7 @@ import {
 } from '@nestjs/common';
 import { ApiForbiddenResponse, ApiNoContentResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
-import type { UnitOfWork } from '@work/kernel';
+import { currentContext, isSystemContext, type UnitOfWork } from '@work/kernel';
 import { IdentityPermissions, type IdentityRequestContext } from '@work/identity';
 
 import { currentGrants } from '../identity/request-grants.js';
@@ -50,6 +50,7 @@ export class PushDevicesController {
         transaction,
         {
           membershipId,
+          actor: actorOf(membershipId),
           token: body.token,
           platform: body.platform,
           ...(body.language === undefined ? {} : { language: body.language }),
@@ -84,3 +85,12 @@ export class PushDevicesController {
     return membership.membershipId;
   }
 }
+
+/** The audit actor of this request, as every repository writes it. */
+const actorOf = (membershipId: string): string => {
+  const context = currentContext();
+  if (context === undefined || isSystemContext(context) || !('actor' in context)) {
+    return `membership:${membershipId}`;
+  }
+  return context.actor;
+};

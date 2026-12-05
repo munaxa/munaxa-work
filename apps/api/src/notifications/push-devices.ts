@@ -19,6 +19,8 @@ export interface PushDeviceRegistration {
   readonly token: string;
   readonly platform: PushPlatform;
   readonly language?: string;
+  /** Who registered it, for the audit columns. */
+  readonly actor: string;
 }
 
 export interface PushTarget {
@@ -38,13 +40,16 @@ export const registerPushDevice = async (
   // stops reaching its previous holder.
   await transaction.execute(
     `insert into push_device
-            (tenant_id, membership_id, token, platform, language, created_at, last_seen_at)
-     values ($1, $2, $3, $4, $5, $6, $6)
+            (tenant_id, membership_id, token, platform, language,
+             created_at, created_by, updated_at, updated_by, version)
+     values ($1, $2, $3, $4, $5, $6, $7, $6, $7, 1)
      on conflict (tenant_id, token) do update
         set membership_id = excluded.membership_id,
             platform      = excluded.platform,
             language      = excluded.language,
-            last_seen_at  = excluded.last_seen_at`,
+            updated_at    = excluded.updated_at,
+            updated_by    = excluded.updated_by,
+            version       = push_device.version + 1`,
     [
       transaction.tenantId,
       registration.membershipId,
@@ -52,6 +57,7 @@ export const registerPushDevice = async (
       registration.platform,
       registration.language ?? null,
       now,
+      registration.actor,
     ],
   );
   await transaction.execute(
@@ -60,7 +66,7 @@ export const registerPushDevice = async (
         and id not in (
           select id from push_device
            where tenant_id = $1 and membership_id = $2
-           order by last_seen_at desc, id desc
+           order by updated_at desc, id desc
            limit ${String(MAX_PHONES_PER_MEMBER)})`,
     [transaction.tenantId, registration.membershipId],
   );
@@ -93,7 +99,7 @@ export const pushTargetsIn = async (
         and membership.workforce_user_id = $2
         and membership.status = 'active'
         and membership.deleted_at is null
-      order by device.last_seen_at desc
+      order by device.updated_at desc
       limit ${String(MAX_PHONES_PER_MEMBER)}`,
     [transaction.tenantId, workforceUserId],
   );

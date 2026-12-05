@@ -6104,7 +6104,12 @@ model PushDevice {
   platform      String    @db.VarChar(16)
   language      String?   @db.VarChar(16)
   created_at    DateTime  @db.Timestamptz(6)
-  last_seen_at  DateTime  @db.Timestamptz(6)
+  created_by    String    @db.VarChar(255)
+  updated_at    DateTime  @db.Timestamptz(6)
+  updated_by    String    @db.VarChar(255)
+  deleted_at    DateTime? @db.Timestamptz(6)
+  deleted_by    String?   @db.VarChar(255)
+  version       Int
 
   @@unique([tenant_id, token], map: "push_device_tenant_token_key")
   @@index([tenant_id, membership_id], map: "push_device_tenant_membership_idx")

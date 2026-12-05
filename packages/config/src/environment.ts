@@ -6,6 +6,7 @@ import {
   type PlatformAuthenticationConfiguration,
 } from './platform-authentication.js';
 import { tokenGrantIssues } from './grant-source.js';
+import { pushIssues } from './push-source.js';
 
 /**
  * Environment variables are strings, and `z.coerce.boolean()` is the wrong tool for them: it
@@ -227,14 +228,7 @@ export const environmentSchema = z.object({
   /** An SES configuration set, for bounce and complaint events. Optional. */
   NOTIFICATIONS_SES_CONFIGURATION_SET: z.string().min(1).optional(),
 
-  /**
-   * How push notifications reach the Munaxa Work app (ADR-0089).
-   *
-   * - `none` (default): no push, exactly as before this variable existed.
-   * - `log`: written to the application log. Refused in production.
-   * - `fcm`: Firebase Cloud Messaging, HTTP v1. Needs `FCM_SERVICE_ACCOUNT_JSON`, the Google
-   *   service account key, injected from the task's secret and never committed.
-   */
+  /** Push to the Munaxa Work app (ADR-0089): `none` (default), `log` (not production), `fcm`. */
   NOTIFICATIONS_PUSH_TRANSPORT: z.enum(['none', 'log', 'fcm']).default('none'),
   FCM_SERVICE_ACCOUNT_JSON: z.string().min(2).max(20_000).optional(),
 
@@ -308,6 +302,7 @@ const refineEnvironment = (environment: Environment): readonly string[] => [
   ...licensingIssues(environment),
   ...hardeningIssues(environment),
   ...integrationIssues(environment),
+  ...pushIssues(environment),
   ...tokenGrantIssues(environment),
 ];
 
@@ -316,24 +311,6 @@ const hardeningIssues = (environment: Environment): readonly string[] =>
   environment.NODE_ENV === 'production' && !environment.RATE_LIMIT_ENABLED
     ? ['RATE_LIMIT_ENABLED: rate limiting must stay on in production.']
     : [];
-
-/** The three fields the push transport reads; the key itself is never logged. */
-const validServiceAccount = (json: string | undefined): boolean => {
-  if (json === undefined) return false;
-  try {
-    const value = JSON.parse(json) as Record<string, unknown>;
-    return (
-      typeof value['project_id'] === 'string' &&
-      typeof value['client_email'] === 'string' &&
-      typeof value['private_key'] === 'string' &&
-      // The same test the transport makes, so a key it would refuse stops the boot instead of
-      // switching push off without a word (security review of work#113, I-1).
-      value['private_key'].includes('PRIVATE KEY')
-    );
-  } catch {
-    return false;
-  }
-};
 
 /** H-6: an integration is either fully configured or not selected; never half of one. */
 const integrationIssues = (environment: Environment): readonly string[] => {
@@ -345,17 +322,6 @@ const integrationIssues = (environment: Environment): readonly string[] => {
     !environment.NOTIFICATIONS_EMAIL_FROM
   ) {
     issues.push('NOTIFICATIONS_EMAIL_FROM: required when NOTIFICATIONS_EMAIL_TRANSPORT=ses.');
-  }
-  if (
-    environment.NOTIFICATIONS_PUSH_TRANSPORT === 'fcm' &&
-    !validServiceAccount(environment.FCM_SERVICE_ACCOUNT_JSON)
-  ) {
-    issues.push(
-      'FCM_SERVICE_ACCOUNT_JSON: required when NOTIFICATIONS_PUSH_TRANSPORT=fcm, as a Google service account key (project_id, client_email, private_key).',
-    );
-  }
-  if (production && environment.NOTIFICATIONS_PUSH_TRANSPORT === 'log') {
-    issues.push('NOTIFICATIONS_PUSH_TRANSPORT: log is refused in production.');
   }
   if (production && environment.NOTIFICATIONS_EMAIL_TRANSPORT === 'log') {
     issues.push(

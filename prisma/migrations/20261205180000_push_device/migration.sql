@@ -5,6 +5,10 @@
 -- same company is taken over by the newest registration. A token Firebase reports as no longer
 -- registered is deleted by the sender.
 --
+-- A forgotten phone is deleted outright rather than soft-deleted: a token is a delivery address
+-- for one installation, not a business record, and keeping it would only keep it usable.
+-- The audit and version columns follow the standard every tenant table has.
+--
 -- Nothing about a request is stored here, and a notification carries no name, date or reason.
 -- Under the standard tenant policy like every tenant table (ADR-0030).
 
@@ -16,7 +20,12 @@ create table push_device (
   platform       varchar(16) not null,
   language       varchar(16),
   created_at     timestamptz(6) not null,
-  last_seen_at   timestamptz(6) not null,
+  created_by     varchar(255) not null,
+  updated_at     timestamptz(6) not null,
+  updated_by     varchar(255) not null,
+  deleted_at     timestamptz(6),
+  deleted_by     varchar(255),
+  version        integer not null,
   constraint push_device_platform_check check (platform in ('android', 'ios')),
   constraint push_device_token_check check (length(token) between 32 and 4096)
 );
