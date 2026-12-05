@@ -288,6 +288,8 @@ class S {
   String get stateDraft => _t('Not sent', 'غير مرسلة');
   String get stateEnded => _t('Cancelled', 'ملغاة');
   String waitingFor(String name) => _t('Waiting for $name', 'بانتظار $name');
+  String get waitingForHr => _t('Waiting for HR', 'بانتظار الموارد البشرية');
+  String get waitingForDoctor => _t('Waiting for the company doctor', 'بانتظار طبيب الشركة');
   String get cancelRequest => _t('Cancel this request', 'إلغاء هذا الطلب');
   String get cancelRequestQuestion => _t('Cancel this leave request?', 'هل تريد إلغاء طلب الإجازة هذا؟');
   String get keepIt => _t('Keep it', 'إبقاء الطلب');

@@ -92,7 +92,7 @@ class LeaveScreen extends StatelessWidget {
                         children: [
                           Text(leaveTypeName(app, data.types, balance.leaveTypeId), style: type.small()),
                           const SizedBox(height: 4),
-                          Text(app.formats.hours(balance.availableMinutes), style: type.figure()),
+                          Text(app.formats.days(balance.availableMinutes), style: type.figure()),
                           Text(s.hoursAvailable('').trim(), style: type.tiny()),
                         ],
                       ),

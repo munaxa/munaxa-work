@@ -82,6 +82,19 @@ class Formats {
     return '$hours $h $rest $m';
   }
 
+  /// Leave held in minutes, as days of eight hours (how Leave keeps day-based balances and how
+  /// the employee portal shows them): "14 days", "1 day", "0.5 days".
+  String days(int minutes) {
+    final value = (minutes / 480 * 10).round() / 10;
+    final text = value == value.roundToDouble() ? value.toStringAsFixed(0) : value.toStringAsFixed(1);
+    if (language == 'ar') {
+      if (value == 1) return 'يوم واحد';
+      if (value == 2) return 'يومان';
+      return value > 2 && value <= 10 && value == value.roundToDouble() ? '$text أيام' : '$text يوم';
+    }
+    return value == 1 ? '1 day' : '$text days';
+  }
+
   /// A leave balance held in minutes, as hours: "112 hours", "7.5 hours".
   String hours(int minutes) {
     final value = minutes / 60;

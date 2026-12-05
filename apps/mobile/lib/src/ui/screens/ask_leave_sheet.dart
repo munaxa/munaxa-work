@@ -131,7 +131,7 @@ class _AskLeaveSheetState extends State<_AskLeaveSheet> {
               ),
               if (balance != null) ...[
                 const SizedBox(height: 8),
-                Text(s.hoursAvailable(app.formats.hours(balance.availableMinutes)), style: type.small()),
+                Text(s.hoursAvailable(app.formats.days(balance.availableMinutes)), style: type.small()),
               ],
               const SizedBox(height: 18),
               if (_hourly)

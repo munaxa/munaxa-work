@@ -249,7 +249,7 @@ class _HomeScreenState extends State<HomeScreen> {
         _StripCard(
           icon: Icons.beach_access_outlined,
           label: leaveTypeName(app, data.types, balance.leaveTypeId),
-          value: app.formats.hours(balance.availableMinutes),
+          value: app.formats.days(balance.availableMinutes),
           detail: s.available,
           onTap: () => widget.openTab('leave'),
         ),
@@ -331,7 +331,7 @@ class _HomeScreenState extends State<HomeScreen> {
     if (data.balances.isEmpty) return app.s.noBalances;
     final balance = data.balances.first;
     final type = data.types.where((t) => t.id == balance.leaveTypeId).firstOrNull;
-    final hours = app.formats.hours(balance.availableMinutes);
+    final hours = app.formats.days(balance.availableMinutes);
     final name = type?.name.inLanguage(app.language);
     return name == null ? app.s.hoursLeft(hours) : '${app.s.hoursLeft(hours)} · $name';
   }

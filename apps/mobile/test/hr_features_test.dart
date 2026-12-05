@@ -53,7 +53,7 @@ void main() {
       await tester.pump();
       expect(find.text('JOD 1,184.500'), findsOneWidget);
       expect(find.text('Annual leave'), findsWidgets);
-      expect(find.text('112 hours'), findsOneWidget);
+      expect(find.text('14 days'), findsOneWidget);
     });
 
     testWidgets('recent requests list leave and letters together, with their state', (tester) async {
