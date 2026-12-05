@@ -26,6 +26,14 @@ void main() {
     expect(const Formats('en').hours(60), '1 hour');
   });
 
+  test('leave in days of eight hours', () {
+    expect(const Formats('en').days(6720), '14 days');
+    expect(const Formats('en').days(480), '1 day');
+    expect(const Formats('en').days(240), '0.5 days');
+    expect(const Formats('ar').days(1440), '3 أيام');
+    expect(const Formats('ar').days(960), 'يومان');
+  });
+
   test('ranges', () {
     expect(const Formats('en').range('2026-12-06', '2026-12-10'), '6 to 10 Dec');
     expect(const Formats('en').range('2026-12-06', '2026-12-06'), '6 Dec');

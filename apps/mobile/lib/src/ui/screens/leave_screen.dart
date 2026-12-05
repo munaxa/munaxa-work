@@ -8,6 +8,7 @@ import '../widgets/common.dart';
 import '../widgets/leave_widgets.dart';
 import 'ask_leave_sheet.dart';
 import 'claim_sheet.dart';
+import 'leave_detail_sheet.dart';
 
 class LeaveData {
   const LeaveData(this.balances, this.types, this.requests, [this.claimTypes = const [], this.claims = const []]);
@@ -92,7 +93,7 @@ class LeaveScreen extends StatelessWidget {
                         children: [
                           Text(leaveTypeName(app, data.types, balance.leaveTypeId), style: type.small()),
                           const SizedBox(height: 4),
-                          Text(app.formats.hours(balance.availableMinutes), style: type.figure()),
+                          Text(app.formats.days(balance.availableMinutes), style: type.figure()),
                           Text(s.hoursAvailable('').trim(), style: type.tiny()),
                         ],
                       ),
@@ -127,13 +128,13 @@ class LeaveScreen extends StatelessWidget {
                   request: request,
                   types: data.types,
                   manager: app.me?.manager,
-                  onTap: request.canWithdraw ? () => _withdraw(context, app, request, reload) : null,
+                  onTap: () => _open(context, app, data, request, reload),
                 ),
               ],
             ],
           ),
         ),
-      if (data.requests.any((r) => r.canWithdraw)) Note(s.tapToCancel),
+      if (data.requests.isNotEmpty) Note(s.tapToCancel),
       if (data.claimTypes.isNotEmpty) ..._claims(context, app, data, reload),
     ];
   }
@@ -206,6 +207,18 @@ class LeaveScreen extends StatelessWidget {
     if (!context.mounted) return;
     showToast(context, result is ApiOk ? s.claimWithdrawn : problemText(app, result));
     await reload();
+  }
+
+  /// Who approves it and where each step stands, with a cancel button while it waits.
+  Future<void> _open(
+    BuildContext context,
+    AppState app,
+    LeaveData data,
+    LeaveRequest request,
+    Future<void> Function() reload,
+  ) async {
+    final cancel = await showLeaveDetailSheet(context, request: request, types: data.types, manager: app.me?.manager);
+    if (cancel == true && context.mounted && request.canWithdraw) await _withdraw(context, app, request, reload);
   }
 
   Future<void> _withdraw(

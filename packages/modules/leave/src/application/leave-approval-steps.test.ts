@@ -7,7 +7,7 @@ import { ADMINISTRATOR, configured, send, withOpeningBalance } from './leave-sce
 import type { Configured } from './leave-scenarios.js';
 import type { StepQueueView } from './approval-steps.use-case.js';
 import type { RequestsView } from './request-queries.js';
-import type { LeaveApprovalChainView } from '../contracts/views.js';
+import type { LeaveApprovalChainView, LeaveRequestView } from '../contracts/views.js';
 
 /**
  * Ordered approval steps (owner decision, 2 Dec 2026): sick leave goes to the company doctor, then
@@ -165,6 +165,41 @@ describe('ordered approval steps', () => {
     expect(hrQueue.items.map((item) => item.request.leaveRequestId)).toEqual([id]);
     expect(value(await decide(w, 'hr', id, 'approved', 4)).state).toBe('approved');
     expect((await chainOf(w, id)).steps).toHaveLength(3);
+  });
+
+  it('shows the employee where her own request stands, step by step, without who decided', async () => {
+    const w = await world();
+    const id = await askForLeave(w);
+    const mine = async (): Promise<LeaveRequestView> =>
+      w.configuration.harness.as(SARA, async () =>
+        value(
+          await w.employee.ask<LeaveRequestView>({
+            queryName: 'leave.my-request',
+            leaveRequestId: id,
+          } as never),
+        ),
+      );
+
+    expect((await mine()).awaiting).toBe('company_doctor');
+    expect((await mine()).stepDecisions).toEqual([]);
+
+    value(await decide(w, 'doctor', id, 'approved', 2));
+    value(await decide(w, 'manager', id, 'approved', 3));
+    const waiting = await mine();
+
+    expect(waiting.awaiting).toBe('hr');
+    expect(waiting.stepDecisions?.map(({ step, decision }) => [step, decision])).toEqual([
+      ['company_doctor', 'approved'],
+      ['line_manager', 'approved'],
+    ]);
+    expect(JSON.stringify(waiting.stepDecisions)).not.toContain(OMAR);
+    expect(JSON.stringify(waiting.stepDecisions)).not.toContain(DOCTOR);
+
+    value(await decide(w, 'hr', id, 'rejected', 4));
+    const ended = await mine();
+
+    expect(ended.awaiting).toBeUndefined();
+    expect(ended.stepDecisions?.at(-1)).toMatchObject({ step: 'hr', decision: 'rejected' });
   });
 
   it('ends at a rejection on any step, and frees the dates to be asked for again', async () => {

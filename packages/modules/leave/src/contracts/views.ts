@@ -194,6 +194,17 @@ export interface LeaveRequestView {
    * or the team view.
    */
   readonly ownDecision?: OwnDecisionView;
+  /**
+   * Each approval step decided so far, in order, with its answer and time; on the requester's own
+   * reads only, without who decided or their comment.
+   */
+  readonly stepDecisions?: readonly OwnStepDecisionView[];
+}
+
+export interface OwnStepDecisionView {
+  readonly step: 'line_manager' | 'hr' | 'company_doctor';
+  readonly decision: string;
+  readonly decidedAt: Date;
 }
 
 export interface OwnDecisionView {
