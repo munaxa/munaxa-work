@@ -111,8 +111,9 @@ flutter test --update-goldens --tags screenshots --run-skipped test/screens
 
 Firebase Cloud Messaging. A build gets its Firebase settings from `--dart-define`
 (`FIREBASE_API_KEY`, `FIREBASE_APP_ID`, `FIREBASE_MESSAGING_SENDER_ID`, `FIREBASE_PROJECT_ID`);
-`mobile-testing-apk.yml` reads them from the repository variables `WORK_FIREBASE_*`. Without them
-push is off. After sign-in the app asks permission once and registers the phone
+`mobile-testing-apk.yml` reads them from `config/firebase-testing.json` (Testing Firebase project
+`munaxa-work`; public client values, as in google-services.json), and a repository variable
+`WORK_FIREBASE_*` replaces a value when set. A local build without them has push off. After sign-in the app asks permission once and registers the phone
 (`PUT /api/v1/me/push-device`); sign-out forgets it. A push that arrives while the app is open is
 shown at the top; a tapped one opens Team (an approval) or Leave (one's own request).
 
