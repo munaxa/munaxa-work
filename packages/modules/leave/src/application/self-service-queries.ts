@@ -15,6 +15,7 @@ import {
 import type { LeaveApprovalChainView, LeaveRequestView } from '../contracts/views.js';
 import type { LeaveDependencies } from './leave-dependencies.js';
 import type { RequestDecisionState } from '../domain/leave-request-state.js';
+import { stepAwaiting, type ApprovalStep } from '../domain/leave-vocabulary.js';
 
 /**
  * The employee's own leave, and a line manager's view of their team's.
@@ -54,6 +55,16 @@ const bounded = (query: { readonly limit?: number; readonly offset?: number }) =
 
 const EMPTY_PAGE: RequestsView = { items: [], total: 0 };
 
+/** The decisions nobody reversed, oldest first: one per approval step decided. */
+const inForceInOrder = (
+  decisions: readonly RequestDecisionState[],
+): readonly RequestDecisionState[] => {
+  const reversed = new Set(decisions.flatMap((one) => one.reversesDecisionId ?? []));
+  return [...decisions]
+    .filter((one) => one.reversesDecisionId === undefined && !reversed.has(one.id))
+    .sort((a, b) => a.sequence - b.sequence);
+};
+
 /** The decision in force on a request: the latest one nobody reversed. */
 const decisionInForce = (
   decisions: readonly RequestDecisionState[],
@@ -65,8 +76,11 @@ const decisionInForce = (
 };
 
 /**
- * The requester's own requests with the decision in force and the approver's comment (E14). Only
- * decided requests are looked up, in one transaction.
+ * The requester's own requests with the decision in force and the approver's comment (E14), and
+ * where the request stands on its approval steps: the step it waits on, and each step decided so
+ * far with its answer and time (owner test 5 Dec: the employee sees who approved and who is next).
+ * No approver identity or step comment other than the decision in force: the requester learns
+ * "Direct manager approved on 5 Dec", not who at HR or the doctor wrote what. Own reads only.
  */
 const withOwnDecisions = async (
   dependencies: LeaveDependencies,
@@ -75,25 +89,44 @@ const withOwnDecisions = async (
   dependencies.unitOfWork.execute(async (transaction) => {
     const answered: LeaveRequestView[] = [];
     for (const view of views) {
-      if (view.state !== 'approved' && view.state !== 'rejected') {
+      const steps = view.approvalSteps ?? [];
+      const decided = view.state === 'approved' || view.state === 'rejected';
+      if (!decided && (view.state !== 'pending_approval' || steps.length === 0)) {
         answered.push(view);
         continue;
       }
-      const found = decisionInForce(
-        await dependencies.stores.decisions.forRequest(transaction, view.leaveRequestId),
+      const decisions = await dependencies.stores.decisions.forRequest(
+        transaction,
+        view.leaveRequestId,
       );
-      answered.push(
-        found === undefined
-          ? view
+      const found = decided ? decisionInForce(decisions) : undefined;
+      const awaiting =
+        view.state === 'pending_approval' ? stepAwaiting(steps, decisions.length) : undefined;
+      const stepDecisions = inForceInOrder(decisions)
+        .map((decision, index) => ({ decision, step: steps[index] }))
+        .filter(
+          (one): one is { decision: RequestDecisionState; step: ApprovalStep } =>
+            one.step !== undefined,
+        )
+        .map(({ decision, step }) => ({
+          step,
+          decision: decision.decision,
+          decidedAt: decision.decidedAt,
+        }));
+      answered.push({
+        ...view,
+        ...(awaiting === undefined ? {} : { awaiting }),
+        ...(steps.length === 0 ? {} : { stepDecisions }),
+        ...(found === undefined
+          ? {}
           : {
-              ...view,
               ownDecision: {
                 decision: found.decision,
                 decidedAt: found.decidedAt,
                 ...(found.comment === undefined ? {} : { comment: found.comment }),
               },
-            },
-      );
+            }),
+      });
     }
     return answered;
   });

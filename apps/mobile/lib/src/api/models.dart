@@ -133,11 +133,17 @@ class LeaveRequest {
     this.dayCount = 0,
     this.requestedAt,
     this.awaiting,
+    this.approvalSteps = const [],
+    this.stepDecisions = const [],
+    this.comment,
+    this.finalDecision,
   });
 
   factory LeaveRequest.from(Object? json) {
     final map = _map(json);
     final days = map['days'];
+    final steps = map['approvalSteps'];
+    final own = map['ownDecision'];
     return LeaveRequest(
       id: _string(map['leaveRequestId']),
       employmentId: _string(map['employmentId']),
@@ -150,6 +156,10 @@ class LeaveRequest {
       dayCount: days is List ? days.length : 0,
       requestedAt: _instant(map['requestedAt']),
       awaiting: map['awaiting'] is String ? map['awaiting'] as String : null,
+      approvalSteps: steps is List ? steps.whereType<String>().toList() : const [],
+      stepDecisions: _items(map['stepDecisions']).map(StepDecision.from).toList(),
+      comment: own is Map && own['comment'] is String ? own['comment'] as String : null,
+      finalDecision: own is Map<String, Object?> ? StepDecision.from({...own, 'step': ''}) : null,
     );
   }
 
@@ -169,6 +179,18 @@ class LeaveRequest {
   /// The approval step an undecided request waits on, on a rule with ordered steps.
   final String? awaiting;
 
+  /// Who decides, in order (line_manager, hr, company_doctor); empty on a rule without named steps.
+  final List<String> approvalSteps;
+
+  /// Each step decided so far, in order, with its answer and time (own requests only).
+  final List<StepDecision> stepDecisions;
+
+  /// The approver's note on the decision in force, when there is one.
+  final String? comment;
+
+  /// The decision in force on a decided request (its step left blank).
+  final StepDecision? finalDecision;
+
   bool get waiting => state == 'submitted' || state == 'pending_approval';
 
   /// Whether it is the line manager's turn (always, on a rule without ordered steps).
@@ -178,6 +200,23 @@ class LeaveRequest {
   bool get declined => state == 'rejected';
   bool get ended => state == 'cancelled' || state == 'withdrawn';
   bool get canWithdraw => waiting || draft;
+}
+
+/// One approval step's answer on the employee's own request: which step, approved or rejected, when.
+class StepDecision {
+  const StepDecision({required this.step, required this.decision, this.decidedAt});
+
+  factory StepDecision.from(Json map) => StepDecision(
+    step: _string(map['step']),
+    decision: _string(map['decision']),
+    decidedAt: _instant(map['decidedAt']),
+  );
+
+  final String step;
+  final String decision;
+  final DateTime? decidedAt;
+
+  bool get approved => decision == 'approved';
 }
 
 class Money {
