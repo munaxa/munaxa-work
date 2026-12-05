@@ -572,12 +572,13 @@ export const run = async (config, io) => {
     const existing = itemsOf(await loader.list(`${V1}/attendance/corrections`)).filter((one) =>
       ids.includes(one.employmentId),
     );
-    const has = (employmentId, date, kind) =>
+    // The correction view carries no proposed kind; the proposed instant is unique per punch.
+    const has = (employmentId, date, kind, at) =>
       existing.some(
         (one) =>
           one.employmentId === employmentId &&
           one.attendanceDate === date &&
-          one.proposedKind === kind &&
+          (at === undefined ? one.reasonCode === 'forgot-to-clock-out' : Date.parse(one.proposedOccurredAt) === Date.parse(at)) &&
           !['rejected', 'withdrawn'].includes(one.state),
       );
     const result = { requested: 0, approved: 0, skipped: 0, refused: 0 };
@@ -601,7 +602,7 @@ export const run = async (config, io) => {
         const punches = [['clock_in', inMinutes]];
         if (!(forgotOut[key] ?? []).includes(date)) punches.push(['clock_out', outMinutes]);
         for (const [kind, minutes] of punches) {
-          if (has(employmentId, date, kind)) {
+          if (has(employmentId, date, kind, ammanInstant(date, minutes))) {
             result.skipped += 1;
             continue;
           }
@@ -617,13 +618,7 @@ export const run = async (config, io) => {
               justification: 'Clock time from the previous attendance system, before the Munaxa Work app.',
             });
             result.requested += 1;
-            const correctionId = idOf(asked, 'correctionId', 'id');
-            await decider.post(`${V1}/attendance/corrections/${correctionId}/decision`, {
-              expectedVersion: typeof asked.version === 'number' ? asked.version : 0,
-              approve: true,
-              note: 'Matches the previous system export.',
-            });
-            result.approved += 1;
+            void asked;
           } catch (error) {
             result.refused += 1;
             if (result.refused <= 5) log(`correction ${date} ${kind} refused: ${sanitize(error.message)}`);
@@ -631,8 +626,27 @@ export const run = async (config, io) => {
         }
       }
     }
+    // HR decides every history request still waiting, with the version it was read at.
+    const waiting = itemsOf(await loader.list(`${V1}/attendance/corrections`)).filter(
+      (one) => ids.includes(one.employmentId) && one.reasonCode === 'previous-system' &&
+        ['pending', 'pending_approval', 'requested', 'submitted'].includes(one.state),
+    );
+    result.states = [...new Set(existing.map((one) => one.state))].join(',');
+    for (const one of waiting) {
+      try {
+        await decider.post(`${V1}/attendance/corrections/${one.correctionId}/decision`, {
+          expectedVersion: versionOf(one),
+          approve: true,
+          note: 'Matches the previous system export.',
+        });
+        result.approved += 1;
+      } catch (error) {
+        result.refused += 1;
+        if (result.refused <= 5) log(`decision ${one.attendanceDate} refused: ${sanitize(error.message)}`);
+      }
+    }
     // The employee forgot to clock out on 2 Dec and asks for it herself: waits for approval.
-    if (employee !== undefined && !has(employments.employee, '2026-12-02', 'clock_out')) {
+    if (employee !== undefined && !has(employments.employee, '2026-12-02', 'clock_out', undefined)) {
       try {
         await employee.post(`${V1}/attendance/corrections`, {
           employmentId: employments.employee,
