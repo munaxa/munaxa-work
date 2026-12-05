@@ -34,7 +34,7 @@ class RequestRow extends StatelessWidget {
     final range = app.formats.range(request.fromDate, request.toDate);
     final managerName = manager?.name.inLanguage(app.language);
     final detail = [
-      if (request.totalMinutes > 0) app.formats.days(request.totalMinutes),
+      if (request.totalMinutes > 0) app.formats.leaveLength(request.totalMinutes, hourly: request.hourly),
       // Who it waits for now: after the manager approves, the next step is HR (or the doctor).
       if (request.waiting && request.awaiting == 'hr') app.s.waitingForHr
       else if (request.waiting && request.awaiting == 'company_doctor') app.s.waitingForDoctor

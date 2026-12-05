@@ -43,4 +43,10 @@ describe('the usual leave types (owner ask, 5 Dec 2026)', () => {
       expect(USUAL_LEAVE_TYPES.find((one) => one.code === code)?.steps[0]).toBe('company_doctor');
     }
   });
+
+  it('sends hourly leave through the same approval steps as day leave (owner, 5 Dec 2026)', () => {
+    for (const usual of USUAL_LEAVE_TYPES.filter((one) => one.unit === 'hours')) {
+      expect(usual.steps).toEqual(['line_manager', 'hr']);
+    }
+  });
 });

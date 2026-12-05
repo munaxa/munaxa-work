@@ -127,7 +127,7 @@ class _ApprovalCardState extends State<_ApprovalCard> {
     final detail = [
       leaveTypeName(app, widget.data.types, r.leaveTypeId),
       app.formats.range(r.fromDate, r.toDate),
-      if (r.totalMinutes > 0) app.formats.days(r.totalMinutes),
+      if (r.totalMinutes > 0) app.formats.leaveLength(r.totalMinutes, hourly: r.hourly),
     ].join(' · ');
     return CardBox(
       child: Column(

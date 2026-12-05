@@ -131,6 +131,7 @@ class LeaveRequest {
     required this.state,
     required this.version,
     this.dayCount = 0,
+    this.hourly = false,
     this.requestedAt,
     this.awaiting,
     this.approvalSteps = const [],
@@ -154,6 +155,7 @@ class LeaveRequest {
       state: _string(map['state']),
       version: _int(map['version']),
       dayCount: days is List ? days.length : 0,
+      hourly: days is List && days.any((day) => day is Map && day['portion'] == 'hours'),
       requestedAt: _instant(map['requestedAt']),
       awaiting: map['awaiting'] is String ? map['awaiting'] as String : null,
       approvalSteps: steps is List ? steps.whereType<String>().toList() : const [],
@@ -174,6 +176,9 @@ class LeaveRequest {
   final String state;
   final int version;
   final int dayCount;
+
+  /// Asked for from one time to another (an hourly leave type): its length reads in hours.
+  final bool hourly;
   final DateTime? requestedAt;
 
   /// The approval step an undecided request waits on, on a rule with ordered steps.
