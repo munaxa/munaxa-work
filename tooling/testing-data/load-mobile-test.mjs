@@ -36,6 +36,7 @@ import { DEMO_DATASET } from './demo-dataset.mjs';
 import { PAYROLL_GROUP, payrollPeriod } from './demo-company.mjs';
 import { peopleSteps } from './employee-steps.mjs';
 import { attendanceSteps, compensationSteps, leaveSteps, organizationSteps } from './load-steps.mjs';
+import { admitMembers } from './admit-members.mjs';
 import { answerChallenge, cookieValue, totp, totpParameters } from './second-factor.mjs';
 import { guardTargets } from './target-guard.mjs';
 import { ApiError, TENANT_HEADER, createWorkClient, itemsOf, sanitize } from './work-client.mjs';
@@ -189,6 +190,7 @@ export const loadConfig = (env) => {
       ? { identifier: env.APPROVER_IDENTIFIER, password: env.APPROVER_PASSWORD || env.LOADER_PASSWORD }
       : undefined,
     testPassword: env.TEST_PASSWORD || undefined,
+    approverSub: env.APPROVER_SUB || undefined,
     site: {
       name: env.SITE_NAME || 'Amman office (test site)',
       latitude: env.SITE_LAT === undefined ? undefined : Number(env.SITE_LAT),
@@ -505,6 +507,10 @@ export const run = async (config, io) => {
         return undefined;
       })
     : undefined;
+  // The approver is a member of the demo tenant like any member HR admits (by account sub).
+  if (config.approverSub && (want('attendance') || want('payroll'))) {
+    await admitMembers(loader, [config.approverSub], { dryRun: false, counts: { created: 0, existing: 0 }, write: log });
+  }
   const approver =
     config.approver && (want('attendance') || want('payroll'))
       ? await clientFor(config, io, config.approver, { needMfa: true }).catch((error) => {
