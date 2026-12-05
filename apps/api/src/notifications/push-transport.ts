@@ -132,10 +132,12 @@ export class FcmPushTransport implements PushTransport {
       );
       if (response.ok) return { delivered: true };
       const status = await errorStatusOf(response);
-      // 404 UNREGISTERED: the app was removed or its data cleared; the token will never work
-      // again. A 400 is not treated so: it may be this message, and forgetting every phone because
-      // of one bad message would be worse than one failed push.
-      if (response.status === 404 || status === 'UNREGISTERED') {
+      // UNREGISTERED (sent with a 404): the app was removed or its data cleared; the token will
+      // never work again. Only that error code forgets the phone: a bare 404 can also mean a wrong
+      // project id, and forgetting every phone of every member because of one misconfiguration
+      // would be worse than failed pushes (security review of work#113, L-2). A 400 is not treated
+      // so either: it may be this message.
+      if (status === 'UNREGISTERED') {
         return { delivered: false, unregistered: true };
       }
       if (response.status === 401) this.#accessToken = undefined;

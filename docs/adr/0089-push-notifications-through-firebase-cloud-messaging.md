@@ -59,6 +59,14 @@ checks for news itself is put to sleep by Android and is late or silent.
 - Push works only after the owner creates the Firebase project, puts the service account key in
   the Work API's secret, sets `NOTIFICATIONS_PUSH_TRANSPORT=fcm` in the Testing stack, and adds the
   app's Firebase settings to the APK build.
+- The service account behind `FCM_SERVICE_ACCOUNT_JSON` is a **dedicated** one holding only the
+  role *Firebase Cloud Messaging API Admin* (`roles/firebasecloudmessaging.admin`), never the
+  default `firebase-adminsdk` account, which can also manage the project's other Firebase services.
+  Its key lives only in AWS Secrets Manager; rotate it by adding a new key, updating the secret and
+  deleting the old key (security review of work#113, L-4).
+- The app's Firebase API key ships inside every APK. Restrict it in Google Cloud (Credentials) to
+  the Android app `com.munaxa.work` with its signing certificate fingerprints, and to the Firebase
+  APIs the app uses (security review of work#113, I-2).
 - Google receives the token, the title and the body of each push. That is why the text carries no
   personal or business detail.
 - iPhone needs an Apple push key uploaded to Firebase when the iPhone app is built (TestFlight).

@@ -41,28 +41,36 @@ export class PushSender {
       this.log('no-phone', key, correlationId);
       return;
     }
-    for (const target of targets) {
-      const text = renderPush(key, target.language);
-      try {
-        const outcome = await this.transport.send({
-          token: target.token,
-          title: text.title,
-          body: text.body,
-          screen: text.screen,
-          correlationId,
-          templateKey: key,
-        });
-        if (outcome.delivered) {
-          this.log('delivered', key, correlationId, { transport: this.transport.name });
-        } else if (outcome.unregistered === true) {
-          await this.devices.drop(target.token);
-          this.log('unregistered', key, correlationId);
-        } else {
-          this.log('failed', key, correlationId, { error: outcome.error });
-        }
-      } catch (error: unknown) {
-        this.log('failed', key, correlationId, { error: nameOf(error) });
+    // Every phone at once, so a slow Firebase holds the request that raised the event for one
+    // timeout, not one per phone (security review of work#113, L-3).
+    await Promise.all(targets.map((target) => this.toPhone(target, key, correlationId)));
+  }
+
+  private async toPhone(
+    target: PushTarget,
+    key: PushTemplateKey,
+    correlationId: string,
+  ): Promise<void> {
+    const text = renderPush(key, target.language);
+    try {
+      const outcome = await this.transport.send({
+        token: target.token,
+        title: text.title,
+        body: text.body,
+        screen: text.screen,
+        correlationId,
+        templateKey: key,
+      });
+      if (outcome.delivered) {
+        this.log('delivered', key, correlationId, { transport: this.transport.name });
+      } else if (outcome.unregistered === true) {
+        await this.devices.drop(target.token);
+        this.log('unregistered', key, correlationId);
+      } else {
+        this.log('failed', key, correlationId, { error: outcome.error });
       }
+    } catch (error: unknown) {
+      this.log('failed', key, correlationId, { error: nameOf(error) });
     }
   }
 

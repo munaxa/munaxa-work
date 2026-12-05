@@ -126,6 +126,17 @@ describe('ADR-0089 push notification configuration', () => {
         FCM_SERVICE_ACCOUNT_JSON: '{"project_id":"x"}',
       }),
     ).toThrow(/FCM_SERVICE_ACCOUNT_JSON/);
+    expect(() =>
+      loadEnvironment({
+        ...base,
+        NOTIFICATIONS_PUSH_TRANSPORT: 'fcm',
+        FCM_SERVICE_ACCOUNT_JSON: JSON.stringify({
+          project_id: 'x',
+          client_email: 'y@x.iam.gserviceaccount.com',
+          private_key: 'not a key',
+        }),
+      }),
+    ).toThrow(/FCM_SERVICE_ACCOUNT_JSON/);
   });
 
   it('reads a complete Firebase configuration', () => {

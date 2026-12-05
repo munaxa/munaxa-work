@@ -325,7 +325,10 @@ const validServiceAccount = (json: string | undefined): boolean => {
     return (
       typeof value['project_id'] === 'string' &&
       typeof value['client_email'] === 'string' &&
-      typeof value['private_key'] === 'string'
+      typeof value['private_key'] === 'string' &&
+      // The same test the transport makes, so a key it would refuse stops the boot instead of
+      // switching push off without a word (security review of work#113, I-1).
+      value['private_key'].includes('PRIVATE KEY')
     );
   } catch {
     return false;

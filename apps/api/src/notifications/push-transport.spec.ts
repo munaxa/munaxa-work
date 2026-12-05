@@ -107,6 +107,15 @@ describe('FCM push transport', () => {
       error: expect.stringContaining('400') as unknown,
     });
 
+    // A 404 without UNREGISTERED (a wrong project id, for one) must not forget every phone.
+    const wrongProject = stage(() =>
+      Response.json({ error: { status: 'NOT_FOUND' } }, { status: 404 }),
+    );
+    await expect(wrongProject.transport.send(message)).resolves.toMatchObject({
+      delivered: false,
+      error: expect.stringContaining('404') as unknown,
+    });
+
     const offline = new FcmPushTransport(account, () => Promise.reject(new TypeError('offline')));
     await expect(offline.send(message)).resolves.toMatchObject({ delivered: false });
   });
