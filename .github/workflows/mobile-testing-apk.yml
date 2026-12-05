@@ -50,23 +50,34 @@ jobs:
         run: flutter test
 
       # The build number is the run number, so every APK installs over the one before it.
-      # Push notifications (ADR-0089): the app's Firebase settings, from repository variables (not
-      # secrets: they ship inside every APK, as google-services.json would). Unset, push is off.
+      # Push notifications (ADR-0089): the app's Firebase settings for Testing (Firebase project
+      # munaxa-work, app com.munaxa.work) are committed in apps/mobile/config/firebase_testing.json.
+      # They are not secrets: they ship inside every APK, as google-services.json would. A repository
+      # variable WORK_FIREBASE_* replaces the committed value when set.
       - name: Build
         working-directory: apps/mobile
         env:
-          FIREBASE_API_KEY: ${{ vars.WORK_FIREBASE_API_KEY }}
-          FIREBASE_APP_ID: ${{ vars.WORK_FIREBASE_APP_ID }}
-          FIREBASE_MESSAGING_SENDER_ID: ${{ vars.WORK_FIREBASE_MESSAGING_SENDER_ID }}
-          FIREBASE_PROJECT_ID: ${{ vars.WORK_FIREBASE_PROJECT_ID }}
-        run: >
-          flutter build apk --release -PmunaxaTestingSigning=true
-          --build-number=${{ github.run_number }}
-          --dart-define=MUNAXA_APP_VERSION=1.0.${{ github.run_number }}
-          --dart-define=FIREBASE_API_KEY="$FIREBASE_API_KEY"
-          --dart-define=FIREBASE_APP_ID="$FIREBASE_APP_ID"
-          --dart-define=FIREBASE_MESSAGING_SENDER_ID="$FIREBASE_MESSAGING_SENDER_ID"
-          --dart-define=FIREBASE_PROJECT_ID="$FIREBASE_PROJECT_ID"
+          VAR_FIREBASE_API_KEY: ${{ vars.WORK_FIREBASE_API_KEY }}
+          VAR_FIREBASE_APP_ID: ${{ vars.WORK_FIREBASE_APP_ID }}
+          VAR_FIREBASE_MESSAGING_SENDER_ID: ${{ vars.WORK_FIREBASE_MESSAGING_SENDER_ID }}
+          VAR_FIREBASE_PROJECT_ID: ${{ vars.WORK_FIREBASE_PROJECT_ID }}
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          setting() {
+            local name="$1" override="VAR_$1"
+            if [ -n "${!override}" ]; then printf '%s' "${!override}"; else jq -er --arg n "$name" '.[$n]' config/firebase_testing.json; fi
+          }
+          api_key="$api_key"
+          app_id="$app_id"
+          sender_id="$sender_id"
+          project_id="$project_id"
+          flutter build apk --release -PmunaxaTestingSigning=true \
+            --build-number="$RUN_NUMBER" \
+            --dart-define=MUNAXA_APP_VERSION="1.0.$RUN_NUMBER" \
+            --dart-define=FIREBASE_API_KEY="$api_key" \
+            --dart-define=FIREBASE_APP_ID="$app_id" \
+            --dart-define=FIREBASE_MESSAGING_SENDER_ID="$sender_id" \
+            --dart-define=FIREBASE_PROJECT_ID="$project_id"
 
       - name: The APK is signed with the Testing key
         working-directory: apps/mobile
