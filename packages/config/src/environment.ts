@@ -6,6 +6,7 @@ import {
   type PlatformAuthenticationConfiguration,
 } from './platform-authentication.js';
 import { tokenGrantIssues } from './grant-source.js';
+import { pushIssues } from './push-source.js';
 
 /**
  * Environment variables are strings, and `z.coerce.boolean()` is the wrong tool for them: it
@@ -227,6 +228,10 @@ export const environmentSchema = z.object({
   /** An SES configuration set, for bounce and complaint events. Optional. */
   NOTIFICATIONS_SES_CONFIGURATION_SET: z.string().min(1).optional(),
 
+  /** Push to the Munaxa Work app (ADR-0089): `none` (default), `log` (not production), `fcm`. */
+  NOTIFICATIONS_PUSH_TRANSPORT: z.enum(['none', 'log', 'fcm']).default('none'),
+  FCM_SERVICE_ACCOUNT_JSON: z.string().min(2).max(20_000).optional(),
+
   /**
    * Where document files live (H-6).
    *
@@ -297,6 +302,7 @@ const refineEnvironment = (environment: Environment): readonly string[] => [
   ...licensingIssues(environment),
   ...hardeningIssues(environment),
   ...integrationIssues(environment),
+  ...pushIssues(environment),
   ...tokenGrantIssues(environment),
 ];
 

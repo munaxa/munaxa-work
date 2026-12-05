@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Munaxa Work brand (Palette.brand), the tint of a push's icon. -->
+    <color name="notification_accent">#FF6E1E43</color>
+</resources>

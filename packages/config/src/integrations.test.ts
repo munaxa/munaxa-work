@@ -103,3 +103,55 @@ describe('H-6 document storage configuration', () => {
     expect(environment.DOCUMENTS_MAX_UPLOAD_BYTES).toBe(25 * 1_024 * 1_024);
   });
 });
+
+describe('ADR-0089 push notification configuration', () => {
+  const key = JSON.stringify({
+    project_id: 'munaxa-work',
+    client_email: 'push@munaxa-work.iam.gserviceaccount.com',
+    private_key: '-----BEGIN PRIVATE KEY-----\nAAAA\n-----END PRIVATE KEY-----\n',
+  });
+
+  it('sends no push by default, as before', () => {
+    expect(loadEnvironment(base).NOTIFICATIONS_PUSH_TRANSPORT).toBe('none');
+  });
+
+  it('needs a service account key for Firebase', () => {
+    expect(() => loadEnvironment({ ...base, NOTIFICATIONS_PUSH_TRANSPORT: 'fcm' })).toThrow(
+      /FCM_SERVICE_ACCOUNT_JSON/,
+    );
+    expect(() =>
+      loadEnvironment({
+        ...base,
+        NOTIFICATIONS_PUSH_TRANSPORT: 'fcm',
+        FCM_SERVICE_ACCOUNT_JSON: '{"project_id":"x"}',
+      }),
+    ).toThrow(/FCM_SERVICE_ACCOUNT_JSON/);
+    expect(() =>
+      loadEnvironment({
+        ...base,
+        NOTIFICATIONS_PUSH_TRANSPORT: 'fcm',
+        FCM_SERVICE_ACCOUNT_JSON: JSON.stringify({
+          project_id: 'x',
+          client_email: 'y@x.iam.gserviceaccount.com',
+          private_key: 'not a key',
+        }),
+      }),
+    ).toThrow(/FCM_SERVICE_ACCOUNT_JSON/);
+  });
+
+  it('reads a complete Firebase configuration', () => {
+    const environment = loadEnvironment({
+      ...base,
+      NOTIFICATIONS_PUSH_TRANSPORT: 'fcm',
+      FCM_SERVICE_ACCOUNT_JSON: key,
+    });
+
+    expect(environment.NOTIFICATIONS_PUSH_TRANSPORT).toBe('fcm');
+  });
+
+  it('refuses the log transport in production', () => {
+    expect(() => loadEnvironment({ ...production, NOTIFICATIONS_PUSH_TRANSPORT: 'log' })).toThrow(
+      /NOTIFICATIONS_PUSH_TRANSPORT/,
+    );
+  });
+});
