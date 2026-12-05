@@ -82,6 +82,55 @@ const decisionInForce = (
  * No approver identity or step comment other than the decision in force: the requester learns
  * "Direct manager approved on 5 Dec", not who at HR or the doctor wrote what. Own reads only.
  */
+/** Each step decided so far, in order: its answer and time, never who decided. */
+const stepAnswers = (
+  steps: readonly ApprovalStep[],
+  decisions: readonly RequestDecisionState[],
+): NonNullable<LeaveRequestView['stepDecisions']> =>
+  steps.flatMap((step, index) => {
+    const decision = inForceInOrder(decisions)[index];
+    return decision === undefined
+      ? []
+      : [{ step, decision: decision.decision, decidedAt: decision.decidedAt }];
+  });
+
+/** The decision in force with the approver's comment, as the requester may read it. */
+const ownDecisionOf = (
+  found: RequestDecisionState | undefined,
+): Pick<LeaveRequestView, 'ownDecision'> =>
+  found === undefined
+    ? {}
+    : {
+        ownDecision: {
+          decision: found.decision,
+          decidedAt: found.decidedAt,
+          ...(found.comment === undefined ? {} : { comment: found.comment }),
+        },
+      };
+
+/** One own request with where it stands, from its decisions. */
+const ownStanding = (
+  view: LeaveRequestView,
+  decisions: readonly RequestDecisionState[],
+): LeaveRequestView => {
+  const steps = view.approvalSteps ?? [];
+  const decided = view.state === 'approved' || view.state === 'rejected';
+  const awaiting =
+    view.state === 'pending_approval' ? stepAwaiting(steps, decisions.length) : undefined;
+  return {
+    ...view,
+    ...(awaiting === undefined ? {} : { awaiting }),
+    ...(steps.length === 0 ? {} : { stepDecisions: stepAnswers(steps, decisions) }),
+    ...ownDecisionOf(decided ? decisionInForce(decisions) : undefined),
+  };
+};
+
+/** Whether a request has anything to look up: decided, or waiting on named steps. */
+const needsDecisions = (view: LeaveRequestView): boolean =>
+  view.state === 'approved' ||
+  view.state === 'rejected' ||
+  (view.state === 'pending_approval' && (view.approvalSteps ?? []).length > 0);
+
 const withOwnDecisions = async (
   dependencies: LeaveDependencies,
   views: readonly LeaveRequestView[],
@@ -89,44 +138,14 @@ const withOwnDecisions = async (
   dependencies.unitOfWork.execute(async (transaction) => {
     const answered: LeaveRequestView[] = [];
     for (const view of views) {
-      const steps = view.approvalSteps ?? [];
-      const decided = view.state === 'approved' || view.state === 'rejected';
-      if (!decided && (view.state !== 'pending_approval' || steps.length === 0)) {
-        answered.push(view);
-        continue;
-      }
-      const decisions = await dependencies.stores.decisions.forRequest(
-        transaction,
-        view.leaveRequestId,
+      answered.push(
+        needsDecisions(view)
+          ? ownStanding(
+              view,
+              await dependencies.stores.decisions.forRequest(transaction, view.leaveRequestId),
+            )
+          : view,
       );
-      const found = decided ? decisionInForce(decisions) : undefined;
-      const awaiting =
-        view.state === 'pending_approval' ? stepAwaiting(steps, decisions.length) : undefined;
-      const stepDecisions = inForceInOrder(decisions)
-        .map((decision, index) => ({ decision, step: steps[index] }))
-        .filter(
-          (one): one is { decision: RequestDecisionState; step: ApprovalStep } =>
-            one.step !== undefined,
-        )
-        .map(({ decision, step }) => ({
-          step,
-          decision: decision.decision,
-          decidedAt: decision.decidedAt,
-        }));
-      answered.push({
-        ...view,
-        ...(awaiting === undefined ? {} : { awaiting }),
-        ...(steps.length === 0 ? {} : { stepDecisions }),
-        ...(found === undefined
-          ? {}
-          : {
-              ownDecision: {
-                decision: found.decision,
-                decidedAt: found.decidedAt,
-                ...(found.comment === undefined ? {} : { comment: found.comment }),
-              },
-            }),
-      });
     }
     return answered;
   });
