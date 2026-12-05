@@ -49,4 +49,12 @@ describe('the usual leave types (owner ask, 5 Dec 2026)', () => {
       expect(usual.steps).toEqual(['line_manager', 'hr']);
     }
   });
+
+  it('matches the copy the Testing loader uses (tooling/testing-data/usual-leave-types.mjs)', async () => {
+    const copy = new URL('../../../../tooling/testing-data/usual-leave-types.mjs', import.meta.url);
+    const loaded = (await import(copy.href)) as { readonly USUAL_LEAVE_TYPES: unknown };
+    expect(JSON.parse(JSON.stringify(loaded.USUAL_LEAVE_TYPES))).toEqual(
+      JSON.parse(JSON.stringify(USUAL_LEAVE_TYPES)),
+    );
+  });
 });

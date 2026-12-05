@@ -65,7 +65,7 @@ export const PEOPLE = [
   },
 ];
 
-export const SECTIONS = ['people', 'logins', 'site', 'attendance', 'leave', 'claims', 'letters', 'payroll', 'check'];
+export const SECTIONS = ['people', 'logins', 'leave-types', 'site', 'attendance', 'leave', 'claims', 'letters', 'payroll', 'check'];
 
 // ------------------------------------------------------------------------------------------------
 // Small helpers

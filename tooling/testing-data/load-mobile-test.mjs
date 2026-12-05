@@ -27,7 +27,7 @@
  *
  * Optional: SITE_RADIUS (metres, default 200), HISTORY_FROM (default 2026-10-25),
  * HISTORY_TO (default yesterday), PAYROLL_MONTHS (default 2026-09,2026-10,2026-11),
- * ONLY (comma list of sections: people,logins,site,attendance,leave,claims,letters,payroll,check).
+ * ONLY (comma list of sections: people,logins,leave-types,site,attendance,leave,claims,letters,payroll,check).
  */
 
 import { pathToFileURL } from 'node:url';
@@ -40,6 +40,7 @@ import { ApiError, itemsOf, sanitize } from './work-client.mjs';
 
 import { NATIVE_CLIENT, PEOPLE, V1, clientFor, identityPost, loadConfig } from './load-mobile-test-support.mjs';
 import { historySections } from './load-mobile-test-history.mjs';
+import { leaveTypeSections } from './load-mobile-test-leave-types.mjs';
 import { requestSections } from './load-mobile-test-requests.mjs';
 
 export { PEOPLE, loadConfig, simplePdf } from './load-mobile-test-support.mjs';
@@ -242,6 +243,7 @@ export const run = async (config, io) => {
       : undefined;
 
   const ctx = { config, io, log, outcome, want, section, loader, employments, ids, employee, manager, approver, leaveTypes, accounts };
+  await leaveTypeSections(ctx);
   await historySections(ctx);
   await requestSections(ctx);
   log(`RESULT ${JSON.stringify(outcome)}`);
