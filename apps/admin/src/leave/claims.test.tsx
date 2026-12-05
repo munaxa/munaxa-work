@@ -89,7 +89,9 @@ describe('the overtime and reimbursement screen', () => {
   it('shows where each step of a claim stands, like leave', () => {
     const t = translator('en');
     const managerApproved = claim({
-      decisions: [{ step: 'line_manager', decision: 'approved', decidedAt: '2026-06-11T09:00:00.000Z' }],
+      decisions: [
+        { step: 'line_manager', decision: 'approved', decidedAt: '2026-06-11T09:00:00.000Z' },
+      ],
     });
     expect(stepProgress(t, managerApproved)).toBe(
       'Direct manager approved (2026-06-11), then HR officer waiting now',
@@ -97,9 +99,13 @@ describe('the overtime and reimbursement screen', () => {
     expect(stepProgress(t, OVERTIME)).toBe('Direct manager waiting now, then HR officer not yet');
     const rejected = claim({
       state: 'rejected',
-      decisions: [{ step: 'line_manager', decision: 'rejected', decidedAt: '2026-06-11T09:00:00.000Z' }],
+      decisions: [
+        { step: 'line_manager', decision: 'rejected', decidedAt: '2026-06-11T09:00:00.000Z' },
+      ],
     });
-    expect(stepProgress(t, rejected)).toBe('Direct manager rejected (2026-06-11), then HR officer not needed');
+    expect(stepProgress(t, rejected)).toBe(
+      'Direct manager rejected (2026-06-11), then HR officer not needed',
+    );
     expect(render('en', true)).toContain('Approvals:');
   });
 
