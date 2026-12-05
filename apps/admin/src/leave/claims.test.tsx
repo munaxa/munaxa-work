@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
 import { translator, type Language } from '../shell/locale';
-import { ClaimQueue, ClaimTypeForm, ClaimTypes } from './claims';
+import { ClaimQueue, ClaimTypeForm, ClaimTypes, stepProgress } from './claims';
 import type { ClaimTypeView, ClaimView } from './claim-values';
 
 /**
@@ -84,6 +84,29 @@ describe('the overtime and reimbursement screen', () => {
     expect(markup).toContain('17:00 to 19:30');
     expect(markup).toContain('href="/leave/claims/0190a0a0-0000-7000-8000-0000000000c1/document"');
     expect(markup.match(/name="decision"/g)).toHaveLength(2);
+  });
+
+  it('shows where each step of a claim stands, like leave', () => {
+    const t = translator('en');
+    const managerApproved = claim({
+      decisions: [
+        { step: 'line_manager', decision: 'approved', decidedAt: '2026-06-11T09:00:00.000Z' },
+      ],
+    });
+    expect(stepProgress(t, managerApproved)).toBe(
+      'Direct manager approved (2026-06-11), then HR officer waiting now',
+    );
+    expect(stepProgress(t, OVERTIME)).toBe('Direct manager waiting now, then HR officer not yet');
+    const rejected = claim({
+      state: 'rejected',
+      decisions: [
+        { step: 'line_manager', decision: 'rejected', decidedAt: '2026-06-11T09:00:00.000Z' },
+      ],
+    });
+    expect(stepProgress(t, rejected)).toBe(
+      'Direct manager rejected (2026-06-11), then HR officer not needed',
+    );
+    expect(render('en', true)).toContain('Approvals:');
   });
 
   it('only lists claims for someone who cannot approve', () => {

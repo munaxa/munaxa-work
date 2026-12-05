@@ -68,8 +68,8 @@ void main() {
 
   testWidgets('tapping a waiting request shows the approvers and can cancel it', (tester) async {
     final backend = await openLeave(tester);
-    expect(find.textContaining('Waiting for HR'), findsOneWidget);
-    await tester.tap(find.textContaining('Waiting for HR'));
+    expect(find.textContaining('days · Waiting for HR'), findsOneWidget);
+    await tester.tap(find.textContaining('days · Waiting for HR'));
     await settle(tester);
 
     expect(find.text('Approvals'), findsOneWidget);

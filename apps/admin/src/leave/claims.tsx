@@ -61,6 +61,28 @@ const ClaimSteps = ({ t, steps }: { readonly t: Translate; readonly steps: reado
   );
 };
 
+/**
+ * Where each step of a claim stands, in order, as the employee sees it in the app (owner ask,
+ * 5 Dec 2026): "Direct manager approved (3 Dec), then HR officer waiting now".
+ */
+export const stepProgress = (t: Translate, claim: ClaimView): string => {
+  const decided = claim.decisions.length;
+  return claim.approvalSteps
+    .map((step, index) => {
+      const decision = claim.decisions[index];
+      const state =
+        decision !== undefined
+          ? `${t(`admin.claims.stepState.${decision.decision}`)} (${decision.decidedAt.slice(0, 10)})`
+          : claim.state !== 'pending_approval'
+            ? t('admin.claims.stepState.notNeeded')
+            : index === decided
+              ? t('admin.claims.stepState.waiting')
+              : t('admin.claims.stepState.notYet');
+      return `${t(`admin.leaveSteps.step.${step}`)} ${state}`;
+    })
+    .join(t('admin.leaveSteps.then'));
+};
+
 const ClaimDecision = ({ t, back, claim }: Shared & { readonly claim: ClaimView }): ReactNode => (
   <form action={decideClaim} className="flex flex-col gap-2">
     <input type="hidden" name="back" value={back} />
@@ -93,6 +115,11 @@ const ClaimLine = ({
       {claim.project === undefined ? '' : ` · ${claim.project}`} ·{' '}
       {t(`admin.claims.state.${claim.state}`)}
     </div>
+    {claim.approvalSteps.length === 0 ? null : (
+      <div className="text-muted-foreground">
+        {t('admin.claims.approvals')} {stepProgress(t, claim)}
+      </div>
+    )}
     {claim.note === undefined ? null : <p className="whitespace-pre-wrap">{claim.note}</p>}
     {claim.hasDocument ? (
       <a

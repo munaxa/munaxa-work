@@ -27,6 +27,10 @@ class FakeBackend {
 
   bool clockedIn = true;
 
+  /// A direct report's reimbursement waits on the manager's step (owner ask, 5 Dec 2026).
+  bool teamClaim = false;
+  final List<Map<String, Object?>> claimDecisions = [];
+
   /// The company checks where people clock in (ADR-0084), and whether this phone is outside it.
   bool locationRequired = false;
   bool outsideArea = false;
@@ -322,8 +326,56 @@ class FakeBackend {
           'currency': 'JOD',
           'state': 'pending_approval',
           'version': 1,
+          'note': 'Client visit in Zarqa',
+          'hasDocument': true,
+          // The manager approved; it now waits for HR, as a leave request does.
+          'approvalSteps': ['line_manager', 'hr'],
+          'awaiting': 'hr',
+          'decisions': [
+            {'step': 'line_manager', 'decision': 'approved', 'decidedAt': '2026-12-04T09:00:00Z', 'comment': 'Fine'},
+          ],
+        },
+        {
+          'claimId': 'c-0',
+          'kind': 'overtime',
+          'typeName': {'en': 'Overtime on a working day', 'ar': 'عمل إضافي في يوم عمل'},
+          'workDate': '2026-11-10',
+          'startTime': '17:00',
+          'endTime': '19:30',
+          'minutes': 150,
+          'project': 'Year-end stock count',
+          'state': 'rejected',
+          'version': 2,
+          'approvalSteps': ['line_manager', 'hr'],
+          'decisions': [
+            {
+              'step': 'line_manager',
+              'decision': 'rejected',
+              'decidedAt': '2026-11-11T09:00:00Z',
+              'comment': 'Not agreed beforehand',
+            },
+          ],
         },
       ]),
+      ('GET', '/my-team/leave/claims') => _json([
+        if (teamClaim)
+          {
+            'claimId': 'c-2',
+            'employmentId': 'e-2',
+            'kind': 'expense',
+            'typeName': {'en': 'Vehicle fuel', 'ar': 'وقود المركبة'},
+            'workDate': '2026-12-03',
+            'amount': '20.000',
+            'currency': 'JOD',
+            'note': 'Site visit',
+            'state': 'pending_approval',
+            'version': 1,
+            'approvalSteps': ['line_manager', 'hr'],
+            'awaiting': 'line_manager',
+            'decisions': <Object?>[],
+          },
+      ]),
+      ('POST', '/my-team/leave/claims/c-2/decision') => _decideClaim(request),
       ('POST', '/me/leave/claims/c-1/withdrawal') => _withdrawClaim(),
       ('GET', '/me/leave/requests') => _json({
         'items': [
@@ -550,6 +602,11 @@ class FakeBackend {
   http.Response _decide(http.Request request) {
     decisions.add(jsonDecode(request.body) as Map<String, Object?>);
     return _json(_request('r-2', 'e-2', 'approved'));
+  }
+
+  http.Response _decideClaim(http.Request request) {
+    claimDecisions.add(jsonDecode(request.body) as Map<String, Object?>);
+    return _json({'claimId': 'c-2', 'state': 'pending_approval', 'version': 2});
   }
 
   /// This phone's push registrations, as the server holds them (Work ADR-0089).
