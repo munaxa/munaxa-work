@@ -13,6 +13,13 @@ import {
   type IntegrationLogger,
 } from './email-transport.js';
 import { S3DocumentStorage } from './s3-document-storage.js';
+import { PushDeviceBook } from '../notifications/push-devices.js';
+import { PushSender } from '../notifications/push-sender.js';
+import {
+  FcmPushTransport,
+  LoggingPushTransport,
+  parseServiceAccount,
+} from '../notifications/push-transport.js';
 
 /**
  * The outside services this deployment uses, chosen once from the environment (H-6).
@@ -29,6 +36,8 @@ export interface Integrations {
   /** The email transport, when notifications are delivered at all (`NOTIFICATIONS_EMAIL_TRANSPORT`). */
   readonly mail:
     { readonly transport: EmailTransport; readonly publicUrl: string | undefined } | undefined;
+  /** Push notifications to the Munaxa Work app, when switched on (ADR-0089). */
+  readonly push: PushSender | undefined;
   readonly logger: IntegrationLogger;
   readonly documentStorage: StorageAccessPort;
   /** One line per integration, for the startup log. No secret, no address. */
@@ -65,13 +74,36 @@ export const integrationsFor = (
     addresses: new PostgresNotificationAddressBook(unitOfWork),
     mail:
       transport === undefined ? undefined : { transport, publicUrl: environment.WORK_PUBLIC_URL },
+    push: pushFor(environment, unitOfWork, logger),
     logger,
     documentStorage,
     description: {
       notifications: environment.NOTIFICATIONS_EMAIL_TRANSPORT,
+      push: environment.NOTIFICATIONS_PUSH_TRANSPORT,
       documentStorage: environment.DOCUMENTS_STORAGE,
     },
   };
+};
+
+const pushFor = (
+  environment: Environment,
+  unitOfWork: UnitOfWork,
+  logger: IntegrationLogger,
+): PushSender | undefined => {
+  const devices = new PushDeviceBook(unitOfWork);
+  switch (environment.NOTIFICATIONS_PUSH_TRANSPORT) {
+    case 'fcm': {
+      // loadEnvironment has already refused a missing or malformed key.
+      const account = parseServiceAccount(environment.FCM_SERVICE_ACCOUNT_JSON ?? '');
+      return account === undefined
+        ? undefined
+        : new PushSender(devices, new FcmPushTransport(account), logger);
+    }
+    case 'log':
+      return new PushSender(devices, new LoggingPushTransport(logger), logger);
+    case 'none':
+      return undefined;
+  }
 };
 
 const transportFor = (

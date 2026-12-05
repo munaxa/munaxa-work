@@ -31,7 +31,7 @@ class RecentRequest {
     title: leaveTypeName(app, types, request.leaveTypeId),
     detail: [
       app.formats.range(request.fromDate, request.toDate),
-      if (request.totalMinutes > 0) app.formats.days(request.totalMinutes),
+      if (request.totalMinutes > 0) app.formats.leaveLength(request.totalMinutes, hourly: request.hourly),
     ].join(' · '),
     pill: leaveStatePill(app, request),
     when: request.requestedAt,

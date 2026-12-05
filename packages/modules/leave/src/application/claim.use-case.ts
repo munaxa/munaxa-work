@@ -9,10 +9,18 @@ import {
 } from '@work/kernel';
 
 import { boundedText, claimRefusal, stateAfter, type ClaimState } from '../domain/leave-claim.js';
+import { LeaveEvents, leaveEvent, type LeaveEventName } from '../domain/leave-events.js';
 import { isoOf } from '../domain/leave-year.js';
 import { stepAwaiting, type ApprovalStep, type Decision } from '../domain/leave-vocabulary.js';
 import { checkedClaim, type RaiseOwnClaim } from './claim-checks.js';
-import { conflicted, currentActor, currentTenant, notFound, refusedBy } from './leave-context.js';
+import {
+  conflicted,
+  currentActor,
+  currentTenant,
+  notFound,
+  originOfCurrentRequest,
+  refusedBy,
+} from './leave-context.js';
 import { LeavePermissions } from './leave-permissions.js';
 import { audienceOf, teamOf } from './self-service-queries.js';
 import type { LeaveDependencies } from './leave-dependencies.js';
@@ -48,6 +56,26 @@ export interface ClaimChanged {
 }
 
 type Outcome = Result<ClaimChanged, HandlerFailure>;
+
+/** Queued for after the commit: who is told is the API's concern (ADR-0089). */
+const announce = (
+  transaction: Transaction,
+  eventName: LeaveEventName,
+  claim: ClaimState,
+  decisionsSoFar: number,
+  at: Date,
+): void => {
+  const awaiting = stepAwaiting(claim.approvalSteps, decisionsSoFar);
+  transaction.collect([
+    leaveEvent(
+      eventName,
+      { aggregateType: 'leave_claim', aggregateId: claim.id },
+      { employmentId: claim.employmentId, ...(awaiting === undefined ? {} : { awaiting }) },
+      originOfCurrentRequest(),
+      at,
+    ),
+  ]);
+};
 
 const raise = async (
   transaction: Transaction,
@@ -98,6 +126,7 @@ const raise = async (
   ) {
     throw new Error('The attachment was taken by another request at the same moment.');
   }
+  announce(transaction, LeaveEvents.claimSubmitted, claim, 0, now);
   return success({ claimId: claim.id, state: claim.state });
 };
 
@@ -190,6 +219,13 @@ const decide = async (
   if (!(await dependencies.stores.claims.update(transaction, next, command.expectedVersion))) {
     throw new Error('The claim changed meanwhile.');
   }
+  const eventName =
+    next.state === 'rejected'
+      ? LeaveEvents.claimRejected
+      : next.state === 'approved'
+        ? LeaveEvents.claimApproved
+        : LeaveEvents.claimStepApproved;
+  announce(transaction, eventName, next, sequence, now);
   return success({ claimId: claim.id, state: next.state });
 };
 

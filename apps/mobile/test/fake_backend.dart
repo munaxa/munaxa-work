@@ -6,6 +6,7 @@ import 'package:munaxa_work/src/api/work_api.dart';
 import 'package:munaxa_work/src/app/app_state.dart';
 import 'package:munaxa_work/src/app/location.dart';
 import 'package:munaxa_work/src/app/punch_queue.dart';
+import 'package:munaxa_work/src/app/push.dart';
 import 'package:munaxa_work/src/auth/identity_client.dart';
 import 'package:munaxa_work/src/auth/session.dart';
 import 'package:munaxa_work/src/auth/token_store.dart';
@@ -284,6 +285,8 @@ class FakeBackend {
         'directReports': 2,
       }),
       ('GET', '/me/attendance') => _json(_attendance()),
+      ('PUT', '/me/push-device') => _pushDevice(request),
+      ('POST', '/me/push-device/forget') => _forgetPushDevice(request),
       ('POST', '/me/attendance/events') => _punch(request),
       ('GET', '/me/leave/balances') => _json({
         'items': [
@@ -606,6 +609,21 @@ class FakeBackend {
     return _json({'claimId': 'c-2', 'state': 'pending_approval', 'version': 2});
   }
 
+  /// This phone's push registrations, as the server holds them (Work ADR-0089).
+  final Map<String, Map<String, Object?>> pushDevices = {};
+
+  http.Response _pushDevice(http.Request request) {
+    final body = jsonDecode(request.body) as Map<String, Object?>;
+    pushDevices[body['token']! as String] = body;
+    return http.Response('', 204);
+  }
+
+  http.Response _forgetPushDevice(http.Request request) {
+    final body = jsonDecode(request.body) as Map<String, Object?>;
+    pushDevices.remove(body['token']);
+    return http.Response('', 204);
+  }
+
   /// Claims taken back, by id (Work ADR-0087).
   final List<String> withdrawnClaims = [];
   final List<String> withdrawnRequests = [];
@@ -624,17 +642,17 @@ class FakeBackend {
       http.Response(jsonEncode(body), status, headers: {'content-type': 'application/json; charset=utf-8'});
 
   /// A signed-in app wired to this backend, with a stored session.
-  Future<AppState> signedInApp({String? language}) async {
+  Future<AppState> signedInApp({String? language, PushService? push}) async {
     final store = MemoryTokenStore()
       ..session = StoredSession(refreshToken: currentRefresh, organization: 'org-1');
     if (language != null) store.preferences['language'] = language;
-    return appWith(store);
+    return appWith(store, push: push);
   }
 
   /// Where the phone is, for punches and the clock card's map.
   final FakeLocation location = FakeLocation();
 
-  AppState appWith(TokenStore store, {BrowserSignIn? browser, DeviceLock? lock}) {
+  AppState appWith(TokenStore store, {BrowserSignIn? browser, DeviceLock? lock, PushService? push}) {
     final session = SessionController(
       config: realConfig,
       store: store,
@@ -650,6 +668,7 @@ class FakeBackend {
       punches: PunchQueue(store: store, api: api),
       lock: lock ?? FakeLock(),
       location: location,
+      push: push,
       clockMap: (context, at, language, onPlace) =>
           SampleClockMap(at: at, place: language == 'ar' ? 'الشميساني' : 'Shmeisani', onPlace: onPlace),
     );

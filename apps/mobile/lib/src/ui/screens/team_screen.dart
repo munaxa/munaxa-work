@@ -97,7 +97,7 @@ class TeamScreen extends StatelessWidget {
               detail: [
                 leaveTypeName(app, data.types, request.leaveTypeId),
                 app.formats.range(request.fromDate, request.toDate),
-                if (request.totalMinutes > 0) app.formats.days(request.totalMinutes),
+                if (request.totalMinutes > 0) app.formats.leaveLength(request.totalMinutes, hourly: request.hourly),
               ].join(' · '),
               decisionPath: '/my-team/leave/requests/${request.id}/decision',
               version: request.version,

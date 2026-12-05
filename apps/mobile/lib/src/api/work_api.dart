@@ -61,6 +61,9 @@ class WorkApi {
   Future<ApiResult<T>> post<T>(String path, Map<String, Object?> body, T Function(Object? json) parse) =>
       _call(() => config.api(path), 'POST', body, parse);
 
+  Future<ApiResult<T>> put<T>(String path, Map<String, Object?> body, T Function(Object? json) parse) =>
+      _call(() => config.api(path), 'PUT', body, parse);
+
   /// Uploads one file as the body of a POST (a document for a leave request, ADR-0086).
   Future<ApiResult<T>> upload<T>(
     String path,
@@ -115,9 +118,11 @@ class WorkApi {
       if (file != null) 'x-file-name': Uri.encodeComponent(file.name),
     };
     try {
-      final future = method == 'POST'
-          ? _http.post(uri, headers: headers, body: file?.bytes ?? jsonEncode(body))
-          : _http.get(uri, headers: headers);
+      final future = switch (method) {
+        'POST' => _http.post(uri, headers: headers, body: file?.bytes ?? jsonEncode(body)),
+        'PUT' => _http.put(uri, headers: headers, body: jsonEncode(body)),
+        _ => _http.get(uri, headers: headers),
+      };
       return await future.timeout(_timeout);
     } on Object {
       return null;

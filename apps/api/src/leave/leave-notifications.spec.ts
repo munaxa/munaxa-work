@@ -3,7 +3,7 @@ import { err, success, uuidV7, type DomainEvent, type Query } from '@work/kernel
 
 import type { EmailMessage, EmailTransport } from '../integrations/email-transport.js';
 
-import { LeaveNotifier, emailOnRecord } from './leave-notifications.js';
+import { LeaveNotifier, deliveriesFor, emailOnRecord } from './leave-notifications.js';
 
 /**
  * New-customer walkthrough E14 (2 Dec 2026): nobody was told anything when leave was asked for or
@@ -169,5 +169,84 @@ describe('leave emails (E14)', () => {
         { channel: 'email', value: 'b@x.example', isPrimary: true },
       ]),
     ).toBe('b@x.example');
+  });
+});
+
+describe('leave and claim push notifications (ADR-0089)', () => {
+  const pushStage = () => {
+    const pushed: [string, string][] = [];
+    const notifier = new LeaveNotifier(
+      {
+        ask: <T>(query: Query) => {
+          const value = answers(query as Query & Record<string, unknown>);
+          return Promise.resolve(
+            value === undefined
+              ? err({ kind: 'not_found' as const, resource: 'x' })
+              : success(value as T),
+          ) as never;
+        },
+      },
+      { addressOf: () => Promise.resolve(undefined) },
+      undefined,
+      { info: () => undefined, warn: () => undefined },
+      {
+        toPerson: (person, key) => {
+          pushed.push([person, key]);
+          return Promise.resolve();
+        },
+      },
+    );
+    return { notifier, pushed };
+  };
+  const job = { employmentId: HIBA_JOB, fromDate: '2026-12-14' };
+
+  it('tells the manager it waits for them and the employee it was received', async () => {
+    const { notifier, pushed } = pushStage();
+
+    await handle(notifier, event('leave.request.submitted', { ...job, awaiting: 'line_manager' }));
+
+    expect(pushed).toEqual([
+      ['wu-khaled', 'leave.waiting'],
+      ['wu-hiba', 'leave.received'],
+    ]);
+  });
+
+  it('tells the employee when it moves to the next step, and the manager only on their turn', async () => {
+    const { notifier, pushed } = pushStage();
+
+    await handle(notifier, event('leave.request.step-approved', { ...job, awaiting: 'hr' }));
+    await handle(
+      notifier,
+      event('leave.request.step-approved', { ...job, awaiting: 'line_manager' }),
+    );
+
+    expect(pushed).toEqual([
+      ['wu-hiba', 'leave.next-step'],
+      ['wu-khaled', 'leave.waiting'],
+      ['wu-hiba', 'leave.next-step'],
+    ]);
+  });
+
+  it('tells the employee of the decision, for leave and for claims', async () => {
+    const { notifier, pushed } = pushStage();
+
+    await handle(notifier, event('leave.request.approved', job));
+    await handle(notifier, event('leave.claim.rejected', { employmentId: HIBA_JOB }));
+
+    expect(pushed).toEqual([
+      ['wu-hiba', 'leave.approved'],
+      ['wu-hiba', 'claim.rejected'],
+    ]);
+  });
+
+  it('pushes claims like leave, and emails nothing new', () => {
+    expect(deliveriesFor('leave.claim.submitted', { awaiting: 'line_manager' })).toEqual([
+      { to: 'manager', push: 'claim.waiting' },
+      { to: 'employee', push: 'claim.received' },
+    ]);
+    expect(deliveriesFor('leave.claim.submitted', { awaiting: 'hr' })).toEqual([
+      { to: 'employee', push: 'claim.received' },
+    ]);
+    expect(deliveriesFor('leave.request.cancelled', {})).toEqual([]);
   });
 });

@@ -95,6 +95,9 @@ class Formats {
     return value == 1 ? '1 day' : '$text days';
   }
 
+  /// A leave request's length: hours for hourly leave ("2 h 30 min"), days otherwise.
+  String leaveLength(int minutes, {required bool hourly}) => hourly ? duration(minutes) : days(minutes);
+
   /// A leave balance held in minutes, as hours: "112 hours", "7.5 hours".
   String hours(int minutes) {
     final value = minutes / 60;

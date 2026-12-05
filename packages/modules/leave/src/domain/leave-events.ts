@@ -33,6 +33,14 @@ export const LeaveEvents = {
   requestStepApproved: 'leave.request.step-approved',
   requestCancelled: 'leave.request.cancelled',
   requestAmended: 'leave.request.amended',
+  /**
+   * Overtime and reimbursement claims (ADR-0087), raised so the people concerned can be told
+   * (ADR-0089). Identifiers and the step now waiting only: never an amount, a project or a note.
+   */
+  claimSubmitted: 'leave.claim.submitted',
+  claimStepApproved: 'leave.claim.step-approved',
+  claimApproved: 'leave.claim.approved',
+  claimRejected: 'leave.claim.rejected',
   balanceRecalculated: 'leave.balance.recalculated',
   entitlementGranted: 'leave.entitlement.granted',
   leaveYearClosed: 'leave.year.closed',
