@@ -276,7 +276,7 @@ const signIn = async (config, io, account, memory, { needMfa = false } = {}) => 
 
 /** A Work client for one account that signs in again when its token expires. */
 const clientFor = async (config, io, account, options = {}) => {
-  const memory = {};
+  const memory = options.memory ?? {};
   const token = await signIn(config, io, account, memory, options);
   const client = createWorkClient({
     baseUrl: config.api,
@@ -287,6 +287,7 @@ const clientFor = async (config, io, account, options = {}) => {
     onWait: (seconds) => io.write(`rate limited; waiting ${seconds} s`),
   });
   const state = { token };
+  client.memory = memory;
   /** A file upload (PDF), which the JSON client does not send. */
   client.upload = async (path, fileName, bytes) => {
     for (let attempt = 0; attempt < 2; attempt += 1) {
@@ -435,7 +436,9 @@ export const run = async (config, io) => {
       });
       let password = 'already set';
       if (probe.status !== 200) {
-        const issued = await loader.post(`${V1}/identity/members/${login.membershipId}/setup-code`, {});
+        // Identity spends one fresh confirmation per setup code: sign the loader in again first.
+        const confirmed = await clientFor(config, io, config.loader, { needMfa: true, memory: loader.memory });
+        const issued = await confirmed.post(`${V1}/identity/members/${login.membershipId}/setup-code`, {});
         io.secret(issued.code);
         const redeemed = await identityPost(config, io, '/api/auth/native/setup-code', {
           client_id: NATIVE_CLIENT,
@@ -506,13 +509,26 @@ export const run = async (config, io) => {
   await section('site', async () => {
     const { name, latitude, longitude, radiusMetres } = config.site;
     if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) throw new Error('SITE_LAT/SITE_LNG not set');
-    const sites = itemsOf(await loader.get(`${V1}/attendance/work-sites`));
-    let site = sites.find((one) => one.name === name);
+    const listed = await loader.get(`${V1}/attendance/work-sites`);
+    const sites = (listed?.sites ?? itemsOf(listed)).filter((one) => one.name === name);
+    // Keep one site of this name (the newest); an earlier run's duplicates are switched off.
+    sites.sort((a, b) => String(b.id).localeCompare(String(a.id)));
+    let site = sites[0];
+    for (const extra of sites.slice(1)) {
+      if (!extra.active) continue;
+      await loader.put(`${V1}/attendance/work-sites/${extra.id}`, {
+        expectedVersion: extra.version, name: extra.name, latitude: extra.latitude,
+        longitude: extra.longitude, radiusMetres: extra.radiusMetres, active: false,
+      });
+      log(`switched off duplicate site ${extra.id}`);
+    }
     if (site === undefined) {
       site = await loader.post(`${V1}/attendance/work-sites`, { name, latitude, longitude, radiusMetres });
-    } else if (site.latitude !== latitude || site.longitude !== longitude || site.radiusMetres !== radiusMetres) {
-      site = (await loader.put(`${V1}/attendance/work-sites/${idOf(site, 'siteId', 'id')}`, {
-        name, latitude, longitude, radiusMetres,
+    } else if (
+      site.latitude !== latitude || site.longitude !== longitude || site.radiusMetres !== radiusMetres || !site.active
+    ) {
+      site = (await loader.put(`${V1}/attendance/work-sites/${site.id}`, {
+        expectedVersion: site.version, name, latitude, longitude, radiusMetres, active: true,
       })) ?? site;
     }
     const siteId = idOf(site, 'siteId', 'workSiteId', 'id');
