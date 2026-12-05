@@ -55,6 +55,9 @@ class HomeData {
     final team = app.canSeeTeam
         ? api.get('/my-team/leave/requests', LeaveRequest.list, query: {'size': '50'})
         : Future.value(const ApiOk<List<LeaveRequest>>([]));
+    final teamClaims = app.canSeeTeam
+        ? api.get('/my-team/leave/claims', Claim.list, query: {'state': 'pending_approval'})
+        : Future.value(const ApiOk<List<Claim>>([]));
     final letters = app.canAskForLetters
         ? api.get('/me/letters', OwnLetters.from)
         : Future.value(const ApiNotAllowed<OwnLetters>());
@@ -70,7 +73,10 @@ class HomeData {
       latestPayslip: slips.isEmpty ? null : slips.first,
       // The same rule as My team's list: only requests on the line manager's own step, so a
       // request moved on to HR or the company doctor is no longer counted here.
-      waitingForMe: (ok(await team) ?? const []).where((r) => r.waiting && r.managersTurn).length,
+      // Claims count the same way: only those on the manager's step (owner ask, 5 Dec 2026).
+      waitingForMe:
+          (ok(await team) ?? const []).where((r) => r.waiting && r.managersTurn).length +
+          (ok(await teamClaims) ?? const []).where((c) => c.managersTurn).length,
       letters: ok(await letters),
     );
   }

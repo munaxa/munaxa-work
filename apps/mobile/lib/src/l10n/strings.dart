@@ -379,6 +379,14 @@ class S {
       _t('Take back this claim?', 'هل تريد سحب هذا الطلب؟');
   String get withdrawClaim => _t('Take it back', 'سحب الطلب');
   String get claimWithdrawn => _t('Your claim is taken back.', 'تم سحب طلبك.');
+  // A claim opens like a leave request (owner ask, 5 Dec 2026).
+  String get projectLabel => _t('Project', 'المشروع');
+  String get documentAttached => _t('Document attached', 'مستند مرفق');
+  String get tapToOpenClaim => _t(
+    'Tap a claim to see who approves it, or to take it back while it waits.',
+    'اضغط على طلب لترى من يوافق عليه، أو لسحبه ما دام قيد الانتظار.',
+  );
+  String get overtimeOrExpense => _t('Overtime or reimbursement', 'عمل إضافي أو استرداد مصاريف');
   String get claimNotPaid => _t(
     'An approved claim is paid by HR, not automatically.',
     'تصرف الموارد البشرية الطلب الموافق عليه، وليس تلقائيًا.',

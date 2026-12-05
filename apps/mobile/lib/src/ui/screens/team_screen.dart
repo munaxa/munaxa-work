@@ -8,12 +8,16 @@ import '../../l10n/formats.dart';
 import '../../theme/theme.dart';
 import '../widgets/common.dart';
 import '../widgets/leave_widgets.dart';
+import 'claim_detail_sheet.dart';
 
 class TeamData {
-  const TeamData(this.members, this.types, this.requests);
+  const TeamData(this.members, this.types, this.requests, [this.claims = const []]);
   final List<EmploymentSummary> members;
   final List<LeaveType> types;
   final List<LeaveRequest> requests;
+
+  /// My direct reports' overtime and reimbursement claims (Work ADR-0087).
+  final List<Claim> claims;
 
   static Future<ApiResult<TeamData>> load(AppState app) async {
     final members = app.api.get('/my-team/leave/members', (json) {
@@ -22,12 +26,22 @@ class TeamData {
     });
     final types = app.api.get('/my-team/leave/types', LeaveType.list);
     final requests = app.api.get('/my-team/leave/requests', LeaveRequest.list, query: {'size': '50'});
+    final claims = app.api.get('/my-team/leave/claims', Claim.list, query: {'state': 'pending_approval'});
     final m = await members;
     if (m is! ApiOk<List<EmploymentSummary>>) return failureAs(m);
     final r = await requests;
     if (r is! ApiOk<List<LeaveRequest>>) return failureAs(r);
     final t = await types;
-    return ApiOk(TeamData(m.value, t is ApiOk<List<LeaveType>> ? t.value : const [], r.value));
+    final c = await claims;
+    return ApiOk(
+      TeamData(
+        m.value,
+        t is ApiOk<List<LeaveType>> ? t.value : const [],
+        r.value,
+        // A company without claims, or an older server, still shows the leave to approve.
+        c is ApiOk<List<Claim>> ? c.value : const [],
+      ),
+    );
   }
 
   String nameOf(AppState app, String employmentId) {
@@ -36,7 +50,7 @@ class TeamData {
   }
 }
 
-/// My team: leave waiting for my answer first, then who is off soon.
+/// My team: leave, overtime and reimbursements waiting for my answer first, then who is off soon.
 class TeamScreen extends StatelessWidget {
   const TeamScreen({super.key});
 
@@ -64,19 +78,55 @@ class TeamScreen extends StatelessWidget {
     final s = app.s;
     final waiting = data.requests.where((r) => r.waiting && r.managersTurn).toList()
       ..sort((a, b) => a.fromDate.compareTo(b.fromDate));
+    // Claims on the manager's own step only: one already with HR is not theirs to answer.
+    final claims = data.claims.where((c) => c.managersTurn).toList()..sort((a, b) => a.workDate.compareTo(b.workDate));
+    final count = waiting.length + claims.length;
     final today = Formats.civil(DateTime.now());
     final coming = data.requests.where((r) => r.approved && r.toDate.compareTo(today) >= 0).toList()
       ..sort((a, b) => a.fromDate.compareTo(b.fromDate));
     return [
-      SectionTitle(s.waitingForYouTitle(waiting.length)),
-      if (waiting.isEmpty)
+      SectionTitle(s.waitingForYouTitle(count)),
+      if (count == 0)
         StatusPanel(message: s.nothingToApprove, icon: Icons.check_circle_outline)
-      else
+      else ...[
         for (final request in waiting)
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
-            child: _ApprovalCard(request: request, data: data, onDone: reload),
+            child: _ApprovalCard(
+              name: data.nameOf(app, request.employmentId),
+              detail: [
+                leaveTypeName(app, data.types, request.leaveTypeId),
+                app.formats.range(request.fromDate, request.toDate),
+                if (request.totalMinutes > 0) app.formats.leaveLength(request.totalMinutes, hourly: request.hourly),
+              ].join(' · '),
+              decisionPath: '/my-team/leave/requests/${request.id}/decision',
+              version: request.version,
+              onDone: reload,
+            ),
           ),
+        for (final claim in claims)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: _ApprovalCard(
+              name: data.nameOf(app, claim.employmentId),
+              detail: [
+                claimName(app, claim),
+                app.formats.shortDate(claim.workDate),
+                claimAmountText(app, claim),
+              ].where((t) => t.isNotEmpty).join(' · '),
+              decisionPath: '/my-team/leave/claims/${claim.id}/decision',
+              version: claim.version,
+              onDone: reload,
+              // Tapping it opens the claim like a leave request: what, the note, the steps.
+              onOpen: (context) => showClaimDetailSheet(
+                context,
+                claim: claim,
+                employeeName: data.nameOf(app, claim.employmentId),
+                own: false,
+              ),
+            ),
+          ),
+      ],
       if (coming.isNotEmpty) ...[
         SectionTitle(s.offLater),
         CardBox(
@@ -103,12 +153,27 @@ class TeamScreen extends StatelessWidget {
   }
 }
 
+/// One leave request or claim waiting for my answer: who, what, and Decline or Approve.
 class _ApprovalCard extends StatefulWidget {
-  const _ApprovalCard({required this.request, required this.data, required this.onDone});
+  const _ApprovalCard({
+    required this.name,
+    required this.detail,
+    required this.decisionPath,
+    required this.version,
+    required this.onDone,
+    this.onOpen,
+  });
 
-  final LeaveRequest request;
-  final TeamData data;
+  final String name;
+  final String detail;
+
+  /// Where the decision goes: the team door for leave or for claims, on the manager's step.
+  final String decisionPath;
+  final int version;
   final Future<void> Function() onDone;
+
+  /// What tapping the card shows, when there is more to read.
+  final Future<void> Function(BuildContext context)? onOpen;
 
   @override
   State<_ApprovalCard> createState() => _ApprovalCardState();
@@ -122,32 +187,41 @@ class _ApprovalCardState extends State<_ApprovalCard> {
     final app = AppScope.of(context);
     final s = app.s;
     final type = app.type;
-    final r = widget.request;
-    final name = widget.data.nameOf(app, r.employmentId);
-    final detail = [
-      leaveTypeName(app, widget.data.types, r.leaveTypeId),
-      app.formats.range(r.fromDate, r.toDate),
-      if (r.totalMinutes > 0) app.formats.leaveLength(r.totalMinutes, hourly: r.hourly),
-    ].join(' · ');
+    final name = widget.name;
+    final detail = widget.detail;
+    final open = widget.onOpen;
+    final who = Row(
+      children: [
+        Initials(name),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(name, style: type.strong()),
+              Text(detail, style: type.small()),
+            ],
+          ),
+        ),
+      ],
+    );
     return CardBox(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Initials(name),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(name, style: type.strong()),
-                    Text(detail, style: type.small()),
-                  ],
-                ),
+          if (open == null)
+            who
+          else
+            InkWell(
+              onTap: () => open(context),
+              borderRadius: BorderRadius.circular(8),
+              child: Row(
+                children: [
+                  Expanded(child: who),
+                  const Icon(Icons.chevron_right, color: Palette.muted),
+                ],
               ),
-            ],
-          ),
+            ),
           const SizedBox(height: 14),
           Row(
             children: [
@@ -158,10 +232,7 @@ class _ApprovalCardState extends State<_ApprovalCard> {
               Expanded(
                 child: FilledButton(
                   onPressed: _busy ? null : () => _decide(app, 'approved'),
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size.fromHeight(48),
-                    textStyle: type.strong(),
-                  ),
+                  style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48), textStyle: type.strong()),
                   child: Text(s.approve),
                 ),
               ),
@@ -200,9 +271,9 @@ class _ApprovalCardState extends State<_ApprovalCard> {
 
   Future<void> _decide(AppState app, String decision, {String comment = ''}) async {
     setState(() => _busy = true);
-    final result = await app.api.post('/my-team/leave/requests/${widget.request.id}/decision', {
+    final result = await app.api.post(widget.decisionPath, {
       'decision': decision,
-      'expectedVersion': widget.request.version,
+      'expectedVersion': widget.version,
       if (comment.isNotEmpty) 'comment': comment,
     }, (json) => json);
     if (!mounted) return;
@@ -210,9 +281,7 @@ class _ApprovalCardState extends State<_ApprovalCard> {
     setState(() => _busy = false);
     showToast(
       context,
-      result is ApiOk
-          ? (decision == 'approved' ? app.s.approvedDone : app.s.declinedDone)
-          : problemText(app, result),
+      result is ApiOk ? (decision == 'approved' ? app.s.approvedDone : app.s.declinedDone) : problemText(app, result),
     );
     await widget.onDone();
   }

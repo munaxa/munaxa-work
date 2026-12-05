@@ -1159,7 +1159,15 @@
       "newType": "Add a claim type",
       "newTypeLead": "For example Overtime on a rest day, or Business travel.",
       "addType": "Add claim type",
-      "code": "Code"
+      "code": "Code",
+      "approvals": "Approvals:",
+      "stepState": {
+        "approved": "approved",
+        "rejected": "rejected",
+        "waiting": "waiting now",
+        "notYet": "not yet",
+        "notNeeded": "not needed"
+      }
     },
     "hire": {
       "title": "New employee",
