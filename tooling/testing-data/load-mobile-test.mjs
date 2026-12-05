@@ -571,7 +571,7 @@ export const run = async (config, io) => {
     // Each person asks for their own past clock times (as after moving from the old system) and HR
     // approves them: the requester and the approver are different people, so no self-approval.
     const requesterOf = { employee, manager };
-    const decider = approver ?? loader;
+    const decider = loader;
     const days = datesBetween(config.historyFrom, config.historyTo).filter(
       (date) => isWorkingDay(date) && !holidays.has(date),
     );
