@@ -263,7 +263,7 @@ describe('My attendance (self-service)', () => {
     });
   });
 
-  it('refuses kinds other than clock in and out, and keys that are not plain', async () => {
+  it('refuses kinds it does not know, and keys that are not plain', async () => {
     const { admin, as, stores } = twoCallers();
 
     await asTenant(TENANT_A, async () => {
@@ -272,7 +272,7 @@ describe('My attendance (self-service)', () => {
 
       testClock.value = at;
       for (const bad of [
-        { kind: 'break_start', clientKey: 'a1b2c3d4e5f6' },
+        { kind: 'lunch_start', clientKey: 'a1b2c3d4e5f6' },
         { kind: 'clock_in', clientKey: 'short' },
         { kind: 'clock_in', clientKey: 'has spaces and; semicolons' },
         { kind: 'clock_in', clientKey: 'x'.repeat(65) },

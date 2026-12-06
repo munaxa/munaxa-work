@@ -1,4 +1,3 @@
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
 import '../../api/models.dart';
@@ -7,6 +6,7 @@ import '../../app/app_state.dart';
 import '../../l10n/formats.dart';
 import '../../theme/theme.dart';
 import '../widgets/common.dart';
+import '../widgets/document_picker.dart';
 import 'ask_leave_sheet.dart';
 
 /// "Claim overtime" or "Ask for a reimbursement" (Work ADR-0087): a type, the day, a from and to
@@ -41,8 +41,7 @@ class _ClaimSheetState extends State<_ClaimSheet> {
   final _amount = TextEditingController();
   final _project = TextEditingController();
   final _note = TextEditingController();
-  PlatformFile? _document;
-  List<int>? _documentBytes;
+  PickedDocument? _document;
   bool _sending = false;
   String? _error;
 
@@ -151,11 +150,9 @@ class _ClaimSheetState extends State<_ClaimSheet> {
       const SizedBox(height: 12),
       DocumentRow(
         name: _document?.name,
-        onPick: _pickDocument,
-        onRemove: () => setState(() {
-          _document = null;
-          _documentBytes = null;
-        }),
+        onPickFile: () => _attach(pickDocumentFile),
+        onTakePhoto: () => _attach(takeDocumentPhoto),
+        onRemove: () => setState(() => _document = null),
       ),
       if (_type?.attachmentRequired == true && _document == null)
         Text(s.receiptNeeded, style: type.small(color: Palette.muted)),
@@ -210,16 +207,20 @@ class _ClaimSheetState extends State<_ClaimSheet> {
     if (picked != null) setState(() => start ? _start = picked : _end = picked);
   }
 
-  Future<void> _pickDocument() async {
-    final file = await FilePicker.pickFile(type: FileType.custom, allowedExtensions: documentTypes.keys.toList());
-    if (file == null || !mounted) return;
-    final bytes = await file.readAsBytes();
-    if (!mounted) return;
+  Future<void> _attach(Future<PickedDocument?> Function() pick) async {
+    final PickedDocument? document;
+    try {
+      document = await pick();
+    } on Object {
+      // No camera, or the person refused the camera or files permission: nothing is attached.
+      if (mounted) setState(() => _error = AppScope.read(context).s.couldNotAttach);
+      return;
+    }
+    if (document == null || !mounted) return;
     final app = AppScope.read(context);
-    if (bytes.length > maxDocument) return setState(() => _error = app.s.documentTooLarge);
+    if (document.bytes.length > maxDocument) return setState(() => _error = app.s.documentTooLarge);
     setState(() {
-      _document = file;
-      _documentBytes = bytes;
+      _document = document;
       _error = null;
     });
   }
@@ -238,14 +239,13 @@ class _ClaimSheetState extends State<_ClaimSheet> {
 
   /// The document goes first, and the claim names what came back (ADR-0086, ADR-0087).
   Future<(bool, String?)> _uploaded(AppState app) async {
-    final file = _document;
-    final bytes = _documentBytes;
-    if (file == null || bytes == null) return (true, null);
+    final document = _document;
+    if (document == null) return (true, null);
     final stored = await app.api.upload(
       '/me/leave/documents',
-      bytes,
-      mediaType: documentTypes[(file.extension ?? '').toLowerCase()] ?? 'application/octet-stream',
-      fileName: file.name,
+      document.bytes,
+      mediaType: document.mediaType,
+      fileName: document.name,
       parse: (json) => (json as Map<String, Object?>?)?['attachmentId'] as String?,
     );
     if (stored is! ApiOk<String?>) {

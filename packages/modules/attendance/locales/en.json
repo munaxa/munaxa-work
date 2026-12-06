@@ -56,6 +56,10 @@
       "clock_in": "Clock in",
       "clock_out": "Clock out"
     },
+    "purpose": {
+      "hourly_leave": "Hourly leave",
+      "overtime": "Overtime"
+    },
     "exception": {
       "missing_clock_in": "No arrival was recorded.",
       "missing_clock_out": "No departure was recorded.",

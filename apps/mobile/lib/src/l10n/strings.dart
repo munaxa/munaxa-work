@@ -231,6 +231,18 @@ class S {
     'Worked $duration so far today. Your manager sees the times you clock.',
     'عملت $duration حتى الآن اليوم. يرى مديرك الأوقات التي تسجّلها.',
   );
+  // What a punch is for (owner ask, 6 Dec 2026)
+  String get punchWhatFor => _t('What is this punch for?', 'لماذا تسجّل الآن؟');
+  String get punchWorkIn => _t('Start work', 'بدء العمل');
+  String get punchWorkOut => _t('End work', 'إنهاء العمل');
+  String get punchBreakStart => _t('Start break', 'بدء الاستراحة');
+  String get punchBreakEnd => _t('End break', 'إنهاء الاستراحة');
+  String get punchHourlyOut => _t('Out on hourly leave', 'خروج بمغادرة ساعية');
+  String get punchHourlyIn => _t('Back from hourly leave', 'عودة من مغادرة ساعية');
+  String get punchOvertimeIn => _t('Start overtime', 'بدء العمل الإضافي');
+  String get punchOvertimeOut => _t('End overtime', 'إنهاء العمل الإضافي');
+  String punchRecorded(String what, String time) => _t('$what · $time', '$what · $time');
+  String onBreakSince(String time) => _t('On a break since $time', 'في استراحة منذ $time');
   String get clockedInNow => _t('You are clocked in.', 'تم تسجيل حضورك.');
   String get clockedOutNow => _t('You are clocked out.', 'تم تسجيل انصرافك.');
   String get punchSavedOffline => _t(
@@ -285,6 +297,19 @@ class S {
   String get leaveTitle => _t('Leave', 'الإجازات');
   String get balances => _t('Balances', 'الأرصدة');
   String hoursAvailable(String hours) => _t('$hours left', 'المتبقي $hours');
+  // One leave balance in full (owner ask, 6 Dec 2026)
+  String leaveYear(String range) => _t('Leave year $range', 'سنة الإجازات $range');
+  String get leftNow => _t('Left now', 'المتبقي الآن');
+  String leftIfApproved(String amount) =>
+      _t('$amount left once your waiting requests are approved', 'يتبقى $amount بعد الموافقة على طلباتك المنتظرة');
+  String get balanceTaken => _t('Taken', 'المأخوذ');
+  String get balanceWaiting => _t('Waiting for approval', 'بانتظار الموافقة');
+  String get balanceLeft => _t('Left', 'المتبقي');
+  String get balanceCarriedIn => _t('Brought over from last year', 'المُرحّل من السنة الماضية');
+  String get balanceGiven => _t('Given this year', 'الممنوح هذه السنة');
+  String get balanceAdjusted => _t('Changed by HR', 'تعديل من الموارد البشرية');
+  String get balanceExpired => _t('Lapsed unused', 'انتهى دون استخدام');
+  String get balanceDetails => _t('Details', 'التفاصيل');
   String get noBalances => _t('No leave balance yet.', 'لا يوجد رصيد إجازات بعد.');
   String get stateWaiting => _t('Waiting', 'قيد الانتظار');
   String get stateApproved => _t('Approved', 'موافق عليها');
@@ -338,6 +363,14 @@ class S {
     'For example a sick note. PDF, JPEG or PNG, up to 5 MB.',
     'مثل تقرير طبي. ملف PDF أو JPEG أو PNG حتى 5 ميغابايت.',
   );
+  String get takePhoto => _t('Take a photo', 'التقاط صورة');
+  String get chooseFile => _t('Choose a file', 'اختيار ملف');
+  String get couldNotAttach => _t(
+    'Could not open the camera or your files. Check that Munaxa Work may use them in your phone settings.',
+    'تعذّر فتح الكاميرا أو الملفات. تأكّد من السماح لتطبيق Munaxa Work باستخدامها في إعدادات الهاتف.',
+  );
+  String get leaveInDays => _t('Full days', 'أيام كاملة');
+  String get leaveInHours => _t('Hours', 'بالساعات');
   String get removeDocument => _t('Remove the document', 'إزالة المستند');
   String get documentTooLarge => _t('The document is larger than 5 MB.', 'حجم المستند أكبر من 5 ميغابايت.');
 
@@ -526,6 +559,10 @@ class S {
   String get offline => _t(
     'Could not reach Munaxa Work. Check your connection.',
     'تعذّر الوصول إلى Munaxa Work. تحقّق من اتصالك.',
+  );
+  String get serverProblem => _t(
+    'Munaxa Work could not do this right now. Try again in a moment.',
+    'تعذّر على Munaxa Work تنفيذ ذلك الآن. حاول مرة أخرى بعد قليل.',
   );
   String get notAllowed => _t('You do not have access to this.', 'ليست لديك صلاحية الوصول إلى هذا.');
   String get noCompany => _t(
@@ -795,8 +832,8 @@ class S {
         'لا يمكن أخذ إجازة خلال هذه الفترة.',
       ),
       'attachment_required' => _t(
-        'This leave needs a document attached. Ask for it from the Work website for now.',
-        'تحتاج هذه الإجازة إلى مرفق. اطلبها من موقع Munaxa Work حاليًا.',
+        'This leave needs a document. Attach a file or take a photo of it.',
+        'تحتاج هذه الإجازة إلى مستند. أرفق ملفًا أو التقط صورة له.',
       ),
       'exceeds_maximum_consecutive' || 'request_exceeds_maximum' || 'request_spans_too_many_days' => _t(
         'That is longer than this leave allows at once.',

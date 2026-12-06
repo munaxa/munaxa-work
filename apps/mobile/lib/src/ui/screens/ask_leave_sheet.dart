@@ -1,4 +1,3 @@
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
 import '../../api/models.dart';
@@ -7,6 +6,7 @@ import '../../app/app_state.dart';
 import '../../l10n/formats.dart';
 import '../../theme/theme.dart';
 import '../widgets/common.dart';
+import '../widgets/document_picker.dart';
 
 /// "Ask for leave": a type, the first and last day (or one day and a from and to time, for leave
 /// counted in hours), an optional document such as a sick note, an optional note for HR, one button.
@@ -24,15 +24,6 @@ Future<bool?> showAskLeaveSheet(
   builder: (_) => _AskLeaveSheet(types: types, balances: balances),
 );
 
-/// The largest document the API takes, and the kinds it takes (ADR-0086).
-const maxDocument = 5 * 1024 * 1024;
-const documentTypes = {
-  'pdf': 'application/pdf',
-  'jpg': 'image/jpeg',
-  'jpeg': 'image/jpeg',
-  'png': 'image/png',
-};
-
 class _AskLeaveSheet extends StatefulWidget {
   const _AskLeaveSheet({required this.types, required this.balances});
 
@@ -49,18 +40,17 @@ class _AskLeaveSheetState extends State<_AskLeaveSheet> {
   final _note = TextEditingController();
   TimeOfDay? _start;
   TimeOfDay? _end;
-  PlatformFile? _document;
-  List<int>? _documentBytes;
+  PickedDocument? _document;
   bool _sending = false;
   String? _error;
 
-
   bool get _hourly => widget.types.where((t) => t.id == _typeId).firstOrNull?.unit == 'hours';
 
+  /// Annual leave first and already chosen (owner ask, 6 Dec 2026): it is what people ask for most.
   @override
   void initState() {
     super.initState();
-    if (widget.types.isNotEmpty) _typeId = widget.types.first.id;
+    _typeId = defaultLeaveType(widget.types)?.id;
   }
 
   @override
@@ -110,24 +100,10 @@ class _AskLeaveSheetState extends State<_AskLeaveSheet> {
               const SizedBox(height: 12),
               Text(s.typeOfLeave, style: type.small(weight: FontWeight.w600)),
               const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final t in widget.types)
-                    ChoiceChip(
-                      label: Text(t.name.inLanguage(app.language) ?? ''),
-                      selected: t.id == _typeId,
-                      onSelected: (_) => setState(() => _typeId = t.id),
-                      selectedColor: Palette.brandTint,
-                      labelStyle: type.body(
-                        color: t.id == _typeId ? Palette.brand : Palette.ink,
-                        weight: t.id == _typeId ? FontWeight.w600 : FontWeight.w400,
-                      ),
-                      side: BorderSide(color: t.id == _typeId ? Palette.brand : Palette.border),
-                      showCheckmark: false,
-                    ),
-                ],
+              LeaveTypeGroups(
+                types: widget.types,
+                selectedId: _typeId,
+                onSelected: (id) => setState(() => _typeId = id),
               ),
               if (balance != null) ...[
                 const SizedBox(height: 8),
@@ -158,11 +134,9 @@ class _AskLeaveSheetState extends State<_AskLeaveSheet> {
               const SizedBox(height: 12),
               DocumentRow(
                 name: _document?.name,
-                onPick: _pickDocument,
-                onRemove: () => setState(() {
-                  _document = null;
-                  _documentBytes = null;
-                }),
+                onPickFile: () => _attach(pickDocumentFile),
+                onTakePhoto: () => _attach(takeDocumentPhoto),
+                onRemove: () => setState(() => _document = null),
               ),
               const SizedBox(height: 18),
               TextField(
@@ -234,19 +208,20 @@ class _AskLeaveSheetState extends State<_AskLeaveSheet> {
     if (picked != null) setState(() => start ? _start = picked : _end = picked);
   }
 
-  Future<void> _pickDocument() async {
-    final file = await FilePicker.pickFile(
-      type: FileType.custom,
-      allowedExtensions: documentTypes.keys.toList(),
-    );
-    if (file == null || !mounted) return;
-    final bytes = await file.readAsBytes();
-    if (!mounted) return;
+  Future<void> _attach(Future<PickedDocument?> Function() pick) async {
+    final PickedDocument? document;
+    try {
+      document = await pick();
+    } on Object {
+      // No camera, or the person refused the camera or files permission: nothing is attached.
+      if (mounted) setState(() => _error = AppScope.read(context).s.couldNotAttach);
+      return;
+    }
+    if (document == null || !mounted) return;
     final app = AppScope.read(context);
-    if (bytes.length > maxDocument) return setState(() => _error = app.s.documentTooLarge);
+    if (document.bytes.length > maxDocument) return setState(() => _error = app.s.documentTooLarge);
     setState(() {
-      _document = file;
-      _documentBytes = bytes;
+      _document = document;
       _error = null;
     });
   }
@@ -257,15 +232,13 @@ class _AskLeaveSheetState extends State<_AskLeaveSheet> {
   /// The document, uploaded first: the request names what came back, and only this person's
   /// request for this job can claim it (ADR-0086). `null` when there is none; a failure stops here.
   Future<(bool, String?)> _uploaded(AppState app) async {
-    final file = _document;
-    final bytes = _documentBytes;
-    if (file == null || bytes == null) return (true, null);
-    final type = documentTypes[(file.extension ?? '').toLowerCase()] ?? 'application/octet-stream';
+    final document = _document;
+    if (document == null) return (true, null);
     final stored = await app.api.upload(
       '/me/leave/documents',
-      bytes,
-      mediaType: type,
-      fileName: file.name,
+      document.bytes,
+      mediaType: document.mediaType,
+      fileName: document.name,
       parse: (json) => (json as Map<String, Object?>?)?['attachmentId'] as String?,
     );
     if (stored is! ApiOk<String?>) {
@@ -302,10 +275,21 @@ class _AskLeaveSheetState extends State<_AskLeaveSheet> {
       if (note.isNotEmpty) 'justification': note,
     }, LeaveRequest.from);
     if (draft is! ApiOk<LeaveRequest>) return _fail(app, draft);
+    // Raising answers the new request's id but not its version, and a new draft is always version
+    // 1 (the employee portal sends 1 too). Sending the parsed 0 was refused with a 400, which the
+    // app showed as "Could not reach Munaxa Work" (owner test, 6 Dec 2026).
+    final version = draft.value.version > 0 ? draft.value.version : 1;
     final sent = await app.api.post('/me/leave/requests/${draft.value.id}/submission', {
-      'expectedVersion': draft.value.version,
+      'expectedVersion': version,
     }, LeaveRequest.from);
-    if (sent is! ApiOk<LeaveRequest>) return _fail(app, sent);
+    if (sent is! ApiOk<LeaveRequest>) {
+      // Take the unsent draft back, so it does not stay in the list or hold these days. A send
+      // that did go through has moved past version 1, so this cannot take back a sent request.
+      await app.api.post('/me/leave/requests/${draft.value.id}/withdrawal', {
+        'expectedVersion': version,
+      }, (_) => null);
+      return _fail(app, sent);
+    }
     if (!mounted) return;
     showToast(context, sent.value.approved ? app.s.leaveApprovedNow : app.s.leaveSent);
     Navigator.of(context).pop(true);
@@ -415,40 +399,73 @@ class TimeBox extends StatelessWidget {
   }
 }
 
-/// The optional document: a button to choose one, or its name and a way to take it off again.
-class DocumentRow extends StatelessWidget {
-  const DocumentRow({super.key, required this.name, required this.onPick, required this.onRemove});
+/// The leave type to choose before the person touches anything: Annual leave when the company has
+/// it (by its code, else by its English name), otherwise the first day type, otherwise the first.
+LeaveType? defaultLeaveType(List<LeaveType> types) {
+  if (types.isEmpty) return null;
+  return types.where((t) => t.code == 'annual').firstOrNull ??
+      types.where((t) => (t.name.en ?? '').toLowerCase().startsWith('annual')).firstOrNull ??
+      types.where((t) => t.unit != 'hours').firstOrNull ??
+      types.first;
+}
 
-  final String? name;
-  final VoidCallback onPick;
-  final VoidCallback onRemove;
+/// The leave types in two groups, whole days and hours, each with Annual leave first and then the
+/// rest in the company's order (owner ask, 6 Dec 2026). An empty group is left out, and the
+/// headings too when there is only one group.
+class LeaveTypeGroups extends StatelessWidget {
+  const LeaveTypeGroups({super.key, required this.types, required this.selectedId, required this.onSelected});
+
+  final List<LeaveType> types;
+  final String? selectedId;
+  final ValueChanged<String> onSelected;
 
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
     final s = app.s;
-    if (name == null) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          OutlinedButton.icon(
-            onPressed: onPick,
-            icon: const Icon(Icons.attach_file),
-            label: Text(s.attachDocument),
-          ),
-          const SizedBox(height: 4),
-          Text(s.attachDocumentHelp, style: app.type.small(color: Palette.muted)),
-        ],
-      );
-    }
-    return Row(
+    final annual = defaultLeaveType(types);
+    List<LeaveType> ordered(Iterable<LeaveType> group) => [
+      ...group.where((t) => t == annual),
+      ...group.where((t) => t != annual),
+    ];
+    final days = ordered(types.where((t) => t.unit != 'hours'));
+    final hours = ordered(types.where((t) => t.unit == 'hours'));
+    final groups = [
+      if (days.isNotEmpty) (s.leaveInDays, days),
+      if (hours.isNotEmpty) (s.leaveInHours, hours),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Icon(Icons.description_outlined, color: Palette.brand),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(name!, style: app.type.body(), overflow: TextOverflow.ellipsis),
-        ),
-        IconButton(tooltip: s.removeDocument, onPressed: onRemove, icon: const Icon(Icons.close)),
+        for (final (index, (title, group)) in groups.indexed) ...[
+          if (index > 0) const SizedBox(height: 14),
+          if (groups.length > 1) ...[
+            Semantics(
+              header: true,
+              child: Text(title, style: app.type.small(color: Palette.muted, weight: FontWeight.w600)),
+            ),
+            const SizedBox(height: 6),
+          ],
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final t in group)
+                ChoiceChip(
+                  label: Text(t.name.inLanguage(app.language) ?? ''),
+                  selected: t.id == selectedId,
+                  onSelected: (_) => onSelected(t.id),
+                  selectedColor: Palette.brandTint,
+                  labelStyle: app.type.body(
+                    color: t.id == selectedId ? Palette.brand : Palette.ink,
+                    weight: t.id == selectedId ? FontWeight.w600 : FontWeight.w400,
+                  ),
+                  side: BorderSide(color: t.id == selectedId ? Palette.brand : Palette.border),
+                  showCheckmark: false,
+                ),
+            ],
+          ),
+        ],
       ],
     );
   }

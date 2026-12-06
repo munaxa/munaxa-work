@@ -7,6 +7,7 @@ import '../../theme/theme.dart';
 import '../widgets/common.dart';
 import '../widgets/leave_widgets.dart';
 import 'ask_leave_sheet.dart';
+import 'balance_sheet.dart';
 import 'claim_detail_sheet.dart';
 import 'claim_sheet.dart';
 import 'leave_detail_sheet.dart';
@@ -69,6 +70,8 @@ class LeaveScreen extends StatelessWidget {
     );
   }
 
+  static bool _hourly(List<LeaveType> types, String id) => types.where((t) => t.id == id).firstOrNull?.unit == 'hours';
+
   List<Widget> _content(BuildContext context, AppState app, LeaveData data, Future<void> Function() reload) {
     final s = app.s;
     final type = app.type;
@@ -89,13 +92,37 @@ class LeaveScreen extends StatelessWidget {
                   SizedBox(
                     width: width,
                     child: CardBox(
+                      // Tap for the balance in full (owner ask, 6 Dec 2026).
+                      onTap: () => showBalanceSheet(
+                        context,
+                        balance: balance,
+                        types: data.types,
+                        requests: data.requests,
+                      ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(leaveTypeName(app, data.types, balance.leaveTypeId), style: type.small()),
                           const SizedBox(height: 4),
-                          Text(app.formats.days(balance.availableMinutes), style: type.figure()),
-                          Text(s.hoursAvailable('').trim(), style: type.tiny()),
+                          Text(
+                            _hourly(data.types, balance.leaveTypeId)
+                                ? app.formats.hours(balance.availableMinutes)
+                                : app.formats.days(balance.availableMinutes),
+                            style: type.figure(),
+                          ),
+                          Row(
+                            children: [
+                              Expanded(child: Text(s.hoursAvailable('').trim(), style: type.tiny())),
+                              Icon(
+                                semanticLabel: s.balanceDetails,
+                                Directionality.of(context) == TextDirection.rtl
+                                    ? Icons.chevron_left
+                                    : Icons.chevron_right,
+                                size: 16,
+                                color: Palette.brand,
+                              ),
+                            ],
+                          ),
                         ],
                       ),
                     ),

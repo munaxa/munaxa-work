@@ -42,6 +42,13 @@ class ApiUnavailable<T> extends ApiResult<T> {
   const ApiUnavailable();
 }
 
+/// The server answered, but with an error of its own (5xx) or an answer the app could not read:
+/// still worth trying again, but not the phone's connection, so not shown as one (owner test,
+/// 6 Dec 2026).
+class ApiServerError<T> extends ApiUnavailable<T> {
+  const ApiServerError();
+}
+
 /// The Munaxa Work API with this phone's session: `Authorization: Bearer <access token>`, the same
 /// routes and the same permission checks as the browser portals (Phase 19.1, AD-001 and AD-003).
 class WorkApi {
@@ -135,7 +142,7 @@ class WorkApi {
       try {
         return ApiOk(parse(response.body.isEmpty ? null : jsonDecode(response.body)));
       } on Object {
-        return const ApiUnavailable();
+        return const ApiServerError();
       }
     }
     switch (status) {
@@ -146,11 +153,18 @@ class WorkApi {
       case 403:
       case 404:
         return const ApiNotAllowed();
+      // 400: the request itself was refused (a field the API does not accept). Not a connection
+      // problem, so it reads as "not accepted", never as "check your connection" (owner test,
+      // 6 Dec 2026).
+      case 400:
       case 409:
       case 422:
         return ApiRefused(_detail(response));
-      default:
+      case 408:
+      case 429:
         return const ApiUnavailable();
+      default:
+        return const ApiServerError();
     }
   }
 
@@ -171,6 +185,7 @@ ApiResult<U> failureAs<U>(ApiResult<Object?> result) => switch (result) {
   ApiNoCompany() => ApiNoCompany<U>(),
   ApiNotAllowed() => ApiNotAllowed<U>(),
   ApiRefused(:final reason) => ApiRefused<U>(reason),
+  ApiServerError() => ApiServerError<U>(),
   _ => ApiUnavailable<U>(),
 };
 
