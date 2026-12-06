@@ -94,7 +94,11 @@ const LeaveSetupPage = async ({ searchParams }: PageProps): Promise<ReactNode> =
       lang={language}
       className="mx-auto flex max-w-3xl flex-col gap-6 p-8"
     >
-      <SetupHeader t={t} language={language} canSeeStandIns={can('identity.approval-cover.manage')} />
+      <SetupHeader
+        t={t}
+        language={language}
+        canSeeStandIns={can('identity.approval-cover.manage')}
+      />
 
       <FlashBanner flash={context.flash} language={language} />
       {!anything ? <ReadOnlyNote language={language} /> : null}
