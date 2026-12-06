@@ -93,12 +93,13 @@ class MyProfile {
 }
 
 class LeaveType {
-  const LeaveType({required this.id, required this.name, required this.unit});
+  const LeaveType({required this.id, required this.name, required this.unit, this.code = ''});
 
   factory LeaveType.from(Json map) => LeaveType(
     id: _string(map['leaveTypeId']),
     name: Bilingual.from(map['name']),
     unit: _string(map['unit'], 'days'),
+    code: _string(map['code']),
   );
 
   static List<LeaveType> list(Object? json) => _items(json).map(LeaveType.from).toList();
@@ -106,18 +107,65 @@ class LeaveType {
   final String id;
   final Bilingual name;
   final String unit;
+
+  /// The company's short code, such as `annual` (the usual leave types' codes).
+  final String code;
 }
 
 class LeaveBalance {
-  const LeaveBalance({required this.leaveTypeId, required this.availableMinutes});
+  const LeaveBalance({
+    required this.leaveTypeId,
+    required this.availableMinutes,
+    this.leaveYearStart = '',
+    this.leaveYearEnd = '',
+    this.openingMinutes = 0,
+    this.accruedMinutes = 0,
+    this.carriedInMinutes = 0,
+    this.consumedMinutes = 0,
+    this.adjustedMinutes = 0,
+    this.expiredMinutes = 0,
+  });
 
-  factory LeaveBalance.from(Json map) =>
-      LeaveBalance(leaveTypeId: _string(map['leaveTypeId']), availableMinutes: _int(map['availableMinutes']));
+  factory LeaveBalance.from(Json map) => LeaveBalance(
+    leaveTypeId: _string(map['leaveTypeId']),
+    availableMinutes: _int(map['availableMinutes']),
+    leaveYearStart: _string(map['leaveYearStart']),
+    leaveYearEnd: _string(map['leaveYearEnd']),
+    openingMinutes: _int(map['openingMinutes']),
+    accruedMinutes: _int(map['accruedMinutes']),
+    carriedInMinutes: _int(map['carriedInMinutes']),
+    consumedMinutes: _int(map['consumedMinutes']),
+    adjustedMinutes: _int(map['adjustedMinutes']),
+    expiredMinutes: _int(map['expiredMinutes']),
+  );
 
   static List<LeaveBalance> list(Object? json) => _items(json).map(LeaveBalance.from).toList();
 
   final String leaveTypeId;
   final int availableMinutes;
+
+  /// The leave year this balance is for, as civil dates (`2026-01-01`).
+  final String leaveYearStart;
+  final String leaveYearEnd;
+
+  /// Given at the start of the year, and earned during it.
+  final int openingMinutes;
+  final int accruedMinutes;
+
+  /// Brought over from last year.
+  final int carriedInMinutes;
+
+  /// Taken: approved leave counted against this balance.
+  final int consumedMinutes;
+
+  /// Added (or, when negative, taken off) by HR by hand.
+  final int adjustedMinutes;
+
+  /// Lapsed unused.
+  final int expiredMinutes;
+
+  /// Given for this year: at the start plus what was earned.
+  int get givenMinutes => openingMinutes + accruedMinutes;
 }
 
 class LeaveRequest {

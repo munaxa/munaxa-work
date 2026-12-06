@@ -31,6 +31,18 @@ class FakeBackend {
   bool teamClaim = false;
   final List<Map<String, Object?>> claimDecisions = [];
 
+  /// The leave types and balances a company with the usual leave types has (owner test, 6 Dec
+  /// 2026): Sick leave listed before Annual leave, and one hourly type.
+  bool usualLeaveTypes = false;
+
+  /// What the phone sent to raise and submit leave, and the drafts it took back.
+  final List<Map<String, Object?>> raisedLeave = [];
+  final List<Map<String, Object?>> submittedLeave = [];
+  final List<String> withdrawnDrafts = [];
+
+  /// The submission answers with a server error, to check the app takes its draft back.
+  bool submissionFails = false;
+
   /// The company checks where people clock in (ADR-0084), and whether this phone is outside it.
   bool locationRequired = false;
   bool outsideArea = false;
@@ -288,11 +300,54 @@ class FakeBackend {
       ('PUT', '/me/push-device') => _pushDevice(request),
       ('POST', '/me/push-device/forget') => _forgetPushDevice(request),
       ('POST', '/me/attendance/events') => _punch(request),
+      ('GET', '/me/leave/balances') when usualLeaveTypes => _json({
+        'items': [
+          {
+            'leaveTypeId': 't-annual',
+            'leaveYearStart': '2026-01-01',
+            'leaveYearEnd': '2026-12-31',
+            'openingMinutes': 6720,
+            'accruedMinutes': 0,
+            'carriedInMinutes': 1920,
+            'consumedMinutes': 2400,
+            'adjustedMinutes': 480,
+            'expiredMinutes': 0,
+            'availableMinutes': 6720,
+          },
+        ],
+      }),
       ('GET', '/me/leave/balances') => _json({
         'items': [
           {'leaveTypeId': 't-annual', 'availableMinutes': 6720},
         ],
       }),
+      ('GET', '/me/leave/types' || '/my-team/leave/types') when usualLeaveTypes => _json({
+        'items': [
+          {
+            'leaveTypeId': 't-sick',
+            'code': 'sick',
+            'name': {'en': 'Sick leave', 'ar': 'إجازة مرضية'},
+            'unit': 'days',
+          },
+          {
+            'leaveTypeId': 't-annual',
+            'code': 'annual',
+            'name': {'en': 'Annual leave', 'ar': 'إجازة سنوية'},
+            'unit': 'days',
+          },
+          {
+            'leaveTypeId': 't-personal-hourly',
+            'code': 'personal-hourly',
+            'name': {'en': 'Personal hours', 'ar': 'مغادرة شخصية'},
+            'unit': 'hours',
+          },
+        ],
+      }),
+      // The real API's answers (owner test, 6 Dec 2026): raising returns the new id and its totals
+      // but no version, and submitting refuses an expectedVersion below 1 with a 400.
+      ('POST', '/me/leave/requests') => _raiseLeave(request),
+      ('POST', '/me/leave/requests/r-new/submission') => _submitLeave(request),
+      ('POST', '/me/leave/requests/r-new/withdrawal') => _withdrawDraft(request),
       ('GET', '/me/leave/types' || '/my-team/leave/types') => _json({
         'items': [
           {
@@ -627,6 +682,33 @@ class FakeBackend {
   /// Claims taken back, by id (Work ADR-0087).
   final List<String> withdrawnClaims = [];
   final List<String> withdrawnRequests = [];
+
+  http.Response _raiseLeave(http.Request request) {
+    raisedLeave.add(jsonDecode(request.body) as Map<String, Object?>);
+    return _json({'leaveRequestId': 'r-new', 'totalMinutes': 960, 'days': 2, 'excluded': []}, 201);
+  }
+
+  http.Response _submitLeave(http.Request request) {
+    final body = jsonDecode(request.body) as Map<String, Object?>;
+    final version = body['expectedVersion'];
+    if (version is! int || version < 1) {
+      return _json({
+        'statusCode': 400,
+        'message': ['expectedVersion must not be less than 1'],
+        'error': 'Bad Request',
+      }, 400);
+    }
+    if (submissionFails) return _json({'detail': 'Internal server error'}, 500);
+    submittedLeave.add(body);
+    return _json({..._request('r-new', 'e-1', 'pending_approval'), 'version': 2});
+  }
+
+  http.Response _withdrawDraft(http.Request request) {
+    final body = jsonDecode(request.body) as Map<String, Object?>;
+    if (body['expectedVersion'] != 1) return _json({'detail': 'stale_version'}, 409);
+    withdrawnDrafts.add('r-new');
+    return _json({'leaveRequestId': 'r-new', 'state': 'withdrawn', 'version': 2});
+  }
 
   http.Response _withdrawRequest() {
     withdrawnRequests.add('r-1');

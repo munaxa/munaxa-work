@@ -259,6 +259,7 @@ String problemText(AppState app, ApiResult<Object?> result) => switch (result) {
   ApiNoCompany() => app.s.noCompany,
   ApiNotAllowed() => app.s.notAllowed,
   ApiRefused(:final reason) => app.s.refusal(reason),
+  ApiServerError() => app.s.serverProblem,
   _ => app.s.offline,
 };
 
