@@ -392,15 +392,19 @@ class AttendanceDay {
 }
 
 class Punch {
-  const Punch({required this.kind, required this.at, this.offline = false});
+  const Punch({required this.kind, required this.at, this.offline = false, this.purpose});
 
   factory Punch.from(Json map) => Punch(
     kind: _string(map['kind']),
     at: _instant(map['occurredAt']) ?? DateTime.now(),
     offline: map['capturedOffline'] == true,
+    purpose: map['purpose'] is String ? map['purpose'] as String : null,
   );
 
   final String kind;
+
+  /// What it was for, when not ordinary work: `hourly_leave` or `overtime` (6 Dec 2026).
+  final String? purpose;
   final DateTime at;
   final bool offline;
 }
@@ -445,21 +449,27 @@ class MyAttendance {
     return null;
   }
 
-  /// When the last punch was a clock-in, the person is at work since then.
+  /// While at work (the last punch a clock-in, or a break's start or end), since the last clock-in.
   DateTime? get inSince {
-    if (punches.isEmpty) return null;
-    final last = punches.last;
-    return last.kind == 'clock_in' ? last.at : null;
+    if (punches.isEmpty || punches.last.kind == 'clock_out') return null;
+    for (final punch in punches.reversed) {
+      if (punch.kind == 'clock_in') return punch.at;
+    }
+    return null;
   }
 
-  /// Minutes worked today from today's punches (pairs of in and out, plus the open one).
+  /// On a break now: since when.
+  DateTime? get onBreakSince => punches.isNotEmpty && punches.last.kind == 'break_start' ? punches.last.at : null;
+
+  /// Minutes worked today from today's punches: from each clock-in or break end to the next
+  /// clock-out or break start, plus the open one.
   int workedTodayMinutes(DateTime now) {
     var total = 0;
     DateTime? openedAt;
     for (final punch in punches) {
-      if (punch.kind == 'clock_in') {
+      if (punch.kind == 'clock_in' || punch.kind == 'break_end') {
         openedAt = punch.at;
-      } else if (punch.kind == 'clock_out' && openedAt != null) {
+      } else if ((punch.kind == 'clock_out' || punch.kind == 'break_start') && openedAt != null) {
         total += punch.at.difference(openedAt).inMinutes;
         openedAt = null;
       }

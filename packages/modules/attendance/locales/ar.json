@@ -56,6 +56,10 @@
       "clock_in": "تسجيل حضور",
       "clock_out": "تسجيل انصراف"
     },
+    "purpose": {
+      "hourly_leave": "مغادرة ساعية",
+      "overtime": "عمل إضافي"
+    },
     "exception": {
       "missing_clock_in": "لم يُسجَّل حضور.",
       "missing_clock_out": "لم يُسجَّل انصراف.",

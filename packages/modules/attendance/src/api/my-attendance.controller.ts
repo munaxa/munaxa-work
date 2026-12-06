@@ -54,6 +54,7 @@ export class MyAttendanceController {
       await this.dispatcher.send<unknown, RecordMyPunch>({
         commandName: 'attendance.record-own-punch',
         kind: body.kind,
+        ...(body.purpose === undefined ? {} : { purpose: body.purpose }),
         clientKey: body.clientKey,
         ...(body.reportedAt === undefined ? {} : { reportedAt: body.reportedAt }),
         ...(body.capturedOffline === undefined ? {} : { capturedOffline: body.capturedOffline }),

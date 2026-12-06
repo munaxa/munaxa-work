@@ -56,6 +56,8 @@ export interface TimeEventView {
    */
   readonly workSiteId?: string;
   readonly note?: string;
+  /** What an own punch was for, when not ordinary work: `hourly_leave` or `overtime`. */
+  readonly purpose?: string;
 }
 
 export interface AttendanceDayView {

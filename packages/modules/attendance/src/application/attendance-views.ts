@@ -1,3 +1,4 @@
+import { purposeOf } from './self-service-views.js';
 import { definedOnly } from '../domain/attendance-aggregate.js';
 import type { AttendanceDayState, DayExceptionState } from '../domain/attendance-day-state.js';
 import type { CorrectionRequestState } from '../domain/correction.js';
@@ -51,6 +52,7 @@ export const timeEventView = (state: TimeEventState): TimeEventView => ({
     : { locationAccuracyMetres: state.locationAccuracyMetres }),
   ...(state.workSiteId === undefined ? {} : { workSiteId: state.workSiteId }),
   ...(state.note === undefined ? {} : { note: state.note }),
+  ...(purposeOf(state) === undefined ? {} : { purpose: purposeOf(state) as string }),
 });
 
 /** A punch without its evidence: no coordinates and no device, for a reader without `attendance.event.read`. */

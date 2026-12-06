@@ -231,6 +231,18 @@ class S {
     'Worked $duration so far today. Your manager sees the times you clock.',
     'عملت $duration حتى الآن اليوم. يرى مديرك الأوقات التي تسجّلها.',
   );
+  // What a punch is for (owner ask, 6 Dec 2026)
+  String get punchWhatFor => _t('What is this punch for?', 'لماذا تسجّل الآن؟');
+  String get punchWorkIn => _t('Start work', 'بدء العمل');
+  String get punchWorkOut => _t('End work', 'إنهاء العمل');
+  String get punchBreakStart => _t('Start break', 'بدء الاستراحة');
+  String get punchBreakEnd => _t('End break', 'إنهاء الاستراحة');
+  String get punchHourlyOut => _t('Out on hourly leave', 'خروج بمغادرة ساعية');
+  String get punchHourlyIn => _t('Back from hourly leave', 'عودة من مغادرة ساعية');
+  String get punchOvertimeIn => _t('Start overtime', 'بدء العمل الإضافي');
+  String get punchOvertimeOut => _t('End overtime', 'إنهاء العمل الإضافي');
+  String punchRecorded(String what, String time) => _t('$what · $time', '$what · $time');
+  String onBreakSince(String time) => _t('On a break since $time', 'في استراحة منذ $time');
   String get clockedInNow => _t('You are clocked in.', 'تم تسجيل حضورك.');
   String get clockedOutNow => _t('You are clocked out.', 'تم تسجيل انصرافك.');
   String get punchSavedOffline => _t(

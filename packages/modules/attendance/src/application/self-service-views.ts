@@ -6,8 +6,31 @@ import type { TimeEventState } from '../domain/time-event.js';
  * helpers that shape it. Device evidence and coordinates are never part of it.
  */
 
-export const OWN_EVENT_KINDS = ['clock_in', 'clock_out'] as const;
+export const OWN_EVENT_KINDS = ['clock_in', 'clock_out', 'break_start', 'break_end'] as const;
 export type OwnEventKind = (typeof OWN_EVENT_KINDS)[number];
+
+/**
+ * What a clock-in or clock-out was for (owner ask, 6 Dec 2026: "to know what the clock was for").
+ * `work` is the ordinary start and end of the day; `hourly_leave` is stepping out on hourly leave
+ * and coming back; `overtime` is starting and ending overtime. A break is its own kind
+ * (`break_start`, `break_end`), so it carries no purpose. Kept on the event's metadata: pairing and
+ * the day's calculation are unchanged, and HR sees the purpose beside each punch.
+ */
+export const OWN_PUNCH_PURPOSES = ['work', 'hourly_leave', 'overtime'] as const;
+export type OwnPunchPurpose = (typeof OWN_PUNCH_PURPOSES)[number];
+
+const definedPurpose = (
+  event: Pick<TimeEventState, 'metadata'>,
+): { readonly purpose: OwnPunchPurpose } | object => {
+  const purpose = purposeOf(event);
+  return purpose === undefined ? {} : { purpose };
+};
+
+/** The purpose a stored event says, or `undefined` for an ordinary one. */
+export const purposeOf = (event: Pick<TimeEventState, 'metadata'>): OwnPunchPurpose | undefined => {
+  const value = event.metadata['purpose'];
+  return value === 'hourly_leave' || value === 'overtime' ? value : undefined;
+};
 
 /** At most one month of days per read: a phone screen shows a week, a pay period at most. */
 export const MAX_OWN_RANGE_DAYS = 31;
@@ -31,6 +54,8 @@ export interface OwnDayView {
 
 export interface OwnPunchView {
   readonly kind: string;
+  /** Present for a punch made for hourly leave or overtime. */
+  readonly purpose?: OwnPunchPurpose;
   readonly occurredAt: Date;
   readonly attendanceDate: string;
   readonly capturedOffline: boolean;
@@ -106,6 +131,7 @@ export const currentPunches = (events: readonly TimeEventState[], own: string): 
     .sort((left, right) => left.occurredAt.getTime() - right.occurredAt.getTime())
     .map((event) => ({
       kind: event.kind,
+      ...definedPurpose(event),
       occurredAt: event.occurredAt,
       attendanceDate: event.attendanceDate,
       capturedOffline: event.capturedOffline,

@@ -7,13 +7,22 @@ import 'location.dart';
 
 /// A clock-in or clock-out tapped on this phone, with the time it was tapped.
 class PendingPunch {
-  const PendingPunch({required this.kind, required this.clientKey, required this.tappedAt, this.location});
+  const PendingPunch({
+    required this.kind,
+    required this.clientKey,
+    required this.tappedAt,
+    this.location,
+    this.purpose,
+  });
+
+  static const kinds = {'clock_in', 'clock_out', 'break_start', 'break_end'};
 
   factory PendingPunch.fromJson(Map<String, Object?> json) {
     final location = json['location'];
     final read = location is Map<String, Object?> ? PunchLocation.fromJson(location) : null;
     return PendingPunch(
-      kind: json['kind'] == 'clock_out' ? 'clock_out' : 'clock_in',
+      kind: kinds.contains(json['kind']) ? json['kind'] as String : 'clock_in',
+      purpose: json['purpose'] == 'hourly_leave' || json['purpose'] == 'overtime' ? json['purpose'] as String : null,
       clientKey: '${json['clientKey']}',
       tappedAt: DateTime.tryParse('${json['tappedAt']}') ?? DateTime.now(),
       location: read,
@@ -21,6 +30,9 @@ class PendingPunch {
   }
 
   final String kind;
+
+  /// What it was for: `hourly_leave` or `overtime`; `null` for ordinary work and breaks.
+  final String? purpose;
 
   /// Sent with the punch, so a retry after a lost answer is recorded once (the API's idempotency).
   final String clientKey;
@@ -32,6 +44,7 @@ class PendingPunch {
 
   Map<String, Object?> toJson() => {
     'kind': kind,
+    'purpose': ?purpose,
     'clientKey': clientKey,
     'tappedAt': tappedAt.toUtc().toIso8601String(),
     if (location != null) 'location': location!.toJson(),
@@ -102,9 +115,10 @@ class PunchQueue {
   }
 
   /// Sends a new punch now; with no connection it waits on this phone.
-  Future<PunchResult> punch(String kind, {DateTime? at, PunchLocation? location}) async {
+  Future<PunchResult> punch(String kind, {DateTime? at, PunchLocation? location, String? purpose}) async {
     final item = PendingPunch(
       kind: kind,
+      purpose: purpose,
       clientKey: PendingPunch.newKey(),
       tappedAt: at ?? DateTime.now(),
       location: location != null && location.valid ? location : null,
@@ -151,6 +165,7 @@ class PunchQueue {
   Future<ApiResult<Object?>> _send(PendingPunch item, {required bool offline}) =>
       api.post('/me/attendance/events', {
         'kind': item.kind,
+        'purpose': ?item.purpose,
         'clientKey': item.clientKey,
         'reportedAt': item.tappedAt.toUtc().toIso8601String(),
         if (offline) 'capturedOffline': true,

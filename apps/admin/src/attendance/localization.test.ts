@@ -60,6 +60,7 @@ const VOCABULARIES: readonly (readonly [string, readonly string[]])[] = [
   ['dayKind', ['working', 'rest', 'holiday', 'unscheduled']],
   ['leave', ['none', 'applied', 'unknown']],
   ['event', ['clock_in', 'clock_out', 'break_start', 'break_end']],
+  ['purpose', ['hourly_leave', 'overtime']],
   ['source', ['web', 'mobile', 'device', 'manual', 'import', 'api', 'correction']],
   ['severity', ['information', 'warning', 'blocking']],
   ['exceptionState', ['open', 'resolved', 'waived', 'superseded']],
