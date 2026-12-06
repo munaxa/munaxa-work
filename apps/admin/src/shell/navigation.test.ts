@@ -6,9 +6,15 @@ import {
   NAVIGATION,
   SCREEN_PERMISSIONS,
   UNTITLED_GROUP,
+  currentKey,
+  folderOf,
+  hrefIn,
   isCurrent,
+  labelOf,
   navigationFor,
+  pathOf,
 } from './navigation';
+import { QUICK_ACTIONS, quickActionsFor } from './quick-actions';
 import { LANGUAGES, directionOf, otherThan, translator } from './locale';
 
 /**
@@ -36,7 +42,13 @@ const pageExists = (href: string): boolean => {
 describe('the navigation map', () => {
   it('names a real page for every destination', () => {
     for (const destination of DESTINATIONS) {
-      expect([destination.key, pageExists(destination.href)]).toEqual([destination.key, true]);
+      expect([destination.key, pageExists(pathOf(destination.href))]).toEqual([
+        destination.key,
+        true,
+      ]);
+    }
+    for (const action of QUICK_ACTIONS) {
+      expect([action.key, pageExists(pathOf(action.href))]).toEqual([action.key, true]);
     }
   });
 
@@ -61,23 +73,46 @@ describe('the navigation map', () => {
     }
   });
 
-  /** The 2026-11-30 redesign's grouping: the reader's own queue first, then the four HR groups. */
-  it('groups the menu as the approved redesign does', () => {
+  /**
+   * The 6 Dec 2026 menu's grouping: the reader's own queue first, the HR groups by task, and the
+   * company's set-up at the foot of the rail.
+   */
+  it('groups the menu as the approved menu does', () => {
     expect(NAVIGATION.map((section) => section.key)).toEqual([
       UNTITLED_GROUP,
       'people',
-      'timeAndPay',
+      'time',
+      'pay',
       'growth',
       'company',
+      'settings',
     ]);
     expect(NAVIGATION[0]?.destinations.map((entry) => entry.key)).toEqual(['approvals']);
   });
 
-  it('uses each key once, and derives the href from it', () => {
-    const keys = DESTINATIONS.map((destination) => destination.key);
+  /** The screens that used to open only from a tab or a button inside another page. */
+  it('puts every once-buried screen in the menu', () => {
+    const hrefs = DESTINATIONS.map((destination) => destination.href);
+
+    for (const href of [
+      '/attendance?view=days',
+      '/attendance?view=corrections',
+      '/attendance?view=setup',
+      '/attendance/work-sites',
+      '/leave/setup',
+      '/leave/claims',
+      '/organization/setup',
+    ])
+      expect([href, hrefs.includes(href)]).toEqual([href, true]);
+  });
+
+  it('uses each key once, folders included, and starts every href at the root', () => {
+    const keys = NAVIGATION.flatMap((section) =>
+      section.destinations.flatMap((entry) => [entry, ...(entry.children ?? [])]),
+    ).map((entry) => entry.key);
 
     expect(new Set(keys).size).toBe(keys.length);
-    for (const destination of DESTINATIONS) expect(destination.href).toBe(`/${destination.key}`);
+    for (const destination of DESTINATIONS) expect(destination.href.startsWith('/')).toBe(true);
   });
 
   it('translates every group and every destination in both languages', () => {
@@ -93,14 +128,21 @@ describe('the navigation map', () => {
           `admin.group.${section.key}`,
         ]);
       }
-      for (const destination of DESTINATIONS) {
-        const label = t(`admin.nav.${destination.key}`);
+      const everything = NAVIGATION.flatMap((section) =>
+        section.destinations.flatMap((entry) => [entry, ...(entry.children ?? [])]),
+      );
+      for (const destination of everything) {
+        const label = t(labelOf(destination));
 
         expect([language, destination.key, label]).not.toEqual([
           language,
           destination.key,
-          `admin.nav.${destination.key}`,
+          labelOf(destination),
         ]);
+      }
+      for (const action of QUICK_ACTIONS) {
+        for (const key of [`admin.new.${action.key}`, `admin.new.${action.key}Hint`])
+          expect([language, key, t(key) === key]).toEqual([language, key, false]);
       }
     }
   });
@@ -181,13 +223,36 @@ describe('the permission behind each screen', () => {
     );
   });
 
-  it('hides what the person cannot open, and drops a section left empty', () => {
+  it('hides what the person cannot open, and drops a section or folder left empty', () => {
     const menu = navigationFor(['leave.read', 'workflow.approval.read-own']);
 
-    expect(menu.map((section) => section.key)).toEqual(['start', 'timeAndPay', 'company']);
+    expect(menu.map((section) => section.key)).toEqual(['start', 'time', 'settings']);
     expect(menu[0]?.destinations.map((entry) => entry.key)).toEqual(['approvals']);
-    expect(menu[1]?.destinations.map((entry) => entry.key)).toEqual(['leave']);
+    expect(menu[1]?.destinations.map((entry) => entry.key)).toEqual(['leaveFolder']);
+    expect(menu[1]?.destinations[0]?.children?.map((entry) => entry.key)).toEqual([
+      'leave',
+      'leaveBalances',
+      'claims',
+    ]);
     expect(menu[2]?.destinations.map((entry) => entry.key)).toEqual(['audit']);
+  });
+
+  it('sends a folder to the first screen inside it that the person may open', () => {
+    const menu = navigationFor(['attendance.policy.manage']);
+    const attendance = menu[0]?.destinations[0];
+
+    expect(attendance?.key).toBe('attendanceFolder');
+    expect(attendance?.href).toBe('/attendance/work-sites');
+    expect(attendance?.children?.map((entry) => entry.key)).toEqual(['workSites']);
+  });
+
+  it('offers a New action only to somebody holding the permission its form needs', () => {
+    expect(quickActionsFor(undefined)).toEqual([]);
+    expect(quickActionsFor(['leave.request']).map((action) => action.key)).toEqual([
+      'requestLeave',
+    ]);
+    for (const action of QUICK_ACTIONS)
+      expect([action.key, declared.has(action.permission)]).toEqual([action.key, true]);
   });
 
   it('shows nothing to somebody who holds no Work permission', () => {
@@ -196,5 +261,47 @@ describe('the permission behind each screen', () => {
 
   it('shows the whole menu when the grants are not known, so each screen explains itself', () => {
     expect(navigationFor(undefined)).toEqual(NAVIGATION);
+  });
+});
+
+describe('the current screen', () => {
+  const current = (pathname: string, view?: string, hash?: string): string | undefined =>
+    currentKey(NAVIGATION, { pathname, view, hash });
+
+  it('marks the most specific screen: a sub-page over its parent, a view over the default', () => {
+    expect(current('/attendance')).toBe('attendance');
+    expect(current('/attendance', 'days')).toBe('attendanceDays');
+    expect(current('/attendance', 'setup')).toBe('attendanceRota');
+    expect(current('/attendance/work-sites')).toBe('workSites');
+    expect(current('/attendance/days/0190/2026-12-06')).toBe('attendance');
+    expect(current('/organization')).toBe('organization');
+    expect(current('/organization/setup')).toBe('organizationSetup');
+    expect(current('/leave/claims')).toBe('claims');
+    expect(current('/leave/requests/0190')).toBe('leave');
+    expect(current('/leave', undefined, 'leave-balances')).toBe('leaveBalances');
+    expect(current('/payroll', undefined, 'pay-setup')).toBe('paySetup');
+    expect(current('/')).toBeUndefined();
+  });
+
+  it('names the folder a screen sits in', () => {
+    expect(folderOf(NAVIGATION, 'workSites')?.key).toBe('attendanceFolder');
+    expect(folderOf(NAVIGATION, 'approvals')).toBeUndefined();
+  });
+
+  it('keeps a folder current while any screen inside it is', () => {
+    const attendance = NAVIGATION.flatMap((section) => section.destinations).find(
+      (entry) => entry.key === 'attendanceFolder',
+    );
+
+    expect(attendance).toBeDefined();
+    if (attendance === undefined) return;
+    expect(isCurrent(attendance, '/attendance/work-sites')).toBe(true);
+    expect(isCurrent(attendance, '/leave')).toBe(false);
+  });
+
+  it('adds the language to an address without losing its view or its section', () => {
+    expect(hrefIn('/leave', 'ar')).toBe('/leave?lang=ar');
+    expect(hrefIn('/attendance?view=days', 'ar')).toBe('/attendance?view=days&lang=ar');
+    expect(hrefIn('/payroll#pay-setup', 'en')).toBe('/payroll?lang=en#pay-setup');
   });
 });

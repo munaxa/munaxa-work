@@ -25,7 +25,17 @@ import { signOutTo } from './sign-out-button';
 export interface JumpGroup {
   readonly id: string;
   readonly title?: string;
-  readonly items: readonly { readonly id: string; readonly label: string; readonly href: string }[];
+  readonly items: readonly JumpItem[];
+}
+
+export interface JumpItem {
+  readonly id: string;
+  readonly label: string;
+  readonly href: string;
+  /** The rail icon it wears, when it is not the one named by `id`. */
+  readonly icon?: string;
+  /** More words that find it: its name in the other language, and the words people also use. */
+  readonly keywords?: string;
 }
 
 /** Ctrl+K on Windows and Linux, ⌘K on a Mac: the shortcut every dashboard has taught people. */
@@ -94,13 +104,13 @@ const JumpList = ({
         {group.items.map((item) => (
           <CommandItem
             key={item.id}
-            value={`${item.label} ${item.id}`}
+            value={`${item.label} ${item.keywords ?? ''} ${item.id}`}
             onSelect={() => {
               onPick();
               window.location.assign(item.href);
             }}
           >
-            <span className="text-muted-foreground">{navIcon(item.id)}</span>
+            <span className="text-muted-foreground">{navIcon(item.icon ?? item.id)}</span>
             {item.label}
           </CommandItem>
         ))}

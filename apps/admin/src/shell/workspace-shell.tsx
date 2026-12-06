@@ -1,22 +1,23 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
-import {
-  AppShell,
-  AppShellProvider,
-  NavigationDrawer,
-  ProductLogo,
-  Sidebar,
-  SidebarNav,
-  type NavigationGroup,
-} from '@munaxa/ui';
+import { AppShell, AppShellProvider, NavigationDrawer, ProductLogo, Sidebar } from '@munaxa/ui';
 
-import { UNTITLED_GROUP, isCurrent, navigationFor } from './navigation';
-import { navIcon } from './nav-icons';
+import {
+  UNTITLED_GROUP,
+  currentKey,
+  hrefIn,
+  labelOf,
+  navigationFor,
+  type Location,
+  type NavigationDestination,
+} from './navigation';
 import { directionOf, isLanguage, translator, type Language, type Translate } from './locale';
-import type { ShellSession } from './shell-session';
+import type { RailCounts, ShellSession } from './shell-session';
+import { OnThisPage } from './on-this-page';
 import { WorkTopBar, nameIn } from './top-bar';
+import { WorkNav, type RailGroup, type RailItem, type RailLabels } from './work-nav';
 
 /**
  * The frame every Admin screen sits inside.
@@ -37,13 +38,13 @@ import { WorkTopBar, nameIn } from './top-bar';
  * on the element that wraps both the navigation and the content, because a shell that stayed
  * left-to-right around a right-to-left page is the exact defect `directionOf` exists to prevent.
  *
- * **Every link is a plain anchor.** `SidebarNav` takes a `renderLink` so a product can supply its
- * router's link element, and this one supplies none, which leaves the platform's own `<a>`. Two
+ * **Every link is a plain anchor.** The rail (`work-nav.tsx`, which since the 6 Dec 2026 menu
+ * draws the two levels the platform's `SidebarNav` cannot) uses `<a>`, as `SidebarNav` did. Two
  * reasons, and the second is the one that decided it: every screen here is server-rendered with
  * `cache: 'no-store'`, so a client-side transition would fetch the same page from the same server
  * and save a document parse; and `next/link` is a default export named `Link`, which this
  * workspace's naming rule refuses — a rule is changed by an ADR, never worked around, and a soft
- * navigation is not worth an ADR. When one is taken, this file is the only place that changes.
+ * navigation is not worth an ADR. When one is taken, `work-nav.tsx` is the place that changes.
  *
  * **It offers no control that does nothing.** The search field finds people (by name, employee
  * number or email, through the API's own searches) and screens; there is no notification bell,
@@ -57,42 +58,85 @@ import { WorkTopBar, nameIn } from './top-bar';
 
 export type { ShellSession } from './shell-session';
 
-/** Keeps the reader on the same screen and changes only the language. */
-const withLanguage = (pathname: string, language: Language): string =>
-  `${pathname}?lang=${language}`;
+const countOf = (
+  entry: NavigationDestination,
+  counts: RailCounts | undefined,
+): number | undefined => (entry.badge === undefined ? undefined : counts?.[entry.badge]);
 
-const groupsFor = (
-  t: (key: string) => string,
-  pathname: string,
+const railItem = (
+  entry: NavigationDestination,
+  context: {
+    readonly t: Translate;
+    readonly language: Language;
+    readonly current: string | undefined;
+    readonly counts: RailCounts | undefined;
+  },
+): RailItem => {
+  const badge = countOf(entry, context.counts);
+  return {
+    key: entry.key,
+    href: hrefIn(entry.href, context.language),
+    label: context.t(labelOf(entry)),
+    current: entry.key === context.current,
+    ...(entry.setup === true ? { setup: true } : {}),
+    ...(badge === undefined ? {} : { badge }),
+    ...(entry.children === undefined
+      ? {}
+      : { children: entry.children.map((child) => railItem(child, context)) }),
+  };
+};
+
+/** The rail's groups for this person, this screen and this language, Home first. */
+export const railGroupsFor = (
+  t: Translate,
+  where: Location,
   language: Language,
-  grants: readonly string[] | undefined,
-): NavigationGroup[] => {
-  const groups: NavigationGroup[] = navigationFor(grants).map((section) => ({
-    id: section.key,
+  session: Pick<ShellSession, 'grants' | 'counts'>,
+): RailGroup[] => {
+  const sections = navigationFor(session.grants);
+  const current = currentKey(sections, where);
+  const context = { t, language, current, counts: session.counts };
+  const groups: RailGroup[] = sections.map((section) => ({
+    key: section.key,
     ...(section.key === UNTITLED_GROUP ? {} : { title: t(`admin.group.${section.key}`) }),
-    items: section.destinations.map((entry) => ({
-      id: entry.key,
-      href: withLanguage(entry.href, language),
-      label: t(`admin.nav.${entry.key}`),
-      icon: navIcon(entry.key),
-      active: isCurrent(entry, pathname),
-    })),
+    items: section.destinations.map((entry) => railItem(entry, context)),
   }));
 
   // Home leads the rail for everybody: it needs no permission, and it is where the brand goes too.
-  const home = {
-    id: 'home',
-    href: withLanguage('/', language),
+  const home: RailItem = {
+    key: 'home',
+    href: hrefIn('/', language),
     label: t('admin.nav.home'),
-    icon: navIcon('home'),
-    active: pathname === '/',
+    current: where.pathname === '/',
   };
   const first = groups[0];
-  if (first?.id === UNTITLED_GROUP) {
+  if (first?.key === UNTITLED_GROUP) {
     return [{ ...first, items: [home, ...first.items] }, ...groups.slice(1)];
   }
-  return [{ id: UNTITLED_GROUP, items: [home] }, ...groups];
+  return [{ key: UNTITLED_GROUP, items: [home] }, ...groups];
 };
+
+/** The `#section` of the address, kept up to date as the reader follows in-page links. */
+const useHash = (pathname: string): string | undefined => {
+  const [hash, setHash] = useState<string | undefined>(undefined);
+  useEffect(() => {
+    const read = (): void => {
+      setHash(window.location.hash.slice(1) || undefined);
+    };
+    read();
+    window.addEventListener('hashchange', read);
+    return () => {
+      window.removeEventListener('hashchange', read);
+    };
+  }, [pathname]);
+  return hash;
+};
+
+const railLabels = (t: Translate): RailLabels => ({
+  navigation: t('admin.shell.mainNavigation'),
+  open: t('admin.shell.openFolder'),
+  setup: t('admin.shell.setupScreen'),
+});
 
 /**
  * The rail: Work's deep maroon with white text and a pale pill for the current page (owner's choice
@@ -159,12 +203,35 @@ const Drawer = ({
   readonly session: ShellSession;
   readonly pathname: string;
   readonly language: Language;
-  readonly groups: NavigationGroup[];
+  readonly groups: RailGroup[];
 }): ReactNode => (
   <NavigationDrawer label={t('admin.shell.navigation')} brand={Brand(false)} className={RAIL}>
     <CompanyCard t={t} session={session} pathname={pathname} language={language} />
-    <SidebarNav groups={groups} label={t('admin.shell.mainNavigation')} collapsed={false} />
+    <WorkNav groups={groups} labels={railLabels(t)} collapsed={false} />
   </NavigationDrawer>
+);
+
+/**
+ * The rail. L-3: its scrolling column is a flex child with the default minimum height, so on a
+ * short screen it grew past the rail and the last items were cut off rather than scrolled. A zero
+ * minimum lets it shrink and scroll.
+ */
+const Rail = ({
+  t,
+  groups,
+}: {
+  readonly t: Translate;
+  readonly groups: RailGroup[];
+}): ReactNode => (
+  <Sidebar
+    brand={Brand}
+    collapseLabel={t('admin.shell.collapse')}
+    expandLabel={t('admin.shell.expand')}
+    railLabel={t('admin.shell.workspace')}
+    className={`${RAIL} [&_.overflow-y-auto]:min-h-0`}
+  >
+    <WorkNav groups={groups} labels={railLabels(t)} />
+  </Sidebar>
 );
 
 /**
@@ -189,30 +256,20 @@ export const WorkspaceShell = ({
   readonly fallbackLanguage?: Language;
 }): ReactNode => {
   const pathname = usePathname() ?? '/';
-  const requested = useSearchParams()?.get('lang') ?? undefined;
+  const parameters = useSearchParams();
+  const requested = parameters?.get('lang') ?? undefined;
   const language: Language = isLanguage(requested) ? requested : fallbackLanguage;
   const t = translator(language);
-  const groups = groupsFor(t, pathname, language, session.grants);
+  const hash = useHash(pathname);
+  const where: Location = { pathname, view: parameters?.get('view') ?? undefined, hash };
+  const groups = railGroupsFor(t, where, language, session);
 
   return (
     <div lang={language} dir={directionOf(language)}>
       <AppShellProvider>
         <AppShell
           skipLinkLabel={t('admin.shell.skipToContent')}
-          sidebar={
-            <Sidebar
-              brand={Brand}
-              collapseLabel={t('admin.shell.collapse')}
-              expandLabel={t('admin.shell.expand')}
-              railLabel={t('admin.shell.workspace')}
-              // L-3: the rail's scrolling column is a flex child with the default minimum height,
-              // so on a short screen it grew past the rail and the last items were cut off rather
-              // than scrolled. A zero minimum lets it shrink and scroll.
-              className={`${RAIL} [&_.overflow-y-auto]:min-h-0`}
-            >
-              <SidebarNav groups={groups} label={t('admin.shell.mainNavigation')} />
-            </Sidebar>
-          }
+          sidebar={<Rail t={t} groups={groups} />}
           drawer={
             <Drawer
               t={t}
@@ -235,6 +292,7 @@ export const WorkspaceShell = ({
           <div key={pathname} className="work-page">
             {children}
           </div>
+          <OnThisPage pathname={pathname} label={t('admin.shell.onThisPage')} />
         </AppShell>
       </AppShellProvider>
     </div>

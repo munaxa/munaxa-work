@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { browserCookies, signedIn } from '../test/setup';
 import { translator } from '../shell/locale';
-import { DESTINATIONS } from '../shell/navigation';
+import { DESTINATIONS, hrefIn, labelOf } from '../shell/navigation';
 
 import homePage from './page';
 
@@ -39,11 +39,9 @@ describe('the home screen', () => {
     const markup = await render();
 
     for (const destination of DESTINATIONS) {
-      expect([destination.key, markup.includes(`href="${destination.href}?lang=en"`)]).toEqual([
-        destination.key,
-        true,
-      ]);
-      expect([destination.key, markup.includes(en(`admin.nav.${destination.key}`))]).toEqual([
+      const href = escaped(hrefIn(destination.href, 'en'));
+      expect([destination.key, markup.includes(`href="${href}"`)]).toEqual([destination.key, true]);
+      expect([destination.key, markup.includes(escaped(en(labelOf(destination))))]).toEqual([
         destination.key,
         true,
       ]);
