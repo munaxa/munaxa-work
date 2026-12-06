@@ -347,6 +347,18 @@ export const teamOf = async (dependencies: LeaveDependencies): Promise<readonly 
   (await audienceOf(dependencies).teamEmployments()).slice(0, MAX_TEAM);
 
 /**
+ * The caller's own direct line, without teams they stand in for: leave documents open on this only,
+ * so a stand-in decides a covered team's leave but opens none of its notes (review L-5).
+ */
+export const directTeamOf = async (dependencies: LeaveDependencies): Promise<readonly string[]> => {
+  const audience = audienceOf(dependencies);
+  const direct = audience.directReports
+    ? await audience.directReports()
+    : await audience.teamEmployments();
+  return direct.slice(0, MAX_TEAM);
+};
+
+/**
  * A request as a manager sees it: an allow-list, so a field added to the view later stays with HR
  * until somebody decides a manager needs it.
  *

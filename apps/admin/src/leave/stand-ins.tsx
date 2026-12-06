@@ -26,6 +26,8 @@ export interface StandInView {
   readonly standInEmploymentId?: string;
   readonly effectiveFrom: string;
   readonly effectiveTo: string;
+  readonly fromDate: string;
+  readonly toDate: string;
   readonly status: string;
   readonly reason: string;
   readonly version: number;
@@ -37,14 +39,12 @@ interface Props {
   readonly back: string;
 }
 
-const DAY_MS = 86_400_000;
-
-/** The first and last whole day covered, as HR typed them. */
+/** The first and last whole day covered, in the company's time zone, as HR typed them. */
 export const coveredDays = (
   cover: StandInView,
 ): { readonly from: string; readonly to: string } => ({
-  from: cover.effectiveFrom.slice(0, 10),
-  to: new Date(new Date(cover.effectiveTo).getTime() - DAY_MS).toISOString().slice(0, 10),
+  from: cover.fromDate,
+  to: cover.toDate,
 });
 
 /** People who still work here, by name then number, as choices. */

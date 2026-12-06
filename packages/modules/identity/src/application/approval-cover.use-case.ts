@@ -4,6 +4,7 @@ import {
   type CommandHandler,
   type Query,
   type QueryHandler,
+  type Transaction,
 } from '@work/kernel';
 
 import {
@@ -46,6 +47,55 @@ export interface ArrangeApprovalCover extends Command {
 
 const startOf = (date: string): Date => new Date(`${date}T00:00:00.000Z`);
 
+/** Minutes the zone is ahead of UTC at an instant. An unknown zone counts as UTC. */
+const offsetMinutes = (instant: Date, timeZone: string): number => {
+  try {
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone,
+      hourCycle: 'h23',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+    }).formatToParts(instant);
+    const part = (type: string): number =>
+      Number(parts.find((one) => one.type === type)?.value ?? 0);
+    const wall = Date.UTC(
+      part('year'),
+      part('month') - 1,
+      part('day'),
+      part('hour'),
+      part('minute'),
+    );
+    return Math.round((wall - instant.getTime()) / 60_000);
+  } catch {
+    return 0;
+  }
+};
+
+/**
+ * Midnight at the start of a day in the company's time zone (security review L-1): a stand-in for
+ * 7 December starts at 00:00 in Amman, not at 03:00. Corrected once for a zone change that day.
+ */
+export const midnightIn = (date: string, timeZone: string): Date => {
+  const utc = startOf(date).getTime();
+  const first = utc - offsetMinutes(new Date(utc), timeZone) * 60_000;
+  return new Date(utc - offsetMinutes(new Date(first), timeZone) * 60_000);
+};
+
+/** The calendar day an instant falls on in the zone, `YYYY-MM-DD`. */
+const dayIn = (instant: Date, timeZone: string): string => {
+  try {
+    return new Intl.DateTimeFormat('en-CA', { timeZone }).format(instant);
+  } catch {
+    return instant.toISOString().slice(0, 10);
+  }
+};
+
+const nextDay = (date: string): string =>
+  new Date(startOf(date).getTime() + DAY_MS).toISOString().slice(0, 10);
+
 const validCover = (command: ArrangeApprovalCover) => {
   const failures: { field: string; message: string }[] = [];
   if (!DATE.test(command.fromDate) || Number.isNaN(startOf(command.fromDate).getTime())) {
@@ -73,10 +123,8 @@ export const arrangeApprovalCoverHandler = (
   handle: async (command) => {
     const [approver, standIn] = await dependencies.unitOfWork.execute(async (transaction) =>
       Promise.all(
-        [command.approverEmploymentId, command.standInEmploymentId].map(async (employmentId) =>
-          (
-            await dependencies.stores.memberships.activeForEmployment(transaction, employmentId)
-          ).find((membership) => membership.tenantId === currentTenant()),
+        [command.approverEmploymentId, command.standInEmploymentId].map((employmentId) =>
+          holderOfMainJob(dependencies, transaction, employmentId),
         ),
       ),
     );
@@ -88,17 +136,38 @@ export const arrangeApprovalCoverHandler = (
       });
     }
 
+    const { timeZone } = await dependencies.settings.settingsFor(currentTenant());
     return createDelegationHandler(dependencies).handle({
       commandName: 'identity.create-delegation',
-      delegatorMembershipId: approver.id,
-      delegateMembershipId: standIn.id,
+      delegatorMembershipId: approver,
+      delegateMembershipId: standIn,
       scope: APPROVAL_COVER_SCOPE,
-      effectiveFrom: startOf(command.fromDate),
-      effectiveTo: new Date(startOf(command.toDate).getTime() + DAY_MS),
+      effectiveFrom: midnightIn(command.fromDate, timeZone),
+      effectiveTo: midnightIn(nextDay(command.toDate), timeZone),
       reason: command.reason.trim(),
     });
   },
 });
+
+/**
+ * The member whose live, main job this is, in this company. Cover follows the member's main job,
+ * which is what Leave reads as their team (security review L-2), so another job is refused.
+ */
+const holderOfMainJob = async (
+  dependencies: IdentityDependencies,
+  transaction: Transaction,
+  employmentId: string,
+): Promise<string | undefined> => {
+  const holders = await dependencies.stores.memberships.activeForEmployment(
+    transaction,
+    employmentId,
+  );
+  for (const membership of holders.filter((one) => one.tenantId === currentTenant())) {
+    const main = await dependencies.stores.employmentLinks.primaryFor(transaction, membership.id);
+    if (main?.employmentId === employmentId) return membership.id;
+  }
+  return undefined;
+};
 
 /** One stand-in arrangement, by job rather than by login, for HR's screen. */
 export interface ApprovalCoverView {
@@ -107,6 +176,9 @@ export interface ApprovalCoverView {
   readonly standInEmploymentId?: string;
   readonly effectiveFrom: Date;
   readonly effectiveTo: Date;
+  /** First and last day covered, in the company's time zone, as HR typed them. */
+  readonly fromDate: string;
+  readonly toDate: string;
   readonly status: string;
   readonly reason: string;
   readonly version: number;
@@ -124,6 +196,7 @@ export const listApprovalCoversHandler = (
 
   handle: async () =>
     dependencies.unitOfWork.execute(async (transaction) => {
+      const { timeZone } = await dependencies.settings.settingsFor(currentTenant());
       const found = await dependencies.stores.delegations.current(
         transaction,
         APPROVAL_COVER_SCOPE,
@@ -143,6 +216,8 @@ export const listApprovalCoversHandler = (
           ...(standIn === undefined ? {} : { standInEmploymentId: standIn }),
           effectiveFrom: cover.effectiveFrom,
           effectiveTo: cover.effectiveTo,
+          fromDate: dayIn(cover.effectiveFrom, timeZone),
+          toDate: dayIn(new Date(cover.effectiveTo.getTime() - 1), timeZone),
           status: cover.status,
           reason: cover.reason,
           version: cover.version,

@@ -1289,7 +1289,7 @@
     },
     "leaveEdit": {
       "change": "Change",
-      "fixed": "Days or hours, the code and pay stay as they are, because balances already counted depend on them. Changes apply to requests made from now on.",
+      "fixed": "Days or hours, the code and pay stay as they are, because balances already counted depend on them. Approved requests do not change.",
       "save": "Save changes",
       "limits": "Change limits",
       "perRequest": {
@@ -1306,7 +1306,7 @@
       },
       "notice": "Days of notice needed",
       "backdate": "Days back a request may start",
-      "limitsHint": "Leave a limit empty for no limit. Changes apply to requests made from now on; requests already made keep their decision."
+      "limitsHint": "Leave a limit empty for no limit. Approved requests do not change; requests still waiting are checked against the new limits when they are decided."
     },
     "standIns": {
       "open": "Approvers’ stand-ins: who decides when an approver is away",

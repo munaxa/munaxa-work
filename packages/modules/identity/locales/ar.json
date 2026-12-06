@@ -34,7 +34,7 @@
       "delegation_not_scheduled": "لا يمكن بدء إلا تفويض مجدول.",
       "delegation_not_yet_in_force": "لم يبدأ هذا التفويض بعد.",
       "delegate_not_active": "لا يُمنح التفويض إلا لعضو فعّال.",
-      "cover_needs_login": "يجب أن يكون لكل من الشخصين حساب دخول في Munaxa مرتبط بوظيفته قبل أن ينوب أحدهما عن الآخر.",
+      "cover_needs_login": "يجب أن يكون لكل من الشخصين حساب دخول في Munaxa مرتبط بالوظيفة المختارة كوظيفته الرئيسية قبل أن ينوب أحدهما عن الآخر.",
 
       "business_profile_name_required": "الاسم المعروض مطلوب.",
       "business_profile_name_incomplete": "الاسم المعروض مطلوب بـ{languages} أيضاً.",

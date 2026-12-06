@@ -58,7 +58,8 @@ export class LeaveTypeController {
 
   @Patch(':leaveTypeId')
   @ApiOperation({
-    summary: 'Rename a type, or change whether it asks for a document. Requests made keep theirs',
+    summary:
+      'Rename a type, or change whether it asks for a document. Approved requests stay as they are',
   })
   public async revise(
     @Param('leaveTypeId', ParseUUIDPipe) leaveTypeId: string,

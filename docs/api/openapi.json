@@ -4925,7 +4925,7 @@
           "403": { "description": "The caller lacks the permission the operation requires." },
           "404": { "description": "No such record in this tenant." }
         },
-        "summary": "Change the limits new requests are checked against. Requests made keep theirs",
+        "summary": "Change request limits. Approved requests stay; waiting ones are checked again on decision",
         "tags": ["leave"]
       }
     },
@@ -5272,7 +5272,7 @@
           "403": { "description": "The caller lacks the permission the operation requires." },
           "404": { "description": "No such record in this tenant." }
         },
-        "summary": "Rename a type, or change whether it asks for a document. Requests made keep theirs",
+        "summary": "Rename a type, or change whether it asks for a document. Approved requests stay as they are",
         "tags": ["leave"]
       }
     },

@@ -11,8 +11,8 @@ import type {
   AssignLeavePolicyCommand,
   DefineLeavePolicyCommand,
   PublishLeavePolicyCommand,
-  ReviseLeavePolicyLimits,
 } from '../application/policy.use-case.js';
+import type { ReviseLeavePolicyLimits } from '../application/policy-limits.use-case.js';
 import type { ListPolicies } from '../application/definition-queries.js';
 import type { SetApprovalSteps } from '../application/approval-steps.use-case.js';
 
@@ -101,7 +101,8 @@ export class LeavePolicyController {
 
   @Patch(':leavePolicyId/limits')
   @ApiOperation({
-    summary: 'Change the limits new requests are checked against. Requests made keep theirs',
+    summary:
+      'Change request limits. Approved requests stay; waiting ones are checked again on decision',
   })
   public async reviseLimits(
     @Param('leavePolicyId', ParseUUIDPipe) leavePolicyId: string,

@@ -1,7 +1,15 @@
 import { success, type Command, type CommandHandler } from '@work/kernel';
 
 import { LeaveType, type DefineLeaveType } from '../domain/leave-type.js';
-import { conflicted, currentActor, currentTenant, notFound, refusedBy } from './leave-context.js';
+import { LeaveEvents, leaveEvent } from '../domain/leave-events.js';
+import {
+  conflicted,
+  currentActor,
+  currentTenant,
+  notFound,
+  originOfCurrentRequest,
+  refusedBy,
+} from './leave-context.js';
 import { LeavePermissions } from './leave-permissions.js';
 import type { LeaveDependencies } from './leave-dependencies.js';
 import type { BilingualInput, Metadata } from '../domain/leave-aggregate.js';
@@ -139,6 +147,22 @@ export const reviseLeaveTypeHandler = (
       if (!revised.ok) return refusedBy<LeaveTypeRevised>(revised.error);
 
       await dependencies.stores.types.update(transaction, revised.value, command.expectedVersion);
+      // Who changed what, before and after, for the audit trail (security review L-4).
+      transaction.collect([
+        leaveEvent(
+          LeaveEvents.typeRevised,
+          { aggregateType: 'leave_type', aggregateId: found.id },
+          {
+            before: { name: found.name, requiresAttachment: found.requiresAttachment },
+            after: {
+              name: revised.value.name,
+              requiresAttachment: revised.value.requiresAttachment,
+            },
+          },
+          originOfCurrentRequest(),
+          dependencies.clock.now(),
+        ),
+      ]);
       return success({ leaveTypeId: found.id, version: command.expectedVersion + 1 });
     }),
 });

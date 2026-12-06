@@ -109,6 +109,14 @@ export class LeaveAudienceDirectory implements LeaveAudiencePort {
     return [...team].slice(0, TEAM_PAGE);
   }
 
+  /** The caller's own direct reports, without any covered team (leave documents open on this). */
+  public async directReports(): Promise<readonly string[]> {
+    const own = await this.ownEmployment();
+
+    if (own === undefined) return [];
+    return (await this.reportsOf(own)).filter((employmentId) => employmentId !== own);
+  }
+
   /** The direct reports of one manager, on the primary line, today, and active. */
   private async reportsOf(manager: string): Promise<readonly string[]> {
     const page = await this.granted<
@@ -149,7 +157,11 @@ export class LeaveAudienceDirectory implements LeaveAudiencePort {
     );
     const managers: string[] = [];
 
-    for (const cover of (covers ?? []).filter((one) => one.scope === APPROVAL_COVER_SCOPE)) {
+    const ours = (covers ?? [])
+      .filter((one) => one.scope === APPROVAL_COVER_SCOPE)
+      .slice(0, MAX_COVERED);
+
+    for (const cover of ours) {
       const link = await this.granted<EmploymentLinkView | undefined, PrimaryEmploymentQuery>(
         EMPLOYMENT_LINK_READ,
         'resolving the job of the manager the caller stands in for',
@@ -160,7 +172,7 @@ export class LeaveAudienceDirectory implements LeaveAudiencePort {
       );
       if (link?.employmentId !== undefined) managers.push(link.employmentId);
     }
-    return managers.slice(0, MAX_COVERED);
+    return managers;
   }
 
   public async lineManagerOf(employmentId: string): Promise<string | undefined> {

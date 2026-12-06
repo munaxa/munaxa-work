@@ -2,7 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { uuidV7 } from '@work/kernel';
 import { assertSucceeded } from '@work/testing';
 
-import { APPROVAL_COVER_SCOPE, type ApprovalCoverView } from './approval-cover.use-case.js';
+import {
+  APPROVAL_COVER_SCOPE,
+  midnightIn,
+  type ApprovalCoverView,
+} from './approval-cover.use-case.js';
 import type { DelegationChanged } from './delegation.use-case.js';
 import { IdentityPermissions } from './identity-permissions.js';
 import {
@@ -69,8 +73,11 @@ describe('identity.arrange-approval-cover', () => {
       expect(listed[0]).toMatchObject({
         approverEmploymentId: manager.employmentId,
         standInEmploymentId: standIn.employmentId,
-        effectiveFrom: new Date('2026-08-05T00:00:00.000Z'),
-        effectiveTo: new Date('2026-08-08T00:00:00.000Z'),
+        // Midnight in the company's zone (Asia/Riyadh, UTC+3), not in UTC (review L-1).
+        effectiveFrom: new Date('2026-08-04T21:00:00.000Z'),
+        effectiveTo: new Date('2026-08-07T21:00:00.000Z'),
+        fromDate: '2026-08-05',
+        toDate: '2026-08-07',
         reason: 'Annual leave',
       });
 
@@ -214,5 +221,45 @@ describe('identity.arrange-approval-cover', () => {
       );
       expect(await covers(harness)).toEqual([]);
     });
+  });
+
+  it('refuses a job that is not the person’s main job (review L-2)', async () => {
+    testClock.reset();
+    const harness = harnessFor(TENANT_A);
+    await asTenant(TENANT_A, async () => {
+      const manager = await memberWithJob(harness, 'rami@nour.example', 'platform-rami');
+      const standIn = await memberWithJob(harness, 'dana@nour.example', 'platform-dana');
+      const second = uuidV7();
+      assertSucceeded(
+        await send(harness, {
+          commandName: 'identity.link-employment',
+          membershipId: manager.membershipId,
+          employmentId: second,
+          isPrimary: false,
+        }),
+      );
+
+      const outcome = await send(harness, {
+        commandName: 'identity.arrange-approval-cover',
+        approverEmploymentId: second,
+        standInEmploymentId: standIn.employmentId,
+        fromDate: '2026-08-05',
+        toDate: '2026-08-06',
+        reason: 'Away',
+      });
+      expect(outcome.ok).toBe(false);
+      expect(await covers(harness)).toEqual([]);
+    });
+  });
+});
+
+describe('midnightIn', () => {
+  it('is the start of the day in the company zone', () => {
+    expect(midnightIn('2026-12-07', 'Asia/Amman').toISOString()).toBe('2026-12-06T21:00:00.000Z');
+    expect(midnightIn('2026-12-07', 'UTC').toISOString()).toBe('2026-12-07T00:00:00.000Z');
+    expect(midnightIn('2026-07-01', 'Europe/Berlin').toISOString()).toBe(
+      '2026-06-30T22:00:00.000Z',
+    );
+    expect(midnightIn('2026-12-07', 'Not/AZone').toISOString()).toBe('2026-12-07T00:00:00.000Z');
   });
 });

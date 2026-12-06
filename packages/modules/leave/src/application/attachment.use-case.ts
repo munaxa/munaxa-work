@@ -23,7 +23,7 @@ import { accept, refuse, type LeaveResult } from '../domain/leave-rejection.js';
 import { stepAwaiting } from '../domain/leave-vocabulary.js';
 import { currentActor, currentTenant, notFound, refusedBy } from './leave-context.js';
 import { LeavePermissions } from './leave-permissions.js';
-import { audienceOf, teamOf } from './self-service-queries.js';
+import { audienceOf, directTeamOf } from './self-service-queries.js';
 import type { LeaveRequestState } from '../domain/leave-request-state.js';
 import type { LeaveDependencies } from './leave-dependencies.js';
 
@@ -249,7 +249,7 @@ const ownDoor: Door = async (_transaction, dependencies, request) => {
 const registerDoor: Door = () => Promise.resolve(true);
 
 const teamDoor: Door = async (_transaction, dependencies, request) =>
-  (await teamOf(dependencies)).includes(request.employmentId);
+  (await directTeamOf(dependencies)).includes(request.employmentId);
 
 const doctorDoor: Door = async (transaction, dependencies, request) => {
   if (!request.approvalSteps.includes('company_doctor')) return false;

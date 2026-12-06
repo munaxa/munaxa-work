@@ -230,7 +230,8 @@ export class LeavePolicy extends LeaveAggregate {
    * by admin or HR manager").
    *
    * Like `routeThrough`, this governs nobody's past: these limits are checked when a request is made,
-   * so a request already made keeps the decision it got, and no balance or ledger entry moves.
+   * so an approved request keeps its decision and no balance or ledger entry moves. A request still
+   * waiting is checked again against the current limits when it is decided (security review L-3).
    * Accrual, carry-over and the leave year are not here, because they decide what a balance *is*;
    * changing those still drafts the next version. `null` removes a cap.
    */
