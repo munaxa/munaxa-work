@@ -5,6 +5,7 @@ import type { RunAccrualCommand } from '../application/accrual.use-case.js';
 import type { CloseLeaveYearCommand } from '../application/leave-year.use-case.js';
 import type { ExpireCarryOverCommand } from '../application/expiry.use-case.js';
 import type { ListAccrualRuns } from '../application/definition-queries.js';
+import type { ReadSetupPolicies, ReadSetupTypes } from '../application/setup-queries.js';
 
 import { LeaveYearBody, RunAccrualBody } from './leave.dto.js';
 import { LeaveDispatcher } from './leave-dispatcher.js';
@@ -28,6 +29,22 @@ import { unwrapOrThrow } from './handler-result.js';
 @Controller({ path: 'leave', version: '1' })
 export class LeaveRunController {
   public constructor(private readonly dispatcher: LeaveDispatcher) {}
+
+  @Get('setup/types')
+  @ApiOperation({ summary: 'Leave types, for the person who sets them up (leave.policy.manage)' })
+  public async setupTypes(): Promise<unknown> {
+    return unwrapOrThrow(
+      await this.dispatcher.ask<unknown, ReadSetupTypes>({ queryName: 'leave.setup-types' }),
+    );
+  }
+
+  @Get('setup/policies')
+  @ApiOperation({ summary: 'Leave rules, for the person who sets them up (leave.policy.manage)' })
+  public async setupPolicies(): Promise<unknown> {
+    return unwrapOrThrow(
+      await this.dispatcher.ask<unknown, ReadSetupPolicies>({ queryName: 'leave.setup-policies' }),
+    );
+  }
 
   @Get('accrual-runs')
   @ApiOperation({ summary: 'What each run covered, wrote, skipped and refused' })

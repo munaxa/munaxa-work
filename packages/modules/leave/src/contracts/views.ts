@@ -56,9 +56,20 @@ export interface LeavePolicyView {
   readonly approvalsRequired: number;
   /** Who decides requests raised under this rule, in order. Empty: any approver, by count. */
   readonly approvalSteps?: readonly ('line_manager' | 'hr' | 'company_doctor')[];
+  /** The limits a new request is checked against; the ones HR may change (6 Dec 2026). */
+  readonly limits?: PolicyLimitsView;
   readonly countryPackId?: string;
   readonly version: number;
   readonly assignments: readonly PolicyAssignmentView[];
+}
+
+export interface PolicyLimitsView {
+  readonly minimumNoticeDays: number;
+  readonly maximumBackdateDays: number;
+  readonly maximumPerRequestMinutes?: number;
+  readonly maximumPerYearMinutes?: number;
+  readonly maximumConsecutiveMinutes?: number;
+  readonly attachmentRequiredBeyondMinutes?: number;
 }
 
 export interface PolicyAssignmentView {

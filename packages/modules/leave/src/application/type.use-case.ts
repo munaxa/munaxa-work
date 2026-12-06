@@ -1,7 +1,15 @@
 import { success, type Command, type CommandHandler } from '@work/kernel';
 
 import { LeaveType, type DefineLeaveType } from '../domain/leave-type.js';
-import { conflicted, currentActor, currentTenant, notFound, refusedBy } from './leave-context.js';
+import { LeaveEvents, leaveEvent } from '../domain/leave-events.js';
+import {
+  conflicted,
+  currentActor,
+  currentTenant,
+  notFound,
+  originOfCurrentRequest,
+  refusedBy,
+} from './leave-context.js';
 import { LeavePermissions } from './leave-permissions.js';
 import type { LeaveDependencies } from './leave-dependencies.js';
 import type { BilingualInput, Metadata } from '../domain/leave-aggregate.js';
@@ -97,5 +105,64 @@ export const publishLeaveTypeHandler = (
 
       await dependencies.stores.types.update(transaction, published.value, command.expectedVersion);
       return success({ leaveTypeId: published.value.id, status: published.value.status });
+    }),
+});
+
+/**
+ * Changing a type's name or whether it asks for a document (owner ask 6 Dec 2026). Behind
+ * `leave.policy.manage`, which only the organisation administrator and the HR manager hold.
+ */
+export interface ReviseLeaveTypeCommand extends Command {
+  readonly commandName: 'leave.revise-type';
+  readonly leaveTypeId: string;
+  readonly expectedVersion: number;
+  readonly name?: BilingualInput;
+  readonly requiresAttachment?: boolean;
+}
+
+export interface LeaveTypeRevised {
+  readonly leaveTypeId: string;
+  readonly version: number;
+}
+
+export const reviseLeaveTypeHandler = (
+  dependencies: LeaveDependencies,
+): CommandHandler<ReviseLeaveTypeCommand, LeaveTypeRevised> => ({
+  commandName: 'leave.revise-type',
+  permission: LeavePermissions.policyManage,
+
+  handle: async (command) =>
+    dependencies.unitOfWork.execute(async (transaction) => {
+      const found = await dependencies.stores.types.byId(transaction, command.leaveTypeId);
+
+      if (found === undefined) return notFound<LeaveTypeRevised>('leave type');
+
+      const revised = LeaveType.rehydrate(found).revise({
+        ...(command.name === undefined ? {} : { name: command.name }),
+        ...(command.requiresAttachment === undefined
+          ? {}
+          : { requiresAttachment: command.requiresAttachment }),
+      });
+
+      if (!revised.ok) return refusedBy<LeaveTypeRevised>(revised.error);
+
+      await dependencies.stores.types.update(transaction, revised.value, command.expectedVersion);
+      // Who changed what, before and after, for the audit trail (security review L-4).
+      transaction.collect([
+        leaveEvent(
+          LeaveEvents.typeRevised,
+          { aggregateType: 'leave_type', aggregateId: found.id },
+          {
+            before: { name: found.name, requiresAttachment: found.requiresAttachment },
+            after: {
+              name: revised.value.name,
+              requiresAttachment: revised.value.requiresAttachment,
+            },
+          },
+          originOfCurrentRequest(),
+          dependencies.clock.now(),
+        ),
+      ]);
+      return success({ leaveTypeId: found.id, version: command.expectedVersion + 1 });
     }),
 });

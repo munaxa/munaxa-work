@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
 import {
   ApiForbiddenResponse,
   ApiNotFoundResponse,
@@ -12,6 +12,7 @@ import type {
   DefineLeavePolicyCommand,
   PublishLeavePolicyCommand,
 } from '../application/policy.use-case.js';
+import type { ReviseLeavePolicyLimits } from '../application/policy-limits.use-case.js';
 import type { ListPolicies } from '../application/definition-queries.js';
 import type { SetApprovalSteps } from '../application/approval-steps.use-case.js';
 
@@ -19,6 +20,7 @@ import {
   ApprovalStepsBody,
   AssignPolicyBody,
   DefineLeavePolicyBody,
+  ReviseLimitsBody,
   VersionedBody,
 } from './definition.dto.js';
 import { LeaveDispatcher } from './leave-dispatcher.js';
@@ -93,6 +95,26 @@ export class LeavePolicyController {
         commandName: 'leave.assign-policy',
         leavePolicyId,
         ...body,
+      }),
+    );
+  }
+
+  @Patch(':leavePolicyId/limits')
+  @ApiOperation({
+    summary:
+      'Change request limits. Approved requests stay; waiting ones are checked again on decision',
+  })
+  public async reviseLimits(
+    @Param('leavePolicyId', ParseUUIDPipe) leavePolicyId: string,
+    @Body() body: ReviseLimitsBody,
+  ): Promise<unknown> {
+    const { expectedVersion, ...limits } = body;
+    return unwrapOrThrow(
+      await this.dispatcher.send<unknown, ReviseLeavePolicyLimits>({
+        commandName: 'leave.revise-policy-limits',
+        leavePolicyId,
+        expectedVersion,
+        limits,
       }),
     );
   }

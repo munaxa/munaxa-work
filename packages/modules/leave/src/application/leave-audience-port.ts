@@ -17,6 +17,12 @@ export interface LeaveAudiencePort {
   ownEmployment(): Promise<string | undefined>;
   /** The caller's direct reports, by employment. Empty when they manage nobody. Bounded. */
   teamEmployments(): Promise<readonly string[]>;
+  /**
+   * Only the caller's own direct reports, without the teams of managers they stand in for. Leave
+   * documents (sick notes) open on this line only (security review L-5, 6 Dec 2026). A composition
+   * that has no stand-ins may leave it out; `teamEmployments` is then the same list.
+   */
+  directReports?(): Promise<readonly string[]>;
   /** The employment's primary line manager today, by employment. Used to show where a request is routed. */
   lineManagerOf(employmentId: string): Promise<string | undefined>;
   /**

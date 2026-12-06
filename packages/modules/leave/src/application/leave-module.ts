@@ -31,6 +31,7 @@ import { decideLeaveRequestHandler } from './decision.use-case.js';
 import { adjustBalanceHandler, grantEntitlementHandler } from './entitlement.use-case.js';
 import { expireCarryOverHandler } from './expiry.use-case.js';
 import { closeLeaveYearHandler } from './leave-year.use-case.js';
+import { reviseLeavePolicyLimitsHandler } from './policy-limits.use-case.js';
 import {
   assignLeavePolicyHandler,
   declareBlackoutHandler,
@@ -40,7 +41,11 @@ import {
 import { recalculateBalancesHandler } from './recalculate.use-case.js';
 import { raiseLeaveRequestHandler, submitLeaveRequestHandler } from './request.use-case.js';
 import { runAccrualHandler } from './accrual.use-case.js';
-import { defineLeaveTypeHandler, publishLeaveTypeHandler } from './type.use-case.js';
+import {
+  defineLeaveTypeHandler,
+  publishLeaveTypeHandler,
+  reviseLeaveTypeHandler,
+} from './type.use-case.js';
 import {
   readBalanceAsOfHandler,
   readBalancesHandler,
@@ -55,6 +60,7 @@ import {
   listTypesHandler,
   readDashboardHandler,
 } from './definition-queries.js';
+import { readSetupPoliciesHandler, readSetupTypesHandler } from './setup-queries.js';
 import { approvedLeaveAffectingHandler, approvedLeaveForHandler } from './directory-queries.js';
 import { balancesAwaitingRecalculationHandler } from './reconciliation-query.js';
 import { readLeavePayrollPeriodHandler } from './payroll-period-query.js';
@@ -117,6 +123,8 @@ const commandsOf = (dependencies: LeaveDependencies): readonly CommandHandler<Co
   [
     defineLeaveTypeHandler(dependencies),
     publishLeaveTypeHandler(dependencies),
+    reviseLeaveTypeHandler(dependencies),
+    reviseLeavePolicyLimitsHandler(dependencies),
 
     defineLeavePolicyHandler(dependencies),
     publishLeavePolicyHandler(dependencies),
@@ -167,6 +175,8 @@ const queriesOf = (dependencies: LeaveDependencies): readonly QueryHandler<Query
   [
     listTypesHandler(dependencies),
     listPoliciesHandler(dependencies),
+    readSetupTypesHandler(dependencies),
+    readSetupPoliciesHandler(dependencies),
     listEntitlementsHandler(dependencies),
     listAdjustmentsHandler(dependencies),
     listAccrualRunsHandler(dependencies),

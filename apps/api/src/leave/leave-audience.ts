@@ -5,7 +5,7 @@ import {
   type Query,
   type Result,
 } from '@work/kernel';
-import type { EmploymentLinkView } from '@work/identity';
+import type { DelegationView, EmploymentLinkView } from '@work/identity';
 import type { EmploymentSnapshot, EmploymentView } from '@work/employment';
 import type { EmploymentSummary, LeaveAudiencePort } from '@work/leave';
 
@@ -43,6 +43,12 @@ import type { Asking } from '../payroll/asking.js';
 
 const EMPLOYMENT_LINK_READ = 'identity.employment-link.read';
 const EMPLOYMENT_READ = 'employment.employment.read';
+/** Only for a stand-in: which absent managers the caller covers today. */
+const DELEGATION_READ = 'identity.delegation.read';
+/** Matches Identity's `APPROVAL_COVER_SCOPE`: the cover HR arranges for an approver. */
+const APPROVAL_COVER_SCOPE = 'work.approvals';
+/** Nobody stands in for more than a handful of managers at once. */
+const MAX_COVERED = 10;
 /** Only for `describe`: the legal name a portal shows beside an employment. Nothing finer. */
 const PERSON_READ = 'people.person.read';
 /** Matches Leave's own `MAX_TEAM`. A team larger than this is a department, and HR's job. */
@@ -51,6 +57,12 @@ const TEAM_PAGE = 100;
 interface PrimaryEmploymentQuery extends Query {
   readonly queryName: 'identity.primary-employment-for-membership';
   readonly membershipId: string;
+}
+
+interface ActiveDelegationsQuery extends Query {
+  readonly queryName: 'identity.active-delegations-for';
+  readonly delegateMembershipId: string;
+  readonly atInstant: Date;
 }
 
 interface SearchEmploymentsQuery extends Query {
@@ -87,22 +99,80 @@ export class LeaveAudienceDirectory implements LeaveAudiencePort {
 
     if (own === undefined) return [];
 
+    const team = new Set(await this.reportsOf(own));
+    // An approver's stand-in (owner ask, 6 Dec 2026): while HR's cover lasts, the stand-in also
+    // decides for the absent manager's direct reports. Never their own request.
+    for (const manager of await this.coveredManagers()) {
+      for (const employmentId of await this.reportsOf(manager)) team.add(employmentId);
+    }
+    team.delete(own);
+    return [...team].slice(0, TEAM_PAGE);
+  }
+
+  /** The caller's own direct reports, without any covered team (leave documents open on this). */
+  public async directReports(): Promise<readonly string[]> {
+    const own = await this.ownEmployment();
+
+    if (own === undefined) return [];
+    return (await this.reportsOf(own)).filter((employmentId) => employmentId !== own);
+  }
+
+  /** The direct reports of one manager, on the primary line, today, and active. */
+  private async reportsOf(manager: string): Promise<readonly string[]> {
     const page = await this.granted<
       { readonly items: readonly EmploymentView[] },
       SearchEmploymentsQuery
     >(EMPLOYMENT_READ, 'listing the caller’s direct reports for their team’s leave', {
       queryName: 'employment.search',
-      managerEmploymentId: own,
+      managerEmploymentId: manager,
       status: 'active',
       size: TEAM_PAGE,
     });
 
     // Re-checked rather than trusted: the filter is Employment's, and an access decision should not
-    // rest on a filter somebody may one day make optional. Never the caller's own employment.
+    // rest on a filter somebody may one day make optional.
     return (page?.items ?? [])
-      .filter((employment) => employment.managerEmploymentId === own)
-      .map((employment) => employment.employmentId)
-      .filter((employmentId) => employmentId !== own);
+      .filter((employment) => employment.managerEmploymentId === manager)
+      .map((employment) => employment.employmentId);
+  }
+
+  /**
+   * The managers the caller stands in for right now, by their jobs: HR's approval cover in
+   * Identity, read for this caller only and at this instant, so a cover that ended or was withdrawn
+   * covers nothing.
+   */
+  private async coveredManagers(): Promise<readonly string[]> {
+    const membershipId = currentMembershipId();
+
+    if (membershipId === undefined) return [];
+
+    const covers = await this.granted<readonly DelegationView[], ActiveDelegationsQuery>(
+      DELEGATION_READ,
+      'finding the managers the caller stands in for, for their team’s leave',
+      {
+        queryName: 'identity.active-delegations-for',
+        delegateMembershipId: membershipId,
+        atInstant: new Date(),
+      },
+    );
+    const managers: string[] = [];
+
+    const ours = (covers ?? [])
+      .filter((one) => one.scope === APPROVAL_COVER_SCOPE)
+      .slice(0, MAX_COVERED);
+
+    for (const cover of ours) {
+      const link = await this.granted<EmploymentLinkView | undefined, PrimaryEmploymentQuery>(
+        EMPLOYMENT_LINK_READ,
+        'resolving the job of the manager the caller stands in for',
+        {
+          queryName: 'identity.primary-employment-for-membership',
+          membershipId: cover.delegatorMembershipId,
+        },
+      );
+      if (link?.employmentId !== undefined) managers.push(link.employmentId);
+    }
+    return managers;
   }
 
   public async lineManagerOf(employmentId: string): Promise<string | undefined> {

@@ -89,6 +89,26 @@ export class DelegationRepository
     return rows.map(toState);
   }
 
+  /** Cover of one scope that has not ended or been withdrawn: what HR sees and can withdraw. */
+  public async current(
+    transaction: Transaction,
+    scope: string,
+    atInstant: Date,
+    limit: number,
+  ): Promise<readonly DelegationState[]> {
+    const rows = await transaction.execute<DelegationRow>(
+      `select ${COLUMNS} from delegation
+        where tenant_id = $1 and scope = $2
+          and status <> 'revoked'
+          and effective_to > $3
+          and deleted_at is null
+        order by effective_from
+        limit $4`,
+      [transaction.tenantId, scope, atInstant, limit],
+    );
+    return rows.map(toState);
+  }
+
   public async insert(transaction: Transaction, state: DelegationState): Promise<void> {
     await insertRow(
       transaction,

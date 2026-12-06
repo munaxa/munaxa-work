@@ -73,6 +73,16 @@ export const policyView = (
   leaveYearCalendar: state.leaveYearCalendar,
   approvalsRequired: state.approvalsRequired,
   approvalSteps: state.approvalSteps,
+  limits: {
+    minimumNoticeDays: state.minimumNoticeDays,
+    maximumBackdateDays: state.maximumBackdateDays,
+    ...definedOnly({
+      maximumPerRequestMinutes: state.maximumPerRequestMinutes,
+      maximumPerYearMinutes: state.maximumPerYearMinutes,
+      maximumConsecutiveMinutes: state.maximumConsecutiveMinutes,
+      attachmentRequiredBeyondMinutes: state.attachmentRequiredBeyondMinutes,
+    }),
+  },
   version: state.version,
   assignments: assignments.map(assignmentView),
   ...definedOnly({ effectiveTo: state.effectiveTo, countryPackId: state.countryPackId }),

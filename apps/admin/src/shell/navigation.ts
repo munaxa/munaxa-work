@@ -92,6 +92,8 @@ export const SCREEN_PERMISSIONS: Readonly<Record<string, string | readonly strin
     'organization.calendar.manage',
   ],
   workflow: 'workflow.definition.read',
+  // Who decides for an approver who is away (owner ask, 6 Dec 2026): HR manager and admin.
+  approverStandIns: 'identity.approval-cover.manage',
   // Who may do what: Identity's roles, given and taken by a member administrator (#67).
   access: 'identity.membership.manage',
   // Who read what and who changed what (M-8). Each section is behind its own module's permission,
@@ -198,6 +200,7 @@ export const NAVIGATION: readonly NavigationSection[] = [
     destinations: [
       screen('organizationSetup', '/organization/setup'),
       screen('workflow'),
+      screen('approverStandIns', '/leave/stand-ins'),
       screen('access'),
       screen('audit'),
     ],

@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Post } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
 import {
   ApiForbiddenResponse,
   ApiNotFoundResponse,
@@ -10,10 +10,11 @@ import {
 import type {
   DefineLeaveTypeCommand,
   PublishLeaveTypeCommand,
+  ReviseLeaveTypeCommand,
 } from '../application/type.use-case.js';
 import type { ListTypes } from '../application/definition-queries.js';
 
-import { DefineLeaveTypeBody, VersionedBody } from './definition.dto.js';
+import { DefineLeaveTypeBody, ReviseLeaveTypeBody, VersionedBody } from './definition.dto.js';
 import { LeaveDispatcher } from './leave-dispatcher.js';
 import { unwrapOrThrow } from './handler-result.js';
 
@@ -51,6 +52,28 @@ export class LeaveTypeController {
       await this.dispatcher.send<unknown, DefineLeaveTypeCommand>({
         commandName: 'leave.define-type',
         ...body,
+      }),
+    );
+  }
+
+  @Patch(':leaveTypeId')
+  @ApiOperation({
+    summary:
+      'Rename a type, or change whether it asks for a document. Approved requests stay as they are',
+  })
+  public async revise(
+    @Param('leaveTypeId', ParseUUIDPipe) leaveTypeId: string,
+    @Body() body: ReviseLeaveTypeBody,
+  ): Promise<unknown> {
+    return unwrapOrThrow(
+      await this.dispatcher.send<unknown, ReviseLeaveTypeCommand>({
+        commandName: 'leave.revise-type',
+        leaveTypeId,
+        expectedVersion: body.expectedVersion,
+        ...(body.name === undefined ? {} : { name: { en: body.name.en, ar: body.name.ar } }),
+        ...(body.requiresAttachment === undefined
+          ? {}
+          : { requiresAttachment: body.requiresAttachment }),
       }),
     );
   }

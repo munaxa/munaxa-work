@@ -43,6 +43,13 @@ export const IdentityPermissions = {
 
   delegationRead: 'identity.delegation.read',
   delegationManage: 'identity.delegation.manage',
+  /**
+   * An approver's stand-in, and only that (owner decision, 6 Dec 2026: HR or the admin set it).
+   * Arranges, lists and withdraws cover of the one scope Leave and claims read, by job. Unlike
+   * `delegation.manage` it cannot create cover of any other scope, so the HR manager who holds it
+   * cannot make anybody act for a payroll or Workflow approver.
+   */
+  approvalCoverManage: 'identity.approval-cover.manage',
 
   profileRead: 'identity.profile.read',
   profileManage: 'identity.profile.manage',

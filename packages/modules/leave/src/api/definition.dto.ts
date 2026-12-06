@@ -12,6 +12,7 @@ import {
   IsUUID,
   Length,
   Matches,
+  Max,
   Min,
   ValidateNested,
 } from 'class-validator';
@@ -230,5 +231,82 @@ export class ApprovalStepsBody {
   @ApiProperty()
   @IsInt()
   @Min(0)
+  public readonly expectedVersion!: number;
+}
+
+/** Renaming a leave type, or changing whether it asks for a document (owner ask 6 Dec 2026). */
+export class ReviseLeaveTypeBody {
+  @ApiPropertyOptional({ type: BilingualNameBody })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => BilingualNameBody)
+  public readonly name?: BilingualNameBody;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
+  public readonly requiresAttachment?: boolean;
+
+  @ApiProperty()
+  @IsInt()
+  @Min(0)
+  public readonly expectedVersion!: number;
+}
+
+/**
+ * The limits a new request is checked against. A number sets a limit; `null` removes it; a field
+ * left out keeps what it was. Approved requests do not change; requests still waiting are checked
+ * against the new limits when they are decided.
+ */
+/** Large enough for a year of minutes many times over; small enough for an int4 column. */
+const MAX_LIMIT = 1_000_000;
+
+export class ReviseLimitsBody {
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(MAX_LIMIT)
+  public readonly maximumPerRequestMinutes?: number | null;
+
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(MAX_LIMIT)
+  public readonly maximumPerYearMinutes?: number | null;
+
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(MAX_LIMIT)
+  public readonly maximumConsecutiveMinutes?: number | null;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(MAX_LIMIT)
+  public readonly minimumNoticeDays?: number;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(MAX_LIMIT)
+  public readonly maximumBackdateDays?: number;
+
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(MAX_LIMIT)
+  public readonly attachmentRequiredBeyondMinutes?: number | null;
+
+  @ApiProperty()
+  @IsInt()
+  @Min(0)
+  @Max(MAX_LIMIT)
   public readonly expectedVersion!: number;
 }

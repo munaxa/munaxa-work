@@ -44,6 +44,10 @@ export const LeaveEvents = {
   balanceRecalculated: 'leave.balance.recalculated',
   entitlementGranted: 'leave.entitlement.granted',
   leaveYearClosed: 'leave.year.closed',
+  /** A published type's name or document rule changed (owner ask, 6 Dec 2026): before and after. */
+  typeRevised: 'leave.type.revised',
+  /** A published rule's request limits changed (owner ask, 6 Dec 2026): before and after. */
+  policyLimitsRevised: 'leave.policy.limits-revised',
 } as const;
 
 export type LeaveEventName = (typeof LeaveEvents)[keyof typeof LeaveEvents];

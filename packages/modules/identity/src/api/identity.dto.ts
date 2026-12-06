@@ -125,6 +125,34 @@ export class CreateDelegationBody {
   public readonly reason!: string;
 }
 
+const UUID = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
+
+/** HR names an approver and a stand-in by their jobs, and the whole days covered. */
+export class ArrangeApprovalCoverBody {
+  @ApiProperty()
+  @Matches(UUID)
+  public readonly approverEmploymentId!: string;
+
+  @ApiProperty()
+  @Matches(UUID)
+  public readonly standInEmploymentId!: string;
+
+  @ApiProperty({ example: '2026-12-07' })
+  @IsISO8601({ strict: true })
+  @Length(10, 10)
+  public readonly fromDate!: string;
+
+  @ApiProperty({ example: '2026-12-14', description: 'Last day covered, included.' })
+  @IsISO8601({ strict: true })
+  @Length(10, 10)
+  public readonly toDate!: string;
+
+  @ApiProperty()
+  @IsString()
+  @Length(1, 512)
+  public readonly reason!: string;
+}
+
 export class ReviseProfileBody {
   @ApiProperty({
     description: 'Language tag to text. Both first-class languages are required.',

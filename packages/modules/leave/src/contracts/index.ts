@@ -92,5 +92,6 @@ export type {
   LeaveTypeView,
   LedgerEntryView,
   PolicyAssignmentView,
+  PolicyLimitsView,
   ProjectedBalanceView,
 } from './views.js';

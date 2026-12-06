@@ -134,6 +134,13 @@ export interface DelegationStore {
     atInstant: Date,
   ): Promise<readonly DelegationState[]>;
   forDelegator(transaction: Transaction, membershipId: string): Promise<readonly DelegationState[]>;
+  /** Cover of one scope not revoked and not yet ended at `atInstant`, earliest first. Bounded. */
+  current(
+    transaction: Transaction,
+    scope: string,
+    atInstant: Date,
+    limit: number,
+  ): Promise<readonly DelegationState[]>;
   insert(transaction: Transaction, state: DelegationState): Promise<void>;
   update(transaction: Transaction, state: DelegationState, expected: number): Promise<void>;
 }

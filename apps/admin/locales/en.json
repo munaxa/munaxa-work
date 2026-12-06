@@ -72,7 +72,8 @@
       "payRuns": "Pay runs",
       "payPeriods": "Pay periods",
       "paySetup": "Pay setup",
-      "organizationSetup": "Company structure"
+      "organizationSetup": "Company structure",
+      "approverStandIns": "Approver stand-ins"
     },
     "home": {
       "title": "Munaxa Work",
@@ -403,7 +404,7 @@
       "applyToCompany": "Apply to the whole company",
       "companyWide": "applies to everyone",
       "newType": "Add a leave type",
-      "newTypeLead": "Counted in working days. Make it available once it is right; it cannot be edited after that.",
+      "newTypeLead": "Counted in working days. Once it is available you can still change its name and document rule.",
       "addType": "Add leave type",
       "typeName": "Name",
       "codeHint": "A short unique code, for example annual. Letters are made lowercase and spaces become hyphens.",
@@ -687,7 +688,11 @@
       "claimDecided": "Your decision has been recorded.",
       "claimTypeAdded": "Claim type added. Employees can choose it now.",
       "claimTypeChanged": "Claim type saved.",
-      "claimTypesAdded": "The usual claim types have been added."
+      "claimTypesAdded": "The usual claim types have been added.",
+      "leaveTypeChanged": "Leave type changed.",
+      "leaveLimitsChanged": "Limits changed.",
+      "standInSet": "Stand-in saved.",
+      "standInWithdrawn": "Stand-in withdrawn."
     },
     "unit": {
       "day": {
@@ -1281,6 +1286,48 @@
       "attendance": "late absent exceptions",
       "leaveBalances": "days left entitlement",
       "payroll": "payslips runs"
+    },
+    "leaveEdit": {
+      "change": "Change",
+      "fixed": "Days or hours, the code and pay stay as they are, because balances already counted depend on them. Approved requests do not change.",
+      "save": "Save changes",
+      "limits": "Change limits",
+      "perRequest": {
+        "days": "Most days in one request",
+        "hours": "Most hours in one request"
+      },
+      "perYear": {
+        "days": "Most days in a year",
+        "hours": "Most hours in a year"
+      },
+      "consecutive": {
+        "days": "Most days in a row",
+        "hours": "Most hours in a row"
+      },
+      "notice": "Days of notice needed",
+      "backdate": "Days back a request may start",
+      "limitsHint": "Leave a limit empty for no limit. Approved requests do not change; requests still waiting are checked against the new limits when they are decided."
+    },
+    "standIns": {
+      "open": "Approvers’ stand-ins: who decides when an approver is away",
+      "title": "Approvers’ stand-ins",
+      "lead": "When a manager is away, name someone to decide their team’s leave and claims for those days. The stand-in sees the requests under My team in the app and the employee portal. Their own requests still go to their own manager.",
+      "back": "Back to leave setup",
+      "current": "Stand-ins now and coming up",
+      "none": "No stand-ins are set.",
+      "approver": "Approver who is away",
+      "standIn": "Stand-in",
+      "dates": "Days",
+      "reason": "Why",
+      "reasonHint": "For example: annual leave, business trip.",
+      "withdraw": "Withdraw",
+      "add": "Add a stand-in",
+      "addLead": "Both people need a Munaxa login linked to their job. The days include the first and the last.",
+      "save": "Save stand-in",
+      "pick": "Choose a person",
+      "from": "First day",
+      "to": "Last day",
+      "managerRole": "The stand-in needs the Manager role in Work to decide. Give it under Roles if they do not have it."
     }
   }
 }

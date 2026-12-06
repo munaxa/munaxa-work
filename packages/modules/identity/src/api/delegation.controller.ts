@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Param, ParseUUIDPipe, Post } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Post } from '@nestjs/common';
 import {
   ApiForbiddenResponse,
   ApiNotFoundResponse,
@@ -9,8 +9,17 @@ import {
 } from '@nestjs/swagger';
 
 import type { CreateDelegation, RevokeDelegation } from '../application/delegation.use-case.js';
+import type {
+  ArrangeApprovalCover,
+  ListApprovalCovers,
+  WithdrawApprovalCover,
+} from '../application/approval-cover.use-case.js';
 
-import { CreateDelegationBody, ReasonedChangeBody } from './identity.dto.js';
+import {
+  ArrangeApprovalCoverBody,
+  CreateDelegationBody,
+  ReasonedChangeBody,
+} from './identity.dto.js';
 import { IdentityDispatcher } from './identity-dispatcher.js';
 import { unwrapOrThrow } from './handler-result.js';
 
@@ -47,6 +56,47 @@ export class DelegationController {
         effectiveTo: new Date(body.effectiveTo),
         reason: body.reason,
       } satisfies CreateDelegation),
+    );
+  }
+
+  @Get('approval-covers')
+  @ApiOperation({ summary: 'Approvers’ stand-ins that have not ended, by job' })
+  public async approvalCovers(): Promise<unknown> {
+    return unwrapOrThrow(
+      await this.dispatcher.ask({
+        queryName: 'identity.approval-covers',
+      } satisfies ListApprovalCovers),
+    );
+  }
+
+  @Post('approval-covers')
+  @ApiOperation({ summary: 'HR or the admin names a stand-in for an approver, for whole days' })
+  public async arrangeApprovalCover(@Body() body: ArrangeApprovalCoverBody): Promise<unknown> {
+    return unwrapOrThrow(
+      await this.dispatcher.send({
+        commandName: 'identity.arrange-approval-cover',
+        approverEmploymentId: body.approverEmploymentId,
+        standInEmploymentId: body.standInEmploymentId,
+        fromDate: body.fromDate,
+        toDate: body.toDate,
+        reason: body.reason,
+      } satisfies ArrangeApprovalCover),
+    );
+  }
+
+  @Delete('approval-covers/:delegationId')
+  @ApiOperation({ summary: 'End an approver’s stand-in before its last day' })
+  public async withdrawApprovalCover(
+    @Param('delegationId', ParseUUIDPipe) delegationId: string,
+    @Body() body: ReasonedChangeBody,
+  ): Promise<unknown> {
+    return unwrapOrThrow(
+      await this.dispatcher.send({
+        commandName: 'identity.withdraw-approval-cover',
+        delegationId,
+        reason: body.reason,
+        expectedVersion: body.expectedVersion,
+      } satisfies WithdrawApprovalCover),
     );
   }
 
