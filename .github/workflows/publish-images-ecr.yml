@@ -4,6 +4,8 @@
 #   munaxa-work/api      apps/api/Dockerfile, target runtime
 #   munaxa-work/migrate  apps/api/Dockerfile, target migrate (the release job)
 #   munaxa-work/admin    apps/admin/Dockerfile
+#   munaxa-work/employee-portal  apps/employee-portal/Dockerfile (/me)
+#   munaxa-work/manager-portal   apps/manager-portal/Dockerfile (/team)
 #
 # It replaces publish-images.yml (GHCR, for the Render blueprint in munaxa-identity) once the AWS
 # deployment is validated; until then both exist and neither runs except on a deliberate tag.
@@ -122,6 +124,14 @@ jobs:
             build_args: ''
           - repository: munaxa-work/admin
             dockerfile: apps/admin/Dockerfile
+            target: runtime
+            build_args: ''
+          - repository: munaxa-work/employee-portal
+            dockerfile: apps/employee-portal/Dockerfile
+            target: runtime
+            build_args: ''
+          - repository: munaxa-work/manager-portal
+            dockerfile: apps/manager-portal/Dockerfile
             target: runtime
             build_args: ''
     env:

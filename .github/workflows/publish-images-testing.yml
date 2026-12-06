@@ -4,6 +4,8 @@
 #   munaxa-work/api      apps/api/Dockerfile, target runtime
 #   munaxa-work/migrate  apps/api/Dockerfile, target migrate (the release job)
 #   munaxa-work/admin    apps/admin/Dockerfile
+#   munaxa-work/employee-portal  apps/employee-portal/Dockerfile (/me)
+#   munaxa-work/manager-portal   apps/manager-portal/Dockerfile (/team)
 #
 # A copy of publish-images-ecr.yml (the production release path, unchanged: an image/<sha> tag and
 # the owner's approval in the `image-release` environment) with four differences:
@@ -174,6 +176,14 @@ jobs:
             build_args: ''
           - repository: munaxa-work/admin
             dockerfile: apps/admin/Dockerfile
+            target: runtime
+            build_args: ''
+          - repository: munaxa-work/employee-portal
+            dockerfile: apps/employee-portal/Dockerfile
+            target: runtime
+            build_args: ''
+          - repository: munaxa-work/manager-portal
+            dockerfile: apps/manager-portal/Dockerfile
             target: runtime
             build_args: ''
     env:
