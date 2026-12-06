@@ -93,12 +93,13 @@ class MyProfile {
 }
 
 class LeaveType {
-  const LeaveType({required this.id, required this.name, required this.unit});
+  const LeaveType({required this.id, required this.name, required this.unit, this.code = ''});
 
   factory LeaveType.from(Json map) => LeaveType(
     id: _string(map['leaveTypeId']),
     name: Bilingual.from(map['name']),
     unit: _string(map['unit'], 'days'),
+    code: _string(map['code']),
   );
 
   static List<LeaveType> list(Object? json) => _items(json).map(LeaveType.from).toList();
@@ -106,18 +107,65 @@ class LeaveType {
   final String id;
   final Bilingual name;
   final String unit;
+
+  /// The company's short code, such as `annual` (the usual leave types' codes).
+  final String code;
 }
 
 class LeaveBalance {
-  const LeaveBalance({required this.leaveTypeId, required this.availableMinutes});
+  const LeaveBalance({
+    required this.leaveTypeId,
+    required this.availableMinutes,
+    this.leaveYearStart = '',
+    this.leaveYearEnd = '',
+    this.openingMinutes = 0,
+    this.accruedMinutes = 0,
+    this.carriedInMinutes = 0,
+    this.consumedMinutes = 0,
+    this.adjustedMinutes = 0,
+    this.expiredMinutes = 0,
+  });
 
-  factory LeaveBalance.from(Json map) =>
-      LeaveBalance(leaveTypeId: _string(map['leaveTypeId']), availableMinutes: _int(map['availableMinutes']));
+  factory LeaveBalance.from(Json map) => LeaveBalance(
+    leaveTypeId: _string(map['leaveTypeId']),
+    availableMinutes: _int(map['availableMinutes']),
+    leaveYearStart: _string(map['leaveYearStart']),
+    leaveYearEnd: _string(map['leaveYearEnd']),
+    openingMinutes: _int(map['openingMinutes']),
+    accruedMinutes: _int(map['accruedMinutes']),
+    carriedInMinutes: _int(map['carriedInMinutes']),
+    consumedMinutes: _int(map['consumedMinutes']),
+    adjustedMinutes: _int(map['adjustedMinutes']),
+    expiredMinutes: _int(map['expiredMinutes']),
+  );
 
   static List<LeaveBalance> list(Object? json) => _items(json).map(LeaveBalance.from).toList();
 
   final String leaveTypeId;
   final int availableMinutes;
+
+  /// The leave year this balance is for, as civil dates (`2026-01-01`).
+  final String leaveYearStart;
+  final String leaveYearEnd;
+
+  /// Given at the start of the year, and earned during it.
+  final int openingMinutes;
+  final int accruedMinutes;
+
+  /// Brought over from last year.
+  final int carriedInMinutes;
+
+  /// Taken: approved leave counted against this balance.
+  final int consumedMinutes;
+
+  /// Added (or, when negative, taken off) by HR by hand.
+  final int adjustedMinutes;
+
+  /// Lapsed unused.
+  final int expiredMinutes;
+
+  /// Given for this year: at the start plus what was earned.
+  int get givenMinutes => openingMinutes + accruedMinutes;
 }
 
 class LeaveRequest {
@@ -344,15 +392,19 @@ class AttendanceDay {
 }
 
 class Punch {
-  const Punch({required this.kind, required this.at, this.offline = false});
+  const Punch({required this.kind, required this.at, this.offline = false, this.purpose});
 
   factory Punch.from(Json map) => Punch(
     kind: _string(map['kind']),
     at: _instant(map['occurredAt']) ?? DateTime.now(),
     offline: map['capturedOffline'] == true,
+    purpose: map['purpose'] is String ? map['purpose'] as String : null,
   );
 
   final String kind;
+
+  /// What it was for, when not ordinary work: `hourly_leave` or `overtime` (6 Dec 2026).
+  final String? purpose;
   final DateTime at;
   final bool offline;
 }
@@ -397,21 +449,27 @@ class MyAttendance {
     return null;
   }
 
-  /// When the last punch was a clock-in, the person is at work since then.
+  /// While at work (the last punch a clock-in, or a break's start or end), since the last clock-in.
   DateTime? get inSince {
-    if (punches.isEmpty) return null;
-    final last = punches.last;
-    return last.kind == 'clock_in' ? last.at : null;
+    if (punches.isEmpty || punches.last.kind == 'clock_out') return null;
+    for (final punch in punches.reversed) {
+      if (punch.kind == 'clock_in') return punch.at;
+    }
+    return null;
   }
 
-  /// Minutes worked today from today's punches (pairs of in and out, plus the open one).
+  /// On a break now: since when.
+  DateTime? get onBreakSince => punches.isNotEmpty && punches.last.kind == 'break_start' ? punches.last.at : null;
+
+  /// Minutes worked today from today's punches: from each clock-in or break end to the next
+  /// clock-out or break start, plus the open one.
   int workedTodayMinutes(DateTime now) {
     var total = 0;
     DateTime? openedAt;
     for (final punch in punches) {
-      if (punch.kind == 'clock_in') {
+      if (punch.kind == 'clock_in' || punch.kind == 'break_end') {
         openedAt = punch.at;
-      } else if (punch.kind == 'clock_out' && openedAt != null) {
+      } else if ((punch.kind == 'clock_out' || punch.kind == 'break_start') && openedAt != null) {
         total += punch.at.difference(openedAt).inMinutes;
         openedAt = null;
       }

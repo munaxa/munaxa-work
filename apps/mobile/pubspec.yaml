@@ -28,6 +28,8 @@ dependencies:
   maplibre_gl: ^0.28.1
   geolocator: '>=13.0.0 <14.0.3'
   file_picker: ^13.4.1
+  # "Take a photo" of a document such as a sick note (owner ask, 6 Dec 2026).
+  image_picker: ^1.2.4
   # Push notifications (Work ADR-0089): Firebase Cloud Messaging, the owner's choice of 5 Dec 2026.
   # The settings come from --dart-define; a build without them has push switched off.
   firebase_core: ^5.2.0

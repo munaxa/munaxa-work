@@ -1,0 +1,125 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:munaxa_work/src/api/models.dart';
+import 'package:munaxa_work/src/ui/munaxa_work_app.dart';
+import 'package:munaxa_work/src/ui/screens/ask_leave_sheet.dart';
+import 'package:munaxa_work/src/ui/screens/balance_sheet.dart';
+
+import 'fake_backend.dart';
+
+/// Owner test, 6 Dec 2026: sending leave said "Could not reach Munaxa Work" on a working phone (the
+/// submission sent version 0 and the API answered 400); leave types in groups with Annual leave
+/// chosen first; a photo as the document; the balance in full.
+void main() {
+  setUpAll(() async {
+    await initializeDateFormatting('en');
+    await initializeDateFormatting('ar');
+  });
+
+  Future<void> settle(WidgetTester tester) async {
+    for (var i = 0; i < 6; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await tester.pump(const Duration(milliseconds: 250));
+    }
+  }
+
+  Future<FakeBackend> openLeave(WidgetTester tester) async {
+    final backend = FakeBackend()..usualLeaveTypes = true;
+    tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final app = await backend.signedInApp();
+    await tester.pumpWidget(MunaxaWorkApp(app: app));
+    await tester.runAsync(app.start);
+    await settle(tester);
+    await tester.tap(find.byType(NavigationDestination).at(1));
+    await settle(tester);
+    return backend;
+  }
+
+  Future<void> askForTwoDays(WidgetTester tester) async {
+    await tester.tap(find.widgetWithText(FilledButton, 'Ask for leave'));
+    await settle(tester);
+    await tester.tap(find.text('From'));
+    await settle(tester);
+    await tester.tap(find.text('10').first);
+    await tester.pump();
+    await tester.tap(find.text('11').first);
+    await tester.pump();
+    await tester.tap(find.text('Save'));
+    await settle(tester);
+    // Flutter's own range picker header overflows with the test font; nothing of the app's.
+    tester.takeException();
+    await tester.ensureVisible(find.textContaining('Send'));
+    await tester.tap(find.textContaining('Send').last);
+    await settle(tester);
+  }
+
+  test('Annual leave is chosen first, by its code, wherever the company listed it', () {
+    const sick = LeaveType(id: 's', name: Bilingual(en: 'Sick leave'), unit: 'days', code: 'sick');
+    const hours = LeaveType(id: 'h', name: Bilingual(en: 'Personal hours'), unit: 'hours', code: 'p');
+    const annual = LeaveType(id: 'a', name: Bilingual(en: 'Holiday'), unit: 'days', code: 'annual');
+    expect(defaultLeaveType([hours, sick, annual])?.id, 'a');
+    // No code: by its English name; no annual type at all: the first day type, not an hourly one.
+    const named = LeaveType(id: 'n', name: Bilingual(en: 'Annual leave'), unit: 'days');
+    expect(defaultLeaveType([sick, named])?.id, 'n');
+    expect(defaultLeaveType([hours, sick])?.id, 's');
+    expect(defaultLeaveType(const []), isNull);
+  });
+
+  testWidgets('sending leave raises a draft and submits it as version 1, then says sent', (tester) async {
+    final backend = await openLeave(tester);
+    await askForTwoDays(tester);
+
+    expect(backend.raisedLeave.single['leaveTypeId'], 't-annual');
+    expect(backend.submittedLeave.single['expectedVersion'], 1);
+    expect(find.textContaining('Could not reach'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a failed submission takes the draft back and does not blame the connection', (tester) async {
+    final backend = await openLeave(tester);
+    backend.submissionFails = true;
+    await askForTwoDays(tester);
+
+    expect(backend.withdrawnDrafts, ['r-new']);
+    expect(find.textContaining('Could not reach'), findsNothing);
+    expect(find.text('Munaxa Work could not do this right now. Try again in a moment.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('leave types show in two groups, with Annual leave first and chosen', (tester) async {
+    await openLeave(tester);
+    await tester.tap(find.widgetWithText(FilledButton, 'Ask for leave'));
+    await settle(tester);
+
+    expect(find.text('Full days'), findsOneWidget);
+    expect(find.text('Hours'), findsOneWidget);
+    final chips = tester.widgetList<ChoiceChip>(find.byType(ChoiceChip)).toList();
+    expect((chips.first.label as Text).data, 'Annual leave');
+    expect(chips.first.selected, isTrue);
+    expect((chips.last.label as Text).data, 'Personal hours');
+    expect(find.text('Take a photo'), findsOneWidget);
+    expect(find.text('Choose a file'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('tapping a balance shows it in full', (tester) async {
+    await openLeave(tester);
+    await tester.tap(find.byIcon(Icons.chevron_right).first);
+    await settle(tester);
+
+    expect(find.byType(BalanceDetails), findsOneWidget);
+    expect(find.text('Brought over from last year'), findsOneWidget);
+    expect(find.text('4 days'), findsOneWidget); // carried in: 1,920 minutes
+    expect(find.text('Given this year'), findsOneWidget);
+    expect(find.text('Changed by HR'), findsOneWidget);
+    expect(find.text('+1 day'), findsOneWidget);
+    expect(find.text('Taken'), findsWidgets);
+    expect(find.text('5 days'), findsNWidgets(2)); // taken, and waiting: 2,400 minutes each
+    // The fake's one request waits (r-1, Annual leave, 2,400 minutes).
+    expect(find.textContaining('left once your waiting requests are approved'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+}

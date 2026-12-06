@@ -24,11 +24,15 @@ import {
   currentPunches,
   MAX_OWN_RANGE_DAYS,
   OWN_EVENT_KINDS,
+  OWN_PUNCH_PURPOSES,
   ownDayView,
   ownRange,
+  purposeField,
+  purposeMetadata,
   shiftDate,
   type OwnAttendanceView,
   type OwnEventKind,
+  type OwnPunchPurpose,
 } from './self-service-views.js';
 
 /**
@@ -69,6 +73,8 @@ export interface ReadMyAttendance extends Query {
 export interface RecordMyPunch extends Command {
   readonly commandName: 'attendance.record-own-punch';
   readonly kind: OwnEventKind;
+  /** What a clock-in or clock-out was for; ordinary work when absent. Never with a break. */
+  readonly purpose?: OwnPunchPurpose;
   /** The app's own key for this tap, so a retry never records it twice. */
   readonly clientKey: string;
   readonly reportedAt?: Date;
@@ -88,7 +94,14 @@ export const CLIENT_KEY_PATTERN = /^[A-Za-z0-9-]{8,64}$/;
 export const validateOwnPunch = (command: RecordMyPunch): readonly ValidationFailure[] => [
   ...((OWN_EVENT_KINDS as readonly string[]).includes(command.kind)
     ? []
-    : [{ field: 'kind', message: 'clock_in or clock_out' }]),
+    : [{ field: 'kind', message: 'clock_in, clock_out, break_start or break_end' }]),
+  ...(command.purpose === undefined ||
+  ((OWN_PUNCH_PURPOSES as readonly string[]).includes(command.purpose) &&
+    (command.kind === 'clock_in' || command.kind === 'clock_out'))
+    ? []
+    : [
+        { field: 'purpose', message: 'work, hourly_leave or overtime, with clock_in or clock_out' },
+      ]),
   ...(typeof command.clientKey === 'string' && CLIENT_KEY_PATTERN.test(command.clientKey)
     ? []
     : [{ field: 'clientKey', message: '8 to 64 letters, digits or dashes' }]),
@@ -186,6 +199,7 @@ export const readMyAttendanceHandler = (
 /** What the app is told after a punch: never the employment, never device evidence. */
 export interface OwnPunchRecorded {
   readonly kind: string;
+  readonly purpose?: OwnPunchPurpose;
   readonly occurredAt: Date;
   readonly attendanceDate: string;
   readonly alreadyRecorded: boolean;
@@ -228,6 +242,7 @@ export const recordMyPunchHandler = (
           ? {}
           : { capturedOffline: command.capturedOffline }),
         ...evidenceOf(place.value.site, command.location),
+        ...purposeMetadata(command.purpose),
       });
 
       if (!recorded.ok) return recorded;
@@ -237,6 +252,7 @@ export const recordMyPunchHandler = (
 
       return success({
         kind: command.kind,
+        ...purposeField(command.purpose),
         occurredAt: recorded.value.occurredAt,
         attendanceDate: recorded.value.attendanceDate,
         alreadyRecorded: recorded.value.alreadyRecorded,

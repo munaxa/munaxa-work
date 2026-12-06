@@ -75,7 +75,13 @@ const EventRow = ({
       <Isolated>{instant(event.occurredAt, language)}</Isolated>
     </When>
     <Cell>
-      <Term t={t} group="event" value={event.kind} tone="muted" />
+      <span className="flex flex-wrap gap-1">
+        <Term t={t} group="event" value={event.kind} tone="muted" />
+        {/* What the punch was for, from the app (owner ask, 6 Dec 2026). */}
+        {event.purpose === undefined ? undefined : (
+          <Term t={t} group="purpose" value={event.purpose} tone="muted" />
+        )}
+      </span>
     </Cell>
     <Cell>
       <Term t={t} group="source" value={event.source} tone="muted" />

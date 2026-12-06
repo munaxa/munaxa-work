@@ -13,6 +13,7 @@ import '../widgets/brand.dart';
 import '../widgets/clock_map.dart';
 import '../widgets/common.dart';
 import '../widgets/leave_widgets.dart';
+import '../widgets/punch_choices.dart';
 import '../widgets/request_timeline.dart';
 import 'ask_leave_sheet.dart';
 import 'ask_letter_sheet.dart';
@@ -387,7 +388,7 @@ class _HomeScreenState extends State<HomeScreen> {
     if (sent == true) await _reload();
   }
 
-  Future<void> _punch(String kind) async {
+  Future<void> _punch(PunchChoice choice) async {
     final app = AppScope.read(context);
     setState(() => _punching = true);
     // Where the phone is goes with the punch when the person allows it. A refusal, a phone with
@@ -408,13 +409,13 @@ class _HomeScreenState extends State<HomeScreen> {
       showToast(context, s.locationNeeded);
       return;
     }
-    final result = await app.punches.punch(kind, location: location);
+    final result = await app.punches.punch(choice.kind, location: location, purpose: choice.purpose);
     if (!mounted) return;
     setState(() => _punching = false);
     switch (result.outcome) {
       case PunchOutcome.recorded:
         HapticFeedback.mediumImpact();
-        showToast(context, kind == 'clock_in' ? s.clockedInNow : s.clockedOutNow);
+        showToast(context, s.punchRecorded(choice.label(s), app.formats.time(DateTime.now())));
       case PunchOutcome.savedOffline:
         HapticFeedback.mediumImpact();
         showToast(context, s.punchSavedOffline);
@@ -479,7 +480,7 @@ class _ClockCard extends StatelessWidget {
 
   final HomeData? data;
   final bool punching;
-  final void Function(String kind) onPunch;
+  final void Function(PunchChoice choice) onPunch;
   final VoidCallback onRetry;
   final PunchLocation? here;
   final LocationAccess? access;
@@ -510,10 +511,23 @@ class _ClockCard extends StatelessWidget {
     final pending = app.punches.pending;
     final today = attendance.todayRecord;
     final serverIn = attendance.inSince;
+    // Where the person is now: the last punch, this phone's unsent ones first.
+    final lastKind = pending.isNotEmpty
+        ? pending.last.kind
+        : (attendance.punches.isEmpty ? null : attendance.punches.last.kind);
+    final lastPurpose = pending.isNotEmpty
+        ? pending.last.purpose
+        : (attendance.punches.isEmpty ? null : attendance.punches.last.purpose);
     final DateTime? inSince = pending.isEmpty
         ? serverIn
-        : (pending.last.kind == 'clock_in' ? pending.last.tappedAt : null);
+        : (pending.last.kind == 'clock_out'
+              ? null
+              : (pending.lastWhere((p) => p.kind == 'clock_in', orElse: () => pending.last).tappedAt));
+    final DateTime? breakSince = pending.isEmpty
+        ? attendance.onBreakSince
+        : (pending.last.kind == 'break_start' ? pending.last.tappedAt : null);
     final clockedIn = inSince != null;
+    final suggested = suggestedPunch(lastKind, lastPurpose);
     final worked = attendance.workedTodayMinutes(DateTime.now());
     final start = today?.expectedStart;
     final end = today?.expectedEnd;
@@ -546,13 +560,21 @@ class _ClockCard extends StatelessWidget {
                     ],
                   ),
                   trailing: Pill(
-                    clockedIn ? s.inSince(f.time(inSince)) : s.notClockedIn,
-                    tone: clockedIn ? PillTone.ok : PillTone.neutral,
+                    breakSince != null
+                        ? s.onBreakSince(f.time(breakSince))
+                        : (clockedIn ? s.inSince(f.time(inSince)) : s.notClockedIn),
+                    tone: breakSince != null ? PillTone.wait : (clockedIn ? PillTone.ok : PillTone.neutral),
                   ),
                 ),
                 const SizedBox(height: 14),
                 FilledButton.icon(
-                  onPressed: punching ? null : () => onPunch(clockedIn ? 'clock_out' : 'clock_in'),
+                  // Every tap asks what it is for, with the likely answer marked (owner ask, 6 Dec 2026).
+                  onPressed: punching
+                      ? null
+                      : () async {
+                          final choice = await showPunchChoices(context, suggested: suggested);
+                          if (choice != null) onPunch(choice);
+                        },
                   icon: punching
                       ? const SizedBox(
                           width: 20,

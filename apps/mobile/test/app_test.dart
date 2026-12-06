@@ -54,12 +54,47 @@ void main() {
     expect(find.text('Team'), findsOneWidget);
 
     await tester.tap(find.text('Clock out'));
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    await tester.tap(find.text('End work'));
     for (var i = 0; i < 5; i++) {
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
       await tester.pump();
     }
     expect(backend.punches.single['kind'], 'clock_out');
     expect(find.text('Clock in'), findsOneWidget);
+  });
+
+  testWidgets('every punch says what it is for: here, out on hourly leave (owner ask, 6 Dec 2026)', (tester) async {
+    final backend = FakeBackend();
+    await pumpApp(tester, backend);
+
+    await tester.tap(find.text('Clock out'));
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    expect(find.text('What is this punch for?'), findsOneWidget);
+    for (final label in [
+      'Start work',
+      'End work',
+      'Start break',
+      'End break',
+      'Out on hourly leave',
+      'Back from hourly leave',
+      'Start overtime',
+      'End overtime',
+    ]) {
+      expect(find.text(label), findsOneWidget);
+    }
+    await tester.tap(find.text('Out on hourly leave'));
+    for (var i = 0; i < 5; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await tester.pump();
+    }
+    expect(backend.punches.single['kind'], 'clock_out');
+    expect(backend.punches.single['purpose'], 'hourly_leave');
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('signs in on the app’s own screens: email and password, then the two-step code', (

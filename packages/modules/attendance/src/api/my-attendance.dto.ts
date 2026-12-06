@@ -3,7 +3,7 @@ import { IsBoolean, IsDate, IsIn, IsOptional, Matches, ValidateNested } from 'cl
 import { Type } from 'class-transformer';
 
 import { CLIENT_KEY_PATTERN } from '../application/self-service.use-case.js';
-import { OWN_EVENT_KINDS } from '../application/self-service-views.js';
+import { OWN_EVENT_KINDS, OWN_PUNCH_PURPOSES } from '../application/self-service-views.js';
 
 import { PunchLocationBody } from './attendance.dto.js';
 
@@ -16,6 +16,15 @@ export class OwnPunchBody {
   @ApiProperty({ enum: OWN_EVENT_KINDS })
   @IsIn(OWN_EVENT_KINDS)
   public readonly kind!: (typeof OWN_EVENT_KINDS)[number];
+
+  @ApiPropertyOptional({
+    enum: OWN_PUNCH_PURPOSES,
+    description:
+      'What a clock-in or clock-out was for: ordinary work (the default), hourly leave or overtime.',
+  })
+  @IsOptional()
+  @IsIn(OWN_PUNCH_PURPOSES)
+  public readonly purpose?: (typeof OWN_PUNCH_PURPOSES)[number];
 
   @ApiProperty({
     description: 'The app’s own key for this tap (a UUID), so a retry never records it twice.',

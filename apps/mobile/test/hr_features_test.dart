@@ -82,6 +82,10 @@ void main() {
       expect(find.text('Your location is saved with each clock-in and clock-out.'), findsOneWidget);
 
       await tester.tap(find.text('Clock out'));
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      await tester.tap(find.text('End work'));
       await settle(tester);
       final location = backend.punches.single['location']! as Map<String, Object?>;
       expect(location, {'latitude': 31.9665, 'longitude': 35.8936, 'accuracyMetres': 12});
@@ -97,6 +101,10 @@ void main() {
       expect(find.textContaining('asks for your location'), findsOneWidget);
 
       await tester.tap(find.text('Clock out'));
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      await tester.tap(find.text('End work'));
       await settle(tester);
       expect(backend.location.asked, 1);
       expect(backend.punches.single.containsKey('location'), isFalse);
@@ -105,6 +113,10 @@ void main() {
 
       // Refused for good: the phone's prompt is not shown again on every punch.
       await tester.tap(find.text('Clock in'));
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      await tester.tap(find.text('Start work'));
       await settle(tester);
       expect(backend.location.asked, 1);
     });
@@ -119,6 +131,10 @@ void main() {
       expect(find.textContaining('Your location is checked'), findsOneWidget);
 
       await tester.tap(find.text('Clock out'));
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      await tester.tap(find.text('End work'));
       await settle(tester);
       expect(backend.punches, isEmpty);
       expect(find.textContaining('outside your work area'), findsOneWidget);
@@ -132,6 +148,10 @@ void main() {
       await pump(tester, backend);
 
       await tester.tap(find.text('Clock out'));
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      await tester.tap(find.text('End work'));
       await settle(tester);
       expect(backend.location.asked, 1);
       expect(backend.punches, isEmpty);
@@ -262,6 +282,10 @@ void main() {
       final backend = await pump(tester);
       backend.online = false;
       await tester.tap(find.text('Clock out'));
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      await tester.tap(find.text('End work'));
       await settle(tester);
       // The "saved on this phone" note covers the bar for a few seconds.
       await tester.pump(const Duration(seconds: 6));
