@@ -16,8 +16,9 @@ import {
   Term,
   When,
   Wrote,
+  Actor,
 } from './frame';
-import { DASH, count, instant, reference } from './exact';
+import { DASH, count, instant } from './exact';
 import { DECISION_TONE } from './tones';
 import type { RequestProps } from './request';
 
@@ -45,6 +46,7 @@ import type { RequestProps } from './request';
 const Decisions = ({
   t,
   language,
+  actors,
   approvals,
 }: RequestProps & { readonly approvals: LeaveApprovalChainView }): ReactNode =>
   approvals.steps.length === 0 ? (
@@ -61,7 +63,7 @@ const Decisions = ({
       {approvals.steps.map((step) => (
         <Row key={`${step.approver}-${String(step.decidedAt)}`}>
           <Cell>
-            <Reference value={reference(step.approver)} />
+            <Actor actor={step.approver} actors={actors} />
           </Cell>
           <Cell>
             <Term
@@ -85,6 +87,7 @@ const Decisions = ({
 export const ApprovalSection = ({
   t,
   language,
+  actors,
   approvals,
 }: RequestProps & { readonly approvals: LeaveApprovalChainView | undefined }): ReactNode => {
   const title = t('leave.label.approvalChain');
@@ -101,7 +104,7 @@ export const ApprovalSection = ({
         <Isolated>{`${count(approvals.steps.length)} / ${count(approvals.approvalsRequired)}`}</Isolated>
       }
     >
-      <Decisions t={t} language={language} approvals={approvals} />
+      <Decisions t={t} language={language} actors={actors} approvals={approvals} />
       {approvals.approvalId === undefined ? undefined : (
         <Facts>
           <Fact

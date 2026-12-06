@@ -1,4 +1,14 @@
-import { Body, Controller, Delete, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Query,
+} from '@nestjs/common';
 import {
   ApiForbiddenResponse,
   ApiNotFoundResponse,
@@ -13,8 +23,9 @@ import type {
   MakeEmploymentPrimary,
   UnlinkEmployment,
 } from '../application/employment-linking.use-case.js';
+import type { JobsForUsers, UserJob } from '../application/user-jobs.query.js';
 
-import { LinkEmploymentBody, ReasonedChangeBody } from './identity.dto.js';
+import { LinkEmploymentBody, ReasonedChangeBody, UserJobsQuery } from './identity.dto.js';
 import { IdentityDispatcher } from './identity-dispatcher.js';
 import { unwrapOrThrow } from './handler-result.js';
 
@@ -30,6 +41,21 @@ import { unwrapOrThrow } from './handler-result.js';
 @Controller({ path: 'identity', version: '1' })
 export class EmploymentLinkController {
   public constructor(private readonly dispatcher: IdentityDispatcher) {}
+
+  @Get('user-jobs')
+  @ApiOperation({ summary: 'The main job of each named person in this tenant, to name who acted' })
+  @ApiOkResponse({
+    description:
+      '`[{ workforceUserId, membershipId, employmentId? }]`; people not here are left out.',
+  })
+  public async userJobs(@Query() query: UserJobsQuery): Promise<readonly UserJob[]> {
+    return unwrapOrThrow(
+      await this.dispatcher.ask<readonly UserJob[], JobsForUsers>({
+        queryName: 'identity.jobs-for-users',
+        workforceUserIds: query.workforceUserIds.split(','),
+      }),
+    );
+  }
 
   @Post('members/:membershipId/employments')
   @ApiOperation({ summary: 'Attach a job to a member. Concurrent employment is supported' })

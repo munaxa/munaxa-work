@@ -3606,6 +3606,29 @@
         "tags": ["identity"]
       }
     },
+    "/api/v1/identity/user-jobs": {
+      "get": {
+        "operationId": "EmploymentLinkController_userJobs_v1",
+        "parameters": [
+          {
+            "name": "workforceUserIds",
+            "required": true,
+            "in": "query",
+            "description": "Up to 100 workforce user ids, comma-separated.",
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "`[{ workforceUserId, membershipId, employmentId? }]`; people not here are left out."
+          },
+          "403": { "description": "The caller lacks the permission the operation requires." },
+          "404": { "description": "No such record in this tenant." }
+        },
+        "summary": "The main job of each named person in this tenant, to name who acted",
+        "tags": ["identity"]
+      }
+    },
     "/api/v1/identity/work-roles": {
       "get": {
         "operationId": "WorkRolesController_roles_v1",

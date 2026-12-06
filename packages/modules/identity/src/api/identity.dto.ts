@@ -13,6 +13,7 @@ import {
   Length,
   Min,
   MinLength,
+  Matches,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 
@@ -222,4 +223,13 @@ export class SearchQuery {
   @IsInt()
   @Min(1)
   public readonly limit?: number;
+}
+
+export class UserJobsQuery {
+  @ApiProperty({ description: 'Up to 100 workforce user ids, comma-separated.' })
+  @IsString()
+  @Matches(
+    /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}(,[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}){0,99}$/,
+  )
+  public readonly workforceUserIds!: string;
 }

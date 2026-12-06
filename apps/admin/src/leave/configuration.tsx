@@ -4,7 +4,7 @@ import type { AccrualRunView, LeavePolicyView, LeaveTypeView } from '@work/leave
 import {
   Cell,
   Clear,
-  Identifier,
+  Named,
   Isolated,
   LeaveSection,
   Note,
@@ -161,7 +161,11 @@ export const AccrualRunsSection = ({
   t,
   language,
   runs,
-}: ConfigurationProps & { readonly runs: readonly AccrualRunView[] | undefined }): ReactNode => {
+  typeNames,
+}: ConfigurationProps & {
+  readonly runs: readonly AccrualRunView[] | undefined;
+  readonly typeNames?: ReadonlyMap<string, string>;
+}): ReactNode => {
   const title = t('leave.label.accrualRuns');
 
   if (runs === undefined) return <Refused t={t} title={title} />;
@@ -184,7 +188,7 @@ export const AccrualRunsSection = ({
       >
         {runs.map((run) => (
           <Row key={run.accrualRunId}>
-            <Identifier value={reference(run.leaveTypeId)} />
+            <Named name={typeNames?.get(run.leaveTypeId)} value={reference(run.leaveTypeId)} />
             <When>
               <Isolated>{day(run.periodStart)}</Isolated>
             </When>

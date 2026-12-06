@@ -104,3 +104,55 @@ export const currentJobs = async (): Promise<ReadonlyMap<string, string>> =>
       .filter((employment) => employment.status !== 'ended')
       .map((employment) => [employment.personId, employment.employmentId] as const),
   );
+
+/** One job as a screen names it: the person when the reader may know them, and the employee number. */
+export interface JobPerson {
+  readonly employmentId: string;
+  /** Absent when the reader may not read the person. */
+  readonly name?: string;
+  /** The employee number (`EMP-2026-000123`) people sign in with and HR quotes. */
+  readonly number: string;
+  readonly ended: boolean;
+}
+
+const JOB_PAGE = 200;
+const JOB_PAGES = 5;
+
+interface PagedJobs {
+  readonly items: readonly EmploymentView[];
+  readonly total?: number;
+}
+
+/**
+ * Every job the reader may see, named, for screens of modules that hold no names (owner ask
+ * 6 Dec 2026: attendance and leave showed a long identifier where a person belongs).
+ *
+ * One read per 200 jobs, at most five, made once per page rather than once per row. A reader who
+ * may not read people gets numbers only; one who may not read jobs gets an empty list, and the
+ * screens then fall back to the identifier.
+ */
+export const jobPeople = async (language: Language): Promise<readonly JobPerson[]> => {
+  const found: JobPerson[] = [];
+  for (let page = 1; page <= JOB_PAGES; page += 1) {
+    const answer = await apiRead<PagedJobs>(
+      `/employments?page=${String(page)}&size=${String(JOB_PAGE)}`,
+    );
+    const items = itemsOf(answer);
+    for (const employment of items) {
+      const name = nameIn(employment.personName, language);
+      found.push({
+        employmentId: employment.employmentId,
+        ...(name === undefined ? {} : { name }),
+        number: employment.employmentNumber,
+        ended: employment.status === 'ended',
+      });
+    }
+    const total = answer === undefined || Array.isArray(answer) ? undefined : answer.total;
+    if (items.length < JOB_PAGE || (total !== undefined && found.length >= total)) break;
+  }
+  return found;
+};
+
+/** The same jobs as a lookup by employment, built once for a page. */
+export const jobLookup = (people: readonly JobPerson[]): ReadonlyMap<string, JobPerson> =>
+  new Map(people.map((person) => [person.employmentId, person]));

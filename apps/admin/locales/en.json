@@ -1110,11 +1110,20 @@
       "ruleSite": "Only at {site}",
       "unnamed": "A job with no name shown",
       "clearRule": "Use any site",
-      "setRule": "Set one person's rule",
+      "setRule": "Set a rule for people",
       "choiceAny": "Any site that is on",
       "choiceRemote": "Works remotely (not checked)",
       "choiceSite": "Only at {site}",
-      "ruleHint": "Remote people can clock in from anywhere, even without location."
+      "ruleHint": "Remote people can clock in from anywhere, even without location.",
+      "setRuleLead": "Tick everyone the rule is for, then choose the rule. Search by name or employee number.",
+      "pickSearch": "Search by name or employee number",
+      "pickSort": "Sort by",
+      "pickByNumber": "Employee number",
+      "pickByName": "Name (A to Z)",
+      "pickAllShown": "Select all shown",
+      "pickClear": "Clear",
+      "pickChosen": "{count} chosen",
+      "pickNobody": "Nobody matches."
     },
     "leaveSteps": {
       "title": "Who approves, in order",

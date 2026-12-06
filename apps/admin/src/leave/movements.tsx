@@ -18,7 +18,9 @@ import {
   When,
   shownOf,
   type LeaveProps,
+  Actor,
 } from './frame';
+import type { JobPerson } from '../shell/choices';
 import { DASH, day, instant, minutes, reference } from './exact';
 import { LEDGER_TONE } from './tones';
 import type { StandingProps } from './standing';
@@ -177,9 +179,11 @@ export const AdjustmentsSection = ({
   language,
   adjustments,
   names,
+  actors,
 }: StandingProps & {
   readonly adjustments: Listing<LeaveAdjustmentView> | undefined;
   readonly names: ReadonlyMap<string, string>;
+  readonly actors?: ReadonlyMap<string, JobPerson> | undefined;
 }): ReactNode => {
   const title = t('leave.label.adjustments');
 
@@ -221,7 +225,7 @@ export const AdjustmentsSection = ({
               <Wrote>{adjustment.note || DASH}</Wrote>
             </Cell>
             <Cell>
-              <Reference value={reference(adjustment.adjustedBy)} />
+              <Actor actor={adjustment.adjustedBy} actors={actors} />
             </Cell>
             <When>
               <Isolated>{instant(adjustment.adjustedAt, language)}</Isolated>

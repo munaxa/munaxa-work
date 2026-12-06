@@ -11,7 +11,7 @@ import {
   Cell,
   Clear,
   Duration,
-  Identifier,
+  JobCell,
   Isolated,
   Note,
   Refused,
@@ -24,7 +24,7 @@ import {
   shownOf,
   type AttendanceProps,
 } from './frame';
-import { DASH, count, day, instant, minutes, reference } from './exact';
+import { DASH, count, day, instant, minutes } from './exact';
 import type { Language } from './locale';
 import { DAY_TONE, EXCEPTION_STATE_TONE, LEAVE_TONE, SEVERITY_TONE } from './tones';
 import type { Listing, Reconciliation } from './api';
@@ -108,6 +108,7 @@ const EXCEPTION_HEADINGS = [
 const ExceptionRow = ({
   t,
   language,
+  jobs,
   exception,
 }: RegisterProps & { readonly exception: AttendanceExceptionView }): ReactNode => (
   <Row>
@@ -122,7 +123,7 @@ const ExceptionRow = ({
     <When>
       <Isolated>{day(exception.attendanceDate)}</Isolated>
     </When>
-    <Identifier value={reference(exception.employmentId)} />
+    <JobCell jobs={jobs} employmentId={exception.employmentId} />
     <Cell>
       <Verdict t={t} kind={exception.kind} />
     </Cell>
@@ -151,6 +152,7 @@ const ExceptionRow = ({
 export const ExceptionsSection = ({
   t,
   language,
+  jobs,
   exceptions,
 }: RegisterProps & {
   readonly exceptions: Listing<AttendanceExceptionView> | undefined;
@@ -170,6 +172,7 @@ export const ExceptionsSection = ({
             key={exception.exceptionId}
             t={t}
             language={language}
+            jobs={jobs}
             exception={exception}
           />
         ))}
@@ -195,6 +198,7 @@ const DAY_HEADINGS = [
 const DayRow = ({
   t,
   language,
+  jobs,
   attendanceDay,
 }: RegisterProps & { readonly attendanceDay: AttendanceDayView }): ReactNode => (
   <Row>
@@ -209,7 +213,7 @@ const DayRow = ({
     <When>
       <Isolated>{day(attendanceDay.attendanceDate)}</Isolated>
     </When>
-    <Identifier value={reference(attendanceDay.employmentId)} />
+    <JobCell jobs={jobs} employmentId={attendanceDay.employmentId} />
     <Cell>
       <Term t={t} group="dayKind" value={attendanceDay.dayKind} tone="muted" />
     </Cell>
@@ -248,6 +252,7 @@ const DayRow = ({
 export const DaysSection = ({
   t,
   language,
+  jobs,
   days,
 }: RegisterProps & { readonly days: Listing<AttendanceDayView> | undefined }): ReactNode => {
   const title = t('attendance.label.days');
@@ -265,6 +270,7 @@ export const DaysSection = ({
             key={attendanceDay.attendanceDayId}
             t={t}
             language={language}
+            jobs={jobs}
             attendanceDay={attendanceDay}
           />
         ))}
@@ -285,6 +291,7 @@ export const DaysSection = ({
 export const ReconciliationSection = ({
   t,
   language,
+  jobs,
   reconciliation,
 }: RegisterProps & { readonly reconciliation: Reconciliation | undefined }): ReactNode => {
   const title = t('attendance.label.awaitingRecalculation');
@@ -321,7 +328,7 @@ export const ReconciliationSection = ({
             <When>
               <Isolated>{day(stale.attendanceDate)}</Isolated>
             </When>
-            <Identifier value={reference(stale.employmentId)} />
+            <JobCell jobs={jobs} employmentId={stale.employmentId} />
             <Cell>
               <Term t={t} group="day" value={stale.state} tone={DAY_TONE[stale.state]} />
             </Cell>

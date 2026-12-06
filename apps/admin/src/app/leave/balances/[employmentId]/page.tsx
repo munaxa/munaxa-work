@@ -20,6 +20,8 @@ import {
 } from '../../../../leave/movements';
 import { RequestsSection } from '../../../../leave/register';
 
+import { actorJobs } from '../../../../shell/actors';
+import { jobLookup, jobPeople, type JobPerson } from '../../../../shell/choices';
 /**
  * One employment's leave standing — the screen that answers "why is this balance that number".
  *
@@ -71,11 +73,13 @@ const StandingSections = ({
   language,
   standing,
   names,
+  actors,
 }: {
   readonly t: ReturnType<typeof leaveTranslator>;
   readonly language: Language;
   readonly standing: Awaited<ReturnType<typeof loadStanding>>;
   readonly names: ReadonlyMap<string, string>;
+  readonly actors: ReadonlyMap<string, JobPerson>;
 }): ReactNode => (
   <Stack gap={8}>
     <BalancesSection t={t} language={language} balances={standing.balances} names={names} />
@@ -87,6 +91,7 @@ const StandingSections = ({
       language={language}
       adjustments={standing.adjustments}
       names={names}
+      actors={actors}
     />
     <RequestsSection t={t} language={language} requests={standing.requests} />
   </Stack>
@@ -105,6 +110,11 @@ const LeaveStandingPage = async ({ params, searchParams }: PageProps): Promise<R
     onDate: todayIn(new Date()),
   });
   const names = namesOf(standing.types, language);
+  const adjusters = (standing.adjustments?.items ?? []).map((one) => one.adjustedBy);
+  const actors =
+    adjusters.length === 0
+      ? new Map<string, JobPerson>()
+      : await actorJobs(adjusters, jobLookup(await jobPeople(language)));
 
   return (
     <div dir={directionOf(language)} lang={language}>
@@ -137,7 +147,13 @@ const LeaveStandingPage = async ({ params, searchParams }: PageProps): Promise<R
               selected={leaveTypeId}
             />
 
-            <StandingSections t={t} language={language} standing={standing} names={names} />
+            <StandingSections
+              t={t}
+              language={language}
+              standing={standing}
+              names={names}
+              actors={actors}
+            />
           </>
         )}
 

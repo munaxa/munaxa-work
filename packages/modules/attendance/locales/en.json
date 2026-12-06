@@ -225,7 +225,7 @@
       "daysAreServerOrdered": "Days are shown in the order the server returned them: Attendance publishes no ordering parameter.",
       "eventsAreOwnPermission": "Punches answer to a separate permission from the day: they carry the device that recorded them and, where a tenant enabled capture, where it happened.",
       "eventsIncludeSuperseded": "Punches replaced by a correction are kept and marked, so a corrected day stays auditable. Nothing here decides which punch is correct.",
-      "identifiersNotNames": "Attendance holds no name. An employment is shown as the identifier the module published.",
+      "identifiersNotNames": "People are shown by name and employee number. Where you may not see a name, the job reference is shown instead.",
       "importsAreOwnPermission": "Import batches answer to a separate permission from the register: a batch's counts say how much of a customer's data landed, and the operator who runs imports is not always the one who reads days.",
       "leaveUnknownIsNotNone": "Where the leave state is unknown, nobody could be asked — it does not mean no leave exists.",
       "minutesAsPublished": "Every figure is the minutes the module published. Nothing here converts minutes to hours or sums a column.",

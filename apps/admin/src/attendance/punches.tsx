@@ -4,7 +4,7 @@ import type { CorrectionView, TimeEventView } from '@work/attendance/contracts';
 import {
   AttendanceSection,
   Cell,
-  Identifier,
+  JobCell,
   Clear,
   Duration,
   Isolated,
@@ -191,6 +191,7 @@ const CORRECTION_HEADINGS = [
 export const CorrectionsSection = ({
   t,
   language,
+  jobs,
   corrections,
   scopedToEmployment = false,
 }: DayProps & {
@@ -212,7 +213,7 @@ export const CorrectionsSection = ({
             <When>
               <Isolated>{day(correction.attendanceDate)}</Isolated>
             </When>
-            <Identifier value={reference(correction.employmentId)} />
+            <JobCell jobs={jobs} employmentId={correction.employmentId} />
             <Cell>
               <Term t={t} group="correction" value={correction.kind} tone="muted" />
             </Cell>

@@ -1,7 +1,7 @@
 'use server';
 
-import { apiSend } from '../shell/api-write';
-import { backOf, optionalNumber, segment, text } from '../shell/form-data';
+import { apiSend, type WriteOutcome } from '../shell/api-write';
+import { backOf, many, optionalNumber, segment, text } from '../shell/form-data';
 import { finish } from '../shell/form-result';
 
 /**
@@ -44,11 +44,25 @@ export const removeWorkSite = async (form: FormData): Promise<void> => {
 const ruleBody = (raw: string): { readonly choice: string; readonly siteId?: string } =>
   raw.startsWith('site:') ? { choice: 'site', siteId: raw.slice('site:'.length) } : { choice: raw };
 
+/** At most this many people in one save, so one form cannot fan out without end. */
+const MAX_PEOPLE = 500;
+
+/**
+ * Sets one rule for every person ticked (owner ask 6 Dec 2026: several at once). Each is the same
+ * Attendance command as before, one person at a time, stopping at the first refusal so the screen
+ * says what went wrong; the people before it keep their new rule.
+ */
 export const setSiteRule = async (form: FormData): Promise<void> => {
-  const outcome = await apiSend(
-    'PUT',
-    `/attendance/work-sites/people/${segment(form, 'employmentId')}`,
-    ruleBody(text(form, 'choice')),
-  );
+  const people = [...new Set(many(form, 'employmentId'))].slice(0, MAX_PEOPLE);
+  const body = ruleBody(text(form, 'choice'));
+  let outcome: WriteOutcome = { kind: 'failed', status: 422 };
+  for (const employmentId of people) {
+    outcome = await apiSend(
+      'PUT',
+      `/attendance/work-sites/people/${encodeURIComponent(employmentId)}`,
+      body,
+    );
+    if (outcome.kind !== 'ok') break;
+  }
   return finish(outcome, backOf(form), 'admin.result.siteRuleSet');
 };
