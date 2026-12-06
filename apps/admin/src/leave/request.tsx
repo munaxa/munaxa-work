@@ -18,10 +18,13 @@ import {
   Term,
   When,
   type LeaveProps,
+  Actor,
 } from './frame';
 import { DASH, count, day, instant, minutes, reference } from './exact';
 import { nameIn, type Language } from './locale';
 import { standingHref } from './register';
+import type { JobPerson } from '../shell/choices';
+import { JobName } from '../shell/job-name';
 import type { RequestForDisplay } from './api';
 
 /**
@@ -48,6 +51,8 @@ import type { RequestForDisplay } from './api';
 
 export interface RequestProps extends LeaveProps {
   readonly language: Language;
+  /** Who acted, named once for the page (owner ask 6 Dec 2026). */
+  readonly actors?: ReadonlyMap<string, JobPerson> | undefined;
 }
 
 /** The request's own leave type, found in the one list Leave publishes. Never guessed. */
@@ -73,7 +78,23 @@ const Requester = ({
           href={standingHref(request.employmentId, language, request.leaveTypeId)}
           className="underline underline-offset-4"
         >
-          <Reference value={reference(request.employmentId)} />
+          {employment === undefined ? (
+            <Reference value={reference(request.employmentId)} />
+          ) : (
+            <JobName
+              job={{
+                employmentId: employment.employmentId,
+                ...(employment.personName === undefined
+                  ? {}
+                  : {
+                      name: nameIn(employment.personName as { en: string; ar: string }, language),
+                    }),
+                number: employment.employmentNumber,
+                ended: employment.status === 'ended',
+              }}
+              employmentId={request.employmentId}
+            />
+          )}
         </a>
       }
     />
@@ -96,6 +117,7 @@ const Requester = ({
 export const RequestSummary = ({
   t,
   language,
+  actors,
   detail,
 }: RequestProps & { readonly detail: RequestForDisplay }): ReactNode => {
   const { request, employment, types } = detail;
@@ -126,7 +148,7 @@ export const RequestSummary = ({
       />
       <Fact
         label={t('leave.label.requestedBy')}
-        value={<Reference value={reference(request.requestedBy)} />}
+        value={<Actor actor={request.requestedBy} actors={actors} />}
       />
       <Fact
         label={t('leave.label.requestedAt')}

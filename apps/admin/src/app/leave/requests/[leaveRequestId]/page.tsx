@@ -23,6 +23,8 @@ import { accessOf } from '../../../../shell/screen-access';
 import type { ApiState } from '../../../../shell/api-request';
 import type { Language } from '../../../../shell/locale';
 
+import { actorJobs } from '../../../../shell/actors';
+import { jobLookup, jobPeople, type JobPerson } from '../../../../shell/choices';
 /**
  * One leave request, opened.
  *
@@ -83,6 +85,16 @@ const Refused = ({
   );
 };
 
+/** Who asked and who decided, named once for the page (owner ask 6 Dec 2026). */
+const actorsOf = async (
+  detail: Awaited<ReturnType<typeof loadRequestDetail>>,
+  language: Language,
+): Promise<ReadonlyMap<string, JobPerson>> =>
+  actorJobs(
+    [detail.request.requestedBy, ...(detail.approvals?.steps ?? []).map((step) => step.approver)],
+    jobLookup(await jobPeople(language)),
+  );
+
 const LeaveRequestPage = async ({ params, searchParams }: PageProps): Promise<ReactNode> => {
   const { leaveRequestId } = await params;
   const context = await pageContext(
@@ -110,6 +122,7 @@ const LeaveRequestPage = async ({ params, searchParams }: PageProps): Promise<Re
 
   const detail = await loadRequestDetail(answer.value);
   const { request } = detail;
+  const actors = await actorsOf(detail, language);
 
   return (
     <div dir={directionOf(language)} lang={language}>
@@ -130,7 +143,7 @@ const LeaveRequestPage = async ({ params, searchParams }: PageProps): Promise<Re
 
         <FlashBanner flash={context.flash} language={language} />
 
-        <RequestSummary t={t} language={language} detail={detail} />
+        <RequestSummary t={t} language={language} actors={actors} detail={detail} />
 
         <DecisionPanel
           t={context.t}
@@ -143,7 +156,7 @@ const LeaveRequestPage = async ({ params, searchParams }: PageProps): Promise<Re
 
         <Stack gap={8}>
           <DaysSection t={t} request={request} />
-          <ApprovalSection t={t} language={language} approvals={detail.approvals} />
+          <ApprovalSection t={t} language={language} actors={actors} approvals={detail.approvals} />
           <RequestNarrative t={t} language={language} request={request} />
         </Stack>
 

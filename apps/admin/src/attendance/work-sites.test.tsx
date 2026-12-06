@@ -89,12 +89,26 @@ describe('Clock-in areas screen', () => {
         back={back}
         sites={view.sites}
         rules={view.rules}
-        jobs={[{ value: 'job-held', label: 'Lina Haddad (E-001)' }]}
-        names={new Map([['job-held', 'Lina Haddad']])}
+        people={[
+          {
+            employmentId: 'job-held',
+            name: 'Lina Haddad',
+            number: 'EMP-2026-000001',
+            ended: false,
+          },
+          { employmentId: 'job-old', name: 'Old Leaver', number: 'EMP-2020-000009', ended: true },
+        ]}
       />,
     );
 
     expect(markup).toContain('Lina Haddad');
+    // The employee number is shown beside the name (owner ask 6 Dec 2026).
+    expect(markup).toContain('<bdi>EMP-2026-000001</bdi>');
+    // People who left are not offered for a new rule.
+    expect(markup).not.toContain('Old Leaver');
+    // Several people can be chosen at once, with search and sort.
+    expect(markup).toContain('Select all shown');
+    expect(markup).toContain('Search by name or employee number');
     expect(markup).toContain('Works remotely, not checked');
     expect(markup).toContain('Only at Head office');
     expect(markup).toContain('value="site:01920000-0000-7000-8000-0000000051e1"');

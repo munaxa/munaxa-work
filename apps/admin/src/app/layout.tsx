@@ -18,6 +18,7 @@ import { loadSessionProfile, portalLanguageOf } from '../shell/session-profile';
 import { WorkspaceShell, type ShellSession } from '../shell/workspace-shell';
 
 import './globals.css';
+import { SessionKeepAlive } from '../shell/session-keep-alive';
 
 const brand = productBrands.work;
 const DESCRIPTION = 'Enterprise HR administration.';
@@ -142,6 +143,7 @@ const RootLayout = async ({ children }: { readonly children: ReactNode }): Promi
           <WorkspaceShell session={session} fallbackLanguage={language}>
             {children}
           </WorkspaceShell>
+          {session.signedIn ? <SessionKeepAlive /> : null}
         </BrandProvider>
       </body>
     </html>

@@ -7,7 +7,7 @@ import {
   Cell,
   Clear,
   Duration,
-  Identifier,
+  JobCell,
   Isolated,
   LeaveSection,
   Named,
@@ -22,6 +22,7 @@ import {
 } from './frame';
 import { DASH, count, day, instant, minutes, reference } from './exact';
 import type { Language } from './locale';
+import type { JobPerson } from '../shell/choices';
 import { REQUEST_TONE } from './tones';
 import type { Listing, Reconciliation } from './api';
 
@@ -49,7 +50,7 @@ export interface RegisterProps extends LeaveProps {
    * no names, so the page asks Employment once and passes the answer down; an employment the reader
    * may not name stays its identifier.
    */
-  readonly people?: ReadonlyMap<string, string>;
+  readonly people?: ReadonlyMap<string, JobPerson>;
 }
 
 /** The person behind an employment when the reader may know it, else the identifier. */
@@ -57,12 +58,9 @@ const Who = ({
   people,
   employmentId,
 }: {
-  readonly people: ReadonlyMap<string, string> | undefined;
+  readonly people: ReadonlyMap<string, JobPerson> | undefined;
   readonly employmentId: string;
-}): ReactNode => {
-  const name = people?.get(employmentId);
-  return name === undefined ? <Identifier value={reference(employmentId)} /> : <Cell>{name}</Cell>;
-};
+}): ReactNode => <JobCell jobs={people} employmentId={employmentId} />;
 
 /** The five figures the register opens with, each one counted by the server. */
 export const LeaveOverview = ({
@@ -285,8 +283,13 @@ export const BalancesSection = ({
 export const ReconciliationSection = ({
   t,
   language,
+  people,
+  typeNames,
   reconciliation,
-}: RegisterProps & { readonly reconciliation: Reconciliation | undefined }): ReactNode => {
+}: RegisterProps & {
+  readonly reconciliation: Reconciliation | undefined;
+  readonly typeNames?: ReadonlyMap<string, string>;
+}): ReactNode => {
   const title = t('leave.label.awaitingRecalculation');
 
   if (reconciliation === undefined) {
@@ -309,8 +312,11 @@ export const ReconciliationSection = ({
       >
         {reconciliation.balances.map((balance) => (
           <Row key={balance.balanceId}>
-            <Identifier value={reference(balance.employmentId)} />
-            <Identifier value={reference(balance.leaveTypeId)} />
+            <JobCell jobs={people} employmentId={balance.employmentId} />
+            <Named
+              name={typeNames?.get(balance.leaveTypeId)}
+              value={reference(balance.leaveTypeId)}
+            />
             <When>
               <Isolated>{day(balance.leaveYearStart)}</Isolated>
             </When>

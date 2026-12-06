@@ -2,6 +2,9 @@ import type { ReactNode } from 'react';
 import { Badge, Grid, Section, Surface, TBody, TD, TH, THead, TR, Table } from '@munaxa/ui';
 import type { ShiftView } from '@work/attendance/contracts';
 
+import type { JobPerson } from '../shell/choices';
+import { JobName } from '../shell/job-name';
+
 import { nameIn, type Language, type Translate } from './locale';
 import { DASH } from './exact';
 
@@ -39,6 +42,8 @@ import { DASH } from './exact';
 
 export interface AttendanceProps {
   readonly t: Translate;
+  /** The jobs the reader may see, named, read once for the page (owner ask 6 Dec 2026). */
+  readonly jobs?: ReadonlyMap<string, JobPerson> | undefined;
 }
 
 export type Tone = 'default' | 'success' | 'warning' | 'danger' | 'muted';
@@ -245,6 +250,19 @@ export const Cell = ({
  * date any more — which is what the screen this replaced did to every date on it once the columns
  * outgrew the width.
  */
+/** A cell naming the person behind an employment, with their employee number beneath. */
+export const JobCell = ({
+  jobs,
+  employmentId,
+}: {
+  readonly jobs: ReadonlyMap<string, JobPerson> | undefined;
+  readonly employmentId: string;
+}): ReactNode => (
+  <TD className="whitespace-nowrap">
+    <JobName job={jobs?.get(employmentId)} employmentId={employmentId} />
+  </TD>
+);
+
 export const When = ({ children }: { readonly children: ReactNode }): ReactNode => (
   <TD className="whitespace-nowrap">{children}</TD>
 );
@@ -287,9 +305,6 @@ export const Named = ({
   ) : (
     <TD className="whitespace-nowrap">
       <span className="block text-sm text-foreground">{name}</span>
-      <span className="block font-mono text-xs text-muted-foreground">
-        <Isolated>{value}</Isolated>
-      </span>
     </TD>
   );
 

@@ -51,7 +51,7 @@ export const TENANT_PAGE = '/session/tenant';
  * Refresh this long before the token's own expiry, so that a page rendered just before the
  * deadline does not call the API with a token that expires in flight.
  */
-export const EXPIRY_MARGIN_MS = 30_000;
+export const EXPIRY_MARGIN_MS = 120_000;
 
 /** The attributes every cookie this portal writes carries. */
 export const PORTAL_COOKIE = {

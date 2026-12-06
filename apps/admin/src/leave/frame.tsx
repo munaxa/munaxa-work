@@ -3,6 +3,9 @@ import { Badge, Grid, Section, Surface, TBody, TD, TH, THead, TR, Table } from '
 
 import type { LeaveTypeView } from '@work/leave/contracts';
 
+import type { JobPerson } from '../shell/choices';
+import { JobName } from '../shell/job-name';
+
 import { nameIn, type Language, type Translate } from './locale';
 import { DASH } from './exact';
 
@@ -249,9 +252,6 @@ export const Named = ({
   ) : (
     <TD className="whitespace-nowrap">
       <span className="block text-sm text-foreground">{name}</span>
-      <span className="block font-mono text-xs text-muted-foreground">
-        <Isolated>{value}</Isolated>
-      </span>
     </TD>
   );
 
@@ -325,4 +325,36 @@ export const Wrote = ({ children }: { readonly children: ReactNode }): ReactNode
 /** A sentence a section needs to qualify what it just showed. */
 export const Note = ({ t, message }: LeaveProps & { readonly message: string }): ReactNode => (
   <p className="text-xs text-muted-foreground">{t(message)}</p>
+);
+
+/**
+ * Who acted, named (owner ask 6 Dec 2026): the person and their employee number when the page could
+ * name them, otherwise the identifier the module recorded.
+ */
+export const Actor = ({
+  actor,
+  actors,
+}: {
+  readonly actor: string | undefined;
+  readonly actors: ReadonlyMap<string, JobPerson> | undefined;
+}): ReactNode => {
+  const job = actor === undefined ? undefined : actors?.get(actor);
+  return job === undefined ? (
+    <Reference value={actor ?? DASH} />
+  ) : (
+    <JobName job={job} employmentId={job.employmentId} />
+  );
+};
+
+/** A cell naming the person behind an employment, with their employee number beneath. */
+export const JobCell = ({
+  jobs,
+  employmentId,
+}: {
+  readonly jobs: ReadonlyMap<string, JobPerson> | undefined;
+  readonly employmentId: string;
+}): ReactNode => (
+  <TD className="whitespace-nowrap">
+    <JobName job={jobs?.get(employmentId)} employmentId={employmentId} />
+  </TD>
 );

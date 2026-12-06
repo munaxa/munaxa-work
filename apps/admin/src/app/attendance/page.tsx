@@ -40,6 +40,7 @@ import { FLASH_PARAMETER, readFlash } from '../../shell/form-result';
 import { currentProfile, holds } from '../../shell/session-profile';
 import type { AttendanceRegister } from '../../attendance/api';
 import type { Translate } from '../../shell/locale';
+import { jobLookup, jobPeople, type JobPerson } from '../../shell/choices';
 
 /**
  * Attendance, as work rather than as ten cards.
@@ -68,15 +69,50 @@ import type { Translate } from '../../shell/locale';
  * page (see `shell/loading-boundaries.test.ts`).
  */
 
+/** The set-up view: clock-in areas, the rota and the definitions people are measured against. */
+const SetupView = ({
+  t,
+  language,
+  register,
+  jobs,
+}: {
+  readonly t: Translate;
+  readonly language: Language;
+  readonly register: AttendanceRegister;
+  readonly jobs: ReadonlyMap<string, JobPerson>;
+}): ReactNode => (
+  <Stack gap={8}>
+    <a
+      href={`/attendance/work-sites?lang=${language}`}
+      className="flex flex-col gap-1 rounded-2xl border bg-card px-5 py-4 hover:bg-muted"
+    >
+      <span className="text-sm font-semibold text-foreground">{t('admin.workSites.title')}</span>
+      <span className="text-sm text-muted-foreground">{t('admin.workSites.linkLead')}</span>
+    </a>
+    <RosterSection
+      t={t}
+      language={language}
+      jobs={jobs}
+      roster={register.roster}
+      shifts={register.shifts}
+    />
+    <ShiftsSection t={t} language={language} shifts={register.shifts} />
+    <SchedulesSection t={t} language={language} schedules={register.schedules} />
+    <ImportsSection t={t} language={language} imports={register.imports} />
+  </Stack>
+);
+
 /** The sections behind one view. */
 const ViewBody = ({
   t,
   language,
   view,
   register,
+  jobs,
 }: {
   readonly t: Translate;
   readonly language: Language;
+  readonly jobs: ReadonlyMap<string, JobPerson>;
   readonly view: View;
   readonly register: AttendanceRegister;
 }): ReactNode => {
@@ -84,41 +120,30 @@ const ViewBody = ({
     case 'days':
       return (
         <Stack gap={8}>
-          <DaysSection t={t} language={language} days={register.days} />
+          <DaysSection t={t} language={language} jobs={jobs} days={register.days} />
           <ReconciliationSection
             t={t}
             language={language}
+            jobs={jobs}
             reconciliation={register.reconciliation}
           />
         </Stack>
       );
     case 'corrections':
-      return <CorrectionsSection t={t} language={language} corrections={register.corrections} />;
-    case 'setup':
       return (
-        <Stack gap={8}>
-          <a
-            href={`/attendance/work-sites?lang=${language}`}
-            className="flex flex-col gap-1 rounded-2xl border bg-card px-5 py-4 hover:bg-muted"
-          >
-            <span className="text-sm font-semibold text-foreground">
-              {t('admin.workSites.title')}
-            </span>
-            <span className="text-sm text-muted-foreground">{t('admin.workSites.linkLead')}</span>
-          </a>
-          <RosterSection
-            t={t}
-            language={language}
-            roster={register.roster}
-            shifts={register.shifts}
-          />
-          <ShiftsSection t={t} language={language} shifts={register.shifts} />
-          <SchedulesSection t={t} language={language} schedules={register.schedules} />
-          <ImportsSection t={t} language={language} imports={register.imports} />
-        </Stack>
+        <CorrectionsSection
+          t={t}
+          language={language}
+          jobs={jobs}
+          corrections={register.corrections}
+        />
       );
+    case 'setup':
+      return <SetupView t={t} language={language} register={register} jobs={jobs} />;
     default:
-      return <ExceptionsSection t={t} language={language} exceptions={register.exceptions} />;
+      return (
+        <ExceptionsSection t={t} language={language} jobs={jobs} exceptions={register.exceptions} />
+      );
   }
 };
 
@@ -131,6 +156,22 @@ interface PageProps {
 const single = (value: string | string[] | undefined): string | undefined =>
   Array.isArray(value) ? value[0] : value;
 
+const RecalculateButton = ({
+  t,
+  back,
+}: {
+  readonly t: Translate;
+  readonly back: string;
+}): ReactNode => (
+  <InlineAction
+    action={recalculateAttendance}
+    back={back}
+    fields={{}}
+    label={t('admin.attendanceView.recalculate')}
+    variant="default"
+  />
+);
+
 const AttendancePage = async ({ searchParams }: PageProps): Promise<ReactNode> => {
   const parameters = await searchParams;
   const requested = single(parameters['lang']);
@@ -138,23 +179,19 @@ const AttendancePage = async ({ searchParams }: PageProps): Promise<ReactNode> =
   const t = attendanceTranslator(language);
   const view = viewOf(single(parameters['view']));
   const back = `/attendance?view=${view}&lang=${language}`;
-  const [register, profile, flash] = await Promise.all([
+  const [register, profile, flash, people] = await Promise.all([
     loadAttendanceRegister(todayIn(new Date())),
     currentProfile(),
     readFlash(single(parameters[FLASH_PARAMETER])),
+    jobPeople(language),
   ]);
+  const jobs = jobLookup(people);
   // H-3: when nothing answered, say why — signed out, not permitted, or unavailable — rather than
   // always "not signed in".
   const access = registerAnsweredNothing(register) ? await accessOf('/attendance/shifts') : 'ok';
   const screen = adminTranslator(language)('admin.nav.attendance');
   const recalculate = holds(profile, 'attendance.recalculate') ? (
-    <InlineAction
-      action={recalculateAttendance}
-      back={back}
-      fields={{}}
-      label={t('admin.attendanceView.recalculate')}
-      variant="default"
-    />
+    <RecalculateButton t={t} back={back} />
   ) : null;
 
   return (
@@ -179,9 +216,9 @@ const AttendancePage = async ({ searchParams }: PageProps): Promise<ReactNode> =
             <ViewTabs t={t} language={language} current={view} />
             <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
               <div className="min-w-0">
-                <ViewBody t={t} language={language} view={view} register={register} />
+                <ViewBody t={t} language={language} view={view} register={register} jobs={jobs} />
               </div>
-              <FixThese t={t} language={language} exceptions={register.exceptions} />
+              <FixThese t={t} language={language} jobs={jobs} exceptions={register.exceptions} />
             </div>
           </>
         )}

@@ -5,6 +5,10 @@ import type { SiteRuleView, WorkSitesView, WorkSiteView } from '@work/attendance
 import { FormCard, SelectInput, TextInput, type Choice } from '../shell/form-kit';
 import type { Language, Translate } from '../shell/locale';
 
+import { jobLookup, type JobPerson } from '../shell/choices';
+import { JobName } from '../shell/job-name';
+
+import { PeoplePicker, type PeoplePickerLabels } from './people-picker';
 import { SiteAreaPicker, type SiteMapLabels } from './site-map';
 import { addWorkSite, changeWorkSite, removeWorkSite, setSiteRule } from './work-site-actions';
 
@@ -28,6 +32,28 @@ const mapLabels = (t: Translate): SiteMapLabels => ({
   longitude: t('admin.workSites.longitude'),
   radius: t('admin.workSites.radius'),
   metres: t('admin.workSites.metres'),
+});
+
+/**
+ * Work's own maroon on every control of this screen (owner ask 6 Dec 2026), not the grey defaults:
+ * the main action filled, the row actions outlined in the brand colour.
+ */
+const WORK_OUTLINE = 'border-primary/50 text-primary hover:bg-primary/10 hover:text-primary';
+const WORK_BUTTON =
+  'inline-flex h-8 items-center justify-center rounded-md bg-primary px-3 text-sm font-medium ' +
+  'text-primary-foreground hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 ' +
+  'focus-visible:ring-ring/50';
+
+const pickerLabels = (t: Translate): PeoplePickerLabels => ({
+  search: t('admin.workSites.pickSearch'),
+  sortBy: t('admin.workSites.pickSort'),
+  byNumber: t('admin.workSites.pickByNumber'),
+  byName: t('admin.workSites.pickByName'),
+  selectShown: t('admin.workSites.pickAllShown'),
+  clear: t('admin.workSites.pickClear'),
+  chosen: t('admin.workSites.pickChosen'),
+  nobody: t('admin.workSites.pickNobody'),
+  noName: t('admin.workSites.unnamed'),
 });
 
 const editHref = (language: Language, siteId: string): string =>
@@ -86,17 +112,14 @@ export const SitesList = ({
               </TD>
               <TD>
                 <div className="flex flex-wrap items-center gap-2">
-                  <a
-                    className="text-sm underline underline-offset-4"
-                    href={editHref(language, site.id)}
-                  >
+                  <a className={WORK_BUTTON} href={editHref(language, site.id)}>
                     {t('admin.workSites.change')}
                   </a>
                   <form action={removeWorkSite}>
                     <input type="hidden" name="back" value={back} />
                     <input type="hidden" name="siteId" value={site.id} />
                     <input type="hidden" name="expectedVersion" value={site.version} />
-                    <Button type="submit" variant="ghost" size="sm">
+                    <Button type="submit" variant="outline" size="sm" className={WORK_OUTLINE}>
                       {t('admin.workSites.remove')}
                     </Button>
                   </form>
@@ -171,11 +194,11 @@ const RulesTable = ({
   back,
   sites,
   rules,
-  names,
+  jobs,
 }: Props & {
   readonly sites: readonly WorkSiteView[];
   readonly rules: readonly SiteRuleView[];
-  readonly names: ReadonlyMap<string, string>;
+  readonly jobs: ReadonlyMap<string, JobPerson>;
 }): ReactNode => (
   <Card className="flex flex-col gap-4 p-6">
     <div className="flex flex-col gap-1">
@@ -198,14 +221,20 @@ const RulesTable = ({
         <TBody>
           {rules.map((rule) => (
             <TR key={rule.employmentId}>
-              <TD>{names.get(rule.employmentId) ?? t('admin.workSites.unnamed')}</TD>
+              <TD>
+                {jobs.get(rule.employmentId) === undefined ? (
+                  t('admin.workSites.unnamed')
+                ) : (
+                  <JobName job={jobs.get(rule.employmentId)} employmentId={rule.employmentId} />
+                )}
+              </TD>
               <TD>{ruleText(t, rule, sites)}</TD>
               <TD>
                 <form action={setSiteRule}>
                   <input type="hidden" name="back" value={back} />
                   <input type="hidden" name="employmentId" value={rule.employmentId} />
                   <input type="hidden" name="choice" value="any" />
-                  <Button type="submit" variant="ghost" size="sm">
+                  <Button type="submit" variant="outline" size="sm" className={WORK_OUTLINE}>
                     {t('admin.workSites.clearRule')}
                   </Button>
                 </form>
@@ -234,27 +263,32 @@ export const PeopleRules = ({
   back,
   sites,
   rules,
-  jobs,
-  names,
+  people,
 }: Props & {
   readonly sites: readonly WorkSiteView[];
   readonly rules: readonly SiteRuleView[];
-  readonly jobs: readonly Choice[];
-  readonly names: ReadonlyMap<string, string>;
+  readonly people: readonly JobPerson[];
 }): ReactNode => (
   <>
-    <RulesTable t={t} language={language} back={back} sites={sites} rules={rules} names={names} />
+    <RulesTable
+      t={t}
+      language={language}
+      back={back}
+      sites={sites}
+      rules={rules}
+      jobs={jobLookup(people)}
+    />
     <FormCard
       title={t('admin.workSites.setRule')}
+      description={t('admin.workSites.setRuleLead')}
       action={setSiteRule}
       back={back}
       submitLabel={t('admin.workSites.save')}
     >
-      <SelectInput
-        name="employmentId"
-        label={t('admin.workSites.person')}
-        choices={jobs}
-        required
+      <PeoplePicker
+        people={people.filter((person) => !person.ended)}
+        language={language}
+        labels={pickerLabels(t)}
       />
       <SelectInput
         name="choice"

@@ -4,7 +4,7 @@ import { Page, PageHeader, Stack } from '@munaxa/ui';
 import { AccessState } from '../../../shell/access-state';
 import { translator as adminTranslator } from '../../../shell/locale';
 import { accessOf } from '../../../shell/screen-access';
-import { employmentNames } from '../../../shell/choices';
+import { jobLookup, jobPeople, type JobPerson } from '../../../shell/choices';
 import { FlashBanner, InlineAction } from '../../../shell/form-kit';
 import { recalculateLeaveBalances } from '../../../leave/actions';
 import { HeaderLinks } from '../../../shell/header-links';
@@ -87,7 +87,7 @@ const RegisterBody = ({
   readonly language: Language;
   readonly register: Awaited<ReturnType<typeof loadLeaveRegister>>;
   readonly names: ReadonlyMap<string, string>;
-  readonly people: ReadonlyMap<string, string>;
+  readonly people: ReadonlyMap<string, JobPerson>;
 }): ReactNode => (
   <Stack gap={8}>
     <RequestsSection t={t} language={language} requests={register.requests} people={people} />
@@ -98,10 +98,21 @@ const RegisterBody = ({
       names={names}
       people={people}
     />
-    <ReconciliationSection t={t} language={language} reconciliation={register.reconciliation} />
+    <ReconciliationSection
+      t={t}
+      language={language}
+      people={people}
+      typeNames={namesOf(register.types, language)}
+      reconciliation={register.reconciliation}
+    />
     <TypesSection t={t} language={language} types={register.types} />
     <PoliciesSection t={t} language={language} policies={register.policies} />
-    <AccrualRunsSection t={t} language={language} runs={register.accrualRuns} />
+    <AccrualRunsSection
+      t={t}
+      language={language}
+      runs={register.accrualRuns}
+      typeNames={namesOf(register.types, language)}
+    />
   </Stack>
 );
 
@@ -140,7 +151,7 @@ const Main = ({
   readonly t: ReturnType<typeof leaveTranslator>;
   readonly language: Language;
   readonly register: Awaited<ReturnType<typeof loadLeaveRegister>>;
-  readonly people: ReadonlyMap<string, string>;
+  readonly people: ReadonlyMap<string, JobPerson>;
   readonly access: Parameters<typeof AccessState>[0]['state'];
   readonly screen: string;
   readonly recalculate: boolean;
@@ -214,7 +225,7 @@ const LeavePage = async ({ searchParams }: PageProps): Promise<ReactNode> => {
   const t = leaveTranslator(language);
   const [register, people, queues] = await Promise.all([
     loadLeaveRegister(),
-    employmentNames(language),
+    jobPeople(language).then(jobLookup),
     loadQueues(profile),
   ]);
   // The company doctor holds only their own step: the register is not theirs to see.

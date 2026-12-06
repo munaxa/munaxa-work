@@ -11,7 +11,7 @@ import {
   Cell,
   Clear,
   Duration,
-  Identifier,
+  JobCell,
   Isolated,
   Named,
   Note,
@@ -52,6 +52,7 @@ export interface ConfigurationProps extends AttendanceProps {
 export const RosterSection = ({
   t,
   language,
+  jobs,
   roster,
   shifts,
 }: ConfigurationProps & {
@@ -82,7 +83,7 @@ export const RosterSection = ({
             <When>
               <Isolated>{day(entry.onDate)}</Isolated>
             </When>
-            <Identifier value={reference(entry.employmentId)} />
+            <JobCell jobs={jobs} employmentId={entry.employmentId} />
             <Cell>
               <Term t={t} group="roster" value={entry.kind} tone="muted" />
             </Cell>

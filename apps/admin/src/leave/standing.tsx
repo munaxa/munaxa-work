@@ -21,6 +21,7 @@ import {
   shownOf,
   type LeaveProps,
 } from './frame';
+import { JobName } from '../shell/job-name';
 import { count, day, instant, minutes, reference } from './exact';
 import { nameIn, type Language } from './locale';
 import type { Listing, Outcome, StandingForDisplay } from './api';
@@ -75,7 +76,28 @@ export const StandingIdentity = ({
   <Facts>
     <Fact
       label={t('leave.label.employment')}
-      value={<Reference value={reference(employmentId)} />}
+      value={
+        <JobName
+          job={
+            standing.employment === undefined
+              ? undefined
+              : {
+                  employmentId,
+                  ...(standing.employment.personName === undefined
+                    ? {}
+                    : {
+                        name: nameIn(
+                          standing.employment.personName as { en: string; ar: string },
+                          language,
+                        ),
+                      }),
+                  number: standing.employment.employmentNumber,
+                  ended: standing.employment.status === 'ended',
+                }
+          }
+          employmentId={employmentId}
+        />
+      }
     />
     <Fact
       label={t('leave.label.person')}

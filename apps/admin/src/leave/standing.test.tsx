@@ -244,7 +244,9 @@ describe("one employment's leave standing", () => {
   it('isolates every identifier and figure inside Arabic text, and never truncates one', () => {
     const markup = page(ar, 'ar', aFullStanding());
 
-    expect(markup).toContain(`<bdi>${ANNUAL}</bdi>`);
+    // A named leave type shows its name only (owner ask 6 Dec 2026); identifiers stay isolated.
+    expect(markup).not.toContain(ANNUAL + '</span>');
+    expect(markup).toContain('<bdi>EMP-000417</bdi>');
     expect(markup).toContain(minutesOf(ar, 7200));
     expect(markup).toContain('<bdi>3 / 1204</bdi>');
     expect(markup).not.toContain('01900000…');
@@ -273,14 +275,14 @@ describe("one employment's leave standing", () => {
   });
 
   /** A leave type is named from the read the page already made, and never looked up per row. */
-  it('names a leave type from the read the page already made, keeping the identifier under it', () => {
+  it('names a leave type from the read the page already made, without its identifier (6 Dec 2026)', () => {
     const markup = html(
       <BalancesSection t={en} language="en" balances={aFullStanding().balances} names={names} />,
     );
 
     expect(markup).toContain('Annual leave');
     expect(markup).toContain('Sick leave');
-    expect(markup).toContain(`<bdi>${ANNUAL}</bdi>`);
+    expect(markup).not.toContain(ANNUAL);
   });
 
   /**

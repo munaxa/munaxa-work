@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { AttendanceExceptionView } from '@work/attendance/contracts';
 
+import { JobName } from '../shell/job-name';
 import { Isolated, Term, Verdict, type AttendanceProps } from './frame';
 import { day } from './exact';
 import type { Language } from './locale';
@@ -85,6 +86,7 @@ const FIX_SHOWN = 5;
 export const FixThese = ({
   t,
   language,
+  jobs,
   exceptions,
 }: AttendanceProps & {
   readonly language: Language;
@@ -107,6 +109,10 @@ export const FixThese = ({
                 href={dayHref(exception.employmentId, exception.attendanceDate, language)}
                 className="flex flex-col gap-1 hover:text-primary"
               >
+                <JobName
+                  job={jobs?.get(exception.employmentId)}
+                  employmentId={exception.employmentId}
+                />
                 <Verdict t={t} kind={exception.kind} />
                 <span className="flex items-center gap-2 text-xs text-muted-foreground">
                   <Isolated>{day(exception.attendanceDate)}</Isolated>

@@ -4,7 +4,7 @@ import type { WorkSitesView } from '@work/attendance/contracts';
 
 import { CheckingNotice, PeopleRules, SiteForm, SitesList } from '../../../attendance/work-sites';
 import { apiRead } from '../../../shell/api-request';
-import { employmentChoices, employmentNames } from '../../../shell/choices';
+import { jobPeople } from '../../../shell/choices';
 import { FlashBanner, ReadOnlyNote } from '../../../shell/form-kit';
 import { directionOf } from '../../../shell/locale';
 import { pageContext, single, type SearchParameters } from '../../../shell/page-context';
@@ -31,13 +31,9 @@ const WorkSitesPage = async ({ searchParams }: PageProps): Promise<ReactNode> =>
   const { language, t, profile, back } = context;
   const can = holds(profile, 'attendance.policy.manage');
   const edit = single((await searchParams)['edit']);
-  const [view, jobs, names] = can
-    ? await Promise.all([
-        apiRead<WorkSitesView>('/attendance/work-sites'),
-        employmentChoices(language),
-        employmentNames(language),
-      ])
-    : [undefined, [], new Map<string, string>()];
+  const [view, people] = can
+    ? await Promise.all([apiRead<WorkSitesView>('/attendance/work-sites'), jobPeople(language)])
+    : [undefined, []];
   const shown = view ?? EMPTY;
   const editing = shown.sites.find((site) => site.id === edit);
   const props = { t, language, back };
@@ -50,7 +46,7 @@ const WorkSitesPage = async ({ searchParams }: PageProps): Promise<ReactNode> =>
     >
       <header className="flex flex-col gap-1">
         <a
-          className="text-sm underline underline-offset-4"
+          className="text-sm font-medium text-primary underline-offset-4 hover:underline"
           href={`/attendance?view=setup&lang=${language}`}
         >
           {t('admin.workSites.back')}
@@ -68,13 +64,7 @@ const WorkSitesPage = async ({ searchParams }: PageProps): Promise<ReactNode> =>
           <CheckingNotice {...props} view={shown} />
           <SitesList {...props} sites={shown.sites} />
           <SiteForm {...props} sites={shown.sites} editing={editing} />
-          <PeopleRules
-            {...props}
-            sites={shown.sites}
-            rules={shown.rules}
-            jobs={jobs}
-            names={names}
-          />
+          <PeopleRules {...props} sites={shown.sites} rules={shown.rules} people={people} />
         </>
       )}
     </div>

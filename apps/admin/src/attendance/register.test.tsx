@@ -83,6 +83,31 @@ describe('the attendance register', () => {
     ).toContain(attribute(dayHref(EMPLOYMENT_C, '2026-08-22', 'en')));
   });
 
+  /** Owner ask 6 Dec 2026: a person, not a long identifier, in the employment column. */
+  it('names the person and their employee number in every employment column', () => {
+    const data = aFullRegister();
+    const jobs = new Map([
+      [
+        EMPLOYMENT_A,
+        {
+          employmentId: EMPLOYMENT_A,
+          name: 'Layla Haddad',
+          number: 'EMP-2021-000004',
+          ended: false,
+        },
+      ],
+      [EMPLOYMENT_B, { employmentId: EMPLOYMENT_B, number: 'EMP-2023-000004', ended: false }],
+    ]);
+    const days = html(<DaysSection t={en} language="en" jobs={jobs} days={data.days} />);
+
+    expect(days).toContain('Layla Haddad');
+    expect(days).toContain('<bdi>EMP-2021-000004</bdi>');
+    // A reader who may not see the person still gets the employee number, not the identifier.
+    expect(days).toContain('<bdi>EMP-2023-000004</bdi>');
+    expect(days).not.toContain(`<bdi>${EMPLOYMENT_A}</bdi>`);
+    expect(days).not.toContain(`<bdi>${EMPLOYMENT_B}</bdi>`);
+  });
+
   /** The finding: six rows of nine thousand, with nothing saying so. */
   it('reports the server total beside the rows on the page, never the row count', () => {
     const markup = register(en, 'en', aFullRegister());
