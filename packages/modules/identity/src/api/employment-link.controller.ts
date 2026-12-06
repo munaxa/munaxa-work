@@ -23,7 +23,7 @@ import type {
   MakeEmploymentPrimary,
   UnlinkEmployment,
 } from '../application/employment-linking.use-case.js';
-import type { JobsForUsers, UserJob } from '../application/identity-queries.js';
+import type { JobsForUsers, UserJob } from '../application/user-jobs.query.js';
 
 import { LinkEmploymentBody, ReasonedChangeBody, UserJobsQuery } from './identity.dto.js';
 import { IdentityDispatcher } from './identity-dispatcher.js';

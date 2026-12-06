@@ -20,7 +20,6 @@ import {
   activeDelegationsForHandler,
   activeMembershipsForEmploymentHandler,
   primaryEmploymentForMembershipHandler,
-  jobsForUsersHandler,
   describeMemberHandler,
   listInvitationsHandler,
   listMembershipsHandler,
@@ -36,6 +35,7 @@ import { grantPortalHandler, revokePortalHandler } from './portal-access.use-cas
 import { onMembershipEnded } from './on-membership-ended.js';
 import { ALL_IDENTITY_PERMISSIONS, IdentityPermissions } from './identity-permissions.js';
 import type { IdentityDependencies } from './identity-dependencies.js';
+import { jobsForUsersHandler } from './user-jobs.query.js';
 
 /**
  * The module's declaration: what it offers, in one place, so the registry can derive everything

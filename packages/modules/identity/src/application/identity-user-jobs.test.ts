@@ -3,7 +3,7 @@ import { uuidV7 } from '@work/kernel';
 import { assertSucceeded } from '@work/testing';
 
 import { IdentityPermissions } from './identity-permissions.js';
-import type { UserJob } from './identity-queries.js';
+import type { UserJob } from './user-jobs.query.js';
 import {
   TENANT_A,
   TENANT_B,
