@@ -22,14 +22,19 @@
       "searchPeople": "الموظفون",
       "searching": "جارٍ البحث…",
       "searchEnded": "منتهية",
-      "account": "الحساب"
+      "account": "الحساب",
+      "openFolder": "إظهار أو إخفاء",
+      "setupScreen": "إعداد",
+      "onThisPage": "في هذه الصفحة"
     },
     "group": {
       "start": "عملك",
       "people": "الموظفون",
-      "timeAndPay": "الوقت والرواتب",
       "growth": "التطوير",
-      "company": "الشركة"
+      "company": "الشركة",
+      "time": "الوقت والحضور",
+      "pay": "الرواتب",
+      "settings": "الإعدادات"
     },
     "nav": {
       "home": "الرئيسية",
@@ -51,7 +56,23 @@
       "approvals": "الاعتمادات",
       "assets": "الأصول",
       "audit": "سجل التدقيق",
-      "access": "الأدوار والصلاحيات"
+      "access": "الأدوار والصلاحيات",
+      "employees": "الموظفون",
+      "peopleAll": "كل الموظفين",
+      "hiring": "التوظيف",
+      "attendanceExceptions": "استثناءات للمعالجة",
+      "attendanceDays": "الأيام",
+      "attendanceCorrections": "التصحيحات",
+      "attendanceRota": "الورديات والجدول",
+      "workSites": "مناطق تسجيل الحضور",
+      "leaveRequests": "الطلبات",
+      "leaveBalances": "الأرصدة",
+      "claims": "المطالبات والعمل الإضافي",
+      "leaveSetup": "أنواع الإجازات",
+      "payRuns": "مسيرات الرواتب",
+      "payPeriods": "فترات الرواتب",
+      "paySetup": "إعداد الرواتب",
+      "organizationSetup": "هيكل الشركة"
     },
     "home": {
       "title": "Munaxa Work",
@@ -1226,6 +1247,40 @@
       "cancel": "إلغاء",
       "positionTitleMissing": "اكتب عنوان المسمى الوظيفي بالإنجليزية والعربية.",
       "positionAdded": "أُضيف المسمى الوظيفي واختير لهذه الوظيفة."
+    },
+    "new": {
+      "button": "جديد",
+      "title": "ابدأ",
+      "hire": "توظيف موظف",
+      "hireHint": "الشخص والوظيفة والراتب والدخول في 3 خطوات",
+      "newJob": "وظيفة جديدة لموظف",
+      "newJobHint": "وظيفة ثانية أو انتقال إلى منصب آخر",
+      "requestLeave": "طلب إجازة نيابةً عن موظف",
+      "requestLeaveHint": "نيابةً عنه",
+      "runPayroll": "تشغيل الرواتب",
+      "runPayrollHint": "احتساب فترة رواتب مفتوحة",
+      "clockInArea": "إضافة منطقة تسجيل حضور",
+      "clockInAreaHint": "حدّد على الخريطة أين يمكن تسجيل الحضور",
+      "leaveType": "إضافة نوع إجازة",
+      "leaveTypeHint": "أو الأنواع المعتادة بنقرة واحدة"
+    },
+    "keywords": {
+      "workSites": "مواقع العمل السياج الجغرافي الموقع الخريطة",
+      "claims": "مطالبات مصاريف ساعات إضافية",
+      "leaveSetup": "أنواع الإجازات السياسات الاستحقاقات",
+      "attendanceRota": "ورديات جداول مناوبات استيراد",
+      "paySetup": "استقطاعات مجموعات عناصر الراتب",
+      "organizationSetup": "أقسام وحدات مناصب كيانات قانونية تقويم إعدادات",
+      "organization": "هيكل تنظيمي أقسام",
+      "access": "أدوار صلاحيات أعضاء دعوة مستخدمين",
+      "audit": "سجل تاريخ من غيّر",
+      "people": "موظفين أفراد",
+      "employment": "عقود وظائف مناصب",
+      "compensation": "راتب رواتب",
+      "approvals": "قرارات بانتظارك",
+      "attendance": "تأخير غياب استثناءات",
+      "leaveBalances": "الأيام المتبقية استحقاق",
+      "payroll": "قسائم الرواتب مسيرات"
     }
   }
 }

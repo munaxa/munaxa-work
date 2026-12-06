@@ -14,6 +14,7 @@ import {
 } from '../shell/language-choice';
 import { directionOf, isLanguage, type Language } from '../shell/locale';
 import { isSignedIn } from '../shell/platform-session';
+import { loadRailCounts } from '../shell/rail-counts';
 import { loadSessionProfile, portalLanguageOf } from '../shell/session-profile';
 import { WorkspaceShell, type ShellSession } from '../shell/workspace-shell';
 
@@ -110,11 +111,13 @@ const shellSession = async (): Promise<{
   const answer = await loadSessionProfile();
   if (answer.kind !== 'ok') return { session: { ...base, signedIn: true }, configured: undefined };
   const { profile } = answer;
+  const counts = await loadRailCounts(profile.grants, new Date().toISOString().slice(0, 10));
   return {
     session: {
       ...base,
       signedIn: true,
       grants: profile.grants,
+      counts,
       ...(profile.displayName === undefined ? {} : { displayName: profile.displayName }),
       ...(profile.organizationName === undefined
         ? {}

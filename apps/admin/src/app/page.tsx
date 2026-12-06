@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { redirect } from 'next/navigation';
 import { Card } from '@munaxa/ui';
 
-import { navigationFor } from '../shell/navigation';
+import { hrefIn, labelOf, navigationFor, type NavigationDestination } from '../shell/navigation';
 import { AccessState } from '../shell/access-state';
 import { pageContext, type SearchParameters } from '../shell/page-context';
 import { isSignedIn } from '../shell/platform-session';
@@ -88,6 +88,30 @@ const GetStarted = ({
   );
 };
 
+/** One screen, or a folder's first screen under the folder's name. */
+const ScreenLink = ({
+  t,
+  language,
+  entry,
+}: {
+  readonly t: Translate;
+  readonly language: string;
+  readonly entry: NavigationDestination;
+}): ReactNode => (
+  <a
+    href={hrefIn(entry.href, language)}
+    className="work-lift flex items-center gap-2.5 rounded-xl border border-border bg-background/60 px-3 py-2 text-sm font-medium hover:border-primary/40 hover:text-primary"
+  >
+    <span
+      aria-hidden="true"
+      className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary [&_svg]:size-3.5"
+    >
+      {navIcon(entry.key)}
+    </span>
+    <span className="truncate">{t(labelOf(entry))}</span>
+  </a>
+);
+
 /** Every screen the reader can open, grouped as the rail groups them. */
 const ScreenLinks = ({
   t,
@@ -104,19 +128,22 @@ const ScreenLinks = ({
         <h2 className="font-display text-base font-semibold">{t(`admin.group.${section.key}`)}</h2>
         <ul className="grid gap-2 sm:grid-cols-2">
           {section.destinations.map((entry) => (
-            <li key={entry.key}>
-              <a
-                href={`${entry.href}?lang=${language}`}
-                className="work-lift flex items-center gap-2.5 rounded-xl border border-border bg-background/60 px-3 py-2 text-sm font-medium hover:border-primary/40 hover:text-primary"
-              >
-                <span
-                  aria-hidden="true"
-                  className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary [&_svg]:size-3.5"
-                >
-                  {navIcon(entry.key)}
-                </span>
-                <span className="truncate">{t(`admin.nav.${entry.key}`)}</span>
-              </a>
+            <li key={entry.key} className={entry.children === undefined ? '' : 'sm:col-span-2'}>
+              <ScreenLink t={t} language={language} entry={entry} />
+              {entry.children === undefined ? null : (
+                <ul className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 ps-12 text-xs">
+                  {entry.children.map((child) => (
+                    <li key={child.key}>
+                      <a
+                        href={hrefIn(child.href, language)}
+                        className="text-muted-foreground underline-offset-4 hover:text-primary hover:underline"
+                      >
+                        {t(labelOf(child))}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </li>
           ))}
         </ul>
