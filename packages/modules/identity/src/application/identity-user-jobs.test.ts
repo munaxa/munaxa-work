@@ -6,9 +6,11 @@ import { IdentityPermissions } from './identity-permissions.js';
 import type { UserJob } from './identity-queries.js';
 import {
   TENANT_A,
+  TENANT_B,
   asTenant,
   ask,
   harnessFor,
+  harnessWithStores,
   joinedMemberAs,
   send,
 } from './identity-test-harness.js';
@@ -56,6 +58,25 @@ describe('identity.jobs-for-users', () => {
         { workforceUserId: omar.workforceUserId, membershipId: omar.membershipId },
       ]);
     });
+  });
+
+  it('says nothing about a member of another company', async () => {
+    const first = harnessFor(TENANT_A);
+    const second = harnessWithStores(TENANT_B, first.stores);
+    const lina = await asTenant(TENANT_A, () =>
+      joinedMemberAs(first, 'lina@nour.example', 'platform-lina'),
+    );
+
+    const found = await asTenant(TENANT_B, async () =>
+      assertSucceeded(
+        await ask<readonly UserJob[]>(second, {
+          queryName: 'identity.jobs-for-users',
+          workforceUserIds: [lina.workforceUserId],
+        }),
+      ),
+    );
+
+    expect(found).toEqual([]);
   });
 
   it('is refused without the right to read job links', async () => {

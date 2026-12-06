@@ -24,7 +24,7 @@ import type {
   UserPreferenceView,
 } from '../contracts/views.js';
 
-import { notFound } from './identity-context.js';
+import { currentTenant, notFound } from './identity-context.js';
 import { IdentityPermissions } from './identity-permissions.js';
 import type { IdentityDependencies } from './identity-dependencies.js';
 
@@ -432,7 +432,9 @@ export const jobsForUsersHandler = (
           transaction,
           workforceUserId,
         );
-        if (membership === undefined) continue;
+        // The store reads the tenant in context; checked again here so no other company's member
+        // can ever be named, whatever store is behind it.
+        if (membership === undefined || membership.tenantId !== currentTenant()) continue;
         const link = await dependencies.stores.employmentLinks.primaryFor(
           transaction,
           membership.id,

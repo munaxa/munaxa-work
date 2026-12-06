@@ -228,6 +228,8 @@ export class SearchQuery {
 export class UserJobsQuery {
   @ApiProperty({ description: 'Up to 100 workforce user ids, comma-separated.' })
   @IsString()
-  @Matches(/^[0-9a-fA-F-]{36}(,[0-9a-fA-F-]{36}){0,99}$/)
+  @Matches(
+    /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}(,[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}){0,99}$/,
+  )
   public readonly workforceUserIds!: string;
 }
