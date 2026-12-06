@@ -32,6 +32,27 @@ export const purposeOf = (event: Pick<TimeEventState, 'metadata'>): OwnPunchPurp
   return value === 'hourly_leave' || value === 'overtime' ? value : undefined;
 };
 
+/** The purpose worth keeping: hourly leave or overtime. Ordinary work is the default, unstored. */
+export const specialPurpose = (
+  purpose: OwnPunchPurpose | undefined,
+): OwnPunchPurpose | undefined => (purpose === 'work' ? undefined : purpose);
+
+/** The answer's purpose field, or nothing for ordinary work. */
+export const purposeField = (
+  purpose: OwnPunchPurpose | undefined,
+): { readonly purpose: OwnPunchPurpose } | object => {
+  const kept = specialPurpose(purpose);
+  return kept === undefined ? {} : { purpose: kept };
+};
+
+/** The event's metadata for a punch's purpose, or nothing for ordinary work. */
+export const purposeMetadata = (
+  purpose: OwnPunchPurpose | undefined,
+): { readonly metadata: Readonly<Record<string, string>> } | object => {
+  const kept = specialPurpose(purpose);
+  return kept === undefined ? {} : { metadata: { purpose: kept } };
+};
+
 /** At most one month of days per read: a phone screen shows a week, a pay period at most. */
 export const MAX_OWN_RANGE_DAYS = 31;
 const DEFAULT_RANGE_DAYS = 7;

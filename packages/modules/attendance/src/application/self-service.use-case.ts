@@ -27,6 +27,8 @@ import {
   OWN_PUNCH_PURPOSES,
   ownDayView,
   ownRange,
+  purposeField,
+  purposeMetadata,
   shiftDate,
   type OwnAttendanceView,
   type OwnEventKind,
@@ -258,26 +260,6 @@ export const recordMyPunchHandler = (
       });
     },
   };
-};
-
-/** The purpose worth keeping: hourly leave or overtime. Ordinary work is the default, unstored. */
-const specialPurpose = (purpose: OwnPunchPurpose | undefined): OwnPunchPurpose | undefined =>
-  purpose === 'work' ? undefined : purpose;
-
-/** The answer's purpose field, or nothing for ordinary work. */
-const purposeField = (
-  purpose: OwnPunchPurpose | undefined,
-): { readonly purpose: OwnPunchPurpose } | object => {
-  const kept = specialPurpose(purpose);
-  return kept === undefined ? {} : { purpose: kept };
-};
-
-/** The event's metadata for a punch's purpose, or nothing for ordinary work. */
-const purposeMetadata = (
-  purpose: OwnPunchPurpose | undefined,
-): { readonly metadata: Readonly<Record<string, string>> } | object => {
-  const kept = specialPurpose(purpose);
-  return kept === undefined ? {} : { metadata: { purpose: kept } };
 };
 
 /**
