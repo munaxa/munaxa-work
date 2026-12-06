@@ -22,14 +22,19 @@
       "searchPeople": "People",
       "searching": "Searching…",
       "searchEnded": "Ended",
-      "account": "Account"
+      "account": "Account",
+      "openFolder": "Show or hide",
+      "setupScreen": "Setup",
+      "onThisPage": "On this page"
     },
     "group": {
       "start": "Your work",
       "people": "People",
-      "timeAndPay": "Time and pay",
       "growth": "Growth",
-      "company": "Company"
+      "company": "Company",
+      "time": "Time and attendance",
+      "pay": "Pay",
+      "settings": "Settings"
     },
     "nav": {
       "home": "Home",
@@ -51,7 +56,23 @@
       "approvals": "Approvals",
       "assets": "Assets",
       "audit": "Audit",
-      "access": "Roles and access"
+      "access": "Roles and access",
+      "employees": "Employees",
+      "peopleAll": "All employees",
+      "hiring": "Hiring",
+      "attendanceExceptions": "Exceptions to fix",
+      "attendanceDays": "Days",
+      "attendanceCorrections": "Corrections",
+      "attendanceRota": "Shifts and rota",
+      "workSites": "Clock-in areas",
+      "leaveRequests": "Requests",
+      "leaveBalances": "Balances",
+      "claims": "Claims and overtime",
+      "leaveSetup": "Leave types",
+      "payRuns": "Pay runs",
+      "payPeriods": "Pay periods",
+      "paySetup": "Pay setup",
+      "organizationSetup": "Company structure"
     },
     "home": {
       "title": "Munaxa Work",
@@ -1217,6 +1238,40 @@
       "cancel": "Cancel",
       "positionTitleMissing": "Write the position's title in both English and Arabic.",
       "positionAdded": "Position added and chosen for this job."
+    },
+    "new": {
+      "button": "New",
+      "title": "Start something",
+      "hire": "Hire an employee",
+      "hireHint": "Person, job, pay and login in 3 steps",
+      "newJob": "New job for someone",
+      "newJobHint": "A second job, or a move to another post",
+      "requestLeave": "Request leave for someone",
+      "requestLeaveHint": "On their behalf",
+      "runPayroll": "Run payroll",
+      "runPayrollHint": "Calculate an open pay period",
+      "clockInArea": "Add a clock-in area",
+      "clockInAreaHint": "Draw where people may clock in",
+      "leaveType": "Add a leave type",
+      "leaveTypeHint": "Or the usual ones in one click"
+    },
+    "keywords": {
+      "workSites": "work sites geofence location map site",
+      "claims": "overtime reimbursement expenses money extra hours",
+      "leaveSetup": "leave types policies entitlements setup",
+      "attendanceRota": "shifts schedules roster imports",
+      "paySetup": "deductions groups definitions pay elements",
+      "organizationSetup": "departments units positions legal entities calendar settings",
+      "organization": "org chart structure departments",
+      "access": "roles permissions members invite users",
+      "audit": "history log who changed",
+      "people": "staff persons",
+      "employment": "contracts jobs positions",
+      "compensation": "salary salaries pay",
+      "approvals": "decisions inbox waiting",
+      "attendance": "late absent exceptions",
+      "leaveBalances": "days left entitlement",
+      "payroll": "payslips runs"
     }
   }
 }

@@ -5,6 +5,15 @@ export interface ShellSession {
   readonly organizationName?: { readonly en?: string; readonly ar?: string };
   /** The person's Work permissions, or nothing when the API did not say. */
   readonly grants?: readonly string[];
+  /** The rail's counts, each only where the person can read the figure behind it. */
+  readonly counts?: RailCounts;
   /** Where signing out lands: the sign-in page, or this portal's home. */
   readonly signOutDestination: string;
+}
+
+/** Decisions waiting for the person, attendance exceptions open today, leave waiting for an answer. */
+export interface RailCounts {
+  readonly approvals?: number;
+  readonly attendance?: number;
+  readonly leave?: number;
 }

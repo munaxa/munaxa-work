@@ -175,6 +175,48 @@ const SHAPES: Readonly<Record<string, Shape>> = {
     ],
     ['circle', { cx: '16.5', cy: '7.5', r: '.5', fill: 'currentColor' }],
   ],
+  // user-plus
+  hiring: [
+    ['path', { d: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2' }],
+    ['circle', { cx: '9', cy: '7', r: '4' }],
+    ['path', { d: 'M19 8v6' }],
+    ['path', { d: 'M22 11h-6' }],
+  ],
+  // building-2
+  organizationSetup: [
+    ['path', { d: 'M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z' }],
+    ['path', { d: 'M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2' }],
+    ['path', { d: 'M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2' }],
+    ['path', { d: 'M10 6h4' }],
+    ['path', { d: 'M10 10h4' }],
+    ['path', { d: 'M10 14h4' }],
+    ['path', { d: 'M10 18h4' }],
+  ],
+  // settings: a set-up screen inside a folder
+  settings: [
+    [
+      'path',
+      {
+        d: 'M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z',
+      },
+    ],
+    ['circle', { cx: '12', cy: '12', r: '3' }],
+  ],
+  // plus: the top bar's New menu and its actions
+  plus: [
+    ['path', { d: 'M5 12h14' }],
+    ['path', { d: 'M12 5v14' }],
+  ],
+  // map-pin: add a clock-in area
+  pin: [
+    [
+      'path',
+      {
+        d: 'M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0',
+      },
+    ],
+    ['circle', { cx: '12', cy: '10', r: '3' }],
+  ],
   // search: the top bar's search field
   search: [
     ['circle', { cx: '11', cy: '11', r: '8' }],
@@ -193,8 +235,16 @@ const SHAPES: Readonly<Record<string, Shape>> = {
 };
 
 /** The menu item's icon, or nothing for an item without one. */
+/** A folder of the 6 Dec 2026 menu wears the icon of the screen it opens on. */
+const SAME_AS: Readonly<Record<string, string>> = {
+  employees: 'people',
+  attendanceFolder: 'attendance',
+  leaveFolder: 'leave',
+  payrollFolder: 'payroll',
+};
+
 export const navIcon = (key: string): ReactNode => {
-  const shape = SHAPES[key];
+  const shape = SHAPES[SAME_AS[key] ?? key];
   if (shape === undefined) return undefined;
   return (
     <svg

@@ -5,7 +5,7 @@ import { AccessState } from '../../shell/access-state';
 import { translator as adminTranslator } from '../../shell/locale';
 import { accessOf } from '../../shell/screen-access';
 
-import { loadPayrollWorkspace } from '../../payroll/api';
+import { loadPayrollWorkspace, type PayrollWorkspace } from '../../payroll/api';
 import { directionOf, isLanguage, payrollTranslator, type Language } from '../../payroll/locale';
 import {
   PayrollOverview,
@@ -53,6 +53,47 @@ interface PageProps {
 const single = (value: string | string[] | undefined): string | undefined =>
   Array.isArray(value) ? value[0] : value;
 
+/** The workspace's sections: daily work first, then the set-up it runs on. */
+const PayrollBody = ({
+  t,
+  language,
+  legalEntities,
+  profile,
+  workspace,
+}: Omit<Parameters<typeof PayrollSetup>[0], 'workspace'> & {
+  readonly workspace: PayrollWorkspace;
+}): ReactNode => (
+  <Stack gap={8}>
+    {/* Daily work first, then the set-up it runs on; each has an address of its own so
+        the menu's Pay runs, Pay periods and Pay setup land on it (6 Dec 2026 menu). */}
+    <div id="run-payroll" className="scroll-mt-24">
+      <RunPayrollSection t={t} language={language} periods={workspace.periods} profile={profile} />
+    </div>
+    <div id="pay-runs" className="scroll-mt-24">
+      <RunsSection t={t} language={language} runs={workspace.runs} />
+    </div>
+    <div id="pay-periods" className="scroll-mt-24">
+      <PeriodsSection t={t} periods={workspace.periods} />
+    </div>
+    <div id="pay-setup" className="flex scroll-mt-24 flex-col gap-8">
+      <PayrollSetup {...{ t, language, legalEntities, profile, workspace }} />
+      <GroupsSection t={t} language={language} groups={workspace.groups} />
+      <DefinitionsSection
+        t={t}
+        language={language}
+        definitions={workspace.definitions}
+        group={workspace.definitionsGroup}
+      />
+      <DeductionForm
+        t={t}
+        language={language}
+        group={workspace.definitionsGroup}
+        profile={profile}
+      />
+    </div>
+  </Stack>
+);
+
 const PayrollPage = async ({ searchParams }: PageProps): Promise<ReactNode> => {
   const parameters = await searchParams;
   const requested = single(parameters['lang']);
@@ -85,30 +126,7 @@ const PayrollPage = async ({ searchParams }: PageProps): Promise<ReactNode> => {
           <>
             <PayrollOverview t={t} dashboard={workspace.dashboard} />
 
-            <Stack gap={8}>
-              <RunPayrollSection
-                t={t}
-                language={language}
-                periods={workspace.periods}
-                profile={profile}
-              />
-              <PayrollSetup {...{ t, language, legalEntities, profile, workspace }} />
-              <RunsSection t={t} language={language} runs={workspace.runs} />
-              <PeriodsSection t={t} periods={workspace.periods} />
-              <GroupsSection t={t} language={language} groups={workspace.groups} />
-              <DefinitionsSection
-                t={t}
-                language={language}
-                definitions={workspace.definitions}
-                group={workspace.definitionsGroup}
-              />
-              <DeductionForm
-                t={t}
-                language={language}
-                group={workspace.definitionsGroup}
-                profile={profile}
-              />
-            </Stack>
+            <PayrollBody {...{ t, language, legalEntities, profile, workspace }} />
           </>
         )}
 

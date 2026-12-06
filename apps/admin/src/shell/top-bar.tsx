@@ -1,13 +1,16 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { SidebarTrigger, TopBar, type NavigationGroup } from '@munaxa/ui';
+import { SidebarTrigger, TopBar } from '@munaxa/ui';
 
-import { NAVIGATION, UNTITLED_GROUP, isCurrent } from './navigation';
-import { otherThan, type Language, type Translate } from './locale';
+import { LABEL_KEYS, UNTITLED_GROUP, hrefIn } from './navigation';
+import { otherThan, translator, type Language, type Translate } from './locale';
+import { NewMenu, type NewMenuEntry } from './new-menu';
+import { quickActionsFor } from './quick-actions';
 import { SignOutButton } from './sign-out-button';
 import { AccountMenu, Clock, JumpTo, type JumpGroup } from './top-bar-tools';
 import type { ShellSession } from './shell-session';
+import type { RailGroup, RailItem } from './work-nav';
 
 /**
  * The top bar of every Admin screen (2 Dec 2026 restyle): where the reader is, the search for
@@ -38,7 +41,7 @@ const switchTo = (pathname: string, language: Language): string =>
  * and a button would need client state that the address bar already holds. It names the language it
  * switches to, in that language, which is the one label a reader of either language can read.
  *
- * A plain anchor, like every link in this portal — see the note on `SidebarNav` below.
+ * A plain anchor, like every link in this portal — see the note in `workspace-shell.tsx`.
  */
 const LanguageSwitch = ({
   pathname,
@@ -62,28 +65,36 @@ const LanguageSwitch = ({
   </a>
 );
 
-/** Where the reader is, as the demo's breadcrumb says it: the menu group, then the screen. */
+/**
+ * Where the reader is, as the demo's breadcrumb says it: the menu group, the folder when the screen
+ * sits in one, then the screen — read from the rail itself, so the two always agree.
+ */
+const trailOf = (groups: readonly RailGroup[]): readonly string[] => {
+  for (const group of groups) {
+    for (const item of group.items) {
+      const child = item.children?.find((each) => each.current);
+      const head = group.key === UNTITLED_GROUP || group.title === undefined ? [] : [group.title];
+      if (child !== undefined) return [...head, item.label, child.label];
+      if (item.current && item.key !== 'home') return [...head, item.label];
+    }
+  }
+  return [];
+};
+
 const Trail = ({
   t,
-  pathname,
+  groups,
 }: {
   readonly t: Translate;
-  readonly pathname: string;
+  readonly groups: readonly RailGroup[];
 }): ReactNode => {
-  const section = NAVIGATION.find((group) =>
-    group.destinations.some((entry) => isCurrent(entry, pathname)),
-  );
-  const screen = section?.destinations.find((entry) => isCurrent(entry, pathname));
-  if (section === undefined || screen === undefined) return null;
-  const crumbs = [
-    ...(section.key === UNTITLED_GROUP ? [] : [t(`admin.group.${section.key}`)]),
-    t(`admin.nav.${screen.key}`),
-  ];
+  const crumbs = trailOf(groups);
+  if (crumbs.length === 0) return null;
   return (
     <nav aria-label={t('admin.shell.trail')} className="hidden min-w-0 xl:block">
       <ol className="flex items-center gap-1.5 text-sm text-muted-foreground">
         {crumbs.map((crumb, index) => (
-          <li key={crumb} className="flex min-w-0 items-center gap-1.5">
+          <li key={`${String(index)}-${crumb}`} className="flex min-w-0 items-center gap-1.5">
             {index === 0 ? null : (
               <span aria-hidden="true" className="text-border">
                 /
@@ -104,16 +115,77 @@ const Trail = ({
   );
 };
 
-/** The rail's groups again, for the search: same names, same filter. */
-const jumpGroups = (groups: NavigationGroup[]): JumpGroup[] =>
-  groups.map((group) => ({
-    id: group.id ?? '',
+/**
+ * The rail's screens again, for the search: same names, same filter, and every screen inside a
+ * folder as well, named with its folder ("Attendance › Days") so a search for either word finds it.
+ */
+const keywordsOf = (key: string, language: Language): string => {
+  const other = translator(otherThan(language));
+  const own = translator(language);
+  const name = LABEL_KEYS[key];
+  const extra = [own(`admin.keywords.${key}`), other(`admin.keywords.${key}`)].filter(
+    (words) => !words.startsWith('admin.keywords.'),
+  );
+  return [name === undefined ? '' : other(name), ...extra].join(' ');
+};
+
+const jumpItems = (item: RailItem, language: Language): JumpGroup['items'] =>
+  item.children === undefined
+    ? [
+        {
+          id: item.key,
+          label: item.label,
+          href: item.href,
+          keywords: keywordsOf(item.key, language),
+        },
+      ]
+    : item.children.map((child) => ({
+        id: child.key,
+        icon: item.key,
+        label: `${item.label} › ${child.label}`,
+        href: child.href,
+        keywords: `${keywordsOf(item.key, language)} ${keywordsOf(child.key, language)}`,
+      }));
+
+const jumpGroups = (
+  groups: readonly RailGroup[],
+  actions: readonly NewMenuEntry[],
+  title: string,
+  language: Language,
+): JumpGroup[] => [
+  ...groups.map((group) => ({
+    id: group.key,
     ...(group.title === undefined ? {} : { title: group.title }),
-    items: group.items.map((item) => ({
-      id: item.id ?? item.href,
-      label: item.label,
-      href: item.href,
-    })),
+    items: group.items.flatMap((item) => jumpItems(item, language)),
+  })),
+  ...(actions.length === 0
+    ? []
+    : [
+        {
+          id: 'new',
+          title,
+          items: actions.map((action) => ({
+            id: `new-${action.key}`,
+            icon: action.icon,
+            label: action.label,
+            href: action.href,
+          })),
+        },
+      ]),
+];
+
+/** The New menu's entries for this person, in their language. */
+const newEntries = (
+  t: Translate,
+  language: Language,
+  grants: readonly string[] | undefined,
+): NewMenuEntry[] =>
+  quickActionsFor(grants).map((action) => ({
+    key: action.key,
+    href: hrefIn(action.href, language),
+    label: t(`admin.new.${action.key}`),
+    hint: t(`admin.new.${action.key}Hint`),
+    icon: action.icon,
   }));
 
 /**
@@ -178,30 +250,38 @@ export const WorkTopBar = ({
   readonly session: ShellSession;
   readonly pathname: string;
   readonly language: Language;
-  readonly groups: NavigationGroup[];
-}): ReactNode => (
-  <TopBar
-    sticky
-    className="work-topbar"
-    actions={<HeaderActions t={t} session={session} pathname={pathname} language={language} />}
-  >
-    <SidebarTrigger label={t('admin.shell.openNavigation')} />
-    <Trail t={t} pathname={pathname} />
-    {session.signedIn ? (
-      <div className="min-w-0 flex-1 xl:ms-4">
-        <JumpTo
-          groups={jumpGroups(groups)}
-          label={t('admin.shell.jumpTo')}
-          placeholder={t('admin.shell.jumpPlaceholder')}
-          empty={t('admin.shell.jumpEmpty')}
-          language={language}
-          people={{
-            heading: t('admin.shell.searchPeople'),
-            searching: t('admin.shell.searching'),
-            ended: t('admin.shell.searchEnded'),
-          }}
-        />
-      </div>
-    ) : null}
-  </TopBar>
-);
+  readonly groups: readonly RailGroup[];
+}): ReactNode => {
+  const actions = session.signedIn ? newEntries(t, language, session.grants) : [];
+  return (
+    <TopBar
+      sticky
+      className="work-topbar"
+      actions={
+        <div className="flex items-center gap-2">
+          <NewMenu label={t('admin.new.button')} entries={actions} />
+          <HeaderActions t={t} session={session} pathname={pathname} language={language} />
+        </div>
+      }
+    >
+      <SidebarTrigger label={t('admin.shell.openNavigation')} />
+      <Trail t={t} groups={groups} />
+      {session.signedIn ? (
+        <div className="min-w-0 flex-1 xl:ms-4">
+          <JumpTo
+            groups={jumpGroups(groups, actions, t('admin.new.title'), language)}
+            label={t('admin.shell.jumpTo')}
+            placeholder={t('admin.shell.jumpPlaceholder')}
+            empty={t('admin.shell.jumpEmpty')}
+            language={language}
+            people={{
+              heading: t('admin.shell.searchPeople'),
+              searching: t('admin.shell.searching'),
+              ended: t('admin.shell.searchEnded'),
+            }}
+          />
+        </div>
+      ) : null}
+    </TopBar>
+  );
+};
