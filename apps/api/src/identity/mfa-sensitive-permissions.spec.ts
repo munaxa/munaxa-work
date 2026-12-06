@@ -33,6 +33,7 @@ const SENSITIVE = [
   'document.verify',
   'employment.export',
   'employment.import',
+  'identity.approval-cover.manage',
   'identity.delegation.manage',
   'identity.employee-login.manage',
   'identity.employment-link.manage',

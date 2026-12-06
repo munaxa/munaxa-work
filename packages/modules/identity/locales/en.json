@@ -34,6 +34,7 @@
       "delegation_not_scheduled": "Only a scheduled delegation can be started.",
       "delegation_not_yet_in_force": "This delegation has not started yet.",
       "delegate_not_active": "Cover can only be given to an active member.",
+      "cover_needs_login": "Both people need a Munaxa login linked to their job before one can stand in for the other.",
 
       "business_profile_name_required": "A display name is required.",
       "business_profile_name_incomplete": "A display name is required in {languages} as well.",

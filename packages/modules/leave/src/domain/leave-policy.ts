@@ -23,6 +23,7 @@ import {
   type LeaveYearSettings,
   type LimitSettings,
 } from './leave-policy-settings.js';
+import { revisedLimits, type LimitRevision } from './leave-policy-limits.js';
 import { isApprovalStep, type ApprovalStep, type DefinitionStatus } from './leave-vocabulary.js';
 
 /**
@@ -107,6 +108,12 @@ export interface DefineLeavePolicy {
 }
 
 const MAX_APPROVALS = 10;
+
+export {
+  REVISABLE_LIMITS,
+  type LimitRevision,
+  type RevisableLimit,
+} from './leave-policy-limits.js';
 
 /**
  * An ordered list of step owners: known steps only, each at most once. A step that appeared twice
@@ -215,6 +222,24 @@ export class LeavePolicy extends LeaveAggregate {
       approvalsRequired: checked.value.length,
       approvalRequired: true,
     };
+    return accept(this.state);
+  }
+
+  /**
+   * The limits a new request is checked against (owner ask 6 Dec 2026: "policies should be editable
+   * by admin or HR manager").
+   *
+   * Like `routeThrough`, this governs nobody's past: these limits are checked when a request is made,
+   * so a request already made keeps the decision it got, and no balance or ledger entry moves.
+   * Accrual, carry-over and the leave year are not here, because they decide what a balance *is*;
+   * changing those still drafts the next version. `null` removes a cap.
+   */
+  public reviseLimits(change: LimitRevision): LeaveResult<LeavePolicyState> {
+    if (this.state.status === 'superseded') return refuse('leave_policy_not_published');
+
+    const next = revisedLimits(this.state, change);
+    if (!next.ok) return next;
+    this.state = next.value;
     return accept(this.state);
   }
 

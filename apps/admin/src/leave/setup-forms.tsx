@@ -21,6 +21,7 @@ import {
   publishLeaveDefinition,
 } from './actions';
 import { PolicySteps, StepFields } from './approval-steps';
+import { LimitsChange, TypeChange } from './definition-edit';
 import { addUsualLeaveTypes, createLeaveType } from './type-actions';
 import { DOCUMENT_RULES, UNITS } from './type-values';
 
@@ -42,6 +43,37 @@ interface Props {
 const nameIn = (name: { readonly en: string; readonly ar: string }, language: Language): string =>
   name[language] || name[language === 'ar' ? 'en' : 'ar'];
 
+const TypeRow = ({
+  t,
+  language,
+  back,
+  type,
+  rules,
+  canPublish,
+  canChange,
+}: Props & {
+  readonly type: LeaveTypeView;
+  readonly rules: readonly LeavePolicyView[];
+  readonly canPublish: boolean;
+  readonly canChange: boolean;
+}): ReactNode => (
+  <li className="flex flex-wrap items-center justify-between gap-2 text-sm">
+    <span>
+      {nameIn(type.name, language)} <span className="text-muted-foreground">({type.code})</span> ·{' '}
+      {t(`admin.value.definition.${type.status}`)}
+    </span>
+    {canPublish && type.status === 'draft' ? (
+      <InlineAction
+        action={publishLeaveDefinition}
+        back={back}
+        fields={{ kind: 'type', id: type.leaveTypeId, expectedVersion: String(type.version) }}
+        label={t('admin.leaveSetup.publish')}
+      />
+    ) : null}
+    <TypeChange {...{ t, language, back, type, rules, canChange }} />
+  </li>
+);
+
 export const TypesList = ({
   t,
   language,
@@ -49,10 +81,14 @@ export const TypesList = ({
   types,
   canPublish,
   canAddUsual = false,
+  canChange = false,
+  policies = [],
 }: Props & {
   readonly types: readonly LeaveTypeView[];
   readonly canPublish: boolean;
   readonly canAddUsual?: boolean;
+  readonly canChange?: boolean;
+  readonly policies?: readonly LeavePolicyView[];
 }): ReactNode => (
   <Card className="flex flex-col gap-3 p-6">
     <h2 className="text-lg font-medium">{t('admin.leaveSetup.types')}</h2>
@@ -72,28 +108,11 @@ export const TypesList = ({
     ) : (
       <ul className="flex flex-col gap-2">
         {types.map((type) => (
-          <li
+          <TypeRow
             key={type.leaveTypeId}
-            className="flex flex-wrap items-center justify-between gap-2 text-sm"
-          >
-            <span>
-              {nameIn(type.name, language)}{' '}
-              <span className="text-muted-foreground">({type.code})</span> ·{' '}
-              {t(`admin.value.definition.${type.status}`)}
-            </span>
-            {canPublish && type.status === 'draft' ? (
-              <InlineAction
-                action={publishLeaveDefinition}
-                back={back}
-                fields={{
-                  kind: 'type',
-                  id: type.leaveTypeId,
-                  expectedVersion: String(type.version),
-                }}
-                label={t('admin.leaveSetup.publish')}
-              />
-            ) : null}
-          </li>
+            {...{ t, language, back, type, canPublish, canChange }}
+            rules={policies.filter((policy) => policy.leaveTypeId === type.leaveTypeId)}
+          />
         ))}
       </ul>
     )}
@@ -103,6 +122,9 @@ export const TypesList = ({
 interface PolicyAbilities {
   readonly canPublish: boolean;
   readonly canAssign: boolean;
+  readonly canChange?: boolean;
+  /** Each type's unit, by id, so a rule's caps are typed in days or hours. */
+  readonly units?: ReadonlyMap<string, string>;
 }
 
 const PolicyRow = ({
@@ -112,6 +134,8 @@ const PolicyRow = ({
   policy,
   canPublish,
   canAssign,
+  canChange = false,
+  units,
 }: Props & PolicyAbilities & { readonly policy: LeavePolicyView }): ReactNode => {
   const companyWide = policy.assignments.some((assignment) => assignment.scope === 'tenant');
   return (
@@ -145,6 +169,10 @@ const PolicyRow = ({
         ) : null}
       </span>
       <PolicySteps t={t} back={back} policy={policy} canChange={canPublish} />
+      <LimitsChange
+        {...{ t, back, policy, canChange }}
+        unit={units?.get(policy.leaveTypeId) ?? 'days'}
+      />
     </li>
   );
 };

@@ -141,6 +141,36 @@ export class LeaveType extends LeaveAggregate {
     return accept(this.state);
   }
 
+  /**
+   * Renaming a type, or changing whether it asks for a document (owner ask 6 Dec 2026: "leave types
+   * should be editable by admin or HR manager").
+   *
+   * Only what changes nothing already recorded: the name is how the type is shown, and the document
+   * flag is asked when a request is made, so requests already made keep what they were made with.
+   * The unit, the code and the pay treatment stay frozen once published, because balances,
+   * entitlements and payroll are counted in them.
+   */
+  public revise(change: {
+    readonly name?: BilingualInput;
+    readonly requiresAttachment?: boolean;
+  }): LeaveResult<LeaveTypeState> {
+    if (this.state.status === 'superseded') return refuse('leave_type_not_published');
+
+    let name = this.state.name;
+    if (change.name !== undefined) {
+      const checked = bilingualFrom(change.name, 'name');
+      if (!checked.ok) return checked;
+      name = checked.value;
+    }
+
+    this.state = {
+      ...this.state,
+      name,
+      requiresAttachment: change.requiresAttachment ?? this.state.requiresAttachment,
+    };
+    return accept(this.state);
+  }
+
   /** Retiring a type. The rows that reference it keep referencing it; nothing is rewritten. */
   public supersede(): LeaveResult<LeaveTypeState> {
     if (this.state.status !== 'published') return refuse('leave_type_not_published');

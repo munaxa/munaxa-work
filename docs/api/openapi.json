@@ -3014,6 +3014,59 @@
         "tags": ["employment"]
       }
     },
+    "/api/v1/identity/approval-covers": {
+      "get": {
+        "operationId": "DelegationController_approvalCovers_v1",
+        "parameters": [],
+        "responses": {
+          "200": { "description": "" },
+          "403": { "description": "The caller lacks the permission the operation requires." },
+          "404": { "description": "No such record in this tenant." }
+        },
+        "summary": "Approvers’ stand-ins that have not ended, by job",
+        "tags": ["identity"]
+      },
+      "post": {
+        "operationId": "DelegationController_arrangeApprovalCover_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/ArrangeApprovalCoverBody" }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "" },
+          "403": { "description": "The caller lacks the permission the operation requires." },
+          "404": { "description": "No such record in this tenant." }
+        },
+        "summary": "HR or the admin names a stand-in for an approver, for whole days",
+        "tags": ["identity"]
+      }
+    },
+    "/api/v1/identity/approval-covers/{delegationId}": {
+      "delete": {
+        "operationId": "DelegationController_withdrawApprovalCover_v1",
+        "parameters": [
+          { "name": "delegationId", "required": true, "in": "path", "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/ReasonedChangeBody" } }
+          }
+        },
+        "responses": {
+          "200": { "description": "" },
+          "403": { "description": "The caller lacks the permission the operation requires." },
+          "404": { "description": "No such record in this tenant." }
+        },
+        "summary": "End an approver’s stand-in before its last day",
+        "tags": ["identity"]
+      }
+    },
     "/api/v1/identity/colleagues": {
       "post": {
         "operationId": "ColleagueInvitationsController_invite_v1",
@@ -4850,6 +4903,32 @@
         "tags": ["leave"]
       }
     },
+    "/api/v1/leave/policies/{leavePolicyId}/limits": {
+      "patch": {
+        "operationId": "LeavePolicyController_reviseLimits_v1",
+        "parameters": [
+          {
+            "name": "leavePolicyId",
+            "required": true,
+            "in": "path",
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/ReviseLimitsBody" } }
+          }
+        },
+        "responses": {
+          "200": { "description": "" },
+          "403": { "description": "The caller lacks the permission the operation requires." },
+          "404": { "description": "No such record in this tenant." }
+        },
+        "summary": "Change the limits new requests are checked against. Requests made keep theirs",
+        "tags": ["leave"]
+      }
+    },
     "/api/v1/leave/policies/{leavePolicyId}/publication": {
       "post": {
         "operationId": "LeavePolicyController_publish_v1",
@@ -5120,6 +5199,32 @@
         "tags": ["leave"]
       }
     },
+    "/api/v1/leave/setup/policies": {
+      "get": {
+        "operationId": "LeaveRunController_setupPolicies_v1",
+        "parameters": [],
+        "responses": {
+          "200": { "description": "" },
+          "403": { "description": "The caller lacks the permission the operation requires." },
+          "404": { "description": "No such record in this tenant." }
+        },
+        "summary": "Leave rules, for the person who sets them up (leave.policy.manage)",
+        "tags": ["leave"]
+      }
+    },
+    "/api/v1/leave/setup/types": {
+      "get": {
+        "operationId": "LeaveRunController_setupTypes_v1",
+        "parameters": [],
+        "responses": {
+          "200": { "description": "" },
+          "403": { "description": "The caller lacks the permission the operation requires." },
+          "404": { "description": "No such record in this tenant." }
+        },
+        "summary": "Leave types, for the person who sets them up (leave.policy.manage)",
+        "tags": ["leave"]
+      }
+    },
     "/api/v1/leave/types": {
       "get": {
         "operationId": "LeaveTypeController_list_v1",
@@ -5147,6 +5252,27 @@
           "404": { "description": "No such record in this tenant." }
         },
         "summary": "Draft a leave type",
+        "tags": ["leave"]
+      }
+    },
+    "/api/v1/leave/types/{leaveTypeId}": {
+      "patch": {
+        "operationId": "LeaveTypeController_revise_v1",
+        "parameters": [
+          { "name": "leaveTypeId", "required": true, "in": "path", "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/ReviseLeaveTypeBody" } }
+          }
+        },
+        "responses": {
+          "200": { "description": "" },
+          "403": { "description": "The caller lacks the permission the operation requires." },
+          "404": { "description": "No such record in this tenant." }
+        },
+        "summary": "Rename a type, or change whether it asks for a document. Requests made keep theirs",
         "tags": ["leave"]
       }
     },
@@ -11628,6 +11754,21 @@
         },
         "required": ["approvalSteps", "expectedVersion"]
       },
+      "ArrangeApprovalCoverBody": {
+        "type": "object",
+        "properties": {
+          "approverEmploymentId": { "type": "string" },
+          "standInEmploymentId": { "type": "string" },
+          "fromDate": { "type": "string", "example": "2026-12-07" },
+          "toDate": {
+            "type": "string",
+            "example": "2026-12-14",
+            "description": "Last day covered, included."
+          },
+          "reason": { "type": "string" }
+        },
+        "required": ["approverEmploymentId", "standInEmploymentId", "fromDate", "toDate", "reason"]
+      },
       "AssignBody": {
         "type": "object",
         "properties": {
@@ -15408,6 +15549,28 @@
           "expectedVersion": { "type": "number", "example": 1 }
         },
         "required": ["decision", "expectedVersion"]
+      },
+      "ReviseLeaveTypeBody": {
+        "type": "object",
+        "properties": {
+          "name": { "$ref": "#/components/schemas/BilingualNameBody" },
+          "requiresAttachment": { "type": "boolean" },
+          "expectedVersion": { "type": "number" }
+        },
+        "required": ["expectedVersion"]
+      },
+      "ReviseLimitsBody": {
+        "type": "object",
+        "properties": {
+          "maximumPerRequestMinutes": { "type": "object", "nullable": true },
+          "maximumPerYearMinutes": { "type": "object", "nullable": true },
+          "maximumConsecutiveMinutes": { "type": "object", "nullable": true },
+          "minimumNoticeDays": { "type": "number" },
+          "maximumBackdateDays": { "type": "number" },
+          "attachmentRequiredBeyondMinutes": { "type": "object", "nullable": true },
+          "expectedVersion": { "type": "number" }
+        },
+        "required": ["expectedVersion"]
       },
       "ReviseMetadataBody": {
         "type": "object",

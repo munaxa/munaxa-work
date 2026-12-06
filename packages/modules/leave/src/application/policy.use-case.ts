@@ -6,7 +6,7 @@ import {
   type Transaction,
 } from '@work/kernel';
 
-import { LeavePolicy, type DefineLeavePolicy } from '../domain/leave-policy.js';
+import { LeavePolicy, type DefineLeavePolicy, type LimitRevision } from '../domain/leave-policy.js';
 import { blackout, conflictsWith, policyAssignment } from '../domain/policy-assignment.js';
 import { conflicted, currentActor, currentTenant, notFound, refusedBy } from './leave-context.js';
 import { LeavePermissions } from './leave-permissions.js';
@@ -235,5 +235,47 @@ export const declareBlackoutHandler = (
 
       await dependencies.stores.blackouts.insert(transaction, declared.value);
       return success({ blackoutId: declared.value.id });
+    }),
+});
+
+/**
+ * Changing the limits a new request is checked against (owner ask 6 Dec 2026). Behind
+ * `leave.policy.manage`, which only the organisation administrator and the HR manager hold.
+ * Requests already made keep the decision they got; accrual and carry-over are not changed here.
+ */
+export interface ReviseLeavePolicyLimits extends Command {
+  readonly commandName: 'leave.revise-policy-limits';
+  readonly leavePolicyId: string;
+  readonly expectedVersion: number;
+  readonly limits: LimitRevision;
+}
+
+export interface LeavePolicyLimitsRevised {
+  readonly leavePolicyId: string;
+  readonly version: number;
+}
+
+export const reviseLeavePolicyLimitsHandler = (
+  dependencies: LeaveDependencies,
+): CommandHandler<ReviseLeavePolicyLimits, LeavePolicyLimitsRevised> => ({
+  commandName: 'leave.revise-policy-limits',
+  permission: LeavePermissions.policyManage,
+
+  handle: async (command) =>
+    dependencies.unitOfWork.execute(async (transaction) => {
+      const found = await dependencies.stores.policies.byId(transaction, command.leavePolicyId);
+
+      if (found === undefined) return notFound<LeavePolicyLimitsRevised>('leave policy');
+
+      const revised = LeavePolicy.rehydrate(found).reviseLimits(command.limits);
+
+      if (!revised.ok) return refusedBy<LeavePolicyLimitsRevised>(revised.error);
+
+      await dependencies.stores.policies.update(
+        transaction,
+        revised.value,
+        command.expectedVersion,
+      );
+      return success({ leavePolicyId: found.id, version: command.expectedVersion + 1 });
     }),
 });

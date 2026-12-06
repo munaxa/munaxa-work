@@ -99,3 +99,46 @@ export const publishLeaveTypeHandler = (
       return success({ leaveTypeId: published.value.id, status: published.value.status });
     }),
 });
+
+/**
+ * Changing a type's name or whether it asks for a document (owner ask 6 Dec 2026). Behind
+ * `leave.policy.manage`, which only the organisation administrator and the HR manager hold.
+ */
+export interface ReviseLeaveTypeCommand extends Command {
+  readonly commandName: 'leave.revise-type';
+  readonly leaveTypeId: string;
+  readonly expectedVersion: number;
+  readonly name?: BilingualInput;
+  readonly requiresAttachment?: boolean;
+}
+
+export interface LeaveTypeRevised {
+  readonly leaveTypeId: string;
+  readonly version: number;
+}
+
+export const reviseLeaveTypeHandler = (
+  dependencies: LeaveDependencies,
+): CommandHandler<ReviseLeaveTypeCommand, LeaveTypeRevised> => ({
+  commandName: 'leave.revise-type',
+  permission: LeavePermissions.policyManage,
+
+  handle: async (command) =>
+    dependencies.unitOfWork.execute(async (transaction) => {
+      const found = await dependencies.stores.types.byId(transaction, command.leaveTypeId);
+
+      if (found === undefined) return notFound<LeaveTypeRevised>('leave type');
+
+      const revised = LeaveType.rehydrate(found).revise({
+        ...(command.name === undefined ? {} : { name: command.name }),
+        ...(command.requiresAttachment === undefined
+          ? {}
+          : { requiresAttachment: command.requiresAttachment }),
+      });
+
+      if (!revised.ok) return refusedBy<LeaveTypeRevised>(revised.error);
+
+      await dependencies.stores.types.update(transaction, revised.value, command.expectedVersion);
+      return success({ leaveTypeId: found.id, version: command.expectedVersion + 1 });
+    }),
+});

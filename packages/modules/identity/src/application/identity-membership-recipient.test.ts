@@ -299,7 +299,7 @@ describe('who may ask', () => {
 
   /** And the query added no permission: the vocabulary is the same length it was. */
   it('registers no new permission', () => {
-    expect(ALL).toHaveLength(18); // 18 since identity.employee-login.manage (walkthrough F5)
+    expect(ALL).toHaveLength(19); // 19 since identity.approval-cover.manage (stand-ins, 6 Dec 2026)
     expect(ALL).toContain('identity.membership.read');
     expect(ALL.filter((permission) => permission.includes('recipient'))).toStrictEqual([]);
     expect(ALL.filter((permission) => permission.includes('notification'))).toStrictEqual([]);

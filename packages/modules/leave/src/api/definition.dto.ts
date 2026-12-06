@@ -232,3 +232,69 @@ export class ApprovalStepsBody {
   @Min(0)
   public readonly expectedVersion!: number;
 }
+
+/** Renaming a leave type, or changing whether it asks for a document (owner ask 6 Dec 2026). */
+export class ReviseLeaveTypeBody {
+  @ApiPropertyOptional({ type: BilingualNameBody })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => BilingualNameBody)
+  public readonly name?: BilingualNameBody;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
+  public readonly requiresAttachment?: boolean;
+
+  @ApiProperty()
+  @IsInt()
+  @Min(0)
+  public readonly expectedVersion!: number;
+}
+
+/**
+ * The limits a new request is checked against. A number sets a limit; `null` removes it; a field
+ * left out keeps what it was. Applies to requests made from now on.
+ */
+export class ReviseLimitsBody {
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  public readonly maximumPerRequestMinutes?: number | null;
+
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  public readonly maximumPerYearMinutes?: number | null;
+
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  public readonly maximumConsecutiveMinutes?: number | null;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  public readonly minimumNoticeDays?: number;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  public readonly maximumBackdateDays?: number;
+
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  public readonly attachmentRequiredBeyondMinutes?: number | null;
+
+  @ApiProperty()
+  @IsInt()
+  @Min(0)
+  public readonly expectedVersion!: number;
+}

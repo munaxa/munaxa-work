@@ -83,10 +83,22 @@ export const employmentChoices = async (language: Language): Promise<Choice[]> =
       label: labelled(nameIn(employment.personName, language), employment.employmentNumber),
     }));
 
-export const leaveTypeChoices = async (language: Language, status?: string): Promise<Choice[]> =>
-  itemsOf(await apiRead<{ readonly items: readonly LeaveTypeView[] }>('/leave/types'))
+/** Leave types as choices, from a list already read. */
+export const typeChoicesFrom = (
+  types: readonly LeaveTypeView[],
+  language: Language,
+  status?: string,
+): Choice[] =>
+  types
     .filter((type) => status === undefined || type.status === status)
     .map((type) => ({ value: type.leaveTypeId, label: labelled(type.name[language], type.code) }));
+
+export const leaveTypeChoices = async (language: Language, status?: string): Promise<Choice[]> =>
+  typeChoicesFrom(
+    itemsOf(await apiRead<{ readonly items: readonly LeaveTypeView[] }>('/leave/types')),
+    language,
+    status,
+  );
 
 /** Employment to the person's name, for screens of modules that hold no names (M-2). */
 export const employmentNames = async (language: Language): Promise<ReadonlyMap<string, string>> =>

@@ -237,40 +237,50 @@ export const BalancesSection = ({
   const title = t('leave.label.balances');
 
   if (balances === undefined) {
-    return <Refused t={t} title={title} reason="leave.notice.balanceIsOwnPermission" />;
+    return (
+      <div id="leave-balances">
+        <Refused t={t} title={title} reason="leave.notice.balanceIsOwnPermission" />
+      </div>
+    );
   }
   if (balances.items.length === 0) {
-    return <Clear t={t} title={title} message="leave.label.noBalances" />;
+    return (
+      <div id="leave-balances">
+        <Clear t={t} title={title} message="leave.label.noBalances" />
+      </div>
+    );
   }
 
   return (
-    <LeaveSection title={title} description={shownOf(balances)}>
-      <Rows
-        headings={[
-          t('leave.label.standing'),
-          t('leave.label.employment'),
-          t('leave.label.leaveType'),
-          t('leave.label.leaveYear'),
-          t('leave.label.accrued'),
-          t('leave.label.consumed'),
-          t('leave.label.available'),
-          t('leave.label.calculatedAt'),
-        ]}
-        numeric={[4, 5, 6]}
-      >
-        {balances.items.map((balance) => (
-          <BalanceRow
-            key={`${balance.employmentId}-${balance.leaveTypeId}-${balance.leaveYearStart}`}
-            t={t}
-            language={language}
-            balance={balance}
-            names={names}
-            {...(people === undefined ? {} : { people })}
-          />
-        ))}
-      </Rows>
-      <Note t={t} message="leave.notice.minutesAsPublished" />
-    </LeaveSection>
+    <div id="leave-balances">
+      <LeaveSection title={title} description={shownOf(balances)}>
+        <Rows
+          headings={[
+            t('leave.label.standing'),
+            t('leave.label.employment'),
+            t('leave.label.leaveType'),
+            t('leave.label.leaveYear'),
+            t('leave.label.accrued'),
+            t('leave.label.consumed'),
+            t('leave.label.available'),
+            t('leave.label.calculatedAt'),
+          ]}
+          numeric={[4, 5, 6]}
+        >
+          {balances.items.map((balance) => (
+            <BalanceRow
+              key={`${balance.employmentId}-${balance.leaveTypeId}-${balance.leaveYearStart}`}
+              t={t}
+              language={language}
+              balance={balance}
+              names={names}
+              {...(people === undefined ? {} : { people })}
+            />
+          ))}
+        </Rows>
+        <Note t={t} message="leave.notice.minutesAsPublished" />
+      </LeaveSection>
+    </div>
   );
 };
 

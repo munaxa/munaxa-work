@@ -50,6 +50,7 @@ const SENSITIVE_AREAS: ReadonlySet<string> = new Set([
   'identity.employee-login.manage',
   'identity.user.manage',
   'identity.invitation.manage',
+  'identity.approval-cover.manage',
   'identity.delegation.manage',
   'identity.employment-link.manage',
   'identity.portal.manage',

@@ -245,6 +245,20 @@ const delegationStore = (rows: Table<DelegationState>): IdentityStores['delegati
     ),
   forDelegator: (_: Transaction, membershipId) =>
     Promise.resolve(rows.all().filter((row) => row.delegatorMembershipId === membershipId)),
+  current: (transaction: Transaction, scope, atInstant, limit) =>
+    Promise.resolve(
+      rows
+        .all()
+        .filter(
+          (row) =>
+            row.tenantId === transaction.tenantId &&
+            row.scope === scope &&
+            row.status !== 'revoked' &&
+            row.effectiveTo.getTime() > atInstant.getTime(),
+        )
+        .sort((a, b) => a.effectiveFrom.getTime() - b.effectiveFrom.getTime())
+        .slice(0, limit),
+    ),
   insert: (_: Transaction, state) => Promise.resolve(rows.insert(state)),
   update: (_: Transaction, state, expected) => Promise.resolve(rows.update(state, expected)),
 });

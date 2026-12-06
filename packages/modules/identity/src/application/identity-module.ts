@@ -36,6 +36,11 @@ import { onMembershipEnded } from './on-membership-ended.js';
 import { ALL_IDENTITY_PERMISSIONS, IdentityPermissions } from './identity-permissions.js';
 import type { IdentityDependencies } from './identity-dependencies.js';
 import { jobsForUsersHandler } from './user-jobs.query.js';
+import {
+  arrangeApprovalCoverHandler,
+  listApprovalCoversHandler,
+  withdrawApprovalCoverHandler,
+} from './approval-cover.use-case.js';
 
 /**
  * The module's declaration: what it offers, in one place, so the registry can derive everything
@@ -63,6 +68,8 @@ export const identityModule = (dependencies: IdentityDependencies): WorkModule =
     unlinkEmploymentHandler(dependencies),
     makeEmploymentPrimaryHandler(dependencies),
     createDelegationHandler(dependencies),
+    arrangeApprovalCoverHandler(dependencies),
+    withdrawApprovalCoverHandler(dependencies),
     revokeDelegationHandler(dependencies),
     reviseProfileHandler(dependencies),
     revisePreferenceHandler(dependencies),
@@ -77,6 +84,7 @@ export const identityModule = (dependencies: IdentityDependencies): WorkModule =
     activeMembershipsForEmploymentHandler(dependencies),
     primaryEmploymentForMembershipHandler(dependencies),
     jobsForUsersHandler(dependencies),
+    listApprovalCoversHandler(dependencies),
     membershipStandingHandler(dependencies),
     membershipRecipientHandler(dependencies),
     memberPlatformAccountHandler(dependencies),

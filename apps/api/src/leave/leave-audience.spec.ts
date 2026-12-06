@@ -193,4 +193,72 @@ describe('the self-service audience', () => {
       await asMember(() => new LeaveAudienceDirectory(asking).teamEmployments(), MEMBERSHIP),
     ).toEqual([]);
   });
+
+  it('adds the reports of a manager I stand in for today, never my own request', async () => {
+    const away = uuidV7();
+    const awayJob = uuidV7();
+    const theirReport = uuidV7();
+    const asking = answering(
+      new Map<string, Answer>([
+        [
+          'identity.primary-employment-for-membership',
+          (query) =>
+            success({
+              employmentId:
+                (query as unknown as { membershipId: string }).membershipId === away
+                  ? awayJob
+                  : OWN,
+            }),
+        ],
+        [
+          'identity.active-delegations-for',
+          () =>
+            success([
+              { scope: 'work.approvals', delegatorMembershipId: away },
+              { scope: 'something.else', delegatorMembershipId: uuidV7() },
+            ]),
+        ],
+        [
+          'employment.search',
+          (query) => {
+            const manager = (query as unknown as { managerEmploymentId: string })
+              .managerEmploymentId;
+            return success({
+              items:
+                manager === awayJob
+                  ? [employmentView(theirReport, awayJob), employmentView(OWN, awayJob)]
+                  : [employmentView(REPORT, OWN)],
+            });
+          },
+        ],
+      ]),
+    );
+
+    const team = await asMember(
+      () => new LeaveAudienceDirectory(asking).teamEmployments(),
+      MEMBERSHIP,
+    );
+
+    expect(team).toEqual([REPORT, theirReport]);
+    expect(
+      asking.seen.find((seen) => seen.queryName === 'identity.active-delegations-for'),
+    ).toMatchObject({
+      permits: ['identity.delegation.read'],
+      query: { delegateMembershipId: MEMBERSHIP },
+    });
+    expect(asking.seen.filter((seen) => seen.queryName === 'employment.search')).toHaveLength(2);
+  });
+
+  it('covers nobody when Identity cannot say who I stand in for', async () => {
+    const answers = new Map(healthy());
+    answers.set('identity.active-delegations-for', () =>
+      err({ kind: 'forbidden', permission: 'x' }),
+    );
+    const team = await asMember(
+      () => new LeaveAudienceDirectory(answering(answers)).teamEmployments(),
+      MEMBERSHIP,
+    );
+
+    expect(team).toEqual([REPORT]);
+  });
 });
