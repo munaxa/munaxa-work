@@ -240,9 +240,7 @@ export const recordMyPunchHandler = (
           ? {}
           : { capturedOffline: command.capturedOffline }),
         ...evidenceOf(place.value.site, command.location),
-        ...(command.purpose === undefined || command.purpose === 'work'
-          ? {}
-          : { metadata: { purpose: command.purpose } }),
+        ...purposeMetadata(command.purpose),
       });
 
       if (!recorded.ok) return recorded;
@@ -252,9 +250,7 @@ export const recordMyPunchHandler = (
 
       return success({
         kind: command.kind,
-        ...(command.purpose === undefined || command.purpose === 'work'
-          ? {}
-          : { purpose: command.purpose }),
+        ...purposeField(command.purpose),
         occurredAt: recorded.value.occurredAt,
         attendanceDate: recorded.value.attendanceDate,
         alreadyRecorded: recorded.value.alreadyRecorded,
@@ -262,6 +258,26 @@ export const recordMyPunchHandler = (
       });
     },
   };
+};
+
+/** The purpose worth keeping: hourly leave or overtime. Ordinary work is the default, unstored. */
+const specialPurpose = (purpose: OwnPunchPurpose | undefined): OwnPunchPurpose | undefined =>
+  purpose === 'work' ? undefined : purpose;
+
+/** The answer's purpose field, or nothing for ordinary work. */
+const purposeField = (
+  purpose: OwnPunchPurpose | undefined,
+): { readonly purpose: OwnPunchPurpose } | object => {
+  const kept = specialPurpose(purpose);
+  return kept === undefined ? {} : { purpose: kept };
+};
+
+/** The event's metadata for a punch's purpose, or nothing for ordinary work. */
+const purposeMetadata = (
+  purpose: OwnPunchPurpose | undefined,
+): { readonly metadata: Readonly<Record<string, string>> } | object => {
+  const kept = specialPurpose(purpose);
+  return kept === undefined ? {} : { metadata: { purpose: kept } };
 };
 
 /**
