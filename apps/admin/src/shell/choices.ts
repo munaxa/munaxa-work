@@ -127,8 +127,8 @@ export interface JobPerson {
   readonly ended: boolean;
 }
 
-const JOB_PAGE = 200;
-const JOB_PAGES = 5;
+const JOB_PAGE = 100;
+const JOB_PAGES = 10;
 
 interface PagedJobs {
   readonly items: readonly EmploymentView[];
@@ -139,9 +139,10 @@ interface PagedJobs {
  * Every job the reader may see, named, for screens of modules that hold no names (owner ask
  * 6 Dec 2026: attendance and leave showed a long identifier where a person belongs).
  *
- * One read per 200 jobs, at most five, made once per page rather than once per row. A reader who
- * may not read people gets numbers only; one who may not read jobs gets an empty list, and the
- * screens then fall back to the identifier.
+ * One read per 100 jobs (the largest page Employment answers; asking for 200 got 100 and stopped
+ * there), at most ten, made once per page rather than once per row. A reader who may not read
+ * people gets numbers only; one who may not read jobs gets an empty list, and the screens then fall
+ * back to the identifier.
  */
 export const jobPeople = async (language: Language): Promise<readonly JobPerson[]> => {
   const found: JobPerson[] = [];
