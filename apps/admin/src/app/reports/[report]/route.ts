@@ -61,6 +61,12 @@ const make = async (id: ReportId, request: ReportRequest): Promise<Response> => 
   }
 };
 
+/** A request another site started. Browsers that do not send the header are let through. */
+const isCrossSite = (request: Request): boolean => {
+  const site = request.headers.get('sec-fetch-site');
+  return site === 'cross-site' || site === 'same-site';
+};
+
 export const GET = async (
   request: Request,
   { params }: { readonly params: Promise<{ readonly report: string }> },
@@ -69,6 +75,8 @@ export const GET = async (
   const query = new URL(request.url).searchParams;
   const language = languageOf(query);
   if (!isReportId(id)) return NOT_FOUND();
+  // Only from Munaxa's own pages: another site may not make a signed-in browser build reports.
+  if (isCrossSite(request)) return NOT_FOUND();
   const report = reportById(id);
 
   const profile = await currentProfile();

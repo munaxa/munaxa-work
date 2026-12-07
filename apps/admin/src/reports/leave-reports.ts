@@ -31,6 +31,9 @@ import type { CellValue, Column, Sheet } from './xlsx';
  * Leave counts in minutes; a day-type leave is shown in days of 480 minutes and an hour-type leave
  * in hours, with the unit beside every figure. Requests carry the reason a person typed, which
  * these reports never copy into a file: the type, the dates and the state are what HR needs.
+ *
+ * Leave has no bulk export endpoint to ask, so `leave.export` is checked by the download route from
+ * the session; every list read here is still checked by the API against the reader's own grants.
  */
 
 interface LeaveFacts {
