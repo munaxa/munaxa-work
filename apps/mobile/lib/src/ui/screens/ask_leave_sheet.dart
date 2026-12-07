@@ -65,7 +65,9 @@ class _AskLeaveSheetState extends State<_AskLeaveSheet> {
     final s = app.s;
     final type = app.type;
     final manager = app.me?.manager?.name.inLanguage(app.language);
-    final balance = widget.balances.where((b) => b.leaveTypeId == _typeId).firstOrNull;
+    final balance = _typeId == null
+        ? null
+        : balanceFor(widget.balances, _typeId!, civilDate(_dates?.start ?? DateTime.now()));
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: SingleChildScrollView(

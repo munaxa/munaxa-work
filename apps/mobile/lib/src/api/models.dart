@@ -168,6 +168,40 @@ class LeaveBalance {
   int get givenMinutes => openingMinutes + accruedMinutes;
 }
 
+/// A day as a civil date (`2026-12-07`), the form leave years are written in.
+String civilDate(DateTime day) =>
+    '${day.year.toString().padLeft(4, '0')}-${day.month.toString().padLeft(2, '0')}-'
+    '${day.day.toString().padLeft(2, '0')}';
+
+/// The balance of one leave type for the leave year that holds [day]. Without one, the latest
+/// year that has started by then, else the first listed. One card per type, never one per year
+/// (owner, 7 Dec 2026: a next-year card showed "-3 days" beside this year's days).
+LeaveBalance? balanceFor(List<LeaveBalance> all, String leaveTypeId, String day) {
+  final ofType = all.where((b) => b.leaveTypeId == leaveTypeId).toList();
+  if (ofType.isEmpty) return null;
+  for (final b in ofType) {
+    final holds = b.leaveYearStart.isNotEmpty &&
+        b.leaveYearStart.compareTo(day) <= 0 &&
+        day.compareTo(b.leaveYearEnd) <= 0;
+    if (holds) return b;
+  }
+  final started = ofType.where((b) => b.leaveYearStart.compareTo(day) <= 0).toList()
+    ..sort((a, b) => a.leaveYearStart.compareTo(b.leaveYearStart));
+  return started.isNotEmpty ? started.last : ofType.first;
+}
+
+/// One balance per leave type, for the leave year that holds [day], in the order the API listed.
+List<LeaveBalance> currentBalances(List<LeaveBalance> all, String day) {
+  final seen = <String>{};
+  final out = <LeaveBalance>[];
+  for (final b in all) {
+    if (!seen.add(b.leaveTypeId)) continue;
+    final chosen = balanceFor(all, b.leaveTypeId, day);
+    if (chosen != null) out.add(chosen);
+  }
+  return out;
+}
+
 class LeaveRequest {
   const LeaveRequest({
     required this.id,

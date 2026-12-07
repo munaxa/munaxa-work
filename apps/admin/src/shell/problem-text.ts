@@ -13,6 +13,8 @@ import peopleEn from '@work/people/locales/en.json';
 import workflowAr from '@work/workflow/locales/ar.json';
 import workflowEn from '@work/workflow/locales/en.json';
 
+import adminAr from '../../locales/ar.json';
+import adminEn from '../../locales/en.json';
 import type { Language } from './locale';
 
 /**
@@ -26,8 +28,27 @@ import type { Language } from './locale';
  */
 
 const CATALOGUES: Record<Language, readonly unknown[]> = {
-  en: [leaveEn, peopleEn, employmentEn, organizationEn, workflowEn, attendanceEn, compensationEn],
-  ar: [leaveAr, peopleAr, employmentAr, organizationAr, workflowAr, attendanceAr, compensationAr],
+  en: [
+    leaveEn,
+    peopleEn,
+    employmentEn,
+    organizationEn,
+    workflowEn,
+    attendanceEn,
+    compensationEn,
+    // Refusals of modules whose catalogues this portal does not import (identity), in its own.
+    adminEn,
+  ],
+  ar: [
+    leaveAr,
+    peopleAr,
+    employmentAr,
+    organizationAr,
+    workflowAr,
+    attendanceAr,
+    compensationAr,
+    adminAr,
+  ],
 };
 
 const KEY = /^[a-z][a-z-]*(\.[a-z0-9_-]+)+$/;

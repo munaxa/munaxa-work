@@ -704,7 +704,8 @@
       "leaveYearStarted": "بدأت سنة الإجازات: أُغلقت السنة السابقة ومُنحت أيام هذه السنة.",
       "carriedDaysEnded": "انتهت الأيام المرحّلة التي انتهت مدتها.",
       "personalDaysSaved": "تم حفظ الأيام السنوية لهذا الموظف.",
-      "personalDaysCleared": "عاد هذا الموظف إلى اتباع القاعدة."
+      "personalDaysCleared": "عاد هذا الموظف إلى اتباع القاعدة.",
+      "leaveDaysSet": "تم تحديد أيام الإجازة."
     },
     "unit": {
       "day": {
@@ -1342,7 +1343,7 @@
       "reasonHint": "مثلاً: إجازة سنوية، رحلة عمل.",
       "withdraw": "إلغاء",
       "add": "إضافة نائب",
-      "addLead": "يجب أن يكون لكل من الشخصين حساب دخول في Munaxa مرتبط بوظيفته. الأيام تشمل اليوم الأول والأخير.",
+      "addLead": "لا يظهر هنا إلا من ترتبط وظيفته بحساب دخول في Munaxa، فكلا الشخصين يحتاج إليه. تشمل الأيام اليوم الأول والأخير.",
       "save": "حفظ النائب",
       "pick": "اختر شخصاً",
       "from": "اليوم الأول",
@@ -1410,6 +1411,56 @@
       "set": "تحديد الأيام السنوية لهذا الموظف",
       "days": "أيام في السنة",
       "save": "حفظ"
+    },
+    "setDays": {
+      "title": "تحديد أيام الإجازة",
+      "lead": "اختر الموظف ونوع الإجازة والسنة لترى كم يوماً تبقى له. ثم أدخل عدد الأيام التي يجب أن تكون له: يصبح هذا رصيده، ولا يُضاف إلى ما لديه.",
+      "show": "اعرض أيامه",
+      "hasNow": "تبقى لـ {name} {days} يوماً في {year}.",
+      "days": "الأيام التي يجب أن تكون له",
+      "daysHint": "يُحفظ الفرق كتعديل واحد من الموارد البشرية، فيبقى ظاهراً في سجل الرصيد.",
+      "save": "احفظ الأيام",
+      "badDays": "أدخل عدد أيام من 0 إلى 366.",
+      "unreadable": "تعذّرت قراءة رصيده، فلم تتغير الأيام. حاول مرة أخرى.",
+      "unchanged": "لديه هذا العدد من الأيام بالفعل. لم يتغير شيء."
+    }
+  },
+  "identity": {
+    "rejection": {
+      "workforce_user_not_activatable": "لا يمكن تفعيل هذا الحساب من حالته الراهنة.",
+      "workforce_user_not_suspendable": "لا يمكن إيقاف إلا حساب فعّال.",
+      "workforce_user_not_reinstatable": "لا يمكن إعادة تفعيل إلا حساب موقوف.",
+      "workforce_user_already_deactivated": "سبق تعطيل هذا الحساب.",
+      "membership_not_suspendable": "لا يمكن إيقاف إلا عضو فعّال.",
+      "membership_not_reinstatable": "لا يمكن إعادة تفعيل إلا عضو موقوف.",
+      "membership_not_rejoinable": "لم يغادر هذا الشخص، فلا شيء يُستأنف.",
+      "membership_already_ended": "سبق أن غادر هذا الشخص هذه المؤسسة.",
+      "invitation_already_pending": "توجد دعوة مفتوحة لهذا العنوان. أعد إرسالها بدل إصدار دعوة أخرى.",
+      "invitation_expiry_not_in_future": "يجب أن تنتهي صلاحية الدعوة في وقت لاحق.",
+      "invitation_not_pending": "سبق الرد على هذه الدعوة أو سحبها.",
+      "invitation_expired": "انتهت صلاحية هذه الدعوة. اطلب دعوة جديدة.",
+      "invitation_not_yet_expired": "لم تنته صلاحية هذه الدعوة بعد.",
+      "invitation_addressed_to_someone_else": "أُرسلت هذه الدعوة إلى عنوان مختلف.",
+      "portal_assignment_not_granted": "هذه البوابة غير مفتوحة حالياً لهذا العضو.",
+      "portal_assignment_not_revoked": "هذه البوابة مفتوحة أصلاً لهذا العضو.",
+      "employment_link_not_linked": "لم تعد هذه الوظيفة مرتبطة بهذا العضو.",
+      "employment_link_already_primary": "هذه هي الوظيفة الأساسية للعضو أصلاً.",
+      "delegation_to_self": "لا يمكن لشخص أن يفوّض نفسه.",
+      "delegation_period_inverted": "يجب أن تنتهي فترة التفويض بعد بدايتها.",
+      "delegation_period_already_elapsed": "انقضت تلك الفترة بالفعل.",
+      "delegation_already_revoked": "سبق سحب هذا التفويض.",
+      "delegation_already_expired": "سبق أن انتهى هذا التفويض.",
+      "delegation_not_expirable": "سبق سحب هذا التفويض أو انتهاؤه.",
+      "delegation_still_in_force": "هذا التفويض ما زال سارياً.",
+      "delegation_not_scheduled": "لا يمكن بدء إلا تفويض مجدول.",
+      "delegation_not_yet_in_force": "لم يبدأ هذا التفويض بعد.",
+      "delegate_not_active": "لا يُمنح التفويض إلا لعضو فعّال.",
+      "cover_needs_login": "يجب أن يكون لكل من الشخصين حساب دخول في Munaxa مرتبط بالوظيفة المختارة كوظيفته الرئيسية قبل أن ينوب أحدهما عن الآخر.",
+      "business_profile_name_required": "الاسم المعروض مطلوب.",
+      "business_profile_name_incomplete": "الاسم المعروض مطلوب بـ{languages} أيضاً.",
+      "preference_language_invalid": "\"{language}\" ليست لغة.",
+      "preference_time_zone_unknown": "\"{timeZone}\" ليست منطقة زمنية معروفة.",
+      "preference_numerals_invalid": "\"{numerals}\" ليس نظام أرقام يدعمه هذا المنتج."
     }
   }
 }

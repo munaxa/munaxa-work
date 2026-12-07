@@ -164,6 +164,8 @@ export class LeaveRequest extends LeaveAggregate {
         employmentId: this.state.employmentId,
         fromDate: this.state.fromDate,
         ...definedOnly({ awaiting: this.awaiting(0) }),
+        // A rule that needs no approval approves on submission: nobody is asked (7 Dec 2026).
+        ...(this.state.approvalsRequired === 0 ? { needsApproval: false } : {}),
       },
       origin,
       at,

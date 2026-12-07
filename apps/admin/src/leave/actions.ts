@@ -16,7 +16,6 @@ import {
 import { finish } from '../shell/form-result';
 import { leaveCode } from './codes';
 import { stepsFrom } from './step-values';
-import { MINUTES_PER_DAY } from '../shell/format';
 
 /**
  * What the Leave screens can change, as the signed-in person (C-2).
@@ -63,19 +62,6 @@ export const assignPolicyToCompany = async (form: FormData): Promise<void> => {
     { scope: 'tenant', effectiveFrom: text(form, 'effectiveFrom') },
   );
   return finish(outcome, backOf(form), 'admin.result.leavePolicyAssigned');
-};
-
-/** Gives a person days of a type for the leave year containing a date. Stored as minutes. */
-export const grantEntitlement = async (form: FormData): Promise<void> => {
-  const days = optionalNumber(form, 'days') ?? 0;
-  const outcome = await apiSend('POST', '/leave/entitlements', {
-    employmentId: text(form, 'employmentId'),
-    leaveTypeId: text(form, 'leaveTypeId'),
-    onDate: text(form, 'onDate'),
-    grantedMinutes: Math.round(days * MINUTES_PER_DAY),
-    source: text(form, 'source') || 'opening',
-  });
-  return finish(outcome, backOf(form), 'admin.result.entitlementGranted');
 };
 
 /**

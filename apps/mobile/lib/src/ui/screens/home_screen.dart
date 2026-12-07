@@ -252,7 +252,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
         onTap: () => widget.openTab('pay'),
       ),
-      for (final balance in data.balances)
+      for (final balance in currentBalances(data.balances, civilDate(DateTime.now())))
         _StripCard(
           icon: Icons.beach_access_outlined,
           label: leaveTypeName(app, data.types, balance.leaveTypeId),
@@ -336,7 +336,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   String _mainBalance(AppState app, HomeData data) {
     if (data.balances.isEmpty) return app.s.noBalances;
-    final balance = data.balances.first;
+    final balance = currentBalances(data.balances, civilDate(DateTime.now())).first;
     final type = data.types.where((t) => t.id == balance.leaveTypeId).firstOrNull;
     final hours = app.formats.days(balance.availableMinutes);
     final name = type?.name.inLanguage(app.language);

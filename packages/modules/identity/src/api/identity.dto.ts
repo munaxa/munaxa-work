@@ -261,3 +261,12 @@ export class UserJobsQuery {
   )
   public readonly workforceUserIds!: string;
 }
+
+export class CoverCandidatesQuery {
+  @ApiProperty({ description: 'Up to 100 employment ids, comma-separated.' })
+  @IsString()
+  @Matches(
+    /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}(,[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}){0,99}$/,
+  )
+  public readonly employmentIds!: string;
+}

@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 
 import { StandInForm, StandInList, type StandInView } from '../../../leave/stand-ins';
 import { apiRead } from '../../../shell/api-request';
-import { jobLookup, jobPeople } from '../../../shell/choices';
+import { jobLookup, jobPeople, type JobPerson } from '../../../shell/choices';
 import { FlashBanner, ReadOnlyNote } from '../../../shell/form-kit';
 import { directionOf } from '../../../shell/locale';
 import { pageContext, today, type SearchParameters } from '../../../shell/page-context';
@@ -51,10 +51,37 @@ const StandInsPage = async ({ searchParams }: PageProps): Promise<ReactNode> => 
         canChange={canChange}
       />
       {canChange ? (
-        <StandInForm t={t} language={language} back={back} people={people} today={today()} />
+        <StandInForm
+          t={t}
+          language={language}
+          back={back}
+          people={await withLogins(people)}
+          today={today()}
+        />
       ) : null}
     </div>
   );
 };
 
 export default StandInsPage;
+
+const CHUNK = 100;
+
+/**
+ * Only the people who can take part: a stand-in needs both jobs to be the main job of a Munaxa
+ * login (owner, 7 Dec 2026: choosing anybody else was refused after the form was sent). Asked in
+ * batches of 100; if Identity cannot answer, everyone stays listed and the API still decides.
+ */
+const withLogins = async (people: readonly JobPerson[]): Promise<readonly JobPerson[]> => {
+  const live = people.filter((person) => !person.ended);
+  const held = new Set<string>();
+  for (let start = 0; start < live.length; start += CHUNK) {
+    const ids = live.slice(start, start + CHUNK).map((person) => person.employmentId);
+    const answer = await apiRead<{ readonly employmentIds?: readonly string[] }>(
+      `/identity/approval-covers/candidates?employmentIds=${ids.join(',')}`,
+    );
+    if (answer?.employmentIds === undefined) return people;
+    answer.employmentIds.forEach((id) => held.add(id));
+  }
+  return live.filter((person) => held.has(person.employmentId));
+};

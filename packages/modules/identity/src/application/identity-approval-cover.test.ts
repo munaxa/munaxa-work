@@ -253,6 +253,34 @@ describe('identity.arrange-approval-cover', () => {
   });
 });
 
+describe('identity.approval-cover-candidates', () => {
+  it('names only the main jobs of a login, of the jobs asked about', async () => {
+    testClock.reset();
+    const harness = harnessFor(TENANT_A);
+    await asTenant(TENANT_A, async () => {
+      const manager = await memberWithJob(harness, 'rami@nour.example', 'platform-rami');
+      const second = uuidV7();
+      assertSucceeded(
+        await send(harness, {
+          commandName: 'identity.link-employment',
+          membershipId: manager.membershipId,
+          employmentId: second,
+          isPrimary: false,
+        }),
+      );
+      const noLogin = uuidV7();
+
+      const answer = assertSucceeded(
+        await ask<{ employmentIds: readonly string[] }>(harness, {
+          queryName: 'identity.approval-cover-candidates',
+          employmentIds: [noLogin, manager.employmentId, second],
+        }),
+      );
+      expect(answer.employmentIds).toEqual([manager.employmentId]);
+    });
+  });
+});
+
 describe('midnightIn', () => {
   it('is the start of the day in the company zone', () => {
     expect(midnightIn('2026-12-07', 'Asia/Amman').toISOString()).toBe('2026-12-06T21:00:00.000Z');

@@ -39,6 +39,7 @@ import { jobsForUsersHandler } from './user-jobs.query.js';
 import {
   arrangeApprovalCoverHandler,
   listApprovalCoversHandler,
+  approvalCoverCandidatesHandler,
   withdrawApprovalCoverHandler,
 } from './approval-cover.use-case.js';
 
@@ -85,6 +86,7 @@ export const identityModule = (dependencies: IdentityDependencies): WorkModule =
     primaryEmploymentForMembershipHandler(dependencies),
     jobsForUsersHandler(dependencies),
     listApprovalCoversHandler(dependencies),
+    approvalCoverCandidatesHandler(dependencies),
     membershipStandingHandler(dependencies),
     membershipRecipientHandler(dependencies),
     memberPlatformAccountHandler(dependencies),
