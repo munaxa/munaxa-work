@@ -2664,6 +2664,7 @@ model LeaveAdvance {
   leave_type_id   String    @db.Uuid
   allowed_minutes Int
   note            String    @db.VarChar(512)
+  ends_on         DateTime  @db.Date
   created_at      DateTime  @db.Timestamptz(6)
   created_by      String    @db.VarChar(255)
   updated_at      DateTime  @db.Timestamptz(6)

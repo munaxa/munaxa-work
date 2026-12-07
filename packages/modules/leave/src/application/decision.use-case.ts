@@ -1,7 +1,6 @@
 import { success, uuidV7, type Command, type CommandHandler, type Transaction } from '@work/kernel';
 
 import { LeaveRequest } from '../domain/leave-request.js';
-import { isoOf } from '../domain/leave-year.js';
 import { accept, refuse, type LeaveResult } from '../domain/leave-rejection.js';
 import { supersedeOriginal } from './amendment.use-case.js';
 import { releaseDays } from './cancellation.use-case.js';
@@ -14,7 +13,7 @@ import {
   refusedBy,
 } from './leave-context.js';
 import { LeavePermissions } from './leave-permissions.js';
-import { planRequest } from './request-planning.js';
+import { replanStored } from './replan.js';
 import { recordRequestEvent } from './request-history.js';
 import { audienceOf } from './self-service-queries.js';
 import { stepAwaiting, type ApprovalStep, type Decision } from '../domain/leave-vocabulary.js';
@@ -150,16 +149,7 @@ const permitted = async (
 
   // Re-run the whole policy check. A rejection needs no eligibility — refusing leave somebody is
   // not eligible for is still a refusal — but an approval must satisfy the rules as they stand now.
-  const plan = await planRequest(transaction, dependencies, {
-    employmentId: check.request.employmentId,
-    leaveTypeId: check.request.leaveTypeId,
-    fromDate: check.request.fromDate,
-    toDate: check.request.toDate,
-    portions: [],
-    hasAttachment: check.request.attachmentReference !== undefined,
-    today: isoOf(dependencies.clock.now()),
-    requestId: check.request.id,
-  });
+  const plan = await replanStored(transaction, dependencies, check.request);
 
   return plan.ok ? accept(true) : plan;
 };

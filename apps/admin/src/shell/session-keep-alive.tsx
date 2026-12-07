@@ -3,6 +3,7 @@
 import { useEffect, type ReactNode } from 'react';
 
 import { IDENTITY_REFRESH_PATH } from './session-continuity';
+import { exclusively, lastRenewed, remember } from './refresh-lock';
 
 /**
  * Keeps a person who is working signed in (owner asks 6 and 7 Dec 2026: "it signs me out while
@@ -28,36 +29,7 @@ import { IDENTITY_REFRESH_PATH } from './session-continuity';
 
 const RENEW_MS = 2 * 60 * 1000;
 const CHECK_MS = 30 * 1000;
-const LOCK = 'munaxa-work-refresh';
-const LAST_RENEWED = 'munaxa-work-last-refresh';
 const EVENTS = ['keydown', 'pointerdown', 'touchstart', 'scroll', 'input'] as const;
-
-const lastRenewed = (fallback: number): number => {
-  try {
-    const stored = Number(window.localStorage.getItem(LAST_RENEWED));
-    return Number.isFinite(stored) && stored > 0 ? stored : fallback;
-  } catch {
-    return fallback;
-  }
-};
-
-const remember = (at: number): void => {
-  try {
-    window.localStorage.setItem(LAST_RENEWED, String(at));
-  } catch {
-    // Storage refused (private mode): this tab still renews on its own clock.
-  }
-};
-
-/** Runs `work` holding the shared lock where the browser has one, else directly. */
-const exclusively = async (work: () => Promise<void>): Promise<void> => {
-  const locks = (navigator as Navigator & { locks?: LockManager }).locks;
-  if (locks === undefined) {
-    await work();
-    return;
-  }
-  await locks.request(LOCK, work);
-};
 
 export const SessionKeepAlive = ({
   renewedAt,

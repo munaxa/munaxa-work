@@ -1357,6 +1357,7 @@
       "none": "Nothing is open from next year.",
       "aType": "A leave type",
       "upTo": "up to {days} days below zero",
+      "until": "until {date}, then it ends by itself",
       "close": "Close",
       "open": "Open days from next year",
       "openLead": "Say how many days below zero this person may go for this leave type, and why.",

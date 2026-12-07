@@ -15,8 +15,16 @@ import { MINUTES_IN_DAY } from './leave-vocabulary.js';
  * The days opened are a floor below zero, not a credit: nothing is written to the ledger, so the
  * balance still shows the deficit honestly and next year's grant pays it back. One open allowance
  * per person and type; opening again replaces it, and closing it ends it. A closed row stays
- * (soft-deleted) so the history of who opened what survives.
+ * (soft-deleted) so the history of who opened what survives. An allowance also ends by itself after
+ * 31 December of the year it was opened (security review L-4), when the new year's grant arrives:
+ * a forgotten one cannot keep letting somebody go below zero for ever. HR opens it again if needed.
  */
+
+/** The last day an allowance opened at this instant counts. */
+export const advanceEndsOn = (at: Date): string => `${String(at.getUTCFullYear())}-12-31`;
+
+/** Whether an allowance still counts on this ISO date. */
+export const advanceLive = (state: AdvanceState, today: string): boolean => state.endsOn >= today;
 
 export interface AdvanceState {
   readonly id: string;
@@ -28,6 +36,8 @@ export interface AdvanceState {
   readonly note: string;
   readonly openedBy: string;
   readonly openedAt: Date;
+  /** Last day (ISO date) the allowance counts: 31 December of the year it was opened. */
+  readonly endsOn: string;
   readonly version: number;
 }
 
@@ -66,6 +76,7 @@ export const openAdvance = (request: OpenAdvance, at: Date): LeaveResult<Advance
     note: note.value,
     openedBy: request.openedBy,
     openedAt: at,
+    endsOn: advanceEndsOn(at),
     version: 0,
   });
 };

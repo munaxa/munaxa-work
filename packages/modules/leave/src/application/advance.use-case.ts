@@ -126,6 +126,8 @@ export interface LeaveAdvanceView {
   readonly note: string;
   readonly openedBy: string;
   readonly openedAt: string;
+  /** Last day it counts (ISO date); after it the allowance ends by itself. */
+  readonly endsOn: string;
 }
 
 const viewOf = (state: AdvanceState): LeaveAdvanceView => ({
@@ -135,18 +137,23 @@ const viewOf = (state: AdvanceState): LeaveAdvanceView => ({
   note: state.note,
   openedBy: state.openedBy,
   openedAt: state.openedAt.toISOString(),
+  endsOn: state.endsOn,
 });
 
-/** Behind `leave.balance.read`, like the balances these allowances sit under. */
+/**
+ * Behind `leave.adjust`, the permission that opens and closes them (security review L-5): the notes
+ * say why somebody was let take leave ahead, which is for the people who decide it.
+ */
 export const listLeaveAdvancesHandler = (
   dependencies: LeaveDependencies,
 ): QueryHandler<ListLeaveAdvances, { readonly items: readonly LeaveAdvanceView[] }> => ({
   queryName: 'leave.advances',
-  permission: LeavePermissions.balanceRead,
+  permission: LeavePermissions.adjust,
 
   handle: async (query) =>
     dependencies.unitOfWork.execute(async (transaction) => {
-      const open = await dependencies.stores.advances.open(transaction, query.employmentId);
+      const today = isoOf(dependencies.clock.now());
+      const open = await dependencies.stores.advances.open(transaction, today, query.employmentId);
 
       return success({ items: open.map(viewOf) });
     }),

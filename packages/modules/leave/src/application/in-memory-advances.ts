@@ -1,6 +1,6 @@
 import type { Transaction } from '@work/kernel';
 
-import type { AdvanceState } from '../domain/advance.js';
+import { advanceLive, type AdvanceState } from '../domain/advance.js';
 import { UniqueViolation, scoped } from './in-memory-support.js';
 import type { AdvanceStore } from './advance-ports.js';
 
@@ -14,18 +14,27 @@ export class InMemoryAdvanceStore implements AdvanceStore {
     transaction: Transaction,
     employmentId: string,
     leaveTypeId: string,
+    today?: string,
   ): Promise<AdvanceState | undefined> {
     return Promise.resolve(
       this.live(transaction).find(
-        (row) => row.employmentId === employmentId && row.leaveTypeId === leaveTypeId,
+        (row) =>
+          row.employmentId === employmentId &&
+          row.leaveTypeId === leaveTypeId &&
+          (today === undefined || advanceLive(row, today)),
       ),
     );
   }
 
-  public open(transaction: Transaction, employmentId?: string): Promise<readonly AdvanceState[]> {
+  public open(
+    transaction: Transaction,
+    today: string,
+    employmentId?: string,
+  ): Promise<readonly AdvanceState[]> {
     return Promise.resolve(
       this.live(transaction).filter(
-        (row) => employmentId === undefined || row.employmentId === employmentId,
+        (row) =>
+          advanceLive(row, today) && (employmentId === undefined || row.employmentId === employmentId),
       ),
     );
   }

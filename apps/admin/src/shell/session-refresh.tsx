@@ -3,6 +3,7 @@
 import { useEffect, type ReactNode } from 'react';
 
 import { IDENTITY_REFRESH_PATH, refreshAndReturn } from './session-continuity';
+import { exclusively, lastRenewed, remember } from './refresh-lock';
 
 export interface SessionRefreshProps {
   readonly returnTo: string;
@@ -23,15 +24,25 @@ export const SessionRefresh = ({
   message,
 }: SessionRefreshProps): ReactNode => {
   useEffect(() => {
-    void refreshAndReturn(
-      { returnTo, signInUrl, refreshPath: IDENTITY_REFRESH_PATH },
-      {
-        fetch: (input, init) => window.fetch(input, init),
-        replace: (url) => {
-          window.location.replace(url);
+    // A renewal by another tab while this one waited for the lock already set fresh cookies, and a
+    // second refresh of the same token would look like reuse: then just go back.
+    const before = lastRenewed(0);
+    void exclusively(async () => {
+      if (lastRenewed(0) > before) {
+        window.location.replace(returnTo);
+        return;
+      }
+      const outcome = await refreshAndReturn(
+        { returnTo, signInUrl, refreshPath: IDENTITY_REFRESH_PATH },
+        {
+          fetch: (input, init) => window.fetch(input, init),
+          replace: (url) => {
+            window.location.replace(url);
+          },
         },
-      },
-    );
+      );
+      if (outcome === 'refreshed') remember(Date.now());
+    });
   }, [returnTo, signInUrl]);
 
   return (

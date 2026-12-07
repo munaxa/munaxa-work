@@ -17,6 +17,8 @@ export interface AdvanceView {
   readonly allowedMinutes: number;
   readonly note: string;
   readonly openedAt: string;
+  /** Last day it counts; after 31 December of the year it was opened it ends by itself. */
+  readonly endsOn?: string;
 }
 
 const DAY_MINUTES = 480;
@@ -49,6 +51,9 @@ const OpenList = ({
             <strong>{names.get(advance.leaveTypeId) ?? t('admin.advance.aType')}</strong>
             {' · '}
             {t('admin.advance.upTo').replace('{days}', daysOf(advance.allowedMinutes))}
+            {advance.endsOn === undefined
+              ? null
+              : ` · ${t('admin.advance.until').replace('{date}', advance.endsOn)}`}
             {' · '}
             <span className="text-muted-foreground">{advance.note}</span>
           </span>

@@ -16,11 +16,12 @@ interface AdvanceRow {
   readonly note: string;
   readonly created_by: string;
   readonly created_at: Date;
+  readonly ends_on: string;
   readonly version: number | string;
 }
 
 const COLUMNS = `a.id, a.tenant_id, a.employment_id, a.leave_type_id, a.allowed_minutes, a.note,
-  a.created_by, a.created_at, a.version`;
+  a.created_by, a.created_at, to_char(a.ends_on, 'YYYY-MM-DD') as ends_on, a.version`;
 
 const toAdvance = (row: AdvanceRow): AdvanceState => ({
   id: row.id,
@@ -31,6 +32,7 @@ const toAdvance = (row: AdvanceRow): AdvanceState => ({
   note: row.note,
   openedBy: row.created_by,
   openedAt: row.created_at,
+  endsOn: row.ends_on,
   version: asVersion(row.version),
 });
 
@@ -39,12 +41,13 @@ export class LeaveAdvanceRepository implements AdvanceStore {
     transaction: Transaction,
     employmentId: string,
     leaveTypeId: string,
+    today?: string,
   ): Promise<AdvanceState | undefined> {
     const rows = await transaction.execute<AdvanceRow>(
       `select ${COLUMNS} from leave_advance a
         where a.tenant_id = $1 and a.employment_id = $2 and a.leave_type_id = $3
-          and a.deleted_at is null`,
-      [transaction.tenantId, employmentId, leaveTypeId],
+          and a.deleted_at is null and ($4::date is null or a.ends_on >= $4::date)`,
+      [transaction.tenantId, employmentId, leaveTypeId, today ?? null],
     );
     const row = rows[0];
 
@@ -53,15 +56,16 @@ export class LeaveAdvanceRepository implements AdvanceStore {
 
   public async open(
     transaction: Transaction,
+    today: string,
     employmentId?: string,
   ): Promise<readonly AdvanceState[]> {
     const rows = await transaction.execute<AdvanceRow>(
       `select ${COLUMNS} from leave_advance a
-        where a.tenant_id = $1 and a.deleted_at is null
+        where a.tenant_id = $1 and a.deleted_at is null and a.ends_on >= $3::date
           and ($2::uuid is null or a.employment_id = $2::uuid)
         order by a.created_at desc, a.id
         limit 500`,
-      [transaction.tenantId, employmentId ?? null],
+      [transaction.tenantId, employmentId ?? null, today],
     );
     return rows.map(toAdvance);
   }
@@ -77,6 +81,7 @@ export class LeaveAdvanceRepository implements AdvanceStore {
         leave_type_id: state.leaveTypeId,
         allowed_minutes: state.allowedMinutes,
         note: state.note,
+        ends_on: state.endsOn,
       },
       state.openedAt,
     );

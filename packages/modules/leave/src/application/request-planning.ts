@@ -295,7 +295,7 @@ const balanceStanding = async (
       leaveYear.end,
     ),
     dependencies.stores.balances.forEmployment(transaction, employmentId),
-    dependencies.stores.advances.current(transaction, employmentId, input.leaveTypeId),
+    dependencies.stores.advances.current(transaction, employmentId, input.leaveTypeId, input.today),
   ]);
   const pendingMinutes = requests
     .filter(

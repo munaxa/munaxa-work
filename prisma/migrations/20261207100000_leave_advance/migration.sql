@@ -15,6 +15,8 @@ create table leave_advance (
   leave_type_id    uuid not null,
   allowed_minutes  integer not null,
   note             varchar(512) not null,
+  -- Security review L-4: an allowance ends by itself after 31 December of the year it was opened.
+  ends_on          date not null,
   created_at       timestamptz(6) not null,
   created_by       varchar(255) not null,
   updated_at       timestamptz(6) not null,
