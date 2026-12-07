@@ -34,7 +34,8 @@ export class InMemoryAdvanceStore implements AdvanceStore {
     return Promise.resolve(
       this.live(transaction).filter(
         (row) =>
-          advanceLive(row, today) && (employmentId === undefined || row.employmentId === employmentId),
+          advanceLive(row, today) &&
+          (employmentId === undefined || row.employmentId === employmentId),
       ),
     );
   }

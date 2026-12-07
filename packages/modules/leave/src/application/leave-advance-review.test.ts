@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
 import { ALL_LEAVE_PERMISSIONS, LeavePermissions } from './leave-permissions.js';
-import { ADMINISTRATOR, ask, attempt, configured, send, withOpeningBalance } from './leave-scenarios.js';
+import {
+  ADMINISTRATOR,
+  ask,
+  attempt,
+  configured,
+  send,
+  withOpeningBalance,
+} from './leave-scenarios.js';
 import type { Configured } from './leave-scenarios.js';
 
 /**
