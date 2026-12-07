@@ -224,7 +224,8 @@
     "givenTaken": "الممنوح {given} · المستخدم {taken}",
     "extraHours": "الساعات الإضافية",
     "overtimeApproved": "العمل الإضافي المعتمد في {year}",
-    "overtimeWaiting": "عمل إضافي بانتظار الموافقة"
+    "overtimeWaiting": "عمل إضافي بانتظار الموافقة",
+    "toEarn": "{days} أخرى تُكتسب هذه السنة، جزء كل شهر"
   },
   "attendance": {
     "heading": "أيامي",

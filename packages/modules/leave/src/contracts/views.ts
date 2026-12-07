@@ -52,7 +52,14 @@ export interface LeavePolicyView {
   readonly durationBasis: string;
   readonly accrualMethod: string;
   readonly carryOverMethod: string;
+  /** Yearly days by full years of service, set by HR (7 Dec 2026); minutes a year from each. */
+  readonly serviceBands?: readonly { readonly fromYears: number; readonly minutes: number }[];
+  readonly carryOverCapMinutes?: number;
+  /** Months into the new year that carried days can still be used; they are used first. */
+  readonly carryOverExpiryMonths?: number;
   readonly leaveYearCalendar: string;
+  readonly leaveYearStartMonth?: number;
+  readonly leaveYearStartDay?: number;
   readonly approvalsRequired: number;
   /** Who decides requests raised under this rule, in order. Empty: any approver, by count. */
   readonly approvalSteps?: readonly ('line_manager' | 'hr' | 'company_doctor')[];
@@ -115,6 +122,12 @@ export interface LeaveBalanceView {
   readonly expiredMinutes: number;
   readonly carriedOutMinutes: number;
   readonly availableMinutes: number;
+  /**
+   * Of this year's days, the part not earned yet today: they are earned a twelfth a month (7 Dec
+   * 2026). On `leave.balances` (and the employee's own balances) `availableMinutes` is already
+   * what can be taken today, this left out; it adds up to the year by the last month.
+   */
+  readonly notYetEarnedMinutes?: number;
   readonly entriesDigest: string;
   readonly entryCount: number;
   readonly calculatedAt?: Date;

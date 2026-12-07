@@ -1,5 +1,5 @@
 import type { Transaction } from '@work/kernel';
-import type { AdvanceStore } from './advance-ports.js';
+import type { AllowanceStores } from './advance-ports.js';
 import type { ClaimStore } from './claim-ports.js';
 import type { AttachmentStore } from './attachment-ports.js';
 
@@ -291,7 +291,7 @@ export interface LeaveYearStore {
 }
 
 /** Everything this module's use cases persist, in one injectable bundle. */
-export interface LeaveStores {
+export interface LeaveStores extends AllowanceStores {
   readonly types: LeaveTypeStore;
   readonly policies: PolicyStore;
   readonly assignments: AssignmentStore;
@@ -308,7 +308,6 @@ export interface LeaveStores {
   readonly leaveYears: LeaveYearStore;
   readonly attachments: AttachmentStore;
   readonly claims: ClaimStore;
-  readonly advances: AdvanceStore;
 }
 
 /**

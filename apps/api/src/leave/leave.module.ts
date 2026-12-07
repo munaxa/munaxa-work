@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import {
   LeaveAdministrationController,
+  LeaveYearlyDaysController,
   LeaveBalanceController,
   LeaveDecisionController,
   LeaveDispatcher,
@@ -48,6 +49,7 @@ import { IdentityModule } from '../identity/identity.module.js';
     LeaveDecisionController,
     LeaveBalanceController,
     LeaveAdministrationController,
+    LeaveYearlyDaysController,
     LeaveRunController,
     LeaveTypeController,
     LeavePolicyController,

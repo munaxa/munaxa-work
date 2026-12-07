@@ -224,7 +224,8 @@
     "givenTaken": "Given {given} · taken {taken}",
     "extraHours": "Extra hours",
     "overtimeApproved": "Approved overtime in {year}",
-    "overtimeWaiting": "Overtime waiting for approval"
+    "overtimeWaiting": "Overtime waiting for approval",
+    "toEarn": "{days} more to earn this year, a part each month"
   },
   "attendance": {
     "heading": "My days",

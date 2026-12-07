@@ -1,6 +1,7 @@
 import type { Transaction } from '@work/kernel';
 
 import type { AdvanceState } from '../domain/advance.js';
+import type { PersonalDaysState } from '../domain/personal-days.js';
 
 /** Days HR opened ahead for one person and leave type (`advance.ts`). One open row at most. */
 export interface AdvanceStore {
@@ -23,4 +24,27 @@ export interface AdvanceStore {
   insert(transaction: Transaction, state: AdvanceState): Promise<void>;
   /** Ends an allowance. The row stays, soft-deleted, as the record of who opened what. */
   close(transaction: Transaction, id: string, at: Date): Promise<void>;
+}
+
+/** One person's own yearly days of a leave type (`personal-days.ts`). One open row at most. */
+export interface PersonalDaysStore {
+  current(
+    transaction: Transaction,
+    employmentId: string,
+    leaveTypeId: string,
+  ): Promise<PersonalDaysState | undefined>;
+  /** Every open row for one person. */
+  forEmployment(
+    transaction: Transaction,
+    employmentId: string,
+  ): Promise<readonly PersonalDaysState[]>;
+  insert(transaction: Transaction, state: PersonalDaysState): Promise<void>;
+  /** Ends a row. It stays, soft-deleted, as the record of who set what. */
+  close(transaction: Transaction, id: string, at: Date): Promise<void>;
+}
+
+/** What HR sets for one person outside the rules: days ahead, and their own yearly days. */
+export interface AllowanceStores {
+  readonly advances: AdvanceStore;
+  readonly personalDays: PersonalDaysStore;
 }

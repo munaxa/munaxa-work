@@ -1,6 +1,7 @@
 import { serviceBetween, type Facts, type Transaction } from '@work/kernel';
 
 import { blocksDate } from '../domain/policy-assignment.js';
+import { notYetEarned } from '../domain/yearly-days.js';
 import {
   breakdownOf,
   type Breakdown,
@@ -85,7 +86,12 @@ export const planRequest = async (
     leaveTypeId: input.leaveTypeId,
     leaveYearStart: leaveYear.start,
   });
-  const balanceMinutes = balance?.availableMinutes ?? 0;
+  // Days of the year not earned yet by the leave's first day cannot be taken (7 Dec 2026).
+  const balanceMinutes =
+    (balance?.availableMinutes ?? 0) -
+    (balance === undefined
+      ? 0
+      : notYetEarned(policy, balance, employment.startDate, input.fromDate));
   const standing = await balanceStanding(transaction, dependencies, {
     employmentId: employment.employmentId,
     leaveYear,

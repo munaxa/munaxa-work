@@ -94,6 +94,11 @@ const BalanceCard = ({
       <p className="text-xs text-muted-foreground">
         {t('balances.givenTaken', { given: amount(given), taken: amount(balance.consumedMinutes) })}
       </p>
+      {balance.notYetEarnedMinutes === undefined ? null : (
+        <p className="text-xs text-muted-foreground">
+          {t('balances.toEarn', { days: amount(balance.notYetEarnedMinutes) })}
+        </p>
+      )}
     </Card>
   );
 };

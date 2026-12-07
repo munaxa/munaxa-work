@@ -15,6 +15,7 @@ import { FlashBanner, ReadOnlyNote } from '../../../shell/form-kit';
 import { directionOf, type Language, type Translate } from '../../../shell/locale';
 import { pageContext, type SearchParameters } from '../../../shell/page-context';
 import { holds } from '../../../shell/session-profile';
+import { YearlyDays } from '../../../leave/yearly-days';
 import { WeekendCard } from '../../../leave/weekend-card';
 import { Hero } from '../../../leave/palette';
 import { companyCalendar } from '../../../organization/week-forms';
@@ -107,6 +108,14 @@ const Rules = ({
     {can('leave.entitlement.manage') ? (
       <EntitlementForm {...props} types={published} jobs={jobs} />
     ) : null}
+
+    <YearlyDays
+      {...props}
+      policies={policies}
+      units={units}
+      canManage={can('leave.policy.manage')}
+      canRun={can('leave.accrual.run')}
+    />
   </>
 );
 

@@ -4872,6 +4872,57 @@
         "tags": ["leave"]
       }
     },
+    "/api/v1/leave/personal-days": {
+      "get": {
+        "operationId": "LeaveYearlyDaysController_personalDays_v1",
+        "parameters": [],
+        "responses": {
+          "200": { "description": "" },
+          "403": { "description": "The caller lacks the permission the operation requires." },
+          "404": { "description": "No such record in this tenant." }
+        },
+        "summary": "One person's own yearly days, by leave type",
+        "tags": ["leave"]
+      },
+      "put": {
+        "operationId": "LeaveYearlyDaysController_setPersonalDays_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/PersonalDaysBody" } }
+          }
+        },
+        "responses": {
+          "200": { "description": "" },
+          "403": { "description": "The caller lacks the permission the operation requires." },
+          "404": { "description": "No such record in this tenant." }
+        },
+        "summary": "Set one person's own yearly days for a leave type, with a note",
+        "tags": ["leave"]
+      }
+    },
+    "/api/v1/leave/personal-days/clearing": {
+      "post": {
+        "operationId": "LeaveYearlyDaysController_clearPersonalDays_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/ClearPersonalDaysBody" }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "" },
+          "403": { "description": "The caller lacks the permission the operation requires." },
+          "404": { "description": "No such record in this tenant." }
+        },
+        "summary": "Go back to the rule's yearly days for one person and leave type",
+        "tags": ["leave"]
+      }
+    },
     "/api/v1/leave/policies": {
       "get": {
         "operationId": "LeavePolicyController_list_v1",
@@ -5005,6 +5056,32 @@
           "404": { "description": "No such record in this tenant." }
         },
         "summary": "Freeze a policy version, so it may be assigned",
+        "tags": ["leave"]
+      }
+    },
+    "/api/v1/leave/policies/{leavePolicyId}/yearly-days": {
+      "patch": {
+        "operationId": "LeaveYearlyDaysController_setYearlyDays_v1",
+        "parameters": [
+          {
+            "name": "leavePolicyId",
+            "required": true,
+            "in": "path",
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/YearlyDaysBody" } }
+          }
+        },
+        "responses": {
+          "200": { "description": "" },
+          "403": { "description": "The caller lacks the permission the operation requires." },
+          "404": { "description": "No such record in this tenant." }
+        },
+        "summary": "Set days a year by years of service and the carry-over. Days given stay as they are",
         "tags": ["leave"]
       }
     },
@@ -12170,6 +12247,11 @@
         },
         "required": ["en"]
       },
+      "ClearPersonalDaysBody": {
+        "type": "object",
+        "properties": { "employmentId": { "type": "string" }, "leaveTypeId": { "type": "string" } },
+        "required": ["employmentId", "leaveTypeId"]
+      },
       "CloseApplicationBody": {
         "type": "object",
         "properties": {
@@ -14624,6 +14706,22 @@
         },
         "required": ["code", "exponent"]
       },
+      "PersonalDaysBody": {
+        "type": "object",
+        "properties": {
+          "employmentId": { "type": "string" },
+          "leaveTypeId": { "type": "string" },
+          "minutesPerYear": {
+            "type": "number",
+            "description": "This person's own leave a year, in working-day minutes."
+          },
+          "note": {
+            "type": "string",
+            "description": "Required: why this person has their own yearly days."
+          }
+        },
+        "required": ["employmentId", "leaveTypeId", "minutesPerYear", "note"]
+      },
       "PlaceShiftBody": {
         "type": "object",
         "properties": {
@@ -15774,6 +15872,20 @@
         },
         "required": ["applicationId", "roundNumber", "modeCode", "interviewerEmploymentIds"]
       },
+      "ServiceBandBody": {
+        "type": "object",
+        "properties": {
+          "fromYears": {
+            "type": "number",
+            "description": "From this many full years of service. The first band is 0."
+          },
+          "minutes": {
+            "type": "number",
+            "description": "Minutes of leave a year from then (working-day minutes)."
+          }
+        },
+        "required": ["fromYears", "minutes"]
+      },
       "ServiceLevelBody": {
         "type": "object",
         "properties": {
@@ -16087,6 +16199,27 @@
           }
         },
         "required": ["categoryCode", "body"]
+      },
+      "YearlyDaysBody": {
+        "type": "object",
+        "properties": {
+          "expectedVersion": { "type": "number" },
+          "bands": { "type": "array", "items": { "$ref": "#/components/schemas/ServiceBandBody" } },
+          "carryOverMethod": {
+            "type": "string",
+            "description": "What happens to unused days at the year close.",
+            "enum": ["none", "unlimited", "capped_minutes"]
+          },
+          "carryOverCapMinutes": {
+            "type": "number",
+            "description": "With capped_minutes: the most that moves, in minutes."
+          },
+          "carryOverExpiryMonths": {
+            "type": "number",
+            "description": "Months into the new year carried days can be used."
+          }
+        },
+        "required": ["expectedVersion", "bands", "carryOverMethod"]
       }
     }
   }

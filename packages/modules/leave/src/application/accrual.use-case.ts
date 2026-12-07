@@ -129,7 +129,9 @@ const openRun = async (
   };
 
   await dependencies.stores.accrualRuns.insert(transaction, run);
-  return run;
+  // A row is written at version 1; the counts are saved against that (found by the 7 Dec tests:
+  // a first run failed its own update and rolled back, so no run had ever written a grant).
+  return { ...run, version: 1 };
 };
 
 interface RunCounts {

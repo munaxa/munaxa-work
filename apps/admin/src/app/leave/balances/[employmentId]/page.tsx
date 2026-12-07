@@ -26,6 +26,7 @@ import { apiRead } from '../../../../shell/api-request';
 import { FlashBanner } from '../../../../shell/form-kit';
 import { pageContext } from '../../../../shell/page-context';
 import { holds } from '../../../../shell/session-profile';
+import { PersonalDays, type PersonalDaysView } from '../../../../leave/personal-days';
 import { AdvanceLeave, type AdvanceView } from '../../../../leave/advance-leave';
 /**
  * One employment's leave standing — the screen that answers "why is this balance that number".
@@ -122,6 +123,7 @@ const StandingBody = ({
   leaveTypeId,
   context,
   advances,
+  personal,
   names,
   actors,
 }: {
@@ -132,6 +134,7 @@ const StandingBody = ({
   readonly leaveTypeId: string | undefined;
   readonly context: Awaited<ReturnType<typeof pageContext>>;
   readonly advances: readonly AdvanceView[];
+  readonly personal: readonly PersonalDaysView[];
   readonly names: ReadonlyMap<string, string>;
   readonly actors: ReadonlyMap<string, JobPerson>;
 }): ReactNode => (
@@ -156,6 +159,16 @@ const StandingBody = ({
       names={names}
       canChange={holds(context.profile, 'leave.adjust')}
     />
+    {holds(context.profile, 'leave.adjust') ? (
+      <PersonalDays
+        t={context.t}
+        back={context.back}
+        employmentId={employmentId}
+        rows={personal}
+        types={standing.types ?? []}
+        names={names}
+      />
+    ) : null}
 
     <StandingSections t={t} language={language} standing={standing} names={names} actors={actors} />
   </>
@@ -173,13 +186,16 @@ const LeaveStandingPage = async ({ params, searchParams }: PageProps): Promise<R
     `/leave/balances/${encodeURIComponent(employmentId)}`,
     searchParams,
   );
-  const [standing, advances] = await Promise.all([
+  const [standing, advances, personal] = await Promise.all([
     loadStanding(employmentId, {
       ...(leaveTypeId === undefined ? {} : { leaveTypeId }),
       onDate: todayIn(new Date()),
     }),
     apiRead<{ readonly items: readonly AdvanceView[] }>(
       `/leave/advances?employmentId=${encodeURIComponent(employmentId)}`,
+    ),
+    apiRead<{ readonly items: readonly PersonalDaysView[] }>(
+      `/leave/personal-days?employmentId=${encodeURIComponent(employmentId)}`,
     ),
   ]);
   const names = namesOf(standing.types, language);
@@ -208,6 +224,7 @@ const LeaveStandingPage = async ({ params, searchParams }: PageProps): Promise<R
             leaveTypeId={leaveTypeId}
             context={context}
             advances={advances?.items ?? []}
+            personal={personal?.items ?? []}
             names={names}
             actors={actors}
           />

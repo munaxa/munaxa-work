@@ -4,6 +4,12 @@ import {
   openLeaveAdvanceHandler,
 } from './advance.use-case.js';
 import {
+  clearLeavePersonalDaysHandler,
+  listLeavePersonalDaysHandler,
+  setLeavePersonalDaysHandler,
+  setLeaveYearlyDaysHandler,
+} from './yearly-days.use-case.js';
+import {
   addUsualClaimTypesHandler,
   changeClaimTypeHandler,
   claimTypeReadHandlers,
@@ -178,6 +184,9 @@ const commandsOf = (dependencies: LeaveDependencies): readonly CommandHandler<Co
     // Leave taken ahead: HR opening part of next year's leave for one person (7 Dec 2026).
     openLeaveAdvanceHandler(dependencies),
     closeLeaveAdvanceHandler(dependencies),
+    setLeaveYearlyDaysHandler(dependencies),
+    setLeavePersonalDaysHandler(dependencies),
+    clearLeavePersonalDaysHandler(dependencies),
   ] as readonly CommandHandler<Command, unknown>[];
 
 const queriesOf = (dependencies: LeaveDependencies): readonly QueryHandler<Query, unknown>[] =>
@@ -223,4 +232,5 @@ const queriesOf = (dependencies: LeaveDependencies): readonly QueryHandler<Query
     ...claimTypeReadHandlers(dependencies),
     ...claimReadHandlers(dependencies),
     listLeaveAdvancesHandler(dependencies),
+    listLeavePersonalDaysHandler(dependencies),
   ] as readonly QueryHandler<Query, unknown>[];

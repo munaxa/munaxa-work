@@ -3,7 +3,9 @@ import { evaluateRule, type Transaction } from '@work/kernel';
 import { accrue } from '../domain/accrual.js';
 import { entitlement } from '../domain/entitlement.js';
 import { leaveYearFor, type LeaveYear } from '../domain/leave-year.js';
+import { bandMinutesFor, fullYearsOn } from '../domain/yearly-days.js';
 import { appendToLedger } from './ledger-writer.js';
+import { resolvePolicy } from './policy-resolution.js';
 import type { LeavePolicyState } from '../domain/leave-policy.js';
 import type { EmploymentForLeave } from './leave-ports.js';
 import type { LeaveDependencies } from './leave-dependencies.js';
@@ -57,14 +59,24 @@ export const accrueOne = async (
   // This run already granted this employment. The read is what turns a retry into a no-op; the
   // unique index is what guarantees it under concurrency.
   if (already !== undefined) return 'skipped';
+  if (!(await coveredBy(transaction, dependencies, context.policy, employment, leaveYear))) {
+    return 'skipped';
+  }
 
+  const personal = await dependencies.stores.personalDays.current(
+    transaction,
+    employment.employmentId,
+    context.policy.leaveTypeId,
+  );
   const computed = accrue(context.policy, {
     employmentStartDate: employment.startDate,
     periodStart: context.periodStart,
     periodEnd: context.periodEnd,
     leaveYearStart: leaveYear.start,
     leaveYearEnd: leaveYear.end,
-    ...bandFor(context.policy, employment),
+    ...(personal === undefined
+      ? bandFor(context.policy, employment, leaveYear.start)
+      : { bandMinutes: personal.minutesPerYear }),
   });
 
   if (!computed.ok) return 'refused';
@@ -79,7 +91,11 @@ export const accrueOne = async (
 };
 
 /**
- * The service band a rule resolved to, for `service_band` policies.
+ * The service band for `service_band` policies: from the bands HR set on the policy, by full years
+ * of service on the first day of the leave year (`yearly-days.ts`), else from a rule.
+ *
+ * A person HR gave their own yearly days to (`personal-days.ts`) skips this: theirs is used. It
+ * counts only where the policy gives days by band, which is what setting yearly days makes it.
  *
  * Evaluated here rather than inside `accrue`, because the accrual function is pure and a rule
  * engine needs facts and produces a trace. The outcome the pack's rule carries is a number of
@@ -89,8 +105,17 @@ export const accrueOne = async (
 const bandFor = (
   policy: LeavePolicyState,
   employment: EmploymentForLeave,
+  leaveYearStart: string,
 ): { readonly bandMinutes?: number } => {
-  if (policy.accrualMethod !== 'service_band' || policy.eligibilityRule === undefined) return {};
+  if (policy.accrualMethod !== 'service_band') return {};
+  if (policy.serviceBands !== undefined && policy.serviceBands.length > 0) {
+    const minutes = bandMinutesFor(
+      policy.serviceBands,
+      fullYearsOn(employment.startDate, leaveYearStart),
+    );
+    return minutes === undefined ? {} : { bandMinutes: minutes };
+  }
+  if (policy.eligibilityRule === undefined) return {};
 
   const evaluation = evaluateRule(policy.eligibilityRule, {
     employmentStatus: employment.status,
@@ -102,6 +127,27 @@ const bandFor = (
   const outcome: unknown = evaluation.value.outcome;
 
   return typeof outcome === 'number' ? { bandMinutes: outcome } : {};
+};
+
+/**
+ * Whether this rule is the one that applies to this person (7 Dec 2026): a leave type may have a
+ * rule per unit or legal entity, and a run for one rule must not give its days to people another
+ * rule covers. Checked on the first day of the year, or the start date for somebody who joins.
+ */
+const coveredBy = async (
+  transaction: Transaction,
+  dependencies: LeaveDependencies,
+  policy: LeavePolicyState,
+  employment: EmploymentForLeave,
+  leaveYear: LeaveYear,
+): Promise<boolean> => {
+  const resolved = await resolvePolicy(transaction, dependencies, {
+    employment,
+    leaveTypeId: policy.leaveTypeId,
+    onDate: employment.startDate > leaveYear.start ? employment.startDate : leaveYear.start,
+  });
+
+  return resolved.ok && resolved.value.policy.id === policy.id;
 };
 
 interface WriteAccrual {

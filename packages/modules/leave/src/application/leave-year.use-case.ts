@@ -1,6 +1,6 @@
 import { success, uuidV7, type Command, type CommandHandler, type Transaction } from '@work/kernel';
 
-import { carryOverFor } from '../domain/carry-over.js';
+import { carryOverAtClose } from '../domain/carry-over.js';
 import { closed } from '../domain/balance.js';
 import { leaveYearFor, nextLeaveYear, type LeaveYear } from '../domain/leave-year.js';
 import { appendToLedger } from './ledger-writer.js';
@@ -146,7 +146,7 @@ const closeEach = async (
   let lapsed = 0;
 
   for (const balance of context.balances) {
-    const outcome = carryOverFor(context.policy, balance.availableMinutes);
+    const outcome = carryOverAtClose(context.policy, balance);
 
     if (!outcome.ok) continue;
     if (outcome.value.carriedOutMinutes > 0) {
@@ -158,10 +158,14 @@ const closeEach = async (
         outcome: outcome.value,
       });
     }
+    // The carry entries marked this balance for recalculation, which moved its version: close
+    // the row as it now stands (found by the 7 Dec tests; the closure had never run before).
+    const current = (await dependencies.stores.balances.forBucket(transaction, balance)) ?? balance;
+
     await dependencies.stores.balances.update(
       transaction,
-      closed(balance, dependencies.clock.now()),
-      balance.version,
+      closed(current, dependencies.clock.now()),
+      current.version,
     );
     carriedOut += outcome.value.carriedOutMinutes;
     carriedIn += outcome.value.carriedInMinutes;

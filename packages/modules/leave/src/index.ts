@@ -85,6 +85,7 @@ export { LeaveBalanceController } from './api/balance.controller.js';
 export { LeaveRequestController } from './api/request.controller.js';
 export { LeaveDecisionController } from './api/decision.controller.js';
 export { LeaveAdministrationController } from './api/administration.controller.js';
+export { LeaveYearlyDaysController } from './api/yearly-days.controller.js';
 export { LeaveRunController } from './api/run.controller.js';
 export { MyLeaveController } from './api/my-leave.controller.js';
 export { TeamLeaveController } from './api/team-leave.controller.js';

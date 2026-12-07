@@ -22,6 +22,7 @@ import {
   type CarryOverSettings,
   type LeaveYearSettings,
   type LimitSettings,
+  type ServiceBand,
 } from './leave-policy-settings.js';
 import { revisedLimits, type LimitRevision } from './leave-policy-limits.js';
 import { isApprovalStep, type ApprovalStep, type DefinitionStatus } from './leave-vocabulary.js';
@@ -64,6 +65,8 @@ export interface LeavePolicyState
   readonly effectiveFrom: string;
   readonly effectiveTo?: string;
   readonly eligibilityRule?: RuleDefinition<boolean>;
+  /** Yearly days by years of service, set by HR (`yearly-days.ts`). */
+  readonly serviceBands?: readonly ServiceBand[];
   readonly approvalRequired: boolean;
   /** How many distinct humans must decide. Sequence, not routing — routing is Workflow's (§12.2). */
   readonly approvalsRequired: number;
