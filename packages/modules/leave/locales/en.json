@@ -282,7 +282,14 @@
       "claim_date_invalid": "Check the date: it cannot be in the future or more than a year ago.",
       "claim_type_invalid": "Give the type a name and a code of lowercase letters, digits and hyphens.",
       "claim_not_pending": "This claim has already been decided or withdrawn.",
-      "claim_overlaps": "You have already claimed overtime for some of these hours on this day."
+      "claim_overlaps": "You have already claimed overtime for some of these hours on this day.",
+      "accrual_period_not_leave_year": "Yearly days are given for a whole leave year at a time.",
+      "leave_year_not_ended": "That leave year has not ended yet. Close it after its last day.",
+      "accrual_method_in_use": "This rule already gives days another way. Draft a new version of the rule to change it.",
+      "own_personal_days_refused": "You cannot set your own yearly days. Ask another HR person.",
+      "service_bands_out_of_range": "Check the yearly days: up to 10 rows, years from 0 to 60, and at most a year of days.",
+      "service_bands_start_at_zero": "The first row must be from 0 years, so everybody is covered.",
+      "service_bands_repeat_a_year": "Each number of years can appear only once."
     },
     "source": {
       "accrual_run": "Accrual run",

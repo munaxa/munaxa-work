@@ -8,6 +8,8 @@ import type { BalanceState } from '../domain/balance.js';
 import type { LeavePolicyState } from '../domain/leave-policy.js';
 import { balanceView, ledgerView } from './leave-views.js';
 import { notFound } from './leave-context.js';
+import { resolvePolicy } from './policy-resolution.js';
+import type { EmploymentForLeave } from './leave-ports.js';
 import { LeavePermissions } from './leave-permissions.js';
 import type {
   LeaveBalanceView,
@@ -80,8 +82,9 @@ export const readBalancesHandler = (
 });
 
 /**
- * Each balance with the part of its year's days not earned yet today (`yearly-days.ts`), for rules
- * that give yearly days by years of service. One read of the rules per type and of each person.
+ * Each balance with the part of its year's days not earned yet today (`yearly-days.ts`), by the
+ * rule that applies to that person (security review L-7), so the screens show what the request
+ * check will allow. Reads are cached per person and per person and type.
  */
 const withEarning = async (
   transaction: Transaction,
@@ -89,22 +92,30 @@ const withEarning = async (
   balances: readonly BalanceState[],
 ): Promise<readonly LeaveBalanceView[]> => {
   const today = isoOf(dependencies.clock.now());
+  const people = new Map<string, EmploymentForLeave | undefined>();
   const rules = new Map<string, Pick<LeavePolicyState, 'serviceBands'>>();
-  const starts = new Map<string, string | undefined>();
   const views: LeaveBalanceView[] = [];
 
   for (const balance of balances) {
-    if (!rules.has(balance.leaveTypeId)) {
-      const policies = await dependencies.stores.policies.forType(transaction, balance.leaveTypeId);
-      rules.set(balance.leaveTypeId, policies.find((one) => one.status === 'published') ?? {});
+    if (!people.has(balance.employmentId)) {
+      people.set(
+        balance.employmentId,
+        await dependencies.employment.find(balance.employmentId, today),
+      );
     }
-    const rule = rules.get(balance.leaveTypeId) ?? {};
-    if (rule.serviceBands !== undefined && !starts.has(balance.employmentId)) {
-      const employment = await dependencies.employment.find(balance.employmentId, today);
-      starts.set(balance.employmentId, employment?.startDate);
+    const employment = people.get(balance.employmentId);
+    const key = `${balance.employmentId}:${balance.leaveTypeId}`;
+
+    if (employment !== undefined && !rules.has(key)) {
+      const resolved = await resolvePolicy(transaction, dependencies, {
+        employment,
+        leaveTypeId: balance.leaveTypeId,
+        onDate: today,
+      });
+      rules.set(key, resolved.ok ? resolved.value.policy : {});
     }
 
-    const pending = notYetEarned(rule, balance, starts.get(balance.employmentId), today);
+    const pending = notYetEarned(rules.get(key) ?? {}, balance, employment?.startDate, today);
     const view = balanceView(balance);
     views.push(
       pending > 0

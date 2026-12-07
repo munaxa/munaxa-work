@@ -128,3 +128,24 @@ export const ruleSatisfiedBy = (policy: LeavePolicyState, facts: Facts): boolean
   // of a configuration mistake.
   return evaluation.ok && evaluation.value.matched;
 };
+
+/**
+ * Whether this rule is the one that applies to this person (7 Dec 2026): a leave type may have a
+ * rule per unit or legal entity, and a run, a year's close or an expiry for one rule must not touch
+ * people another rule covers. Checked on `onDate`, or the start date for somebody who joins later.
+ */
+export const ruleCovers = async (
+  transaction: Transaction,
+  dependencies: LeaveDependencies,
+  policy: LeavePolicyState,
+  employment: EmploymentForLeave,
+  onDate: string,
+): Promise<boolean> => {
+  const resolved = await resolvePolicy(transaction, dependencies, {
+    employment,
+    leaveTypeId: policy.leaveTypeId,
+    onDate: employment.startDate > onDate ? employment.startDate : onDate,
+  });
+
+  return resolved.ok && resolved.value.policy.id === policy.id;
+};

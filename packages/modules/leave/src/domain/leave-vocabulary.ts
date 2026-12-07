@@ -268,6 +268,9 @@ export const isWallClock = (value: string): boolean => WALL_CLOCK.test(value);
 /** Minutes in a day. The bound every portion and every hourly range is measured against. */
 export const MINUTES_IN_DAY = 1440;
 
+/** The working day the leave screens count in, for upper limits on yearly days (7 Dec 2026). */
+export const WORKING_DAY_MINUTES = 480;
+
 /** Minutes from midnight, for a checked wall clock. Used for ordering, never for arithmetic on dates. */
 export const minutesFromMidnight = (wallClock: string): number => {
   const [hours = '0', minutes = '0'] = wallClock.split(':');

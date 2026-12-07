@@ -76,7 +76,8 @@ const yearBounds = (form: FormData): { start: string; end: string; dayBefore: st
  * Starting a leave year: bring balances up to date, close the year before (its unused days move by
  * the rule, last year's carried days lapse), give everyone the year's days, and bring balances up
  * to date again. Each step is safe to repeat: a closed year is not closed twice (the API answers
- * 409, taken here as done) and nobody is given the same year twice.
+ * 409 "already closed", taken here as done) and nobody is given the same year twice. The closure
+ * sums each balance from the ledger itself, so a recalculation still pending does not change it.
  */
 export const startLeaveYear = async (form: FormData): Promise<void> => {
   const leavePolicyId = text(form, 'leavePolicyId');
@@ -96,7 +97,13 @@ export const startLeaveYear = async (form: FormData): Promise<void> => {
     limit: 1000,
   });
 
-  if (closed.kind === 'failed' && closed.status !== 409) {
+  // Only "already closed" means done; any other refusal is shown (security review L-5).
+  const alreadyClosed =
+    closed.kind === 'failed' &&
+    closed.status === 409 &&
+    (closed.detail ?? '').includes('leave_year_already_closed');
+
+  if (closed.kind === 'failed' && !alreadyClosed) {
     return finish(closed, back, 'admin.result.leaveYearStarted');
   }
 

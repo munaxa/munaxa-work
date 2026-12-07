@@ -2,7 +2,7 @@ import { uuidV7 } from '@work/kernel';
 
 import { requiredText } from './leave-aggregate.js';
 import { accept, refuse, type LeaveResult } from './leave-rejection.js';
-import { MINUTES_IN_DAY } from './leave-vocabulary.js';
+import { WORKING_DAY_MINUTES } from './leave-vocabulary.js';
 
 /**
  * One person's own yearly days of a leave type (owner ask, 7 Dec 2026: "make the HR manager define
@@ -33,7 +33,8 @@ export interface SetPersonalDays {
   readonly setBy: string;
 }
 
-const MAX_MINUTES = MINUTES_IN_DAY * 366;
+/** A year of eight-hour working days (security review L-9): more is a typing mistake. */
+const MAX_MINUTES = WORKING_DAY_MINUTES * 366;
 const NOTE_LIMIT = 512;
 
 export const setPersonalDays = (

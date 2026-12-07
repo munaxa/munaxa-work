@@ -7,7 +7,7 @@ import {
 } from './leave-policy-settings.js';
 import { instantOf } from './leave-year.js';
 import { accept, refuse, type LeaveResult } from './leave-rejection.js';
-import { MINUTES_IN_DAY } from './leave-vocabulary.js';
+import { WORKING_DAY_MINUTES } from './leave-vocabulary.js';
 import type { LeavePolicyState } from './leave-policy.js';
 
 /**
@@ -32,7 +32,8 @@ export interface YearlyDaysChange {
 
 const MAX_BANDS = 10;
 const MAX_YEARS = 60;
-const MAX_MINUTES = MINUTES_IN_DAY * 366;
+/** A year of eight-hour working days (security review L-9): more is a typing mistake. */
+const MAX_MINUTES = WORKING_DAY_MINUTES * 366;
 
 const bandValid = (band: ServiceBand): boolean =>
   Number.isInteger(band.fromYears) &&
@@ -78,6 +79,11 @@ export const withYearlyDays = (
   change: YearlyDaysChange,
 ): LeaveResult<LeavePolicyState> => {
   if (state.status === 'superseded') return refuse('leave_policy_not_published');
+  // A rule that already gives days another way keeps it: switching silently would change how a
+  // published rule grants (security review L-4). It is changed by drafting a new version.
+  if (state.accrualMethod !== 'none' && state.accrualMethod !== 'service_band') {
+    return refuse('accrual_method_in_use', { method: state.accrualMethod });
+  }
 
   const bands = checkedBands(change.bands);
   if (!bands.ok) return bands;

@@ -1,5 +1,6 @@
 import { success, uuidV7, type Command, type CommandHandler, type Transaction } from '@work/kernel';
 
+import { leaveYearFor } from '../domain/leave-year.js';
 import { accrueOne, type RunContext } from './accrual-run.js';
 import { currentActor, currentTenant, notFound, refusedBy } from './leave-context.js';
 import { LeavePermissions } from './leave-permissions.js';
@@ -72,6 +73,18 @@ export const runAccrualHandler = (
         return refusedBy<AccrualRunOutcome>({
           reason: 'leave_policy_not_published',
           messageKey: 'leave.rejection.leave_policy_not_published',
+        });
+      }
+
+      // Yearly days by band are given for a whole leave year at a time (security review M-1).
+      const year = leaveYearFor(policy, command.periodStart);
+      if (
+        policy.accrualMethod === 'service_band' &&
+        (command.periodStart !== year.start || command.periodEnd !== year.end)
+      ) {
+        return refusedBy<AccrualRunOutcome>({
+          reason: 'accrual_period_not_leave_year',
+          messageKey: 'leave.rejection.accrual_period_not_leave_year',
         });
       }
 

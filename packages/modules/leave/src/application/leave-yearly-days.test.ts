@@ -131,6 +131,7 @@ describe('yearly leave days by years of service', () => {
     await c.harness.as(ADMINISTRATOR, async () => {
       await setYearly(c, JORDAN);
       await giveYear(c, 2026);
+      c.harness.clock.set(new Date('2027-01-02T09:00:00Z'));
       await send(c.harness, {
         commandName: 'leave.close-leave-year',
         leavePolicyId: c.leavePolicyId,
@@ -157,6 +158,7 @@ describe('yearly leave days by years of service', () => {
       await setYearly(c, JORDAN, { carryOverMethod: 'unlimited' });
       await giveYear(c, 2026);
       await send(c.harness, { commandName: 'leave.recalculate-balances' });
+      c.harness.clock.set(new Date('2027-01-02T09:00:00Z'));
       await close('2026-12-31');
       await giveYear(c, 2027);
       await send(c.harness, { commandName: 'leave.recalculate-balances' });
@@ -188,6 +190,7 @@ describe('yearly leave days by years of service', () => {
 
     await c.harness.as(ADMINISTRATOR, async () => {
       expect(await granted(c, two, 2027)).toBe(23 * DAY);
+      c.harness.clock.set(new Date('2028-01-02T09:00:00Z'));
       await close('2027-12-31');
       await giveYear(c, 2028);
 
@@ -246,6 +249,28 @@ describe('yearly leave days by years of service', () => {
 
       expect((await raise('2026-02-04')).ok).toBe(true);
       expect(JSON.stringify(await raise('2026-02-06'))).toContain('insufficient_balance');
+    });
+  });
+
+  it("refuses a year that has not ended, a part-year run, and setting one's own days", async () => {
+    const c = await configured();
+
+    await c.harness.as(ADMINISTRATOR, async () => {
+      await setYearly(c, JORDAN);
+      const early = await attempt(c.harness, {
+        commandName: 'leave.close-leave-year',
+        leavePolicyId: c.leavePolicyId,
+        onDate: '2026-06-30',
+      });
+      const partYear = await attempt(c.harness, {
+        commandName: 'leave.run-accrual',
+        leavePolicyId: c.leavePolicyId,
+        periodStart: '2027-02-01',
+        periodEnd: '2027-12-31',
+      });
+
+      expect(JSON.stringify(early)).toContain('leave_year_not_ended');
+      expect(JSON.stringify(partYear)).toContain('accrual_period_not_leave_year');
     });
   });
 

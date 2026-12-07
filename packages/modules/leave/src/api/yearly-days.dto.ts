@@ -27,7 +27,7 @@ export class ServiceBandBody {
   @ApiProperty({ description: 'Minutes of leave a year from then (working-day minutes).' })
   @IsInt()
   @Min(0)
-  @Max(527040)
+  @Max(175680)
   public readonly minutes!: number;
 }
 
@@ -56,7 +56,7 @@ export class YearlyDaysBody {
   @IsOptional()
   @IsInt()
   @Min(1)
-  @Max(527040)
+  @Max(175680)
   public readonly carryOverCapMinutes?: number;
 
   @ApiPropertyOptional({ description: 'Months into the new year carried days can be used.' })
@@ -79,7 +79,7 @@ export class PersonalDaysBody {
   @ApiProperty({ description: "This person's own leave a year, in working-day minutes." })
   @IsInt()
   @Min(0)
-  @Max(527040)
+  @Max(175680)
   public readonly minutesPerYear!: number;
 
   @ApiProperty({ description: 'Required: why this person has their own yearly days.' })

@@ -1,10 +1,11 @@
 import { success, uuidV7, type Command, type CommandHandler, type Transaction } from '@work/kernel';
 
 import { carryOverAtClose } from '../domain/carry-over.js';
-import { closed } from '../domain/balance.js';
-import { leaveYearFor, nextLeaveYear, type LeaveYear } from '../domain/leave-year.js';
+import { closed, figuresFrom } from '../domain/balance.js';
+import { isoOf, leaveYearFor, nextLeaveYear, type LeaveYear } from '../domain/leave-year.js';
 import { appendToLedger } from './ledger-writer.js';
-import { conflicted, currentActor, currentTenant, notFound } from './leave-context.js';
+import { conflicted, currentActor, currentTenant, notFound, refusedBy } from './leave-context.js';
+import { ruleCovers } from './policy-resolution.js';
 import { LeavePermissions } from './leave-permissions.js';
 import type { BalanceState } from '../domain/balance.js';
 import type { LeavePolicyState } from '../domain/leave-policy.js';
@@ -65,6 +66,15 @@ export const closeLeaveYearHandler = (
       if (policy === undefined) return notFound<LeaveYearClosed>('leave policy');
 
       const closing = leaveYearFor(policy, command.onDate);
+
+      // A year still running is not closed: its unused days, earned or not, would move into the
+      // next year and be usable at once (security review L-6, 7 Dec 2026).
+      if (closing.end >= isoOf(dependencies.clock.now())) {
+        return refusedBy<LeaveYearClosed>({
+          reason: 'leave_year_not_ended',
+          messageKey: 'leave.rejection.leave_year_not_ended',
+        });
+      }
       const already = await dependencies.stores.leaveYears.byPolicyAndYear(
         transaction,
         policy.id,
@@ -121,8 +131,22 @@ export const balancesIn = async (
     limit,
     offset: 0,
   });
+  const covered: BalanceState[] = [];
 
-  return page.items;
+  for (const balance of page.items) {
+    // Only people this rule covers (security review M-3), with figures summed from the ledger
+    // now rather than a stored row that may wait for recalculation (M-2).
+    const employment = await dependencies.employment.find(balance.employmentId, closing.start);
+    if (
+      employment !== undefined &&
+      !(await ruleCovers(transaction, dependencies, policy, employment, closing.start))
+    ) {
+      continue;
+    }
+    const entries = await dependencies.stores.ledger.forBucket(transaction, balance);
+    covered.push({ ...balance, ...figuresFrom(entries) });
+  }
+  return covered;
 };
 
 interface ClosureContext {

@@ -5,7 +5,7 @@ import { entitlement } from '../domain/entitlement.js';
 import { leaveYearFor, type LeaveYear } from '../domain/leave-year.js';
 import { bandMinutesFor, fullYearsOn } from '../domain/yearly-days.js';
 import { appendToLedger } from './ledger-writer.js';
-import { resolvePolicy } from './policy-resolution.js';
+import { ruleCovers } from './policy-resolution.js';
 import type { LeavePolicyState } from '../domain/leave-policy.js';
 import type { EmploymentForLeave } from './leave-ports.js';
 import type { LeaveDependencies } from './leave-dependencies.js';
@@ -59,8 +59,18 @@ export const accrueOne = async (
   // This run already granted this employment. The read is what turns a retry into a no-op; the
   // unique index is what guarantees it under concurrency.
   if (already !== undefined) return 'skipped';
-  if (!(await coveredBy(transaction, dependencies, context.policy, employment, leaveYear))) {
+  if (!(await ruleCovers(transaction, dependencies, context.policy, employment, leaveYear.start))) {
     return 'skipped';
+  }
+  // Yearly days by band are one grant a year whatever run gave it (security review M-1, 7 Dec):
+  // a second run over other dates of the same year must not give the year again.
+  if (context.policy.accrualMethod === 'service_band') {
+    const granted = await dependencies.stores.entitlements.forBucket(transaction, {
+      employmentId: employment.employmentId,
+      leaveTypeId: context.policy.leaveTypeId,
+      leaveYearStart: leaveYear.start,
+    });
+    if (granted.some((one) => one.source === 'accrual')) return 'skipped';
   }
 
   const personal = await dependencies.stores.personalDays.current(
@@ -127,27 +137,6 @@ const bandFor = (
   const outcome: unknown = evaluation.value.outcome;
 
   return typeof outcome === 'number' ? { bandMinutes: outcome } : {};
-};
-
-/**
- * Whether this rule is the one that applies to this person (7 Dec 2026): a leave type may have a
- * rule per unit or legal entity, and a run for one rule must not give its days to people another
- * rule covers. Checked on the first day of the year, or the start date for somebody who joins.
- */
-const coveredBy = async (
-  transaction: Transaction,
-  dependencies: LeaveDependencies,
-  policy: LeavePolicyState,
-  employment: EmploymentForLeave,
-  leaveYear: LeaveYear,
-): Promise<boolean> => {
-  const resolved = await resolvePolicy(transaction, dependencies, {
-    employment,
-    leaveTypeId: policy.leaveTypeId,
-    onDate: employment.startDate > leaveYear.start ? employment.startDate : leaveYear.start,
-  });
-
-  return resolved.ok && resolved.value.policy.id === policy.id;
 };
 
 interface WriteAccrual {

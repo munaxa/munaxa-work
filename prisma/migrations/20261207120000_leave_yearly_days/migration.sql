@@ -25,7 +25,7 @@ create table leave_personal_days (
   version          integer not null,
   constraint leave_personal_days_employment_fk foreign key (employment_id) references employment (id),
   constraint leave_personal_days_type_fk foreign key (leave_type_id) references leave_type (id),
-  constraint leave_personal_days_minutes_check check (minutes_per_year between 0 and 527040),
+  constraint leave_personal_days_minutes_check check (minutes_per_year between 0 and 175680),
   constraint leave_personal_days_note_check check (length(trim(note)) > 0)
 );
 

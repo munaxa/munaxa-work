@@ -19,6 +19,7 @@ import {
   refusedBy,
 } from './leave-context.js';
 import { LeavePermissions } from './leave-permissions.js';
+import { audienceOf } from './self-service-queries.js';
 import type { LeaveDependencies } from './leave-dependencies.js';
 
 /**
@@ -42,6 +43,9 @@ export interface LeaveYearlyDaysSet {
 }
 
 const yearlyOf = (state: LeavePolicyState): Record<string, unknown> => ({
+  accrualMethod: state.accrualMethod,
+  accrualAmountMinutes: state.accrualAmountMinutes,
+  prorationBasis: state.prorationBasis,
   serviceBands: state.serviceBands ?? null,
   carryOverMethod: state.carryOverMethod,
   carryOverCapMinutes: state.carryOverCapMinutes ?? null,
@@ -105,12 +109,12 @@ export interface PersonalDaysChanged {
 const changed = (
   dependencies: LeaveDependencies,
   row: { readonly employmentId: string; readonly leaveTypeId: string },
-  after: number | null,
+  change: { readonly before: number | null; readonly after: number | null; readonly note?: string },
 ) =>
   leaveEvent(
     LeaveEvents.personalDaysChanged,
     { aggregateType: 'employment', aggregateId: row.employmentId },
-    { leaveTypeId: row.leaveTypeId, minutesPerYear: after },
+    { leaveTypeId: row.leaveTypeId, ...change },
     originOfCurrentRequest(),
     dependencies.clock.now(),
   );
@@ -129,6 +133,13 @@ export const setLeavePersonalDaysHandler = (
 
       if (type === undefined) return notFound<PersonalDaysChanged>('leave type');
       if (employment === undefined) return notFound<PersonalDaysChanged>('employment');
+      // Nobody sets their own yearly days (security review L-8): another HR person does.
+      if ((await audienceOf(dependencies).ownEmployment()) === command.employmentId) {
+        return refusedBy<PersonalDaysChanged>({
+          reason: 'own_personal_days_refused',
+          messageKey: 'leave.rejection.own_personal_days_refused',
+        });
+      }
 
       const set = setPersonalDays(
         { ...command, tenantId: currentTenant(), setBy: currentActor() },
@@ -147,7 +158,13 @@ export const setLeavePersonalDaysHandler = (
         await dependencies.stores.personalDays.close(transaction, existing.id, now);
       }
       await dependencies.stores.personalDays.insert(transaction, set.value);
-      transaction.collect([changed(dependencies, command, set.value.minutesPerYear)]);
+      transaction.collect([
+        changed(dependencies, command, {
+          before: existing?.minutesPerYear ?? null,
+          after: set.value.minutesPerYear,
+          note: set.value.note,
+        }),
+      ]);
       return success({
         employmentId: command.employmentId,
         leaveTypeId: command.leaveTypeId,
@@ -177,7 +194,9 @@ export const clearLeavePersonalDaysHandler = (
         existing.id,
         dependencies.clock.now(),
       );
-      transaction.collect([changed(dependencies, command, null)]);
+      transaction.collect([
+        changed(dependencies, command, { before: existing.minutesPerYear, after: null }),
+      ]);
       return success({ employmentId: command.employmentId, leaveTypeId: command.leaveTypeId });
     }),
 });
