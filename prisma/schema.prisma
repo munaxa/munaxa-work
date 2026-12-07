@@ -910,6 +910,8 @@ model Employment {
   deleted_by               String?   @db.VarChar(255)
   version                  Int
 
+  leave_advances      LeaveAdvance[]
+  leave_personal_days LeavePersonalDays[]
   @@index([tenant_id, status], map: "employment_tenant_status_idx")
   @@index([tenant_id, person_id], map: "employment_tenant_person_idx")
   @@index([tenant_id, start_date], map: "employment_tenant_start_idx")
@@ -2185,6 +2187,8 @@ model LeaveType {
   deleted_by            String?   @db.VarChar(255)
   version               Int
 
+  leave_advances      LeaveAdvance[]
+  leave_personal_days LeavePersonalDays[]
   @@index([tenant_id, status], map: "leave_type_status_idx")
   @@map("leave_type")
 }
@@ -2675,6 +2679,9 @@ model LeaveAdvance {
   deleted_by      String?   @db.VarChar(255)
   version         Int
 
+  employment      Employment @relation(fields: [employment_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "leave_advance_employment_fk")
+  leave_type      LeaveType  @relation(fields: [leave_type_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "leave_advance_type_fk")
+
   @@map("leave_advance")
 }
 
@@ -2693,6 +2700,9 @@ model LeavePersonalDays {
   deleted_at       DateTime? @db.Timestamptz(6)
   deleted_by       String?   @db.VarChar(255)
   version          Int
+
+  employment      Employment @relation(fields: [employment_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "leave_personal_days_employment_fk")
+  leave_type      LeaveType  @relation(fields: [leave_type_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "leave_personal_days_type_fk")
 
   @@map("leave_personal_days")
 }
