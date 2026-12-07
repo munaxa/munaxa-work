@@ -15,6 +15,7 @@ import {
 } from './navigation';
 import { directionOf, isLanguage, translator, type Language, type Translate } from './locale';
 import type { RailCounts, ShellSession } from './shell-session';
+import { IdNamer } from './id-namer';
 import { OnThisPage } from './on-this-page';
 import { WorkTopBar, nameIn } from './top-bar';
 import { WorkNav, type RailGroup, type RailItem, type RailLabels } from './work-nav';
@@ -293,6 +294,7 @@ export const WorkspaceShell = ({
             {children}
           </div>
           <OnThisPage pathname={pathname} label={t('admin.shell.onThisPage')} />
+          <IdNamer pathname={pathname} language={language} />
         </AppShell>
       </AppShellProvider>
     </div>
