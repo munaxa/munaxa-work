@@ -3,8 +3,10 @@ import { attendanceSummary, dailyAttendance, lateEarly } from './time-reports';
 import { claims } from './claims-report';
 import { leaveBalances, leaveTaken, whoIsOff } from './leave-reports';
 import { comingDates } from './coming-dates-report';
-import { employeeList, headcount, joinersLeavers } from './people-reports';
-import { payrollSummary, salaryChanges, socialSecurity } from './pay-reports';
+import { employeeList } from './employee-list-report';
+import { headcount, joinersLeavers } from './people-reports';
+import { payrollSummary, socialSecurity } from './pay-reports';
+import { salaryChanges } from './salary-changes-report';
 import type { ReportRequest } from './request';
 import type { Sheet, Workbook } from './xlsx';
 
