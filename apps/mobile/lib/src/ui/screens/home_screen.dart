@@ -103,6 +103,7 @@ class _HomeScreenState extends State<HomeScreen> {
   /// Where the phone is, read when Home opens (when already allowed) and again at a punch.
   PunchLocation? _here;
   DateTime? _hereAt;
+  late final ValueNotifier<int> _freshness;
   LocationAccess? _access;
   String? _place;
 
@@ -114,6 +115,7 @@ class _HomeScreenState extends State<HomeScreen> {
     super.initState();
     final cached = AppScope.read(context).screenCache['home'];
     if (cached is HomeData) _data = cached;
+    _freshness = AppScope.read(context).freshness..addListener(_reload);
     _reload();
     _locate(ask: false);
     // The "worked so far" line moves on while the screen is open.
@@ -124,6 +126,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   void dispose() {
+    _freshness.removeListener(_reload);
     _tick?.cancel();
     if (_showPay) SecureScreen.set(false);
     super.dispose();

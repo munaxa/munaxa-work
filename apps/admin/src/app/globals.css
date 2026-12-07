@@ -441,6 +441,39 @@
   background-color: var(--muted);
   color: var(--foreground);
 }
+/* As buttons (Leave): each shows its own section, the chosen one filled in the brand colour. */
+.work-section-tabs {
+  gap: 0.5rem;
+  padding: 0.5rem;
+}
+.work-section-tabs button {
+  padding: 0.5rem 0.875rem;
+  border: 1px solid var(--border);
+  border-radius: 0.625rem;
+  background-color: var(--card);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--foreground);
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease;
+}
+.work-section-tabs button:hover {
+  border-color: var(--color-primary, var(--primary));
+  background-color: var(--muted);
+}
+.work-section-tabs button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.work-section-tabs button[aria-pressed='true'] {
+  border-color: var(--color-primary, var(--primary));
+  background-color: var(--color-primary, var(--primary));
+  color: var(--color-primary-foreground, var(--primary-foreground));
+  font-weight: 600;
+}
 .work-on-this-page-bar a[aria-current='location'] {
   background-color: var(--accent);
   color: var(--accent-foreground);

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="push_channel_id" translatable="false">approvals</string>
+    <string name="push_channel_name">Approvals and requests</string>
+    <string name="push_channel_description">Requests waiting for you and news about your own requests.</string>
+</resources>

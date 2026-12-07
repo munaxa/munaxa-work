@@ -92,6 +92,13 @@ class AppState extends ChangeNotifier {
   /// A push that arrived while the app was open, shown once by the app as a banner.
   final ValueNotifier<ForegroundPush?> foregroundPush = ValueNotifier(null);
 
+  /// Moves on when what the screens show may have changed elsewhere: a notification arrived or was
+  /// tapped, or the app came back to the front. Every open list loads again (owner test, 7 Dec 2026:
+  /// a manager had to pull to refresh to see the request a notification announced).
+  final ValueNotifier<int> freshness = ValueNotifier(0);
+
+  void _refreshScreens() => freshness.value++;
+
   static const _languageKey = 'language';
   static const _lockKey = 'app-lock';
   static const _signInWithKey = 'sign-in-with';
@@ -99,6 +106,9 @@ class AppState extends ChangeNotifier {
 
   /// After this long in the background, an app with the lock on asks again.
   static const lockAfter = Duration(minutes: 5);
+
+  /// After this long away, the open screens load again when the app comes back.
+  static const _refreshAfter = Duration(seconds: 10);
 
   String language = 'en';
 
@@ -259,6 +269,9 @@ class AppState extends ChangeNotifier {
     if (session.phase == SessionPhase.signedIn && punches.pending.isNotEmpty) {
       punches.flush().then((_) => notifyListeners());
     }
+    if (session.phase == SessionPhase.signedIn && since != null && DateTime.now().difference(since) >= _refreshAfter) {
+      _refreshScreens();
+    }
   }
 
   /// Registers this phone for the signed-in person's notifications, once permission is given.
@@ -270,7 +283,10 @@ class AppState extends ChangeNotifier {
     await _registerPush(token);
     await _tokenRefresh?.cancel();
     _tokenRefresh = push.tokenRefreshed.listen((next) => _registerPush(next));
-    _foreground ??= push.received.listen((message) => foregroundPush.value = message);
+    _foreground ??= push.received.listen((message) {
+      foregroundPush.value = message;
+      _refreshScreens();
+    });
   }
 
   StreamSubscription<ForegroundPush>? _foreground;
@@ -304,6 +320,7 @@ class AppState extends ChangeNotifier {
   void _openFromPush(String screen) {
     _openTab = screen == 'approvals' ? 'team' : 'leave';
     foregroundPush.value = null;
+    _refreshScreens();
     notifyListeners();
   }
 
