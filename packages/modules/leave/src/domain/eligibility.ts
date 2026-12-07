@@ -34,6 +34,18 @@ export interface RequestFacts {
   /** What this employment has already taken of this type in this leave year. */
   readonly takenThisYearMinutes: number;
   readonly balanceMinutes: number;
+  /**
+   * Minutes this person has already asked for of this type and year that are still waiting for a
+   * decision. They are not consumed yet, but they are spoken for: three one-day requests against one
+   * day left must not all pass (owner ask, 7 Dec 2026).
+   */
+  readonly pendingMinutes: number;
+  /** Whether this person's days of this type come from a balance (HR gave them leave days). */
+  readonly balanceTracked: boolean;
+  /** Days HR opened ahead for this person and type, as minutes below zero. Zero when none. */
+  readonly advanceMinutes: number;
+  /** The length of one of the request's days, to tell the person their figures in days. */
+  readonly dayMinutes: number;
   /** Today, as a civil date in the relevant zone. Supplied, never read from a clock here. */
   readonly today: string;
   /** Whether a blackout period covers any date of the request. */
@@ -155,23 +167,43 @@ const checkAttachment = (policy: LeavePolicyState, facts: RequestFacts): LeaveRe
 /**
  * The balance floor.
  *
- * Three states, and the difference between two of them is the whole reason the column is nullable:
- * **absent** means the policy sets no floor and a deficit of any size is permitted; **zero** means
- * a deficit is prohibited outright; **N** means the balance may go as far as `-N` and no further.
- * Collapsing absent into zero would have an unconfigured policy silently prohibit something.
+ * The policy's own floor: **absent** means the policy sets none, **zero** prohibits a deficit,
+ * **N** lets the balance go as far as `-N`. Since 7 Dec 2026 (owner ask) an absent floor is read as
+ * zero for a leave type whose days come from a balance — HR gave this person leave days of it — so
+ * nobody silently spends next year's leave; a type with no balance at all (sick, unpaid) keeps no
+ * floor. The one way below zero beyond the policy is HR opening days ahead for this person
+ * (`advance.ts`). Requests still waiting count against what is left.
  */
 const checkBalance = (policy: LeavePolicyState, facts: RequestFacts): LeaveResult<true> => {
-  const limit = policy.negativeBalanceLimitMinutes;
+  const configured = policy.negativeBalanceLimitMinutes;
 
-  if (limit === undefined) return accept(true);
+  if (configured === undefined && !facts.balanceTracked) return accept(true);
 
-  const after = facts.balanceMinutes - facts.totalMinutes;
+  const limit = (configured ?? 0) + facts.advanceMinutes;
+  const left = facts.balanceMinutes - facts.pendingMinutes;
+  const after = left - facts.totalMinutes;
 
   if (after >= -limit) return accept(true);
-  if (limit === 0) return refuse('insufficient_balance', { short: String(-after) });
+  if (limit === 0) {
+    return refuse('insufficient_balance', {
+      left: inDays(Math.max(0, left), facts.dayMinutes),
+      asked: inDays(facts.totalMinutes, facts.dayMinutes),
+      waiting: inDays(facts.pendingMinutes, facts.dayMinutes),
+    });
+  }
 
   return refuse('exceeds_negative_balance_limit', {
-    short: String(-after - limit),
-    permitted: String(limit),
+    short: inDays(-after - limit, facts.dayMinutes),
+    permitted: inDays(limit, facts.dayMinutes),
   });
 };
+
+/** Minutes as days, to one decimal place where it is not whole ("2", "1.5"). */
+const inDays = (minutes: number, dayMinutes: number): string => {
+  const days = Math.round((minutes / (dayMinutes > 0 ? dayMinutes : DEFAULT_DAY)) * 10) / 10;
+
+  return String(days);
+};
+
+/** Only for the wording, when a request has no day with a length: eight hours. */
+const DEFAULT_DAY = 480;

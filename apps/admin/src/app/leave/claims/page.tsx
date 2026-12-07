@@ -1,7 +1,9 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 
+import { ClaimFigures } from '../../../leave/claim-look';
 import { ClaimQueue, ClaimTypeForm, ClaimTypes } from '../../../leave/claims';
+import { Hero } from '../../../leave/palette';
 import type { ClaimTypeView, ClaimView } from '../../../leave/claim-values';
 import { apiRead } from '../../../shell/api-request';
 import { employmentNames } from '../../../shell/choices';
@@ -36,17 +38,17 @@ const ClaimsPage = async ({ searchParams }: PageProps): Promise<ReactNode> => {
     <div
       dir={directionOf(language)}
       lang={language}
-      className="mx-auto flex max-w-3xl flex-col gap-6 p-8"
+      className="mx-auto flex max-w-4xl flex-col gap-6 p-8"
     >
-      <header className="flex flex-col gap-1">
-        <a className="text-sm underline underline-offset-4" href={`/leave?lang=${language}`}>
-          {t('admin.leaveSetup.back')}
-        </a>
-        <h1 className="text-2xl font-semibold">{t('admin.claims.title')}</h1>
-        <p className="text-sm text-muted-foreground">{t('admin.claims.lead')}</p>
-      </header>
+      <Hero
+        back={`/leave?lang=${language}`}
+        backLabel={t('admin.leaveSetup.back')}
+        title={t('admin.claims.title')}
+        lead={t('admin.claims.lead')}
+      />
 
       <FlashBanner flash={context.flash} language={language} />
+      {canRead ? <ClaimFigures t={t} claims={claims ?? []} /> : null}
 
       {canRead ? (
         <ClaimQueue

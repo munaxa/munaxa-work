@@ -1,10 +1,15 @@
-import { success, type Query, type QueryHandler } from '@work/kernel';
+import { success, type Query, type QueryHandler, type Transaction } from '@work/kernel';
 
 import { accrue } from '../domain/accrual.js';
 import { figuresFrom } from '../domain/balance.js';
-import { leaveYearFor } from '../domain/leave-year.js';
+import { isoOf, leaveYearFor } from '../domain/leave-year.js';
+import { notYetEarned } from '../domain/yearly-days.js';
+import type { BalanceState } from '../domain/balance.js';
+import type { LeavePolicyState } from '../domain/leave-policy.js';
 import { balanceView, ledgerView } from './leave-views.js';
 import { notFound } from './leave-context.js';
+import { resolvePolicy } from './policy-resolution.js';
+import type { EmploymentForLeave } from './leave-ports.js';
 import { LeavePermissions } from './leave-permissions.js';
 import type {
   LeaveBalanceView,
@@ -69,9 +74,61 @@ export const readBalancesHandler = (
         ...(query.leaveYearStart === undefined ? {} : { leaveYearStart: query.leaveYearStart }),
       });
 
-      return success({ items: page.items.map(balanceView), total: page.total });
+      return success({
+        items: await withEarning(transaction, dependencies, page.items),
+        total: page.total,
+      });
     }),
 });
+
+/**
+ * Each balance with the part of its year's days not earned yet today (`yearly-days.ts`), by the
+ * rule that applies to that person (security review L-7), so the screens show what the request
+ * check will allow. Reads are cached per person and per person and type.
+ */
+const withEarning = async (
+  transaction: Transaction,
+  dependencies: LeaveDependencies,
+  balances: readonly BalanceState[],
+): Promise<readonly LeaveBalanceView[]> => {
+  const today = isoOf(dependencies.clock.now());
+  const people = new Map<string, EmploymentForLeave | undefined>();
+  const rules = new Map<string, Pick<LeavePolicyState, 'serviceBands'>>();
+  const views: LeaveBalanceView[] = [];
+
+  for (const balance of balances) {
+    if (!people.has(balance.employmentId)) {
+      people.set(
+        balance.employmentId,
+        await dependencies.employment.find(balance.employmentId, today),
+      );
+    }
+    const employment = people.get(balance.employmentId);
+    const key = `${balance.employmentId}:${balance.leaveTypeId}`;
+
+    if (employment !== undefined && !rules.has(key)) {
+      const resolved = await resolvePolicy(transaction, dependencies, {
+        employment,
+        leaveTypeId: balance.leaveTypeId,
+        onDate: today,
+      });
+      rules.set(key, resolved.ok ? resolved.value.policy : {});
+    }
+
+    const pending = notYetEarned(rules.get(key) ?? {}, balance, employment?.startDate, today);
+    const view = balanceView(balance);
+    views.push(
+      pending > 0
+        ? {
+            ...view,
+            availableMinutes: view.availableMinutes - pending,
+            notYetEarnedMinutes: pending,
+          }
+        : view,
+    );
+  }
+  return views;
+};
 
 export interface ReadBalanceAsOf extends Query {
   readonly queryName: 'leave.balance-as-of';

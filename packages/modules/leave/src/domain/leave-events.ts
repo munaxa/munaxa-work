@@ -48,6 +48,10 @@ export const LeaveEvents = {
   typeRevised: 'leave.type.revised',
   /** A published rule's request limits changed (owner ask, 6 Dec 2026): before and after. */
   policyLimitsRevised: 'leave.policy.limits-revised',
+  /** A rule's yearly days by years of service or its carry-over changed (7 Dec 2026). */
+  policyYearlyDaysRevised: 'leave.policy.yearly-days-revised',
+  /** HR set or cleared one person's own yearly days (7 Dec 2026). */
+  personalDaysChanged: 'leave.personal-days.changed',
 } as const;
 
 export type LeaveEventName = (typeof LeaveEvents)[keyof typeof LeaveEvents];

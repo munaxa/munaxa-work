@@ -22,6 +22,12 @@ import { RequestsSection } from '../../../../leave/register';
 
 import { actorJobs } from '../../../../shell/actors';
 import { jobLookup, jobPeople, type JobPerson } from '../../../../shell/choices';
+import { apiRead } from '../../../../shell/api-request';
+import { FlashBanner } from '../../../../shell/form-kit';
+import { pageContext } from '../../../../shell/page-context';
+import { holds } from '../../../../shell/session-profile';
+import { PersonalDays, type PersonalDaysView } from '../../../../leave/personal-days';
+import { AdvanceLeave, type AdvanceView } from '../../../../leave/advance-leave';
 /**
  * One employment's leave standing — the screen that answers "why is this balance that number".
  *
@@ -93,8 +99,79 @@ const StandingSections = ({
       names={names}
       actors={actors}
     />
-    <RequestsSection t={t} language={language} requests={standing.requests} />
+    <RequestsSection t={t} language={language} requests={standing.requests} typeNames={names} />
   </Stack>
+);
+
+/** Who adjusted these balances, named once for the page. */
+const adjustersOf = async (
+  standing: Awaited<ReturnType<typeof loadStanding>>,
+  language: Language,
+): Promise<ReadonlyMap<string, JobPerson>> => {
+  const adjusters = (standing.adjustments?.items ?? []).map((one) => one.adjustedBy);
+  return adjusters.length === 0
+    ? new Map<string, JobPerson>()
+    : actorJobs(adjusters, jobLookup(await jobPeople(language)), language);
+};
+
+/** The employment's standing, once something answered: who, which type, advances, sections. */
+const StandingBody = ({
+  t,
+  language,
+  standing,
+  employmentId,
+  leaveTypeId,
+  context,
+  advances,
+  personal,
+  names,
+  actors,
+}: {
+  readonly t: ReturnType<typeof leaveTranslator>;
+  readonly language: Language;
+  readonly standing: Awaited<ReturnType<typeof loadStanding>>;
+  readonly employmentId: string;
+  readonly leaveTypeId: string | undefined;
+  readonly context: Awaited<ReturnType<typeof pageContext>>;
+  readonly advances: readonly AdvanceView[];
+  readonly personal: readonly PersonalDaysView[];
+  readonly names: ReadonlyMap<string, string>;
+  readonly actors: ReadonlyMap<string, JobPerson>;
+}): ReactNode => (
+  <>
+    <StandingIdentity t={t} language={language} standing={standing} employmentId={employmentId} />
+
+    <TypeChooser
+      t={t}
+      language={language}
+      types={standing.types}
+      employmentId={employmentId}
+      selected={leaveTypeId}
+    />
+
+    <FlashBanner flash={context.flash} language={language} />
+    <AdvanceLeave
+      t={context.t}
+      back={context.back}
+      employmentId={employmentId}
+      advances={advances}
+      types={standing.types ?? []}
+      names={names}
+      canChange={holds(context.profile, 'leave.adjust')}
+    />
+    {holds(context.profile, 'leave.adjust') ? (
+      <PersonalDays
+        t={context.t}
+        back={context.back}
+        employmentId={employmentId}
+        rows={personal}
+        types={standing.types ?? []}
+        names={names}
+      />
+    ) : null}
+
+    <StandingSections t={t} language={language} standing={standing} names={names} actors={actors} />
+  </>
 );
 
 const LeaveStandingPage = async ({ params, searchParams }: PageProps): Promise<ReactNode> => {
@@ -105,16 +182,24 @@ const LeaveStandingPage = async ({ params, searchParams }: PageProps): Promise<R
   const leaveTypeId = single(parameters['leaveTypeId']);
   const t = leaveTranslator(language);
 
-  const standing = await loadStanding(employmentId, {
-    ...(leaveTypeId === undefined ? {} : { leaveTypeId }),
-    onDate: todayIn(new Date()),
-  });
+  const context = await pageContext(
+    `/leave/balances/${encodeURIComponent(employmentId)}`,
+    searchParams,
+  );
+  const [standing, advances, personal] = await Promise.all([
+    loadStanding(employmentId, {
+      ...(leaveTypeId === undefined ? {} : { leaveTypeId }),
+      onDate: todayIn(new Date()),
+    }),
+    apiRead<{ readonly items: readonly AdvanceView[] }>(
+      `/leave/advances?employmentId=${encodeURIComponent(employmentId)}`,
+    ),
+    apiRead<{ readonly items: readonly PersonalDaysView[] }>(
+      `/leave/personal-days?employmentId=${encodeURIComponent(employmentId)}`,
+    ),
+  ]);
   const names = namesOf(standing.types, language);
-  const adjusters = (standing.adjustments?.items ?? []).map((one) => one.adjustedBy);
-  const actors =
-    adjusters.length === 0
-      ? new Map<string, JobPerson>()
-      : await actorJobs(adjusters, jobLookup(await jobPeople(language)));
+  const actors = await adjustersOf(standing, language);
 
   return (
     <div dir={directionOf(language)} lang={language}>
@@ -131,30 +216,18 @@ const LeaveStandingPage = async ({ params, searchParams }: PageProps): Promise<R
             description={t('leave.notice.unauthenticated')}
           />
         ) : (
-          <>
-            <StandingIdentity
-              t={t}
-              language={language}
-              standing={standing}
-              employmentId={employmentId}
-            />
-
-            <TypeChooser
-              t={t}
-              language={language}
-              types={standing.types}
-              employmentId={employmentId}
-              selected={leaveTypeId}
-            />
-
-            <StandingSections
-              t={t}
-              language={language}
-              standing={standing}
-              names={names}
-              actors={actors}
-            />
-          </>
+          <StandingBody
+            t={t}
+            language={language}
+            standing={standing}
+            employmentId={employmentId}
+            leaveTypeId={leaveTypeId}
+            context={context}
+            advances={advances?.items ?? []}
+            personal={personal?.items ?? []}
+            names={names}
+            actors={actors}
+          />
         )}
 
         <StandingBoundaries t={t} />

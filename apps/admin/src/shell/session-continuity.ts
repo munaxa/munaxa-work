@@ -87,14 +87,8 @@ export const safeReturnTo = (requested: string | undefined): string =>
     ? requested
     : '/';
 
-/**
- * When the access token says it expires, in milliseconds, or `undefined` when it cannot be read.
- *
- * **A routing hint, never an authorization.** The token is not verified here and nothing is
- * granted on what this returns: the API verifies every token on every request. Reading `exp` only
- * lets the portal refresh before it sends a token the API is about to refuse, instead of after.
- */
-export const accessTokenExpiresAt = (token: string): number | undefined => {
+/** One numeric claim of the access token, in milliseconds; read, never verified. */
+const claimMs = (token: string, name: 'exp' | 'iat'): number | undefined => {
   const payload = token.split('.')[1];
   if (payload === undefined || payload === '') return undefined;
 
@@ -102,12 +96,27 @@ export const accessTokenExpiresAt = (token: string): number | undefined => {
     const base64 = payload.replace(/-/g, '+').replace(/_/g, '/');
     const claims: unknown = JSON.parse(atob(base64));
     if (typeof claims !== 'object' || claims === null) return undefined;
-    const exp = (claims as { readonly exp?: unknown }).exp;
-    return typeof exp === 'number' && Number.isFinite(exp) ? exp * 1_000 : undefined;
+    const value = (claims as Readonly<Record<string, unknown>>)[name];
+    return typeof value === 'number' && Number.isFinite(value) ? value * 1_000 : undefined;
   } catch {
     return undefined;
   }
 };
+
+/**
+ * When the access token says it expires, in milliseconds, or `undefined` when it cannot be read.
+ *
+ * **A routing hint, never an authorization.** The token is not verified here and nothing is
+ * granted on what this returns: the API verifies every token on every request. Reading `exp` only
+ * lets the portal refresh before it sends a token the API is about to refuse, instead of after.
+ */
+export const accessTokenExpiresAt = (token: string): number | undefined => claimMs(token, 'exp');
+
+/**
+ * When the access token was issued, in milliseconds: the last time Identity renewed the session,
+ * which is when its idle clock last restarted. Same hint-only rule as `accessTokenExpiresAt`.
+ */
+export const accessTokenIssuedAt = (token: string): number | undefined => claimMs(token, 'iat');
 
 /** Whether this access cookie can still be sent, as far as the portal can tell. */
 export const isUsable = (token: string | undefined, nowMs: number): boolean => {

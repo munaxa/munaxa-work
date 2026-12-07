@@ -95,6 +95,36 @@ export const carryOverExpiresOn = (
 export const expiringMinutes = (carriedInMinutes: number, consumedSinceMinutes: number): number =>
   Math.max(0, carriedInMinutes - Math.max(0, consumedSinceMinutes));
 
+/**
+ * What a balance carries at its year's close, keeping carried days to one year (owner ask, 7 Dec
+ * 2026: "the employee can use the last one year annual leaves and first deduction from them").
+ *
+ * Days carried into this year are spent first, so what is left of them at the close is
+ * `carriedIn - used`, less what an expiry run already took. That part lapses here instead of
+ * moving again: last year's days are usable for this one year only. The rest of the balance (this
+ * year's own unused days) carries by the policy's method and cap. Used and expired minutes are
+ * positive on the balance.
+ */
+export const carryOverAtClose = (
+  settings: CarryOverSettings,
+  balance: {
+    readonly availableMinutes: number;
+    readonly carriedInMinutes: number;
+    readonly consumedMinutes: number;
+    readonly expiredMinutes: number;
+  },
+): LeaveResult<CarryOverOutcome> => {
+  const available = Math.max(0, balance.availableMinutes);
+  const stillCarried = expiringMinutes(
+    balance.carriedInMinutes,
+    balance.consumedMinutes + balance.expiredMinutes,
+  );
+  const own = carryOverFor(settings, available - Math.min(available, stillCarried));
+
+  if (!own.ok) return own;
+  return accept(outcome(available, own.value.carriedInMinutes, own.value.basis));
+};
+
 const outcome = (available: number, carried: number, basis: string): CarryOverOutcome => ({
   carriedOutMinutes: available,
   carriedInMinutes: carried,

@@ -14,8 +14,11 @@ import type { LeaveDependencies } from './leave-dependencies.js';
  * a single "cancel" that behaved differently depending on state would hide the difference from
  * whoever reads the audit trail.
  *
- * - **Withdrawal** is the requester taking back their own undecided request. No ledger effect,
- *   because nothing was consumed. Refused once any decision exists.
+ * - **Withdrawal** is the requester taking back their own request while it still waits. No ledger
+ *   effect, because nothing is consumed before the last approval. A request with some approval
+ *   steps done but not all may still be withdrawn (owner ask, 7 Dec 2026: "I should be able to
+ *   cancel it before it gets the 2 approvals"); once fully approved or rejected the state machine
+ *   refuses it, and an approved one is cancelled instead.
  * - **Cancellation** unmakes an *approved* request. It writes a **reversal** against the original
  *   consumption — never a deletion — and records who cancelled it and why.
  *
@@ -38,7 +41,8 @@ export interface LeaveRequestWithdrawn {
 }
 
 /**
- * Withdrawal: the requester taking back their own undecided request.
+ * Withdrawal: the requester taking back their own request while it still waits, including one
+ * that has passed some of its approval steps but not the last.
  *
  * No ledger effect, because nothing was consumed. The day rows are removed so the dates stop
  * blocking anybody — including the requester, who may want to ask for them differently.
@@ -54,15 +58,6 @@ export const withdrawLeaveRequestHandler = (
       const found = await dependencies.stores.requests.byId(transaction, command.leaveRequestId);
 
       if (found === undefined) return notFound<LeaveRequestWithdrawn>('leave request');
-
-      const decisions = await dependencies.stores.decisions.forRequest(transaction, found.id);
-
-      if (decisions.length > 0) {
-        return refusedBy<LeaveRequestWithdrawn>({
-          reason: 'already_decided',
-          messageKey: 'leave.rejection.already_decided',
-        });
-      }
 
       const request = LeaveRequest.rehydrate(found);
       const withdrawn = request.withdraw(dependencies.clock.now());

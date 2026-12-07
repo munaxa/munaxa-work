@@ -1,6 +1,8 @@
 import { Alert, Page, Section } from '@munaxa/ui';
 import type { ReactNode } from 'react';
 
+import { cookies } from 'next/headers';
+
 import { apiGet, signInUrl, type ApiOutcome } from '../shell/api';
 import { AccessState, type AccessProblem } from '../shell/access-state';
 import { BASE_PATH } from '../shell/base-path';
@@ -12,6 +14,8 @@ import {
   type Translate,
 } from '../shell/locale';
 import { PortalHeader } from '../shell/portal-header';
+import { PLATFORM_SESSION_COOKIE, accessTokenIssuedAt } from '../shell/session';
+import { SessionKeepAlive } from '../shell/session-keep-alive';
 import { Members } from '../team/members';
 import { TeamClaims } from '../team/claims';
 import { TeamRequests } from '../team/requests';
@@ -86,16 +90,15 @@ const HomePage = async ({ searchParams }: PageProps): Promise<ReactNode> => {
   const t = translator(language);
   const members = await apiGet<Paged<EmploymentSummary>>('/my-team/leave/members');
   const problem = problemOf(members);
+  const signedIn = members.kind !== 'unauthenticated';
+  // When Identity last renewed the session, so the keep-alive renews before its idle limit.
+  const token = (await cookies()).get(PLATFORM_SESSION_COOKIE)?.value;
+  const renewedAt = token === undefined ? undefined : accessTokenIssuedAt(token);
 
   return (
     <main lang={language} dir={directionOf(language)} className="mx-auto max-w-4xl p-4 sm:p-8">
       <Page gap={6}>
-        <PortalHeader
-          t={t}
-          language={language}
-          basePath={BASE_PATH}
-          signedIn={members.kind !== 'unauthenticated'}
-        />
+        <PortalHeader t={t} language={language} basePath={BASE_PATH} signedIn={signedIn} />
         {problem === undefined ? (
           <Team members={itemsOf(members)} language={language} parameters={parameters} />
         ) : (
@@ -107,6 +110,7 @@ const HomePage = async ({ searchParams }: PageProps): Promise<ReactNode> => {
           />
         )}
       </Page>
+      {signedIn ? <SessionKeepAlive {...(renewedAt === undefined ? {} : { renewedAt })} /> : null}
     </main>
   );
 };

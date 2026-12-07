@@ -447,7 +447,11 @@
         "after2": "Needed for more than 2 days",
         "after3": "Needed for more than 3 days"
       },
-      "codeOptionalHint": "Optional. A short unique code, for example sick. Made from the English name when left empty."
+      "codeOptionalHint": "Optional. A short unique code, for example sick. Made from the English name when left empty.",
+      "counted": {
+        "days": "In days",
+        "hours": "In hours"
+      }
     },
     "org": {
       "setup": "Set up your company",
@@ -692,7 +696,15 @@
       "leaveTypeChanged": "Leave type changed.",
       "leaveLimitsChanged": "Limits changed.",
       "standInSet": "Stand-in saved.",
-      "standInWithdrawn": "Stand-in withdrawn."
+      "standInWithdrawn": "Stand-in withdrawn.",
+      "weekendSaved": "Weekend saved. Leave from now on skips these days.",
+      "advanceOpened": "Days from next year opened.",
+      "advanceClosed": "Days from next year closed.",
+      "yearlyDaysSaved": "Yearly days saved.",
+      "leaveYearStarted": "Leave year started: last year closed and this year's days given.",
+      "carriedDaysEnded": "Carried days whose months are up have ended.",
+      "personalDaysSaved": "This person's yearly days saved.",
+      "personalDaysCleared": "This person follows the rule again."
     },
     "unit": {
       "day": {
@@ -1202,6 +1214,14 @@
         "waiting": "waiting now",
         "notYet": "not yet",
         "notNeeded": "not needed"
+      },
+      "figures": {
+        "hr": "Waiting for HR",
+        "manager": "Waiting for managers",
+        "approved": "Approved",
+        "rejected": "Rejected",
+        "overtimeHours": "Overtime hours approved",
+        "expenses": "Expense claims"
       }
     },
     "hire": {
@@ -1328,6 +1348,68 @@
       "from": "First day",
       "to": "Last day",
       "managerRole": "The stand-in needs the Manager role in Work to decide. Give it under Roles if they do not have it."
+    },
+    "weekend": {
+      "title": "Weekend",
+      "lead": "Tick the days nobody works. Leave never counts them: a request from Thursday to Sunday is two days when the weekend is Friday and Saturday. In Jordan the weekend is usually Friday and Saturday; some companies rest on Friday only.",
+      "days": "Weekend days",
+      "save": "Save the weekend",
+      "notSet": "The company weekend is not set yet. Ask the HR manager or the organisation administrator to set it."
+    },
+    "advance": {
+      "title": "Leave from next year",
+      "lead": "Leave whose days come from a balance cannot go below what is left. Open days ahead here when HR agrees this person may use next year’s leave; next year’s days pay them back.",
+      "none": "Nothing is open from next year.",
+      "aType": "A leave type",
+      "upTo": "up to {days} days below zero",
+      "until": "until {date}, then it ends by itself",
+      "close": "Close",
+      "open": "Open days from next year",
+      "openLead": "Say how many days below zero this person may go for this leave type, and why.",
+      "type": "Leave type",
+      "days": "Days (of eight hours)",
+      "note": "Why (required)"
+    },
+    "yearly": {
+      "title": "Yearly leave days",
+      "lead": "How many days a year people get by years of service, what happens to unused days, and starting a new leave year. Days are earned a twelfth each month.",
+      "noBands": "No yearly days set yet.",
+      "band": "From {years} years: {days} days",
+      "formTitle": "Days a year by years of service",
+      "formLead": "One row per step. The first row is from 0 years. Years are counted on the first day of the leave year; someone who joins during the year gets the share for the months left. Leave a row's days empty to remove it.",
+      "fromYears": "From full years of service",
+      "days": "Days a year",
+      "carryLabel": "Unused days at the year end",
+      "capDays": "Most days that move (when capped)",
+      "months": "Months they can be used",
+      "monthsHint": "Empty: until the end of the next year. Carried days are always used first, and never move a second time.",
+      "save": "Save yearly days",
+      "carry": {
+        "none": "Unused days are lost at the year end.",
+        "all": "All unused days move to the next year",
+        "upTo": "Up to {days} unused days move to the next year",
+        "capped": "Up to a number of days move"
+      },
+      "until": {
+        "yearEnd": "and can be used until that year ends. They are used first.",
+        "months": "and can be used for {months} months. They are used first."
+      },
+      "startTitle": "Start a leave year",
+      "startLead": "Closes the year before (its unused days move by the rule above), then gives everyone their days for this year. Safe to press again: nobody gets the same year twice.",
+      "year": "Leave year",
+      "start": "Start this leave year",
+      "endCarried": "End carried days whose months are up",
+      "notYet": "That leave year has not started yet. Start it on or after its first day."
+    },
+    "personalDays": {
+      "title": "This person's own yearly days",
+      "lead": "Used instead of the years-of-service rule when the year's days are given. Takes effect from the next leave year you start.",
+      "none": "This person follows the rule.",
+      "perYear": "{days} days a year",
+      "clear": "Back to the rule",
+      "set": "Set this person's yearly days",
+      "days": "Days a year",
+      "save": "Save"
     }
   }
 }

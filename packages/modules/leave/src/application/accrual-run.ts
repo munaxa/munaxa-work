@@ -3,7 +3,9 @@ import { evaluateRule, type Transaction } from '@work/kernel';
 import { accrue } from '../domain/accrual.js';
 import { entitlement } from '../domain/entitlement.js';
 import { leaveYearFor, type LeaveYear } from '../domain/leave-year.js';
+import { bandMinutesFor, fullYearsOn } from '../domain/yearly-days.js';
 import { appendToLedger } from './ledger-writer.js';
+import { ruleCovers } from './policy-resolution.js';
 import type { LeavePolicyState } from '../domain/leave-policy.js';
 import type { EmploymentForLeave } from './leave-ports.js';
 import type { LeaveDependencies } from './leave-dependencies.js';
@@ -57,14 +59,34 @@ export const accrueOne = async (
   // This run already granted this employment. The read is what turns a retry into a no-op; the
   // unique index is what guarantees it under concurrency.
   if (already !== undefined) return 'skipped';
+  if (!(await ruleCovers(transaction, dependencies, context.policy, employment, leaveYear.start))) {
+    return 'skipped';
+  }
+  // Yearly days by band are one grant a year whatever run gave it (security review M-1, 7 Dec):
+  // a second run over other dates of the same year must not give the year again.
+  if (context.policy.accrualMethod === 'service_band') {
+    const granted = await dependencies.stores.entitlements.forBucket(transaction, {
+      employmentId: employment.employmentId,
+      leaveTypeId: context.policy.leaveTypeId,
+      leaveYearStart: leaveYear.start,
+    });
+    if (granted.some((one) => one.source === 'accrual')) return 'skipped';
+  }
 
+  const personal = await dependencies.stores.personalDays.current(
+    transaction,
+    employment.employmentId,
+    context.policy.leaveTypeId,
+  );
   const computed = accrue(context.policy, {
     employmentStartDate: employment.startDate,
     periodStart: context.periodStart,
     periodEnd: context.periodEnd,
     leaveYearStart: leaveYear.start,
     leaveYearEnd: leaveYear.end,
-    ...bandFor(context.policy, employment),
+    ...(personal === undefined
+      ? bandFor(context.policy, employment, leaveYear.start)
+      : { bandMinutes: personal.minutesPerYear }),
   });
 
   if (!computed.ok) return 'refused';
@@ -79,7 +101,11 @@ export const accrueOne = async (
 };
 
 /**
- * The service band a rule resolved to, for `service_band` policies.
+ * The service band for `service_band` policies: from the bands HR set on the policy, by full years
+ * of service on the first day of the leave year (`yearly-days.ts`), else from a rule.
+ *
+ * A person HR gave their own yearly days to (`personal-days.ts`) skips this: theirs is used. It
+ * counts only where the policy gives days by band, which is what setting yearly days makes it.
  *
  * Evaluated here rather than inside `accrue`, because the accrual function is pure and a rule
  * engine needs facts and produces a trace. The outcome the pack's rule carries is a number of
@@ -89,8 +115,17 @@ export const accrueOne = async (
 const bandFor = (
   policy: LeavePolicyState,
   employment: EmploymentForLeave,
+  leaveYearStart: string,
 ): { readonly bandMinutes?: number } => {
-  if (policy.accrualMethod !== 'service_band' || policy.eligibilityRule === undefined) return {};
+  if (policy.accrualMethod !== 'service_band') return {};
+  if (policy.serviceBands !== undefined && policy.serviceBands.length > 0) {
+    const minutes = bandMinutesFor(
+      policy.serviceBands,
+      fullYearsOn(employment.startDate, leaveYearStart),
+    );
+    return minutes === undefined ? {} : { bandMinutes: minutes };
+  }
+  if (policy.eligibilityRule === undefined) return {};
 
   const evaluation = evaluateRule(policy.eligibilityRule, {
     employmentStatus: employment.status,

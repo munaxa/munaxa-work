@@ -14,11 +14,22 @@ const BATCH = 100;
 interface UserJob {
   readonly workforceUserId: string;
   readonly employmentId?: string;
+  /** For a member with no job (an administrator): their display name by language. */
+  readonly displayName?: Readonly<Record<string, string>>;
 }
+
+/** A member with no job, named by display name alone (owner ask 7 Dec 2026). */
+const memberOnly = (found: UserJob, language: string): JobPerson | undefined => {
+  const name = found.displayName?.[language] ?? Object.values(found.displayName ?? {})[0];
+  return name === undefined || name.trim() === ''
+    ? undefined
+    : { employmentId: '', name, number: '', ended: false };
+};
 
 export const actorJobs = async (
   actors: readonly (string | undefined)[],
   jobs: ReadonlyMap<string, JobPerson>,
+  language = 'en',
 ): Promise<ReadonlyMap<string, JobPerson>> => {
   const users = [
     ...new Set(
@@ -40,8 +51,9 @@ export const actorJobs = async (
   );
   const named = new Map<string, JobPerson>();
   for (const found of answers.flatMap((answer) => answer ?? [])) {
-    if (found?.employmentId === undefined) continue;
-    const job = jobs.get(found.employmentId);
+    if (found === undefined) continue;
+    const job =
+      found.employmentId === undefined ? memberOnly(found, language) : jobs.get(found.employmentId);
     if (job !== undefined) named.set(`user:${found.workforceUserId}`, job);
   }
   return named;

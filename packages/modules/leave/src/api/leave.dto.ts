@@ -9,6 +9,7 @@ import {
   IsUUID,
   Length,
   Matches,
+  Max,
   Min,
   ValidateNested,
 } from 'class-validator';
@@ -290,4 +291,37 @@ export class LeaveYearBody {
   @IsInt()
   @Min(1)
   public readonly limit?: number;
+}
+
+export class OpenLeaveAdvanceBody {
+  @ApiProperty()
+  @IsUUID()
+  public readonly employmentId!: string;
+
+  @ApiProperty()
+  @IsUUID()
+  public readonly leaveTypeId!: string;
+
+  @ApiProperty({
+    description: 'How far below zero the balance may go, in minutes. A year at most.',
+  })
+  @IsInt()
+  @Min(1)
+  @Max(527040)
+  public readonly allowedMinutes!: number;
+
+  @ApiProperty({ description: 'Required: why this person may take leave ahead.' })
+  @IsString()
+  @Length(1, 512)
+  public readonly note!: string;
+}
+
+export class CloseLeaveAdvanceBody {
+  @ApiProperty()
+  @IsUUID()
+  public readonly employmentId!: string;
+
+  @ApiProperty()
+  @IsUUID()
+  public readonly leaveTypeId!: string;
 }

@@ -3,69 +3,53 @@
 import { useEffect, type ReactNode } from 'react';
 
 import { IDENTITY_REFRESH_PATH } from './session-continuity';
+import { exclusively, lastRenewed, remember } from './refresh-lock';
 
 /**
- * Keeps a person who is working signed in (owner ask 6 Dec 2026: "it signs me out while working").
+ * Keeps a person who is working signed in (owner asks 6 and 7 Dec 2026: "it signs me out while
+ * working", "the admin website times out quickly").
  *
- * The access cookie lasts fifteen minutes and was renewed only when a page was opened after it had
- * run out. Somebody filling in one long form (drawing a work site, choosing people for a rule) opened
- * no page for longer than that, so the form was sent with an expired cookie and they were told they
- * were signed out; Identity's fifteen-minute idle limit then ended the session too.
+ * Identity ends a session fifteen minutes after it was last *renewed*, not after the person last
+ * did something: reading pages through the Work API does not count. The first version renewed only
+ * after eight minutes on one page, and its clock restarted on every page opened, so a person moving
+ * between screens never renewed at all. Measured on Testing, 7 Dec: signed in 08:32, worked until
+ * 08:44, stepped away, came back at 08:57 after thirteen quiet minutes and was signed out, because
+ * the session had not been renewed since 08:32.
  *
- * While the person is using the page (a key, a click, a touch or a scroll in the last `ACTIVE_MS`),
- * this renews the session at most every `RENEW_MS` through the same Identity endpoint the refresh
- * page uses. An untouched screen is not renewed, so it still signs out on Identity's idle limit.
+ * Now the clock starts when the access token was issued (`renewedAt`, read by the server from the
+ * cookie), and any key, click, touch or scroll more than `RENEW_MS` after the last renewal renews
+ * at once. Identity's idle clock therefore trails the person's own by at most `RENEW_MS`, so the
+ * fifteen-minute idle limit means about fifteen minutes away from the keyboard. An untouched screen
+ * is never renewed, so it still signs out.
  *
  * Security review of munaxa-work#121: tabs share one renewal through a Web Lock and the last renewal
  * time in `localStorage`, because two refreshes of one token at once look like token reuse and end
  * the session; a refusal (401/403) stops this for the page, leaving the refresh page to decide.
  */
 
-const RENEW_MS = 8 * 60 * 1000;
-const ACTIVE_MS = 3 * 60 * 1000;
+const RENEW_MS = 2 * 60 * 1000;
 const CHECK_MS = 30 * 1000;
-const LOCK = 'munaxa-work-refresh';
-const LAST_RENEWED = 'munaxa-work-last-refresh';
 const EVENTS = ['keydown', 'pointerdown', 'touchstart', 'scroll', 'input'] as const;
 
-const lastRenewed = (fallback: number): number => {
-  try {
-    const stored = Number(window.localStorage.getItem(LAST_RENEWED));
-    return Number.isFinite(stored) && stored > 0 ? stored : fallback;
-  } catch {
-    return fallback;
-  }
-};
-
-const remember = (at: number): void => {
-  try {
-    window.localStorage.setItem(LAST_RENEWED, String(at));
-  } catch {
-    // Storage refused (private mode): this tab still renews on its own clock.
-  }
-};
-
-/** Runs `work` holding the shared lock where the browser has one, else directly. */
-const exclusively = async (work: () => Promise<void>): Promise<void> => {
-  const locks = (navigator as Navigator & { locks?: LockManager }).locks;
-  if (locks === undefined) {
-    await work();
-    return;
-  }
-  await locks.request(LOCK, work);
-};
-
-export const SessionKeepAlive = (): ReactNode => {
+export const SessionKeepAlive = ({
+  renewedAt,
+}: {
+  /** When the current access token was issued; the page's opening time when unreadable. */
+  readonly renewedAt?: number;
+}): ReactNode => {
   useEffect(() => {
     const opened = Date.now();
+    // Opening a page is activity: the person is here.
     let lastActive = opened;
     let stopped = false;
     let busy = false;
 
-    const due = (): boolean =>
-      !stopped &&
-      Date.now() - lastRenewed(opened) >= RENEW_MS &&
-      Date.now() - lastActive <= ACTIVE_MS;
+    const anchor = (): number => Math.max(renewedAt ?? opened, lastRenewed(0));
+    // Renew only for activity since the last renewal, and not more often than `RENEW_MS`.
+    const due = (): boolean => {
+      const last = anchor();
+      return !stopped && lastActive > last && Date.now() - last >= RENEW_MS;
+    };
 
     const renew = async (): Promise<void> => {
       if (busy) return;
@@ -106,7 +90,7 @@ export const SessionKeepAlive = (): ReactNode => {
       for (const name of EVENTS) window.removeEventListener(name, onActivity, { capture: true });
       window.clearInterval(timer);
     };
-  }, []);
+  }, [renewedAt]);
 
   return null;
 };

@@ -46,7 +46,7 @@ export class EmploymentLinkController {
   @ApiOperation({ summary: 'The main job of each named person in this tenant, to name who acted' })
   @ApiOkResponse({
     description:
-      '`[{ workforceUserId, membershipId, employmentId? }]`; people not here are left out.',
+      '`[{ workforceUserId, membershipId, employmentId?, displayName? }]`; people not here are left out.',
   })
   public async userJobs(@Query() query: UserJobsQuery): Promise<readonly UserJob[]> {
     return unwrapOrThrow(

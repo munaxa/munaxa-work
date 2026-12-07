@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Post, Put, Query } from '@nestjs/common';
 import {
   ApiForbiddenResponse,
   ApiNotFoundResponse,
@@ -17,7 +17,17 @@ import type {
   ReadDashboard,
 } from '../application/definition-queries.js';
 
-import { AdjustBalanceBody, GrantEntitlementBody } from './leave.dto.js';
+import type {
+  CloseLeaveAdvance,
+  ListLeaveAdvances,
+  OpenLeaveAdvance,
+} from '../application/advance.use-case.js';
+import {
+  AdjustBalanceBody,
+  CloseLeaveAdvanceBody,
+  GrantEntitlementBody,
+  OpenLeaveAdvanceBody,
+} from './leave.dto.js';
 import { LeaveDispatcher } from './leave-dispatcher.js';
 import { adjustmentFilters, entitlementFilters, paging } from './search-filters.js';
 import { unwrapOrThrow } from './handler-result.js';
@@ -99,4 +109,41 @@ export class LeaveAdministrationController {
       }),
     );
   }
+
+  @Get('advances')
+  @ApiOperation({ summary: 'Leave HR opened ahead (from next year) for each person and type' })
+  public async advances(@Query() query: Record<string, string>): Promise<unknown> {
+    const employmentId = query['employmentId'];
+
+    return unwrapOrThrow(
+      await this.dispatcher.ask<unknown, ListLeaveAdvances>({
+        queryName: 'leave.advances',
+        ...(employmentId !== undefined && UUID.test(employmentId) ? { employmentId } : {}),
+      }),
+    );
+  }
+
+  @Put('advances')
+  @ApiOperation({ summary: 'Open leave ahead for one person and type. Replaces what was open' })
+  public async openAdvance(@Body() body: OpenLeaveAdvanceBody): Promise<unknown> {
+    return unwrapOrThrow(
+      await this.dispatcher.send<unknown, OpenLeaveAdvance>({
+        commandName: 'leave.open-advance',
+        ...body,
+      }),
+    );
+  }
+
+  @Post('advances/closing')
+  @ApiOperation({ summary: 'Close the leave opened ahead for one person and type' })
+  public async closeAdvance(@Body() body: CloseLeaveAdvanceBody): Promise<unknown> {
+    return unwrapOrThrow(
+      await this.dispatcher.send<unknown, CloseLeaveAdvance>({
+        commandName: 'leave.close-advance',
+        ...body,
+      }),
+    );
+  }
 }
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

@@ -28,7 +28,7 @@ const back: (language: string, notice: string, reason?: string) => never = (
   reason,
 ) =>
   redirect(
-    `/?lang=${language === 'ar' ? 'ar' : 'en'}&notice=${notice}${
+    `/claims?lang=${language === 'ar' ? 'ar' : 'en'}&notice=${notice}${
       reason === undefined ? '' : `&reason=${encodeURIComponent(reason)}`
     }#my-claims`,
   );

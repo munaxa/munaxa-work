@@ -7,6 +7,7 @@ import 'package:munaxa_work/src/ui/munaxa_work_app.dart';
 import 'package:munaxa_work/src/ui/widgets/brand.dart';
 
 import 'fake_backend.dart';
+import 'punch_helper.dart';
 
 void main() {
   setUpAll(() async {
@@ -48,32 +49,25 @@ void main() {
     final backend = FakeBackend();
     await pumpApp(tester, backend);
     expect(find.text('Hello, Rania'), findsOneWidget);
-    expect(find.text('Clock out'), findsOneWidget);
+    expect(find.text('Punch: End work'), findsOneWidget);
     expect(find.textContaining('08:00 to 16:00'), findsOneWidget);
     expect(find.textContaining('1 waiting for you'), findsOneWidget);
     expect(find.text('Team'), findsOneWidget);
 
-    await tester.tap(find.text('Clock out'));
-    for (var i = 0; i < 4; i++) {
-      await tester.pump(const Duration(milliseconds: 200));
-    }
-    await tester.tap(find.text('End work'));
+    await punchFor(tester, 'End work');
     for (var i = 0; i < 5; i++) {
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
       await tester.pump();
     }
     expect(backend.punches.single['kind'], 'clock_out');
-    expect(find.text('Clock in'), findsOneWidget);
+    expect(find.text('Punch: Start work'), findsOneWidget);
   });
 
   testWidgets('every punch says what it is for: here, out on hourly leave (owner ask, 6 Dec 2026)', (tester) async {
     final backend = FakeBackend();
     await pumpApp(tester, backend);
 
-    await tester.tap(find.text('Clock out'));
-    for (var i = 0; i < 4; i++) {
-      await tester.pump(const Duration(milliseconds: 200));
-    }
+    // The choices sit on the home page itself, the likely one already chosen (owner ask 7 Dec).
     expect(find.text('What is this punch for?'), findsOneWidget);
     for (final label in [
       'Start work',
@@ -87,7 +81,7 @@ void main() {
     ]) {
       expect(find.text(label), findsOneWidget);
     }
-    await tester.tap(find.text('Out on hourly leave'));
+    await punchFor(tester, 'Out on hourly leave');
     for (var i = 0; i < 5; i++) {
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
       await tester.pump();

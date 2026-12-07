@@ -38,9 +38,10 @@ class LeaveData {
       LeaveData(
         b is ApiOk<List<LeaveBalance>> ? b.value : const [],
         t is ApiOk<List<LeaveType>> ? t.value : const [],
-        r.value,
+        // A request or claim the employee cancelled leaves the list (owner ask 7 Dec 2026).
+        r.value.where((request) => !request.ended).toList(),
         ct is ApiOk<List<ClaimType>> ? ct.value : const [],
-        c is ApiOk<List<Claim>> ? c.value : const [],
+        c is ApiOk<List<Claim>> ? c.value.where((claim) => claim.state != 'withdrawn').toList() : const [],
       ),
     );
   }

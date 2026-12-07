@@ -48,6 +48,24 @@ describe('naming who acted', () => {
     expect(named.has('system:auto')).toBe(false);
   });
 
+  it("names a member with no job by display name, in the reader's language", async () => {
+    vi.stubGlobal('fetch', () =>
+      Promise.resolve(
+        new Response(
+          JSON.stringify([
+            { workforceUserId: USER, membershipId: 'm1', displayName: { en: 'Tamer', ar: 'تامر' } },
+          ]),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        ),
+      ),
+    );
+
+    const named = await actorJobs([`user:${USER}`], jobs, 'ar');
+
+    expect(named.get(`user:${USER}`)?.name).toBe('تامر');
+    expect(named.get(`user:${USER}`)?.number).toBe('');
+  });
+
   it('asks nothing when nobody is a person', async () => {
     const fetcher = vi.fn();
     vi.stubGlobal('fetch', fetcher);

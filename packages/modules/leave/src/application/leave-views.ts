@@ -70,7 +70,14 @@ export const policyView = (
   durationBasis: state.durationBasis,
   accrualMethod: state.accrualMethod,
   carryOverMethod: state.carryOverMethod,
+  ...definedOnly({
+    serviceBands: state.serviceBands,
+    carryOverCapMinutes: state.carryOverCapMinutes,
+    carryOverExpiryMonths: state.carryOverExpiryMonths,
+  }),
   leaveYearCalendar: state.leaveYearCalendar,
+  leaveYearStartMonth: state.leaveYearStartMonth,
+  leaveYearStartDay: state.leaveYearStartDay,
   approvalsRequired: state.approvalsRequired,
   approvalSteps: state.approvalSteps,
   limits: {

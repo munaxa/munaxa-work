@@ -1,4 +1,6 @@
 import { InMemoryClaimStore } from './in-memory-claims.js';
+import { InMemoryAdvanceStore } from './in-memory-advances.js';
+import { InMemoryPersonalDaysStore } from './in-memory-personal-days.js';
 import type { Transaction } from '@work/kernel';
 
 import type { AdjustmentState, EntitlementState } from '../domain/entitlement.js';
@@ -234,6 +236,8 @@ export const inMemoryLeaveStores = (): LeaveStores => {
     decisions: new InMemoryDecisionStore(),
     attachments: new InMemoryAttachmentStore(),
     claims: new InMemoryClaimStore(),
+    advances: new InMemoryAdvanceStore(),
+    personalDays: new InMemoryPersonalDaysStore(),
     requestEvents: new InMemoryRequestEventStore(),
     adjustments: new InMemoryAdjustmentStore(),
     accrualRuns: new InMemoryAccrualRunStore(),

@@ -35,7 +35,10 @@ export const Claims = ({
   readonly t: Translate;
   readonly language: Language;
 }): ReactNode => {
-  if (claims.length === 0) {
+  // A claim the reader took back leaves the list, as a cancelled leave request does (7 Dec ask).
+  const shown = claims.filter((claim) => claim.state !== 'withdrawn');
+
+  if (shown.length === 0) {
     return (
       <Card className="p-4">
         <EmptyState title={t('claims.none')} />
@@ -57,7 +60,7 @@ export const Claims = ({
           </TR>
         </THead>
         <TBody>
-          {claims.map((claim) => (
+          {shown.map((claim) => (
             <ClaimRow key={claim.claimId} claim={claim} t={t} language={language} />
           ))}
         </TBody>

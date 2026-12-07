@@ -105,7 +105,11 @@ const expireEach = async (
   let minutes = 0;
 
   for (const balance of context.balances) {
-    const expiring = expiringMinutes(balance.carriedInMinutes, balance.consumedMinutes);
+    // Less what an earlier expiry already took, so a second run writes nothing (7 Dec 2026).
+    const expiring = expiringMinutes(
+      balance.carriedInMinutes,
+      balance.consumedMinutes + balance.expiredMinutes,
+    );
     const capped = Math.min(expiring, Math.max(0, balance.availableMinutes));
 
     if (capped <= 0) continue;

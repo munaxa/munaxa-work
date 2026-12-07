@@ -2,6 +2,7 @@ import type { RuleDefinition } from '@work/kernel';
 
 import type { BilingualText, Metadata } from '../domain/leave-aggregate.js';
 import type { LeavePolicyState } from '../domain/leave-policy.js';
+import type { ServiceBand } from '../domain/leave-policy-settings.js';
 import type { LeaveTypeState } from '../domain/leave-type.js';
 import type { BlackoutState, PolicyAssignmentState } from '../domain/policy-assignment.js';
 import type {
@@ -125,6 +126,7 @@ export interface LeavePolicyRow {
   readonly effective_from: string;
   readonly effective_to: string | null;
   readonly eligibility_rule: RuleDefinition<boolean> | null;
+  readonly service_bands: readonly ServiceBand[] | null;
   readonly minimum_service_months: number;
   readonly available_during_probation: boolean;
   readonly maximum_consecutive_minutes: number | null;
@@ -166,7 +168,7 @@ export interface LeavePolicyRow {
 
 export const POLICY_COLUMNS = `p.id, p.tenant_id, p.leave_type_id, p.code, p.name,
   p.version_number, p.status, ${civilDateColumn('p.effective_from', 'effective_from')},
-  ${civilDateColumn('p.effective_to', 'effective_to')}, p.eligibility_rule,
+  ${civilDateColumn('p.effective_to', 'effective_to')}, p.eligibility_rule, p.service_bands,
   p.minimum_service_months, p.available_during_probation, p.maximum_consecutive_minutes,
   p.maximum_per_request_minutes, p.maximum_per_year_minutes, p.minimum_notice_days,
   p.maximum_backdate_days, p.hourly_permitted, p.hourly_minimum_minutes,
@@ -204,6 +206,7 @@ const optionalText = (row: LeavePolicyRow): Record<string, unknown> => {
   const pairs: readonly (readonly [string, unknown])[] = [
     ['effectiveTo', row.effective_to],
     ['eligibilityRule', row.eligibility_rule],
+    ['serviceBands', row.service_bands],
     ['countryPackId', row.country_pack_id],
     ['countryPackVersion', row.country_pack_version],
     ['publishedAt', row.published_at],
@@ -259,6 +262,7 @@ export const policyValues = (state: LeavePolicyState): RowValues => ({
   effective_to: orNull(state.effectiveTo),
   eligibility_rule:
     state.eligibilityRule === undefined ? null : JSON.stringify(state.eligibilityRule),
+  service_bands: state.serviceBands === undefined ? null : JSON.stringify(state.serviceBands),
   minimum_service_months: state.minimumServiceMonths,
   available_during_probation: state.availableDuringProbation,
   maximum_consecutive_minutes: orNull(state.maximumConsecutiveMinutes),

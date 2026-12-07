@@ -24,6 +24,7 @@ import { DASH, count, day, instant, minutes, reference } from './exact';
 import type { Language } from './locale';
 import type { JobPerson } from '../shell/choices';
 import { REQUEST_TONE } from './tones';
+import { ColorChip } from './palette';
 import type { Listing, Reconciliation } from './api';
 
 /**
@@ -71,22 +72,29 @@ export const LeaveOverview = ({
     <StatCard
       label={t('leave.label.pendingApprovals')}
       value={dashboard === undefined ? DASH : count(dashboard.pendingApprovals)}
+      tone="warning"
+      className="border-t-4 border-t-amber-500"
     />
     <StatCard
       label={t('leave.label.onLeaveToday')}
       value={dashboard === undefined ? DASH : count(dashboard.onLeaveToday)}
+      tone="success"
+      className="border-t-4 border-t-emerald-500"
     />
     <StatCard
       label={t('leave.label.awaitingRecalculationShort')}
       value={dashboard === undefined ? DASH : count(dashboard.balancesAwaitingRecalculation)}
+      className="border-t-4 border-t-sky-500"
     />
     <StatCard
       label={t('leave.label.leaveTypesConfigured')}
       value={dashboard === undefined ? DASH : count(dashboard.leaveTypesConfigured)}
+      className="border-t-4 border-t-violet-500"
     />
     <StatCard
       label={t('leave.label.publishedPolicies')}
       value={dashboard === undefined ? DASH : count(dashboard.publishedPolicies)}
+      className="border-t-4 border-t-primary"
     />
   </KpiGrid>
 );
@@ -106,7 +114,11 @@ const RequestRow = ({
   language,
   request,
   people,
-}: RegisterProps & { readonly request: LeaveRequestView }): ReactNode => (
+  typeNames,
+}: RegisterProps & {
+  readonly request: LeaveRequestView;
+  readonly typeNames?: ReadonlyMap<string, string> | undefined;
+}): ReactNode => (
   <Row>
     <Cell>
       <a
@@ -117,6 +129,14 @@ const RequestRow = ({
       </a>
     </Cell>
     <Who people={people} employmentId={request.employmentId} />
+    {typeNames === undefined ? null : (
+      <Cell>
+        <ColorChip
+          label={typeNames.get(request.leaveTypeId) ?? DASH}
+          seed={typeNames.get(request.leaveTypeId) ?? request.leaveTypeId}
+        />
+      </Cell>
+    )}
     <When>
       <Isolated>{day(request.fromDate)}</Isolated>
     </When>
@@ -143,7 +163,12 @@ export const RequestsSection = ({
   language,
   requests,
   people,
-}: RegisterProps & { readonly requests: Listing<LeaveRequestView> | undefined }): ReactNode => {
+  typeNames,
+}: RegisterProps & {
+  readonly requests: Listing<LeaveRequestView> | undefined;
+  /** Leave type names by id: when given, each request shows its type as a coloured chip. */
+  readonly typeNames?: ReadonlyMap<string, string>;
+}): ReactNode => {
   const title = t('leave.label.requests');
 
   if (requests === undefined) return <Refused t={t} title={title} />;
@@ -157,6 +182,7 @@ export const RequestsSection = ({
         headings={[
           t('leave.label.request'),
           t('leave.label.employment'),
+          ...(typeNames === undefined ? [] : [t('leave.label.leaveType')]),
           t('leave.label.from'),
           t('leave.label.to'),
           t('leave.label.total'),
@@ -164,7 +190,7 @@ export const RequestsSection = ({
           t('leave.label.state'),
           t('leave.label.requestedAt'),
         ]}
-        numeric={[4]}
+        numeric={[typeNames === undefined ? 4 : 5]}
       >
         {requests.items.map((request) => (
           <RequestRow
@@ -172,6 +198,7 @@ export const RequestsSection = ({
             t={t}
             language={language}
             request={request}
+            typeNames={typeNames}
             {...(people === undefined ? {} : { people })}
           />
         ))}

@@ -6,6 +6,7 @@ import { notFound, originOfCurrentRequest, refusedBy } from './leave-context.js'
 import { LeavePermissions } from './leave-permissions.js';
 import { createLeaveRequest, type CreateRequest } from './request-writer.js';
 import { recordRequestEvent } from './request-history.js';
+import { replanStored } from './replan.js';
 import type { PortionRequest } from '../domain/duration.js';
 import type { Metadata } from '../domain/leave-aggregate.js';
 import type { LeaveDependencies } from './leave-dependencies.js';
@@ -92,6 +93,12 @@ export const submitLeaveRequestHandler = (
       const found = await dependencies.stores.requests.byId(transaction, command.leaveRequestId);
 
       if (found === undefined) return notFound<LeaveRequestSubmitted>('leave request');
+
+      // Weighed again when sent, against the balance and the other waiting requests as they are
+      // now: a draft was checked alone, and a type with no approvals spends the days at once.
+      const plan = await replanStored(transaction, dependencies, found);
+
+      if (!plan.ok) return refusedBy<LeaveRequestSubmitted>(plan.error);
 
       const request = LeaveRequest.rehydrate(found);
       const submitted = request.submit(originOfCurrentRequest(), dependencies.clock.now());

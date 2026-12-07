@@ -58,6 +58,12 @@ export interface AccrualSettings {
   readonly prorationBasis: ProrationBasis;
 }
 
+/** From this many full years of service, this many minutes a year (`yearly-days.ts`). */
+export interface ServiceBand {
+  readonly fromYears: number;
+  readonly minutes: number;
+}
+
 export interface CarryOverSettings {
   readonly carryOverMethod: CarryOverMethod;
   readonly carryOverCapMinutes?: number;

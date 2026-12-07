@@ -1,5 +1,6 @@
 import { success, uuidV7, type Command, type CommandHandler, type Transaction } from '@work/kernel';
 
+import { leaveYearFor } from '../domain/leave-year.js';
 import { accrueOne, type RunContext } from './accrual-run.js';
 import { currentActor, currentTenant, notFound, refusedBy } from './leave-context.js';
 import { LeavePermissions } from './leave-permissions.js';
@@ -75,6 +76,18 @@ export const runAccrualHandler = (
         });
       }
 
+      // Yearly days by band are given for a whole leave year at a time (security review M-1).
+      const year = leaveYearFor(policy, command.periodStart);
+      if (
+        policy.accrualMethod === 'service_band' &&
+        (command.periodStart !== year.start || command.periodEnd !== year.end)
+      ) {
+        return refusedBy<AccrualRunOutcome>({
+          reason: 'accrual_period_not_leave_year',
+          messageKey: 'leave.rejection.accrual_period_not_leave_year',
+        });
+      }
+
       const run = await openRun(transaction, dependencies, command, policy);
       const limit = Math.min(MAX_PAGE, Math.max(1, command.limit ?? DEFAULT_PAGE));
       const employments = await dependencies.employment.activeEmployments(limit);
@@ -129,7 +142,9 @@ const openRun = async (
   };
 
   await dependencies.stores.accrualRuns.insert(transaction, run);
-  return run;
+  // A row is written at version 1; the counts are saved against that (found by the 7 Dec tests:
+  // a first run failed its own update and rolled back, so no run had ever written a grant).
+  return { ...run, version: 1 };
 };
 
 interface RunCounts {
