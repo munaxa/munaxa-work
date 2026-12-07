@@ -2,20 +2,17 @@ import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import type { LeavePolicyView, LeaveTypeView } from '@work/leave/contracts';
 
-import {
-  EntitlementForm,
-  PoliciesList,
-  PolicyForm,
-  TypeForm,
-  TypesList,
-} from '../../../leave/setup-forms';
+import { PoliciesList, PolicyForm, TypeForm, TypesList } from '../../../leave/setup-forms';
 import { apiRead } from '../../../shell/api-request';
 import { employmentChoices, typeChoicesFrom } from '../../../shell/choices';
 import { FlashBanner, ReadOnlyNote } from '../../../shell/form-kit';
 import { directionOf, type Language, type Translate } from '../../../shell/locale';
-import { pageContext, type SearchParameters } from '../../../shell/page-context';
+import { pageContext, today, type SearchParameters } from '../../../shell/page-context';
 import { holds } from '../../../shell/session-profile';
 import { YearlyDays } from '../../../leave/yearly-days';
+import { SetDaysCard, type PickedDays } from '../../../leave/set-days-card';
+import { daysLeftIn } from '../../../leave/set-days-read';
+import type { Choice } from '../../../shell/form-kit';
 import { WeekendCard } from '../../../leave/weekend-card';
 import { Hero } from '../../../leave/palette';
 import { companyCalendar } from '../../../organization/week-forms';
@@ -86,13 +83,15 @@ const Rules = ({
   units,
   published,
   jobs,
+  picked,
 }: {
   readonly props: { readonly t: Translate; readonly language: Language; readonly back: string };
   readonly policies: readonly LeavePolicyView[];
   readonly can: (permission: string) => boolean;
   readonly units: ReadonlyMap<string, string>;
   readonly published: Parameters<typeof PolicyForm>[0]['types'];
-  readonly jobs: Parameters<typeof EntitlementForm>[0]['jobs'];
+  readonly jobs: readonly Choice[];
+  readonly picked: PickedDays | undefined;
 }): ReactNode => (
   <>
     <PoliciesList
@@ -106,7 +105,7 @@ const Rules = ({
     {can('leave.policy.manage') ? <PolicyForm {...props} types={published} /> : null}
 
     {can('leave.entitlement.manage') ? (
-      <EntitlementForm {...props} types={published} jobs={jobs} />
+      <SetDaysCard {...props} types={published} jobs={jobs} picked={picked} today={today()} />
     ) : null}
 
     <YearlyDays
@@ -123,12 +122,11 @@ const LeaveSetupPage = async ({ searchParams }: PageProps): Promise<ReactNode> =
   const context = await pageContext('/leave/setup', searchParams);
   const { language, t, profile, back } = context;
   const can = (permission: string): boolean => holds(profile, permission);
-  const [{ typeItems, policyItems }, jobs, calendars] = await Promise.all([
+  const [{ typeItems, policyItems }, jobs, calendars, picked] = await Promise.all([
     setupLists(can('leave.policy.manage')),
     can('leave.entitlement.manage') ? employmentChoices(language) : Promise.resolve([]),
-    can('organization.calendar.read')
-      ? apiRead<readonly OrganizationCalendarView[]>('/organization/calendars')
-      : Promise.resolve(undefined),
+    calendarsFor(can('organization.calendar.read')),
+    can('leave.entitlement.manage') ? pickedDays(context.parameter) : Promise.resolve(undefined),
   ]);
   const props = { t, language, back };
   const published = typeChoicesFrom(typeItems, language, 'published');
@@ -179,9 +177,33 @@ const LeaveSetupPage = async ({ searchParams }: PageProps): Promise<ReactNode> =
         units={new Map(typeItems.map((type) => [type.leaveTypeId, type.unit]))}
         published={published}
         jobs={jobs}
+        picked={picked}
       />
     </div>
   );
 };
 
 export default LeaveSetupPage;
+
+const calendarsFor = async (
+  allowed: boolean,
+): Promise<readonly OrganizationCalendarView[] | undefined> =>
+  allowed ? apiRead<readonly OrganizationCalendarView[]>('/organization/calendars') : undefined;
+
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** The person, type and year HR chose under "Set leave days", with the days they have left now. */
+const pickedDays = async (
+  parameter: (name: string) => string | undefined,
+): Promise<PickedDays | undefined> => {
+  const employmentId = parameter('employmentId');
+  const leaveTypeId = parameter('leaveTypeId');
+  const onDate = parameter('onDate');
+  if (!employmentId || !leaveTypeId || onDate === undefined || !DATE.test(onDate)) return undefined;
+  return {
+    employmentId,
+    leaveTypeId,
+    onDate,
+    leftMinutes: await daysLeftIn(employmentId, leaveTypeId, onDate),
+  };
+};

@@ -89,7 +89,7 @@ class LeaveScreen extends StatelessWidget {
               spacing: 12,
               runSpacing: 12,
               children: [
-                for (final balance in data.balances)
+                for (final balance in currentBalances(data.balances, civilDate(DateTime.now())))
                   SizedBox(
                     width: width,
                     child: CardBox(

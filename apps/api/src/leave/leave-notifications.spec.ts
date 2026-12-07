@@ -249,4 +249,10 @@ describe('leave and claim push notifications (ADR-0089)', () => {
     ]);
     expect(deliveriesFor('leave.request.cancelled', {})).toEqual([]);
   });
+
+  it('asks nobody when the rule needs no approval (owner, 7 Dec 2026)', () => {
+    expect(
+      deliveriesFor('leave.request.submitted', { employmentId: HIBA_JOB, needsApproval: false }),
+    ).toEqual([]);
+  });
 });

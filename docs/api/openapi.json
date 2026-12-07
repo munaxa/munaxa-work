@@ -3067,6 +3067,29 @@
         "tags": ["identity"]
       }
     },
+    "/api/v1/identity/approval-covers/candidates": {
+      "get": {
+        "operationId": "DelegationController_approvalCoverCandidates_v1",
+        "parameters": [
+          {
+            "name": "employmentIds",
+            "required": true,
+            "in": "query",
+            "description": "Up to 100 employment ids, comma-separated.",
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "`{ employmentIds }`: the main jobs of a login in this company."
+          },
+          "403": { "description": "The caller lacks the permission the operation requires." },
+          "404": { "description": "No such record in this tenant." }
+        },
+        "summary": "Of the jobs given, those with a login that can stand in or be covered",
+        "tags": ["identity"]
+      }
+    },
     "/api/v1/identity/colleagues": {
       "post": {
         "operationId": "ColleagueInvitationsController_invite_v1",

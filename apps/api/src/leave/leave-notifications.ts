@@ -54,6 +54,8 @@ export interface LeavePayload {
   readonly fromDate?: unknown;
   /** The approval step now waiting, on a rule with named steps. Absent: the older behaviour. */
   readonly awaiting?: unknown;
+  /** False when the rule needs no approval: the request is approved as it is sent. */
+  readonly needsApproval?: unknown;
 }
 
 interface Holder {
@@ -142,7 +144,8 @@ export const deliveriesFor = (eventName: string, payload: LeavePayload): readonl
   const outcome = OUTCOMES[eventName];
   if (outcome !== undefined) return [outcome];
   const progress = PROGRESS[eventName];
-  if (progress === undefined) return [];
+  // Approved as it was sent: the approval that follows is the only news, and nobody is asked.
+  if (progress === undefined || payload.needsApproval === false) return [];
   return [...managerDeliveries(eventName, payload), { to: 'employee', push: progress }];
 };
 

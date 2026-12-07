@@ -14,12 +14,7 @@ import {
 import type { Language, Translate } from '../shell/locale';
 import { today } from '../shell/page-context';
 
-import {
-  assignPolicyToCompany,
-  defineLeavePolicy,
-  grantEntitlement,
-  publishLeaveDefinition,
-} from './actions';
+import { assignPolicyToCompany, defineLeavePolicy, publishLeaveDefinition } from './actions';
 import { PolicySteps, StepFields } from './approval-steps';
 import { ColorChip } from './palette';
 import { LimitsChange, TypeChange } from './definition-edit';
@@ -307,65 +302,6 @@ export const PolicyForm = ({
       label={t('admin.form.effectiveFrom')}
       required
       defaultValue={today()}
-    />
-  </FormCard>
-);
-
-export const EntitlementForm = ({
-  t,
-  back,
-  types,
-  jobs,
-}: Props & { readonly types: readonly Choice[]; readonly jobs: readonly Choice[] }): ReactNode => (
-  <FormCard
-    title={t('admin.leaveSetup.grant')}
-    description={t('admin.leaveSetup.grantLead')}
-    action={grantEntitlement}
-    back={back}
-    submitLabel={t('admin.leaveSetup.grantSubmit')}
-  >
-    <FieldRow>
-      <SelectInput
-        name="employmentId"
-        label={t('admin.leaveSetup.employee')}
-        choices={jobs}
-        required
-        placeholder={t('admin.form.choose')}
-      />
-      <SelectInput
-        name="leaveTypeId"
-        label={t('admin.leaveSetup.type')}
-        choices={types}
-        required
-        placeholder={t('admin.form.choose')}
-      />
-    </FieldRow>
-    <FieldRow>
-      <TextInput
-        name="days"
-        type="number"
-        label={t('admin.leaveSetup.days')}
-        required
-        defaultValue="14"
-      />
-      <TextInput
-        name="onDate"
-        type="date"
-        label={t('admin.leaveSetup.year')}
-        hint={t('admin.leaveSetup.yearHint')}
-        required
-        defaultValue={today()}
-      />
-    </FieldRow>
-    <SelectInput
-      name="source"
-      label={t('admin.leaveSetup.source')}
-      choices={['opening', 'statutory', 'adjustment'].map((value) => ({
-        value,
-        label: t(`admin.leaveSetup.sources.${value}`),
-      }))}
-      required
-      defaultValue="opening"
     />
   </FormCard>
 );

@@ -704,7 +704,8 @@
       "leaveYearStarted": "Leave year started: last year closed and this year's days given.",
       "carriedDaysEnded": "Carried days whose months are up have ended.",
       "personalDaysSaved": "This person's yearly days saved.",
-      "personalDaysCleared": "This person follows the rule again."
+      "personalDaysCleared": "This person follows the rule again.",
+      "leaveDaysSet": "Leave days set."
     },
     "unit": {
       "day": {
@@ -1342,7 +1343,7 @@
       "reasonHint": "For example: annual leave, business trip.",
       "withdraw": "Withdraw",
       "add": "Add a stand-in",
-      "addLead": "Both people need a Munaxa login linked to their job. The days include the first and the last.",
+      "addLead": "Only people whose job is linked to a Munaxa login are listed: both need one. The days include the first and the last.",
       "save": "Save stand-in",
       "pick": "Choose a person",
       "from": "First day",
@@ -1410,6 +1411,56 @@
       "set": "Set this person's yearly days",
       "days": "Days a year",
       "save": "Save"
+    },
+    "setDays": {
+      "title": "Set leave days",
+      "lead": "Choose the person, the leave type and the year to see how many days they have left. Then enter the days they should have: that becomes their balance, it is not added on top.",
+      "show": "Show their days",
+      "hasNow": "{name} has {days} days left in {year}.",
+      "days": "Days they should have",
+      "daysHint": "The difference is saved as one adjustment by HR, so the balance history still shows it.",
+      "save": "Save days",
+      "badDays": "Enter a number of days from 0 to 366.",
+      "unreadable": "Their balance could not be read, so the days were not changed. Try again.",
+      "unchanged": "They already have that many days. Nothing was changed."
+    }
+  },
+  "identity": {
+    "rejection": {
+      "workforce_user_not_activatable": "This account cannot be activated from its current state.",
+      "workforce_user_not_suspendable": "Only an active account can be suspended.",
+      "workforce_user_not_reinstatable": "Only a suspended account can be reinstated.",
+      "workforce_user_already_deactivated": "This account has already been deactivated.",
+      "membership_not_suspendable": "Only an active member can be suspended.",
+      "membership_not_reinstatable": "Only a suspended member can be reinstated.",
+      "membership_not_rejoinable": "This person has not left, so there is nothing to rejoin.",
+      "membership_already_ended": "This person has already left this organization.",
+      "invitation_already_pending": "An invitation to this address is already open. Resend it instead of issuing another.",
+      "invitation_expiry_not_in_future": "An invitation must lapse at some point in the future.",
+      "invitation_not_pending": "This invitation has already been answered or withdrawn.",
+      "invitation_expired": "This invitation has lapsed. Ask for a new one.",
+      "invitation_not_yet_expired": "This invitation has not lapsed yet.",
+      "invitation_addressed_to_someone_else": "This invitation was sent to a different address.",
+      "portal_assignment_not_granted": "This portal is not currently open to this member.",
+      "portal_assignment_not_revoked": "This portal is already open to this member.",
+      "employment_link_not_linked": "This job is no longer attached to this member.",
+      "employment_link_already_primary": "This is already the member's main job.",
+      "delegation_to_self": "A person cannot delegate to themselves.",
+      "delegation_period_inverted": "The cover must end after it starts.",
+      "delegation_period_already_elapsed": "That period has already passed.",
+      "delegation_already_revoked": "This delegation has already been withdrawn.",
+      "delegation_already_expired": "This delegation has already ended.",
+      "delegation_not_expirable": "This delegation has already been withdrawn or ended.",
+      "delegation_still_in_force": "This delegation is still in force.",
+      "delegation_not_scheduled": "Only a scheduled delegation can be started.",
+      "delegation_not_yet_in_force": "This delegation has not started yet.",
+      "delegate_not_active": "Cover can only be given to an active member.",
+      "cover_needs_login": "Both people need a Munaxa login linked to the chosen job as their main job before one can stand in for the other.",
+      "business_profile_name_required": "A display name is required.",
+      "business_profile_name_incomplete": "A display name is required in {languages} as well.",
+      "preference_language_invalid": "\"{language}\" is not a language.",
+      "preference_time_zone_unknown": "\"{timeZone}\" is not a known time zone.",
+      "preference_numerals_invalid": "\"{numerals}\" is not a numeral system this product supports."
     }
   }
 }

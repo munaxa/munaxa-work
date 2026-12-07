@@ -169,6 +169,38 @@ const holderOfMainJob = async (
   return undefined;
 };
 
+export interface ApprovalCoverCandidates extends Query {
+  readonly queryName: 'identity.approval-cover-candidates';
+  /** Up to 100 jobs, as HR's picker lists them. */
+  readonly employmentIds: readonly string[];
+}
+
+/**
+ * Of the jobs asked about, the ones that can take part in a stand-in: the main job of a login in
+ * this company (owner, 7 Dec 2026: the picker offered people without a login and every choice was
+ * refused afterwards). Keyed by the jobs given, never a list of who works here.
+ */
+export const approvalCoverCandidatesHandler = (
+  dependencies: IdentityDependencies,
+): QueryHandler<ApprovalCoverCandidates, { readonly employmentIds: readonly string[] }> => ({
+  queryName: 'identity.approval-cover-candidates',
+  permission: IdentityPermissions.approvalCoverManage,
+
+  handle: async (query) =>
+    dependencies.unitOfWork.execute(async (transaction) => {
+      const asked = [...new Set(query.employmentIds)].slice(0, MAX_CANDIDATES);
+      const held: string[] = [];
+      for (const employmentId of asked) {
+        if ((await holderOfMainJob(dependencies, transaction, employmentId)) !== undefined) {
+          held.push(employmentId);
+        }
+      }
+      return success({ employmentIds: held });
+    }),
+});
+
+const MAX_CANDIDATES = 100;
+
 /** One stand-in arrangement, by job rather than by login, for HR's screen. */
 export interface ApprovalCoverView {
   readonly delegationId: string;

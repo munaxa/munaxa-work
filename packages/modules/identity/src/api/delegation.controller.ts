@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Post } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
 import {
   ApiForbiddenResponse,
   ApiNotFoundResponse,
@@ -10,6 +10,7 @@ import {
 
 import type { CreateDelegation, RevokeDelegation } from '../application/delegation.use-case.js';
 import type {
+  ApprovalCoverCandidates,
   ArrangeApprovalCover,
   ListApprovalCovers,
   WithdrawApprovalCover,
@@ -17,6 +18,7 @@ import type {
 
 import {
   ArrangeApprovalCoverBody,
+  CoverCandidatesQuery,
   CreateDelegationBody,
   ReasonedChangeBody,
 } from './identity.dto.js';
@@ -66,6 +68,20 @@ export class DelegationController {
       await this.dispatcher.ask({
         queryName: 'identity.approval-covers',
       } satisfies ListApprovalCovers),
+    );
+  }
+
+  @Get('approval-covers/candidates')
+  @ApiOperation({
+    summary: 'Of the jobs given, those with a login that can stand in or be covered',
+  })
+  @ApiOkResponse({ description: '`{ employmentIds }`: the main jobs of a login in this company.' })
+  public async approvalCoverCandidates(@Query() query: CoverCandidatesQuery): Promise<unknown> {
+    return unwrapOrThrow(
+      await this.dispatcher.ask({
+        queryName: 'identity.approval-cover-candidates',
+        employmentIds: query.employmentIds.split(','),
+      } satisfies ApprovalCoverCandidates),
     );
   }
 
