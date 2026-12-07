@@ -287,14 +287,23 @@ class Loader<T> extends StatefulWidget {
 class _LoaderState<T> extends State<Loader<T>> {
   ApiResult<T>? _result;
   bool _stale = false;
+  late final ValueNotifier<int> _freshness;
 
   @override
   void initState() {
     super.initState();
+    final app = AppScope.read(context);
     final key = widget.cacheKey;
-    final cached = key == null ? null : AppScope.read(context).screenCache[key];
+    final cached = key == null ? null : app.screenCache[key];
     if (cached is T) _result = ApiOk<T>(cached);
+    _freshness = app.freshness..addListener(_reload);
     _reload();
+  }
+
+  @override
+  void dispose() {
+    _freshness.removeListener(_reload);
+    super.dispose();
   }
 
   Future<void> _reload() async {
