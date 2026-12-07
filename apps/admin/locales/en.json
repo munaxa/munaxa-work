@@ -73,7 +73,8 @@
       "payPeriods": "Pay periods",
       "paySetup": "Pay setup",
       "organizationSetup": "Company structure",
-      "approverStandIns": "Approver stand-ins"
+      "approverStandIns": "Approver stand-ins",
+      "reports": "Reports"
     },
     "home": {
       "title": "Munaxa Work",
@@ -1306,7 +1307,8 @@
       "approvals": "decisions inbox waiting",
       "attendance": "late absent exceptions",
       "leaveBalances": "days left entitlement",
-      "payroll": "payslips runs"
+      "payroll": "payslips runs",
+      "reports": "reports excel export download headcount turnover payroll"
     },
     "leaveEdit": {
       "change": "Change",
@@ -1423,6 +1425,386 @@
       "badDays": "Enter a number of days from 0 to 366.",
       "unreadable": "Their balance could not be read, so the days were not changed. Try again.",
       "unchanged": "They already have that many days. Nothing was changed."
+    },
+    "reports": {
+      "title": "Reports",
+      "lead": "Download HR reports as Excel files. Pick the dates and, if you like, one department, then press Download Excel. You only see the reports your role allows.",
+      "none": "Your role does not include any reports. An HR or payroll administrator can give you the role that does.",
+      "download": "Download Excel",
+      "payNote": "Pay reports need the payroll administrator role and the salary viewer role.",
+      "group": {
+        "people": "People",
+        "time": "Time and attendance",
+        "leave": "Leave and claims",
+        "pay": "Pay"
+      },
+      "report": {
+        "employee-list": {
+          "title": "Employee list",
+          "lead": "Everyone employed on a date: number, name, department, position, manager, contract and key dates."
+        },
+        "headcount": {
+          "title": "Headcount",
+          "lead": "How many people work here on a date, by department, position, contract type, gender and nationality."
+        },
+        "joiners-leavers": {
+          "title": "Joiners and leavers",
+          "lead": "Who started and who left in a period, why they left, and the turnover rate."
+        },
+        "coming-dates": {
+          "title": "Coming dates",
+          "lead": "Probation ends, contract ends and ID documents that expire between today and a date you choose."
+        },
+        "daily-attendance": {
+          "title": "Daily attendance",
+          "lead": "Each person, each day: present, absent, on leave, first in, last out, hours, late and overtime."
+        },
+        "late-early": {
+          "title": "Late arrivals and early leaving",
+          "lead": "Every late arrival and early departure in a period, and the totals per person."
+        },
+        "attendance-summary": {
+          "title": "Attendance summary for payroll",
+          "lead": "One line per person for the period: days worked, absent, on leave, hours, overtime and late minutes."
+        },
+        "leave-balances": {
+          "title": "Leave balances",
+          "lead": "For each person and leave type on a date: earned, carried over, used, lapsed and left."
+        },
+        "leave-taken": {
+          "title": "Leave taken",
+          "lead": "Every leave request in a period with its type, dates, length and status, and totals by leave type."
+        },
+        "who-is-off": {
+          "title": "Who is off",
+          "lead": "A calendar of who is on leave each day of a period, and how many people are off each day."
+        },
+        "claims": {
+          "title": "Overtime and reimbursement claims",
+          "lead": "Every claim in a period with its hours or amount and status, and totals by claim type."
+        },
+        "payroll-summary": {
+          "title": "Payroll summary",
+          "lead": "For one pay run: each person's earnings, gross pay, each deduction and net pay, with totals."
+        },
+        "social-security": {
+          "title": "Social security",
+          "lead": "For one pay run: each person's social security wage, employee share and company share."
+        },
+        "salary-changes": {
+          "title": "Salary changes",
+          "lead": "Every pay change that takes effect in a period: before, after, difference and reason."
+        }
+      },
+      "field": {
+        "department": "Department",
+        "allDepartments": "All departments",
+        "asOf": "On this date",
+        "until": "Up to",
+        "untilHint": "From today up to this date.",
+        "from": "From",
+        "to": "To",
+        "run": "Pay run",
+        "noRuns": "No pay runs yet",
+        "chooseRun": "Choose a pay run",
+        "upTo62": "Up to 62 days at a time."
+      },
+      "problem": {
+        "unauthenticated": "You are signed out. Sign in again, then download the report.",
+        "forbidden": "Your role does not allow this report.",
+        "mfa-required": "This report needs two-step sign-in. Sign in again with two-step, then download it.",
+        "unavailable": "The report could not be made just now. Try again in a minute.",
+        "dates": "Check the dates: the end date must be on or after the start date.",
+        "too-long": "That period is too long for this report. Choose a shorter one.",
+        "run": "Choose a pay run first."
+      },
+      "heading": {
+        "allDepartments": "All departments",
+        "asOf": "On",
+        "from": "From",
+        "to": "to",
+        "made": "Made on",
+        "cut": "This report holds the first part of a very large list only. Choose one department or a shorter period to get everything.",
+        "someWithheld": "Some details are not shown because your role does not include them.",
+        "turnoverRule": "Turnover rate = leavers ÷ average headcount (start and end of the period) × 100.",
+        "overtimeNote": "Overtime is the time worked beyond the shift, before anybody approves it.",
+        "balanceNote": "Days are working days of 8 hours. Hour-based leave is shown in hours.",
+        "waitingNote": "A leave marked (waiting) is not approved yet.",
+        "approvedOnly": "Totals count approved claims only.",
+        "payRun": "Pay run",
+        "notFinal": "This pay run is not final yet: the figures can still change."
+      },
+      "sheet": {
+        "employees": "Employees",
+        "summary": "Summary",
+        "byDepartment": "By department",
+        "byPosition": "By position",
+        "byContractType": "By contract type",
+        "byGender": "By gender",
+        "byNationality": "By nationality",
+        "joiners": "Joiners",
+        "leavers": "Leavers",
+        "leaversByReason": "Leavers by reason",
+        "comingDates": "Coming dates",
+        "days": "Days",
+        "perPerson": "Per person",
+        "eachTime": "Each time",
+        "balances": "Balances",
+        "requests": "Requests",
+        "byType": "By type",
+        "calendar": "Calendar",
+        "perDay": "Per day",
+        "claims": "Claims",
+        "payroll": "Payroll",
+        "totals": "Totals",
+        "socialSecurity": "Social security",
+        "salaryChanges": "Salary changes"
+      },
+      "column": {
+        "number": "Employee number",
+        "name": "Name",
+        "department": "Department",
+        "position": "Position",
+        "manager": "Manager",
+        "contractType": "Contract type",
+        "category": "Category",
+        "status": "Status",
+        "startDate": "Start date",
+        "firstHired": "First hired",
+        "probationEnds": "Probation ends",
+        "probation": "Probation",
+        "contractEnds": "Contract ends",
+        "weeklyHours": "Hours a week",
+        "headcount": "Headcount",
+        "share": "Share",
+        "measure": "Measure",
+        "value": "Value",
+        "gender": "Gender",
+        "nationality": "Nationality",
+        "endDate": "Last day",
+        "endReason": "Reason for leaving",
+        "yearsOfService": "Years of service",
+        "what": "What",
+        "detail": "Detail",
+        "date": "Date",
+        "daysLeft": "Days left",
+        "dayType": "Day type",
+        "firstIn": "First in",
+        "lastOut": "Last out",
+        "hoursWorked": "Hours worked",
+        "lateMinutes": "Late (minutes)",
+        "earlyMinutes": "Left early (minutes)",
+        "overtimeHours": "Overtime (hours)",
+        "absenceHours": "Absence (hours)",
+        "lateTimes": "Late (times)",
+        "earlyTimes": "Left early (times)",
+        "minutes": "Minutes",
+        "followUp": "Follow-up",
+        "workingDays": "Working days",
+        "daysPresent": "Days present",
+        "daysAbsent": "Days absent",
+        "daysOnLeave": "Days on leave",
+        "restDaysWorked": "Days off worked",
+        "hoursExpected": "Hours expected",
+        "missingClockOut": "Missing clock-out",
+        "leaveType": "Leave type",
+        "unit": "Unit",
+        "yearFrom": "Year from",
+        "yearTo": "Year to",
+        "opening": "Opening",
+        "carriedIn": "Carried in",
+        "earned": "Earned",
+        "adjusted": "Adjusted",
+        "used": "Used",
+        "lapsed": "Lapsed",
+        "carriedOut": "Carried out",
+        "available": "Left",
+        "notYetEarned": "Not yet earned",
+        "from": "From",
+        "to": "To",
+        "amount": "Amount",
+        "waitingFor": "Waiting for",
+        "requestedOn": "Asked on",
+        "approvedOn": "Approved on",
+        "approvedRequests": "Approved",
+        "stillWaiting": "Still waiting",
+        "peopleOff": "People off",
+        "claimType": "Claim type",
+        "kind": "Kind",
+        "start": "Start",
+        "end": "End",
+        "hours": "Hours",
+        "currency": "Currency",
+        "project": "Project",
+        "gross": "Gross pay",
+        "totalDeductions": "Total deductions",
+        "net": "Net pay",
+        "line": "Line",
+        "contributionWage": "Social security wage",
+        "employeeRate": "Employee rate",
+        "employeeShare": "Employee share",
+        "employerRate": "Company rate",
+        "employerShare": "Company share",
+        "totalContribution": "Total",
+        "toCheck": "To check",
+        "payItem": "Pay item",
+        "changeType": "Change",
+        "before": "Before",
+        "after": "After",
+        "difference": "Difference",
+        "effectiveFrom": "From date",
+        "reason": "Reason",
+        "approval": "Approval",
+        "recordedOn": "Recorded on"
+      },
+      "measure": {
+        "total": "Total employed",
+        "active": "Active",
+        "suspended": "Suspended",
+        "headcountStart": "Headcount on the first day",
+        "headcountEnd": "Headcount on the last day",
+        "joiners": "Joiners",
+        "leavers": "Leavers",
+        "averageHeadcount": "Average headcount",
+        "turnoverRate": "Turnover rate (%)",
+        "people": "People"
+      },
+      "coming": {
+        "probation": "Probation ends",
+        "contract": "Contract ends",
+        "identifier": "ID document expires",
+        "document": "Document expires"
+      },
+      "dayStatus": {
+        "present": "Present",
+        "absent": "Absent",
+        "onLeave": "On leave",
+        "rest": "Day off",
+        "holiday": "Holiday",
+        "pending": "Not worked out yet"
+      },
+      "value": {
+        "yes": "Yes",
+        "no": "No",
+        "notSet": "Not set",
+        "hours": "Hours",
+        "days": "Days",
+        "waitingMark": "(waiting)",
+        "check": "Check"
+      },
+      "codes": {
+        "employmentType": {
+          "permanent": "Permanent",
+          "fixed_term": "Fixed term",
+          "temporary": "Temporary",
+          "part_time": "Part time",
+          "full_time": "Full time",
+          "contractor": "Contractor",
+          "intern": "Intern"
+        },
+        "employmentStatus": {
+          "draft": "Draft",
+          "pending_approval": "Waiting for approval",
+          "active": "Active",
+          "suspended": "Suspended",
+          "ended": "Ended"
+        },
+        "probation": {
+          "pending": "Ongoing",
+          "passed": "Passed",
+          "waived": "Waived"
+        },
+        "endReason": {
+          "resignation": "Resignation",
+          "dismissal": "Dismissal",
+          "termination": "Termination",
+          "end-of-contract": "End of contract",
+          "end_of_contract": "End of contract",
+          "retirement": "Retirement",
+          "death": "Death",
+          "mutual_agreement": "Mutual agreement",
+          "other": "Other"
+        },
+        "gender": {
+          "male": "Male",
+          "female": "Female",
+          "M": "Male",
+          "F": "Female"
+        },
+        "dayKind": {
+          "working": "Working day",
+          "rest": "Day off",
+          "holiday": "Holiday",
+          "unscheduled": "No shift"
+        },
+        "exception": {
+          "late_arrival": "Late arrival",
+          "early_departure": "Left early",
+          "missing_clock_out": "Missing clock-out"
+        },
+        "exceptionState": {
+          "open": "Open",
+          "resolved": "Resolved",
+          "waived": "Waived",
+          "superseded": "Replaced"
+        },
+        "requestState": {
+          "draft": "Draft",
+          "submitted": "Sent",
+          "pending_approval": "Waiting for approval",
+          "approved": "Approved",
+          "taken": "Taken",
+          "closed": "Closed",
+          "rejected": "Rejected",
+          "cancelled": "Cancelled",
+          "withdrawn": "Withdrawn"
+        },
+        "step": {
+          "line_manager": "Manager",
+          "hr": "HR",
+          "company_doctor": "Company doctor"
+        },
+        "claimKind": {
+          "overtime": "Overtime",
+          "expense": "Reimbursement"
+        },
+        "claimState": {
+          "pending_approval": "Waiting for approval",
+          "approved": "Approved",
+          "rejected": "Rejected",
+          "withdrawn": "Withdrawn"
+        },
+        "runStatus": {
+          "draft": "Draft",
+          "calculating": "Calculating",
+          "calculated": "Calculated",
+          "stale": "Needs recalculating",
+          "approved": "Approved",
+          "finalized": "Final",
+          "reversed": "Reversed",
+          "failed": "Failed"
+        },
+        "approvalState": {
+          "not_required": "Not needed",
+          "pending": "Waiting",
+          "approved": "Approved",
+          "rejected": "Rejected"
+        },
+        "adjustment": {
+          "merit": "Merit increase",
+          "promotion": "Promotion",
+          "correction": "Correction",
+          "market": "Market adjustment",
+          "cost_of_living": "Cost of living"
+        },
+        "identifier": {
+          "national_id": "National ID",
+          "passport": "Passport",
+          "residence_permit": "Residence permit",
+          "work_permit": "Work permit",
+          "driving_licence": "Driving licence"
+        }
+      }
     }
   },
   "identity": {

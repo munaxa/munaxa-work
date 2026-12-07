@@ -23,6 +23,8 @@
  * to its first child, and it is the current item whenever one of them is.
  */
 
+import { REPORT_PERMISSIONS } from '../reports/catalogue';
+
 export interface NavigationDestination {
   /** Stable key, and the catalogue key's last segment (`admin.nav.<key>`). */
   readonly key: string;
@@ -99,6 +101,9 @@ export const SCREEN_PERMISSIONS: Readonly<Record<string, string | readonly strin
   // Who read what and who changed what (M-8). Each section is behind its own module's permission,
   // so the item shows for anybody who can read at least one of them.
   audit: ['people.identifier.read-value', 'compensation.read', 'leave.read', 'document.read'],
+  // The Excel reports (owner ask, 7 Dec 2026): each needs its module's export permission, so the
+  // item shows for anybody who may download at least one of them.
+  reports: REPORT_PERMISSIONS,
 };
 
 const permissionsOf = (key: string): readonly string[] => [SCREEN_PERMISSIONS[key] ?? key].flat();
@@ -191,7 +196,7 @@ export const NAVIGATION: readonly NavigationSection[] = [
   },
   {
     key: 'company',
-    destinations: [screen('documents'), screen('letters'), screen('assets')],
+    destinations: [screen('reports'), screen('documents'), screen('letters'), screen('assets')],
   },
   {
     // At the foot of the rail: how the company is set up and who may do what. `workflow` is the
