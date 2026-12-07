@@ -40,7 +40,18 @@
       "requests": "My requests",
       "team": "My team",
       "overtime": "Claim overtime",
-      "reimbursement": "Claim an expense"
+      "reimbursement": "Claim an expense",
+      "clockIns": "My clock-ins"
+    },
+    "menu": "Pages",
+    "tabs": {
+      "home": "Home",
+      "requests": "Requests",
+      "attendance": "Attendance",
+      "balances": "Balances",
+      "claims": "Overtime and expenses",
+      "pay": "Pay",
+      "profile": "My profile"
     }
   },
   "mine": {
@@ -148,6 +159,124 @@
     "comment": {
       "line_manager": "Manager's note:",
       "hr": "HR's note:"
+    }
+  },
+  "home": {
+    "aboutYou": "About you",
+    "welcome": "Welcome back",
+    "employeeNumber": "Employee number",
+    "personNumber": "Person number",
+    "email": "Email",
+    "phone": "Phone",
+    "yourManager": "Your manager",
+    "youManage": "You manage {count} people.",
+    "leaveLeft": "Leave left",
+    "leaveLeftHint": "See every balance",
+    "waiting": "Requests waiting",
+    "waitingHint": "Waiting for approval",
+    "today": {
+      "label": "Today",
+      "hint": "See my clock-ins",
+      "unknown": "No record",
+      "in": "In since {time}",
+      "break": "On a break since {time}",
+      "out": "Clocked out at {time}",
+      "none": "Not clocked in yet"
+    },
+    "lastPay": "Last net pay",
+    "noPay": "No payslip yet",
+    "latestRequests": "Latest requests",
+    "allRequests": "See all my requests"
+  },
+  "requests": {
+    "lead": "Requests you cancel leave this list. You can cancel a request until its last approval.",
+    "days": "{days} days",
+    "yourNote": "Your note:",
+    "cancel": "Cancel this request",
+    "steps": "Approval steps",
+    "step": {
+      "line_manager": "Manager",
+      "hr": "HR",
+      "company_doctor": "Company doctor"
+    },
+    "stepState": {
+      "approved": "approved",
+      "rejected": "rejected",
+      "waiting": "waiting",
+      "later": "next"
+    },
+    "kindLabel": "Kind of leave",
+    "kind": {
+      "days": "Days off",
+      "hours": "Hours off"
+    },
+    "onDate": "Date"
+  },
+  "pay": {
+    "lead": "Your finalized payslips, newest first.",
+    "notOffered": "Payslips are not open to your role. Ask your HR administrator."
+  },
+  "balances": {
+    "lead": "What is left this year, what the year gave and what you have taken.",
+    "hours": "{hours} hours",
+    "days": "{days} days",
+    "leftOf": "{left} left of {given}",
+    "givenTaken": "Given {given} · taken {taken}",
+    "extraHours": "Extra hours",
+    "overtimeApproved": "Approved overtime in {year}",
+    "overtimeWaiting": "Overtime waiting for approval"
+  },
+  "attendance": {
+    "heading": "My days",
+    "recent": "Latest clock-ins",
+    "month": "Month {month}",
+    "months": "Months",
+    "previous": "Previous month",
+    "next": "Next month",
+    "noDays": "No days recorded in this month.",
+    "noPunches": "No clock-ins yesterday or today.",
+    "notOffered": "Attendance is not open to your role. Ask your HR administrator.",
+    "date": "Date",
+    "in": "First in",
+    "out": "Last out",
+    "worked": "Worked",
+    "state": "Day",
+    "onLeave": "leave {time}",
+    "status": {
+      "dayOff": "Day off",
+      "holiday": "Holiday",
+      "leave": "On leave",
+      "absent": "Absent",
+      "short": "Short",
+      "worked": "Worked",
+      "noRecord": "No record"
+    },
+    "kinds": {
+      "clock_in": "Clock in",
+      "clock_out": "Clock out",
+      "break_start": "Break started",
+      "break_end": "Break ended"
+    },
+    "purposes": {
+      "hourly_leave": "hourly leave",
+      "overtime": "overtime"
+    }
+  },
+  "profile": {
+    "heading": "My profile",
+    "lead": "Your record as HR keeps it. To change something, ask your HR administrator.",
+    "work": "Work",
+    "name": "Name",
+    "legalName": "Legal name",
+    "contacts": "How to reach you",
+    "addresses": "Address",
+    "emergency": "Emergency contacts",
+    "none": "Nothing recorded yet.",
+    "primary": "main",
+    "channels": {
+      "email": "Email",
+      "phone": "Phone",
+      "mobile": "Mobile"
     }
   }
 }

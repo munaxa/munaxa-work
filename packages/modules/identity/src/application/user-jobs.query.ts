@@ -11,7 +11,11 @@ import type { IdentityDependencies } from './identity-dependencies.js';
  * Other modules record who acted as `user:<workforce user>`. A screen asks this once per page to
  * name those people: each answer is the person's membership of the tenant in context and its main
  * job, which the screen then names from Employment like any other job. Somebody with no membership
- * here, or no job, is simply left out, so nothing outside this tenant is said about anybody.
+ * here is simply left out, so nothing outside this tenant is said about anybody.
+ *
+ * A member with no job (an administrator, an HR officer without an employee record) is named by
+ * their business profile's display name instead (owner ask 7 Dec 2026: "approved by" still showed
+ * an identifier when the administrator approved).
  */
 export interface JobsForUsers extends Query {
   readonly queryName: 'identity.jobs-for-users';
@@ -22,6 +26,8 @@ export interface UserJob {
   readonly workforceUserId: string;
   readonly membershipId: string;
   readonly employmentId?: string;
+  /** The member's display name by language, only for a member with no job here. */
+  readonly displayName?: Readonly<Record<string, string>>;
 }
 
 export const MAX_USERS_PER_ASK = 100;
@@ -50,10 +56,15 @@ export const jobsForUsersHandler = (
           transaction,
           membership.id,
         );
+        const profile =
+          link === undefined
+            ? await dependencies.stores.profiles.forMembership(transaction, membership.id)
+            : undefined;
         found.push({
           workforceUserId,
           membershipId: membership.id,
           ...(link === undefined ? {} : { employmentId: link.employmentId }),
+          ...(profile === undefined ? {} : { displayName: profile.displayName }),
         });
       }
       return success(found);

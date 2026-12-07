@@ -93,6 +93,7 @@ const actorsOf = async (
   actorJobs(
     [detail.request.requestedBy, ...(detail.approvals?.steps ?? []).map((step) => step.approver)],
     jobLookup(await jobPeople(language)),
+    language,
   );
 
 const LeaveRequestPage = async ({ params, searchParams }: PageProps): Promise<ReactNode> => {

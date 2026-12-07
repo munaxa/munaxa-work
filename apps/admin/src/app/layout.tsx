@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 
-import { headers } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { BrandProvider, brandIcons, brandOpenGraphImage, productBrands } from '@munaxa/ui';
 import { loadPortalProcessEnvironment } from '@work/config';
@@ -20,6 +20,7 @@ import { WorkspaceShell, type ShellSession } from '../shell/workspace-shell';
 
 import './globals.css';
 import { SessionKeepAlive } from '../shell/session-keep-alive';
+import { PLATFORM_SESSION_COOKIE, accessTokenIssuedAt } from '../shell/session-continuity';
 
 const brand = productBrands.work;
 const DESCRIPTION = 'Enterprise HR administration.';
@@ -138,6 +139,9 @@ const RootLayout = async ({ children }: { readonly children: ReactNode }): Promi
     redirect(chooseLanguage('ar', requestHeaders.get(PATH_HEADER) ?? '/'));
   }
   const language: Language = isLanguage(named) ? named : 'en';
+  // When Identity last renewed the session, so the keep-alive renews before its idle limit.
+  const token = (await cookies()).get(PLATFORM_SESSION_COOKIE)?.value;
+  const renewedAt = token === undefined ? undefined : accessTokenIssuedAt(token);
 
   return (
     <html lang={language} dir={directionOf(language)}>
@@ -146,7 +150,9 @@ const RootLayout = async ({ children }: { readonly children: ReactNode }): Promi
           <WorkspaceShell session={session} fallbackLanguage={language}>
             {children}
           </WorkspaceShell>
-          {session.signedIn ? <SessionKeepAlive /> : null}
+          {session.signedIn ? (
+            <SessionKeepAlive {...(renewedAt === undefined ? {} : { renewedAt })} />
+          ) : null}
         </BrandProvider>
       </body>
     </html>

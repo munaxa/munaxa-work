@@ -25,27 +25,31 @@ const text = (form: FormData, name: string): string => {
   return typeof value === 'string' ? value.trim() : '';
 };
 
-/** Typed on the binding, so the compiler knows nothing runs after it. */
+/**
+ * Back to the reader's requests, saying what happened. Typed on the binding, so the compiler knows
+ * nothing runs after it.
+ */
 const back: (language: string, notice: string, reason?: string) => never = (
   language,
   notice,
   reason,
 ) =>
   redirect(
-    `/?lang=${language === 'ar' ? 'ar' : 'en'}&notice=${notice}${
+    `/requests?lang=${language === 'ar' ? 'ar' : 'en'}&notice=${notice}${
       reason === undefined ? '' : `&reason=${encodeURIComponent(reason)}`
     }`,
   );
 
 /**
- * Hourly leave: a from and to time on the first date makes that date an `hours` portion (a type
- * counted in hours, ADR-0086). Leave refuses it where the type's rule does not permit hours.
+ * Hourly leave: a from and to time on the date makes it an `hours` portion (a type counted in
+ * hours, ADR-0086). Only the hours form sends times: leave in days is date to date, with no hours
+ * (owner ask 7 Dec 2026), whatever else a crafted post carries.
  */
 const hoursOf = (form: FormData, onDate: string): Record<string, unknown> => {
   const startLocal = text(form, 'startTime');
   const endLocal = text(form, 'endTime');
 
-  return TIME.test(startLocal) && TIME.test(endLocal)
+  return text(form, 'kind') === 'hours' && TIME.test(startLocal) && TIME.test(endLocal)
     ? { portions: [{ onDate, portion: 'hours', startLocal, endLocal }] }
     : {};
 };
@@ -70,7 +74,8 @@ export const askForLeave = async (form: FormData): Promise<void> => {
   const language = text(form, 'lang');
   const leaveTypeId = text(form, 'leaveTypeId');
   const fromDate = text(form, 'fromDate');
-  const toDate = text(form, 'toDate');
+  // Hours are asked for on one day: the hours form sends no last date.
+  const toDate = text(form, 'kind') === 'hours' ? fromDate : text(form, 'toDate');
   const note = text(form, 'justification').slice(0, MAX_NOTE);
 
   if (!UUID.test(leaveTypeId) || !DATE.test(fromDate) || !DATE.test(toDate)) {

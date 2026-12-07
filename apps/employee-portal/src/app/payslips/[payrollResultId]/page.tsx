@@ -30,7 +30,7 @@ const PayslipPage = async ({ params, searchParams }: PayslipPageProps): Promise<
     ? await apiGet<OwnPayslipView>(`/me/payroll/payslips/${payrollResultId}`)
     : ({ kind: 'missing' } as const);
   const back = (
-    <a className="text-sm underline underline-offset-4" href={`${BASE_PATH}/?lang=${language}`}>
+    <a className="text-sm underline underline-offset-4" href={`${BASE_PATH}/pay?lang=${language}`}>
       {t('payslips.back')}
     </a>
   );

@@ -1,4 +1,5 @@
 import type { Transaction } from '@work/kernel';
+import type { AdvanceStore } from './advance-ports.js';
 import type { ClaimStore } from './claim-ports.js';
 import type { AttachmentStore } from './attachment-ports.js';
 
@@ -307,6 +308,7 @@ export interface LeaveStores {
   readonly leaveYears: LeaveYearStore;
   readonly attachments: AttachmentStore;
   readonly claims: ClaimStore;
+  readonly advances: AdvanceStore;
 }
 
 /**

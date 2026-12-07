@@ -70,7 +70,7 @@ class HomeData {
       attendanceProblem: a is ApiOk ? null : a,
       balances: ok(await balances) ?? const [],
       types: ok(await types) ?? const [],
-      requests: ok(await requests) ?? const [],
+      requests: (ok(await requests) ?? const []).where((request) => !request.ended).toList(),
       latestPayslip: slips.isEmpty ? null : slips.first,
       // The same rule as My team's list: only requests on the line manager's own step, so a
       // request moved on to HR or the company doctor is no longer counted here.
@@ -567,23 +567,7 @@ class _ClockCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 14),
-                FilledButton.icon(
-                  // Every tap asks what it is for, with the likely answer marked (owner ask, 6 Dec 2026).
-                  onPressed: punching
-                      ? null
-                      : () async {
-                          final choice = await showPunchChoices(context, suggested: suggested);
-                          if (choice != null) onPunch(choice);
-                        },
-                  icon: punching
-                      ? const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2.5, color: Palette.onBand),
-                        )
-                      : Icon(clockedIn ? Icons.logout : Icons.login),
-                  label: Text(clockedIn ? s.clockOut : s.clockIn),
-                ),
+                PunchPicker(suggested: suggested, punching: punching, onPunch: onPunch),
                 const SizedBox(height: 12),
                 _Line(icon: Icons.schedule, text: s.workedSoFar(f.duration(worked))),
                 const SizedBox(height: 6),

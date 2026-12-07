@@ -90,7 +90,13 @@ const RegisterBody = ({
   readonly people: ReadonlyMap<string, JobPerson>;
 }): ReactNode => (
   <Stack gap={8}>
-    <RequestsSection t={t} language={language} requests={register.requests} people={people} />
+    <RequestsSection
+      t={t}
+      language={language}
+      requests={register.requests}
+      people={people}
+      typeNames={names}
+    />
     <BalancesSection
       t={t}
       language={language}

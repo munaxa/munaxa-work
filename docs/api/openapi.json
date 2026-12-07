@@ -3673,7 +3673,7 @@
         ],
         "responses": {
           "200": {
-            "description": "`[{ workforceUserId, membershipId, employmentId? }]`; people not here are left out."
+            "description": "`[{ workforceUserId, membershipId, employmentId?, displayName? }]`; people not here are left out."
           },
           "403": { "description": "The caller lacks the permission the operation requires." },
           "404": { "description": "No such record in this tenant." }
@@ -4443,6 +4443,59 @@
           "404": { "description": "No such record in this tenant." }
         },
         "summary": "Move a balance by hand. A reason and a note are both required",
+        "tags": ["leave"]
+      }
+    },
+    "/api/v1/leave/advances": {
+      "get": {
+        "operationId": "LeaveAdministrationController_advances_v1",
+        "parameters": [],
+        "responses": {
+          "200": { "description": "" },
+          "403": { "description": "The caller lacks the permission the operation requires." },
+          "404": { "description": "No such record in this tenant." }
+        },
+        "summary": "Leave HR opened ahead (from next year) for each person and type",
+        "tags": ["leave"]
+      },
+      "put": {
+        "operationId": "LeaveAdministrationController_openAdvance_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/OpenLeaveAdvanceBody" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "" },
+          "403": { "description": "The caller lacks the permission the operation requires." },
+          "404": { "description": "No such record in this tenant." }
+        },
+        "summary": "Open leave ahead for one person and type. Replaces what was open",
+        "tags": ["leave"]
+      }
+    },
+    "/api/v1/leave/advances/closing": {
+      "post": {
+        "operationId": "LeaveAdministrationController_closeAdvance_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CloseLeaveAdvanceBody" }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "" },
+          "403": { "description": "The caller lacks the permission the operation requires." },
+          "404": { "description": "No such record in this tenant." }
+        },
+        "summary": "Close the leave opened ahead for one person and type",
         "tags": ["leave"]
       }
     },
@@ -12171,6 +12224,11 @@
         },
         "required": ["expectedVersion", "outcome"]
       },
+      "CloseLeaveAdvanceBody": {
+        "type": "object",
+        "properties": { "employmentId": { "type": "string" }, "leaveTypeId": { "type": "string" } },
+        "required": ["employmentId", "leaveTypeId"]
+      },
       "CloseOfferBody": {
         "type": "object",
         "properties": {
@@ -14398,6 +14456,22 @@
           }
         },
         "required": ["violationId", "investigatorMembershipId", "openedOn", "subject", "reason"]
+      },
+      "OpenLeaveAdvanceBody": {
+        "type": "object",
+        "properties": {
+          "employmentId": { "type": "string" },
+          "leaveTypeId": { "type": "string" },
+          "allowedMinutes": {
+            "type": "number",
+            "description": "How far below zero the balance may go, in minutes. A year at most."
+          },
+          "note": {
+            "type": "string",
+            "description": "Required: why this person may take leave ahead."
+          }
+        },
+        "required": ["employmentId", "leaveTypeId", "allowedMinutes", "note"]
       },
       "OpenPeriodBody": {
         "type": "object",

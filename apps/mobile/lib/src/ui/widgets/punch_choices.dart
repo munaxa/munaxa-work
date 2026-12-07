@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../api/models.dart';
@@ -65,64 +67,93 @@ String punchLabel(S s, Punch punch) =>
         )
         .label(s);
 
-/// The sheet of choices, two to a row, with the suggested one marked. Returns the one tapped.
-Future<PunchChoice?> showPunchChoices(BuildContext context, {required PunchChoice suggested}) =>
-    showModalBottomSheet<PunchChoice>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      backgroundColor: Palette.page,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
-      builder: (context) {
-        final app = AppScope.of(context);
-        final s = app.s;
-        return SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(color: Palette.border, borderRadius: BorderRadius.circular(2)),
-                ),
-              ),
-              const SizedBox(height: 14),
-              Semantics(header: true, child: Text(s.punchWhatFor, style: app.type.title())),
-              const SizedBox(height: 12),
-              LayoutBuilder(
-                builder: (context, constraints) {
-                  final width = (constraints.maxWidth - 10) / 2;
-                  return Wrap(
-                    spacing: 10,
-                    runSpacing: 10,
-                    children: [
-                      for (final choice in punchChoices)
-                        SizedBox(
-                          width: width,
-                          child: _ChoiceTile(
-                            choice: choice,
-                            suggested: choice.id == suggested.id,
-                            onTap: () => Navigator.of(context).pop(choice),
-                          ),
-                        ),
-                    ],
-                  );
-                },
-              ),
-            ],
-          ),
-        );
-      },
+/// The choices on the home page itself, two to a row and all one size, with the likely one chosen
+/// already, and the button under them that makes the punch (owner ask 7 Dec 2026: "let the employee
+/// choose, then punch from the main page", "make the choices aligned, with the same size").
+class PunchPicker extends StatefulWidget {
+  const PunchPicker({
+    super.key,
+    required this.suggested,
+    required this.punching,
+    required this.onPunch,
+  });
+
+  final PunchChoice suggested;
+  final bool punching;
+  final void Function(PunchChoice choice) onPunch;
+
+  @override
+  State<PunchPicker> createState() => _PunchPickerState();
+}
+
+class _PunchPickerState extends State<PunchPicker> {
+  PunchChoice? _chosen;
+
+  @override
+  void didUpdateWidget(PunchPicker old) {
+    super.didUpdateWidget(old);
+    // After a punch the likely next one changes: the choice follows it again.
+    if (old.suggested.id != widget.suggested.id) _chosen = null;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final s = app.s;
+    final chosen = _chosen ?? widget.suggested;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(header: true, child: Text(s.punchWhatFor, style: app.type.small(weight: FontWeight.w600))),
+        const SizedBox(height: 8),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            // Two to a row; one to a row when the reader's text is large, so no label is cut.
+            final large = MediaQuery.textScalerOf(context).scale(10) > 15;
+            final width = large ? constraints.maxWidth : (constraints.maxWidth - 8) / 2;
+            // One size for every choice, tall enough for two lines at the reader's text size.
+            final height = math.max(56.0, MediaQuery.textScalerOf(context).scale(20) * 2 + 16);
+            return Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final choice in punchChoices)
+                  SizedBox(
+                    width: width,
+                    height: height,
+                    child: _ChoiceTile(
+                      choice: choice,
+                      selected: choice.id == chosen.id,
+                      onTap: widget.punching ? null : () => setState(() => _chosen = choice),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+        const SizedBox(height: 12),
+        FilledButton.icon(
+          onPressed: widget.punching ? null : () => widget.onPunch(chosen),
+          icon: widget.punching
+              ? const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2.5, color: Palette.onBand),
+                )
+              : Icon(chosen.icon),
+          label: Text(s.punchNow(chosen.label(s))),
+        ),
+      ],
     );
+  }
+}
 
 class _ChoiceTile extends StatelessWidget {
-  const _ChoiceTile({required this.choice, required this.suggested, required this.onTap});
+  const _ChoiceTile({required this.choice, required this.selected, required this.onTap});
 
   final PunchChoice choice;
-  final bool suggested;
-  final VoidCallback onTap;
+  final bool selected;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -130,36 +161,39 @@ class _ChoiceTile extends StatelessWidget {
     final s = app.s;
     return Semantics(
       button: true,
-      selected: suggested,
+      selected: selected,
       child: Material(
-        color: suggested ? Palette.brandTint : Palette.card,
+        color: selected ? Palette.brandTint : Palette.card,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: suggested ? Palette.brand : Palette.border, width: suggested ? 1.5 : 1),
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(color: selected ? Palette.brand : Palette.border, width: selected ? 1.5 : 1),
         ),
         child: InkWell(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(14),
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 16),
-            child: Column(
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            child: Row(
               children: [
                 Container(
-                  width: 48,
-                  height: 48,
+                  width: 34,
+                  height: 34,
                   decoration: BoxDecoration(
-                    color: suggested ? Palette.brand : Palette.brandTint,
-                    borderRadius: BorderRadius.circular(14),
+                    color: selected ? Palette.brand : Palette.brandTint,
+                    borderRadius: BorderRadius.circular(10),
                   ),
-                  child: Icon(choice.icon, color: suggested ? Palette.onBand : Palette.brand),
+                  child: Icon(choice.icon, size: 18, color: selected ? Palette.onBand : Palette.brand),
                 ),
-                const SizedBox(height: 10),
-                Text(
-                  choice.label(s),
-                  textAlign: TextAlign.center,
-                  style: app.type.body(
-                    color: suggested ? Palette.brand : Palette.ink,
-                    weight: suggested ? FontWeight.w600 : FontWeight.w500,
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    choice.label(s),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: app.type.small(
+                      color: selected ? Palette.brand : Palette.ink,
+                      weight: selected ? FontWeight.w700 : FontWeight.w500,
+                    ),
                   ),
                 ),
               ],

@@ -7,6 +7,7 @@ import 'package:munaxa_work/src/ui/munaxa_work_app.dart';
 import 'package:munaxa_work/src/ui/widgets/clock_map.dart';
 
 import 'fake_backend.dart';
+import 'punch_helper.dart';
 
 /// Owner pick, 2 Dec 2026 (P1 items 1 to 6): balance and last pay cards, recent requests, the clock
 /// card on Munaxa's map with location evidence, my profile, letters, and my password and devices.
@@ -49,6 +50,8 @@ void main() {
       expect(find.text('Last pay'), findsOneWidget);
       expect(find.text('JOD ••••'), findsOneWidget);
       expect(find.textContaining('1,184.500'), findsNothing);
+      await tester.ensureVisible(find.byTooltip('Show amount'));
+      await tester.pump();
       await tester.tap(find.byTooltip('Show amount'));
       await tester.pump();
       expect(find.text('JOD 1,184.500'), findsOneWidget);
@@ -81,11 +84,7 @@ void main() {
       expect(find.textContaining('within 12 m'), findsOneWidget);
       expect(find.text('Your location is saved with each clock-in and clock-out.'), findsOneWidget);
 
-      await tester.tap(find.text('Clock out'));
-      for (var i = 0; i < 4; i++) {
-        await tester.pump(const Duration(milliseconds: 200));
-      }
-      await tester.tap(find.text('End work'));
+      await punchFor(tester, 'End work');
       await settle(tester);
       final location = backend.punches.single['location']! as Map<String, Object?>;
       expect(location, {'latitude': 31.9665, 'longitude': 35.8936, 'accuracyMetres': 12});
@@ -100,11 +99,7 @@ void main() {
       expect(find.byType(SampleClockMap), findsNothing);
       expect(find.textContaining('asks for your location'), findsOneWidget);
 
-      await tester.tap(find.text('Clock out'));
-      for (var i = 0; i < 4; i++) {
-        await tester.pump(const Duration(milliseconds: 200));
-      }
-      await tester.tap(find.text('End work'));
+      await punchFor(tester, 'End work');
       await settle(tester);
       expect(backend.location.asked, 1);
       expect(backend.punches.single.containsKey('location'), isFalse);
@@ -112,11 +107,7 @@ void main() {
       expect(find.textContaining('You can still clock in'), findsOneWidget);
 
       // Refused for good: the phone's prompt is not shown again on every punch.
-      await tester.tap(find.text('Clock in'));
-      for (var i = 0; i < 4; i++) {
-        await tester.pump(const Duration(milliseconds: 200));
-      }
-      await tester.tap(find.text('Start work'));
+      await punchFor(tester, 'Start work');
       await settle(tester);
       expect(backend.location.asked, 1);
     });
@@ -130,11 +121,7 @@ void main() {
       await pump(tester, backend);
       expect(find.textContaining('Your location is checked'), findsOneWidget);
 
-      await tester.tap(find.text('Clock out'));
-      for (var i = 0; i < 4; i++) {
-        await tester.pump(const Duration(milliseconds: 200));
-      }
-      await tester.tap(find.text('End work'));
+      await punchFor(tester, 'End work');
       await settle(tester);
       expect(backend.punches, isEmpty);
       expect(find.textContaining('outside your work area'), findsOneWidget);
@@ -147,11 +134,7 @@ void main() {
         ..answer = LocationAccess.deniedForever;
       await pump(tester, backend);
 
-      await tester.tap(find.text('Clock out'));
-      for (var i = 0; i < 4; i++) {
-        await tester.pump(const Duration(milliseconds: 200));
-      }
-      await tester.tap(find.text('End work'));
+      await punchFor(tester, 'End work');
       await settle(tester);
       expect(backend.location.asked, 1);
       expect(backend.punches, isEmpty);
@@ -281,11 +264,7 @@ void main() {
     testWidgets('change password waits while a clock-in is not yet sent', (tester) async {
       final backend = await pump(tester);
       backend.online = false;
-      await tester.tap(find.text('Clock out'));
-      for (var i = 0; i < 4; i++) {
-        await tester.pump(const Duration(milliseconds: 200));
-      }
-      await tester.tap(find.text('End work'));
+      await punchFor(tester, 'End work');
       await settle(tester);
       // The "saved on this phone" note covers the bar for a few seconds.
       await tester.pump(const Duration(seconds: 6));

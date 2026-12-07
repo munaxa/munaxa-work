@@ -263,6 +263,24 @@ describe('ordered approval steps', () => {
     expect(JSON.stringify(await decide(w, 'doctor', id, 'approved', 3))).toContain('not_found');
   });
 
+  it('lets the employee take back a request with one step approved but not the last', async () => {
+    const w = await world(['line_manager', 'hr']);
+    const id = await askForLeave(w);
+    const withdraw = (expectedVersion: number) =>
+      w.configuration.harness.as(SARA, () =>
+        w.employee.send<{ state: string }>({
+          commandName: 'leave.withdraw-own-request',
+          leaveRequestId: id,
+          expectedVersion,
+        } as never),
+      );
+
+    expect(value(await decide(w, 'manager', id, 'approved', 2)).state).toBe('pending_approval');
+    expect(value(await withdraw(3)).state).toBe('withdrawn');
+    expect(JSON.stringify(await decide(w, 'hr', id, 'approved', 4))).toContain('not_permitted');
+    expect(await askForLeave(w)).not.toBe(id);
+  });
+
   it('refuses a step twice or an unknown step', async () => {
     for (const approvalSteps of [['hr', 'hr'], ['ceo']]) {
       await expect(configured({ approvalSteps })).rejects.toThrow(/approval_step_/);

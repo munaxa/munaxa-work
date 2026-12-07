@@ -13,6 +13,8 @@ import {
 } from '../shell/form-kit';
 import type { Language, Translate } from '../shell/locale';
 
+import { Chip, STATE_SWATCH } from './claim-look';
+import { KIND_SWATCH, stateEdge } from './palette';
 import { addUsualClaimTypes, changeClaimType, decideClaim, defineClaimType } from './claim-actions';
 import {
   CLAIM_STEPS,
@@ -106,24 +108,47 @@ const ClaimLine = ({
   claim,
   who,
 }: Shared & { readonly claim: ClaimView; readonly who: string }): ReactNode => (
-  <div className="flex flex-col gap-1 text-sm">
-    <div className="font-medium">
-      {who} · {claim.typeName?.[language] ?? claim.typeName?.en ?? claim.claimTypeId}
+  <div className="flex flex-col gap-2 text-sm">
+    <div className="flex flex-wrap items-center gap-2">
+      <span className="font-semibold">{who}</span>
+      <Chip className={`border ${KIND_SWATCH[claim.kind] ?? ''}`}>
+        {claim.typeName?.[language] ?? claim.typeName?.en ?? t(`admin.claims.kind.${claim.kind}`)}
+      </Chip>
+      <Chip className={STATE_SWATCH[claim.state] ?? 'bg-muted text-muted-foreground'}>
+        {t(`admin.claims.state.${claim.state}`)}
+      </Chip>
+      <span className="ms-auto text-base font-bold">
+        {claimedText(claim, t('admin.claims.to'))}
+      </span>
     </div>
     <div className="text-muted-foreground">
-      {claim.workDate} · {claimedText(claim, t('admin.claims.to'))}
-      {claim.project === undefined ? '' : ` · ${claim.project}`} ·{' '}
-      {t(`admin.claims.state.${claim.state}`)}
+      {claim.workDate}
+      {claim.project === undefined ? '' : ` · ${claim.project}`}
     </div>
     {claim.approvalSteps.length === 0 ? null : (
       <div className="text-muted-foreground">
         {t('admin.claims.approvals')} {stepProgress(t, claim)}
       </div>
     )}
-    {claim.note === undefined ? null : <p className="whitespace-pre-wrap">{claim.note}</p>}
+    <ClaimExtras t={t} claim={claim} />
+  </div>
+);
+
+/** The employee's note and the receipt, where there are. */
+const ClaimExtras = ({
+  t,
+  claim,
+}: {
+  readonly t: Translate;
+  readonly claim: ClaimView;
+}): ReactNode => (
+  <>
+    {claim.note === undefined ? null : (
+      <p className="whitespace-pre-wrap rounded-lg bg-muted px-3 py-2">{claim.note}</p>
+    )}
     {claim.hasDocument ? (
       <a
-        className="underline underline-offset-4"
+        className="self-start font-semibold text-primary underline underline-offset-4"
         href={`/leave/claims/${claim.claimId}/document`}
         target="_blank"
         rel="noopener"
@@ -131,7 +156,7 @@ const ClaimLine = ({
         {t('admin.claims.openDocument')}
       </a>
     ) : null}
-  </div>
+  </>
 );
 
 export const ClaimQueue = ({
@@ -155,7 +180,7 @@ export const ClaimQueue = ({
         <p className="text-sm text-muted-foreground">{shared.t('admin.claims.noneWaiting')}</p>
       ) : null}
       {waiting.map((claim) => (
-        <Card key={claim.claimId} className="flex flex-col gap-3 p-4">
+        <Card key={claim.claimId} className={`flex flex-col gap-3 p-4 ${stateEdge(claim.state)}`}>
           <ClaimLine {...shared} claim={claim} who={who(claim)} />
           {canDecide ? <ClaimDecision {...shared} claim={claim} /> : null}
         </Card>
@@ -165,7 +190,7 @@ export const ClaimQueue = ({
         <p className="text-sm text-muted-foreground">{shared.t('admin.claims.noneRecent')}</p>
       ) : null}
       {others.map((claim) => (
-        <Card key={claim.claimId} className="p-4">
+        <Card key={claim.claimId} className={`p-4 ${stateEdge(claim.state)}`}>
           <ClaimLine {...shared} claim={claim} who={who(claim)} />
         </Card>
       ))}
@@ -202,9 +227,14 @@ const TypeRow = ({
   ...shared
 }: Shared & { readonly type: ClaimTypeView; readonly canManage: boolean }): ReactNode => (
   <li className="flex flex-col gap-1 border-b py-2 text-sm last:border-b-0">
-    <span className="font-medium">
-      {type.name[shared.language] || type.name.en} · {shared.t(`admin.claims.kind.${type.kind}`)}
-      {type.active ? '' : ` · ${shared.t('admin.claims.off')}`}
+    <span className="flex flex-wrap items-center gap-2 font-medium">
+      {type.name[shared.language] || type.name.en}
+      <Chip className={`border ${KIND_SWATCH[type.kind] ?? ''}`}>
+        {shared.t(`admin.claims.kind.${type.kind}`)}
+      </Chip>
+      {type.active ? null : (
+        <Chip className="bg-muted text-muted-foreground">{shared.t('admin.claims.off')}</Chip>
+      )}
     </span>
     <span className="text-muted-foreground">
       {stepsOf(shared.t, type.approvalSteps)}

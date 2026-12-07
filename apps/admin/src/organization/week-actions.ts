@@ -56,3 +56,30 @@ export const removeHoliday = async (form: FormData): Promise<void> => {
   );
   return finish(outcome, backOf(form), 'admin.result.holidayRemoved');
 };
+
+const ALL_WEEKDAYS = [1, 2, 3, 4, 5, 6, 7] as const;
+
+/**
+ * The company weekend, chosen as the days nobody works (owner ask, 7 Dec 2026: "let the HR manager
+ * identify the weekends to exclude them from leave, like Friday and Saturday in Jordan, and some
+ * companies only Friday"). Stored as the working week it implies, on the same company calendar.
+ */
+export const saveWeekend = async (form: FormData): Promise<void> => {
+  const weekend = new Set(many(form, 'weekendDays').map(Number));
+  const workingDays = ALL_WEEKDAYS.filter((day) => !weekend.has(day));
+  const calendarId = text(form, 'calendarId');
+  const outcome =
+    calendarId === ''
+      ? await apiSend('POST', '/organization/calendars', {
+          code: COMPANY_WEEK,
+          name: { en: 'Working week', ar: 'أسبوع العمل' },
+          timeZone: text(form, 'timeZone') || 'Asia/Amman',
+          workingDays,
+          effectiveFrom: text(form, 'effectiveFrom'),
+        })
+      : await apiSend('PATCH', `/organization/calendars/${segment(form, 'calendarId')}`, {
+          workingDays,
+          expectedVersion: optionalNumber(form, 'expectedVersion') ?? 0,
+        });
+  return finish(outcome, backOf(form), 'admin.result.weekendSaved');
+};

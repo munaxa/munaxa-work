@@ -4,6 +4,7 @@ import {
   EXPIRY_MARGIN_MS,
   REFRESH_PAGE,
   accessTokenExpiresAt,
+  accessTokenIssuedAt,
   chosenTenant,
   isTenantId,
   refreshAndReturn,
@@ -94,6 +95,12 @@ describe('the decision before a page renders', () => {
   it('passes a token it cannot read, because the API is its judge', () => {
     expect(sessionDecision(page({ accessToken: 'opaque' }))).toEqual({ kind: 'pass' });
     expect(accessTokenExpiresAt('a.%%%.c')).toBeUndefined();
+  });
+
+  it('reads when the token was issued, for the keep-alive clock (owner ask 7 Dec)', () => {
+    const payload = btoa(JSON.stringify({ iat: 1_800_000_000, exp: 1_800_000_900 }));
+    expect(accessTokenIssuedAt(`h.${payload}.s`)).toBe(1_800_000_000_000);
+    expect(accessTokenIssuedAt('a.%%%.c')).toBeUndefined();
   });
 });
 

@@ -45,6 +45,8 @@ export interface PlanInput {
   readonly hasAttachment: boolean;
   /** Today, as a civil date. Supplied by the caller from the injected clock. */
   readonly today: string;
+  /** The request being decided, so its own minutes are not counted as waiting against itself. */
+  readonly requestId?: string;
 }
 
 export interface Plan {
@@ -84,12 +86,18 @@ export const planRequest = async (
     leaveYearStart: leaveYear.start,
   });
   const balanceMinutes = balance?.availableMinutes ?? 0;
+  const standing = await balanceStanding(transaction, dependencies, {
+    employmentId: employment.employmentId,
+    leaveYear,
+    input,
+  });
   const allowed = await checkEligibility(transaction, dependencies, {
     employment,
     policy,
     leaveYear,
     breakdown: breakdown.value,
     balanceMinutes,
+    standing,
     input,
   });
 
@@ -195,6 +203,7 @@ interface EligibilityInput {
   readonly leaveYear: LeaveYear;
   readonly breakdown: Breakdown;
   readonly balanceMinutes: number;
+  readonly standing: BalanceStanding;
   readonly input: PlanInput;
 }
 
@@ -255,6 +264,56 @@ const takenThisYear = async (
     .reduce((sum, entry) => sum + entry.minutes, 0);
 };
 
+interface BalanceStanding {
+  readonly pendingMinutes: number;
+  readonly balanceTracked: boolean;
+  readonly advanceMinutes: number;
+}
+
+const WAITING: ReadonlySet<string> = new Set(['submitted', 'pending_approval']);
+
+/**
+ * What else stands against the balance (owner ask, 7 Dec 2026): the person's other requests of
+ * this type in this leave year still waiting for a decision, whether the type's days come from a
+ * balance for this person at all, and any days HR opened ahead for them.
+ */
+const balanceStanding = async (
+  transaction: Transaction,
+  dependencies: LeaveDependencies,
+  context: {
+    readonly employmentId: string;
+    readonly leaveYear: LeaveYear;
+    readonly input: PlanInput;
+  },
+): Promise<BalanceStanding> => {
+  const { employmentId, leaveYear, input } = context;
+  const [requests, balances, advance] = await Promise.all([
+    dependencies.stores.requests.forEmployment(
+      transaction,
+      employmentId,
+      leaveYear.start,
+      leaveYear.end,
+    ),
+    dependencies.stores.balances.forEmployment(transaction, employmentId),
+    dependencies.stores.advances.current(transaction, employmentId, input.leaveTypeId),
+  ]);
+  const pendingMinutes = requests
+    .filter(
+      (request) =>
+        request.leaveTypeId === input.leaveTypeId &&
+        WAITING.has(request.state) &&
+        request.id !== input.requestId,
+    )
+    .reduce((sum, request) => sum + request.totalMinutes, 0);
+
+  return {
+    pendingMinutes,
+    // A balance row exists once anything was written to this person's ledger for the type.
+    balanceTracked: balances.some((balance) => balance.leaveTypeId === input.leaveTypeId),
+    advanceMinutes: advance?.allowedMinutes ?? 0,
+  };
+};
+
 const MONTHS_PER_YEAR = 12;
 
 const requestFacts = (
@@ -276,6 +335,8 @@ const requestFacts = (
     consecutiveMinutes: context.breakdown.totalMinutes,
     takenThisYearMinutes: found.taken,
     balanceMinutes: context.balanceMinutes,
+    ...context.standing,
+    dayMinutes: context.breakdown.days[0]?.expectedMinutes ?? 0,
     today: context.input.today,
     blacked: found.blacked,
     ruleSatisfied: ruleSatisfiedBy(context.policy, ruleFacts(context, serviceMonths)),

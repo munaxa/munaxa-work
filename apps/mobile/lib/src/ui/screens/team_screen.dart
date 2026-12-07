@@ -137,9 +137,18 @@ class TeamScreen extends StatelessWidget {
                 if (i > 0) const Divider(height: 1, color: Palette.hairline),
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 10),
+                  // Who, which leave (owner ask 7 Dec 2026) and when.
                   child: Row(
                     children: [
-                      Expanded(child: Text(data.nameOf(app, r.employmentId), style: app.type.body())),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(data.nameOf(app, r.employmentId), style: app.type.body()),
+                            Text(leaveTypeName(app, data.types, r.leaveTypeId), style: app.type.small()),
+                          ],
+                        ),
+                      ),
                       Text(app.formats.range(r.fromDate, r.toDate), style: app.type.small()),
                     ],
                   ),

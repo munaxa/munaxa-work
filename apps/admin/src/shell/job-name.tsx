@@ -26,7 +26,7 @@ export const JobName = ({
   return (
     <span className="flex flex-col">
       <span className="text-sm text-foreground">{job.name ?? <bdi>{job.number}</bdi>}</span>
-      {job.name === undefined ? null : (
+      {job.name === undefined || job.number === '' ? null : (
         <span className="text-xs text-muted-foreground">
           <bdi>{job.number}</bdi>
         </span>

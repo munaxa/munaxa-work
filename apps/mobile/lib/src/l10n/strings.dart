@@ -232,6 +232,7 @@ class S {
     'عملت $duration حتى الآن اليوم. يرى مديرك الأوقات التي تسجّلها.',
   );
   // What a punch is for (owner ask, 6 Dec 2026)
+  String punchNow(String what) => _t('Punch: $what', 'سجّل: $what');
   String get punchWhatFor => _t('What is this punch for?', 'لماذا تسجّل الآن؟');
   String get punchWorkIn => _t('Start work', 'بدء العمل');
   String get punchWorkOut => _t('End work', 'إنهاء العمل');
@@ -804,8 +805,10 @@ class S {
       ),
       'employment_ended' => _t('Your employment has ended.', 'انتهت علاقتك الوظيفية.'),
       'insufficient_balance' || 'exceeds_negative_balance_limit' => _t(
-        'Not enough leave left for these days.',
-        'لا يوجد رصيد كافٍ لهذه الأيام.',
+        'Not enough leave left for these days. Requests still waiting count too. '
+            'To use days from next year, ask HR to open them for you.',
+        'لا يوجد رصيد كافٍ لهذه الأيام، مع احتساب الطلبات التي ما زالت بانتظار الموافقة. '
+            'لاستخدام أيام من السنة القادمة اطلب من الموارد البشرية فتحها لك.',
       ),
       'leave_already_covers_this_date' => _t(
         'You already have leave on one of these days.',

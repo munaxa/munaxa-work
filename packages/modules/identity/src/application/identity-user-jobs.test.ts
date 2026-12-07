@@ -60,6 +60,36 @@ describe('identity.jobs-for-users', () => {
     });
   });
 
+  it('names a member with no job by their display name (owner ask 7 Dec 2026)', async () => {
+    const harness = harnessFor(TENANT_A);
+    await asTenant(TENANT_A, async () => {
+      const admin = await joinedMemberAs(harness, 'admin@nour.example', 'platform-admin');
+      assertSucceeded(
+        await send(harness, {
+          commandName: 'identity.revise-profile',
+          membershipId: admin.membershipId,
+          change: { displayName: { en: 'Tamer Admin', ar: 'تامر' } },
+          expectedVersion: 0,
+        }),
+      );
+
+      const found = assertSucceeded(
+        await ask<readonly UserJob[]>(harness, {
+          queryName: 'identity.jobs-for-users',
+          workforceUserIds: [admin.workforceUserId],
+        }),
+      );
+
+      expect(found).toEqual([
+        {
+          workforceUserId: admin.workforceUserId,
+          membershipId: admin.membershipId,
+          displayName: { en: 'Tamer Admin', ar: 'تامر' },
+        },
+      ]);
+    });
+  });
+
   it('says nothing about a member of another company', async () => {
     const first = harnessFor(TENANT_A);
     const second = harnessWithStores(TENANT_B, first.stores);

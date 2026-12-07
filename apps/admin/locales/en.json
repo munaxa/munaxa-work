@@ -447,7 +447,11 @@
         "after2": "Needed for more than 2 days",
         "after3": "Needed for more than 3 days"
       },
-      "codeOptionalHint": "Optional. A short unique code, for example sick. Made from the English name when left empty."
+      "codeOptionalHint": "Optional. A short unique code, for example sick. Made from the English name when left empty.",
+      "counted": {
+        "days": "In days",
+        "hours": "In hours"
+      }
     },
     "org": {
       "setup": "Set up your company",
@@ -692,7 +696,10 @@
       "leaveTypeChanged": "Leave type changed.",
       "leaveLimitsChanged": "Limits changed.",
       "standInSet": "Stand-in saved.",
-      "standInWithdrawn": "Stand-in withdrawn."
+      "standInWithdrawn": "Stand-in withdrawn.",
+      "weekendSaved": "Weekend saved. Leave from now on skips these days.",
+      "advanceOpened": "Days from next year opened.",
+      "advanceClosed": "Days from next year closed."
     },
     "unit": {
       "day": {
@@ -1202,6 +1209,14 @@
         "waiting": "waiting now",
         "notYet": "not yet",
         "notNeeded": "not needed"
+      },
+      "figures": {
+        "hr": "Waiting for HR",
+        "manager": "Waiting for managers",
+        "approved": "Approved",
+        "rejected": "Rejected",
+        "overtimeHours": "Overtime hours approved",
+        "expenses": "Expense claims"
       }
     },
     "hire": {
@@ -1328,6 +1343,26 @@
       "from": "First day",
       "to": "Last day",
       "managerRole": "The stand-in needs the Manager role in Work to decide. Give it under Roles if they do not have it."
+    },
+    "weekend": {
+      "title": "Weekend",
+      "lead": "Tick the days nobody works. Leave never counts them: a request from Thursday to Sunday is two days when the weekend is Friday and Saturday. In Jordan the weekend is usually Friday and Saturday; some companies rest on Friday only.",
+      "days": "Weekend days",
+      "save": "Save the weekend",
+      "notSet": "The company weekend is not set yet. Ask the HR manager or the organisation administrator to set it."
+    },
+    "advance": {
+      "title": "Leave from next year",
+      "lead": "Leave whose days come from a balance cannot go below what is left. Open days ahead here when HR agrees this person may use next year’s leave; next year’s days pay them back.",
+      "none": "Nothing is open from next year.",
+      "aType": "A leave type",
+      "upTo": "up to {days} days below zero",
+      "close": "Close",
+      "open": "Open days from next year",
+      "openLead": "Say how many days below zero this person may go for this leave type, and why.",
+      "type": "Leave type",
+      "days": "Days (of eight hours)",
+      "note": "Why (required)"
     }
   }
 }

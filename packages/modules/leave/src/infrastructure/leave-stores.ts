@@ -12,6 +12,7 @@ import { LeaveRequestRepository, RequestDayRepository } from './request.reposito
 import { RequestDecisionRepository, RequestEventRepository } from './decision.repository.js';
 import { LeaveAttachmentRepository } from './attachment.repository.js';
 import { LeaveClaimRepository } from './claim.repository.js';
+import { LeaveAdvanceRepository } from './advance.repository.js';
 import type { LeaveStores } from '../application/leave-ports.js';
 
 /**
@@ -39,4 +40,5 @@ export const postgresLeaveStores = (): LeaveStores => ({
   leaveYears: new LeaveYearRepository(),
   attachments: new LeaveAttachmentRepository(),
   claims: new LeaveClaimRepository(),
+  advances: new LeaveAdvanceRepository(),
 });

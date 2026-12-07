@@ -75,22 +75,28 @@ export const safeReturnTo = (requested: string | undefined, basePath: string): s
   return requested === basePath || requested.startsWith(home) ? requested : home;
 };
 
-const expiresAt = (token: string): number | undefined => {
+/** One numeric claim of the access token, in milliseconds; read as a hint, never verified. */
+const claimMs = (token: string, name: 'exp' | 'iat'): number | undefined => {
   const payload = token.split('.')[1];
 
   if (payload === undefined || payload === '') return undefined;
   try {
     const claims: unknown = JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/')));
-    const exp =
+    const value =
       typeof claims === 'object' && claims !== null
-        ? (claims as { readonly exp?: unknown }).exp
+        ? (claims as Readonly<Record<string, unknown>>)[name]
         : undefined;
 
-    return typeof exp === 'number' && Number.isFinite(exp) ? exp * 1_000 : undefined;
+    return typeof value === 'number' && Number.isFinite(value) ? value * 1_000 : undefined;
   } catch {
     return undefined;
   }
 };
+
+const expiresAt = (token: string): number | undefined => claimMs(token, 'exp');
+
+/** When Identity last renewed the session, for the keep-alive's clock (owner ask 7 Dec 2026). */
+export const accessTokenIssuedAt = (token: string): number | undefined => claimMs(token, 'iat');
 
 export const isUsable = (token: string | undefined, nowMs: number): boolean => {
   if (token === undefined || token.trim() === '') return false;

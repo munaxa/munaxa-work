@@ -15,6 +15,10 @@ import { FlashBanner, ReadOnlyNote } from '../../../shell/form-kit';
 import { directionOf, type Language, type Translate } from '../../../shell/locale';
 import { pageContext, type SearchParameters } from '../../../shell/page-context';
 import { holds } from '../../../shell/session-profile';
+import { WeekendCard } from '../../../leave/weekend-card';
+import { Hero } from '../../../leave/palette';
+import { companyCalendar } from '../../../organization/week-forms';
+import type { OrganizationCalendarView } from '@work/organization/contracts';
 
 export const metadata: Metadata = { title: 'Set up leave' };
 
@@ -56,43 +60,75 @@ const SetupHeader = ({
   readonly language: Language;
   readonly canSeeStandIns: boolean;
 }): ReactNode => (
-  <header className="flex flex-col gap-1">
-    <a className="text-sm underline underline-offset-4" href={`/leave?lang=${language}`}>
-      {t('admin.leaveSetup.back')}
-    </a>
-    <h1 className="text-2xl font-semibold">{t('admin.leaveSetup.title')}</h1>
-    <p className="text-sm text-muted-foreground">{t('admin.leaveSetup.lead')}</p>
+  <Hero
+    back={`/leave?lang=${language}`}
+    backLabel={t('admin.leaveSetup.back')}
+    title={t('admin.leaveSetup.title')}
+    lead={t('admin.leaveSetup.lead')}
+  >
     {canSeeStandIns ? (
       <a
-        className="text-sm text-primary underline underline-offset-4"
+        className="self-start rounded-lg bg-white/15 px-3 py-1.5 text-sm font-semibold hover:bg-white/25"
         href={`/leave/stand-ins?lang=${language}`}
       >
         {t('admin.standIns.open')}
       </a>
     ) : null}
-  </header>
+  </Hero>
+);
+
+/** The rules, adding a rule, and giving people days. */
+const Rules = ({
+  props,
+  policies,
+  can,
+  units,
+  published,
+  jobs,
+}: {
+  readonly props: { readonly t: Translate; readonly language: Language; readonly back: string };
+  readonly policies: readonly LeavePolicyView[];
+  readonly can: (permission: string) => boolean;
+  readonly units: ReadonlyMap<string, string>;
+  readonly published: Parameters<typeof PolicyForm>[0]['types'];
+  readonly jobs: Parameters<typeof EntitlementForm>[0]['jobs'];
+}): ReactNode => (
+  <>
+    <PoliciesList
+      {...props}
+      policies={policies}
+      canPublish={can('leave.policy.publish')}
+      canAssign={can('leave.policy.manage')}
+      canChange={can('leave.policy.manage')}
+      units={units}
+    />
+    {can('leave.policy.manage') ? <PolicyForm {...props} types={published} /> : null}
+
+    {can('leave.entitlement.manage') ? (
+      <EntitlementForm {...props} types={published} jobs={jobs} />
+    ) : null}
+  </>
 );
 
 const LeaveSetupPage = async ({ searchParams }: PageProps): Promise<ReactNode> => {
   const context = await pageContext('/leave/setup', searchParams);
   const { language, t, profile, back } = context;
   const can = (permission: string): boolean => holds(profile, permission);
-  const [{ typeItems, policyItems }, jobs] = await Promise.all([
+  const [{ typeItems, policyItems }, jobs, calendars] = await Promise.all([
     setupLists(can('leave.policy.manage')),
     can('leave.entitlement.manage') ? employmentChoices(language) : Promise.resolve([]),
+    can('organization.calendar.read')
+      ? apiRead<readonly OrganizationCalendarView[]>('/organization/calendars')
+      : Promise.resolve(undefined),
   ]);
   const props = { t, language, back };
   const published = typeChoicesFrom(typeItems, language, 'published');
-  const units = new Map(typeItems.map((type) => [type.leaveTypeId, type.unit]));
-  const anything = ['leave.policy.manage', 'leave.policy.publish', 'leave.entitlement.manage'].some(
-    can,
-  );
 
   return (
     <div
       dir={directionOf(language)}
       lang={language}
-      className="mx-auto flex max-w-3xl flex-col gap-6 p-8"
+      className="mx-auto flex max-w-4xl flex-col gap-6 p-8"
     >
       <SetupHeader
         t={t}
@@ -101,7 +137,21 @@ const LeaveSetupPage = async ({ searchParams }: PageProps): Promise<ReactNode> =
       />
 
       <FlashBanner flash={context.flash} language={language} />
-      {!anything ? <ReadOnlyNote language={language} /> : null}
+      {['leave.policy.manage', 'leave.policy.publish', 'leave.entitlement.manage'].some(
+        can,
+      ) ? null : (
+        <ReadOnlyNote language={language} />
+      )}
+
+      {calendars === undefined ? null : (
+        <WeekendCard
+          t={t}
+          back={back}
+          calendar={companyCalendar(calendars)}
+          canChange={can('organization.calendar.manage')}
+          yearStart={`${new Date().getUTCFullYear()}-01-01`}
+        />
+      )}
 
       <TypesList
         {...props}
@@ -113,19 +163,14 @@ const LeaveSetupPage = async ({ searchParams }: PageProps): Promise<ReactNode> =
       />
       {can('leave.policy.manage') ? <TypeForm {...props} /> : null}
 
-      <PoliciesList
-        {...props}
+      <Rules
+        props={props}
         policies={policyItems}
-        canPublish={can('leave.policy.publish')}
-        canAssign={can('leave.policy.manage')}
-        canChange={can('leave.policy.manage')}
-        units={units}
+        can={can}
+        units={new Map(typeItems.map((type) => [type.leaveTypeId, type.unit]))}
+        published={published}
+        jobs={jobs}
       />
-      {can('leave.policy.manage') ? <PolicyForm {...props} types={published} /> : null}
-
-      {can('leave.entitlement.manage') ? (
-        <EntitlementForm {...props} types={published} jobs={jobs} />
-      ) : null}
     </div>
   );
 };

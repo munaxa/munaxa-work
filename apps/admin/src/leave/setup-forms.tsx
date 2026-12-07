@@ -21,6 +21,7 @@ import {
   publishLeaveDefinition,
 } from './actions';
 import { PolicySteps, StepFields } from './approval-steps';
+import { ColorChip } from './palette';
 import { LimitsChange, TypeChange } from './definition-edit';
 import { addUsualLeaveTypes, createLeaveType } from './type-actions';
 import { DOCUMENT_RULES, UNITS } from './type-values';
@@ -57,10 +58,26 @@ const TypeRow = ({
   readonly canPublish: boolean;
   readonly canChange: boolean;
 }): ReactNode => (
-  <li className="flex flex-wrap items-center justify-between gap-2 text-sm">
-    <span>
-      {nameIn(type.name, language)} <span className="text-muted-foreground">({type.code})</span> ·{' '}
-      {t(`admin.value.definition.${type.status}`)}
+  <li
+    className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border bg-card p-3 text-sm ${
+      type.status === 'published' ? 'border-s-4 border-s-emerald-500' : 'border-s-4 border-s-border'
+    }`}
+  >
+    <span className="flex flex-wrap items-center gap-2">
+      <ColorChip label={nameIn(type.name, language)} seed={type.code} />
+      <span className="text-xs text-muted-foreground">{type.code}</span>
+      <span
+        className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
+          type.status === 'published'
+            ? 'bg-emerald-100 text-emerald-800'
+            : 'bg-muted text-muted-foreground'
+        }`}
+      >
+        {t(`admin.value.definition.${type.status}`)}
+      </span>
+      <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
+        {t(`admin.leaveSetup.counted.${type.unit === 'hours' ? 'hours' : 'days'}`)}
+      </span>
     </span>
     {canPublish && type.status === 'draft' ? (
       <InlineAction
@@ -90,8 +107,8 @@ export const TypesList = ({
   readonly canChange?: boolean;
   readonly policies?: readonly LeavePolicyView[];
 }): ReactNode => (
-  <Card className="flex flex-col gap-3 p-6">
-    <h2 className="text-lg font-medium">{t('admin.leaveSetup.types')}</h2>
+  <Card className="flex flex-col gap-3 border-t-4 border-t-primary p-6">
+    <h2 className="text-lg font-semibold text-primary">{t('admin.leaveSetup.types')}</h2>
     {canAddUsual ? (
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
         <p className="text-muted-foreground">{t('admin.leaveSetup.usualLead')}</p>
@@ -181,8 +198,8 @@ export const PoliciesList = ({
   policies,
   ...rest
 }: Props & PolicyAbilities & { readonly policies: readonly LeavePolicyView[] }): ReactNode => (
-  <Card className="flex flex-col gap-3 p-6">
-    <h2 className="text-lg font-medium">{rest.t('admin.leaveSetup.policies')}</h2>
+  <Card className="flex flex-col gap-3 border-t-4 border-t-sky-500 p-6">
+    <h2 className="text-lg font-semibold text-sky-800">{rest.t('admin.leaveSetup.policies')}</h2>
     {policies.length === 0 ? (
       <p className="text-sm text-muted-foreground">{rest.t('admin.leaveSetup.noPolicies')}</p>
     ) : (

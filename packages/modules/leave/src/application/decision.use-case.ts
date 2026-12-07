@@ -158,6 +158,7 @@ const permitted = async (
     portions: [],
     hasAttachment: check.request.attachmentReference !== undefined,
     today: isoOf(dependencies.clock.now()),
+    requestId: check.request.id,
   });
 
   return plan.ok ? accept(true) : plan;

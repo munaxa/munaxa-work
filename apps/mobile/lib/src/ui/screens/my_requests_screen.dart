@@ -35,7 +35,8 @@ class MyRequestsScreen extends StatelessWidget {
         final r = await letters;
         return ApiOk(
           _AllRequests(
-            leave: l.value,
+            // A cancelled request leaves the list (owner ask 7 Dec 2026).
+            leave: l.value.where((request) => !request.ended).toList(),
             types: t is ApiOk<List<LeaveType>> ? t.value : const [],
             letters: r is ApiOk<OwnLetters> ? r.value.requests : const [],
           ),
