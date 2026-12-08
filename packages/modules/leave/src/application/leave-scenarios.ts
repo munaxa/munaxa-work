@@ -33,6 +33,7 @@ export interface ConfigureOptions {
   readonly now?: Date;
   readonly workingDates?: readonly string[];
   readonly permissions?: readonly string[];
+  readonly encashable?: boolean;
 }
 
 const ADMIN = 'user:hr-administrator';
@@ -72,6 +73,7 @@ export const configured = async (options: ConfigureOptions = {}): Promise<Config
       limits: { halfDayPermitted: true, hourlyPermitted: true, ...options.limits },
       ...(options.accrual === undefined ? {} : { accrual: options.accrual }),
       ...(options.carryOver === undefined ? {} : { carryOver: options.carryOver }),
+      ...(options.encashable === undefined ? {} : { encashable: options.encashable }),
     });
 
     await send(harness, {

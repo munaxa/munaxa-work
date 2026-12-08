@@ -8,6 +8,7 @@ import { conflicted, originOfCurrentRequest, refusedBy } from './payroll-context
 import { PayrollPermissions } from './payroll-permissions.js';
 import type { PayrollDependencies } from './payroll-dependencies.js';
 import type { ReconciliationRecord, StoredDigests } from './payroll-ports.js';
+import { leaversOf } from './snapshot-capture.js';
 
 /**
  * **Reconciliation: staleness is found by asking, never by being told.**
@@ -107,11 +108,13 @@ const detect = async (
     periodEnd: context.period.periodEnd,
   };
   const moment = dependencies.clock.now();
-  const [compensation, attendance, leave, employment] = await Promise.all([
+  // Employment first, so Leave is asked exactly as the capture asked it: with the jobs that end in
+  // the period, whose untaken annual leave is part of Leave's digest.
+  const employment = await dependencies.employment.factsFor(employmentIds, window.periodEnd);
+  const [compensation, attendance, leave] = await Promise.all([
     dependencies.compensation.factsFor(employmentIds, window),
     dependencies.attendance.factsFor(employmentIds, window),
-    dependencies.leave.factsFor(employmentIds, window),
-    dependencies.employment.factsFor(employmentIds, window.periodEnd),
+    dependencies.leave.factsFor(employmentIds, window, leaversOf(employment, window)),
   ]);
 
   return employmentIds.flatMap((employmentId) => {

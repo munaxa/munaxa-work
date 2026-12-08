@@ -122,6 +122,12 @@ export interface LeaveFacts {
   readonly encashableMinutes: number;
   /** Absent when there was none. */
   readonly overtime?: readonly OvertimeFacts[];
+  /** For a job ending in the period: annual leave not taken on the last day (Art. 63). */
+  readonly unusedOnLeaving?: {
+    readonly endDate: string;
+    readonly minutes: number;
+    readonly days: number;
+  };
   readonly inputsDigest: string;
   readonly calculationVersion: number;
 }

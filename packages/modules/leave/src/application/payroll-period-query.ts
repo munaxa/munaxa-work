@@ -3,8 +3,13 @@ import { success, type Query, type QueryHandler, type Transaction } from '@work/
 import { LeavePermissions } from './leave-permissions.js';
 import type { CoveredDay } from './leave-ports.js';
 import type { LeaveDependencies } from './leave-dependencies.js';
-import type { LeaveOvertimeView, LeavePayrollPeriodView } from '../contracts/views.js';
+import type {
+  LeaveOnLeavingView,
+  LeaveOvertimeView,
+  LeavePayrollPeriodView,
+} from '../contracts/views.js';
 import { overtimeFor, overtimeParts } from './payroll-overtime.js';
+import { unusedOnLeaving, type Leaver } from './payroll-leaving.js';
 
 /**
  * What Payroll reads, so it never reads a Leave table.
@@ -38,6 +43,8 @@ export interface ReadLeavePayrollPeriod extends Query {
   readonly employmentIds: readonly string[];
   readonly periodStart: string;
   readonly periodEnd: string;
+  /** Jobs that end inside the period, with their end date: their unused annual leave is added. */
+  readonly leavers?: readonly Leaver[];
 }
 
 export interface LeavePayrollPeriodPage {
@@ -58,6 +65,11 @@ export const readLeavePayrollPeriodHandler = (
       const employmentIds = query.employmentIds.slice(0, MAX_PERIOD_EMPLOYMENTS);
       const types = await typeIndex(dependencies, transaction);
       const overtime = await overtimeFor(dependencies, transaction, employmentIds, query);
+      const leaving = await unusedOnLeaving(
+        dependencies,
+        transaction,
+        leaversIn(query, employmentIds),
+      );
       const items: LeavePayrollPeriodView[] = [];
 
       for (const employmentId of employmentIds) {
@@ -67,7 +79,12 @@ export const readLeavePayrollPeriodHandler = (
           to: query.periodEnd,
         });
 
-        items.push(viewFor(query, employmentId, days, types, overtime.get(employmentId) ?? []));
+        items.push(
+          viewFor(query, employmentId, days, types, {
+            overtime: overtime.get(employmentId) ?? [],
+            leaving: leaving.get(employmentId),
+          }),
+        );
       }
 
       return success({ items });
@@ -95,8 +112,12 @@ const viewFor = (
   employmentId: string,
   days: readonly CoveredDay[],
   types: ReadonlyMap<string, TypeFacts>,
-  overtime: readonly LeaveOvertimeView[],
+  extra: {
+    readonly overtime: readonly LeaveOvertimeView[];
+    readonly leaving: LeaveOnLeavingView | undefined;
+  },
 ): LeavePayrollPeriodView => {
+  const { overtime, leaving } = extra;
   const byType = new Map<string, MutableLine>();
 
   for (const day of days) {
@@ -129,10 +150,23 @@ const viewFor = (
     // so this is zero rather than a number invented to fill the field.
     encashableMinutes: 0,
     ...(overtime.length === 0 ? {} : { overtime }),
+    ...(leaving === undefined ? {} : { unusedOnLeaving: leaving }),
     calculationVersion: CALCULATION_VERSION,
-    inputsDigest: digestOf(days, overtimeParts(overtime)),
+    inputsDigest: digestOf(days, [
+      ...overtimeParts(overtime),
+      ...(leaving === undefined ? [] : [`left:${leaving.endDate}:${String(leaving.minutes)}`]),
+    ]),
   };
 };
+
+/** Only jobs that are in this page and end inside the period. */
+const leaversIn = (query: ReadLeavePayrollPeriod, employmentIds: readonly string[]): Leaver[] =>
+  (query.leavers ?? []).filter(
+    (one) =>
+      employmentIds.includes(one.employmentId) &&
+      one.endDate >= query.periodStart &&
+      one.endDate <= query.periodEnd,
+  );
 
 interface MutableLine {
   readonly leaveTypeId: string;

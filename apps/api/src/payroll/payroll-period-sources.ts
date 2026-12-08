@@ -41,6 +41,7 @@ interface LeavePeriodQuery extends Query {
   readonly employmentIds: readonly string[];
   readonly periodStart: string;
   readonly periodEnd: string;
+  readonly leavers?: readonly { readonly employmentId: string; readonly endDate: string }[];
 }
 
 interface ListLegalEntitiesQuery extends Query {
@@ -129,6 +130,7 @@ export class PayrollLeaveSource implements LeaveSourcePort {
   public async factsFor(
     employmentIds: readonly string[],
     period: PeriodWindow,
+    leavers: readonly { readonly employmentId: string; readonly endDate: string }[] = [],
   ): Promise<SourceAnswer<LeaveFacts>> {
     const result = await runWithServiceGrant(
       {
@@ -143,6 +145,7 @@ export class PayrollLeaveSource implements LeaveSourcePort {
           employmentIds,
           periodStart: period.periodStart,
           periodEnd: period.periodEnd,
+          ...(leavers.length === 0 ? {} : { leavers }),
         }),
     );
 
@@ -177,6 +180,15 @@ const leaveOf = (view: LeavePayrollPeriodView): LeaveFacts => ({
           minutes: o.minutes,
           dayKind: o.dayKind,
         })),
+      }),
+  ...(view.unusedOnLeaving === undefined
+    ? {}
+    : {
+        unusedOnLeaving: {
+          endDate: view.unusedOnLeaving.endDate,
+          minutes: view.unusedOnLeaving.minutes,
+          days: view.unusedOnLeaving.days,
+        },
       }),
   inputsDigest: view.inputsDigest,
   calculationVersion: view.calculationVersion,

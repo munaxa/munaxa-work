@@ -83,6 +83,7 @@ export type {
   LeaveBalanceView,
   LeaveCalendarEntryView,
   LeaveDashboardView,
+  LeaveOnLeavingView,
   LeaveOvertimeView,
   LeavePayrollPeriodView,
   LeavePolicyView,

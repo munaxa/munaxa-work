@@ -351,8 +351,20 @@ export interface LeavePayrollPeriodView {
    * it could not be asked; Leave states it and never prices it.
    */
   readonly overtime?: readonly LeaveOvertimeView[];
+  /**
+   * For a job that ends in the period, when payroll names it: the annual leave not taken on the
+   * last day, which Labour Law Art. 63 pays (8 Dec 2026). Minutes and days, never money.
+   */
+  readonly unusedOnLeaving?: LeaveOnLeavingView;
   readonly calculationVersion: number;
   readonly inputsDigest: string;
+}
+
+export interface LeaveOnLeavingView {
+  readonly endDate: string;
+  readonly minutes: number;
+  /** Minutes ÷ 480, two decimals: the working day Leave counts yearly days in. */
+  readonly days: number;
 }
 
 export interface LeaveOvertimeView {

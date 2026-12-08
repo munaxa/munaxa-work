@@ -61,6 +61,32 @@ export const OVERTIME_RATES: readonly Rule<{
   },
 ];
 
+/** Labour Law Article 63: annual leave not taken is paid when the job ends. */
+export const UNUSED_LEAVE_ON_LEAVING: readonly Rule<{ readonly daysPerMonth: number }>[] = [
+  {
+    ruleId: 'JO-LL-063',
+    name: 'Untaken annual leave paid on leaving',
+    legalCategory: 'labour_law',
+    employeeCategory: 'Workers covered by the Labour Law',
+    description:
+      'When the job ends, the worker is paid for the annual leave days not taken (Article 61 gives annual leave with full pay).',
+    formula: 'pay = untaken days × full monthly pay ÷ 30',
+    effectiveFrom: '1996-05-16',
+    citations: [
+      { sourceId: 'JO-LL', article: 'Article 63' },
+      { sourceId: 'JO-LL', article: 'Article 61 (annual leave with full pay)' },
+    ],
+    status: 'verified',
+    confidence: 'high',
+    requiresDocumentation: false,
+    configurable: false,
+    notes:
+      'The law does not define a daily wage; monthly pay ÷ 30 is the common practice and is shown on the line. ' +
+      "Days are the leave module's untaken balance of annual-type leave on the last day.",
+    value: { daysPerMonth: 30 },
+  },
+];
+
 /** A review warning when the full monthly wage is below the legal minimum in force. */
 export const minimumWageWarning = (
   fullMonthWageMinor: bigint,

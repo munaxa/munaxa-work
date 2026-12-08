@@ -15,6 +15,7 @@ import {
   NATIONAL_CONTRIBUTION_ANNUAL,
   NATIONAL_CONTRIBUTION_MONTHLY,
   OVERTIME_RATES,
+  UNUSED_LEAVE_ON_LEAVING,
   SSC_CEILINGS,
   SSC_HAZARDOUS_SURCHARGE,
   SSC_SCHEMES,
@@ -54,6 +55,7 @@ describe('rule register', () => {
     hazardous: SSC_HAZARDOUS_SURCHARGE,
     minimumWages: MINIMUM_WAGES,
     overtime: OVERTIME_RATES,
+    unusedLeave: UNUSED_LEAVE_ON_LEAVING,
     ...Object.fromEntries(
       [
         'private_sector',

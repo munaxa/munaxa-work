@@ -91,4 +91,58 @@ describe('the payroll-period contract', () => {
     // An employment with no leave is a real answer. Payroll distinguishes it from "could not ask".
     expect(page.items[0]?.encashableMinutes).toBe(0);
   });
+
+  it('states the unused payable leave of a person who leaves in the period, and nobody else', async () => {
+    const configuration = await configured({ encashable: true });
+
+    await withOpeningBalance(configuration, 4800);
+
+    const period = (leavers: readonly { employmentId: string; endDate: string }[]) =>
+      configuration.harness.as(ADMINISTRATOR, () =>
+        ask<{ items: readonly LeavePayrollPeriodView[] }>(configuration.harness, {
+          queryName: 'leave.payroll-period',
+          employmentIds: [configuration.employmentId],
+          periodStart: '2026-06-01',
+          periodEnd: '2026-06-30',
+          leavers,
+        }),
+      );
+
+    const leaving = await period([
+      { employmentId: configuration.employmentId, endDate: '2026-06-20' },
+    ]);
+    const staying = await period([]);
+    const laterMonth = await period([
+      { employmentId: configuration.employmentId, endDate: '2026-07-10' },
+    ]);
+
+    // Days and minutes only: Leave never prices them (Labour Law Article 63, priced by the pack).
+    expect(leaving.items[0]?.unusedOnLeaving).toEqual({
+      endDate: '2026-06-20',
+      minutes: 4800,
+      days: 10,
+    });
+    expect(staying.items[0]?.unusedOnLeaving).toBeUndefined();
+    expect(laterMonth.items[0]?.unusedOnLeaving).toBeUndefined();
+    // A leaver changes what the period says, so the digest Payroll reconciles against changes too.
+    expect(leaving.items[0]?.inputsDigest).not.toBe(staying.items[0]?.inputsDigest);
+  });
+
+  it('pays nothing out for a leave type that is neither yearly-by-service nor marked payable', async () => {
+    const configuration = await configured();
+
+    await withOpeningBalance(configuration, 4800);
+
+    const page = await configuration.harness.as(ADMINISTRATOR, () =>
+      ask<{ items: readonly LeavePayrollPeriodView[] }>(configuration.harness, {
+        queryName: 'leave.payroll-period',
+        employmentIds: [configuration.employmentId],
+        periodStart: '2026-06-01',
+        periodEnd: '2026-06-30',
+        leavers: [{ employmentId: configuration.employmentId, endDate: '2026-06-20' }],
+      }),
+    );
+
+    expect(page.items[0]?.unusedOnLeaving).toEqual({ endDate: '2026-06-20', minutes: 0, days: 0 });
+  });
 });

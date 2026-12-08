@@ -1,7 +1,7 @@
 import { evaluateRule, type RuleDefinition, type Transaction } from '@work/kernel';
 
 import type { PayrollGroupState } from '../domain/payroll-group.js';
-import type { EmploymentSnapshot } from '../domain/payroll-snapshot.js';
+import type { EmploymentFacts, EmploymentSnapshot } from '../domain/payroll-snapshot.js';
 import type { PayrollDependencies } from './payroll-dependencies.js';
 import type { PeriodWindow, SourceAnswer } from './cross-module-ports.js';
 
@@ -34,11 +34,20 @@ export const captureSnapshots = async (
   request: CaptureRequest,
   transaction?: Transaction,
 ): Promise<readonly EmploymentSnapshot[]> => {
-  const [employment, compensation, attendance, leave, profiles] = await Promise.all([
-    dependencies.employment.factsFor(request.employmentIds, request.period.periodEnd),
+  // Employment first: Leave needs to know who leaves in the period, to add their untaken annual
+  // leave (Labour Law Art. 63). The other reads still run together.
+  const employment = await dependencies.employment.factsFor(
+    request.employmentIds,
+    request.period.periodEnd,
+  );
+  const [compensation, attendance, leave, profiles] = await Promise.all([
     dependencies.compensation.factsFor(request.employmentIds, request.period),
     dependencies.attendance.factsFor(request.employmentIds, request.period),
-    dependencies.leave.factsFor(request.employmentIds, request.period),
+    dependencies.leave.factsFor(
+      request.employmentIds,
+      request.period,
+      leaversOf(employment, request.period),
+    ),
     // Payroll's own table, read in the run's transaction: the version recorded now is the one this
     // run is calculated and explained from. Without a transaction (a read-only preview) none is read.
     transaction === undefined
@@ -56,6 +65,21 @@ export const captureSnapshots = async (
     capturedAt: request.capturedAt,
   }));
 };
+
+/** The jobs whose end date falls inside the period, as Employment stated it. */
+export const leaversOf = (
+  employment: SourceAnswer<EmploymentFacts>,
+  period: PeriodWindow,
+): { readonly employmentId: string; readonly endDate: string }[] =>
+  employment.known
+    ? [...employment.facts.values()].flatMap((facts) =>
+        facts.endDate !== undefined &&
+        facts.endDate >= period.periodStart &&
+        facts.endDate <= period.periodEnd
+          ? [{ employmentId: facts.employmentId, endDate: facts.endDate }]
+          : [],
+      )
+    : [];
 
 /**
  * One source's answer for one employment, or nothing.

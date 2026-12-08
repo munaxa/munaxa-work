@@ -126,3 +126,58 @@ describe('overtime through the Payroll port', () => {
     expect(output?.earnings).toEqual([]);
   });
 });
+
+describe('annual leave not taken, paid on leaving (Art. 63)', () => {
+  it('pays the untaken days at full monthly pay ÷ 30 on its own line', () => {
+    const port = jordanCountryRules();
+    const money = (amountMinor: bigint) => ({
+      amountMinor,
+      currencyCode: 'JOD',
+      currencyExponent: 3,
+    });
+    const output = port.apply({
+      countryCode: 'JO',
+      periodStart: '2026-11-01',
+      periodEnd: '2026-11-30',
+      currencyCode: 'JOD',
+      currencyExponent: 3,
+      snapshot: {
+        employmentId: 'e-1',
+        compensation: {
+          currencies: [
+            {
+              currencyCode: 'JOD',
+              recurring: [
+                {
+                  componentCode: 'BASIC',
+                  payrollTreatmentCode: 'jo.basic',
+                  amount: money(600_000n),
+                  effectiveFrom: '2026-01-01',
+                },
+                {
+                  componentCode: 'HOUSING',
+                  payrollTreatmentCode: 'jo.fixed_allowance',
+                  amount: money(120_000n),
+                  effectiveFrom: '2026-01-01',
+                },
+              ],
+            },
+          ],
+        },
+        // 5.5 days left on 20 November.
+        leave: { unusedOnLeaving: { endDate: '2026-11-20', minutes: 2_640, days: 5.5 } },
+      },
+      // The basic salary only: a group that prices overtime from basic still pays leave in full.
+      overtimeBase: 'basic',
+      earnings: [
+        { componentCode: 'BASIC', payrollTreatmentCode: 'jo.basic', amount: money(400_000n) },
+      ],
+      deductions: [],
+    });
+    const line = output?.earnings.find((l) => l.code === 'jo-leave-payout');
+    // 720 ÷ 30 = 24 a day × 5.5 = 132.000
+    expect(line?.amount.amountMinor).toBe(132_000n);
+    expect(line?.payrollTreatmentCode).toBe('jo.leave_encashment');
+    expect(line?.statutory?.dailyWageMinor).toBe('24000');
+  });
+});
