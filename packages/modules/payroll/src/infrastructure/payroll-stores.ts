@@ -24,7 +24,7 @@ import { PostgresRunRepository } from './run.repository.js';
 import { PostgresSnapshotRepository } from './snapshot.repository.js';
 import { PostgresStatutoryProfileRepository } from './statutory-profile.repository.js';
 import { PostgresCompanyLogoRepository } from './company-logo.repository.js';
-import { loanRepayments, loansMovedSinceCapture } from './loan-repayments.query.js';
+import { loanRepayments, loansMovedSinceCapture, loansOnRun } from './loan-repayments.query.js';
 
 /**
  * The production stores, assembled.
@@ -53,5 +53,6 @@ export const postgresPayrollStores = (): PayrollStores => ({
   loanRepayments: {
     repaymentsFor: loanRepayments,
     movedSinceCapture: loansMovedSinceCapture,
+    loansOnRun,
   },
 });

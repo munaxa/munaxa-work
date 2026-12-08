@@ -105,27 +105,28 @@ export const cancelLoanHandler = (
       : [{ field: 'expectedVersion', message: 'the version you saw' }]),
   ],
 
-  handle: async (command) => {
-    const loan = await dependencies.unitOfWork.execute((transaction) =>
-      dependencies.loans.byId(transaction, command.loanId),
-    );
-    if (loan === undefined) return notFound();
-    if (loan.state === 'cancelled') return refusedBy('loan_already_cancelled');
-    if (loan.version !== command.expectedVersion) return conflicted('loan_changed');
+  // One transaction holding Payroll's finalize lock (security review L-1): a finalize already
+  // running commits first and its repayment is seen here; one starting later waits, then finds
+  // the loan cancelled and stops.
+  handle: (command) =>
+    dependencies.unitOfWork.execute(async (transaction) => {
+      await dependencies.loans.holdFinalizeLock(transaction);
+      const loan = await dependencies.loans.byId(transaction, command.loanId);
+      if (loan === undefined) return notFound();
+      if (loan.state === 'cancelled') return refusedBy('loan_already_cancelled');
+      if (loan.version !== command.expectedVersion) return conflicted('loan_changed');
 
-    const repaid = await dependencies.repayments.repaymentsFor([loan.loanId]);
-    if (repaid === undefined) return refusedBy('loan_repayments_unknown');
-    if ((repaid.get(loan.loanId) ?? []).length > 0) return refusedBy('loan_has_repayments');
+      const repaid = await dependencies.repayments.repaymentsFor([loan.loanId]);
+      if (repaid === undefined) return refusedBy('loan_repayments_unknown');
+      if ((repaid.get(loan.loanId) ?? []).length > 0) return refusedBy('loan_has_repayments');
 
-    const changed = await dependencies.unitOfWork.execute((transaction) =>
-      dependencies.loans.cancel(transaction, loan, {
+      const changed = await dependencies.loans.cancel(transaction, loan, {
         at: dependencies.clock.now(),
         by: currentActor(),
         reason: command.reason.trim(),
-      }),
-    );
-    return changed ? success({ cancelled: true as const }) : conflicted('loan_changed');
-  },
+      });
+      return changed ? success({ cancelled: true as const }) : conflicted('loan_changed');
+    }),
 });
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

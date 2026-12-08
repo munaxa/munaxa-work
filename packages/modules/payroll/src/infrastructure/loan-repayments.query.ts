@@ -1,6 +1,6 @@
 import type { Transaction } from '@work/kernel';
 
-import type { LoanRepayment } from '../application/loan-repayment-port.js';
+import type { LoanRepayment, LoansOnRun } from '../application/loan-repayment-port.js';
 
 /**
  * What Payroll has taken for loans (8 Dec 2026): the loan lines of finalized runs that were not
@@ -80,4 +80,39 @@ export const loansMovedSinceCapture = async (
     [transaction.tenantId, payrollRunId],
   );
   return rows.map((row) => row.loan_id);
+};
+
+/** The loans this run takes an instalment for (security review L-1: rechecked at finalize). */
+export const loansOnRun = async (
+  transaction: Transaction,
+  payrollRunId: string,
+): Promise<LoansOnRun> => {
+  const rows = await transaction.execute<{
+    readonly loan_id: string | null;
+    readonly employment_id: string | null;
+    readonly period_start: string;
+    readonly period_end: string;
+  }>(
+    `select distinct l.source_reference as loan_id, l.employment_id,
+            to_char(p.period_start, 'YYYY-MM-DD') as period_start,
+            to_char(p.period_end, 'YYYY-MM-DD') as period_end
+       from payroll_run r
+       join payroll_period p on p.tenant_id = r.tenant_id and p.id = r.payroll_period_id
+       left join payroll_deduction_line l
+         on l.tenant_id = r.tenant_id and l.payroll_run_id = r.id and l.deleted_at is null
+        and l.deduction_source = 'loan_advance' and l.source_reference is not null
+        and l.amount_minor > 0
+      where r.tenant_id = $1 and r.id = $2::uuid
+      order by 1`,
+    [transaction.tenantId, payrollRunId],
+  );
+  const first = rows[0];
+  return {
+    period: { periodStart: first?.period_start ?? '', periodEnd: first?.period_end ?? '' },
+    loans: rows.flatMap((row) =>
+      row.loan_id === null || row.employment_id === null
+        ? []
+        : [{ loanId: row.loan_id, employmentId: row.employment_id }],
+    ),
+  };
 };

@@ -195,6 +195,27 @@ describe('payroll deducts a recorded loan', () => {
     expect(JSON.stringify(refused)).toContain('loan_repayments_changed');
   });
 
+  it('refuses to finalize a run whose loan HR cancelled after it was calculated (review L-1)', async () => {
+    let terms: readonly LoanTerms[] = [];
+    const configuration = await configured({ loans: loansOf(() => terms) });
+    terms = [termsOf(configuration.employmentId)];
+    const june = await calculated(configuration);
+    expect(await loanLinesOf(configuration, june.payrollRunId)).toHaveLength(1);
+
+    terms = [];
+    const refused = await finalize(configuration, june.payrollRunId);
+    expect(JSON.stringify(refused)).toContain('loan_cancelled');
+
+    terms = [termsOf(configuration.employmentId)];
+    const again = await configuration.harness.as(ADMIN, () =>
+      attempt(configuration.harness, {
+        commandName: 'payroll.finalize',
+        payrollRunId: june.payrollRunId,
+      }),
+    );
+    expect(again.ok).toBe(true);
+  });
+
   it('blocks an employment when Loans cannot be asked, rather than paying as if nothing were owed', async () => {
     const configuration = await configured({
       loans: { termsFor: () => Promise.resolve({ known: false }) },

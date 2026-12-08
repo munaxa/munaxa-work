@@ -18,6 +18,7 @@ export const inMemoryLoanStore = (): LoanStore & { readonly rows: Map<string, Lo
       return Promise.resolve();
     },
     byId: (_transaction, loanId) => Promise.resolve(rows.get(loanId)),
+    holdFinalizeLock: () => Promise.resolve(),
     cancel: (_transaction, loan, cancellation) => {
       const held = rows.get(loan.loanId);
       if (held?.version !== loan.version || held.state !== 'active') return Promise.resolve(false);

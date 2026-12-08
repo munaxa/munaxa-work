@@ -6,6 +6,12 @@ import type { LoanRecord, Repayment } from '../domain/loan.js';
 export interface LoanStore {
   insert(transaction: Transaction, loan: LoanRecord): Promise<void>;
   byId(transaction: Transaction, loanId: string): Promise<LoanRecord | undefined>;
+  /**
+   * Waits for, then holds until commit, the lock Payroll's finalize takes for the tenant
+   * (`payroll-finalize:<tenant>`), so a cancellation and a finalize run one after the other
+   * (security review L-1, 8 Dec 2026).
+   */
+  holdFinalizeLock(transaction: Transaction): Promise<void>;
   /** `false` when the version moved: somebody else changed it first. */
   cancel(
     transaction: Transaction,

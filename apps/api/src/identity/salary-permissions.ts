@@ -10,8 +10,11 @@ import type { GrantsForSession } from './mfa-sensitive-permissions.js';
  * matter which role conferred them: an HR manager holding `compensation.read` through the HR
  * administrator role sees no salary until they are also given the salary role.
  *
- * **What counts as pay.** All of Compensation and Payroll, a salary letter (`letter.include-salary`)
- * and a job offer (`recruitment.offer.*`, which carries the proposed salary).
+ * **What counts as pay.** All of Compensation, Payroll and Loans, a salary letter
+ * (`letter.include-salary`) and a job offer (`recruitment.offer.*`, which carries the proposed
+ * salary). Loans count because a loan's monthly repayments come from payroll results: when the
+ * Art. 47 limit or net pay cuts an instalment, the amount taken shows the pay (security review
+ * M-1, 8 Dec 2026).
  *
  * **What does not.** A person's own pay (`-own`): an employee always sees their own payslip and
  * compensation, which is theirs and not "a salary in the company". A module reading pay inside
@@ -26,7 +29,7 @@ import type { GrantsForSession } from './mfa-sensitive-permissions.js';
 /** The permission the salary role carries. */
 export const SALARY_VIEW = 'compensation.salary.read';
 
-const PAY_MODULES: ReadonlySet<string> = new Set(['compensation', 'payroll']);
+const PAY_MODULES: ReadonlySet<string> = new Set(['compensation', 'payroll', 'loans']);
 const OWN = /-own$/;
 
 /** True when `permission` shows or changes somebody else's pay, so needs the salary role beside it. */

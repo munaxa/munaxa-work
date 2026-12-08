@@ -51,8 +51,13 @@ WageIndicator's Jordan summary. Neither states an exception for the final pay.
 - HR sees, and the employee sees in the portal and app, exactly what payroll took and what remains.
 - A loan line does not reduce taxable or Social Security wage: the Jordan pack only treats unpaid
   leave as a pay reduction.
-- Loan amounts are not salaries, so the salary-viewer rule (ADR-0088) does not hide them; they are
-  MFA-sensitive instead.
+- Loans sit behind the salary-viewer rule (ADR-0088) as well as two-step sign-in. A loan's monthly
+  repayments come from payroll results, and when the Art. 47 limit or net pay cuts an instalment
+  the amount taken shows the pay (security review M-1, 8 Dec 2026). So HR needs the salary role to
+  read or record loans; the employee's own loans (`loans.loan.read-own`) stay visible to them.
+- Cancelling a loan and finalizing a run take the same per-tenant lock, and finalize asks Loans
+  again for the run's loans: a loan cancelled after the run was calculated stops the finalize
+  (`loan_cancelled`) instead of being deducted (security review L-1).
 
 ## Alternatives considered
 

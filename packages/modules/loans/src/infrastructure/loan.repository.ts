@@ -89,6 +89,13 @@ export class PostgresLoanRepository implements LoanStore {
     return rows[0] === undefined ? undefined : stateOf(rows[0]);
   }
 
+  public async holdFinalizeLock(transaction: Transaction): Promise<void> {
+    // The same key as Payroll's finalize (paid-claims.query.ts).
+    await transaction.execute(`select pg_advisory_xact_lock(hashtext($1))`, [
+      `payroll-finalize:${transaction.tenantId}`,
+    ]);
+  }
+
   public async cancel(
     transaction: Transaction,
     loan: LoanRecord,

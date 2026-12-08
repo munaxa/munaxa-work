@@ -26,6 +26,8 @@ export interface Harness {
   readonly repayments: Map<string, Repayment[]>;
   readonly payroll: { unknown: boolean };
   readonly audience: { own?: string };
+  /** The order the cancel steps ran in: `lock`, then `repayments`. */
+  readonly order: string[];
   as<TResult>(actor: string, work: () => Promise<TResult>): Promise<TResult>;
 }
 
@@ -39,16 +41,26 @@ export const harnessFor = (options: { readonly permissions?: readonly string[] }
   const repayments = new Map<string, Repayment[]>();
   const payroll = { unknown: false };
   const audience: { own?: string } = {};
+  const order: string[] = [];
+  const store = inMemoryLoanStore();
   const module = loansModule({
     unitOfWork: new InMemoryUnitOfWork(TENANT),
-    loans: inMemoryLoanStore(),
+    loans: {
+      ...store,
+      holdFinalizeLock: (transaction) => {
+        order.push('lock');
+        return store.holdFinalizeLock(transaction);
+      },
+    },
     repayments: {
-      repaymentsFor: (loanIds) =>
-        Promise.resolve(
+      repaymentsFor: (loanIds) => {
+        order.push('repayments');
+        return Promise.resolve(
           payroll.unknown
             ? undefined
             : new Map(loanIds.map((id) => [id, repayments.get(id) ?? []] as const)),
-        ),
+        );
+      },
     },
     employments: { exists: (id) => Promise.resolve(employments.has(id)) },
     audience: { ownEmployment: () => Promise.resolve(audience.own) },
@@ -63,6 +75,7 @@ export const harnessFor = (options: { readonly permissions?: readonly string[] }
     repayments,
     payroll,
     audience,
+    order,
     as: (actor, work) => runInContext({ tenantId: TENANT, correlationId: uuidV7(), actor }, work),
   };
 };

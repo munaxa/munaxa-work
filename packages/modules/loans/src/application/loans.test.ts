@@ -89,6 +89,20 @@ describe('HR records a loan; payroll deducts it', () => {
     expect(JSON.stringify(await cancel(second.loanId, 1))).toContain('loan_has_repayments');
   });
 
+  it('takes the finalize lock before asking payroll what was repaid (review L-1)', async () => {
+    const { harness, record } = given();
+    const { loanId } = await record();
+    await harness.as(HR, () =>
+      send(harness, {
+        commandName: 'loans.cancel-loan',
+        loanId,
+        reason: 'recorded twice',
+        expectedVersion: 1,
+      }),
+    );
+    expect(harness.order).toEqual(['lock', 'repayments']);
+  });
+
   it('gives payroll active loans from their first month only', async () => {
     const { harness, employmentId, record } = given();
     await record();

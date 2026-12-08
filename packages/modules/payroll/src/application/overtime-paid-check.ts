@@ -47,11 +47,39 @@ export const loansMovedElsewhere = async (
   };
 };
 
-/** Both re-checks, in order: the first takes the tenant's finalize lock. */
+/**
+ * A loan this run takes an instalment for that HR cancelled after the run was calculated (security
+ * review L-1, 8 Dec 2026). Loans is asked again, under the finalize lock that a cancellation also
+ * takes, so the two cannot cross. If Loans cannot answer, the run is not finalized either.
+ */
+export const loansNoLongerActive = async (
+  dependencies: PayrollDependencies,
+  transaction: Transaction,
+  payrollRunId: string,
+): Promise<PayrollRejection | undefined> => {
+  const onRun = await dependencies.stores.loanRepayments.loansOnRun(transaction, payrollRunId);
+  if (onRun.loans.length === 0 || dependencies.loans === undefined) return undefined;
+  const employments = [...new Set(onRun.loans.map((loan) => loan.employmentId))];
+  const terms = await dependencies.loans.termsFor(employments, onRun.period);
+  if (!terms.known) {
+    return { reason: 'loans_unavailable', messageKey: 'payroll.rejection.loans_unavailable' };
+  }
+  const active = new Set([...terms.facts.values()].flat().map((loan) => loan.loanId));
+  const gone = onRun.loans.filter((loan) => !active.has(loan.loanId)).map((loan) => loan.loanId);
+  if (gone.length === 0) return undefined;
+  return {
+    reason: 'loan_cancelled',
+    messageKey: 'payroll.rejection.loan_cancelled',
+    detail: { loanIds: gone.join(',') },
+  };
+};
+
+/** Every re-check, in order: the first takes the tenant's finalize lock. */
 export const finalizeRechecks = async (
   dependencies: PayrollDependencies,
   transaction: Transaction,
   payrollRunId: string,
 ): Promise<PayrollRejection | undefined> =>
   (await overtimePaidElsewhere(dependencies, transaction, payrollRunId)) ??
-  loansMovedElsewhere(dependencies, transaction, payrollRunId);
+  (await loansMovedElsewhere(dependencies, transaction, payrollRunId)) ??
+  loansNoLongerActive(dependencies, transaction, payrollRunId);
