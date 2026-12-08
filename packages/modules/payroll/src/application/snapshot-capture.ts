@@ -8,6 +8,8 @@ import type {
 } from '../domain/payroll-snapshot.js';
 import type { PayrollDependencies } from './payroll-dependencies.js';
 import type { PeriodWindow, SourceAnswer } from './cross-module-ports.js';
+import { noLoans } from './loan-source-port.js';
+import { loansFor, owedLoans } from './loan-capture.js';
 
 /**
  * Capturing a batch of snapshots: **four source reads, one per contract, for a page of
@@ -44,7 +46,7 @@ export const captureSnapshots = async (
     request.employmentIds,
     request.period.periodEnd,
   );
-  const [compensation, attendance, leave, profiles, paidClaims] = await Promise.all([
+  const [compensation, attendance, leave, profiles, paidClaims, loanTerms] = await Promise.all([
     dependencies.compensation.factsFor(request.employmentIds, request.period),
     dependencies.attendance.factsFor(request.employmentIds, request.period),
     dependencies.leave.factsFor(
@@ -60,7 +62,9 @@ export const captureSnapshots = async (
     transaction === undefined
       ? Promise.resolve(new Map<string, ReadonlySet<string>>())
       : dependencies.stores.earnings.paidClaimIds(transaction, request.employmentIds),
+    (dependencies.loans ?? noLoans).termsFor(request.employmentIds, request.period),
   ]);
+  const loans = await owedLoans(dependencies, loanTerms, transaction);
 
   return request.employmentIds.map((employmentId) => ({
     employmentId,
@@ -76,6 +80,7 @@ export const captureSnapshots = async (
       ),
     ),
     ...present('statutoryProfiles', profiles.get(employmentId)),
+    ...loansFor(loans, employmentId),
     capturedAt: request.capturedAt,
   }));
 };

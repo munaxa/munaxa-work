@@ -133,6 +133,21 @@ export interface LeaveFacts {
 }
 
 /**
+ * A loan or salary advance Loans stated for this employment, with what Payroll had already taken
+ * for it in finalized, unreversed runs when the run was captured (owner, 8 Dec 2026). Amounts are
+ * minor units as strings, as stored.
+ */
+export interface LoanFacts {
+  readonly loanId: string;
+  readonly kind: string;
+  readonly currencyCode: string;
+  readonly currencyExponent: number;
+  readonly instalmentMinor: string;
+  readonly repaidMinor: string;
+  readonly remainingMinor: string;
+}
+
+/**
  * One employment's snapshot: four source records, their versions, their digests.
  *
  * A source may be **absent**, and absence is meaningful. `compensation: undefined` means
@@ -151,6 +166,10 @@ export interface EmploymentSnapshot {
    * Absent when none is recorded: the country pack then applies its own conservative default.
    */
   readonly statutoryProfiles?: readonly StatutoryProfileFacts[];
+  /** Loans being repaid. Absent when there is none, or Loans is not part of the composition. */
+  readonly loans?: readonly LoanFacts[];
+  /** Loans could not be asked: the run must not pay as if nothing were owed. */
+  readonly loansUnknown?: true;
   readonly capturedAt: Date;
 }
 
@@ -173,7 +192,16 @@ export const snapshotDigest = (snapshot: EmploymentSnapshot): string =>
     // Appended only when present, so the digest of every snapshot taken without a profile is
     // exactly what it was before profiles existed.
     ...profileParts(snapshot.statutoryProfiles),
+    ...loanParts(snapshot.loans),
+    ...unknownLoans(snapshot),
   ]);
+
+/** Appended only when present, as profiles are, so older snapshots digest as they did. */
+const loanParts = (loans: readonly LoanFacts[] | undefined): readonly string[] =>
+  (loans ?? []).map((loan) => `loan:${loan.loanId}:${loan.remainingMinor}`).sort();
+
+const unknownLoans = (snapshot: EmploymentSnapshot): readonly string[] =>
+  snapshot.loansUnknown === true ? ['loans:unknown'] : [];
 
 const profileParts = (profiles: readonly StatutoryProfileFacts[] | undefined): readonly string[] =>
   (profiles ?? [])
@@ -213,6 +241,7 @@ export const snapshotBlockers = (snapshot: EmploymentSnapshot): readonly string[
   ...(snapshot.employment === undefined ? ['employment_unresolved'] : []),
   ...(snapshot.compensation === undefined ? ['compensation_missing'] : []),
   ...attendanceBlockers(snapshot.attendance),
+  ...(snapshot.loansUnknown === true ? ['loans_unavailable'] : []),
 ];
 
 /** What Attendance itself said was wrong with the period it froze. */

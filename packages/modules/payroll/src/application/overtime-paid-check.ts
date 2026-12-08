@@ -24,3 +24,34 @@ export const overtimePaidElsewhere = async (
     detail: { claimIds: claimIds.join(',') },
   };
 };
+
+/**
+ * The same guard for loans (8 Dec 2026): a run finalized since this one was captured took a loan
+ * instalment this run did not know about, so this run could take more than is owed. Recalculating
+ * reads the new balance.
+ */
+export const loansMovedElsewhere = async (
+  dependencies: PayrollDependencies,
+  transaction: Transaction,
+  payrollRunId: string,
+): Promise<PayrollRejection | undefined> => {
+  const loanIds = await dependencies.stores.loanRepayments.movedSinceCapture(
+    transaction,
+    payrollRunId,
+  );
+  if (loanIds.length === 0) return undefined;
+  return {
+    reason: 'loan_repayments_changed',
+    messageKey: 'payroll.rejection.loan_repayments_changed',
+    detail: { loanIds: loanIds.join(',') },
+  };
+};
+
+/** Both re-checks, in order: the first takes the tenant's finalize lock. */
+export const finalizeRechecks = async (
+  dependencies: PayrollDependencies,
+  transaction: Transaction,
+  payrollRunId: string,
+): Promise<PayrollRejection | undefined> =>
+  (await overtimePaidElsewhere(dependencies, transaction, payrollRunId)) ??
+  loansMovedElsewhere(dependencies, transaction, payrollRunId);

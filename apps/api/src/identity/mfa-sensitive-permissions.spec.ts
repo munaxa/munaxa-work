@@ -46,6 +46,8 @@ const SENSITIVE = [
   'leave.export',
   'leave.read',
   'letter.include-salary',
+  'loans.loan.manage',
+  'loans.loan.read',
   'onboarding.export',
   'organization.export',
   'organization.import',

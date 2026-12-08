@@ -74,7 +74,8 @@
       "paySetup": "Pay setup",
       "organizationSetup": "Company structure",
       "approverStandIns": "Approver stand-ins",
-      "reports": "Reports"
+      "reports": "Reports",
+      "loans": "Loans and advances"
     },
     "home": {
       "title": "Munaxa Work",
@@ -710,7 +711,9 @@
       "payrollAccountsSaved": "Accounts saved. The next finalized pay run books to them.",
       "payrollOvertimeSaved": "Overtime pay setting saved.",
       "companyLogoSaved": "Company logo saved.",
-      "companyLogoRemoved": "Company logo removed."
+      "companyLogoRemoved": "Company logo removed.",
+      "loanRecorded": "The loan is recorded. Payroll takes the first instalment in the month you chose.",
+      "loanCancelled": "The loan is cancelled."
     },
     "unit": {
       "day": {
@@ -1313,7 +1316,8 @@
       "attendance": "late absent exceptions",
       "leaveBalances": "days left entitlement",
       "payroll": "payslips runs",
-      "reports": "reports excel export download headcount turnover payroll"
+      "reports": "reports excel export download headcount turnover payroll",
+      "loans": "loan advance salary advance instalment debt"
     },
     "leaveEdit": {
       "change": "Change",
@@ -1971,6 +1975,52 @@
         "jo-end-of-service": "End of service pay"
       },
       "back": "Back to the payroll result"
+    },
+    "loans": {
+      "title": "Loans and advances",
+      "lead": "Loans and salary advances HR has recorded. Payroll takes one instalment a month; what is repaid comes from finalized pay runs.",
+      "backHome": "Back to home",
+      "back": "Back to loans",
+      "record": "Record a loan or advance",
+      "recordLead": "Payroll takes one instalment from each month's pay, starting in the month you choose, until it is repaid.",
+      "details": "The loan",
+      "submit": "Record it",
+      "empty": "No loans or advances have been recorded.",
+      "more": "Show more",
+      "one": "Loan",
+      "unknownEmployee": "Employee",
+      "currency": "Currency",
+      "instalments": "Monthly instalments",
+      "instalmentsHint": "1 to 120. Each is the amount divided by this number, rounded up; the last one is what is left.",
+      "firstPeriod": "First month to repay",
+      "capHint": "By Labour Law Art. 47, payroll never takes more than 10% of a month's wage for one instalment. What it cannot take moves to the next month.",
+      "note": "Note",
+      "schedule": "Repayments",
+      "scheduleLead": "Months already taken by finalized payroll, then the months still to come at the recorded instalment. A month with a smaller wage moves the rest on.",
+      "taken": "taken",
+      "due": "due",
+      "payrollUnknown": "Payroll could not be checked just now, so what was repaid is not shown.",
+      "cancel": "Cancel this loan",
+      "cancelLead": "Only for a loan recorded by mistake. Once payroll has taken an instalment it cannot be cancelled.",
+      "cancelReason": "Why it is cancelled",
+      "column": {
+        "employee": "Employee",
+        "kind": "Type",
+        "amount": "Amount",
+        "instalment": "Instalments",
+        "repaid": "Repaid",
+        "remaining": "Still owed",
+        "next": "Next month",
+        "state": "Status"
+      },
+      "kind": {
+        "loan": "Loan",
+        "advance": "Salary advance"
+      },
+      "state": {
+        "active": "Being repaid",
+        "cancelled": "Cancelled"
+      }
     }
   },
   "identity": {

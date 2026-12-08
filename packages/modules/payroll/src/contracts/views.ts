@@ -122,6 +122,15 @@ export interface PayrollRunView {
 
 /** What produced a figure: the basis, the fraction, the rounding, and a pack's own source code. */
 export interface CalculationDetailView {
+  /** A loan or advance repayment: which loan, and what was owed when the run was captured. */
+  readonly loan?: {
+    readonly loanId: string;
+    readonly instalmentMinor: string;
+    readonly repaidBeforeMinor: string;
+    readonly remainingBeforeMinor: string;
+    readonly capBasisPoints?: number;
+    readonly capRuleId?: string;
+  };
   readonly basisAmountMinor?: string;
   readonly numerator?: number;
   readonly denominator?: number;

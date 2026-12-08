@@ -7,6 +7,7 @@ import {
 } from './in-memory-tables.js';
 import { figureStores } from './in-memory-figures.js';
 import { inMemoryStatutoryProfiles } from './in-memory-statutory.js';
+import { inMemoryLoanRepayments } from './in-memory-loans.js';
 import type { CompanyLogoFile, CompanyLogoStore } from './company-logo-port.js';
 import type { Transaction } from '@work/kernel';
 
@@ -38,6 +39,7 @@ export const inMemoryPayrollStores = (): PayrollStores => {
     ...figureStores(tables),
     statutoryProfiles: inMemoryStatutoryProfiles(),
     companyLogo: inMemoryCompanyLogo(),
+    loanRepayments: inMemoryLoanRepayments(tables),
   };
 };
 

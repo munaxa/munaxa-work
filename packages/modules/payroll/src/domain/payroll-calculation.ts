@@ -3,6 +3,7 @@ import { applyCountryRules } from './country-rule-application.js';
 import { deductionsFor, totalOf, type DeductionDefinitionState } from './deductions.js';
 import { earningsFor, grossOf } from './earnings.js';
 import { minus, type MoneyAmount } from './money-amount.js';
+import { loanLines, withinNetPay } from './loan-deductions.js';
 import type { DeductionLine, EarningLine, PayrollResultState } from './payroll-lines.js';
 import { accept, refuse, type PayrollResult } from './payroll-rejection.js';
 import {
@@ -164,7 +165,42 @@ const calculateBlock = (
 
   if (!deductions.ok) return deductions;
 
-  return withCountryRules(request, block, earnings.value, deductions.value, gross);
+  return withCountryRules(
+    request,
+    block,
+    earnings.value,
+    [...deductions.value, ...loansFor(request, gross, deductions.value.length)],
+    gross,
+  );
+};
+
+/** This block's loan repayments: see `loan-deductions.ts`. */
+const loansFor = (
+  request: CalculationRequest,
+  gross: MoneyAmount,
+  firstSequence: number,
+): ReturnType<typeof loanLines> => {
+  const loans = request.snapshot.loans;
+  if (loans === undefined || loans.length === 0) return [];
+  const endDate = request.snapshot.employment?.endDate;
+  const countryCode = request.policy.countryCode;
+  const cap =
+    countryCode === undefined
+      ? undefined
+      : request.countryRules.instalmentCap?.(countryCode, request.period.periodEnd);
+  return loanLines(
+    {
+      employmentId: request.snapshot.employmentId,
+      identifier: (sequence) => request.identifier(`deduction:${gross.currencyCode}`, sequence),
+    },
+    {
+      gross,
+      loans,
+      leaving: endDate !== undefined && endDate <= request.period.periodEnd,
+      ...(cap === undefined ? {} : { cap }),
+    },
+    firstSequence,
+  );
 };
 
 const withCountryRules = (
@@ -210,13 +246,14 @@ const settle = (
   request: CalculationRequest,
   block: CompensationCurrencyFacts,
   earnings: readonly EarningLine[],
-  deductions: readonly DeductionLine[],
+  stated: readonly DeductionLine[],
 ): PayrollResult<BlockOutcome> => {
   const employment = request.snapshot.employment;
 
   if (employment === undefined) return refuse('snapshot_incomplete');
 
   const gross = grossOf(block, earnings);
+  const deductions = withinNetPay(gross, stated);
   const totalDeductions = totalOf(block, deductions);
   const net = minus(gross, totalDeductions);
 

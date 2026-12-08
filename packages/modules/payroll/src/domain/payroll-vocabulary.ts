@@ -215,6 +215,8 @@ export const EXCEPTION_CODES = [
   'attendance_blocking_exceptions',
   'attendance_leave_state_unknown',
   'leave_unavailable',
+  /** Loans could not be asked what is owed (8 Dec 2026). */
+  'loans_unavailable',
   'employment_unresolved',
   'employment_ended_before_period',
   'currency_not_permitted',

@@ -48,6 +48,7 @@ import {
   removeCompanyLogoHandler,
   uploadCompanyLogoHandler,
 } from './company-logo.use-case.js';
+import { readLoanRepaymentsHandler } from './loan-repayment-queries.js';
 import { readMyPayslipDocumentHandler, readPayslipDocumentHandler } from './payslip-document.js';
 
 /**
@@ -132,6 +133,7 @@ const queriesOf = (dependencies: PayrollDependencies): readonly QueryHandler<Que
     readPayslipDocumentHandler(dependencies),
     readCompanyLogoHandler(dependencies),
     mayChangeCompanyLogoHandler(),
+    readLoanRepaymentsHandler(dependencies),
 
     // The employee's own finalized payslips, behind `payroll.read-own`, resolved on the server.
     readMyPayslipsHandler(dependencies),

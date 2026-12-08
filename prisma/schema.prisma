@@ -3434,6 +3434,7 @@ model PayrollInputSnapshot {
   attendance_facts         Json?
   leave_facts              Json?
   statutory_facts          Json?
+  loan_facts               Json?
   employment_version       Int?
   compensation_digest      String?   @db.VarChar(16)
   compensation_version     Int?
@@ -6192,4 +6193,33 @@ model PushDevice {
   @@unique([tenant_id, token], map: "push_device_tenant_token_key")
   @@index([tenant_id, membership_id], map: "push_device_tenant_membership_idx")
   @@map("push_device")
+}
+
+/// Loans and salary advances HR recorded (8 Dec 2026). Terms only; repayments are payroll lines.
+model Loan {
+  id                String    @id @default(dbgenerated("app_uuid_v7()")) @db.Uuid
+  tenant_id         String    @db.Uuid
+  employment_id     String    @db.Uuid
+  kind              String    @db.VarChar(16)
+  currency_code     String    @db.Char(3)
+  currency_exponent Int       @db.SmallInt
+  amount_minor      BigInt
+  instalment_count  Int       @db.SmallInt
+  instalment_minor  BigInt
+  first_period      DateTime  @db.Date
+  note              String?   @db.VarChar(300)
+  state             String    @default("active") @db.VarChar(16)
+  cancelled_at      DateTime? @db.Timestamptz(6)
+  cancelled_by      String?   @db.VarChar(255)
+  cancel_reason     String?   @db.VarChar(300)
+  created_at        DateTime  @db.Timestamptz(6)
+  created_by        String    @db.VarChar(255)
+  updated_at        DateTime  @db.Timestamptz(6)
+  updated_by        String    @db.VarChar(255)
+  deleted_at        DateTime? @db.Timestamptz(6)
+  deleted_by        String?   @db.VarChar(255)
+  version           Int
+
+  // Both indexes are partial (live rows only) and live in the migration, as Prisma cannot state them.
+  @@map("loan")
 }

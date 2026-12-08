@@ -128,3 +128,28 @@ export const minimumWageWarning = (
     ar: `الأجر الشهري ${wage} دينار أقل من الحد الأدنى للأجور ${minimum} دينار (وزارة العمل). يرجى مراجعة العقد.`,
   };
 };
+
+/** Labour Law Article 47(A): the most one advance instalment may take from the wage. */
+export const ADVANCE_INSTALMENT_CAPS: readonly Rule<{ readonly basisPoints: number }>[] = [
+  {
+    ruleId: 'JO-LL-047-A',
+    name: 'Cap on one advance instalment taken from the wage',
+    legalCategory: 'labour_law',
+    employeeCategory: 'Workers covered by the Labour Law',
+    description:
+      'An employer may deduct from the wage to recover an advance it gave the worker, provided each instalment ' +
+      'recovered is not more than 10% of the wage.',
+    formula: 'instalment ≤ 10% of the month’s wage; what is not taken stays owed',
+    effectiveFrom: '1996-05-16',
+    citations: [{ sourceId: 'JO-LL', article: 'Article 47(A)' }],
+    status: 'verified',
+    confidence: 'high',
+    requiresDocumentation: false,
+    configurable: false,
+    notes:
+      'Read from the law text published by the Ministry of Interior and checked against WageIndicator’s Jordan ' +
+      'summary (8 Dec 2026). Applied to every loan and advance HR records, and to final pay too (owner card ' +
+      'pending): the law states no exception. The wage is the month’s gross pay in dinars.',
+    value: { basisPoints: 1_000 },
+  },
+];
