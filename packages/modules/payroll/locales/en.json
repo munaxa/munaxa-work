@@ -181,7 +181,8 @@
       "outside_ssc_check": "No Social Security was deducted because this person is recorded as outside the Social Security Law (Article 4(B)). Check the evidence on file.",
       "end_of_service_check": "End-of-service pay (Labour Law Article 32) was worked out from the last fixed monthly pay and the calendar days of service. If pay includes commission, or there were periods without work, correct it.",
       "end_of_service_tax_split_assumed": "The law does not say how end-of-service pay is split between the tax periods (to 2009, 2010-2014, from 2015). It was split by days of service. Check it with the tax adviser.",
-      "end_of_service_national_contribution": "The taxable end-of-service pay is above JOD 200,000. The 1% national contribution on it was not worked out; add it by hand."
+      "end_of_service_national_contribution": "The taxable end-of-service pay is above JOD 200,000. The 1% national contribution on it was not worked out; add it by hand.",
+      "overtime_paid_late": "This overtime line pays a claim worked in an earlier month and approved after that month was paid. It is priced on this month's pay. Check it."
     }
   }
 }

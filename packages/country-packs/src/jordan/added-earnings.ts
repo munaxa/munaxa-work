@@ -75,7 +75,7 @@ export const addedEarnings = (
       })),
     ],
     lines: [
-      ...overtime.map(overtimeLineOf),
+      ...overtime.map((line) => overtimeLineOf(line, input.periodStart)),
       ...payouts.map(payoutLineOf),
       ...gratuities.map(article32LineOf),
     ],
@@ -87,7 +87,7 @@ const baseOf = (value: string | undefined): OvertimeBase =>
   value === 'basic' ? 'basic' : 'fixed_pay';
 
 /** An overtime line as the payslip shows it: hours, hourly wage and rate in its explanation. */
-const overtimeLineOf = (line: OvertimeLine): PortLine => {
+const overtimeLineOf = (line: OvertimeLine, periodStart: string): PortLine => {
   const explanation = overtimeExplanation(line);
   return {
     code: line.code,
@@ -102,7 +102,10 @@ const overtimeLineOf = (line: OvertimeLine): PortLine => {
       ruleIds: [line.ruleId],
       explanationEn: explanation.en,
       explanationAr: explanation.ar,
-      warnings: line.unconfirmedDates.length > 0 ? ['overtime_day_not_confirmed'] : [],
+      warnings: [
+        ...(line.unconfirmedDates.length > 0 ? ['overtime_day_not_confirmed'] : []),
+        ...(line.earliestWorkDate < periodStart ? ['overtime_paid_late'] : []),
+      ],
       overtimeMinutes: line.minutes,
       overtimeRateBasisPoints: line.rateBasisPoints,
       hourlyWageMinor: line.hourlyMinor.toString(),

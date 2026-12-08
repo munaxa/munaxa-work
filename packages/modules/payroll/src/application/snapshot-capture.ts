@@ -1,7 +1,11 @@
 import { evaluateRule, type RuleDefinition, type Transaction } from '@work/kernel';
 
 import type { PayrollGroupState } from '../domain/payroll-group.js';
-import type { EmploymentFacts, EmploymentSnapshot } from '../domain/payroll-snapshot.js';
+import type {
+  EmploymentFacts,
+  EmploymentSnapshot,
+  LeaveFacts,
+} from '../domain/payroll-snapshot.js';
 import type { PayrollDependencies } from './payroll-dependencies.js';
 import type { PeriodWindow, SourceAnswer } from './cross-module-ports.js';
 
@@ -40,7 +44,7 @@ export const captureSnapshots = async (
     request.employmentIds,
     request.period.periodEnd,
   );
-  const [compensation, attendance, leave, profiles] = await Promise.all([
+  const [compensation, attendance, leave, profiles, paidClaims] = await Promise.all([
     dependencies.compensation.factsFor(request.employmentIds, request.period),
     dependencies.attendance.factsFor(request.employmentIds, request.period),
     dependencies.leave.factsFor(
@@ -53,6 +57,9 @@ export const captureSnapshots = async (
     transaction === undefined
       ? Promise.resolve(new Map<string, never>())
       : dependencies.stores.statutoryProfiles.currentFor(transaction, request.employmentIds),
+    transaction === undefined
+      ? Promise.resolve(new Map<string, ReadonlySet<string>>())
+      : dependencies.stores.earnings.paidClaimIds(transaction, request.employmentIds),
   ]);
 
   return request.employmentIds.map((employmentId) => ({
@@ -60,10 +67,25 @@ export const captureSnapshots = async (
     ...present('employment', found(employment, employmentId)),
     ...present('compensation', found(compensation, employmentId)),
     ...present('attendance', found(attendance, employmentId)),
-    ...present('leave', found(leave, employmentId)),
+    ...present('leave', unpaidOnly(found(leave, employmentId), paidClaims.get(employmentId))),
     ...present('statutoryProfiles', profiles.get(employmentId)),
     capturedAt: request.capturedAt,
   }));
+};
+
+/**
+ * Leave states every approved overtime claim of the last year; a claim this employment was already
+ * paid for in a finalized run is left out, so a late-approved claim is paid once, in the next run.
+ */
+const unpaidOnly = (
+  facts: LeaveFacts | undefined,
+  paid: ReadonlySet<string> | undefined,
+): LeaveFacts | undefined => {
+  if (facts?.overtime === undefined || paid === undefined || paid.size === 0) return facts;
+  const overtime = facts.overtime.filter((claim) => !paid.has(claim.claimId));
+  if (overtime.length > 0) return { ...facts, overtime };
+  const { overtime: _paid, ...rest } = facts;
+  return rest;
 };
 
 /** The jobs whose end date falls inside the period, as Employment stated it. */

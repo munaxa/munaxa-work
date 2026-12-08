@@ -18,6 +18,7 @@ import {
   type EarningLineRow,
   type ExceptionRow,
 } from './result-rows.js';
+import { paidClaimIds } from './paid-claims.query.js';
 import { insertRows } from './row-writer.js';
 
 /**
@@ -45,6 +46,13 @@ export class PostgresEarningLineRepository implements EarningLineStore {
     );
 
     return rows.map(earningState);
+  }
+
+  public paidClaimIds(
+    transaction: Transaction,
+    employmentIds: readonly string[],
+  ): Promise<ReadonlyMap<string, ReadonlySet<string>>> {
+    return paidClaimIds(transaction, employmentIds);
   }
 
   public insertMany(

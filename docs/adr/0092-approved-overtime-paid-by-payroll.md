@@ -48,3 +48,13 @@ Article 59 says "usual wage" and does not list which pay items that covers.
 - A claim approved after its month's run was finalized is not paid by that run; it needs a
   correction run, as any late change does.
 - Overtime from Attendance's own minutes is still not paid (ADR-0065); only approved claims are.
+
+## Addendum, 8 Dec 2026: claims approved late are paid once (security review L-1)
+
+A claim worked in one month and approved after that month's run was finalized was never paid.
+Leave now publishes every approved claim worked in the twelve months before the period and up to
+its end. When Payroll captures a run, it leaves out any claim already named on an earning line of a
+finalized run that was not reversed, so each claim is paid exactly once, in the first run after its
+approval. Such a line carries review warning `overtime_paid_late`: it is priced on the current
+month's pay, and HR checks it. A claim approved more than twelve months after the day worked is not
+picked up and has to be added by hand.

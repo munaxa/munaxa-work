@@ -44,6 +44,8 @@ export interface OvertimeLine {
   readonly claimIds: readonly string[];
   /** Days the calendar could not name, paid at the working-day rate. */
   readonly unconfirmedDates: readonly string[];
+  /** The earliest day worked: before the period means a claim approved after its own month. */
+  readonly earliestWorkDate: string;
   readonly ruleId: string;
 }
 
@@ -113,6 +115,7 @@ export const overtimeLines = (
         unconfirmedDates: g.claims
           .filter((c) => c.dayKind !== KNOWN_WORKING && !REST_KINDS.has(c.dayKind))
           .map((c) => c.workDate),
+        earliestWorkDate: g.claims.map((c) => c.workDate).sort()[0] ?? periodEnd,
         ruleId: rule.ruleId,
       };
     });

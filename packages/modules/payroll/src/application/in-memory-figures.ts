@@ -81,6 +81,25 @@ const resultStores = (tables: Tables): Pick<PayrollStores, 'results'> => {
   };
 };
 
+/** Claim ids on finalized lines of runs that were not reversed, by employment. */
+const paidClaimsOf = (
+  tables: Tables,
+  employmentIds: readonly string[],
+): ReadonlyMap<string, ReadonlySet<string>> => {
+  const out = new Map<string, Set<string>>();
+  for (const held of tables.earnings) {
+    const counts =
+      held.finalized &&
+      tables.runs.get(held.runId)?.reversedAt === undefined &&
+      employmentIds.includes(held.line.employmentId);
+    if (!counts) continue;
+    const seen = out.get(held.line.employmentId) ?? new Set<string>();
+    for (const id of held.line.detail.statutory?.claimIds ?? []) seen.add(id);
+    out.set(held.line.employmentId, seen);
+  }
+  return out;
+};
+
 const lineStores = (tables: Tables): Pick<PayrollStores, 'earnings' | 'deductions'> => {
   const { earnings, deductions } = tables;
 
@@ -90,6 +109,8 @@ const lineStores = (tables: Tables): Pick<PayrollStores, 'earnings' | 'deduction
         Promise.resolve(
           earnings.filter((held) => held.resultId === resultId).map((held) => held.line),
         ),
+      paidClaimIds: (_transaction, employmentIds) =>
+        Promise.resolve(paidClaimsOf(tables, employmentIds)),
       insertMany: (_transaction, runId, lines) => {
         earnings.push(...lines.map((line) => ({ ...line, runId, finalized: false })));
         return Promise.resolve();

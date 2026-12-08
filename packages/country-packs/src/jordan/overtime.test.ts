@@ -49,6 +49,16 @@ describe('overtime pricing', () => {
     ]);
   });
 
+  it('names the earliest day worked, so a claim from an earlier month can be flagged', () => {
+    const [line] = overtimeLines(
+      [claim('a', '2026-11-03', 60, 'working'), claim('b', '2026-10-28', 60, 'working')],
+      recurring,
+      'basic',
+      '2026-11-30',
+    );
+    expect(line?.earliestWorkDate).toBe('2026-10-28');
+  });
+
   it('rounds once, half up, to the fils', () => {
     // 720 ÷ 240 = 3 an hour; 7 minutes × 3 × 1.25 ÷ 60 = 0.4375 → 0.438
     const [line] = overtimeLines(

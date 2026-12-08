@@ -16,8 +16,23 @@ import type { LeaveDependencies } from './leave-dependencies.js';
  * a day neither can name is `unknown`, and the country pack decides what that means.
  */
 
-/** A generous ceiling: a month of daily claims for a full payroll batch. */
+/** A generous ceiling for one payroll batch: a year of claims for each person in it. */
 const MAX_CLAIMS = 20_000;
+
+/**
+ * How far back an approved claim is still published. A claim approved after its own month was
+ * paid is owed all the same (Labour Law Art. 59), so Leave states every approved claim of the last
+ * twelve months and Payroll leaves out the ones it already paid (security review L-1, 8 Dec 2026).
+ */
+const LOOKBACK_MONTHS = 12;
+
+/** The first day of the month `months` before the one `isoDate` is in. */
+export const monthsBefore = (isoDate: string, months: number): string => {
+  const year = Number(isoDate.slice(0, 4));
+  const month = Number(isoDate.slice(5, 7)) - 1 - months;
+  const start = new Date(Date.UTC(year, month, 1));
+  return start.toISOString().slice(0, 10);
+};
 
 export const overtimeFor = async (
   dependencies: LeaveDependencies,
@@ -27,7 +42,7 @@ export const overtimeFor = async (
 ): Promise<ReadonlyMap<string, readonly LeaveOvertimeView[]>> => {
   const [claims, types] = await Promise.all([
     dependencies.stores.claims.approvedOvertime(transaction, employmentIds, {
-      from: period.periodStart,
+      from: monthsBefore(period.periodStart, LOOKBACK_MONTHS),
       to: period.periodEnd,
       limit: MAX_CLAIMS,
     }),
