@@ -15,10 +15,12 @@ import '../widgets/common.dart';
 import '../widgets/leave_widgets.dart';
 import '../widgets/punch_choices.dart';
 import '../widgets/request_timeline.dart';
+import '../widgets/waiting_bell.dart';
 import 'ask_leave_sheet.dart';
 import 'ask_letter_sheet.dart';
 import 'attendance_screen.dart';
 import 'my_requests_screen.dart';
+import 'team_screen.dart';
 
 /// What Home shows, read in one go. Each part may be missing when its read failed.
 class HomeData {
@@ -53,12 +55,9 @@ class HomeData {
     final types = api.get('/me/leave/types', LeaveType.list);
     final requests = api.get('/me/leave/requests', LeaveRequest.list, query: {'size': '20'});
     final payslips = api.get('/me/payroll/payslips', Payslip.list, query: {'size': '1'});
-    final team = app.canSeeTeam
-        ? api.get('/my-team/leave/requests', LeaveRequest.list, query: {'size': '50'})
-        : Future.value(const ApiOk<List<LeaveRequest>>([]));
-    final teamClaims = app.canSeeTeam
-        ? api.get('/my-team/leave/claims', Claim.list, query: {'state': 'pending_approval'})
-        : Future.value(const ApiOk<List<Claim>>([]));
+    // My team's waiting list, read as the Team tab reads it: it also sets the Team tab's number,
+    // the bell and the app icon (owner, 8 Dec 2026).
+    final team = app.canSeeTeam ? TeamData.load(app) : null;
     final letters = app.canAskForLetters
         ? api.get('/me/letters', OwnLetters.from)
         : Future.value(const ApiNotAllowed<OwnLetters>());
@@ -72,12 +71,8 @@ class HomeData {
       types: ok(await types) ?? const [],
       requests: (ok(await requests) ?? const []).where((request) => !request.ended).toList(),
       latestPayslip: slips.isEmpty ? null : slips.first,
-      // The same rule as My team's list: only requests on the line manager's own step, so a
-      // request moved on to HR or the company doctor is no longer counted here.
-      // Claims count the same way: only those on the manager's step (owner ask, 5 Dec 2026).
-      waitingForMe:
-          (ok(await team) ?? const []).where((r) => r.waiting && r.managersTurn).length +
-          (ok(await teamClaims) ?? const []).where((c) => c.managersTurn).length,
+      // The same rule as My team's list: only requests and claims on the line manager's own step.
+      waitingForMe: team == null ? 0 : (ok(await team)?.waitingItems(app).length ?? app.waiting.length),
       letters: ok(await letters),
     );
   }
@@ -187,7 +182,7 @@ class _HomeScreenState extends State<HomeScreen> {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: EdgeInsets.zero,
         children: [
-          _Band(app: app),
+          _Band(app: app, onOpenTeam: () => widget.openTab('team')),
           Transform.translate(
             offset: const Offset(0, -72),
             child: Padding(
@@ -453,9 +448,10 @@ class _HomeScreenState extends State<HomeScreen> {
 }
 
 class _Band extends StatelessWidget {
-  const _Band({required this.app});
+  const _Band({required this.app, required this.onOpenTeam});
 
   final AppState app;
+  final VoidCallback onOpenTeam;
 
   @override
   Widget build(BuildContext context) {
@@ -472,6 +468,7 @@ class _Band extends StatelessWidget {
           Row(
             children: [
               const Expanded(child: MunaxaWorkLogo(height: 26)),
+              if (app.canSeeTeam) ...[WaitingBell(onOpenTeam: onOpenTeam), const SizedBox(width: 10)],
               if (name.isNotEmpty) Initials(name),
             ],
           ),

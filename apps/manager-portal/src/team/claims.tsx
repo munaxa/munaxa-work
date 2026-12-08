@@ -29,7 +29,11 @@ export const TeamClaims = ({
   ) : (
     <div className="flex flex-col gap-3">
       {claims.map((claim) => (
-        <Card key={claim.claimId} className="flex flex-col gap-2 p-4">
+        <Card
+          key={claim.claimId}
+          id={`claim-${claim.claimId}`}
+          className="flex scroll-mt-4 flex-col gap-2 p-4"
+        >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <strong>
               {named(

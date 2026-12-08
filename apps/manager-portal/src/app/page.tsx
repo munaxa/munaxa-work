@@ -19,6 +19,7 @@ import { SessionKeepAlive } from '../shell/session-keep-alive';
 import { Members } from '../team/members';
 import { TeamClaims } from '../team/claims';
 import { TeamRequests } from '../team/requests';
+import { waitingItems } from '../team/waiting';
 import type {
   ClaimView,
   EmploymentSummary,
@@ -91,6 +92,7 @@ const HomePage = async ({ searchParams }: PageProps): Promise<ReactNode> => {
   const members = await apiGet<Paged<EmploymentSummary>>('/my-team/leave/members');
   const problem = problemOf(members);
   const signedIn = members.kind !== 'unauthenticated';
+  const team = problem === undefined ? await loadTeam(itemsOf(members)) : undefined;
   // When Identity last renewed the session, so the keep-alive renews before its idle limit.
   const token = (await cookies()).get(PLATFORM_SESSION_COOKIE)?.value;
   const renewedAt = token === undefined ? undefined : accessTokenIssuedAt(token);
@@ -98,16 +100,22 @@ const HomePage = async ({ searchParams }: PageProps): Promise<ReactNode> => {
   return (
     <main lang={language} dir={directionOf(language)} className="mx-auto max-w-4xl p-4 sm:p-8">
       <Page gap={6}>
-        <PortalHeader t={t} language={language} basePath={BASE_PATH} signedIn={signedIn} />
-        {problem === undefined ? (
-          <Team members={itemsOf(members)} language={language} parameters={parameters} />
-        ) : (
+        <PortalHeader
+          t={t}
+          language={language}
+          basePath={BASE_PATH}
+          signedIn={signedIn}
+          {...(team === undefined ? {} : { waiting: waitingItems({ ...team, t, language }) })}
+        />
+        {team === undefined ? (
           <AccessState
-            problem={problem}
+            problem={problem ?? 'unavailable'}
             t={t}
             signInUrl={signInUrl()}
             returnTo={`${BASE_PATH}/?lang=${language}`}
           />
+        ) : (
+          <Team team={team} language={language} parameters={parameters} />
         )}
       </Page>
       {signedIn ? <SessionKeepAlive {...(renewedAt === undefined ? {} : { renewedAt })} /> : null}
@@ -115,23 +123,41 @@ const HomePage = async ({ searchParams }: PageProps): Promise<ReactNode> => {
   );
 };
 
-const Team = async ({
-  members,
-  language,
-  parameters,
-}: {
+interface TeamData {
   readonly members: readonly EmploymentSummary[];
-  readonly language: Language;
-  readonly parameters: Record<string, string | string[] | undefined>;
-}): Promise<ReactNode> => {
-  const t = translator(language);
+  readonly types: readonly LeaveTypeView[];
+  readonly requests: readonly LeaveRequestView[];
+  readonly claims: readonly ClaimView[];
+}
+
+/** The team's reads, once for the page and the bell, so both show the same list. */
+const loadTeam = async (members: readonly EmploymentSummary[]): Promise<TeamData> => {
   const [types, requests, claims] = await Promise.all([
     apiGet<Paged<LeaveTypeView>>('/my-team/leave/types'),
     apiGet<Paged<LeaveRequestView>>('/my-team/leave/requests'),
     apiGet<readonly ClaimView[]>('/my-team/leave/claims'),
   ]);
-  const all = itemsOf(requests);
-  const lookups = { members, types: itemsOf(types), t, language };
+
+  return {
+    members,
+    types: itemsOf(types),
+    requests: itemsOf(requests),
+    claims: claims.kind === 'ok' ? claims.value : [],
+  };
+};
+
+const Team = ({
+  team,
+  language,
+  parameters,
+}: {
+  readonly team: TeamData;
+  readonly language: Language;
+  readonly parameters: Record<string, string | string[] | undefined>;
+}): ReactNode => {
+  const t = translator(language);
+  const { members, requests: all } = team;
+  const lookups = { members, types: team.types, t, language };
 
   return (
     <>
@@ -155,12 +181,7 @@ const Team = async ({
         />
       </Section>
       <Section title={t('claims.heading')}>
-        <TeamClaims
-          claims={claims.kind === 'ok' ? claims.value.slice(0, 30) : []}
-          members={members}
-          t={t}
-          language={language}
-        />
+        <TeamClaims claims={team.claims.slice(0, 30)} members={members} t={t} language={language} />
       </Section>
       <Section title={t('team.decided')}>
         <TeamRequests

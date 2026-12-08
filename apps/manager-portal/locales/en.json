@@ -27,6 +27,11 @@
       "forbidden": "You do not have access to do that.",
       "missing": "That request no longer exists.",
       "unavailable": "Munaxa Work did not answer. Please try again."
+    },
+    "waiting": {
+      "none": "Nothing waiting for you",
+      "count": "{count} waiting for you",
+      "title": "Waiting for you ({count})"
     }
   },
   "team": {

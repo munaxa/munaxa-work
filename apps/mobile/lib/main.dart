@@ -5,6 +5,7 @@ import 'src/api/work_api.dart';
 import 'src/app/app_state.dart';
 import 'src/app/punch_queue.dart';
 import 'src/app/push.dart';
+import 'src/app/waiting.dart';
 import 'src/auth/session.dart';
 import 'src/auth/token_store.dart';
 import 'src/config.dart';
@@ -26,6 +27,7 @@ Future<void> main() async {
     punches: PunchQueue(store: store, api: api),
     // Off unless this build was given its Firebase settings (Work ADR-0089).
     push: pushServiceFor(FirebaseSettings.fromEnvironment),
+    iconBadge: const PhoneIconBadge(),
   );
   runApp(MunaxaWorkApp(app: app));
   await app.start();

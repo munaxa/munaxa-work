@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../../api/models.dart';
 import '../../api/work_api.dart';
 import '../../app/app_state.dart';
+import '../../app/waiting.dart';
 import '../../l10n/formats.dart';
 import '../../theme/theme.dart';
 import '../widgets/common.dart';
@@ -34,16 +35,46 @@ class TeamData {
     if (r is! ApiOk<List<LeaveRequest>>) return failureAs(r);
     final t = await types;
     final c = await claims;
-    return ApiOk(
-      TeamData(
-        m.value,
-        t is ApiOk<List<LeaveType>> ? t.value : const [],
-        r.value,
-        // A company without claims, or an older server, still shows the leave to approve.
-        c is ApiOk<List<Claim>> ? c.value : const [],
-      ),
+    final data = TeamData(
+      m.value,
+      t is ApiOk<List<LeaveType>> ? t.value : const [],
+      r.value,
+      // A company without claims, or an older server, still shows the leave to approve.
+      c is ApiOk<List<Claim>> ? c.value : const [],
     );
+    // The Team tab's number, the bell and the app icon follow every fresh read of this list.
+    app.setWaiting(data.waitingItems(app));
+    return ApiOk(data);
   }
+
+  /// Leave waiting on the manager's own step, soonest first. A request moved on to HR or the
+  /// company doctor is no longer the manager's to answer.
+  List<LeaveRequest> get waitingRequests =>
+      requests.where((r) => r.waiting && r.managersTurn).toList()..sort((a, b) => a.fromDate.compareTo(b.fromDate));
+
+  /// Claims on the manager's own step only: one already with HR is not theirs to answer.
+  List<Claim> get waitingClaims =>
+      claims.where((c) => c.managersTurn).toList()..sort((a, b) => a.workDate.compareTo(b.workDate));
+
+  String requestDetail(AppState app, LeaveRequest request) => [
+    leaveTypeName(app, types, request.leaveTypeId),
+    app.formats.range(request.fromDate, request.toDate),
+    if (request.totalMinutes > 0) app.formats.leaveLength(request.totalMinutes, hourly: request.hourly),
+  ].join(' · ');
+
+  String claimDetail(AppState app, Claim claim) => [
+    claimName(app, claim),
+    app.formats.shortDate(claim.workDate),
+    claimAmountText(app, claim),
+  ].where((t) => t.isNotEmpty).join(' · ');
+
+  /// Everything waiting for this manager, as the bell lists it.
+  List<WaitingItem> waitingItems(AppState app) => [
+    for (final request in waitingRequests)
+      WaitingItem(id: 'leave:${request.id}', name: nameOf(app, request.employmentId), detail: requestDetail(app, request)),
+    for (final claim in waitingClaims)
+      WaitingItem(id: 'claim:${claim.id}', name: nameOf(app, claim.employmentId), detail: claimDetail(app, claim)),
+  ];
 
   String nameOf(AppState app, String employmentId) {
     final member = members.where((m) => m.employmentId == employmentId).firstOrNull;
@@ -77,10 +108,8 @@ class TeamScreen extends StatelessWidget {
 
   List<Widget> _content(AppState app, TeamData data, Future<void> Function() reload) {
     final s = app.s;
-    final waiting = data.requests.where((r) => r.waiting && r.managersTurn).toList()
-      ..sort((a, b) => a.fromDate.compareTo(b.fromDate));
-    // Claims on the manager's own step only: one already with HR is not theirs to answer.
-    final claims = data.claims.where((c) => c.managersTurn).toList()..sort((a, b) => a.workDate.compareTo(b.workDate));
+    final waiting = data.waitingRequests;
+    final claims = data.waitingClaims;
     final count = waiting.length + claims.length;
     final today = Formats.civil(DateTime.now());
     final coming = data.requests.where((r) => r.approved && r.toDate.compareTo(today) >= 0).toList()
@@ -95,11 +124,7 @@ class TeamScreen extends StatelessWidget {
             padding: const EdgeInsets.only(bottom: 12),
             child: _ApprovalCard(
               name: data.nameOf(app, request.employmentId),
-              detail: [
-                leaveTypeName(app, data.types, request.leaveTypeId),
-                app.formats.range(request.fromDate, request.toDate),
-                if (request.totalMinutes > 0) app.formats.leaveLength(request.totalMinutes, hourly: request.hourly),
-              ].join(' · '),
+              detail: data.requestDetail(app, request),
               decisionPath: '/my-team/leave/requests/${request.id}/decision',
               version: request.version,
               onDone: reload,
@@ -119,11 +144,7 @@ class TeamScreen extends StatelessWidget {
             padding: const EdgeInsets.only(bottom: 12),
             child: _ApprovalCard(
               name: data.nameOf(app, claim.employmentId),
-              detail: [
-                claimName(app, claim),
-                app.formats.shortDate(claim.workDate),
-                claimAmountText(app, claim),
-              ].where((t) => t.isNotEmpty).join(' · '),
+              detail: data.claimDetail(app, claim),
               decisionPath: '/my-team/leave/claims/${claim.id}/decision',
               version: claim.version,
               onDone: reload,

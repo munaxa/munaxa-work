@@ -16,6 +16,7 @@ import '../theme/theme.dart';
 import 'location.dart';
 import 'punch_queue.dart';
 import 'push.dart';
+import 'waiting.dart';
 
 /// Unlocks the app with the phone's own fingerprint or face check. Replaceable in tests.
 abstract class DeviceLock {
@@ -63,6 +64,7 @@ class AppState extends ChangeNotifier {
     PhoneLocation? location,
     this.clockMap,
     PushService? push,
+    this.iconBadge = const NoIconBadge(),
   }) : lock = lock ?? LocalAuthLock(),
        location = location ?? GeolocatorPhoneLocation(),
        push = push ?? const NoPush();
@@ -82,6 +84,22 @@ class AppState extends ChangeNotifier {
 
   /// Push notifications (Work ADR-0089); off in a build without Firebase settings.
   final PushService push;
+
+  /// The mark on the app icon on the phone's home screen.
+  final IconBadge iconBadge;
+
+  /// Requests and claims waiting for this manager's answer (owner, 8 Dec 2026): the number on the
+  /// Team tab, the bell on Home and the mark on the app icon all show this one list. Loaded with
+  /// My team's data, so all three agree with the Team tab's list.
+  List<WaitingItem> waiting = const [];
+
+  void setWaiting(List<WaitingItem> next) {
+    if (listEquals(next, waiting)) return;
+    final countChanged = next.length != waiting.length;
+    waiting = List.unmodifiable(next);
+    if (countChanged) unawaited(iconBadge.show(next.length));
+    notifyListeners();
+  }
 
   /// The token this phone registered for the person signed in, to forget at sign-out.
   String? _pushToken;
@@ -377,6 +395,8 @@ class AppState extends ChangeNotifier {
   Future<void> signOut() async {
     await _forgetPush();
     screenCache.clear();
+    waiting = const [];
+    unawaited(iconBadge.show(0));
     await punches.clear();
     lockEnabled = false;
     locked = false;
