@@ -245,6 +245,8 @@ export interface PaymentItem {
   readonly payeeAccountRef?: string;
   readonly payeeAccountHolder?: string;
   readonly payeeAccountSincePrevious?: string;
+  readonly payeeAccountRecordedBy?: string;
+  readonly payeeAccountRecordedAt?: string;
 }
 
 export const bodyOf = <TBody>(response: { readonly body: unknown }): TBody =>

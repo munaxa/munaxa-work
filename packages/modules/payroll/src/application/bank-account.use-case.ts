@@ -8,7 +8,7 @@ import {
 } from '@work/kernel';
 
 import type { BankAccountView } from '../contracts/views.js';
-import { checkedIban, IBAN_MAX_LENGTH } from '../domain/iban.js';
+import { checkedIban, IBAN_MAX_LENGTH, payeeNameProblem } from '../domain/iban.js';
 import type { BankAccountRecord } from './bank-account-port.js';
 import { conflicted, currentActor, notFound } from './payroll-context.js';
 import { PayrollPermissions } from './payroll-permissions.js';
@@ -43,12 +43,6 @@ export interface ReadBankAccount extends Query {
   readonly employmentId: string;
 }
 
-const hasControl = (text: string): boolean =>
-  [...text].some((character) => {
-    const code = character.charCodeAt(0);
-    return code < 32 || code === 127;
-  });
-
 const nameProblem = (value: unknown, required: boolean): string | undefined => {
   if (value === undefined || value === null || value === '') {
     return required ? 'required' : undefined;
@@ -56,9 +50,8 @@ const nameProblem = (value: unknown, required: boolean): string | undefined => {
   if (typeof value !== 'string') return 'text';
   const trimmed = value.trim();
   if (trimmed === '') return required ? 'required' : 'text';
-  return trimmed.length > MAX_NAME || hasControl(trimmed)
-    ? `at most ${String(MAX_NAME)} characters`
-    : undefined;
+  if (trimmed.length > MAX_NAME) return `at most ${String(MAX_NAME)} characters`;
+  return payeeNameProblem(value);
 };
 
 const ibanFailure = (iban: unknown): ValidationFailure | undefined => {

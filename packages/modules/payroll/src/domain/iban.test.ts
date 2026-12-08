@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { checkedIban, ibanInGroups, normalizedIban } from './iban.js';
+import { checkedIban, ibanInGroups, normalizedIban, payeeNameProblem } from './iban.js';
 
 /** The published Jordan example (Wise, XE), and two well-known ISO examples. */
 const JORDAN = 'JO94CBJO0010000000000131000302';
@@ -35,5 +35,18 @@ describe('IBAN (ISO 13616)', () => {
 
   it('prints in groups of four', () => {
     expect(ibanInGroups(JORDAN)).toBe('JO94 CBJO 0010 0000 0000 0131 0003 02');
+  });
+
+  it('refuses names with control, format or bidi characters, or a formula start', () => {
+    expect(payeeNameProblem('Layla Haddad')).toBeUndefined();
+    expect(payeeNameProblem('ليلى حداد')).toBeUndefined();
+    expect(payeeNameProblem('Layla-Haddad')).toBeUndefined();
+    expect(payeeNameProblem('Layla\u202EHaddad')).toBe('name_characters');
+    expect(payeeNameProblem('Layla\u200DHaddad')).toBe('name_characters');
+    expect(payeeNameProblem('Layla\u0085')).toBe('name_characters');
+    expect(payeeNameProblem('Layla\tHaddad')).toBe('name_characters');
+    for (const start of ['=', '+', '-', '@']) {
+      expect(payeeNameProblem(` ${start}SUM(1)`)).toBe('name_formula');
+    }
   });
 });

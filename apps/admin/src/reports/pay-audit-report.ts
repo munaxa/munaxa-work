@@ -36,7 +36,7 @@ import type { CellValue, Column, Sheet } from './xlsx';
 
 type Names = ReadonlyMap<string, JobPerson>;
 
-const nameOf = (names: Names, actor: string | undefined): string | undefined => {
+export const nameOf = (names: Names, actor: string | undefined): string | undefined => {
   if (actor === undefined) return undefined;
   const job = names.get(actor);
   if (job === undefined) return actor;

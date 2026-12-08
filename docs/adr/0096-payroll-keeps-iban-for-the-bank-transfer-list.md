@@ -43,6 +43,13 @@ Checked on 8 Dec 2026, each from two sources:
    dinar payments, and a To check sheet for changed and missing accounts. The person who records
    accounts is not the person who releases payment.
 5. Nothing executes a transfer: no bank API, no credential, no `executed` state.
+6. The holder and bank names refuse control, format and bidi characters (`\p{Cc}`, `\p{Cf}`) and a
+   leading `=`, `+`, `-` or `@`, in the application and, for the usual bidi and zero-width
+   characters, by check constraints: they are compared by eye and pasted into a bank's spreadsheet
+   (security review of work#133, L-1).
+7. Finalize also copies who recorded the account and when (`payee_account_recorded_by`,
+   `payee_account_recorded_at`), and the To check sheet shows them: the approver cannot read the
+   account history, so a changed account names whose change it was (security review, L-2).
 
 ## Consequences
 

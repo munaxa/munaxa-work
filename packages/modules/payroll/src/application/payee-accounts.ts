@@ -21,6 +21,12 @@ export const withPayees = async (
     const account = accounts.get(payment.employmentId);
     return account === undefined
       ? payment
-      : { ...payment, payeeAccountRef: account.iban, payeeAccountHolder: account.accountHolder };
+      : {
+          ...payment,
+          payeeAccountRef: account.iban,
+          payeeAccountHolder: account.accountHolder,
+          payeeAccountRecordedBy: account.recordedBy,
+          payeeAccountRecordedAt: account.recordedAt,
+        };
   });
 };

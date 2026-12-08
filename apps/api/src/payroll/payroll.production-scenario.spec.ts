@@ -75,6 +75,8 @@ const assertOutputs = (
   expect(payments.items[0]?.payeeAccountRef).toBe(IBAN);
   expect(payments.items[0]?.payeeAccountHolder).toBe('Scenario Employee');
   expect(payments.items[0]?.payeeAccountSincePrevious).toBe('first');
+  expect(payments.items[0]?.payeeAccountRecordedBy).toEqual(expect.any(String));
+  expect(payments.items[0]?.payeeAccountRecordedAt).toMatch(/^\d{4}-\d{2}-\d{2}T/u);
 };
 
 describe.skipIf(CONNECTION === undefined)('the payroll production scenario', () => {
@@ -171,6 +173,11 @@ describe.skipIf(CONNECTION === undefined)('the payroll production scenario', () 
         .expect(200),
     );
     expect(account).toMatchObject({ iban: IBAN, accountVersion: 1 });
+    // A right-to-left override in the holder's name is refused (security review of work#133, L-1).
+    await request(fixture.http)
+      .put(`/api/v1/payroll/employments/${ready.employmentId}/bank-account`)
+      .send({ iban: IBAN, accountHolder: 'Scenario\u202EEmployee', expectedVersion: 1 })
+      .expect(400);
 
     // ── Finalization → accounting output + payment instruction ───────────────────────────────
     await request(fixture.http)

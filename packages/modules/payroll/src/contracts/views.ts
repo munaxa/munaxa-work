@@ -286,7 +286,9 @@ export interface AccountingLineView {
  *
  * No credential and no card token. `payeeAccountRef` is the employee's IBAN as recorded when the
  * run was finalized (ADR-0096), absent when none was; `payeeAccountSincePrevious` says whether it
- * changed since their last paid run. `status` is `prepared` and nothing further: nothing executes.
+ * changed since their last paid run, and `payeeAccountRecordedBy`/`payeeAccountRecordedAt` who
+ * recorded that account and when, so whoever releases the payment can check a change.
+ * `status` is `prepared` and nothing further: nothing executes.
  */
 export interface PaymentInstructionView {
   readonly paymentInstructionId: string;
@@ -298,6 +300,9 @@ export interface PaymentInstructionView {
   readonly payeeAccountRef?: string;
   readonly payeeAccountHolder?: string;
   readonly payeeAccountSincePrevious?: 'first' | 'same' | 'changed';
+  readonly payeeAccountRecordedBy?: string;
+  /** ISO 8601 instant. */
+  readonly payeeAccountRecordedAt?: string;
   readonly status: string;
 }
 

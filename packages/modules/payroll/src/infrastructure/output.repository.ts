@@ -80,7 +80,8 @@ export class PostgresPaymentRepository implements PaymentStore {
         select: `select i.id, i.payroll_run_id, i.payroll_result_id, i.employment_id,
                         i.amount_minor, i.currency_code, i.currency_exponent,
                         i.payment_method_code, i.payment_reference, i.payee_account_ref,
-                        i.payee_account_holder, i.status,
+                        i.payee_account_holder, i.payee_account_recorded_by,
+                        i.payee_account_recorded_at, i.status,
                         to_char(i.payment_date, 'YYYY-MM-DD') as payment_date,
                         prior.payee_account_ref as previous_account_ref,
                         prior.id is not null as has_previous

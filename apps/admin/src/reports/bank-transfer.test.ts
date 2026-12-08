@@ -52,6 +52,8 @@ describe('bank transfer list', () => {
           payeeAccountRef: 'GB82WEST12345698765432',
           payeeAccountHolder: 'Omar Saleh',
           payeeAccountSincePrevious: 'changed',
+          payeeAccountRecordedBy: 'user:not-a-known-user',
+          payeeAccountRecordedAt: '2026-11-20T09:15:00.000Z',
         }),
         payment('e-3', { payeeAccountSincePrevious: 'first' }),
       ],
@@ -78,5 +80,9 @@ describe('bank transfer list', () => {
     expect(toCheck?.rows.map((row) => row[0])).toEqual(['e-2', 'e-3']);
     expect(String(toCheck?.rows[0]?.[10])).toContain('changed');
     expect(String(toCheck?.rows[1]?.[10])).toContain('No bank account');
+    expect(toCheck?.columns.length).toBe(13);
+    expect(transfers?.columns.length).toBe(11);
+    expect(toCheck?.rows[0]?.slice(11)).toEqual(['user:not-a-known-user', '2026-11-20']);
+    expect(toCheck?.rows[1]?.slice(11)).toEqual(['', '']);
   });
 });

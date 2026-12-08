@@ -1730,7 +1730,9 @@
         "purposeCode": "Purpose code",
         "paymentDetails": "Payment details",
         "paymentReference": "Reference",
-        "accountCheck": "Account check"
+        "accountCheck": "Account check",
+        "accountRecordedBy": "Account recorded by",
+        "accountRecordedOn": "Account recorded on"
       },
       "measure": {
         "total": "Total employed",
@@ -2059,7 +2061,9 @@
         "iban_shape": "That is not an IBAN: two letters, two digits, then the account.",
         "iban_check_digits": "The IBAN check digits do not match. Check it for a typing mistake.",
         "iban_jordan_length": "A Jordan IBAN has exactly 30 characters.",
-        "accountHolder": "Enter the account holder's name."
+        "accountHolder": "Enter the account holder's name.",
+        "name_characters": "The name has a hidden or control character (for example a text direction mark). Type it again without copying it.",
+        "name_formula": "A name cannot start with =, +, - or @."
       }
     }
   },

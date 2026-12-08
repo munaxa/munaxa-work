@@ -4,7 +4,11 @@ import type {
   PayrollRunView,
 } from '@work/payroll/contracts';
 
-import { fromMinor, headingOf, reportTitle, sheetTitle, shortDate, subTitle } from './cells';
+import { actorJobs } from '../shell/actors';
+import type { JobPerson } from '../shell/choices';
+
+import { civil, fromMinor, headingOf, reportTitle, sheetTitle, shortDate, subTitle } from './cells';
+import { nameOf } from './pay-audit-report';
 import type { ReportRequest } from './request';
 import { allPages, loadWorkforce, must, type Workforce } from './sources';
 import type { CellValue, Column, Sheet } from './xlsx';
@@ -21,7 +25,8 @@ import type { CellValue, Column, Sheet } from './xlsx';
  * **To check**: whoever has no account recorded (paid by other means, or not at all until one is)
  * and whoever's account changed since their last paid run. A changed IBAN is the classic payroll
  * fraud, and the person releasing the payment (`payroll.payment`) is not the one who records
- * accounts (`payroll.manage`).
+ * accounts (`payroll.manage`). So this sheet also says who recorded each account and when (security
+ * review of work#133, L-2): the releaser cannot read the account history itself.
  */
 
 /** CBJ payment purpose code for private sector salaries, for transfers in Jordanian dinars. */
@@ -34,6 +39,25 @@ interface TransferFacts {
   readonly workforce: Workforce;
   readonly cut: boolean;
 }
+
+type Names = ReadonlyMap<string, JobPerson>;
+
+const recorderNames = (request: ReportRequest, facts: TransferFacts): Promise<Names> =>
+  actorJobs(
+    facts.payments.map((payment) => payment.payeeAccountRecordedBy),
+    new Map(
+      facts.workforce.all.map((e) => [
+        e.employmentId,
+        {
+          employmentId: e.employmentId,
+          number: e.number,
+          ended: false,
+          ...(e.name === undefined ? {} : { name: e.name }),
+        },
+      ]),
+    ),
+    request.language,
+  );
 
 const loadTransfers = async (request: ReportRequest): Promise<TransferFacts> => {
   const runId = encodeURIComponent(request.runId ?? '');
@@ -112,6 +136,16 @@ const transferRow = (
   ];
 };
 
+const recordedCells = (names: Names, payment: PaymentInstructionView): CellValue[] => [
+  nameOf(names, payment.payeeAccountRecordedBy) ?? '',
+  civil(payment.payeeAccountRecordedAt) ?? '',
+];
+
+const recordedColumns = (request: ReportRequest): Column[] => [
+  { header: request.t('admin.reports.column.accountRecordedBy'), width: 28 },
+  { header: request.t('admin.reports.column.accountRecordedOn'), kind: 'date' },
+];
+
 const columnsOf = (request: ReportRequest, exponent: number): Column[] => {
   const { t } = request;
   return [
@@ -132,6 +166,7 @@ const columnsOf = (request: ReportRequest, exponent: number): Column[] => {
 export const bankTransfer = async (request: ReportRequest): Promise<Sheet[]> => {
   const { t } = request;
   const facts = await loadTransfers(request);
+  const names = await recorderNames(request, facts);
   const exponent = facts.payments[0]?.amount.currencyExponent ?? 3;
   const ordered = [...facts.payments].sort((a, b) =>
     (facts.workforce.byEmployment.get(a.employmentId)?.number ?? a.employmentId).localeCompare(
@@ -153,8 +188,11 @@ export const bankTransfer = async (request: ReportRequest): Promise<Sheet[]> => 
     {
       name: sheetTitle(t, 'toCheck'),
       heading: heading(request, facts, subTitle(t, 'bank-transfer', 'toCheck')),
-      columns: columnsOf(request, exponent),
-      rows: toCheck.map((payment) => transferRow(request, facts, payment)),
+      columns: [...columnsOf(request, exponent), ...recordedColumns(request)],
+      rows: toCheck.map((payment) => [
+        ...transferRow(request, facts, payment),
+        ...recordedCells(names, payment),
+      ]),
     },
   ];
 };

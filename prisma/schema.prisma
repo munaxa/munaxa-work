@@ -3729,28 +3729,30 @@ model PayrollAccountingLine {
 /// A payment instruction that nothing executes: the bank transfer list. It carries the employee's
 /// IBAN as recorded at finalize (ADR-0096), never a credential, and no state beyond prepared.
 model PayrollPaymentInstruction {
-  id                   String    @id @default(dbgenerated("app_uuid_v7()")) @db.Uuid
-  tenant_id            String    @db.Uuid
-  payroll_run_id       String    @db.Uuid
-  payroll_result_id    String    @db.Uuid
-  employment_id        String    @db.Uuid
-  amount_minor         BigInt
-  currency_code        String    @db.Char(3)
-  currency_exponent    Int       @db.SmallInt
-  payment_date         DateTime  @db.Date
-  payment_method_code  String    @db.VarChar(64)
-  payment_reference    String    @db.VarChar(64)
-  payee_account_ref    String?   @db.VarChar(128)
-  payee_account_holder String?   @db.VarChar(140)
-  status               String    @db.VarChar(16)
-  finalized_at         DateTime? @db.Timestamptz(6)
-  created_at           DateTime  @db.Timestamptz(6)
-  created_by           String    @db.VarChar(255)
-  updated_at           DateTime  @db.Timestamptz(6)
-  updated_by           String    @db.VarChar(255)
-  deleted_at           DateTime? @db.Timestamptz(6)
-  deleted_by           String?   @db.VarChar(255)
-  version              Int
+  id                        String    @id @default(dbgenerated("app_uuid_v7()")) @db.Uuid
+  tenant_id                 String    @db.Uuid
+  payroll_run_id            String    @db.Uuid
+  payroll_result_id         String    @db.Uuid
+  employment_id             String    @db.Uuid
+  amount_minor              BigInt
+  currency_code             String    @db.Char(3)
+  currency_exponent         Int       @db.SmallInt
+  payment_date              DateTime  @db.Date
+  payment_method_code       String    @db.VarChar(64)
+  payment_reference         String    @db.VarChar(64)
+  payee_account_ref         String?   @db.VarChar(128)
+  payee_account_holder      String?   @db.VarChar(140)
+  payee_account_recorded_by String?   @db.VarChar(255)
+  payee_account_recorded_at DateTime? @db.Timestamptz(6)
+  status                    String    @db.VarChar(16)
+  finalized_at              DateTime? @db.Timestamptz(6)
+  created_at                DateTime  @db.Timestamptz(6)
+  created_by                String    @db.VarChar(255)
+  updated_at                DateTime  @db.Timestamptz(6)
+  updated_by                String    @db.VarChar(255)
+  deleted_at                DateTime? @db.Timestamptz(6)
+  deleted_by                String?   @db.VarChar(255)
+  version                   Int
 
   @@unique([tenant_id, payroll_result_id], map: "payroll_payment_instruction_unique_idx")
   @@index([tenant_id, payroll_run_id, payment_date], map: "payroll_payment_instruction_run_idx")

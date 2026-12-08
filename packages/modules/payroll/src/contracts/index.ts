@@ -38,4 +38,10 @@ export type {
 export type { MoneyAmountView } from '../domain/money-amount.js';
 
 /** The IBAN check, the same on a form as in the module (ISO 13616; Jordan 30 characters). */
-export { checkedIban, ibanInGroups, type IbanProblem } from '../domain/iban.js';
+export {
+  checkedIban,
+  ibanInGroups,
+  payeeNameProblem,
+  type IbanProblem,
+  type PayeeNameProblem,
+} from '../domain/iban.js';

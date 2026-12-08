@@ -1,6 +1,6 @@
 'use server';
 
-import { checkedIban } from '@work/payroll/contracts';
+import { checkedIban, payeeNameProblem } from '@work/payroll/contracts';
 
 import { apiSend } from '../shell/api-write';
 import { backOf, optionalNumber, optionalText, text } from '../shell/form-data';
@@ -20,6 +20,8 @@ export const saveBankAccount = async (form: FormData): Promise<void> => {
   const holder = text(form, 'accountHolder').trim();
   if (holder === '') return refuse(back, 'admin.bankAccount.invalid.accountHolder');
   const bankName = optionalText(form, 'bankName')?.trim();
+  const nameProblem = payeeNameProblem(holder) ?? payeeNameProblem(bankName ?? '');
+  if (nameProblem !== undefined) return refuse(back, `admin.bankAccount.invalid.${nameProblem}`);
   const expectedVersion = optionalNumber(form, 'expectedVersion');
   return finish(
     await apiSend('PUT', bankAccountPath(text(form, 'employmentId')), {

@@ -31,7 +31,17 @@ create table payroll_bank_account (
     check (left(iban, 2) <> 'JO' or iban ~ '^JO[0-9]{2}[A-Z]{4}[0-9]{4}[A-Z0-9]{18}$'),
   constraint payroll_bank_account_holder_present check (btrim(account_holder) <> ''),
   constraint payroll_bank_account_bank_present check (bank_name is null or btrim(bank_name) <> ''),
-  constraint payroll_bank_account_recorder_present check (btrim(recorded_by) <> '')
+  constraint payroll_bank_account_recorder_present check (btrim(recorded_by) <> ''),
+  -- Security review of work#133, L-1: the names are compared by eye and copied into a bank's
+  -- spreadsheet, so no control, bidi or zero-width character and no leading = + - @ (the app also
+  -- refuses every other \p{Cf}).
+  constraint payroll_bank_account_names_plain check (
+    account_holder !~ '[\u0001-\u001F\u007F-\u009F\u00AD\u061C\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF]'
+    and (bank_name is null
+         or bank_name !~ '[\u0001-\u001F\u007F-\u009F\u00AD\u061C\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF]')),
+  constraint payroll_bank_account_names_no_formula check (
+    left(btrim(account_holder), 1) not in ('=', '+', '-', '@')
+    and (bank_name is null or left(btrim(bank_name), 1) not in ('=', '+', '-', '@')))
 );
 
 create unique index payroll_bank_account_version_idx
@@ -58,3 +68,8 @@ comment on table payroll_bank_account is
 -- The account holder's name beside the IBAN a finalized run wrote into `payee_account_ref`. Null on
 -- every instruction finalized before this migration and for anybody with no account recorded.
 alter table payroll_payment_instruction add column payee_account_holder varchar(140);
+
+-- Who recorded that account and when (security review of work#133, L-2), so whoever releases the
+-- payment, who cannot read the account history, sees whose change a changed account was.
+alter table payroll_payment_instruction add column payee_account_recorded_by varchar(255);
+alter table payroll_payment_instruction add column payee_account_recorded_at timestamptz(6);

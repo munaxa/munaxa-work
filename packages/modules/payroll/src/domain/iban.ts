@@ -50,3 +50,20 @@ export const checkedIban = (
 
 /** Grouped in fours, the way it is printed and read aloud: `JO94 CBJO 0010 …`. */
 export const ibanInGroups = (iban: string): string => iban.replace(/(.{4})(?=.)/g, '$1 ');
+
+/**
+ * Why a name written beside an IBAN (the account holder, the bank) cannot be kept, if it cannot
+ * (security review of work#133, L-1). No control or format characters (`\p{Cc}`, `\p{Cf}`): a
+ * right-to-left override or a zero-width character can make a different name look like the
+ * employee's to whoever compares them. No leading `=`, `+`, `-` or `@`: the list is copied into a
+ * bank's spreadsheet, where such a value can turn into a formula (the account code rule, ADR-0090).
+ */
+export type PayeeNameProblem = 'name_characters' | 'name_formula';
+
+const HIDDEN_CHARACTER = /[\p{Cc}\p{Cf}]/u;
+const FORMULA_START = /^[=+\-@]/u;
+
+export const payeeNameProblem = (name: string): PayeeNameProblem | undefined => {
+  if (HIDDEN_CHARACTER.test(name)) return 'name_characters';
+  return FORMULA_START.test(name.trim()) ? 'name_formula' : undefined;
+};

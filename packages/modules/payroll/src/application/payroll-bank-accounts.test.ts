@@ -84,6 +84,32 @@ describe('bank accounts for the salary transfer list', () => {
     expect(JSON.stringify(short)).toContain('iban_jordan_length');
   });
 
+  it('refuses a holder or bank name with hidden characters or a formula start', async () => {
+    const configuration = await configured();
+    const named = (accountHolder: string, bankName?: string) =>
+      configuration.harness.as(ADMIN, () =>
+        attempt(configuration.harness, {
+          commandName: 'payroll.record-bank-account',
+          employmentId: configuration.employmentId,
+          iban: JORDAN,
+          accountHolder,
+          ...(bankName === undefined ? {} : { bankName }),
+        }),
+      );
+    for (const holder of [
+      'Layla\u202EHaddad',
+      'Layla\u200BHaddad',
+      'Layla\u0085',
+      '=HYPERLINK(1)',
+    ]) {
+      const refused = await named(holder);
+      expect(refused.ok).toBe(false);
+    }
+    expect(JSON.stringify(await named('Layla Haddad', '@bank'))).toContain('name_formula');
+    expect(JSON.stringify(await named('Layla\u2066Haddad'))).toContain('name_characters');
+    expect((await named('ليلى حداد')).ok).toBe(true);
+  });
+
   it('is payroll.manage only', async () => {
     const harness = harnessFor({
       permissions: [PayrollPermissions.read, PayrollPermissions.payment],
@@ -115,5 +141,7 @@ describe('bank accounts for the salary transfer list', () => {
     expect(paid?.payeeAccountRef).toBe(JORDAN);
     expect(paid?.payeeAccountHolder).toBe('Layla Haddad');
     expect(paid?.payeeAccountSincePrevious).toBe('changed');
+    expect(paid?.payeeAccountRecordedBy).toBe(ADMIN);
+    expect(paid?.payeeAccountRecordedAt).toMatch(/^\d{4}-\d{2}-\d{2}T/u);
   });
 });

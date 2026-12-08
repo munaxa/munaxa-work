@@ -63,6 +63,13 @@ export interface PaymentInstruction {
   /** The account holder's name the bank expects beside that IBAN. */
   readonly payeeAccountHolder?: string;
   /**
+   * Who recorded that account and when (security review of work#133, L-2), copied with it at
+   * finalize: whoever releases the payment cannot read the account history (`payroll.manage`), so
+   * a changed account on the list names whose change it was.
+   */
+  readonly payeeAccountRecordedBy?: string;
+  readonly payeeAccountRecordedAt?: Date;
+  /**
    * Read only: how `payeeAccountRef` compares with the same employee's last paid run, so whoever
    * releases the payment sees a changed account before the money goes (`first` when none before).
    */

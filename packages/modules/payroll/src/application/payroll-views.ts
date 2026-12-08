@@ -257,5 +257,7 @@ export const paymentView = (instruction: PaymentInstruction): PaymentInstruction
     payeeAccountRef: instruction.payeeAccountRef,
     payeeAccountHolder: instruction.payeeAccountHolder,
     payeeAccountSincePrevious: instruction.payeeAccountSincePrevious,
+    payeeAccountRecordedBy: instruction.payeeAccountRecordedBy,
+    payeeAccountRecordedAt: instruction.payeeAccountRecordedAt?.toISOString(),
   }),
 });
