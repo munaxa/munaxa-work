@@ -22,7 +22,7 @@ const UNDECIDED = new Set(['draft', 'pending_approval']);
 
 /** Approved leave the reader may still cancel because they came to work: until its last day. */
 const cancellable = (request: LeaveRequestView, today: string): boolean =>
-  (request.state === 'approved' || request.state === 'taken') && request.toDate >= today;
+  request.state === 'approved' && request.fromDate >= today;
 
 /** Today in Amman (UTC+3 all year), the same day the server checks against. */
 const todayHere = (): string =>

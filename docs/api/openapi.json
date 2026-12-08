@@ -6111,7 +6111,7 @@
           "201": { "description": "" },
           "403": { "description": "The caller lacks leave.request-own." },
           "404": { "description": "No such request among the caller’s own." },
-          "422": { "description": "Not approved, or the leave has ended." }
+          "422": { "description": "Not approved, or the leave has already started." }
         },
         "summary": "Cancel my approved leave because I came to work; the days come back",
         "tags": ["self-service"]

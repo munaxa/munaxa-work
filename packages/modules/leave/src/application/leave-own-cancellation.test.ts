@@ -168,7 +168,7 @@ describe('an employee cancelling approved leave because they came to work', () =
     expect(request.cancelledBy).toBe(SARA);
   });
 
-  it('cannot cancel a request still waiting, or leave that has ended', async () => {
+  it('cannot cancel a request still waiting, or leave already under way', async () => {
     const w = await world();
     const waiting = await askForLeave(w, SARA);
 
@@ -192,7 +192,8 @@ describe('an employee cancelling approved leave because they came to work', () =
         } as never),
       ),
     );
-    w.configuration.harness.clock.set(new Date('2026-06-20T09:00:00Z'));
+    // Its second day: the first was taken, so only HR may cancel now (security review M-1).
+    w.configuration.harness.clock.set(new Date('2026-06-16T09:00:00Z'));
 
     await w.configuration.harness.as(SARA, async () => {
       const late = await w.employee.send({

@@ -71,12 +71,14 @@ const alreadyClaimed = async (
   if (claim.kind !== 'remote_work') {
     return overtimeAlreadyClaimed(transaction, dependencies, employmentId, claim);
   }
-  const own = await dependencies.stores.claims.list(transaction, {
+  const sameDay = await dependencies.stores.claims.list(transaction, {
     employmentIds: [employmentId],
-    limit: 1000,
+    kind: 'remote_work',
+    workDate: claim.workDate,
+    limit: 20,
   });
 
-  return own.some((other) => sameRemoteDay(claim, other));
+  return sameDay.some((other) => sameRemoteDay(claim, other));
 };
 
 const detailsOf = (

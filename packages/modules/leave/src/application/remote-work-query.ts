@@ -19,9 +19,6 @@ export interface RemoteWorkOnView {
   readonly approved: boolean;
 }
 
-/** The most recent approved claims looked at; a day at home is asked for ahead, not years back. */
-const RECENT = 500;
-
 export const remoteWorkOnHandler = (
   dependencies: LeaveDependencies,
 ): QueryHandler<RemoteWorkOn, RemoteWorkOnView> => ({
@@ -30,16 +27,15 @@ export const remoteWorkOnHandler = (
 
   handle: async (query) =>
     dependencies.unitOfWork.execute(async (transaction) => {
+      // Asked for exactly: this job, approved, a day at home, this date (security review L-4).
       const approved = await dependencies.stores.claims.list(transaction, {
         employmentIds: [query.employmentId],
         state: 'approved',
-        limit: RECENT,
+        kind: 'remote_work',
+        workDate: query.onDate,
+        limit: 1,
       });
 
-      return success({
-        approved: approved.some(
-          (claim) => claim.kind === 'remote_work' && claim.workDate === query.onDate,
-        ),
-      });
+      return success({ approved: approved.length > 0 });
     }),
 });

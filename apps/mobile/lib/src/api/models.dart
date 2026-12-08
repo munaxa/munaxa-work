@@ -296,7 +296,7 @@ class LeaveRequest {
   /// Approved leave the employee can still cancel because they came to work (owner, 8 Dec 2026):
   /// until its last day. A day already past is HR's to cancel, after checking attendance.
   bool canCancelApproved(String today) =>
-      (state == 'approved' || state == 'taken') && toDate.compareTo(today) >= 0;
+      state == 'approved' && fromDate.compareTo(today) >= 0;
 }
 
 /// One approval step's answer on the employee's own request: which step, approved or rejected, when.

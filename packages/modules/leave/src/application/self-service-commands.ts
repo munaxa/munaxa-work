@@ -140,8 +140,9 @@ export const CAME_TO_WORK = 'came-to-work';
 /**
  * An employee cancels their own **approved** leave because they came to work after all (owner, 8
  * Dec 2026). The days go back to their balance, exactly as when HR cancels (a reversal, never a
- * deletion). Only while the leave has not ended: a day already past is HR's to cancel, after
- * checking the attendance (the "Cancel" on the leave request in the admin site).
+ * deletion). Only before the leave starts or on its first day (security review M-1): once a day of
+ * it has passed, cancelling would give back days the employee did take, so leave already under way
+ * or ended is HR's to cancel after checking the attendance (the "Cancel" in the admin site).
  */
 export const cancelOwnLeaveRequestHandler = (
   dependencies: LeaveDependencies,
@@ -160,10 +161,10 @@ export const cancelOwnLeaveRequestHandler = (
     if (found === undefined || found.employmentId !== own) {
       return notFound<LeaveRequestCancelled>('leave request');
     }
-    if (found.state !== 'approved' && found.state !== 'taken') {
+    if (found.state !== 'approved') {
       return refusedBy<LeaveRequestCancelled>(notApproved());
     }
-    if (found.toDate < civilToday(dependencies.clock.now())) {
+    if (found.fromDate < civilToday(dependencies.clock.now())) {
       return refusedBy<LeaveRequestCancelled>(alreadyEnded());
     }
     return cancelLeaveRequestHandler(dependencies).handle({

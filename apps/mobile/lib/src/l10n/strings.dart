@@ -860,8 +860,8 @@ class S {
             'لاستخدام أيام من السنة القادمة اطلب من الموارد البشرية فتحها لك.',
       ),
       'leave_already_ended' => _t(
-        'This leave has ended. Ask HR to cancel it after they check your attendance.',
-        'انتهت هذه الإجازة. اطلب من الموارد البشرية إلغاءها بعد مراجعة حضورك.',
+        'This leave has already started. Ask HR to cancel it after they check your attendance.',
+        'بدأت هذه الإجازة بالفعل. اطلب من الموارد البشرية إلغاءها بعد مراجعة حضورك.',
       ),
       'leave_not_approved' => _t(
         'Only approved leave can be cancelled this way.',

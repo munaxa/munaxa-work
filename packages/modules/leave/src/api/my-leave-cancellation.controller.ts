@@ -16,12 +16,12 @@ import { unwrapOrThrow } from './handler-result.js';
 /**
  * An employee cancels their own approved leave because they came to work after all (owner, 8 Dec
  * 2026). Whose leave it is comes from the authenticated membership, as on every `me/leave` route;
- * the days go back to the balance. A leave that has ended is HR's to cancel.
+ * the days go back to the balance. Leave already under way or ended is HR's to cancel.
  */
 @ApiTags('self-service')
 @ApiForbiddenResponse({ description: 'The caller lacks leave.request-own.' })
 @ApiNotFoundResponse({ description: 'No such request among the caller’s own.' })
-@ApiUnprocessableEntityResponse({ description: 'Not approved, or the leave has ended.' })
+@ApiUnprocessableEntityResponse({ description: 'Not approved, or the leave has already started.' })
 @Controller({ path: 'me/leave', version: '1' })
 export class MyLeaveCancellationController {
   public constructor(private readonly dispatcher: LeaveDispatcher) {}

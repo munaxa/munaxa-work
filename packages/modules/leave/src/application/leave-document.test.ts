@@ -224,10 +224,11 @@ describe('a document attached to a leave request', () => {
     );
   });
 
-  it('keeps at most five files waiting per person, and removes them after a day (review M-2)', async () => {
+  it('keeps at most ten files waiting per person, and removes them after a day (review M-2)', async () => {
     const w = await world();
 
-    for (let file = 0; file < 5; file += 1) valueOf(await upload(w, SARA));
+    // Ten: two requests' worth of five, so one refused request does not lock the next out.
+    for (let file = 0; file < 10; file += 1) valueOf(await upload(w, SARA));
     expect(JSON.stringify(await upload(w, SARA))).toContain('attachment_limit_reached');
 
     const { clock } = w.configuration.harness;
