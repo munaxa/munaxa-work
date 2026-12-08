@@ -1,6 +1,7 @@
 import {
   announcementsModule,
   inLanguage,
+  type AnnouncementsDependencies,
   PostgresAnnouncementRepository,
   type AnnouncementAudiencePort,
   type AnnouncementPushPort,
@@ -98,16 +99,22 @@ export class AnnouncementPush implements AnnouncementPushPort {
   }
 }
 
+/** What announcements runs on: its table, who an audience reaches, the phones and the clock. */
+export const announcementsDependenciesFor = (
+  unitOfWork: UnitOfWork,
+  push: PushSender | undefined,
+  logger: IntegrationLogger,
+): AnnouncementsDependencies => ({
+  unitOfWork,
+  announcements: new PostgresAnnouncementRepository(),
+  audience: new AnnouncementAudience(unitOfWork),
+  push: new AnnouncementPush(unitOfWork, push, logger),
+  clock: systemClock,
+});
+
 /** Announcements' composition: its tables, who an audience reaches, and the phones. */
 export const announcementsModuleFor = (
   unitOfWork: UnitOfWork,
   push: PushSender | undefined,
   logger: IntegrationLogger,
-): WorkModule =>
-  announcementsModule({
-    unitOfWork,
-    announcements: new PostgresAnnouncementRepository(),
-    audience: new AnnouncementAudience(unitOfWork),
-    push: new AnnouncementPush(unitOfWork, push, logger),
-    clock: systemClock,
-  });
+): WorkModule => announcementsModule(announcementsDependenciesFor(unitOfWork, push, logger));
