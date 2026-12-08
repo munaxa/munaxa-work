@@ -159,9 +159,11 @@ export const deliveriesFor = (eventName: string, payload: LeavePayload): readonl
   const progress = PROGRESS[eventName];
   // Approved as it was sent: the approval that follows is the only news, and nobody is asked.
   if (progress === undefined || payload.needsApproval === false) return [];
-  return [...managerDeliveries(eventName, payload), { to: 'employee', push: progress }].map(
-    (delivery) => named(delivery, payload.kind),
-  );
+  const all: readonly Delivery[] = [
+    ...managerDeliveries(eventName, payload),
+    { to: 'employee', push: progress },
+  ];
+  return all.map((delivery) => named(delivery, payload.kind));
 };
 
 const today = (): string => new Date().toISOString().slice(0, 10);
