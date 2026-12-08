@@ -19,6 +19,7 @@
     "@munaxa/platform": "^1.6.1",
     "@munaxa/theme": "^1.1.1",
     "@munaxa/ui": "^1.1.1",
+    "@work/announcements": "workspace:*",
     "@work/assets": "workspace:*",
     "@work/attendance": "workspace:*",
     "@work/career": "workspace:*",

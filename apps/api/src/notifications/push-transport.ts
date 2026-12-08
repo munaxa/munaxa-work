@@ -11,8 +11,8 @@ export interface PushMessage {
   readonly token: string;
   readonly title: string;
   readonly body: string;
-  /** Where the app opens when the notification is tapped: `approvals` or `requests`. */
-  readonly screen: 'approvals' | 'requests';
+  /** Where the app opens when the notification is tapped. */
+  readonly screen: 'approvals' | 'requests' | 'announcements';
   readonly correlationId: string;
   readonly templateKey: string;
 }
@@ -87,7 +87,9 @@ const base64Url = (value: string | Buffer): string =>
  * signed JWT is exchanged for a one-hour access token (RFC 7523), which is kept in memory only.
  *
  * The message carries a title, a body and the screen to open — never a name, a date, a reason or a
- * record identifier — so a lock screen shows nothing an employee's HR file would not.
+ * record identifier — so a lock screen shows nothing an employee's HR file would not. The one
+ * exception is an announcement (ADR-0097): its title and the start of its message are what HR wrote
+ * for the whole audience, and HR's screen says it shows on lock screens.
  */
 export class FcmPushTransport implements PushTransport {
   public readonly name = 'fcm';

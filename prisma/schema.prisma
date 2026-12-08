@@ -6249,3 +6249,53 @@ model Loan {
   // Both indexes are partial (live rows only) and live in the migration, as Prisma cannot state them.
   @@map("loan")
 }
+
+/// Company announcements HR writes (8 Dec 2026, ADR-0096): title and message per language, who
+/// gets it, state and send time. HR never sees who read one (owner: no read count).
+model Announcement {
+  id            String    @id @default(dbgenerated("app_uuid_v7()")) @db.Uuid
+  tenant_id     String    @db.Uuid
+  /// `{ "en"?: string, "ar"?: string }`.
+  title         Json
+  body          Json
+  /// `everyone`, `units` (with every unit under them) or `sites`.
+  audience_kind String    @db.VarChar(16)
+  audience_ids  String[]  @default([]) @db.Uuid
+  /// `draft`, `scheduled`, `sent` or `withdrawn`.
+  state         String    @db.VarChar(16)
+  publish_at    DateTime? @db.Timestamptz(6)
+  created_at    DateTime  @db.Timestamptz(6)
+  created_by    String    @db.VarChar(255)
+  updated_at    DateTime  @db.Timestamptz(6)
+  updated_by    String    @db.VarChar(255)
+  deleted_at    DateTime? @db.Timestamptz(6)
+  deleted_by    String?   @db.VarChar(255)
+  version       Int
+
+  reads AnnouncementRead[]
+
+  // The three indexes are partial (live rows only) and live in the migration.
+  @@map("announcement")
+}
+
+/// A reader's own "opened" mark: it only takes the dot off their own list. No HR screen reads it.
+model AnnouncementRead {
+  id              String    @id @default(dbgenerated("app_uuid_v7()")) @db.Uuid
+  tenant_id       String    @db.Uuid
+  announcement_id String    @db.Uuid
+  membership_id   String    @db.Uuid
+  read_at         DateTime  @db.Timestamptz(6)
+  created_at      DateTime  @db.Timestamptz(6)
+  created_by      String    @db.VarChar(255)
+  updated_at      DateTime  @db.Timestamptz(6)
+  updated_by      String    @db.VarChar(255)
+  deleted_at      DateTime? @db.Timestamptz(6)
+  deleted_by      String?   @db.VarChar(255)
+  version         Int
+
+  announcement Announcement @relation(fields: [announcement_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "announcement_read_announcement_fk")
+
+  @@unique([tenant_id, announcement_id, membership_id], map: "announcement_read_member_key")
+  @@index([tenant_id, membership_id], map: "announcement_read_membership_idx")
+  @@map("announcement_read")
+}

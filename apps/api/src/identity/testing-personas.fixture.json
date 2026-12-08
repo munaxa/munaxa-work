@@ -62,6 +62,7 @@
     "name": "Munaxa Work - Testing only - HR records officer",
     "description": "TESTING ONLY. People records (including sensitive fields and identifiers), employment records and contracts, and employee relations cases. Decides career matters for the organisation (confirms successors, decides mobility recommendations) that the manager persona nominates and recommends, and prepares none of them. Approves leave across the organisation, which the time and leave officer prepares.",
     "grants": [
+      "work:announcements:announcement:manage",
       "work:career:mobility:decide",
       "work:career:mobility:read",
       "work:career:succession:read",
@@ -378,6 +379,7 @@
     "name": "Munaxa Work - Testing only - employee",
     "description": "TESTING ONLY. Self-service: their own attendance, leave, payslips, compensation, documents, learning, career and performance records, their own requests, and their profile and preferences. No grant over anybody else.",
     "grants": [
+      "work:announcements:announcement:read-own",
       "work:attendance:correct:request",
       "work:attendance:event:record-own",
       "work:attendance:read-own",

@@ -1,6 +1,7 @@
 import type { Provider } from '@nestjs/common';
 import type { PermissionChecker, UnitOfWork, WorkModule } from '@work/kernel';
 
+import { announcementsModuleFor } from '../announcements/announcements.composition.js';
 import {
   attendanceModuleFor,
   type DeferredAttendanceSender,
@@ -54,6 +55,8 @@ export interface PermissionAwareModules {
   readonly recruitment: WorkModule;
   /** Leave's emails to the manager and the employee (walkthrough E14): event handlers only. */
   readonly leaveNotifications: WorkModule;
+  /** Announcements (8 Dec 2026): needs the phones, so it is built where the integrations are. */
+  readonly announcements: WorkModule;
 }
 
 /**
@@ -114,5 +117,6 @@ export const permissionAwareModulesProvider: Provider = {
       integrations.logger,
       integrations.push,
     ).module(),
+    announcements: announcementsModuleFor(unitOfWork, integrations.push, integrations.logger),
   }),
 };

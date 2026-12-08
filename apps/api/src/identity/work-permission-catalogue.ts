@@ -1,3 +1,4 @@
+import { ALL_ANNOUNCEMENTS_PERMISSIONS } from '@work/announcements';
 import { ALL_ASSETS_PERMISSIONS } from '@work/assets';
 import { ALL_ATTENDANCE_PERMISSIONS } from '@work/attendance';
 import { ALL_CAREER_PERMISSIONS } from '@work/career';
@@ -38,6 +39,7 @@ import { ALL_WORKFLOW_PERMISSIONS } from '@work/workflow';
  * ungrantable, not ungoverned.
  */
 const DECLARED: readonly (readonly string[])[] = [
+  ALL_ANNOUNCEMENTS_PERMISSIONS,
   ALL_ASSETS_PERMISSIONS,
   ALL_ATTENDANCE_PERMISSIONS,
   ALL_CAREER_PERMISSIONS,

@@ -1,0 +1,30 @@
+{
+  "announcements": {
+    "audience": {
+      "everyone": "Everyone",
+      "sites": "Work sites",
+      "units": "Departments"
+    },
+    "rejection": {
+      "announcement_already_sent": "This announcement has already gone out, so it cannot be changed. Withdraw it and write a new one.",
+      "announcement_already_withdrawn": "This announcement is already withdrawn.",
+      "announcement_audience_empty": "Choose at least one department or work site.",
+      "announcement_audience_invalid": "Choose everyone, or up to 50 departments or work sites.",
+      "announcement_body_missing": "Write the message in English or Arabic.",
+      "announcement_body_too_long": "Keep the message to 4000 characters.",
+      "announcement_delivery_invalid": "Choose to save a draft, send now or send later.",
+      "announcement_reader_unknown": "Your employee record could not be found.",
+      "announcement_time_invalid": "Choose the date and time to send it.",
+      "announcement_time_past": "Choose a time later than now.",
+      "announcement_time_too_far": "Choose a time within the next year.",
+      "announcement_title_missing": "Write the title in English or Arabic.",
+      "announcement_title_too_long": "Keep the title to 120 characters."
+    },
+    "state": {
+      "draft": "Draft",
+      "scheduled": "Scheduled",
+      "sent": "Sent",
+      "withdrawn": "Withdrawn"
+    }
+  }
+}

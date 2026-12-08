@@ -43,6 +43,7 @@ them afterwards.
 | Scheduled firing — the durable job runner that would invoke the above | — | **not owned by any module here.** `JobPort` has existed since Phase 0 and has never had an adapter; Phase 16E assigned execution to **Platform** (D-16E-03) and wrote the contract it must satisfy |
 | Approval expiry as a written state, role approvers, automatic expiry action | — | not owned; deliberately unbuilt. Expiry stays **derived** (G-6 withholds an action until one is named), and no role-approver model exists |
 | Message delivery, template, notification  | `communications`| Phase 17      |
+| Company announcement (audience, schedule, a reader's own read mark; no read count) | `announcements` | Owner ask, 8 Dec 2026 ✅ (ADR-0097) |
 | External system integration               | `integration`   | Phase 22      |
 | Document type, document, document version, verification decision, access trail | `documents` | Phase 12 ✅ |
 | Letter template, template version, letter request, approval decision, issued letter, reference sequence | `letters` | Phase 12 ✅ |
