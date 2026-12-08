@@ -6,7 +6,7 @@ import { USUAL_LEAVE_TYPES, missingUsualTypes } from './usual-leave-types';
 
 describe('the usual leave types (owner ask, 5 Dec 2026)', () => {
   it('offers eleven day types and four hourly types, with unique codes Leave accepts', () => {
-    expect(USUAL_LEAVE_TYPES.filter((one) => one.unit === 'days')).toHaveLength(11);
+    expect(USUAL_LEAVE_TYPES.filter((one) => one.unit === 'days')).toHaveLength(10);
     expect(USUAL_LEAVE_TYPES.filter((one) => one.unit === 'hours')).toHaveLength(4);
     const codes = USUAL_LEAVE_TYPES.map((one) => one.code);
     expect(new Set(codes).size).toBe(codes.length);

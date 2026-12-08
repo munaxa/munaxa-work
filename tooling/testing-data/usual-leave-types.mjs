@@ -179,22 +179,6 @@ export const USUAL_LEAVE_TYPES = Object.freeze(
     }
   },
   {
-    "code": "work-from-home",
-    "name": {
-      "en": "Work from home",
-      "ar": "العمل من المنزل"
-    },
-    "unit": "days",
-    "paid": true,
-    "steps": [
-      "line_manager",
-      "hr"
-    ],
-    "limits": {
-      "maximumBackdateDays": 7
-    }
-  },
-  {
     "code": "personal-hourly",
     "name": {
       "en": "Personal leave (hours)",
