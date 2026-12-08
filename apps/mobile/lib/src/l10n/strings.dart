@@ -436,6 +436,16 @@ class S {
     'No payslip yet. A payslip shows here once payroll is final.',
     'لا توجد قسيمة راتب بعد. تظهر القسيمة هنا بعد اعتماد الرواتب.',
   );
+  String get loansTitle => _t('My loans and advances', 'قروضي وسلفي');
+  String loanKind(String kind) => kind == 'advance' ? _t('Salary advance', 'سلفة على الراتب') : _t('Loan', 'قرض');
+  String loanState(String state) => state == 'cancelled' ? _t('Cancelled', 'ملغى') : _t('Being repaid', 'قيد السداد');
+  String loanTerms(String amount, int count, String instalment) =>
+      _t('$amount in $count instalments of $instalment', '$amount على $count أقساط بقيمة $instalment');
+  String get loanRepaid => _t('Repaid', 'المسدَّد');
+  String get loanRemaining => _t('Still owed', 'المتبقي');
+  String get loanTaken => _t('taken', 'مقتطع');
+  String get loanDue => _t('due', 'مستحق');
+  String get loanUnknown => _t('What was repaid cannot be shown just now.', 'تعذّر عرض المسدَّد الآن.');
   String get youEarned => _t('You earned', 'المستحقات');
   String get takenOff => _t('Taken off', 'الاقتطاعات');
   String get total => _t('Total', 'المجموع');

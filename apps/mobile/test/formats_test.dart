@@ -17,6 +17,56 @@ void main() {
     expect(f.money('1234567', 'USD'), 'USD 1,234,567');
   });
 
+  test('loan amounts in minor units become the exact decimal', () {
+    Money m(String minor, int exponent) => moneyFromMinor({
+      'amountMinor': minor,
+      'currencyCode': 'JOD',
+      'currencyExponent': exponent,
+    });
+    expect(m('150000', 3).amount, '150.000');
+    expect(m('5', 3).amount, '0.005');
+    expect(m('-1250', 2).amount, '-12.50');
+    expect(m('700', 0).amount, '700');
+    expect(m('150000', 3).currency, 'JOD');
+  });
+
+  test('a loan reads its schedule in order, taken months first', () {
+    Map<String, Object?> amount(String minor) => {
+      'amountMinor': minor,
+      'currencyCode': 'JOD',
+      'currencyExponent': 3,
+    };
+    final loan = OwnLoan.from({
+      'loanId': 'l-1',
+      'kind': 'loan',
+      'state': 'active',
+      'amount': amount('200000'),
+      'instalmentCount': 2,
+      'instalment': amount('100000'),
+      'repaymentsKnown': true,
+      'repaid': amount('100000'),
+      'remaining': amount('100000'),
+      'repayments': [
+        {'period': '2026-11', 'amount': amount('100000')},
+      ],
+      'upcoming': [
+        {'period': '2026-12', 'amount': amount('100000')},
+      ],
+    });
+    expect(loan.remaining?.amount, '100.000');
+    expect(loan.months.map((m) => '${m.period}:${m.taken}'), [
+      '2026-11:true',
+      '2026-12:false',
+    ]);
+    final unknown = OwnLoan.from({
+      'loanId': 'l-2',
+      'repaymentsKnown': false,
+      'repaid': amount('1'),
+    });
+    expect(unknown.repaid, isNull);
+    expect(S.of('ar').loanKind('advance'), 'سلفة على الراتب');
+  });
+
   test('durations and hours in both languages', () {
     expect(const Formats('en').duration(250), '4 h 10 min');
     expect(const Formats('en').duration(45), '45 min');

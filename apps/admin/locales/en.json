@@ -1972,7 +1972,9 @@
         "jo-overtime-125": "Overtime (working day)",
         "jo-overtime-150": "Overtime (rest day or holiday)",
         "jo-leave-payout": "Unused leave paid",
-        "jo-end-of-service": "End of service pay"
+        "jo-end-of-service": "End of service pay",
+        "loan": "Loan instalment",
+        "salary-advance": "Salary advance instalment"
       },
       "back": "Back to the payroll result"
     },
