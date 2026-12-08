@@ -21,16 +21,22 @@ interface Harness {
   readonly contexts: (ExecutionContext | undefined)[];
   readonly statements: string[];
   readonly warnings: Record<string, unknown>[];
+  readonly admitted: string[];
 }
 
-const harness = (tenants: readonly string[] | Error, failFor?: string): Harness => {
+const harness = (
+  tenants: readonly string[] | Error,
+  failFor?: string,
+  refused?: string,
+): Harness => {
   const asked: unknown[][] = [];
   const contexts: (ExecutionContext | undefined)[] = [];
   const statements: string[] = [];
   const warnings: Record<string, unknown>[] = [];
+  const admitted: string[] = [];
   const pool = {
-    query: (_sql: string, parameters: unknown[]) => {
-      asked.push(parameters);
+    query: (sql: string) => {
+      asked.push([sql]);
       return tenants instanceof Error
         ? Promise.reject(tenants)
         : Promise.resolve({ rows: tenants.map((tenant_id) => ({ tenant_id })) });
@@ -62,22 +68,31 @@ const harness = (tenants: readonly string[] | Error, failFor?: string): Harness 
     },
   } as unknown as Integrations;
   return {
-    schedule: new AnnouncementSchedule(pool, unitOfWork, integrations),
+    schedule: new AnnouncementSchedule(pool, unitOfWork, integrations, {
+      admit: (operation) => {
+        admitted.push(operation.name);
+        const context = currentContext();
+        return context !== undefined && 'tenantId' in context && context.tenantId === refused
+          ? Promise.reject(new Error('NotEntitled'))
+          : Promise.resolve();
+      },
+    }),
     asked,
     contexts,
     statements,
     warnings,
+    admitted,
   };
 };
 
 describe('AnnouncementSchedule', () => {
   it('releases each company with one due, as that company’s machine', async () => {
-    const { schedule, asked, contexts, statements } = harness([TENANT_A, TENANT_B]);
-    const now = new Date('2026-12-09T06:00:00Z');
+    const { schedule, asked, contexts, statements, admitted } = harness([TENANT_A, TENANT_B]);
 
-    await schedule.tick(now);
+    await schedule.tick();
 
-    expect(asked).toEqual([[now]]);
+    expect(asked).toEqual([['select tenant_id from app_announcement_due_tenants()']]);
+    expect(admitted).toEqual(['announcements.release-due', 'announcements.release-due']);
     expect(
       contexts.map((context) => context !== undefined && 'tenantId' in context && context.tenantId),
     ).toEqual([TENANT_A, TENANT_B]);
@@ -94,29 +109,36 @@ describe('AnnouncementSchedule', () => {
 
   it('does nothing when nothing is due', async () => {
     const { schedule, contexts } = harness([]);
-    await schedule.tick(new Date());
+    await schedule.tick();
     expect(contexts).toEqual([]);
   });
 
   it('never throws: one company failing does not stop the next', async () => {
     const { schedule, contexts, warnings } = harness([TENANT_A, TENANT_B], TENANT_A);
-    await expect(schedule.tick(new Date())).resolves.toBeUndefined();
+    await expect(schedule.tick()).resolves.toBeUndefined();
     expect(contexts).toHaveLength(2);
     expect(warnings).toEqual([
       expect.objectContaining({ outcome: 'failed', step: 'release', error: 'Error' }),
     ]);
   });
 
+  it('sends nothing for a company whose licence refuses writes', async () => {
+    const { schedule, contexts, warnings } = harness([TENANT_A, TENANT_B], undefined, TENANT_A);
+    await schedule.tick();
+    expect(contexts).toHaveLength(1);
+    expect(warnings).toEqual([expect.objectContaining({ outcome: 'failed', step: 'release' })]);
+  });
+
   it('logs and carries on when the database cannot be asked', async () => {
     const { schedule, warnings } = harness(new Error('down'));
-    await expect(schedule.tick(new Date())).resolves.toBeUndefined();
+    await expect(schedule.tick()).resolves.toBeUndefined();
     expect(warnings).toEqual([expect.objectContaining({ outcome: 'failed', step: 'find-due' })]);
   });
 
   it('does not start a second check while one is still running', async () => {
     const { schedule, asked } = harness([TENANT_A]);
-    const first = schedule.tick(new Date());
-    const second = schedule.tick(new Date());
+    const first = schedule.tick();
+    const second = schedule.tick();
     await Promise.all([first, second]);
     expect(asked).toHaveLength(1);
   });

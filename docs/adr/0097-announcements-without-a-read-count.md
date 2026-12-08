@@ -38,11 +38,13 @@ templates about a person's own requests, and it has no scheduler (`JobPort` has 
 
    **Amended 9 Dec 2026 (owner, 8 Dec 21:31 UTC: send on time).** The API now also checks once a
    minute (`AnnouncementSchedule`, an in-process interval, no new service and no new cost). It asks
-   `app_announcement_due_tenants(asAt)` which companies have one due: a `security definer` function
+   `app_announcement_due_tenants()` which companies have one due (by the database's own `now()`, oldest first): a `security definer` function
    owned by the NOLOGIN role `work_announcement_scheduler`, which reads planned rows of
    `announcement` only, through a policy naming it, and returns tenant identifiers only (the
    ADR-0077 shape, with its own role so the membership resolver's reach is unchanged). Each company
-   is then released under a `MachineContext` (`system:announcements-schedule`, no membership)
+   is then admitted by the licence gate (a suspended or ended company sends nothing) and released
+   under a `MachineContext` (`system:announcements-schedule`, no membership), at most 20 per
+   release, oldest first,
    through the ordinary tenant policy. The release before every read stays, so a list is right even
    in the minute before the check. Several API copies are safe: the conditional update decides
    which one tells the phones. While the API is off nothing is sent; the first check after start

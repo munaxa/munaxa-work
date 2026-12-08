@@ -15,7 +15,14 @@
 --   * The function returns tenant identifiers and nothing else: no title, no text, no audience.
 --     The release itself then runs per tenant under a machine context, through the ordinary
 --     tenant policy, exactly as a reader's release does.
+--   * It takes no argument: "due" is the database's own now(), so a caller cannot widen it to
+--     announcements planned for later (security review L-1). Longest waiting first, so a company
+--     that keeps failing cannot hold the others back (L-3).
 --   * EXECUTE is not PUBLIC: the runtime role `work_app` and the migration role keep it.
+
+-- Every API copy asks once a minute across all companies: this index answers it without a scan.
+create index announcement_schedule_due_idx on announcement (publish_at, tenant_id)
+  where state = 'scheduled' and deleted_at is null;
 
 do $$ begin
   if not exists (select 1 from pg_roles where rolname = 'work_announcement_scheduler') then
@@ -55,33 +62,34 @@ declare
 begin
   execute 'set role work_announcement_scheduler';
 
-  create or replace function app_announcement_due_tenants(p_as_at timestamptz)
+  create or replace function app_announcement_due_tenants()
     returns table (tenant_id uuid)
     language sql
     stable
     security definer
     set search_path = pg_catalog, public, pg_temp
   as $body$
-    select distinct a.tenant_id
+    select a.tenant_id
       from public.announcement a
      where a.state = 'scheduled'
-       and a.publish_at <= p_as_at
+       and a.publish_at <= pg_catalog.now()
        and a.deleted_at is null
-     order by a.tenant_id
+     group by a.tenant_id
+     order by pg_catalog.min(a.publish_at), a.tenant_id
      limit 1000
   $body$;
 
-  comment on function app_announcement_due_tenants(timestamptz) is
-    'Which tenants have a planned announcement due by the given time, for the once-a-minute release '
+  comment on function app_announcement_due_tenants() is
+    'Which tenants have a planned announcement due now, longest waiting first, for the once-a-minute release '
     '(ADR-0097). Owned by work_announcement_scheduler, which cannot log in and reads planned '
     'announcements only. Returns identifiers, never data.';
 
-  revoke execute on function app_announcement_due_tenants(timestamptz) from public;
+  revoke execute on function app_announcement_due_tenants() from public;
   if exists (select 1 from pg_roles where rolname = 'work_app') then
-    grant execute on function app_announcement_due_tenants(timestamptz) to work_app;
+    grant execute on function app_announcement_due_tenants() to work_app;
   end if;
   execute format(
-    'grant execute on function app_announcement_due_tenants(timestamptz) to %I', v_migrator);
+    'grant execute on function app_announcement_due_tenants() to %I', v_migrator);
 
   execute 'reset role';
 end $$;

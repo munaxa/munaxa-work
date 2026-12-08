@@ -29,6 +29,9 @@ interface AnnouncementRow {
   readonly version: number;
 }
 
+/** How many planned announcements one release sends at most. */
+const RELEASE_BATCH = 20;
+
 /** Who a scheduled release is recorded as: the schedule, not a person. */
 const RELEASED_BY = 'system:announcements-schedule';
 
@@ -144,12 +147,21 @@ export class PostgresAnnouncementRepository implements AnnouncementStore {
     // One conditional update: two readers at the same moment cannot both release the same row,
     // so the phones are told once. Stamped as the release at its own time, never as the reader
     // whose request happened to run it: who opened the app first is not HR's to learn (review L-1).
+    // At most RELEASE_BATCH at a time, oldest first, so one burst of planned announcements cannot
+    // start an unbounded number of pushes at once; the rest go at the next read or minute
+    // (review L-2). SKIP LOCKED: a row another release is taking is that release's to tell.
     const rows = await transaction.execute<AnnouncementRow>(
       `update announcement
           set state = 'sent', updated_at = publish_at, updated_by = $3, version = version + 1
-        where tenant_id = $1 and state = 'scheduled' and publish_at <= $2 and deleted_at is null
+        where id in (
+          select id from announcement
+           where tenant_id = $1 and state = 'scheduled' and publish_at <= $2 and deleted_at is null
+           order by publish_at, id
+           limit $4
+           for update skip locked)
+          and state = 'scheduled'
        returning ${COLUMNS}`,
-      [transaction.tenantId, now, RELEASED_BY],
+      [transaction.tenantId, now, RELEASED_BY, RELEASE_BATCH],
     );
     return rows.map(recordOf);
   }
