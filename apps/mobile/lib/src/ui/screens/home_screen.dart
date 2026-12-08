@@ -210,10 +210,13 @@ class _HomeScreenState extends State<HomeScreen> {
                       await app.location.openSettings();
                     },
                   ),
+                  // Each kind in its own section, cards of one size (owner, 8 Dec 2026: design approved).
                   if (data != null) ...[
-                    const SizedBox(height: 14),
-                    _cardsStrip(app, data),
-                    const SizedBox(height: 14),
+                    _sectionTitle(app, app.s.myPay),
+                    _payCard(app, data),
+                    _sectionTitle(app, app.s.myLeaveDays),
+                    _leaveCards(app, data),
+                    _sectionTitle(app, app.s.quickActions),
                     _tiles(app, data),
                     const SizedBox(height: 14),
                     _requestsCard(app, data),
@@ -228,33 +231,75 @@ class _HomeScreenState extends State<HomeScreen> {
     return _stale ? Stack(children: [page, const OfflineBanner()]) : page;
   }
 
-  /// My last pay, then one card for each leave balance, side by side.
-  Widget _cardsStrip(AppState app, HomeData data) {
+  Widget _sectionTitle(AppState app, String title) => Padding(
+    padding: const EdgeInsetsDirectional.only(top: 18, bottom: 8, start: 2),
+    child: Semantics(header: true, child: Text(title, style: app.type.heading())),
+  );
+
+  /// Cards two by two, all the same width and the same height, however long their text.
+  /// Two equal columns. The cards of one row share the taller one's height
+  /// and never go below [minHeight], so long text or large fonts grow the
+  /// row instead of spilling out of it.
+  Widget _grid(List<Widget> cards, double minHeight) => Column(
+    children: [
+      for (var i = 0; i < cards.length; i += 2) ...[
+        if (i > 0) const SizedBox(height: 12),
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(child: _atLeast(minHeight, cards[i])),
+              const SizedBox(width: 12),
+              Expanded(child: i + 1 < cards.length ? _atLeast(minHeight, cards[i + 1]) : const SizedBox()),
+            ],
+          ),
+        ),
+      ],
+    ],
+  );
+
+  Widget _atLeast(double height, Widget child) =>
+      ConstrainedBox(constraints: BoxConstraints(minHeight: height), child: child);
+
+  double get _cardHeight => 50 + MediaQuery.textScalerOf(context).scale(60);
+
+  /// My last pay, across the whole width; the amount hidden until asked.
+  Widget _payCard(AppState app, HomeData data) {
     final s = app.s;
     final slip = data.latestPayslip;
-    final cards = <Widget>[
-      _StripCard(
-        icon: Icons.payments_outlined,
-        label: s.lastPay,
-        value: slip == null
-            ? s.noPayslipYet
-            : (_showPay
-                  ? app.formats.money(slip.net.amount, slip.net.currency)
-                  : '${slip.net.currency} ••••'),
-        detail: slip == null ? null : app.formats.month(slip.periodStart),
-        trailing: slip == null
-            ? null
-            : IconButton(
-                tooltip: _showPay ? s.hideAmount : s.showAmount,
-                icon: Icon(
-                  _showPay ? Icons.visibility_off_outlined : Icons.visibility_outlined,
-                  size: 20,
-                  color: Palette.brand,
+    return IntrinsicHeight(
+      child: _atLeast(
+        _cardHeight,
+        _StripCard(
+          icon: Icons.payments_outlined,
+          label: s.lastPay,
+          value: slip == null
+              ? s.noPayslipYet
+              : (_showPay
+                    ? app.formats.money(slip.net.amount, slip.net.currency)
+                    : '${slip.net.currency} ••••'),
+          detail: slip == null ? null : app.formats.month(slip.periodStart),
+          trailing: slip == null
+              ? null
+              : IconButton(
+                  tooltip: _showPay ? s.hideAmount : s.showAmount,
+                  icon: Icon(
+                    _showPay ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                    size: 20,
+                    color: Palette.brand,
+                  ),
+                  onPressed: _togglePay,
                 ),
-                onPressed: _togglePay,
-              ),
-        onTap: () => widget.openTab('pay'),
+          onTap: () => widget.openTab('pay'),
+        ),
       ),
+    );
+  }
+
+  /// One card for each leave balance, two by two.
+  Widget _leaveCards(AppState app, HomeData data) {
+    final s = app.s;
+    final cards = <Widget>[
       for (final balance in currentBalances(data.balances, civilDate(DateTime.now())))
         _StripCard(
           icon: Icons.beach_access_outlined,
@@ -266,19 +311,7 @@ class _HomeScreenState extends State<HomeScreen> {
       if (data.balances.isEmpty)
         _StripCard(icon: Icons.beach_access_outlined, label: s.leaveTitle, value: s.noBalances),
     ];
-    final scaler = MediaQuery.textScalerOf(context);
-    final height = 50 + scaler.scale(60);
-    final width = 108 + scaler.scale(60);
-    return SizedBox(
-      height: height,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        clipBehavior: Clip.none,
-        itemCount: cards.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 10),
-        itemBuilder: (_, i) => SizedBox(width: width, child: cards[i]),
-      ),
-    );
+    return _grid(cards, _cardHeight);
   }
 
   Widget _tiles(AppState app, HomeData data) {
@@ -293,13 +326,6 @@ class _HomeScreenState extends State<HomeScreen> {
         detail: _mainBalance(app, data),
         onTap: () => _ask(data),
       ),
-      if (data.canAskForLetter)
-        _Tile(
-          icon: Icons.description_outlined,
-          title: s.askForLetter,
-          detail: waitingLetters == 0 ? s.lettersHint : s.lettersInProgress(waitingLetters),
-          onTap: () => _askLetter(letters!),
-        ),
       _Tile(
         icon: Icons.schedule_outlined,
         title: s.myAttendance,
@@ -307,6 +333,21 @@ class _HomeScreenState extends State<HomeScreen> {
         onTap: () =>
             Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const AttendanceScreen())),
       ),
+      _Tile(
+        icon: Icons.receipt_long_outlined,
+        title: s.payslips,
+        detail: data.latestPayslip == null
+            ? s.noPayslipYet
+            : s.latestPayslip(app.formats.month(data.latestPayslip!.periodStart).split(' ').first),
+        onTap: () => widget.openTab('pay'),
+      ),
+      if (data.canAskForLetter)
+        _Tile(
+          icon: Icons.description_outlined,
+          title: s.askForLetter,
+          detail: waitingLetters == 0 ? s.lettersHint : s.lettersInProgress(waitingLetters),
+          onTap: () => _askLetter(letters!),
+        ),
       if (app.canSeeTeam)
         _Tile(
           icon: Icons.groups_outlined,
@@ -314,27 +355,9 @@ class _HomeScreenState extends State<HomeScreen> {
           detail: data.waitingForMe == 0 ? s.nothingWaiting : s.waitingForYou(data.waitingForMe),
           highlight: data.waitingForMe > 0,
           onTap: () => widget.openTab('team'),
-        )
-      else
-        _Tile(
-          icon: Icons.receipt_long_outlined,
-          title: s.payslips,
-          detail: data.latestPayslip == null
-              ? s.noPayslipYet
-              : s.latestPayslip(app.formats.month(data.latestPayslip!.periodStart).split(' ').first),
-          onTap: () => widget.openTab('pay'),
         ),
     ];
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final width = (constraints.maxWidth - 12) / 2;
-        return Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          children: [for (final tile in tiles) SizedBox(width: width, child: tile)],
-        );
-      },
-    );
+    return _grid(tiles, 46 + MediaQuery.textScalerOf(context).scale(72));
   }
 
   String _mainBalance(AppState app, HomeData data) {
@@ -860,23 +883,20 @@ class _Tile extends StatelessWidget {
     return CardBox(
       onTap: onTap,
       padding: const EdgeInsets.all(14),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 72),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(icon, color: Palette.brand, size: 22),
-            const SizedBox(height: 6),
-            Text(title, style: type.strong()),
-            const SizedBox(height: 2),
-            Text(
-              detail,
-              style: highlight ? type.small(color: Palette.waitInk, weight: FontWeight.w600) : type.small(),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ],
-        ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: Palette.brand, size: 22),
+          const SizedBox(height: 6),
+          Text(title, style: type.strong()),
+          const SizedBox(height: 2),
+          Text(
+            detail,
+            style: highlight ? type.small(color: Palette.waitInk, weight: FontWeight.w600) : type.small(),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
       ),
     );
   }
