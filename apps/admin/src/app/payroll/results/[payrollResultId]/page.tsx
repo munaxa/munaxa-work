@@ -15,6 +15,7 @@ import {
   DeductionLinesSection,
   EarningsSection,
   PayslipBoundaries,
+  PayslipReview,
   PayslipSummary,
   PayslipTotals,
 } from '../../../../payroll/payslip';
@@ -82,6 +83,8 @@ const PayrollResultPage = async ({ params, searchParams }: PageProps): Promise<R
         />
 
         <PayslipTotals t={t} payslip={payslip} />
+
+        <PayslipReview t={t} deductions={payslip.deductions} />
 
         <PayslipSummary t={t} payslip={payslip} />
 

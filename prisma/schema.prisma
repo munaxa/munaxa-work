@@ -3277,6 +3277,9 @@ model PayrollGroup {
   expense_account          String    @db.VarChar(64)
   deduction_account        String    @db.VarChar(64)
   payable_account          String    @db.VarChar(64)
+  employer_cost_account    String?   @db.VarChar(64)
+  social_security_payable_account String? @db.VarChar(64)
+  tax_payable_account      String?   @db.VarChar(64)
   payment_method_code      String    @db.VarChar(64)
   active                   Boolean
   metadata                 Json
@@ -3663,6 +3666,7 @@ model PayrollAccountingLine {
   currency_exponent Int       @db.SmallInt
   source_reference  String    @db.VarChar(64)
   journal_reference String    @db.VarChar(64)
+  line_purpose      String?   @db.VarChar(32)
   finalized_at      DateTime? @db.Timestamptz(6)
   created_at        DateTime  @db.Timestamptz(6)
   created_by        String    @db.VarChar(255)

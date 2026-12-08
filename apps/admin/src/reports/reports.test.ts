@@ -31,8 +31,8 @@ const UNIT = '0b5e1c2a-7d4f-4a51-9a3e-0e6f5b7c9d11';
 const RUN = '6f1e2d3c-4b5a-4987-8a6b-5c4d3e2f1a0b';
 
 describe('the report list', () => {
-  it('has the 14 reports Tamer chose, each with a title and a description in both languages', () => {
-    expect(REPORTS).toHaveLength(14);
+  it("has the 14 HR reports and the accountant's reports, each titled in both languages", () => {
+    expect(REPORTS).toHaveLength(15);
     expect(REPORTS.map((report) => report.id)).toEqual([...REPORT_IDS]);
     for (const language of ['en', 'ar'] as const) {
       const t = translator(language);
@@ -60,11 +60,21 @@ describe('the report list', () => {
     expect(hr.map((report) => report.group)).not.toContain('pay');
     expect(hr).toHaveLength(11);
     const pay = reportsFor(['payroll.export', 'compensation.export']).map((report) => report.id);
-    expect(pay).toEqual(['payroll-summary', 'social-security', 'salary-changes']);
+    expect(pay).toEqual([
+      'payroll-summary',
+      'social-security',
+      'salary-changes',
+      'payroll-journal',
+    ]);
   });
 
   it('keeps every pay report behind a pay permission, which the salary role decides', () => {
-    for (const id of ['payroll-summary', 'social-security', 'salary-changes'] as const) {
+    for (const id of [
+      'payroll-summary',
+      'social-security',
+      'salary-changes',
+      'payroll-journal',
+    ] as const) {
       expect(['payroll.export', 'compensation.export']).toContain(reportById(id).permission);
     }
   });

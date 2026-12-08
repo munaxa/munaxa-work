@@ -77,7 +77,7 @@ export const socialSecurity = (
   }
 
   const ceiling = ruleInForce(SSC_CEILINGS, periodDate);
-  if (ceiling === undefined || !isApplicable(ceiling.status)) {
+  if (ceiling === undefined || !(ceiling.provisional === true || isApplicable(ceiling.status))) {
     const year = periodDate.slice(0, 4);
     return blocked(
       'ssc_ceiling_missing',
@@ -229,7 +229,18 @@ const employerStep = (
   };
 };
 
-const ceilingWarning = (ceiling: Rule<bigint>): Warning => ({
+const ceilingWarning = (ceiling: Rule<bigint>): Warning =>
+  ceiling.provisional === true ? provisionalCeiling(ceiling) : corroboratedCeiling(ceiling);
+
+/** Every line under a stand-in ceiling is flagged for review, so nobody mistakes it for the law. */
+const provisionalCeiling = (ceiling: Rule<bigint>): Warning => ({
+  code: 'ssc_ceiling_provisional',
+  severity: 'review',
+  en: `This year's Social Security ceiling is not published yet; last year's JOD ${fmt(ceiling.value)} is used until it is. Check people paid above it once SSC announces the figure.`,
+  ar: `سقف أجر الضمان لهذا العام لم يُنشر بعد؛ يُستخدم سقف العام الماضي ${fmt(ceiling.value)} دينار إلى أن يُعلن. يرجى مراجعة من تزيد أجورهم عنه بعد إعلان المؤسسة.`,
+});
+
+const corroboratedCeiling = (ceiling: Rule<bigint>): Warning => ({
   code: 'ssc_ceiling_corroborated',
   severity: 'info',
   en: `Ceiling JOD ${fmt(ceiling.value)} is from the SSC announcement; ${ceiling.notes}`,

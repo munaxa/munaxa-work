@@ -35,6 +35,16 @@ export interface PayrollGroupView {
   /** Which country pack would supply statutory rules. **Nothing implements one** (ADR-0067). */
   readonly countryPackId?: string;
   readonly countryPackVersion?: number;
+  /** The company's own account codes a finalized run books to; optional ones may be absent. */
+  readonly accounts: {
+    readonly expenseAccount: string;
+    readonly deductionAccount: string;
+    readonly payableAccount: string;
+    readonly employerCostAccount?: string;
+    readonly socialSecurityPayableAccount?: string;
+    readonly taxPayableAccount?: string;
+    readonly paymentMethodCode: string;
+  };
   readonly active: boolean;
   readonly version: number;
 }
@@ -129,6 +139,7 @@ export interface CalculationDetailView {
     readonly employeeRateBasisPoints?: number;
     readonly employerRateBasisPoints?: number;
     readonly employerContributionMinor?: string;
+    readonly liabilityKind?: 'social_security' | 'income_tax';
   };
 }
 
@@ -239,6 +250,8 @@ export interface AccountingLineView {
   readonly unitId?: string;
   readonly amount: MoneyAmountView;
   readonly journalReference: string;
+  /** What the line is for; absent on lines written before 8 Dec 2026. */
+  readonly purpose?: string;
 }
 
 /**

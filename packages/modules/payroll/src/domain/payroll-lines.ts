@@ -27,6 +27,11 @@ export interface StatutoryLineDetail {
   readonly employeeRateBasisPoints?: number;
   readonly employerRateBasisPoints?: number;
   readonly employerContributionMinor?: string;
+  /**
+   * Who the deduction is owed to, so the journal books it to the right liability: the Social
+   * Security fund or the tax authority. Absent on lines written before 8 Dec 2026.
+   */
+  readonly liabilityKind?: 'social_security' | 'income_tax';
 }
 
 /**

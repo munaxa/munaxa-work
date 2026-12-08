@@ -213,3 +213,31 @@ const PAYSLIP_BOUNDARIES = [
 export const PayslipBoundaries = ({ t }: PayrollProps): ReactNode => (
   <Boundaries t={t} keys={PAYSLIP_BOUNDARIES} />
 );
+
+/**
+ * What the country pack asked a person to check on this payslip (8 Dec 2026): a wage below the
+ * legal minimum, a Social Security ceiling not published yet, an exemption without its certificate.
+ * The figures are produced either way; these say which ones to look at before approving.
+ */
+export const reviewCodesOf = (deductions: readonly DeductionLineView[]): string[] => [
+  ...new Set(deductions.flatMap((line) => line.detail.statutory?.warnings ?? [])),
+];
+
+export const PayslipReview = ({
+  t,
+  deductions,
+}: PayrollProps & { readonly deductions: readonly DeductionLineView[] }): ReactNode => {
+  const codes = reviewCodesOf(deductions);
+  if (codes.length === 0) return null;
+  return (
+    <PayrollSection title={t('payroll.label.toReview')}>
+      <ul className="list-disc ps-5 text-sm">
+        {codes.map((code) => {
+          const key = `payroll.review.${code}`;
+          const label = t(key);
+          return <li key={code}>{label === key ? code : label}</li>;
+        })}
+      </ul>
+    </PayrollSection>
+  );
+};

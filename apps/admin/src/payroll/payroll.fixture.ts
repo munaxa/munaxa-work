@@ -131,6 +131,13 @@ export const aGroup = (): PayrollGroupView => ({
   roundingMode: 'half_up',
   paysSuspended: false,
   eligibilityRuleVersion: 2,
+  accounts: {
+    expenseAccount: '6110',
+    deductionAccount: '2390',
+    payableAccount: '2300',
+    taxPayableAccount: '2320',
+    paymentMethodCode: 'bank-transfer',
+  },
   active: true,
   version: 3,
 });

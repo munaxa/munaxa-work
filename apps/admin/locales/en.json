@@ -706,7 +706,8 @@
       "carriedDaysEnded": "Carried days whose months are up have ended.",
       "personalDaysSaved": "This person's yearly days saved.",
       "personalDaysCleared": "This person follows the rule again.",
-      "leaveDaysSet": "Leave days set."
+      "leaveDaysSet": "Leave days set.",
+      "payrollAccountsSaved": "Accounts saved. The next finalized pay run books to them."
     },
     "unit": {
       "day": {
@@ -1494,6 +1495,10 @@
         "salary-changes": {
           "title": "Salary changes",
           "lead": "Every pay change that takes effect in a period: before, after, difference and reason."
+        },
+        "payroll-journal": {
+          "title": "Payroll journal",
+          "lead": "A finalized pay run as a journal for your accounting system: every debit and credit by account, cost centre and employee, and the totals per account."
         }
       },
       "field": {
@@ -1532,7 +1537,9 @@
         "waitingNote": "A leave marked (waiting) is not approved yet.",
         "approvedOnly": "Totals count approved claims only.",
         "payRun": "Pay run",
-        "notFinal": "This pay run is not final yet: the figures can still change."
+        "notFinal": "This pay run is not final yet: the figures can still change.",
+        "journalNotFinal": "This pay run is not final yet, so it has no journal. Finalize it first.",
+        "journalNote": "Account codes are the ones set on the pay group under Payroll. Debits equal credits."
       },
       "sheet": {
         "employees": "Employees",
@@ -1558,7 +1565,9 @@
         "payroll": "Payroll",
         "totals": "Totals",
         "socialSecurity": "Social security",
-        "salaryChanges": "Salary changes"
+        "salaryChanges": "Salary changes",
+        "journal": "Journal",
+        "byAccount": "By account"
       },
       "column": {
         "number": "Employee number",
@@ -1655,7 +1664,13 @@
         "effectiveFrom": "From date",
         "reason": "Reason",
         "approval": "Approval",
-        "recordedOn": "Recorded on"
+        "recordedOn": "Recorded on",
+        "debit": "Debit",
+        "credit": "Credit",
+        "total": "Total",
+        "journalReference": "Journal reference",
+        "account": "Account",
+        "purpose": "For"
       },
       "measure": {
         "total": "Total employed",
@@ -1803,8 +1818,29 @@
           "residence_permit": "Residence permit",
           "work_permit": "Work permit",
           "driving_licence": "Driving licence"
+        },
+        "journalPurpose": {
+          "gross_pay": "Salaries and wages (gross)",
+          "employer_social_security": "Employer's Social Security share",
+          "social_security_payable": "Social Security payable",
+          "income_tax_payable": "Income tax payable",
+          "other_deductions": "Other deductions",
+          "net_pay": "Net salaries payable"
         }
       }
+    },
+    "payrollAccounts": {
+      "title": "Accounts for the payroll journal",
+      "lead": "Your own account numbers. Each finalized pay run books to them. Leave an optional one empty to use the account above it.",
+      "expense": "Salaries expense",
+      "employerCost": "Employer Social Security expense (optional)",
+      "employerCostHint": "Empty: booked to salaries expense.",
+      "socialSecurityPayable": "Social Security payable (optional)",
+      "taxPayable": "Income tax payable (optional)",
+      "payableHint": "Empty: booked to other deductions.",
+      "deductions": "Other deductions",
+      "payable": "Net salaries payable",
+      "submit": "Save accounts"
     }
   },
   "identity": {

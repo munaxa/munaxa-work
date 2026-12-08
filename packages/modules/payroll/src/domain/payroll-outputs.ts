@@ -16,6 +16,17 @@ import type { AccountingDirection } from './payroll-vocabulary.js';
  * none, because it will be discovered by an accountant months later rather than by a test now.
  */
 
+/** What an accounting line is for. Recorded so a journal can label lines that share an account. */
+export const ACCOUNTING_PURPOSES = [
+  'gross_pay',
+  'employer_social_security',
+  'social_security_payable',
+  'income_tax_payable',
+  'other_deductions',
+  'net_pay',
+] as const;
+export type AccountingPurpose = (typeof ACCOUNTING_PURPOSES)[number];
+
 export interface AccountingLine {
   readonly accountingLineId: string;
   readonly payrollRunId: string;
@@ -29,6 +40,8 @@ export interface AccountingLine {
   readonly sourceReference: string;
   /** Generated here so a downstream consumer can be idempotent without asking Payroll twice. */
   readonly journalReference: string;
+  /** Absent on lines written before purposes were recorded (8 Dec 2026). */
+  readonly purpose?: AccountingPurpose;
 }
 
 export interface PaymentInstruction {
@@ -64,70 +77,133 @@ export interface AccountingRequest {
   readonly expenseAccount: string;
   readonly deductionAccount: string;
   readonly payableAccount: string;
+  /** Falls back to `expenseAccount`. */
+  readonly employerCostAccount?: string;
+  /** Falls back to `deductionAccount`. */
+  readonly socialSecurityPayableAccount?: string;
+  /** Falls back to `deductionAccount`. */
+  readonly taxPayableAccount?: string;
   readonly journalReference: string;
   readonly identifier: (sequence: number) => string;
 }
 
 /**
- * One result, as a balanced journal.
+ * One result, as a balanced journal an accountant can post (8 Dec 2026).
  *
- * Gross is debited to the expense account, split across the cost allocation; deductions are credited
- * to a liability account; net is credited to a payable account. Debits equal credits by
- * construction, and `accountingBalances` asserts it over the persisted rows rather than trusting
- * that.
+ * Debits: gross pay to the expense account, and the employer's own Social Security share to the
+ * employer-cost account, each split across the cost allocation. Credits: the employee's Social
+ * Security and the employer's share to the Social Security payable; income tax and the national
+ * contribution to the tax payable; every other deduction to the deduction account; net pay to the
+ * payable account. Debits equal credits by construction (gross = deductions + net, and the employer
+ * share appears once on each side), and finalization checks `accountingBalances` on each result's
+ * lines before it writes them, refusing `accounting_unbalanced` otherwise.
  *
- * The gross split uses an **exact weighted allocation** (`allocated`), not per-share rounding. A
- * split that loses a minor unit produces a journal that does not balance, and this is the one place
- * in the module where that could happen.
+ * The splits use an **exact weighted allocation** (`allocated`), not per-share rounding. A split
+ * that loses a minor unit produces a journal that does not balance.
  */
 export const accountingFor = (
   request: AccountingRequest,
 ): PayrollResult<readonly AccountingLine[]> => {
   if (request.allocations.length === 0) return refuse('cost_allocation_missing');
 
-  const weights = request.allocations.map((allocation) => allocation.basisPoints);
-  const split = allocated(request.result.gross, weights);
-
-  if (!split.ok) return split;
-
-  const lines: AccountingLine[] = request.allocations.map((allocation, index) => ({
-    accountingLineId: request.identifier(index),
-    payrollRunId: request.result.payrollRunId,
-    employmentId: request.result.employmentId,
-    direction: 'debit',
-    accountReference: request.expenseAccount,
-    costCenterId: allocation.costCenterId,
-    ...(allocation.unitId === undefined ? {} : { unitId: allocation.unitId }),
-    amount: split.value[index] ?? { ...request.result.gross, amountMinor: 0n },
-    sourceReference: request.result.payrollResultId,
-    journalReference: request.journalReference,
-  }));
-
-  if (request.result.totalDeductions.amountMinor > 0n) {
+  const result = request.result;
+  const lines: AccountingLine[] = [];
+  const add = (
+    direction: AccountingDirection,
+    accountReference: string,
+    amount: MoneyAmount,
+    purpose: AccountingPurpose,
+    allocation?: CostAllocation,
+  ): void => {
     lines.push({
       accountingLineId: request.identifier(lines.length),
-      payrollRunId: request.result.payrollRunId,
-      employmentId: request.result.employmentId,
-      direction: 'credit',
-      accountReference: request.deductionAccount,
-      amount: request.result.totalDeductions,
-      sourceReference: request.result.payrollResultId,
+      payrollRunId: result.payrollRunId,
+      employmentId: result.employmentId,
+      direction,
+      accountReference,
+      ...(allocation === undefined ? {} : { costCenterId: allocation.costCenterId }),
+      ...(allocation?.unitId === undefined ? {} : { unitId: allocation.unitId }),
+      amount,
+      sourceReference: result.payrollResultId,
       journalReference: request.journalReference,
+      purpose,
     });
-  }
+  };
 
-  lines.push({
-    accountingLineId: request.identifier(lines.length),
-    payrollRunId: request.result.payrollRunId,
-    employmentId: request.result.employmentId,
-    direction: 'credit',
-    accountReference: request.payableAccount,
-    amount: request.result.net,
-    sourceReference: request.result.payrollResultId,
-    journalReference: request.journalReference,
+  const weights = request.allocations.map((allocation) => allocation.basisPoints);
+  const split = allocated(result.gross, weights);
+  if (!split.ok) return split;
+  request.allocations.forEach((allocation, index) => {
+    const amount = split.value[index] ?? { ...result.gross, amountMinor: 0n };
+    add('debit', request.expenseAccount, amount, 'gross_pay', allocation);
   });
 
+  const liabilities = liabilitiesOf(result);
+  const employer = { ...result.gross, amountMinor: liabilities.employerSocialSecurity };
+  const employerSplit = allocated(employer, weights);
+  if (!employerSplit.ok) return employerSplit;
+  request.allocations.forEach((allocation, index) => {
+    const amount = employerSplit.value[index] ?? { ...employer, amountMinor: 0n };
+    if (amount.amountMinor === 0n) return;
+    const account = request.employerCostAccount ?? request.expenseAccount;
+    add('debit', account, amount, 'employer_social_security', allocation);
+  });
+
+  const credit = (minor: bigint, account: string, purpose: AccountingPurpose): void => {
+    if (minor > 0n) add('credit', account, { ...result.gross, amountMinor: minor }, purpose);
+  };
+  const socialSecurity = liabilities.employeeSocialSecurity + liabilities.employerSocialSecurity;
+  const deductions = request.deductionAccount;
+  credit(
+    socialSecurity,
+    request.socialSecurityPayableAccount ?? deductions,
+    'social_security_payable',
+  );
+  credit(liabilities.incomeTax, request.taxPayableAccount ?? deductions, 'income_tax_payable');
+  credit(liabilities.other, deductions, 'other_deductions');
+  add('credit', request.payableAccount, result.net, 'net_pay');
+
   return accept(lines);
+};
+
+interface Liabilities {
+  readonly employeeSocialSecurity: bigint;
+  readonly employerSocialSecurity: bigint;
+  readonly incomeTax: bigint;
+  readonly other: bigint;
+}
+
+/**
+ * The deductions of a result, by who they are owed to.
+ *
+ * A statutory line names its kind (`statutory.liabilityKind`). Lines written before that field
+ * existed are read by shape: a statutory line that carries an employer rate is Social Security, any
+ * other statutory line is income tax or the national contribution, both paid to the tax authority.
+ */
+const liabilitiesOf = (result: PayrollResultState): Liabilities => {
+  let employeeSocialSecurity = 0n;
+  let employerSocialSecurity = 0n;
+  let incomeTax = 0n;
+  let other = 0n;
+
+  for (const line of result.deductions) {
+    const statutory = line.detail.statutory;
+    if (line.deductionSource !== 'statutory' || statutory === undefined) {
+      other += line.amount.amountMinor;
+      continue;
+    }
+    const kind =
+      statutory.liabilityKind ??
+      (statutory.employerRateBasisPoints === undefined ? 'income_tax' : 'social_security');
+    if (kind === 'social_security') {
+      employeeSocialSecurity += line.amount.amountMinor;
+      employerSocialSecurity += BigInt(statutory.employerContributionMinor ?? '0');
+    } else {
+      incomeTax += line.amount.amountMinor;
+    }
+  }
+
+  return { employeeSocialSecurity, employerSocialSecurity, incomeTax, other };
 };
 
 /**

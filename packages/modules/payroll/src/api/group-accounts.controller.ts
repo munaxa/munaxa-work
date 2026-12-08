@@ -1,0 +1,36 @@
+import { Body, Controller, Param, ParseUUIDPipe, Patch } from '@nestjs/common';
+import { ApiForbiddenResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+
+import type { AmendPayrollGroupCommand } from '../application/group.use-case.js';
+
+import { AmendGroupAccountsBody } from './group-accounts.dto.js';
+import { PayrollDispatcher } from './payroll-dispatcher.js';
+import { unwrapOrThrow } from './handler-result.js';
+
+/**
+ * A pay group's account codes for the payroll journal (8 Dec 2026).
+ *
+ * The codes are the company's own; the accountant sets them once so a finalized run's journal can be
+ * posted as it is. The handler requires `payroll.manage`, exactly as defining the group does.
+ */
+@ApiTags('payroll')
+@ApiForbiddenResponse({ description: 'The caller lacks the permission the operation requires.' })
+@Controller({ path: 'payroll', version: '1' })
+export class PayrollGroupAccountsController {
+  public constructor(private readonly dispatcher: PayrollDispatcher) {}
+
+  @Patch('groups/:payrollGroupId/accounts')
+  @ApiOperation({ summary: "Change a pay group's account codes for the payroll journal" })
+  public async amendGroupAccounts(
+    @Param('payrollGroupId', ParseUUIDPipe) payrollGroupId: string,
+    @Body() body: AmendGroupAccountsBody,
+  ): Promise<unknown> {
+    return unwrapOrThrow(
+      await this.dispatcher.send<unknown, AmendPayrollGroupCommand>({
+        commandName: 'payroll.amend-group',
+        payrollGroupId,
+        ...body,
+      }),
+    );
+  }
+}

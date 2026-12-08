@@ -60,6 +60,10 @@ export interface PayrollGroupState {
   readonly expenseAccount: string;
   readonly deductionAccount: string;
   readonly payableAccount: string;
+  /** Optional journal accounts; absent ones fall back as `journalAccountsOf` says. */
+  readonly employerCostAccount?: string;
+  readonly socialSecurityPayableAccount?: string;
+  readonly taxPayableAccount?: string;
   readonly paymentMethodCode: string;
   readonly active: boolean;
   readonly version: number;
@@ -81,6 +85,9 @@ export interface DefinePayrollGroup {
   readonly expenseAccount: string;
   readonly deductionAccount: string;
   readonly payableAccount: string;
+  readonly employerCostAccount?: string;
+  readonly socialSecurityPayableAccount?: string;
+  readonly taxPayableAccount?: string;
   readonly paymentMethodCode: string;
 }
 
@@ -97,6 +104,8 @@ export const definePayrollGroup = (
   if (!isRoundingMode(command.roundingMode)) {
     return refuse('rounding_mode_unknown', { rounding: command.roundingMode });
   }
+  const accounts = checkedAccounts(command);
+  if (!accounts.ok) return accounts;
 
   const currencies = checkedCurrencies(command.permittedCurrencies);
 
@@ -122,6 +131,7 @@ export const definePayrollGroup = (
     expenseAccount: command.expenseAccount,
     deductionAccount: command.deductionAccount,
     payableAccount: command.payableAccount,
+    ...optionalAccounts(command),
     paymentMethodCode: command.paymentMethodCode,
     active: true,
     version: 1,
@@ -185,6 +195,14 @@ export interface AmendPayrollGroup {
   readonly paysSuspended?: boolean;
   readonly eligibilityRule?: RuleDefinition;
   readonly active?: boolean;
+  readonly expenseAccount?: string;
+  readonly deductionAccount?: string;
+  readonly payableAccount?: string;
+  /** An empty string clears an optional account, so the group falls back again. */
+  readonly employerCostAccount?: string;
+  readonly socialSecurityPayableAccount?: string;
+  readonly taxPayableAccount?: string;
+  readonly paymentMethodCode?: string;
   readonly expectedVersion: number;
 }
 
@@ -199,10 +217,13 @@ export const amendPayrollGroup = (
   if (command.roundingMode !== undefined && !isRoundingMode(command.roundingMode)) {
     return refuse('rounding_mode_unknown', { rounding: command.roundingMode });
   }
+  const accounts = checkedAccounts(command);
+  if (!accounts.ok) return accounts;
 
   return accept({
-    ...state,
+    ...withoutClearedAccounts(state, command),
     ...supplied(command),
+    ...suppliedAccounts(command),
     eligibilityRuleVersion: state.eligibilityRuleVersion + (ruleChanged(state, command) ? 1 : 0),
     version: state.version + 1,
   });
@@ -233,3 +254,104 @@ const supplied = (command: AmendPayrollGroup): Partial<PayrollGroupState> => ({
 const ruleChanged = (state: PayrollGroupState, command: AmendPayrollGroup): boolean =>
   command.eligibilityRule !== undefined &&
   JSON.stringify(command.eligibilityRule) !== JSON.stringify(state.eligibilityRule);
+
+/** The account fields a group carries, required ones included. */
+interface AccountFields {
+  readonly expenseAccount?: string;
+  readonly deductionAccount?: string;
+  readonly payableAccount?: string;
+  readonly employerCostAccount?: string;
+  readonly socialSecurityPayableAccount?: string;
+  readonly taxPayableAccount?: string;
+  readonly paymentMethodCode?: string;
+}
+
+const REQUIRED_ACCOUNTS = [
+  'expenseAccount',
+  'deductionAccount',
+  'payableAccount',
+  'paymentMethodCode',
+] as const;
+const OPTIONAL_ACCOUNTS = [
+  'employerCostAccount',
+  'socialSecurityPayableAccount',
+  'taxPayableAccount',
+] as const;
+
+/**
+ * An account code an accounting system can take as it is: 1 to 64 characters, none of them a
+ * control or invisible formatting character (Unicode Cc and Cf: C0/C1 controls, bidi overrides,
+ * zero-width marks), so a code cannot look like a different account in a right-to-left file; and
+ * not starting with `=`, `+`, `-` or `@`, so it cannot turn into a formula once a journal is saved
+ * as CSV and reopened in a spreadsheet (security review L-1, 8 Dec 2026).
+ */
+const ACCOUNT_CODE = /^[^\p{Cc}\p{Cf}]{1,64}$/u;
+const FORMULA_START = /^[=+\-@]/u;
+
+export const isAccountCode = (value: string): boolean =>
+  ACCOUNT_CODE.test(value) && [...value].length <= 64 && !FORMULA_START.test(value);
+
+const checkedAccounts = (fields: AccountFields): PayrollResult<true> => {
+  for (const key of REQUIRED_ACCOUNTS) {
+    const value = fields[key];
+    if (value !== undefined && !isAccountCode(value.trim())) {
+      return refuse('account_code_malformed', { field: key });
+    }
+  }
+  for (const key of OPTIONAL_ACCOUNTS) {
+    const value = fields[key];
+    if (value !== undefined && value.trim() !== '' && !isAccountCode(value.trim())) {
+      return refuse('account_code_malformed', { field: key });
+    }
+  }
+  return accept(true);
+};
+
+const optionalAccounts = (fields: AccountFields): Partial<PayrollGroupState> =>
+  Object.fromEntries(
+    OPTIONAL_ACCOUNTS.flatMap((key) => {
+      const value = fields[key]?.trim();
+      return value === undefined || value === '' ? [] : [[key, value]];
+    }),
+  );
+
+const suppliedAccounts = (fields: AccountFields): Partial<PayrollGroupState> => ({
+  ...Object.fromEntries(
+    REQUIRED_ACCOUNTS.flatMap((key) => {
+      const value = fields[key]?.trim();
+      return value === undefined ? [] : [[key, value]];
+    }),
+  ),
+  ...optionalAccounts(fields),
+});
+
+/** Drops an optional account the command clears with an empty string. */
+const withoutClearedAccounts = (
+  state: PayrollGroupState,
+  fields: AccountFields,
+): PayrollGroupState => {
+  const cleared = OPTIONAL_ACCOUNTS.filter((key) => fields[key]?.trim() === '');
+  if (cleared.length === 0) return state;
+  const copy: Record<string, unknown> = { ...state };
+  for (const key of cleared) delete copy[key];
+  return copy as unknown as PayrollGroupState;
+};
+
+/** The accounts a run books to, with the fallbacks a group that names fewer accounts gets. */
+export interface JournalAccounts {
+  readonly expense: string;
+  readonly employerCost: string;
+  readonly socialSecurityPayable: string;
+  readonly taxPayable: string;
+  readonly otherDeductions: string;
+  readonly netPayable: string;
+}
+
+export const journalAccountsOf = (group: PayrollGroupState): JournalAccounts => ({
+  expense: group.expenseAccount,
+  employerCost: group.employerCostAccount ?? group.expenseAccount,
+  socialSecurityPayable: group.socialSecurityPayableAccount ?? group.deductionAccount,
+  taxPayable: group.taxPayableAccount ?? group.deductionAccount,
+  otherDeductions: group.deductionAccount,
+  netPayable: group.payableAccount,
+});

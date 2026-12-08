@@ -10,6 +10,32 @@ import type { LegalSource } from '../core/rules.js';
  */
 export const JORDAN_SOURCES: readonly LegalSource[] = [
   {
+    sourceId: 'JO-LL',
+    title: 'Labour Law No. 8 of 1996 and its amendments (English, Ministry of Labour)',
+    titleAr: 'قانون العمل رقم (8) لسنة 1996 وتعديلاته',
+    authority: 'Ministry of Labour',
+    kind: 'official',
+    url: 'https://www.mol.gov.jo/ebv4.0/root_storage/en/eb_list_page/labor_law_no_8_of_1996.pdf',
+    readOn: '2026-12-08',
+    notes:
+      'Articles 32 (end-of-service pay, amended 16/05/2019), 46 (payment of wages, amended 15/06/2023), 56, 59 ' +
+      '(overtime 125% and 150%) and 63 (pay for leave not taken) read. Overtime wording cross-checked in the Arabic text ' +
+      'quoted at https://jordan-lawyer.com/2022/02/18/overtime-in-the-jordanian-labor-law/.',
+  },
+  {
+    sourceId: 'JO-MOL-MINWAGE-2025',
+    title: 'Ministry of Labour: the minimum wage decision has entered into force',
+    titleAr: 'قرار رفع الحد الأدنى للأجور دخل حيز التنفيذ',
+    authority: 'Ministry of Labour (Tripartite Labour Committee decision, Official Gazette)',
+    kind: 'authority_press',
+    url: 'https://mol.gov.jo/ar/NewsDetails/قرار_رفع_الحد_الأدنى_للأجور_دخل_حيز_التنفيذ',
+    documentDate: '2025-01-01',
+    readOn: '2026-12-08',
+    notes:
+      'JOD 290 a month from 1/1/2025 to 31/12/2027 for workers under the Labour Law, however the wage is paid. ' +
+      'Cross-checked at https://www.shwaheenlaw.com/ar/blog/minimum-wage-jordan-2026 (same figure and period).',
+  },
+  {
     sourceId: 'JO-ITL',
     title: 'Income Tax Law No. 34 of 2014 and its amendments (incl. amending Law No. 38 of 2018)',
     titleAr: 'قانون ضريبة الدخل رقم (34) لسنة 2014 وتعديلاته',

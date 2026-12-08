@@ -1,6 +1,11 @@
 import type { ApprovalDecisionState } from '../domain/payroll-approval.js';
 import type { PayrollAdjustmentState } from '../domain/payroll-adjustment.js';
-import type { AccountingLine, PaymentInstruction } from '../domain/payroll-outputs.js';
+import {
+  ACCOUNTING_PURPOSES,
+  type AccountingLine,
+  type AccountingPurpose,
+  type PaymentInstruction,
+} from '../domain/payroll-outputs.js';
 import type {
   AccountingDirection,
   AdjustmentKind,
@@ -136,6 +141,7 @@ export interface AccountingRow {
   readonly currency_exponent: number;
   readonly source_reference: string;
   readonly journal_reference: string;
+  readonly line_purpose: string | null;
 }
 
 export const accountingState = (row: AccountingRow): AccountingLine => ({
@@ -149,7 +155,13 @@ export const accountingState = (row: AccountingRow): AccountingLine => ({
   journalReference: row.journal_reference,
   ...present('costCenterId', row.cost_center_id),
   ...present('unitId', row.unit_id),
+  ...(row.line_purpose !== null && isAccountingPurpose(row.line_purpose)
+    ? { purpose: row.line_purpose }
+    : {}),
 });
+
+const isAccountingPurpose = (value: string): value is AccountingPurpose =>
+  (ACCOUNTING_PURPOSES as readonly string[]).includes(value);
 
 export const accountingValues = (line: AccountingLine, tenantId: string): RowValues => ({
   id: line.accountingLineId,
@@ -166,6 +178,7 @@ export const accountingValues = (line: AccountingLine, tenantId: string): RowVal
   currency_exponent: line.amount.currencyExponent,
   source_reference: line.sourceReference,
   journal_reference: line.journalReference,
+  line_purpose: orNull(line.purpose),
   finalized_at: null,
 });
 

@@ -109,6 +109,7 @@ export { calculateEmployment } from './domain/payroll-calculation.js';
  */
 export { PayrollDispatcher } from './api/payroll-dispatcher.js';
 export { PayrollConfigurationController } from './api/configuration.controller.js';
+export { PayrollGroupAccountsController } from './api/group-accounts.controller.js';
 export { PayrollRunController } from './api/run.controller.js';
 export { PayrollDecisionController } from './api/decision.controller.js';
 export { PayrollAdjustmentController } from './api/adjustment.controller.js';
