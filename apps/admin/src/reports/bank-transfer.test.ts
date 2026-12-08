@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { translator } from '../shell/locale';
 
+import type { Sheet } from './xlsx';
+
 /** The bank transfer list (ADR-0096): accounts to pay, and accounts to check first. */
 
 const answers = new Map<string, unknown>();
@@ -30,6 +32,17 @@ const payment = (employmentId: string, extra: Record<string, unknown>) => ({
   status: 'prepared',
   ...extra,
 });
+
+/** The To check sheet says who recorded each account and when (review of work#133, L-2). */
+const expectRecorders = (transfers: Sheet | undefined, toCheck: Sheet | undefined): void => {
+  expect(transfers?.columns.length).toBe(11);
+  expect(toCheck?.columns.length).toBe(13);
+  const recorded = (toCheck?.rows ?? []).map((row) => row.slice(11));
+  expect(recorded).toEqual([
+    ['user:not-a-known-user', '2026-11-20'],
+    ['', ''],
+  ]);
+};
 
 describe('bank transfer list', () => {
   it('lists accounts to pay with the CBJ salary purpose, and flags changed or missing ones', async () => {
@@ -80,9 +93,6 @@ describe('bank transfer list', () => {
     expect(toCheck?.rows.map((row) => row[0])).toEqual(['e-2', 'e-3']);
     expect(String(toCheck?.rows[0]?.[10])).toContain('changed');
     expect(String(toCheck?.rows[1]?.[10])).toContain('No bank account');
-    expect(toCheck?.columns.length).toBe(13);
-    expect(transfers?.columns.length).toBe(11);
-    expect(toCheck?.rows[0]?.slice(11)).toEqual(['user:not-a-known-user', '2026-11-20']);
-    expect(toCheck?.rows[1]?.slice(11)).toEqual(['', '']);
+    expectRecorders(transfers, toCheck);
   });
 });
