@@ -1,6 +1,11 @@
 import { success, uuidV7, type Command, type CommandHandler, type Transaction } from '@work/kernel';
 
-import { accountingFor, paymentFor, wholeTo } from '../domain/payroll-outputs.js';
+import {
+  accountingBalances,
+  accountingFor,
+  paymentFor,
+  wholeTo,
+} from '../domain/payroll-outputs.js';
 import { createPayrollRun, finalizeRun, reverseRun } from '../domain/payroll-run.js';
 import { CALCULATION_VERSION } from '../domain/payroll-calculation.js';
 import type { AccountingLine, PaymentInstruction } from '../domain/payroll-outputs.js';
@@ -136,7 +141,11 @@ type Generated =
     }
   | {
       readonly ok: false;
-      readonly error: { readonly reason: string; readonly messageKey: string };
+      readonly error: {
+        readonly reason: string;
+        readonly messageKey: string;
+        readonly detail?: Readonly<Record<string, string>>;
+      };
     };
 
 /**
@@ -187,6 +196,17 @@ const generate = async (
     });
 
     if (!lines.ok) return { ok: false, error: lines.error };
+    // Every result's journal must balance before anything is written (security review L-2).
+    if (!accountingBalances(lines.value)) {
+      return {
+        ok: false,
+        error: {
+          reason: 'accounting_unbalanced',
+          messageKey: 'payroll.rejection.accounting_unbalanced',
+          detail: { payrollResultId: result.payrollResultId },
+        },
+      };
+    }
 
     accounting.push(...lines.value);
     payments.push(

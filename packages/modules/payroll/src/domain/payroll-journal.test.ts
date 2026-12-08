@@ -2,7 +2,12 @@ import { describe, expect, it } from 'vitest';
 
 import type { DeductionLine, PayrollResultState } from './payroll-lines.js';
 import { accountingBalances, accountingFor, wholeTo } from './payroll-outputs.js';
-import { amendPayrollGroup, journalAccountsOf, type PayrollGroupState } from './payroll-group.js';
+import {
+  amendPayrollGroup,
+  isAccountCode,
+  journalAccountsOf,
+  type PayrollGroupState,
+} from './payroll-group.js';
 
 /** The journal an accountant posts (8 Dec 2026): employer Social Security and split liabilities. */
 
@@ -194,5 +199,29 @@ describe('pay group account codes', () => {
 
   it('refuses a stale version', () => {
     expect(amendPayrollGroup(group, { expenseAccount: '6110', expectedVersion: 2 }).ok).toBe(false);
+  });
+});
+
+describe('account codes (security review L-1)', () => {
+  it('takes ordinary codes, Arabic included', () => {
+    expect(isAccountCode('6110')).toBe(true);
+    expect(isAccountCode('2310-SSC')).toBe(true);
+    expect(isAccountCode('رواتب 6110')).toBe(true);
+  });
+
+  it('refuses control, bidi and zero-width characters', () => {
+    for (const bad of ['61\u0085', '61\u009f', '‮6110', '61⁦', '61​', '﻿61']) {
+      expect(isAccountCode(bad)).toBe(false);
+    }
+  });
+
+  it('refuses a code that would start a spreadsheet formula', () => {
+    for (const bad of ['=SUM(A1)', '+61', '-61', '@61']) expect(isAccountCode(bad)).toBe(false);
+  });
+
+  it('refuses empty and over-long codes', () => {
+    expect(isAccountCode('')).toBe(false);
+    expect(isAccountCode('9'.repeat(65))).toBe(false);
+    expect(isAccountCode('9'.repeat(64))).toBe(true);
   });
 });

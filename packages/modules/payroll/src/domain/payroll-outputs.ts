@@ -95,7 +95,8 @@ export interface AccountingRequest {
  * Security and the employer's share to the Social Security payable; income tax and the national
  * contribution to the tax payable; every other deduction to the deduction account; net pay to the
  * payable account. Debits equal credits by construction (gross = deductions + net, and the employer
- * share appears once on each side), and `accountingBalances` asserts it over the persisted rows.
+ * share appears once on each side), and finalization checks `accountingBalances` on each result's
+ * lines before it writes them, refusing `accounting_unbalanced` otherwise.
  *
  * The splits use an **exact weighted allocation** (`allocated`), not per-share rounding. A split
  * that loses a minor unit produces a journal that does not balance.
