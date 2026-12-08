@@ -279,10 +279,6 @@ const OPTIONAL_ACCOUNTS = [
 ] as const;
 
 /**
- * An account code is the company's own, so it is checked only for shape: 1 to 64 printable
- * characters with no line break, which is all a journal file or an accounting import needs.
- */
-/**
  * An account code an accounting system can take as it is: 1 to 64 characters, none of them a
  * control or invisible formatting character (Unicode Cc and Cf: C0/C1 controls, bidi overrides,
  * zero-width marks), so a code cannot look like a different account in a right-to-left file; and
