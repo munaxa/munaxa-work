@@ -75,7 +75,8 @@
       "organizationSetup": "Company structure",
       "approverStandIns": "Approver stand-ins",
       "reports": "Reports",
-      "loans": "Loans and advances"
+      "loans": "Loans and advances",
+      "announcements": "Announcements"
     },
     "home": {
       "title": "Munaxa Work",
@@ -714,7 +715,11 @@
       "companyLogoRemoved": "Company logo removed.",
       "loanRecorded": "The loan is recorded. Payroll takes the first instalment in the month you chose.",
       "loanCancelled": "The loan is cancelled.",
-      "bankAccountSaved": "Bank account saved. The next finalized payroll run pays to it."
+      "bankAccountSaved": "Bank account saved. The next finalized payroll run pays to it.",
+      "announcementSaved": "The draft is saved.",
+      "announcementScheduled": "The announcement is scheduled.",
+      "announcementSent": "The announcement is sent.",
+      "announcementWithdrawn": "The announcement is withdrawn."
     },
     "unit": {
       "day": {
@@ -1319,7 +1324,8 @@
       "leaveBalances": "days left entitlement",
       "payroll": "payslips runs",
       "reports": "reports excel export download headcount turnover payroll",
-      "loans": "loan advance salary advance instalment debt"
+      "loans": "loan advance salary advance instalment debt",
+      "announcements": "announcement notice news message broadcast notification"
     },
     "leaveEdit": {
       "change": "Change",
@@ -2065,6 +2071,54 @@
         "accountHolder": "Enter the account holder's name.",
         "name_characters": "The name has a hidden or control character (for example a text direction mark). Type it again without copying it.",
         "name_formula": "A name cannot start with =, +, - or @."
+      }
+    },
+    "announcements": {
+      "title": "Announcements",
+      "lead": "What HR sent to employees, what is scheduled, and drafts.",
+      "backHome": "Back to home",
+      "back": "Back to announcements",
+      "new": "+ New announcement",
+      "newTitle": "New announcement",
+      "newLead": "Everyone you pick gets a phone notification, and sees it in the app and on their employee website.",
+      "one": "Announcement",
+      "empty": "No announcements yet.",
+      "more": "Show more",
+      "titleEn": "Title (English)",
+      "titleAr": "العنوان (عربي)",
+      "bodyEn": "Message (English)",
+      "bodyAr": "الرسالة (عربي)",
+      "who": "Who gets it",
+      "noChoices": "There is nothing to choose here yet.",
+      "people": "{count} people",
+      "when": "When",
+      "now": "Send now",
+      "later": "Later",
+      "at": "Date and time",
+      "draft": "Save as draft",
+      "send": "Send",
+      "sendTo": "Send to {count} people",
+      "schedule": "Schedule it",
+      "phone": "What a phone shows",
+      "phoneHint": "Shown on phone lock screens. Do not include private details.",
+      "withdraw": "Withdraw",
+      "withdrawLead": "Withdrawing takes it off everybody's list. A sent announcement cannot be changed, only withdrawn.",
+      "listSeparator": ", ",
+      "audience": {
+        "everyone": "Everyone",
+        "units": "Departments",
+        "sites": "Work sites"
+      },
+      "column": {
+        "title": "Title",
+        "to": "To",
+        "state": "State"
+      },
+      "state": {
+        "draft": "Draft",
+        "scheduled": "Sends {when}",
+        "sent": "Sent {when}",
+        "withdrawn": "Withdrawn"
       }
     }
   },
