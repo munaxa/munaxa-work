@@ -6097,6 +6097,19 @@
         "tags": ["self-service"]
       }
     },
+    "/api/v1/me/payroll/company-logo": {
+      "get": {
+        "operationId": "MyPayslipDocumentController_logo_v1",
+        "parameters": [],
+        "responses": {
+          "200": { "description": "image/png or image/jpeg. 404 when none is set." },
+          "403": { "description": "The caller lacks payroll.read-own." },
+          "404": { "description": "No such finalized payslip among the caller’s own." }
+        },
+        "summary": "The company logo printed on my payslips, as an image",
+        "tags": ["self-service"]
+      }
+    },
     "/api/v1/me/payroll/payslips": {
       "get": {
         "operationId": "MyPayslipsController_list_v1",
@@ -6127,6 +6140,26 @@
           "404": { "description": "No such finalized payslip among the caller’s own." }
         },
         "summary": "One of my payslips, every line with how it was worked out",
+        "tags": ["self-service"]
+      }
+    },
+    "/api/v1/me/payroll/payslips/{payrollResultId}/document": {
+      "get": {
+        "operationId": "MyPayslipDocumentController_document_v1",
+        "parameters": [
+          {
+            "name": "payrollResultId",
+            "required": true,
+            "in": "path",
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": { "description": "" },
+          "403": { "description": "The caller lacks payroll.read-own." },
+          "404": { "description": "No such finalized payslip among the caller’s own." }
+        },
+        "summary": "One of my payslips, with my details, for printing or saving",
         "tags": ["self-service"]
       }
     },
@@ -7599,6 +7632,38 @@
         "tags": ["organization"]
       }
     },
+    "/api/v1/payroll/company-logo": {
+      "get": {
+        "operationId": "PayslipDocumentController_logo_v1",
+        "parameters": [],
+        "responses": {
+          "200": { "description": "image/png or image/jpeg. 404 when none is set." },
+          "403": { "description": "The caller lacks the permission the operation requires." }
+        },
+        "summary": "The company logo printed on payslips, as an image",
+        "tags": ["payroll"]
+      },
+      "post": {
+        "operationId": "PayslipDocumentController_upload_v1",
+        "parameters": [],
+        "responses": {
+          "201": { "description": "" },
+          "403": { "description": "The caller lacks the permission the operation requires." }
+        },
+        "summary": "Set the company logo (PNG or JPEG, at most 512 KB)",
+        "tags": ["payroll"]
+      },
+      "delete": {
+        "operationId": "PayslipDocumentController_remove_v1",
+        "parameters": [],
+        "responses": {
+          "200": { "description": "" },
+          "403": { "description": "The caller lacks the permission the operation requires." }
+        },
+        "summary": "Remove the company logo",
+        "tags": ["payroll"]
+      }
+    },
     "/api/v1/payroll/dashboard": {
       "get": {
         "operationId": "PayrollConfigurationController_dashboard_v1",
@@ -7850,6 +7915,25 @@
           "403": { "description": "The caller lacks the permission the operation requires." }
         },
         "summary": "A result's deduction lines, in priority order",
+        "tags": ["payroll"]
+      }
+    },
+    "/api/v1/payroll/results/{payrollResultId}/document": {
+      "get": {
+        "operationId": "PayslipDocumentController_document_v1",
+        "parameters": [
+          {
+            "name": "payrollResultId",
+            "required": true,
+            "in": "path",
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": { "description": "" },
+          "403": { "description": "The caller lacks the permission the operation requires." }
+        },
+        "summary": "A payslip with the employee details and line names for printing",
         "tags": ["payroll"]
       }
     },
