@@ -291,7 +291,8 @@
       "service_bands_start_at_zero": "The first row must be from 0 years, so everybody is covered.",
       "service_bands_repeat_a_year": "Each number of years can appear only once.",
       "leave_already_ended": "This leave has ended. Ask HR to cancel it after they check your attendance.",
-      "leave_not_approved": "Only approved leave can be cancelled this way."
+      "leave_not_approved": "Only approved leave can be cancelled this way.",
+      "too_many_attachments": "At most five files can be attached to one request."
     },
     "source": {
       "accrual_run": "Accrual run",

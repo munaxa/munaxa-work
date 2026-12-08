@@ -27,6 +27,7 @@ import type { Command, CommandHandler, Query, QueryHandler, WorkModule } from '@
 import { ALL_LEAVE_PERMISSIONS, LeavePermissions } from './leave-permissions.js';
 import { amendLeaveRequestHandler } from './amendment.use-case.js';
 import {
+  attachmentListHandlers,
   attachmentReadHandlers,
   uploadLeaveAttachmentHandler,
   uploadOwnLeaveAttachmentHandler,
@@ -231,6 +232,7 @@ const queriesOf = (dependencies: LeaveDependencies): readonly QueryHandler<Query
     readMedicalQueueHandler(dependencies),
     readHrQueueHandler(dependencies),
     ...attachmentReadHandlers(dependencies),
+    ...attachmentListHandlers(dependencies),
     ...claimTypeReadHandlers(dependencies),
     ...claimReadHandlers(dependencies),
     listLeaveAdvancesHandler(dependencies),

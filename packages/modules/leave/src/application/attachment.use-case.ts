@@ -174,15 +174,44 @@ export const claimableAttachment = async (
 export const claimAttachment = async (
   transaction: Transaction,
   dependencies: LeaveDependencies,
-  attachmentId: string | undefined,
+  attachmentIds: string | readonly string[] | undefined,
   leaveRequestId: string,
 ): Promise<void> => {
-  if (attachmentId === undefined) return;
-  // Checked above in the same transaction; losing a race here rolls the whole request back.
-  if (!(await dependencies.stores.attachments.claim(transaction, attachmentId, leaveRequestId))) {
-    throw new Error('The attachment was claimed by another request at the same moment.');
+  const ids =
+    attachmentIds === undefined
+      ? []
+      : typeof attachmentIds === 'string'
+        ? [attachmentIds]
+        : attachmentIds;
+
+  for (const attachmentId of ids) {
+    // Checked above in the same transaction; losing a race here rolls the whole request back.
+    if (!(await dependencies.stores.attachments.claim(transaction, attachmentId, leaveRequestId))) {
+      throw new Error('The attachment was claimed by another request at the same moment.');
+    }
   }
 };
+
+/** Every upload named must be the caller's own, for this job, and not yet claimed. */
+export const claimableAttachments = async (
+  transaction: Transaction,
+  dependencies: LeaveDependencies,
+  attachmentIds: readonly string[],
+  employmentId: string,
+): Promise<LeaveResult<string | undefined>> => {
+  let first: string | undefined;
+
+  for (const attachmentId of attachmentIds) {
+    const usable = await claimableAttachment(transaction, dependencies, attachmentId, employmentId);
+
+    if (!usable.ok) return usable;
+    first ??= usable.value;
+  }
+  return accept(first);
+};
+
+export const tooManyAttachments = <TValue>(): LeaveResult<TValue> =>
+  refuse<TValue>('too_many_attachments');
 
 type Door = (
   transaction: Transaction,
@@ -198,17 +227,41 @@ const documentOfChain = async (
   transaction: Transaction,
   dependencies: LeaveDependencies,
   request: LeaveRequestState,
+  attachmentId?: string,
 ) => {
   let current: LeaveRequestState | undefined = request;
 
   for (let depth = 0; current !== undefined && depth < MAX_AMENDMENTS; depth += 1) {
-    const found = await dependencies.stores.attachments.forRequest(transaction, current.id);
+    const found =
+      attachmentId === undefined
+        ? await dependencies.stores.attachments.forRequest(transaction, current.id)
+        : (await dependencies.stores.attachments.allForRequest(transaction, current.id)).find(
+            (one) => one.id === attachmentId,
+          );
 
     if (found !== undefined) return found;
     if (current.supersedesRequestId === undefined) return undefined;
     current = await dependencies.stores.requests.byId(transaction, current.supersedesRequestId);
   }
   return undefined;
+};
+
+/** Every file of the request, or of the earliest request it amends that has any. */
+const documentsOfChain = async (
+  transaction: Transaction,
+  dependencies: LeaveDependencies,
+  request: LeaveRequestState,
+) => {
+  let current: LeaveRequestState | undefined = request;
+
+  for (let depth = 0; current !== undefined && depth < MAX_AMENDMENTS; depth += 1) {
+    const found = await dependencies.stores.attachments.allForRequest(transaction, current.id);
+
+    if (found.length > 0) return found;
+    if (current.supersedesRequestId === undefined) return [];
+    current = await dependencies.stores.requests.byId(transaction, current.supersedesRequestId);
+  }
+  return [];
 };
 
 const MAX_AMENDMENTS = 10;
@@ -218,6 +271,7 @@ const openThrough = async (
   dependencies: LeaveDependencies,
   leaveRequestId: string,
   door: Door,
+  attachmentId?: string,
 ): Promise<Result<LeaveAttachmentDownload, HandlerFailure>> => {
   const found = await dependencies.unitOfWork.execute(async (transaction) => {
     const request = await dependencies.stores.requests.byId(transaction, leaveRequestId);
@@ -226,7 +280,7 @@ const openThrough = async (
       return undefined;
     }
 
-    const attachment = await documentOfChain(transaction, dependencies, request);
+    const attachment = await documentOfChain(transaction, dependencies, request, attachmentId);
 
     if (attachment === undefined) return undefined;
 
@@ -266,7 +320,73 @@ const doctorDoor: Door = async (transaction, dependencies, request) => {
 interface ReadAttachment<TName extends string> extends Query {
   readonly queryName: TName;
   readonly leaveRequestId: string;
+  /** One file of several; absent, the latest one (the older single-document behaviour). */
+  readonly attachmentId?: string;
 }
+
+/** One file of a request, as a list shows it: never its content. */
+export interface LeaveDocumentSummary {
+  readonly attachmentId: string;
+  readonly fileName: string;
+  readonly mediaType: AttachmentMediaType;
+}
+
+interface ListAttachments<TName extends string> extends Query {
+  readonly queryName: TName;
+  readonly leaveRequestId: string;
+}
+
+/** The files of a request, through the same door as the download, so the same people see them. */
+const listThrough = async (
+  dependencies: LeaveDependencies,
+  leaveRequestId: string,
+  door: Door,
+): Promise<Result<readonly LeaveDocumentSummary[], HandlerFailure>> => {
+  const found = await dependencies.unitOfWork.execute(async (transaction) => {
+    const request = await dependencies.stores.requests.byId(transaction, leaveRequestId);
+
+    if (request === undefined || !(await door(transaction, dependencies, request))) {
+      return undefined;
+    }
+    return (await documentsOfChain(transaction, dependencies, request)).map((one) => ({
+      attachmentId: one.id,
+      fileName: one.fileName,
+      mediaType: one.mediaType,
+    }));
+  });
+
+  return found === undefined ? notFound('leave request') : success(found);
+};
+
+const lister = <TName extends string>(
+  dependencies: LeaveDependencies,
+  queryName: TName,
+  permission: string,
+  door: Door,
+): QueryHandler<ListAttachments<TName>, readonly LeaveDocumentSummary[]> => ({
+  queryName,
+  permission,
+  handle: (query) => listThrough(dependencies, query.leaveRequestId, door),
+});
+
+export type ListOwnLeaveAttachments = ListAttachments<'leave.my-request-documents'>;
+export type ListLeaveAttachments = ListAttachments<'leave.request-documents'>;
+export type ListTeamLeaveAttachments = ListAttachments<'leave.team-request-documents'>;
+export type ListMedicalLeaveAttachments = ListAttachments<'leave.medical-request-documents'>;
+
+export const attachmentListHandlers = (
+  dependencies: LeaveDependencies,
+): readonly QueryHandler<ListAttachments<string>, readonly LeaveDocumentSummary[]>[] => [
+  lister(dependencies, 'leave.my-request-documents', LeavePermissions.readOwn, ownDoor),
+  lister(dependencies, 'leave.request-documents', LeavePermissions.read, registerDoor),
+  lister(dependencies, 'leave.team-request-documents', LeavePermissions.readTeam, teamDoor),
+  lister(
+    dependencies,
+    'leave.medical-request-documents',
+    LeavePermissions.approveMedical,
+    doctorDoor,
+  ),
+];
 
 const reader = <TName extends string>(
   dependencies: LeaveDependencies,
@@ -276,7 +396,7 @@ const reader = <TName extends string>(
 ): QueryHandler<ReadAttachment<TName>, LeaveAttachmentDownload> => ({
   queryName,
   permission,
-  handle: (query) => openThrough(dependencies, query.leaveRequestId, door),
+  handle: (query) => openThrough(dependencies, query.leaveRequestId, door, query.attachmentId),
 });
 
 export type ReadOwnLeaveAttachment = ReadAttachment<'leave.my-request-document'>;

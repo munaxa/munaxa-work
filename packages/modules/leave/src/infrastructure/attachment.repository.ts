@@ -133,6 +133,34 @@ export class LeaveAttachmentRepository implements AttachmentStore {
     return row === undefined ? undefined : toAttachment(row);
   }
 
+  public async allForRequest(
+    transaction: Transaction,
+    leaveRequestId: string,
+  ): Promise<readonly LeaveAttachmentState[]> {
+    const rows = await transaction.execute<AttachmentRow>(
+      `select ${COLUMNS} from leave_request_attachment a
+        where a.tenant_id = $1 and a.leave_request_id = $2 and a.deleted_at is null
+        order by a.created_at asc, a.id asc limit 20`,
+      [transaction.tenantId, leaveRequestId],
+    );
+
+    return rows.map(toAttachment);
+  }
+
+  public async allForClaim(
+    transaction: Transaction,
+    leaveClaimId: string,
+  ): Promise<readonly LeaveAttachmentState[]> {
+    const rows = await transaction.execute<AttachmentRow>(
+      `select ${COLUMNS} from leave_request_attachment a
+        where a.tenant_id = $1 and a.leave_claim_id = $2 and a.deleted_at is null
+        order by a.created_at asc, a.id asc limit 20`,
+      [transaction.tenantId, leaveClaimId],
+    );
+
+    return rows.map(toAttachment);
+  }
+
   public async forRequest(
     transaction: Transaction,
     leaveRequestId: string,

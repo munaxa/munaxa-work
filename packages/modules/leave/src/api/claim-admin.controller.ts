@@ -29,7 +29,7 @@ import type { ClaimKind, ClaimStateName } from '../domain/leave-claim.js';
 import type { Decision } from '../domain/leave-vocabulary.js';
 
 import { ChangeClaimTypeBody, DefineClaimTypeBody } from './claim.dto.js';
-import { fileOf } from './document-files.js';
+import { fileId, fileOf } from './document-files.js';
 import { DecideBody } from './leave.dto.js';
 import { LeaveDispatcher } from './leave-dispatcher.js';
 import { unwrapOrThrow } from './handler-result.js';
@@ -135,12 +135,16 @@ export class ClaimAdministrationController {
 
   @Get('claims/:claimId/document')
   @ApiOperation({ summary: 'The document on a claim (HR)' })
-  public async document(@Param('claimId', ParseUUIDPipe) claimId: string): Promise<StreamableFile> {
+  public async document(
+    @Param('claimId', ParseUUIDPipe) claimId: string,
+    @Query('file') file?: string,
+  ): Promise<StreamableFile> {
     return fileOf(
       unwrapOrThrow(
         await this.dispatcher.ask<LeaveAttachmentDownload, ReadClaimDocumentRegister>({
           queryName: 'leave.claim-document',
           claimId,
+          ...(file === undefined ? {} : { attachmentId: fileId(file) }),
         }),
       ),
     );

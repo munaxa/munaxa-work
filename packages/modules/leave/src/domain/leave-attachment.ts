@@ -85,6 +85,26 @@ export const safeFileName = (requested: string, mediaType: AttachmentMediaType):
 /** At most this many files waiting to be claimed, per person (review M-2). */
 export const ATTACHMENT_UNCLAIMED_LIMIT = 5;
 
+/** How many files one request or claim may carry (owner, 8 Dec 2026: "many attachments"). */
+export const ATTACHMENTS_PER_REQUEST = 5;
+
+/**
+ * The uploads a request or claim names: the older single `attachmentId` and the list, once each,
+ * in the order sent. `undefined` when more than the limit were named.
+ */
+export const namedAttachments = (command: {
+  readonly attachmentId?: string;
+  readonly attachmentIds?: readonly string[];
+}): readonly string[] | undefined => {
+  const all = [
+    ...(command.attachmentId === undefined ? [] : [command.attachmentId]),
+    ...(command.attachmentIds ?? []),
+  ];
+  const unique = [...new Set(all)];
+
+  return unique.length > ATTACHMENTS_PER_REQUEST ? undefined : unique;
+};
+
 /** An unclaimed file is removed this long after it was uploaded (review M-2). */
 export const ATTACHMENT_UNCLAIMED_HOURS = 24;
 

@@ -105,6 +105,77 @@ describe('a document attached to a leave request', () => {
     }
   });
 
+  it('carries several files, listed and opened one by one by the same people (owner, 8 Dec 2026)', async () => {
+    const w = await world();
+    const first = valueOf<LeaveAttachmentUploaded>(await upload(w, SARA));
+    const second = valueOf<LeaveAttachmentUploaded>(await upload(w, SARA));
+    const { leaveRequestId } = valueOf<{ leaveRequestId: string }>(
+      await w.configuration.harness.as(SARA, () =>
+        attempt(w.configuration.harness, {
+          commandName: 'leave.raise-own-request',
+          leaveTypeId: w.configuration.leaveTypeId,
+          fromDate: '2026-06-15',
+          toDate: '2026-06-16',
+          attachmentIds: [first.attachmentId, second.attachmentId],
+        }),
+      ),
+    );
+
+    for (const [actor, query] of [
+      [SARA, 'leave.my-request-documents'],
+      [RAMI, 'leave.request-documents'],
+      [OMAR, 'leave.team-request-documents'],
+    ] as const) {
+      const listed = valueOf<readonly { attachmentId: string }[]>(
+        await w.configuration.harness.as(actor, () =>
+          w.configuration.harness.dispatcher.ask({ queryName: query, leaveRequestId } as never),
+        ),
+      );
+
+      expect(listed.map((one) => one.attachmentId).sort()).toEqual(
+        [first.attachmentId, second.attachmentId].sort(),
+      );
+    }
+    const secondFile = valueOf<LeaveAttachmentDownload>(
+      await w.configuration.harness.as(OMAR, () =>
+        w.configuration.harness.dispatcher.ask({
+          queryName: 'leave.team-request-document',
+          leaveRequestId,
+          attachmentId: second.attachmentId,
+        } as never),
+      ),
+    );
+    expect(secondFile.mediaType).toBe('application/pdf');
+
+    const notTheirs = await w.configuration.harness.as(RAMI, () =>
+      w.configuration.harness.dispatcher.ask({
+        queryName: 'leave.team-request-documents',
+        leaveRequestId,
+      } as never),
+    );
+    expect(JSON.stringify(notTheirs)).toContain('not_found');
+  });
+
+  it('refuses more than five files on one request', async () => {
+    const w = await world();
+    const many = Array.from(
+      { length: 6 },
+      (_, index) => `0190a0a0-0000-7000-8000-00000000000${String(index)}`,
+    );
+
+    const refused = await w.configuration.harness.as(SARA, () =>
+      attempt(w.configuration.harness, {
+        commandName: 'leave.raise-own-request',
+        leaveTypeId: w.configuration.leaveTypeId,
+        fromDate: '2026-06-15',
+        toDate: '2026-06-16',
+        attachmentIds: many,
+      }),
+    );
+
+    expect(JSON.stringify(refused)).toContain('too_many_attachments');
+  });
+
   it('stays closed to anybody else', async () => {
     const w = await world();
     const id = await withDocument(w);

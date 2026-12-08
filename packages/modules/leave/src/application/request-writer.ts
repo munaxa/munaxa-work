@@ -6,7 +6,12 @@ import { accept, refuse, type LeaveResult } from '../domain/leave-rejection.js';
 import { currentActor, currentTenant } from './leave-context.js';
 import { planRequest } from './request-planning.js';
 import { recordRequestEvent } from './request-history.js';
-import { claimAttachment, claimableAttachment } from './attachment.use-case.js';
+import {
+  claimAttachment,
+  claimableAttachments,
+  tooManyAttachments,
+} from './attachment.use-case.js';
+import { namedAttachments } from '../domain/leave-attachment.js';
 import type { Breakdown, DayDraft, PortionRequest } from '../domain/duration.js';
 import type { Metadata } from '../domain/leave-aggregate.js';
 import type { LeaveRequestState, RequestDayState } from '../domain/leave-request-state.js';
@@ -40,6 +45,8 @@ export interface CreateRequest {
   readonly attachmentReference?: string;
   /** A document uploaded for this request (ADR-0086); claimed when the request is created. */
   readonly attachmentId?: string;
+  /** Several uploads for this request (owner, 8 Dec 2026), at most five with `attachmentId`. */
+  readonly attachmentIds?: readonly string[];
   readonly supersedesRequestId?: string;
   readonly metadata?: Metadata;
 }
@@ -93,7 +100,7 @@ export const createLeaveRequest = async (
   const state = raised.value.snapshot();
 
   await dependencies.stores.requests.insert(transaction, state);
-  await claimAttachment(transaction, dependencies, command.attachmentId, state.id);
+  await claimAttachment(transaction, dependencies, namedAttachments(command) ?? [], state.id);
 
   const written = await writeDays(transaction, dependencies, state, plan.value.breakdown.days);
 
@@ -117,8 +124,13 @@ export const createLeaveRequest = async (
 const withReference = (
   command: CreateRequest,
   attachmentReference: string | undefined,
-): Omit<CreateRequest, 'attachmentId'> => {
-  const { attachmentId: _claimed, attachmentReference: _sent, ...fields } = command;
+): Omit<CreateRequest, 'attachmentId' | 'attachmentIds'> => {
+  const {
+    attachmentId: _claimed,
+    attachmentIds: _claimedToo,
+    attachmentReference: _sent,
+    ...fields
+  } = command;
 
   return attachmentReference === undefined ? fields : { ...fields, attachmentReference };
 };
@@ -128,10 +140,14 @@ const documentOf = async (
   transaction: Transaction,
   dependencies: LeaveDependencies,
   command: CreateRequest,
-): Promise<LeaveResult<string | undefined>> =>
-  command.attachmentId === undefined
+): Promise<LeaveResult<string | undefined>> => {
+  const named = namedAttachments(command);
+
+  if (named === undefined) return tooManyAttachments();
+  return named.length === 0
     ? accept(undefined)
-    : claimableAttachment(transaction, dependencies, command.attachmentId, command.employmentId);
+    : claimableAttachments(transaction, dependencies, named, command.employmentId);
+};
 
 /**
  * The day rows, one at a time, with the overlap constraint translated into a refusal.

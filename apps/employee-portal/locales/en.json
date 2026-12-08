@@ -114,7 +114,7 @@
     "employerNote": "Amounts paid by your employer are shown for your information. They are not deducted from your pay and are not part of net pay.",
     "codes": {
       "salary": "Basic salary",
-      "jo-ssc-employee": "Social Security (your share)",
+      "jo-ssc-employee": "Social security deduction",
       "jo-income-tax": "Income tax",
       "jo-national-contribution": "National contribution"
     }

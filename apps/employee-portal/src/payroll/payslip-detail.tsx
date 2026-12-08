@@ -1,12 +1,10 @@
-import { Badge, Card, StatCard, TBody, TD, TH, THead, TR, Table } from '@munaxa/ui';
+import { Card, StatCard, TBody, TD, TH, THead, TR, Table } from '@munaxa/ui';
 import type { ReactNode } from 'react';
 
 import type { Language, Translate } from '../shell/locale';
-import { fromMinor, percentOf } from './money';
-import type { OwnPayslipLine, OwnPayslipView, OwnStatutoryDetail } from './views';
+import type { OwnPayslipLine, OwnPayslipView } from './views';
 
 type Line = OwnPayslipLine;
-type Statutory = OwnStatutoryDetail;
 
 /** A line's label: our own words for a code we know, the code itself for one we do not. */
 const labelOf = (code: string, t: Translate): string => {
@@ -16,72 +14,19 @@ const labelOf = (code: string, t: Translate): string => {
   return text === key ? code : text;
 };
 
-/**
- * How a statutory figure was worked out, in the reader's language, as the country pack wrote it.
- *
- * The employer's share is shown and labelled as the employer's: it is never part of the deductions
- * or of net pay. Warnings arrive as codes; the reader is told only that payroll flagged the line.
- */
-const HowWorkedOut = ({
-  statutory,
-  exponent,
-  currency,
-  t,
-  language,
-}: {
-  readonly statutory: Statutory;
-  readonly exponent: number;
-  readonly currency: string;
-  readonly t: Translate;
-  readonly language: Language;
-}): ReactNode => {
-  const wage =
-    statutory.contributionWageMinor === undefined
-      ? undefined
-      : fromMinor(statutory.contributionWageMinor, exponent);
-  const employer =
-    statutory.employerContributionMinor === undefined
-      ? undefined
-      : fromMinor(statutory.employerContributionMinor, exponent);
-
-  return (
-    <div className="mt-1 space-y-1 text-sm opacity-80">
-      <p>{language === 'ar' ? statutory.explanationAr : statutory.explanationEn}</p>
-      <ul className="list-disc ps-5">
-        {wage === undefined ? null : (
-          <li>{t('payslips.contributionWage', { amount: `${wage} ${currency}` })}</li>
-        )}
-        {statutory.employeeRateBasisPoints === undefined ? null : (
-          <li>
-            {t('payslips.employeeRate', { rate: percentOf(statutory.employeeRateBasisPoints) })}
-          </li>
-        )}
-        {statutory.employerRateBasisPoints === undefined ? null : (
-          <li>
-            {t('payslips.employerRate', { rate: percentOf(statutory.employerRateBasisPoints) })}
-          </li>
-        )}
-        {employer === undefined ? null : (
-          <li>{t('payslips.employerContribution', { amount: `${employer} ${currency}` })}</li>
-        )}
-      </ul>
-      {!statutory.flaggedForReview ? null : <Badge tone="warning">{t('payslips.flagged')}</Badge>}
-    </div>
-  );
-};
-
 const Lines = ({
   title,
   lines,
   payslip,
   t,
-  language,
+  minus = false,
 }: {
   readonly title: string;
   readonly lines: readonly Line[];
   readonly payslip: OwnPayslipView;
   readonly t: Translate;
-  readonly language: Language;
+  /** Taken off: amounts shown as minus. */
+  readonly minus?: boolean;
 }): ReactNode => (
   <Card className="overflow-x-auto p-0">
     <Table>
@@ -94,19 +39,11 @@ const Lines = ({
       <TBody>
         {lines.map((line) => (
           <TR key={line.lineId}>
-            <TD>
-              <div>{labelOf(line.code, t)}</div>
-              {line.statutory === undefined ? null : (
-                <HowWorkedOut
-                  statutory={line.statutory}
-                  exponent={payslip.currencyExponent}
-                  currency={payslip.currencyCode}
-                  t={t}
-                  language={language}
-                />
-              )}
+            {/* One plain line per item, no calculation text (owner, 8 Dec 2026). */}
+            <TD>{labelOf(line.code, t)}</TD>
+            <TD className="whitespace-nowrap align-top" dir="ltr">
+              {`${minus ? '-' : ''}${line.amount.amount} ${payslip.currencyCode}`}
             </TD>
-            <TD className="whitespace-nowrap align-top">{`${line.amount.amount} ${payslip.currencyCode}`}</TD>
           </TR>
         ))}
       </TBody>
@@ -114,15 +51,15 @@ const Lines = ({
   </Card>
 );
 
-/** One payslip: the three totals, then every earning and deduction, each explaining itself. */
+/** One payslip: the three totals, then every earning and deduction, one plain line each. */
 export const PayslipDetail = ({
   payslip,
   t,
-  language,
 }: {
   readonly payslip: OwnPayslipView;
   readonly t: Translate;
-  readonly language: Language;
+  /** Kept for the caller; the labels come from `t`. */
+  readonly language?: Language;
 }): ReactNode => (
   <div className="space-y-4">
     <p className="text-sm opacity-80">
@@ -143,20 +80,14 @@ export const PayslipDetail = ({
       />
       <StatCard label={t('payslips.net')} value={`${payslip.net.amount} ${payslip.currencyCode}`} />
     </div>
-    <Lines
-      title={t('payslips.earnings')}
-      lines={payslip.earnings}
-      payslip={payslip}
-      t={t}
-      language={language}
-    />
+    <Lines title={t('payslips.earnings')} lines={payslip.earnings} payslip={payslip} t={t} />
     {payslip.deductions.length === 0 ? null : (
       <Lines
         title={t('payslips.deductionLines')}
         lines={payslip.deductions}
         payslip={payslip}
         t={t}
-        language={language}
+        minus
       />
     )}
     <p className="text-xs opacity-70">{t('payslips.employerNote')}</p>

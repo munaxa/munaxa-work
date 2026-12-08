@@ -106,3 +106,11 @@ export const fileOf = (download: LeaveAttachmentDownload): StreamableFile =>
       download.fileName,
     )}`,
   });
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
+
+/** One file of several, named by its id: anything else is refused before it reaches a query. */
+export const fileId = (value: string): string => {
+  if (!UUID.test(value)) throw new BadRequestException('file must be a UUID');
+  return value.toLowerCase();
+};

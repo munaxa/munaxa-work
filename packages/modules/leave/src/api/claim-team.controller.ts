@@ -20,7 +20,7 @@ import type { ClaimChanged, DecideClaim } from '../application/claim.use-case.js
 import type { ClaimStateName } from '../domain/leave-claim.js';
 import type { Decision } from '../domain/leave-vocabulary.js';
 
-import { fileOf } from './document-files.js';
+import { fileId, fileOf } from './document-files.js';
 import { DecideBody } from './leave.dto.js';
 import { LeaveDispatcher } from './leave-dispatcher.js';
 import { unwrapOrThrow } from './handler-result.js';
@@ -67,12 +67,14 @@ export class ClaimTeamController {
   @ApiOperation({ summary: 'The document on a direct report’s claim' })
   public async teamDocument(
     @Param('claimId', ParseUUIDPipe) claimId: string,
+    @Query('file') file?: string,
   ): Promise<StreamableFile> {
     return fileOf(
       unwrapOrThrow(
         await this.dispatcher.ask<LeaveAttachmentDownload, ReadTeamClaimDocument>({
           queryName: 'leave.team-claim-document',
           claimId,
+          ...(file === undefined ? {} : { attachmentId: fileId(file) }),
         }),
       ),
     );

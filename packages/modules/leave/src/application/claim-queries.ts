@@ -51,6 +51,12 @@ export interface ClaimView {
   readonly approvalSteps: readonly ApprovalStep[];
   readonly awaiting?: ApprovalStep;
   readonly hasDocument: boolean;
+  /** Every file on the claim, names only (owner, 8 Dec 2026: several files). */
+  readonly documents: readonly {
+    readonly attachmentId: string;
+    readonly fileName: string;
+    readonly mediaType: string;
+  }[];
   readonly requestedAt: string;
   readonly version: number;
   readonly decisions: readonly ClaimDecisionView[];
@@ -76,7 +82,7 @@ const viewOf = async (
 ): Promise<ClaimView> => {
   const stores = dependencies.stores;
   const decisions = await stores.claims.decisions(transaction, claim.id);
-  const document = await stores.attachments.forClaim(transaction, claim.id);
+  const documents = await stores.attachments.allForClaim(transaction, claim.id);
   const awaiting =
     claim.state === 'pending_approval'
       ? stepAwaiting(claim.approvalSteps, decisions.length)
@@ -98,7 +104,12 @@ const viewOf = async (
     state: claim.state,
     approvalSteps: claim.approvalSteps,
     ...(awaiting === undefined ? {} : { awaiting }),
-    hasDocument: document !== undefined,
+    hasDocument: documents.length > 0,
+    documents: documents.map((one) => ({
+      attachmentId: one.id,
+      fileName: one.fileName,
+      mediaType: one.mediaType,
+    })),
     requestedAt: claim.requestedAt.toISOString(),
     version: claim.version,
     decisions: decisions.map((one) => ({
@@ -162,6 +173,8 @@ const lister = <TName extends string>(
 interface ReadClaimDocument<TName extends string> extends Query {
   readonly queryName: TName;
   readonly claimId: string;
+  /** One file of several; absent, the latest one. */
+  readonly attachmentId?: string;
 }
 
 const documentReader = <TName extends string>(
@@ -181,7 +194,12 @@ const documentReader = <TName extends string>(
         return undefined;
       }
 
-      const attachment = await dependencies.stores.attachments.forClaim(transaction, claim.id);
+      const attachment =
+        query.attachmentId === undefined
+          ? await dependencies.stores.attachments.forClaim(transaction, claim.id)
+          : (await dependencies.stores.attachments.allForClaim(transaction, claim.id)).find(
+              (one) => one.id === query.attachmentId,
+            );
       const content =
         attachment === undefined
           ? undefined

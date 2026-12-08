@@ -15,7 +15,8 @@ import {
   type ClaimState,
   type ClaimTypeState,
 } from '../domain/leave-claim.js';
-import { claimableAttachment } from './attachment.use-case.js';
+import { claimableAttachments } from './attachment.use-case.js';
+import { namedAttachments } from '../domain/leave-attachment.js';
 import { refusedBy } from './leave-context.js';
 import type { LeaveDependencies } from './leave-dependencies.js';
 
@@ -31,6 +32,8 @@ export interface RaiseOwnClaim extends Command {
   readonly project?: string;
   readonly note?: string;
   readonly attachmentId?: string;
+  /** Several uploads for this claim (owner, 8 Dec 2026), at most five with `attachmentId`. */
+  readonly attachmentIds?: readonly string[];
 }
 
 /**
@@ -88,16 +91,14 @@ export const checkedClaim = async (
 
   if (!date.ok) return refusedBy(date.error);
   if (!details.ok) return details;
-  if (type.attachmentRequired && command.attachmentId === undefined) {
+  const named = namedAttachments(command);
+
+  if (named === undefined) return refusedBy(claimRefusal('too_many_attachments'));
+  if (type.attachmentRequired && named.length === 0) {
     return refusedBy(claimRefusal('attachment_required'));
   }
-  if (command.attachmentId !== undefined) {
-    const usable = await claimableAttachment(
-      transaction,
-      dependencies,
-      command.attachmentId,
-      check.employmentId,
-    );
+  if (named.length > 0) {
+    const usable = await claimableAttachments(transaction, dependencies, named, check.employmentId);
 
     if (!usable.ok) return refusedBy(usable.error);
   }

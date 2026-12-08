@@ -8,6 +8,7 @@ import {
   type Transaction,
 } from '@work/kernel';
 
+import { namedAttachments } from '../domain/leave-attachment.js';
 import { boundedText, claimRefusal, stateAfter, type ClaimState } from '../domain/leave-claim.js';
 import { LeaveEvents, leaveEvent, type LeaveEventName } from '../domain/leave-events.js';
 import { isoOf } from '../domain/leave-year.js';
@@ -121,15 +122,12 @@ const raise = async (
   };
 
   await dependencies.stores.claims.insert(transaction, claim);
-  if (
-    command.attachmentId !== undefined &&
-    !(await dependencies.stores.attachments.claimForClaim(
-      transaction,
-      command.attachmentId,
-      claim.id,
-    ))
-  ) {
-    throw new Error('The attachment was taken by another request at the same moment.');
+  for (const attachmentId of namedAttachments(command) ?? []) {
+    if (
+      !(await dependencies.stores.attachments.claimForClaim(transaction, attachmentId, claim.id))
+    ) {
+      throw new Error('The attachment was taken by another request at the same moment.');
+    }
   }
   announce(transaction, LeaveEvents.claimSubmitted, claim, 0, now);
   return success({ claimId: claim.id, state: claim.state });

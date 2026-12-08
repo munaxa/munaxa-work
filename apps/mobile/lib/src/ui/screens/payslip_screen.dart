@@ -126,7 +126,7 @@ class _PayslipScreenState extends State<PayslipScreen> {
         ),
       ),
       _Section(title: s.youEarned, lines: slip.earnings, total: slip.gross),
-      _Section(title: s.takenOff, lines: slip.deductionLines, total: slip.deductions),
+      _Section(title: s.takenOff, lines: slip.deductionLines, total: slip.deductions, minus: true),
       Note(s.payslipHelp),
     ];
   }
@@ -139,9 +139,12 @@ class _PayslipScreenState extends State<PayslipScreen> {
 }
 
 class _Section extends StatelessWidget {
-  const _Section({required this.title, required this.lines, required this.total});
+  const _Section({required this.title, required this.lines, required this.total, this.minus = false});
 
   final String title;
+
+  /// Taken off: amounts shown with a minus.
+  final bool minus;
   final List<PayslipLine> lines;
   final Money total;
 
@@ -163,15 +166,11 @@ class _Section extends StatelessWidget {
                   child: SideBySide(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     gap: 12,
-                    main: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(payLineName(app.language, line.code), style: type.body()),
-                        if (line.explanation != null) Text(line.explanation!, style: type.tiny()),
-                      ],
-                    ),
+                    // One plain line per item, no calculation text (owner, 8 Dec 2026): "Social
+                    // security deduction", "Income tax". What is taken off shows as a minus.
+                    main: Text(payLineName(app.language, line.code), style: type.body()),
                     trailing: Text(
-                      f.money(line.amount.amount, '').trim(),
+                      '${minus ? '-' : ''}${f.money(line.amount.amount, '').trim()}',
                       style: type.body(),
                       textDirection: TextDirection.ltr,
                     ),
@@ -182,7 +181,9 @@ class _Section extends StatelessWidget {
                 gap: 12,
                 main: Text(app.s.total, style: type.strong()),
                 trailing: Text(
-                  f.money(total.amount, total.currency),
+                  minus
+                      ? '-${f.money(total.amount, total.currency)}'
+                      : f.money(total.amount, total.currency),
                   style: type.strong(),
                   textDirection: TextDirection.ltr,
                 ),
@@ -198,6 +199,8 @@ class _Section extends StatelessWidget {
 /// A pay line's code in words: known codes are named, others shown tidied ("BASIC_SALARY" →
 /// "Basic salary").
 String payLineName(String language, String code) {
+  final pack = knownPayCode(code, language);
+  if (pack != null) return pack;
   const known = {
     'BASIC': ('Basic salary', 'الراتب الأساسي'),
     'BASIC_SALARY': ('Basic salary', 'الراتب الأساسي'),
@@ -206,8 +209,8 @@ String payLineName(String language, String code) {
     'HOUSING': ('Housing allowance', 'بدل السكن'),
     'HOUSING_ALLOWANCE': ('Housing allowance', 'بدل السكن'),
     'OVERTIME': ('Overtime', 'العمل الإضافي'),
-    'SSC_EMPLOYEE': ('Social security', 'الضمان الاجتماعي'),
-    'SOCIAL_SECURITY': ('Social security', 'الضمان الاجتماعي'),
+    'SSC_EMPLOYEE': ('Social security deduction', 'اقتطاع الضمان الاجتماعي'),
+    'SOCIAL_SECURITY': ('Social security deduction', 'اقتطاع الضمان الاجتماعي'),
     'INCOME_TAX': ('Income tax', 'ضريبة الدخل'),
   };
   final hit = known[code.toUpperCase()];
