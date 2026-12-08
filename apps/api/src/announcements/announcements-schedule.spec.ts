@@ -39,7 +39,7 @@ const harness = (
       asked.push([sql]);
       return tenants instanceof Error
         ? Promise.reject(tenants)
-        : Promise.resolve({ rows: tenants.map((tenant_id) => ({ tenant_id })) });
+        : Promise.resolve({ rows: tenants.map((tenant) => ({ tenant_id: tenant })) });
     },
   } as unknown as Pool;
   const unitOfWork: UnitOfWork = {
