@@ -34,7 +34,7 @@ class _LockScreenState extends State<LockScreen> {
             children: [
               const MunaxaWorkLogo(height: 32),
               const Spacer(),
-              const Icon(Icons.fingerprint, color: Palette.onBand, size: 56),
+              Icon(Icons.fingerprint, color: Palette.onBand, size: 56),
               const SizedBox(height: 16),
               Text(
                 app.s.lockedTitle,

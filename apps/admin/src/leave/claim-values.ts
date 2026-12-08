@@ -16,7 +16,10 @@ export const claimStepsFrom = (form: FormData): readonly string[] =>
   CLAIM_STEP_FIELDS.map((field) => form.get(field)).filter(isClaimStep);
 
 /** "17:00 to 19:30" for overtime, "12.500 JOD" for an expense. */
-export const claimedText = (claim: ClaimView, to: string): string =>
-  claim.kind === 'overtime'
+export const claimedText = (claim: ClaimView, to: string): string => {
+  // A day of work from home has nothing to count but its date (owner, 8 Dec 2026).
+  if (claim.kind === 'remote_work') return '';
+  return claim.kind === 'overtime'
     ? `${claim.startTime ?? ''}${to}${claim.endTime ?? ''}`
     : `${claim.amount ?? ''} ${claim.currency ?? ''}`.trim();
+};

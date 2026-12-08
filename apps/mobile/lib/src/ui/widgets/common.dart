@@ -73,7 +73,7 @@ class Pill extends StatelessWidget {
       PillTone.wait => (Palette.waitBg, Palette.waitInk),
       PillTone.info => (Palette.infoBg, Palette.infoInk),
       PillTone.neutral => (Palette.neutralBg, Palette.neutralInk),
-      PillTone.danger => (const Color(0xFFFBE9EA), Palette.danger),
+      PillTone.danger => (Palette.dangerBg, Palette.danger),
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -108,7 +108,7 @@ class Initials extends StatelessWidget {
         width: size,
         height: size,
         alignment: Alignment.center,
-        decoration: const BoxDecoration(color: Palette.avatar, shape: BoxShape.circle),
+        decoration: BoxDecoration(color: Palette.avatar, shape: BoxShape.circle),
         // Decoration sized to its circle, so it ignores the system text size (the name beside it
         // grows instead).
         child: Text(
@@ -229,7 +229,7 @@ class StatusPanel extends StatelessWidget {
         child: Center(
           child: Semantics(
             label: app.s.loading,
-            child: const CircularProgressIndicator(color: Palette.brand),
+            child: CircularProgressIndicator(color: Palette.brand),
           ),
         ),
       );
@@ -349,7 +349,7 @@ class OfflineBanner extends StatelessWidget {
           decoration: BoxDecoration(color: Palette.ink, borderRadius: BorderRadius.circular(12)),
           child: Row(
             children: [
-              const Icon(Icons.cloud_off_outlined, size: 18, color: Palette.onBand),
+              Icon(Icons.cloud_off_outlined, size: 18, color: Palette.onBand),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(app.s.showingSaved, style: app.type.small(color: Palette.onBand)),
@@ -465,11 +465,11 @@ class ErrorNote extends StatelessWidget {
       liveRegion: true,
       child: Container(
         padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(color: const Color(0xFFFCEDED), borderRadius: BorderRadius.circular(12)),
+        decoration: BoxDecoration(color: Palette.dangerBg, borderRadius: BorderRadius.circular(12)),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Icon(Icons.error_outline, size: 18, color: Palette.danger),
+            Icon(Icons.error_outline, size: 18, color: Palette.danger),
             const SizedBox(width: 8),
             Expanded(
               child: Text(text, style: type.small(color: Palette.danger)),

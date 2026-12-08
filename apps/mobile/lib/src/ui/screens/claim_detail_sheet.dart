@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../../api/models.dart';
+import '../../api/work_api.dart';
 import '../../theme/theme.dart';
 import '../widgets/common.dart';
+import '../widgets/document_viewer.dart';
 import '../widgets/leave_widgets.dart';
 import 'leave_detail_sheet.dart';
 
@@ -71,15 +73,10 @@ class ClaimDetail extends StatelessWidget {
                   if (project != null) Text('${s.projectLabel}: $project', style: type.body()),
                   if (note != null) Text(note, style: type.body()),
                   if (claim.hasDocument)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 4),
-                      child: Row(
-                        children: [
-                          const Icon(Icons.attach_file, size: 18, color: Palette.muted),
-                          const SizedBox(width: 6),
-                          Text(s.documentAttached, style: type.small()),
-                        ],
-                      ),
+                    DocumentsButton(
+                      files: () async => ApiOk(claim.documents),
+                      filePath:
+                          '${own ? '/me' : '/my-team'}/leave/claims/${Uri.encodeComponent(claim.id)}/document',
                     ),
                 ],
               ),

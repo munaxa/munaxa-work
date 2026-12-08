@@ -78,7 +78,8 @@
       "approved": "Your request was approved.",
       "withdrawn": "Your request was withdrawn.",
       "claimSent": "Your claim was sent for approval.",
-      "claimWithdrawn": "Your claim was withdrawn."
+      "claimWithdrawn": "Your claim was withdrawn.",
+      "cancelled": "Your leave is cancelled. The days are back in your balance."
     },
     "managerComment": "Manager's note:",
     "availableDays": "{days} days available",
@@ -87,7 +88,7 @@
     "toTime": "To time",
     "hoursHint": "Only for leave counted in hours, on one day.",
     "document": "Document (optional)",
-    "documentHint": "For example a sick note. PDF, JPEG or PNG, up to 5 MB. HR, and your manager or the company doctor deciding it, can open it.",
+    "documentHint": "For example a sick note. Up to 5 files: PDF, JPEG or PNG, each up to 5 MB. HR, and your manager or the company doctor deciding it, can open it.",
     "openDocument": "Open the document"
   },
   "payslips": {
@@ -113,7 +114,7 @@
     "employerNote": "Amounts paid by your employer are shown for your information. They are not deducted from your pay and are not part of net pay.",
     "codes": {
       "salary": "Basic salary",
-      "jo-ssc-employee": "Social Security (your share)",
+      "jo-ssc-employee": "Social security deduction",
       "jo-income-tax": "Income tax",
       "jo-national-contribution": "National contribution"
     }
@@ -129,7 +130,7 @@
     "projectHint": "Optional: what the overtime was for.",
     "amount": "Amount ({currency})",
     "document": "Receipt or document",
-    "documentHint": "PDF, JPEG or PNG, up to 5 MB.",
+    "documentHint": "Up to 5 files: PDF, JPEG or PNG, each up to 5 MB.",
     "documentNeeded": "document needed",
     "typeHeading": "Type",
     "claimedHeading": "Claimed",
@@ -159,6 +160,13 @@
     "comment": {
       "line_manager": "Manager's note:",
       "hr": "HR's note:"
+    },
+    "remote_work": {
+      "heading": "Work from home",
+      "type": "Kind",
+      "note": "Reason",
+      "submit": "Ask to work from home",
+      "help": "Pick the day. No leave days are used: once approved, you clock in from home that day, with no work site check."
     }
   },
   "home": {
@@ -210,7 +218,8 @@
       "days": "Days off",
       "hours": "Hours off"
     },
-    "onDate": "Date"
+    "onDate": "Date",
+    "cameToWork": "I came to work: cancel this leave"
   },
   "pay": {
     "lead": "Your finalized payslips, newest first.",
@@ -261,7 +270,10 @@
     "purposes": {
       "hourly_leave": "hourly leave",
       "overtime": "overtime"
-    }
+    },
+    "chooseMonth": "Month",
+    "chooseYear": "Year",
+    "show": "Show"
   },
   "profile": {
     "heading": "My profile",

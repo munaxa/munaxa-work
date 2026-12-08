@@ -1,4 +1,5 @@
 import { apiFile } from '../../../../shell/api';
+import { fileQuery } from '../../../../shell/file-links';
 
 const REQUEST_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -7,12 +8,12 @@ const REQUEST_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12
  * not where a company doctor checks it; the API decides and answers 404 otherwise.
  */
 export const GET = async (
-  _request: Request,
+  request: Request,
   { params }: { readonly params: Promise<{ readonly leaveRequestId: string }> },
 ): Promise<Response> => {
   const { leaveRequestId } = await params;
   return REQUEST_ID.test(leaveRequestId)
-    ? apiFile(`/my-team/leave/requests/${leaveRequestId}/document`)
+    ? apiFile(`/my-team/leave/requests/${leaveRequestId}/document${fileQuery(request)}`)
     : new Response('Not found', { status: 404 });
 };
 

@@ -4572,13 +4572,33 @@
             "required": true,
             "in": "path",
             "schema": { "type": "string" }
-          }
+          },
+          { "name": "file", "required": true, "in": "query", "schema": { "type": "string" } }
         ],
         "responses": {
           "200": { "description": "" },
           "404": { "description": "No such request this reader may open, or no document." }
         },
         "summary": "The document on a request waiting for the company doctor",
+        "tags": ["leave"]
+      }
+    },
+    "/api/v1/leave/approval-steps/company-doctor/requests/{leaveRequestId}/documents": {
+      "get": {
+        "operationId": "LeaveDocumentDownloadController_medicalList_v1",
+        "parameters": [
+          {
+            "name": "leaveRequestId",
+            "required": true,
+            "in": "path",
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": { "description": "" },
+          "404": { "description": "No such request this reader may open, or no document." }
+        },
+        "summary": "The files on a request waiting for the company doctor: names only",
         "tags": ["leave"]
       }
     },
@@ -4795,7 +4815,8 @@
       "get": {
         "operationId": "ClaimAdministrationController_document_v1",
         "parameters": [
-          { "name": "claimId", "required": true, "in": "path", "schema": { "type": "string" } }
+          { "name": "claimId", "required": true, "in": "path", "schema": { "type": "string" } },
+          { "name": "file", "required": true, "in": "query", "schema": { "type": "string" } }
         ],
         "responses": {
           "200": { "description": "" },
@@ -5274,13 +5295,33 @@
             "required": true,
             "in": "path",
             "schema": { "type": "string" }
-          }
+          },
+          { "name": "file", "required": true, "in": "query", "schema": { "type": "string" } }
         ],
         "responses": {
           "200": { "description": "" },
           "404": { "description": "No such request this reader may open, or no document." }
         },
         "summary": "The document on a leave request (HR)",
+        "tags": ["leave"]
+      }
+    },
+    "/api/v1/leave/requests/{leaveRequestId}/documents": {
+      "get": {
+        "operationId": "LeaveDocumentDownloadController_registerList_v1",
+        "parameters": [
+          {
+            "name": "leaveRequestId",
+            "required": true,
+            "in": "path",
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": { "description": "" },
+          "404": { "description": "No such request this reader may open, or no document." }
+        },
+        "summary": "The files on a leave request (HR): names only",
         "tags": ["leave"]
       }
     },
@@ -5934,7 +5975,8 @@
       "get": {
         "operationId": "ClaimSelfServiceController_ownDocument_v1",
         "parameters": [
-          { "name": "claimId", "required": true, "in": "path", "schema": { "type": "string" } }
+          { "name": "claimId", "required": true, "in": "path", "schema": { "type": "string" } },
+          { "name": "file", "required": true, "in": "query", "schema": { "type": "string" } }
         ],
         "responses": {
           "200": { "description": "" },
@@ -6049,9 +6091,56 @@
         "tags": ["self-service"]
       }
     },
+    "/api/v1/me/leave/requests/{leaveRequestId}/cancellation": {
+      "post": {
+        "operationId": "MyLeaveCancellationController_cancel_v1",
+        "parameters": [
+          {
+            "name": "leaveRequestId",
+            "required": true,
+            "in": "path",
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/VersionedBody" } }
+          }
+        },
+        "responses": {
+          "201": { "description": "" },
+          "403": { "description": "The caller lacks leave.request-own." },
+          "404": { "description": "No such request among the caller’s own." },
+          "422": { "description": "Not approved, or the leave has already started." }
+        },
+        "summary": "Cancel my approved leave because I came to work; the days come back",
+        "tags": ["self-service"]
+      }
+    },
     "/api/v1/me/leave/requests/{leaveRequestId}/document": {
       "get": {
         "operationId": "LeaveDocumentDownloadController_own_v1",
+        "parameters": [
+          {
+            "name": "leaveRequestId",
+            "required": true,
+            "in": "path",
+            "schema": { "type": "string" }
+          },
+          { "name": "file", "required": true, "in": "query", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "" },
+          "404": { "description": "No such request this reader may open, or no document." }
+        },
+        "summary": "The document on my own leave request",
+        "tags": ["leave"]
+      }
+    },
+    "/api/v1/me/leave/requests/{leaveRequestId}/documents": {
+      "get": {
+        "operationId": "LeaveDocumentDownloadController_ownList_v1",
         "parameters": [
           {
             "name": "leaveRequestId",
@@ -6064,7 +6153,7 @@
           "200": { "description": "" },
           "404": { "description": "No such request this reader may open, or no document." }
         },
-        "summary": "The document on my own leave request",
+        "summary": "The files on my own leave request: names only",
         "tags": ["leave"]
       }
     },
@@ -6339,7 +6428,8 @@
       "get": {
         "operationId": "ClaimTeamController_teamDocument_v1",
         "parameters": [
-          { "name": "claimId", "required": true, "in": "path", "schema": { "type": "string" } }
+          { "name": "claimId", "required": true, "in": "path", "schema": { "type": "string" } },
+          { "name": "file", "required": true, "in": "query", "schema": { "type": "string" } }
         ],
         "responses": {
           "200": { "description": "" },
@@ -6434,13 +6524,33 @@
             "required": true,
             "in": "path",
             "schema": { "type": "string" }
-          }
+          },
+          { "name": "file", "required": true, "in": "query", "schema": { "type": "string" } }
         ],
         "responses": {
           "200": { "description": "" },
           "404": { "description": "No such request this reader may open, or no document." }
         },
         "summary": "The document on my direct report’s leave request",
+        "tags": ["leave"]
+      }
+    },
+    "/api/v1/my-team/leave/requests/{leaveRequestId}/documents": {
+      "get": {
+        "operationId": "LeaveDocumentDownloadController_teamList_v1",
+        "parameters": [
+          {
+            "name": "leaveRequestId",
+            "required": true,
+            "in": "path",
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": { "description": "" },
+          "404": { "description": "No such request this reader may open, or no document." }
+        },
+        "summary": "The files on my direct report’s leave request: names only",
         "tags": ["leave"]
       }
     },
@@ -13333,7 +13443,7 @@
       "DefineClaimTypeBody": {
         "type": "object",
         "properties": {
-          "kind": { "type": "string", "enum": ["overtime", "expense"] },
+          "kind": { "type": "string", "enum": ["overtime", "expense", "remote_work"] },
           "code": { "type": "string", "description": "Lowercase letters, digits and hyphens." },
           "name": { "$ref": "#/components/schemas/ClaimTypeNameBody" },
           "approvalSteps": {
@@ -14938,6 +15048,11 @@
           "attachmentId": {
             "type": "string",
             "description": "An upload from POST me/leave/documents."
+          },
+          "attachmentIds": {
+            "description": "Several uploads (owner, 8 Dec 2026): at most five, with attachmentId.",
+            "type": "array",
+            "items": { "type": "string" }
           }
         },
         "required": ["claimTypeId", "workDate"]
@@ -15001,6 +15116,11 @@
           "attachmentId": {
             "type": "string",
             "description": "A document uploaded just before, by the same person for the same job (ADR-0086). Claimed once."
+          },
+          "attachmentIds": {
+            "description": "Several uploads (owner, 8 Dec 2026): at most five, with attachmentId.",
+            "type": "array",
+            "items": { "type": "string" }
           }
         },
         "required": ["leaveTypeId", "fromDate", "toDate"]
@@ -15198,6 +15318,11 @@
           "attachmentId": {
             "type": "string",
             "description": "A document uploaded just before, by the same person for the same job (ADR-0086). Claimed once."
+          },
+          "attachmentIds": {
+            "description": "Several uploads (owner, 8 Dec 2026): at most five, with attachmentId.",
+            "type": "array",
+            "items": { "type": "string" }
           },
           "employmentId": { "type": "string" },
           "attachmentReference": {

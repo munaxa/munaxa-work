@@ -132,7 +132,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
         child: Column(
           children: [
             for (final (i, date) in dates.indexed) ...[
-              if (i > 0) const Divider(height: 1, color: Palette.hairline),
+              if (i > 0) Divider(height: 1, color: Palette.hairline),
               _DayRow(
                 date: date,
                 day: byDate[Formats.civil(date)],

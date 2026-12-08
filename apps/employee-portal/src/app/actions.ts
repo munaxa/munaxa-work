@@ -2,7 +2,8 @@
 
 import { redirect } from 'next/navigation';
 
-import { apiPost, apiUpload, type ApiOutcome } from '../shell/api';
+import { apiPost, type ApiOutcome } from '../shell/api';
+import { uploadedAll } from '../shell/uploads';
 
 /**
  * The portal's two writes: asking for one's own leave, and taking an undecided request back.
@@ -16,8 +17,6 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX_NOTE = 1024;
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
-const MAX_DOCUMENT = 5 * 1024 * 1024;
-const DOCUMENT_TYPES = new Set(['application/pdf', 'image/jpeg', 'image/png']);
 
 const text = (form: FormData, name: string): string => {
   const value = form.get(name);
@@ -54,22 +53,6 @@ const hoursOf = (form: FormData, onDate: string): Record<string, unknown> => {
     : {};
 };
 
-/** The document chosen on the form, uploaded first; its id is what the request claims. */
-const uploaded = async (form: FormData, language: string): Promise<string | undefined> => {
-  const file = form.get('document');
-
-  if (!(file instanceof File) || file.size === 0) return undefined;
-  if (file.size > MAX_DOCUMENT) back(language, 'failed', 'leave.rejection.attachment_too_large');
-  if (!DOCUMENT_TYPES.has(file.type)) {
-    back(language, 'failed', 'leave.rejection.attachment_type_not_allowed');
-  }
-
-  const stored = await apiUpload<{ readonly attachmentId: string }>('/me/leave/documents', file);
-
-  if (stored.kind !== 'ok') back(language, 'failed', reasonOf(stored));
-  return stored.value.attachmentId;
-};
-
 export const askForLeave = async (form: FormData): Promise<void> => {
   const language = text(form, 'lang');
   const leaveTypeId = text(form, 'leaveTypeId');
@@ -82,14 +65,14 @@ export const askForLeave = async (form: FormData): Promise<void> => {
     back(language, 'failed', 'leave.rejection.date_malformed');
   }
 
-  const attachmentId = await uploaded(form, language);
+  const attachmentIds = await uploadedAll(form, (reason) => back(language, 'failed', reason));
   const raised = await apiPost<{ readonly leaveRequestId: string }>('/me/leave/requests', {
     leaveTypeId,
     fromDate,
     toDate,
     ...hoursOf(form, fromDate),
     ...(note === '' ? {} : { justification: note }),
-    ...(attachmentId === undefined ? {} : { attachmentId }),
+    ...(attachmentIds.length === 0 ? {} : { attachmentIds }),
   });
 
   if (raised.kind !== 'ok') back(language, 'failed', reasonOf(raised));
@@ -116,6 +99,22 @@ export const withdrawLeave = async (form: FormData): Promise<void> => {
 
   if (withdrawn.kind !== 'ok') back(language, 'failed', reasonOf(withdrawn));
   back(language, 'withdrawn');
+};
+
+/** Approved leave the reader cancels because they came to work; the days return (owner, 8 Dec). */
+export const cancelApprovedLeave = async (form: FormData): Promise<void> => {
+  const language = text(form, 'lang');
+  const leaveRequestId = text(form, 'leaveRequestId');
+  const expectedVersion = Number(text(form, 'version'));
+
+  if (!UUID.test(leaveRequestId) || !Number.isInteger(expectedVersion)) back(language, 'failed');
+
+  const cancelled = await apiPost(`/me/leave/requests/${leaveRequestId}/cancellation`, {
+    expectedVersion,
+  });
+
+  if (cancelled.kind !== 'ok') back(language, 'failed', reasonOf(cancelled));
+  back(language, 'cancelled');
 };
 
 /** A refusal's catalogue key, or the kind of failure when there is no business reason. */

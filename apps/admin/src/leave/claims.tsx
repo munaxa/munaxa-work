@@ -14,6 +14,7 @@ import {
 import type { Language, Translate } from '../shell/locale';
 
 import { Chip, STATE_SWATCH } from './claim-look';
+import { FileLinks } from './file-links';
 import { KIND_SWATCH, stateEdge } from './palette';
 import { addUsualClaimTypes, changeClaimType, decideClaim, defineClaimType } from './claim-actions';
 import {
@@ -147,14 +148,12 @@ const ClaimExtras = ({
       <p className="whitespace-pre-wrap rounded-lg bg-muted px-3 py-2">{claim.note}</p>
     )}
     {claim.hasDocument ? (
-      <a
+      <FileLinks
         className="self-start font-semibold text-primary underline underline-offset-4"
         href={`/leave/claims/${claim.claimId}/document`}
-        target="_blank"
-        rel="noopener"
-      >
-        {t('admin.claims.openDocument')}
-      </a>
+        files={claim.documents}
+        label={t('admin.claims.openDocument')}
+      />
     ) : null}
   </>
 );
@@ -288,7 +287,7 @@ export const ClaimTypeForm = ({ t, language, back }: Shared): ReactNode => (
       name="kind"
       label={t('admin.claims.kindLabel')}
       required
-      choices={['overtime', 'expense'].map((kind) => ({
+      choices={['overtime', 'expense', 'remote_work'].map((kind) => ({
         value: kind,
         label: t(`admin.claims.kind.${kind}`),
       }))}

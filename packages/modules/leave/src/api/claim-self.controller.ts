@@ -22,9 +22,10 @@ import type {
   RaiseOwnClaim,
   WithdrawOwnClaim,
 } from '../application/claim.use-case.js';
+import { isClaimKind } from '../domain/leave-claim.js';
 
 import { OwnClaimBody, WithdrawClaimBody } from './claim.dto.js';
-import { fileOf } from './document-files.js';
+import { fileId, fileOf } from './document-files.js';
 import { LeaveDispatcher } from './leave-dispatcher.js';
 import { unwrapOrThrow } from './handler-result.js';
 
@@ -44,7 +45,7 @@ export class ClaimSelfServiceController {
     return unwrapOrThrow(
       await this.dispatcher.ask<readonly ClaimTypeView[], ReadOwnClaimTypes>({
         queryName: 'leave.my-claim-types',
-        ...(kind === 'overtime' || kind === 'expense' ? { kind: kind } : {}),
+        ...(isClaimKind(kind) ? { kind } : {}),
       }),
     );
   }
@@ -89,12 +90,14 @@ export class ClaimSelfServiceController {
   @ApiOperation({ summary: 'The document on my claim' })
   public async ownDocument(
     @Param('claimId', ParseUUIDPipe) claimId: string,
+    @Query('file') file?: string,
   ): Promise<StreamableFile> {
     return fileOf(
       unwrapOrThrow(
         await this.dispatcher.ask<LeaveAttachmentDownload, ReadOwnClaimDocument>({
           queryName: 'leave.my-claim-document',
           claimId,
+          ...(file === undefined ? {} : { attachmentId: fileId(file) }),
         }),
       ),
     );

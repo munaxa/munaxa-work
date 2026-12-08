@@ -3,7 +3,14 @@ import type { ReactNode } from 'react';
 
 import type { Translate } from './locale';
 
-const NOTICES = new Set(['sent', 'approved', 'withdrawn', 'claimSent', 'claimWithdrawn']);
+const NOTICES = new Set([
+  'sent',
+  'approved',
+  'withdrawn',
+  'cancelled',
+  'claimSent',
+  'claimWithdrawn',
+]);
 
 /**
  * A reason from the address bar, shown only when it is one of our own catalogue keys. Anything

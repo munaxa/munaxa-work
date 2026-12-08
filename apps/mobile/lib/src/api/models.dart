@@ -220,6 +220,7 @@ class LeaveRequest {
     this.stepDecisions = const [],
     this.comment,
     this.finalDecision,
+    this.hasDocument = false,
   });
 
   factory LeaveRequest.from(Object? json) {
@@ -244,6 +245,7 @@ class LeaveRequest {
       stepDecisions: _items(map['stepDecisions']).map(StepDecision.from).toList(),
       comment: own is Map && own['comment'] is String ? own['comment'] as String : null,
       finalDecision: own is Map<String, Object?> ? StepDecision.from({...own, 'step': ''}) : null,
+      hasDocument: map['hasDocument'] == true,
     );
   }
 
@@ -252,6 +254,9 @@ class LeaveRequest {
   final String id;
   final String employmentId;
   final String leaveTypeId;
+
+  /// A document (or several) is attached; opened through the reader's own door.
+  final bool hasDocument;
   final String fromDate;
   final String toDate;
   final int totalMinutes;
@@ -287,6 +292,11 @@ class LeaveRequest {
   bool get declined => state == 'rejected';
   bool get ended => state == 'cancelled' || state == 'withdrawn';
   bool get canWithdraw => waiting || draft;
+
+  /// Approved leave the employee can still cancel because they came to work (owner, 8 Dec 2026):
+  /// until its last day. A day already past is HR's to cancel, after checking attendance.
+  bool canCancelApproved(String today) =>
+      state == 'approved' && fromDate.compareTo(today) >= 0;
 }
 
 /// One approval step's answer on the employee's own request: which step, approved or rejected, when.
@@ -515,6 +525,7 @@ class MyAttendance {
     required this.days,
     required this.punches,
     this.locationRequired = false,
+    this.workFromHomeToday = false,
   });
 
   factory MyAttendance.from(Object? json) {
@@ -529,10 +540,14 @@ class MyAttendance {
           ? punches.whereType<Map<String, Object?>>().map(Punch.from).toList()
           : const [],
       locationRequired: map['locationRequired'] == true,
+      workFromHomeToday: map['workFromHomeToday'] == true,
     );
   }
 
   final bool linked;
+
+  /// Today is an approved day of work from home: clocking in needs no work site.
+  final bool workFromHomeToday;
 
   /// The company checks where this person clocks in (a work site's area): a clock-in or clock-out
   /// without the phone's location, or outside the area, is refused by the server.
@@ -886,6 +901,28 @@ class ClaimType {
 }
 
 /// One overtime claim or reimbursement request. Approval only: an approved one is paid by HR.
+/// One file on a leave request or claim: its id and name, never its content.
+class AttachedFile {
+  const AttachedFile({required this.id, required this.name, required this.mediaType});
+
+  factory AttachedFile.from(Object? json) {
+    final map = _map(json);
+    return AttachedFile(
+      id: _string(map['attachmentId']),
+      name: _string(map['fileName']),
+      mediaType: _string(map['mediaType']),
+    );
+  }
+
+  static List<AttachedFile> list(Object? json) => _items(json).map(AttachedFile.from).toList();
+
+  final String id;
+  final String name;
+  final String mediaType;
+
+  bool get pdf => mediaType == 'application/pdf';
+}
+
 class Claim {
   const Claim({
     required this.id,
@@ -906,6 +943,7 @@ class Claim {
     this.approvalSteps = const [],
     this.stepDecisions = const [],
     this.hasDocument = false,
+    this.documents = const [],
     this.requestedAt,
   });
 
@@ -931,6 +969,7 @@ class Claim {
       approvalSteps: steps is List ? steps.whereType<String>().toList() : const [],
       stepDecisions: _items(map['decisions']).map(StepDecision.from).toList(),
       hasDocument: map['hasDocument'] == true,
+      documents: AttachedFile.list(map['documents']),
       requestedAt: _instant(map['requestedAt']),
     );
   }
@@ -962,6 +1001,9 @@ class Claim {
   /// Each step decided so far, in order, with its answer, time and note.
   final List<StepDecision> stepDecisions;
   final bool hasDocument;
+
+  /// Every file on the claim, by name (owner, 8 Dec 2026: several files).
+  final List<AttachedFile> documents;
   final DateTime? requestedAt;
 
   bool get waiting => state == 'pending_approval';

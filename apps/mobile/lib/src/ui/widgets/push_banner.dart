@@ -24,7 +24,7 @@ class PushBanner extends StatelessWidget {
             child: Material(
               elevation: 6,
               borderRadius: BorderRadius.circular(16),
-              color: Colors.white,
+              color: Palette.card,
               child: Padding(
                 padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 8, 8),
                 child: Column(
@@ -33,7 +33,7 @@ class PushBanner extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        const Icon(Icons.notifications_active_outlined, color: Palette.brand, size: 20),
+                        Icon(Icons.notifications_active_outlined, color: Palette.brand, size: 20),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(push.title, style: Theme.of(context).textTheme.titleSmall),

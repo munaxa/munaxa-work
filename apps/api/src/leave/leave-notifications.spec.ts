@@ -250,6 +250,31 @@ describe('leave and claim push notifications (ADR-0089)', () => {
     expect(deliveriesFor('leave.request.cancelled', {})).toEqual([]);
   });
 
+  it('names the claim kind in the push (owner, 8 Dec 2026)', () => {
+    expect(
+      deliveriesFor('leave.claim.submitted', { awaiting: 'line_manager', kind: 'overtime' }),
+    ).toEqual([
+      { to: 'manager', push: 'overtime.waiting' },
+      { to: 'employee', push: 'overtime.received' },
+    ]);
+    expect(deliveriesFor('leave.claim.step-approved', { awaiting: 'hr', kind: 'expense' })).toEqual(
+      [{ to: 'employee', push: 'expense.next-step' }],
+    );
+    expect(deliveriesFor('leave.claim.approved', { kind: 'expense' })).toEqual([
+      { to: 'employee', push: 'expense.approved' },
+    ]);
+    expect(deliveriesFor('leave.claim.rejected', { kind: 'overtime' })).toEqual([
+      { to: 'employee', push: 'overtime.rejected' },
+    ]);
+    // Leave is never renamed, and an unknown kind keeps the generic text.
+    expect(deliveriesFor('leave.request.approved', { kind: 'overtime' })).toEqual([
+      { to: 'employee', email: 'leave.request.approved', push: 'leave.approved' },
+    ]);
+    expect(deliveriesFor('leave.claim.approved', { kind: 'bonus' })).toEqual([
+      { to: 'employee', push: 'claim.approved' },
+    ]);
+  });
+
   it('asks nobody when the rule needs no approval (owner, 7 Dec 2026)', () => {
     expect(
       deliveriesFor('leave.request.submitted', { employmentId: HIBA_JOB, needsApproval: false }),

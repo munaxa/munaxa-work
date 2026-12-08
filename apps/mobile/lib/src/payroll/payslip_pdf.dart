@@ -58,6 +58,10 @@ class _Words {
   };
 }
 
+/// Our plain words for a pay code the Jordan pack or payroll writes, or null for one we do not know.
+/// The payslip screen uses the same words as the PDF (owner, 8 Dec 2026).
+String? knownPayCode(String code, String language) => _Words(language == 'ar').code(code);
+
 /// A line's label: our words for a code we know, the company's own name for its code, else the code.
 String payslipLineLabel(PayslipDocument document, String code, String language) =>
     _Words(language == 'ar').code(code) ?? document.lineNames[code] ?? code;

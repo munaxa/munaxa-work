@@ -13,13 +13,11 @@ import {
 } from '@work/kernel';
 
 import {
-  ATTACHMENT_REFERENCE_PREFIX,
   ATTACHMENT_UNCLAIMED_HOURS,
   ATTACHMENT_UNCLAIMED_LIMIT,
   checkedAttachment,
   type AttachmentMediaType,
 } from '../domain/leave-attachment.js';
-import { accept, refuse, type LeaveResult } from '../domain/leave-rejection.js';
 import { stepAwaiting } from '../domain/leave-vocabulary.js';
 import { currentActor, currentTenant, notFound, refusedBy } from './leave-context.js';
 import { LeavePermissions } from './leave-permissions.js';
@@ -149,42 +147,7 @@ export const uploadLeaveAttachmentHandler = (
   handle: (command) => store(dependencies, command.employmentId, command),
 });
 
-/**
- * Links an uploaded file to the request just raised, inside that request's transaction. Only the
- * person who uploaded it, for the same job, and only once; anything else is "not found".
- */
-export const claimableAttachment = async (
-  transaction: Transaction,
-  dependencies: LeaveDependencies,
-  attachmentId: string,
-  employmentId: string,
-): Promise<LeaveResult<string>> => {
-  const found = await dependencies.stores.attachments.unclaimed(transaction, attachmentId);
-
-  if (
-    found === undefined ||
-    found.uploadedBy !== currentActor() ||
-    found.employmentId !== employmentId
-  ) {
-    return refuse('attachment_not_found');
-  }
-  return accept(`${ATTACHMENT_REFERENCE_PREFIX}${found.id}`);
-};
-
-export const claimAttachment = async (
-  transaction: Transaction,
-  dependencies: LeaveDependencies,
-  attachmentId: string | undefined,
-  leaveRequestId: string,
-): Promise<void> => {
-  if (attachmentId === undefined) return;
-  // Checked above in the same transaction; losing a race here rolls the whole request back.
-  if (!(await dependencies.stores.attachments.claim(transaction, attachmentId, leaveRequestId))) {
-    throw new Error('The attachment was claimed by another request at the same moment.');
-  }
-};
-
-type Door = (
+export type Door = (
   transaction: Transaction,
   dependencies: LeaveDependencies,
   request: LeaveRequestState,
@@ -198,11 +161,17 @@ const documentOfChain = async (
   transaction: Transaction,
   dependencies: LeaveDependencies,
   request: LeaveRequestState,
+  attachmentId?: string,
 ) => {
   let current: LeaveRequestState | undefined = request;
 
   for (let depth = 0; current !== undefined && depth < MAX_AMENDMENTS; depth += 1) {
-    const found = await dependencies.stores.attachments.forRequest(transaction, current.id);
+    const found =
+      attachmentId === undefined
+        ? await dependencies.stores.attachments.forRequest(transaction, current.id)
+        : (await dependencies.stores.attachments.allForRequest(transaction, current.id)).find(
+            (one) => one.id === attachmentId,
+          );
 
     if (found !== undefined) return found;
     if (current.supersedesRequestId === undefined) return undefined;
@@ -211,13 +180,14 @@ const documentOfChain = async (
   return undefined;
 };
 
-const MAX_AMENDMENTS = 10;
+export const MAX_AMENDMENTS = 10;
 
 /** The file of a request, when `door` lets this caller open it. */
 const openThrough = async (
   dependencies: LeaveDependencies,
   leaveRequestId: string,
   door: Door,
+  attachmentId?: string,
 ): Promise<Result<LeaveAttachmentDownload, HandlerFailure>> => {
   const found = await dependencies.unitOfWork.execute(async (transaction) => {
     const request = await dependencies.stores.requests.byId(transaction, leaveRequestId);
@@ -226,7 +196,7 @@ const openThrough = async (
       return undefined;
     }
 
-    const attachment = await documentOfChain(transaction, dependencies, request);
+    const attachment = await documentOfChain(transaction, dependencies, request, attachmentId);
 
     if (attachment === undefined) return undefined;
 
@@ -240,18 +210,18 @@ const openThrough = async (
   return found === undefined ? notFound('leave document') : success(found);
 };
 
-const ownDoor: Door = async (_transaction, dependencies, request) => {
+export const ownDoor: Door = async (_transaction, dependencies, request) => {
   const own = await audienceOf(dependencies).ownEmployment();
 
   return own !== undefined && own === request.employmentId;
 };
 
-const registerDoor: Door = () => Promise.resolve(true);
+export const registerDoor: Door = () => Promise.resolve(true);
 
-const teamDoor: Door = async (_transaction, dependencies, request) =>
+export const teamDoor: Door = async (_transaction, dependencies, request) =>
   (await directTeamOf(dependencies)).includes(request.employmentId);
 
-const doctorDoor: Door = async (transaction, dependencies, request) => {
+export const doctorDoor: Door = async (transaction, dependencies, request) => {
   if (!request.approvalSteps.includes('company_doctor')) return false;
   if (await ownDoor(transaction, dependencies, request)) return false;
 
@@ -266,6 +236,8 @@ const doctorDoor: Door = async (transaction, dependencies, request) => {
 interface ReadAttachment<TName extends string> extends Query {
   readonly queryName: TName;
   readonly leaveRequestId: string;
+  /** One file of several; absent, the latest one (the older single-document behaviour). */
+  readonly attachmentId?: string;
 }
 
 const reader = <TName extends string>(
@@ -276,7 +248,7 @@ const reader = <TName extends string>(
 ): QueryHandler<ReadAttachment<TName>, LeaveAttachmentDownload> => ({
   queryName,
   permission,
-  handle: (query) => openThrough(dependencies, query.leaveRequestId, door),
+  handle: (query) => openThrough(dependencies, query.leaveRequestId, door, query.attachmentId),
 });
 
 export type ReadOwnLeaveAttachment = ReadAttachment<'leave.my-request-document'>;

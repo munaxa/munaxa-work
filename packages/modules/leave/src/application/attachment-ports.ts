@@ -22,6 +22,16 @@ export interface AttachmentStore {
     transaction: Transaction,
     leaveRequestId: string,
   ): Promise<LeaveAttachmentState | undefined>;
+  /** Every file of a request, oldest first (owner, 8 Dec 2026: several files per request). */
+  allForRequest(
+    transaction: Transaction,
+    leaveRequestId: string,
+  ): Promise<readonly LeaveAttachmentState[]>;
+  /** Every file of an overtime or expense claim, oldest first. */
+  allForClaim(
+    transaction: Transaction,
+    leaveClaimId: string,
+  ): Promise<readonly LeaveAttachmentState[]>;
   content(transaction: Transaction, id: string): Promise<Uint8Array | undefined>;
   /** How many files this person uploaded that no request has claimed yet. */
   unclaimedBy(transaction: Transaction, uploadedBy: string): Promise<number>;

@@ -12,7 +12,12 @@ import { isApprovalStep, type ApprovalStep, type Decision } from './leave-vocabu
  * payroll's period read and the country pack prices them. Expense claims are still paid by hand.
  */
 
-export const CLAIM_KINDS = ['overtime', 'expense'] as const;
+/**
+ * `remote_work` is a day of work from home (owner, 8 Dec 2026: "work from home must not be a leave
+ * type"): decided by the same steps, it takes no leave balance, the day is a working day, and on an
+ * approved day the employee clocks in without the site area check.
+ */
+export const CLAIM_KINDS = ['overtime', 'expense', 'remote_work'] as const;
 export type ClaimKind = (typeof CLAIM_KINDS)[number];
 
 export const isClaimKind = (value: unknown): value is ClaimKind =>
@@ -185,6 +190,21 @@ export const checkedClaimDate = (value: string | undefined, today: string): Leav
   return accept(date);
 };
 
+/** How far ahead a day of work from home may be asked for. */
+export const MAX_REMOTE_DAYS_AHEAD = 92;
+
+/** A day of work from home: a real date, asked up to three months ahead or a year back. */
+export const checkedRemoteDate = (
+  value: string | undefined,
+  today: string,
+): LeaveResult<string> => {
+  const ahead = new Date(Date.parse(`${today}T00:00:00Z`) + MAX_REMOTE_DAYS_AHEAD * 86_400_000)
+    .toISOString()
+    .slice(0, 10);
+
+  return checkedClaimDate(value, (value ?? '') > today ? ahead : today);
+};
+
 /** Free text an employee types: trimmed, bounded, and absent when empty. */
 export const boundedText = (value: string | undefined, max: number): string | undefined => {
   const text = (value ?? '').trim().slice(0, max);
@@ -236,7 +256,21 @@ export const USUAL_CLAIM_TYPES: readonly {
     code: 'relocation',
     name: { en: 'Relocation and travel home', ar: 'الانتقال والسفر إلى الوطن' },
   },
+  {
+    kind: 'remote_work',
+    code: 'work-from-home',
+    name: { en: 'Work from home', ar: 'العمل من المنزل' },
+  },
 ];
+
+/**
+ * Whether this job already has a day of work from home waiting or approved on this date: one day is
+ * asked for once.
+ */
+export const sameRemoteDay = (claim: Pick<ClaimState, 'workDate'>, other: ClaimState): boolean =>
+  other.kind === 'remote_work' &&
+  (other.state === 'pending_approval' || other.state === 'approved') &&
+  other.workDate === claim.workDate;
 
 /** An ISO 4217 code the runtime knows, so a typo such as "JDO" is refused (review L-5). */
 export const isKnownCurrency = (code: string): boolean =>

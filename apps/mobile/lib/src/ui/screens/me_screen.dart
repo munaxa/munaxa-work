@@ -135,9 +135,22 @@ class MeScreen extends StatelessWidget {
                   trailing: _LanguageChoice(app.language, onChanged: app.setLanguage),
                 ),
               ),
-              const Divider(height: 1, color: Palette.hairline),
+              Divider(height: 1, color: Palette.hairline),
+              // Light, dark, or as the phone is set (owner, 8 Dec 2026).
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(s.appearance, style: type.body()),
+                    const SizedBox(height: 8),
+                    _AppearanceChoice(app.appearance, onChanged: app.setAppearance),
+                  ],
+                ),
+              ),
+              Divider(height: 1, color: Palette.hairline),
               SwitchListTile(
-                secondary: const Icon(Icons.fingerprint, color: Palette.brand),
+                secondary: Icon(Icons.fingerprint, color: Palette.brand),
                 title: Text(s.appLock, style: type.body()),
                 subtitle: Text(s.appLockHelp, style: type.small()),
                 value: app.lockEnabled,
@@ -154,7 +167,7 @@ class MeScreen extends StatelessWidget {
         const SizedBox(height: 16),
         OutlinedButton.icon(
           onPressed: app.signOut,
-          icon: const Icon(Icons.logout, color: Palette.danger),
+          icon: Icon(Icons.logout, color: Palette.danger),
           style: OutlinedButton.styleFrom(foregroundColor: Palette.danger),
           label: Text(s.signOut),
         ),
@@ -172,7 +185,7 @@ class MeScreen extends StatelessWidget {
 }
 
 List<Widget> _between(List<Widget> rows) => [
-  for (final (i, row) in rows.indexed) ...[if (i > 0) const Divider(height: 1, color: Palette.hairline), row],
+  for (final (i, row) in rows.indexed) ...[if (i > 0) Divider(height: 1, color: Palette.hairline), row],
 ];
 
 /// A row that opens another screen, or with [onTap] does something else, such as opening a web page
@@ -263,8 +276,42 @@ class _LanguageChoice extends StatelessWidget {
     onSelectionChanged: (value) => onChanged(value.first),
     style: SegmentedButton.styleFrom(
       selectedBackgroundColor: Palette.brandTint,
-      selectedForegroundColor: Palette.brand,
-      side: const BorderSide(color: Palette.border),
+      selectedForegroundColor: Palette.brandText,
+      side: BorderSide(color: Palette.border),
     ),
   );
+}
+
+class _AppearanceChoice extends StatelessWidget {
+  const _AppearanceChoice(this.appearance, {required this.onChanged});
+
+  final String appearance;
+  final void Function(String appearance) onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final s = app.s;
+    return SegmentedButton<String>(
+      showSelectedIcon: false,
+      segments: [
+        ButtonSegment(value: 'light', icon: const Icon(Icons.light_mode_outlined), label: Text(s.appearanceLight)),
+        ButtonSegment(value: 'dark', icon: const Icon(Icons.dark_mode_outlined), label: Text(s.appearanceDark)),
+        ButtonSegment(
+          value: 'system',
+          icon: const Icon(Icons.brightness_auto_outlined),
+          label: Text(s.appearanceSystem),
+        ),
+      ],
+      selected: {appearance},
+      onSelectionChanged: (value) => onChanged(value.first),
+      style: SegmentedButton.styleFrom(
+        selectedBackgroundColor: Palette.brandTint,
+        selectedForegroundColor: Palette.brandText,
+        foregroundColor: Palette.ink,
+        side: BorderSide(color: Palette.border),
+        textStyle: app.type.small(),
+      ),
+    );
+  }
 }

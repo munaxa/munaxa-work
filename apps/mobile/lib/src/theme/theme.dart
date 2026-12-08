@@ -1,31 +1,41 @@
 import 'package:flutter/material.dart';
 
 /// Munaxa Work's colours on the phone: the owner's 30 November design (a deep burgundy band, the
-/// Work burgundy for actions, a warm grey page and white cards). Every text colour here passes
-/// WCAG 2.2 AA on the surface it is used on.
+/// Work burgundy for actions, a warm grey page and white cards), and its dark twin (owner, 8 Dec
+/// 2026: "light/dark with option to user light/dark/follow system"). Every text colour passes
+/// WCAG 2.2 AA on the surface it is used on, in both; `brandText` is the burgundy for words, lighter
+/// in the dark so it stays readable on a dark card.
 abstract final class Palette {
-  static const band = Color(0xFF3B0D22);
-  static const brand = Color(0xFF6E1E43);
-  static const page = Color(0xFFF6F4F5);
-  static const card = Color(0xFFFFFFFF);
-  static const ink = Color(0xFF1A1A1F);
-  static const muted = Color(0xFF5F5A63);
-  static const hairline = Color(0xFFF0ECEE);
-  static const border = Color(0xFFD9D2D6);
-  static const onBand = Color(0xFFFFFFFF);
-  static const onBandMuted = Color(0xFFE8CFDB);
-  static const avatar = Color(0xFFEAE4F0);
-  static const brandTint = Color(0xFFF7EEF2);
+  /// Whether the dark colours are in use. Set by the app from the person's choice; every colour
+  /// below follows it.
+  static bool dark = false;
 
-  static const okBg = Color(0xFFE7F4EA);
-  static const okInk = Color(0xFF1E6B34);
-  static const waitBg = Color(0xFFFDF0E1);
-  static const waitInk = Color(0xFF8A4B00);
-  static const infoBg = Color(0xFFE8EEF8);
-  static const infoInk = Color(0xFF24477A);
-  static const neutralBg = Color(0xFFF1EEF0);
-  static const neutralInk = Color(0xFF4A4450);
-  static const danger = Color(0xFFA1262B);
+  static Color _pick(int light, int night) => Color(dark ? night : light);
+
+  static Color get band => _pick(0xFF3B0D22, 0xFF2B0A19);
+  static Color get brand => _pick(0xFF6E1E43, 0xFFB8457A);
+  static Color get brandText => _pick(0xFF6E1E43, 0xFFE79BBE);
+  static Color get page => _pick(0xFFF6F4F5, 0xFF141113);
+  static Color get card => _pick(0xFFFFFFFF, 0xFF211C20);
+  static Color get ink => _pick(0xFF1A1A1F, 0xFFF3EFF1);
+  static Color get muted => _pick(0xFF5F5A63, 0xFFB9B0B6);
+  static Color get hairline => _pick(0xFFF0ECEE, 0xFF2C2529);
+  static Color get border => _pick(0xFFD9D2D6, 0xFF4A4046);
+  static Color get onBand => const Color(0xFFFFFFFF);
+  static Color get onBandMuted => const Color(0xFFE8CFDB);
+  static Color get avatar => _pick(0xFFEAE4F0, 0xFF3A3040);
+  static Color get brandTint => _pick(0xFFF7EEF2, 0xFF3B2130);
+
+  static Color get okBg => _pick(0xFFE7F4EA, 0xFF16301F);
+  static Color get okInk => _pick(0xFF1E6B34, 0xFF8FD6A4);
+  static Color get waitBg => _pick(0xFFFDF0E1, 0xFF3A2810);
+  static Color get waitInk => _pick(0xFF8A4B00, 0xFFF2B66B);
+  static Color get infoBg => _pick(0xFFE8EEF8, 0xFF1A2638);
+  static Color get infoInk => _pick(0xFF24477A, 0xFF9CBDF0);
+  static Color get neutralBg => _pick(0xFFF1EEF0, 0xFF2A2428);
+  static Color get neutralInk => _pick(0xFF4A4450, 0xFFD6CDD3);
+  static Color get danger => _pick(0xFFA1262B, 0xFFF07A7F);
+  static Color get dangerBg => _pick(0xFFFBE9EA, 0xFF3A1719);
 }
 
 /// Type: Sora for headings and Inter for text in English; IBM Plex Sans Arabic for both in Arabic.
@@ -46,23 +56,23 @@ class AppType {
     height: height,
   );
 
-  TextStyle display({Color color = Palette.ink}) =>
-      _style('Sora', 28, _arabic ? FontWeight.w700 : FontWeight.w600, color, height: 1.2);
-  TextStyle title({Color color = Palette.ink}) =>
-      _style('Sora', 24, _arabic ? FontWeight.w700 : FontWeight.w600, color, height: 1.25);
-  TextStyle heading({Color color = Palette.ink}) =>
-      _style('Sora', 17, _arabic ? FontWeight.w700 : FontWeight.w600, color, height: 1.3);
-  TextStyle figure({Color color = Palette.ink, double size = 20}) =>
-      _style('Sora', size, FontWeight.w600, color, height: 1.2);
-  TextStyle body({Color color = Palette.ink, FontWeight weight = FontWeight.w400}) =>
-      _style('Inter', 15, weight, color, height: 1.4);
-  TextStyle strong({Color color = Palette.ink}) => body(color: color, weight: FontWeight.w600);
-  TextStyle small({Color color = Palette.muted, FontWeight weight = FontWeight.w400}) =>
-      _style('Inter', 13, weight, color, height: 1.4);
-  TextStyle tiny({Color color = Palette.muted, FontWeight weight = FontWeight.w400}) =>
-      _style('Inter', 12, weight, color, height: 1.3);
-  TextStyle button({Color color = Palette.onBand}) =>
-      _style('Inter', 17, FontWeight.w600, color, height: 1.2);
+  TextStyle display({Color? color}) =>
+      _style('Sora', 28, _arabic ? FontWeight.w700 : FontWeight.w600, color ?? Palette.ink, height: 1.2);
+  TextStyle title({Color? color}) =>
+      _style('Sora', 24, _arabic ? FontWeight.w700 : FontWeight.w600, color ?? Palette.ink, height: 1.25);
+  TextStyle heading({Color? color}) =>
+      _style('Sora', 17, _arabic ? FontWeight.w700 : FontWeight.w600, color ?? Palette.ink, height: 1.3);
+  TextStyle figure({Color? color, double size = 20}) =>
+      _style('Sora', size, FontWeight.w600, color ?? Palette.ink, height: 1.2);
+  TextStyle body({Color? color, FontWeight weight = FontWeight.w400}) =>
+      _style('Inter', 15, weight, color ?? Palette.ink, height: 1.4);
+  TextStyle strong({Color? color}) => body(color: color, weight: FontWeight.w600);
+  TextStyle small({Color? color, FontWeight weight = FontWeight.w400}) =>
+      _style('Inter', 13, weight, color ?? Palette.muted, height: 1.4);
+  TextStyle tiny({Color? color, FontWeight weight = FontWeight.w400}) =>
+      _style('Inter', 12, weight, color ?? Palette.muted, height: 1.3);
+  TextStyle button({Color? color}) =>
+      _style('Inter', 17, FontWeight.w600, color ?? Palette.onBand, height: 1.2);
 }
 
 ThemeData buildTheme(String language) {
@@ -70,11 +80,14 @@ ThemeData buildTheme(String language) {
   final base = ThemeData(
     useMaterial3: true,
     colorScheme: ColorScheme.fromSeed(
+      brightness: Palette.dark ? Brightness.dark : Brightness.light,
       seedColor: Palette.brand,
       primary: Palette.brand,
       onPrimary: Palette.onBand,
       surface: Palette.page,
       onSurface: Palette.ink,
+      surfaceContainerHigh: Palette.card,
+      surfaceContainerHighest: Palette.card,
       error: Palette.danger,
     ),
     scaffoldBackgroundColor: Palette.page,
@@ -82,6 +95,10 @@ ThemeData buildTheme(String language) {
   );
   return base.copyWith(
     textTheme: base.textTheme.apply(bodyColor: Palette.ink, displayColor: Palette.ink),
+    // Words in burgundy (a "text" button) use the readable burgundy, lighter in the dark.
+    textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(foregroundColor: Palette.brandText)),
+    dialogTheme: DialogThemeData(backgroundColor: Palette.card),
+    bottomSheetTheme: BottomSheetThemeData(backgroundColor: Palette.page),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         backgroundColor: Palette.brand,
@@ -95,7 +112,7 @@ ThemeData buildTheme(String language) {
       style: OutlinedButton.styleFrom(
         foregroundColor: Palette.ink,
         minimumSize: const Size.fromHeight(48),
-        side: const BorderSide(color: Palette.border),
+        side: BorderSide(color: Palette.border),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         textStyle: type.strong(),
       ),
@@ -112,15 +129,15 @@ ThemeData buildTheme(String language) {
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Palette.border),
+        borderSide: BorderSide(color: Palette.border),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Palette.border),
+        borderSide: BorderSide(color: Palette.border),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Palette.brand, width: 2),
+        borderSide: BorderSide(color: Palette.brand, width: 2),
       ),
     ),
     navigationBarTheme: NavigationBarThemeData(
@@ -130,13 +147,13 @@ ThemeData buildTheme(String language) {
       height: 68,
       labelTextStyle: WidgetStateProperty.resolveWith(
         (states) => type.tiny(
-          color: states.contains(WidgetState.selected) ? Palette.brand : Palette.muted,
+          color: states.contains(WidgetState.selected) ? Palette.brandText : Palette.muted,
           weight: states.contains(WidgetState.selected) ? FontWeight.w600 : FontWeight.w400,
         ),
       ),
       iconTheme: WidgetStateProperty.resolveWith(
         (states) =>
-            IconThemeData(color: states.contains(WidgetState.selected) ? Palette.brand : Palette.muted),
+            IconThemeData(color: states.contains(WidgetState.selected) ? Palette.brandText : Palette.muted),
       ),
     ),
   );

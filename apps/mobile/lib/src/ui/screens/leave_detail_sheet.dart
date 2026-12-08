@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../../api/models.dart';
+import '../../l10n/formats.dart';
 import '../../theme/theme.dart';
 import '../widgets/common.dart';
+import '../widgets/document_viewer.dart';
 import '../widgets/leave_widgets.dart';
 
 /// One approval step as the employee sees it: who, and where it stands.
@@ -116,6 +118,14 @@ class LeaveDetail extends StatelessWidget {
             ].join(' · '),
             style: type.small(),
           ),
+          if (request.hasDocument)
+            DocumentsButton(
+              files: () => app.api.get(
+                '/me/leave/requests/${Uri.encodeComponent(request.id)}/documents',
+                AttachedFile.list,
+              ),
+              filePath: '/me/leave/requests/${Uri.encodeComponent(request.id)}/document',
+            ),
           SectionTitle(s.approvals),
           ApprovalSteps(lines: lines, waiting: request.waiting, managerName: managerName),
           if (request.comment != null && request.comment!.trim().isNotEmpty) ...[
@@ -130,6 +140,17 @@ class LeaveDetail extends StatelessWidget {
               icon: const Icon(Icons.close),
               label: Text(s.cancelRequest),
             ),
+          ],
+          if (request.canCancelApproved(Formats.civil(DateTime.now()))) ...[
+            const SizedBox(height: 20),
+            OutlinedButton.icon(
+              onPressed: () => Navigator.pop(context, true),
+              style: OutlinedButton.styleFrom(foregroundColor: Palette.danger),
+              icon: const Icon(Icons.work_outline),
+              label: Text(s.cameToWorkCancel),
+            ),
+            const SizedBox(height: 6),
+            Text(s.cameToWorkHelp, style: type.small()),
           ],
         ],
       ),
@@ -180,7 +201,7 @@ class ApprovalSteps extends StatelessWidget {
       child: Column(
         children: [
           for (final (i, line) in lines.indexed) ...[
-            if (i > 0) const Divider(height: 12, color: Palette.hairline),
+            if (i > 0) Divider(height: 12, color: Palette.hairline),
             () {
               final (label, tone, icon) = status(line);
               final ink = switch (tone) {

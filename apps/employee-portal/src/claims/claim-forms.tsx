@@ -5,8 +5,11 @@ import { raiseClaim } from '../app/claim-actions';
 import { named, type Language, type Translate } from '../shell/locale';
 import type { ClaimTypeView } from './views';
 
+/** The three kinds of claim the forms offer (work from home since 8 Dec 2026). */
+export type ClaimKindShown = 'overtime' | 'expense' | 'remote_work';
+
 /**
- * Claiming overtime, or a reimbursement (ADR-0087). The type, the day, then the times and project
+ * Claiming overtime, a reimbursement, or a day of work from home (ADR-0087). The type, the day, then the times and project
  * for overtime or the amount for an expense, a document such as a receipt, and a note. Whose claim
  * it is was settled when the reader signed in.
  */
@@ -16,7 +19,7 @@ export const ClaimForm = ({
   t,
   language,
 }: {
-  readonly kind: 'overtime' | 'expense';
+  readonly kind: ClaimKindShown;
   readonly types: readonly ClaimTypeView[];
   readonly t: Translate;
   readonly language: Language;
@@ -36,11 +39,7 @@ export const ClaimForm = ({
         <input type="hidden" name="lang" value={language} />
         <input type="hidden" name="kind" value={kind} />
         <TypeAndDate kind={kind} offered={offered} t={t} language={language} />
-        {kind === 'overtime' ? (
-          <OvertimeFields t={t} />
-        ) : (
-          <ExpenseFields t={t} currency={offered[0]?.currency ?? 'JOD'} />
-        )}
+        <KindFields kind={kind} t={t} currency={offered[0]?.currency ?? 'JOD'} />
         <Field
           label={t('claims.document')}
           htmlFor={`${kind}-document`}
@@ -50,6 +49,7 @@ export const ClaimForm = ({
             id={`${kind}-document`}
             name="document"
             type="file"
+            multiple
             accept="application/pdf,image/jpeg,image/png"
           />
         </Field>
@@ -70,7 +70,7 @@ const TypeAndDate = ({
   t,
   language,
 }: {
-  readonly kind: 'overtime' | 'expense';
+  readonly kind: ClaimKindShown;
   readonly offered: readonly ClaimTypeView[];
   readonly t: Translate;
   readonly language: Language;
@@ -91,6 +91,21 @@ const TypeAndDate = ({
     </Field>
   </div>
 );
+
+/** Times for overtime, an amount for an expense, nothing more for a day at home. */
+const KindFields = ({
+  kind,
+  t,
+  currency,
+}: {
+  readonly kind: ClaimKindShown;
+  readonly t: Translate;
+  readonly currency: string;
+}): ReactNode => {
+  if (kind === 'overtime') return <OvertimeFields t={t} />;
+  if (kind === 'expense') return <ExpenseFields t={t} currency={currency} />;
+  return <p className="text-sm text-muted-foreground">{t('claims.remote_work.help')}</p>;
+};
 
 const OvertimeFields = ({ t }: { readonly t: Translate }): ReactNode => (
   <>

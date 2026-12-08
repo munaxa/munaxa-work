@@ -43,6 +43,7 @@ export const ColorChip = ({
 export const KIND_SWATCH: Readonly<Record<string, string>> = {
   overtime: 'border-violet-200 bg-violet-50 text-violet-800',
   expense: 'border-teal-200 bg-teal-50 text-teal-800',
+  remote_work: 'border-sky-200 bg-sky-50 text-sky-800',
 };
 
 /** A left edge in the colour of where a request or claim stands. */

@@ -3,6 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import 'common.dart';
+import '../../api/work_api.dart';
+import '../../app/app_state.dart';
+import '../../l10n/strings.dart';
 import '../../theme/theme.dart';
 
 /// The largest document the API takes, and the kinds it takes (ADR-0086).
@@ -46,57 +49,106 @@ Future<PickedDocument?> takeDocumentPhoto() async {
   return (name: name, bytes: await photo.readAsBytes(), mediaType: 'image/jpeg');
 }
 
-/// The optional document: a button to choose a file and one to take a photo, or the chosen
-/// document's name and a way to take it off again.
-class DocumentRow extends StatelessWidget {
-  const DocumentRow({
+/// At most this many documents on one request or claim (owner, 8 Dec 2026: "many attachments").
+const maxDocuments = 5;
+
+/// One more document, checked for size. Returns the text to show when it could not be added, or
+/// `null` when it was added or the person backed out.
+Future<String?> addDocument(
+  S s,
+  List<PickedDocument> documents,
+  Future<PickedDocument?> Function() pick,
+) async {
+  if (documents.length >= maxDocuments) return s.tooManyDocuments;
+  final PickedDocument? document;
+  try {
+    document = await pick();
+  } on Object {
+    // No camera, or the person refused the camera or files permission: nothing is attached.
+    return s.couldNotAttach;
+  }
+  if (document == null) return null;
+  if (document.bytes.length > maxDocument) return s.documentTooLarge;
+  documents.add(document);
+  return null;
+}
+
+/// Every document, uploaded first and one by one: the request or claim names what came back, and
+/// only this person's request for this job can claim them (ADR-0086). The ids on success, or the
+/// failure that stopped it.
+Future<(List<String>?, ApiResult<Object?>?)> uploadDocuments(AppState app, List<PickedDocument> documents) async {
+  final ids = <String>[];
+  for (final document in documents) {
+    final stored = await app.api.upload(
+      '/me/leave/documents',
+      document.bytes,
+      mediaType: document.mediaType,
+      fileName: document.name,
+      parse: (json) => (json as Map<String, Object?>?)?['attachmentId'] as String?,
+    );
+    if (stored is! ApiOk<String?>) return (null, stored);
+    final id = stored.value;
+    if (id != null) ids.add(id);
+  }
+  return (ids, null);
+}
+
+/// The documents: each chosen one with a way to take it off, then a button to take a photo and one
+/// to choose a file, until there are [maxDocuments]. Photos and files can be mixed.
+class DocumentsBox extends StatelessWidget {
+  const DocumentsBox({
     super.key,
-    required this.name,
+    required this.names,
     required this.onPickFile,
     required this.onTakePhoto,
     required this.onRemove,
   });
 
-  final String? name;
+  final List<String> names;
   final VoidCallback onPickFile;
   final VoidCallback onTakePhoto;
-  final VoidCallback onRemove;
+  final void Function(int index) onRemove;
 
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
     final s = app.s;
-    if (name == null) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(s.attachDocument, style: app.type.small(weight: FontWeight.w600)),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(s.attachDocuments, style: app.type.small(weight: FontWeight.w600)),
+        for (final (index, name) in names.indexed)
+          Row(
+            children: [
+              Icon(Icons.description_outlined, color: Palette.brand),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(name, style: app.type.body(), overflow: TextOverflow.ellipsis),
+              ),
+              IconButton(
+                tooltip: s.removeDocument,
+                onPressed: () => onRemove(index),
+                icon: const Icon(Icons.close),
+              ),
+            ],
+          ),
+        if (names.length < maxDocuments) ...[
           const SizedBox(height: 8),
           // One above the other: side by side they do not fit a narrow phone in larger text.
           OutlinedButton.icon(
             onPressed: onTakePhoto,
             icon: const Icon(Icons.photo_camera_outlined),
-            label: Text(s.takePhoto),
+            label: Text(names.isEmpty ? s.takePhoto : s.takeAnotherPhoto),
           ),
           const SizedBox(height: 8),
           OutlinedButton.icon(
             onPressed: onPickFile,
             icon: const Icon(Icons.attach_file),
-            label: Text(s.chooseFile),
+            label: Text(names.isEmpty ? s.chooseFile : s.chooseAnotherFile),
           ),
-          const SizedBox(height: 4),
-          Text(s.attachDocumentHelp, style: app.type.small(color: Palette.muted)),
         ],
-      );
-    }
-    return Row(
-      children: [
-        const Icon(Icons.description_outlined, color: Palette.brand),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(name!, style: app.type.body(), overflow: TextOverflow.ellipsis),
-        ),
-        IconButton(tooltip: s.removeDocument, onPressed: onRemove, icon: const Icon(Icons.close)),
+        const SizedBox(height: 4),
+        Text(s.attachDocumentHelp, style: app.type.small(color: Palette.muted)),
       ],
     );
   }

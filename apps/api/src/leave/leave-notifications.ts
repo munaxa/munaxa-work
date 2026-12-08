@@ -56,6 +56,8 @@ export interface LeavePayload {
   readonly awaiting?: unknown;
   /** False when the rule needs no approval: the request is approved as it is sent. */
   readonly needsApproval?: unknown;
+  /** On a claim: 'overtime', 'expense' or 'remote_work', so the push names it. Absent on older events. */
+  readonly kind?: unknown;
 }
 
 interface Holder {
@@ -140,13 +142,31 @@ const managerDeliveries = (eventName: string, payload: LeavePayload): readonly D
     : [{ to: 'manager', email: SUBMITTED, push: 'leave.waiting' }];
 };
 
+/**
+ * A claim's push names its kind (owner, 8 Dec 2026): `claim.waiting` becomes `overtime.waiting` or
+ * `expense.waiting`. An event without a known kind (raised before this) keeps the generic text.
+ */
+const named = (delivery: Delivery, kind: unknown): Delivery => {
+  if (
+    !delivery.push.startsWith('claim.') ||
+    (kind !== 'overtime' && kind !== 'expense' && kind !== 'remote_work')
+  ) {
+    return delivery;
+  }
+  return { ...delivery, push: delivery.push.replace(/^claim\./u, `${kind}.`) as PushTemplateKey };
+};
+
 export const deliveriesFor = (eventName: string, payload: LeavePayload): readonly Delivery[] => {
   const outcome = OUTCOMES[eventName];
-  if (outcome !== undefined) return [outcome];
+  if (outcome !== undefined) return [named(outcome, payload.kind)];
   const progress = PROGRESS[eventName];
   // Approved as it was sent: the approval that follows is the only news, and nobody is asked.
   if (progress === undefined || payload.needsApproval === false) return [];
-  return [...managerDeliveries(eventName, payload), { to: 'employee', push: progress }];
+  const all: readonly Delivery[] = [
+    ...managerDeliveries(eventName, payload),
+    { to: 'employee', push: progress },
+  ];
+  return all.map((delivery) => named(delivery, payload.kind));
 };
 
 const today = (): string => new Date().toISOString().slice(0, 10);

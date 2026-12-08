@@ -21,6 +21,7 @@ import {
   Actor,
 } from './frame';
 import { DASH, count, day, instant, minutes, reference } from './exact';
+import { LeaveFiles } from './file-links';
 import { nameIn, type Language } from './locale';
 import { standingHref } from './register';
 import type { JobPerson } from '../shell/choices';
@@ -191,13 +192,12 @@ const Given = ({
 /** The attached document, opened through HR's own door (ADR-0086). */
 const documentLink = (t: LeaveProps['t'], request: LeaveRequestView): ReactNode =>
   request.hasDocument === true ? (
-    <a
+    <LeaveFiles
       className="underline underline-offset-4"
+      listPath={`/leave/requests/${encodeURIComponent(request.leaveRequestId)}/documents`}
       href={`/leave/requests/${encodeURIComponent(request.leaveRequestId)}/document`}
-      download
-    >
-      {t('admin.leaveDocument.open')}
-    </a>
+      label={t('admin.leaveDocument.open')}
+    />
   ) : undefined;
 
 /**

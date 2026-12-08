@@ -24,14 +24,43 @@ class _MunaxaWorkAppState extends State<MunaxaWorkApp> with WidgetsBindingObserv
   /// While the app is not in front, its screens are covered, so the app switcher shows the brand
   /// and not a name, a balance or a team's leave.
   bool _covered = false;
+
+  /// The colours last drawn: when they change, every screen is drawn again, open sheets included.
+  bool _drawnDark = Palette.dark;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    widget.app.addListener(_onAppChanged);
+  }
+
+  /// "As the phone": the phone switched between light and dark.
+  @override
+  void didChangePlatformBrightness() {
+    if (widget.app.applyAppearance()) _onAppChanged();
+  }
+
+  void _onAppChanged() {
+    if (_drawnDark == Palette.dark) return;
+    _drawnDark = Palette.dark;
+    // Most screens draw again because they read the app's state; a few colours are read without
+    // it, so every element is asked once, after this frame.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      void redraw(Element element) {
+        element.markNeedsBuild();
+        element.visitChildren(redraw);
+      }
+
+      (context as Element).visitChildren(redraw);
+    });
+    setState(() {});
   }
 
   @override
   void dispose() {
+    widget.app.removeListener(_onAppChanged);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -59,6 +88,8 @@ class _MunaxaWorkAppState extends State<MunaxaWorkApp> with WidgetsBindingObserv
             title: 'Munaxa Work',
             debugShowCheckedModeBanner: false,
             theme: buildTheme(app.language),
+            // The palette already follows the person's choice (light, dark or as the phone).
+            themeMode: ThemeMode.light,
             // A language switch changes the fonts; a cross-fade between two scripts looks broken.
             themeAnimationDuration: Duration.zero,
             locale: Locale(app.language),
@@ -71,7 +102,7 @@ class _MunaxaWorkAppState extends State<MunaxaWorkApp> with WidgetsBindingObserv
                 if (app.session.phase == SessionPhase.signedIn && !app.locked)
                   Positioned(top: 0, left: 0, right: 0, child: PushBanner(app: app)),
                 if (_covered)
-                  const Positioned.fill(
+                  Positioned.fill(
                     child: ColoredBox(
                       color: Palette.band,
                       child: Center(child: Icon(Icons.lock_outline, color: Palette.onBand, size: 40)),
@@ -88,7 +119,7 @@ class _MunaxaWorkAppState extends State<MunaxaWorkApp> with WidgetsBindingObserv
   Widget _home(AppState app) {
     switch (app.session.phase) {
       case SessionPhase.starting:
-        return const Scaffold(backgroundColor: Palette.band);
+        return Scaffold(backgroundColor: Palette.band);
       case SessionPhase.signedOut:
       case SessionPhase.signingIn:
         return const SignInScreen();
@@ -96,7 +127,7 @@ class _MunaxaWorkAppState extends State<MunaxaWorkApp> with WidgetsBindingObserv
         if (app.locked) return const LockScreen();
         if (app.noCompany || app.profileFailed) return const NoCompanyScreen();
         if (app.profile == null) {
-          return const Scaffold(
+          return Scaffold(
             body: Center(child: CircularProgressIndicator(color: Palette.brand)),
           );
         }

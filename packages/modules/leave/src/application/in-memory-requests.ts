@@ -288,6 +288,28 @@ export class InMemoryAttachmentStore {
     return Promise.resolve(row === undefined ? undefined : withoutContent(row));
   }
 
+  public allForRequest(
+    transaction: Transaction,
+    leaveRequestId: string,
+  ): Promise<readonly LeaveAttachmentState[]> {
+    return Promise.resolve(
+      scoped(this.rows, transaction)
+        .filter((one) => one.leaveRequestId === leaveRequestId)
+        .map(withoutContent),
+    );
+  }
+
+  public allForClaim(
+    transaction: Transaction,
+    leaveClaimId: string,
+  ): Promise<readonly LeaveAttachmentState[]> {
+    return Promise.resolve(
+      scoped(this.rows, transaction)
+        .filter((one) => one.leaveClaimId === leaveClaimId)
+        .map(withoutContent),
+    );
+  }
+
   public forRequest(
     transaction: Transaction,
     leaveRequestId: string,

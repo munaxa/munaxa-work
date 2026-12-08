@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../theme/theme.dart';
 import '../widgets/common.dart';
 import 'home_screen.dart';
 import 'leave_screen.dart';
@@ -50,8 +51,8 @@ class _ShellState extends State<Shell> {
         ),
       ),
       bottomNavigationBar: DecoratedBox(
-        decoration: const BoxDecoration(
-          border: Border(top: BorderSide(color: Color(0xFFEBE6E9))),
+        decoration: BoxDecoration(
+          border: Border(top: BorderSide(color: Palette.hairline)),
         ),
         child: NavigationBar(
           selectedIndex: index,

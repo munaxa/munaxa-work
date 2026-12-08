@@ -140,6 +140,8 @@ export class LeaveClaimRepository implements ClaimStore {
         where c.tenant_id = $1 and c.deleted_at is null
           and ($2::uuid[] is null or c.employment_id = any($2::uuid[]))
           and ($3::text is null or c.state = $3)
+          and ($5::text is null or c.kind = $5)
+          and ($6::date is null or c.work_date = $6::date)
         order by c.work_date desc, c.id desc
         limit $4`,
       [
@@ -147,6 +149,8 @@ export class LeaveClaimRepository implements ClaimStore {
         filter.employmentIds === undefined ? null : [...filter.employmentIds],
         filter.state ?? null,
         filter.limit,
+        filter.kind ?? null,
+        filter.workDate ?? null,
       ],
     );
     return rows.map(toClaim);

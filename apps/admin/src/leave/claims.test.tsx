@@ -35,6 +35,13 @@ const claim = (over: Partial<ClaimView>): ClaimView => ({
   approvalSteps: ['line_manager', 'hr'],
   awaiting: 'hr',
   hasDocument: true,
+  documents: [
+    {
+      attachmentId: '0190a0a0-0000-7000-8000-0000000000d1',
+      fileName: 'receipt.pdf',
+      mediaType: 'application/pdf',
+    },
+  ],
   requestedAt: '2026-06-10T08:00:00.000Z',
   version: 2,
   decisions: [],
@@ -54,6 +61,7 @@ const OVERTIME: ClaimView = {
   approvalSteps: ['line_manager', 'hr'],
   awaiting: 'line_manager',
   hasDocument: false,
+  documents: [],
   requestedAt: '2026-06-14T20:00:00.000Z',
   version: 1,
   decisions: [],

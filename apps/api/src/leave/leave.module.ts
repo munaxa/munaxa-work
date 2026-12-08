@@ -9,6 +9,7 @@ import {
   LeaveRequestController,
   LeaveRunController,
   LeaveTypeController,
+  MyLeaveCancellationController,
   MyLeaveController,
   TeamLeaveController,
   LeaveApprovalStepController,
@@ -55,6 +56,7 @@ import { IdentityModule } from '../identity/identity.module.js';
     LeavePolicyController,
     // `me/leave` and `my-team/leave` own prefixes nobody else declares, so their position is free.
     MyLeaveController,
+    MyLeaveCancellationController,
     TeamLeaveController,
     LeaveApprovalStepController,
     LeaveDocumentController,

@@ -14,6 +14,9 @@ export interface ClaimFilter {
   /** Only these jobs; absent means the whole company. An empty list finds nothing. */
   readonly employmentIds?: readonly string[];
   readonly state?: ClaimStateName;
+  /** Only this kind, and only this day (a day of work from home, security review L-4). */
+  readonly kind?: ClaimKind;
+  readonly workDate?: string;
   readonly limit: number;
 }
 

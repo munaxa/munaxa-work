@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
+  ArrayMaxSize,
   IsArray,
   IsIn,
   IsInt,
@@ -133,6 +134,16 @@ export class OwnRequestBody {
   @IsOptional()
   @IsUUID()
   public readonly attachmentId?: string;
+
+  @ApiPropertyOptional({
+    description: 'Several uploads (owner, 8 Dec 2026): at most five, with attachmentId.',
+    type: [String],
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(5)
+  @IsUUID('all', { each: true })
+  public readonly attachmentIds?: string[];
 }
 
 /** The register's form: an administrator raising leave for a named employment. */

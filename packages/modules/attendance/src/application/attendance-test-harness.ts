@@ -110,6 +110,16 @@ export class FakeEmployment implements EmploymentDirectoryPort {
  */
 export class FakeLeave implements LeaveDirectoryPort {
   private answer: LeaveCoverage = { known: false };
+  private readonly remoteDays = new Set<string>();
+
+  /** An approved day of work from home for this job. */
+  public approveRemoteWork(employmentId: string, onDate: string): void {
+    this.remoteDays.add(`${employmentId}|${onDate}`);
+  }
+
+  public remoteWorkOn(employmentId: string, onDate: string): Promise<boolean> {
+    return Promise.resolve(this.remoteDays.has(`${employmentId}|${onDate}`));
+  }
 
   public unknown(): void {
     this.answer = { known: false };

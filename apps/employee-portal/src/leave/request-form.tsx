@@ -74,6 +74,7 @@ const LeaveForm = ({
           id="document"
           name="document"
           type="file"
+          multiple
           accept="application/pdf,image/jpeg,image/png"
         />
       </Field>

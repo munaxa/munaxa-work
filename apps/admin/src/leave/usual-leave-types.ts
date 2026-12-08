@@ -19,7 +19,10 @@ import type { ApprovalStep } from './step-values';
  * - Death of a first-degree relative: 3 days; second degree: 2 days (Art. 66, 2019).
  * - Hajj: up to 14 days on full pay, once, after five years of service (Art. 61). "Once in a
  *   working life" is not something a rule can count yet, so HR checks it at the HR step.
- * - Marriage, official mission and work from home are company practice, not law.
+ * - Marriage and official mission are company practice, not law.
+ *
+ * Work from home is not leave (owner, 8 Dec 2026): it is its own request beside overtime, takes no
+ * leave days and counts as a working day, so it is not offered here.
  *
  * "Extra hours" from the same list is left out on purpose: overtime is already its own request
  * (Overtime claim, ADR-0087), and a second way to record it would count the same hours twice.
@@ -128,14 +131,6 @@ export const USUAL_LEAVE_TYPES: readonly UsualLeaveType[] = [
   {
     code: 'official-mission',
     name: { en: 'Official mission', ar: 'مهمة رسمية' },
-    unit: 'days',
-    paid: true,
-    steps: MANAGER_THEN_HR,
-    limits: { maximumBackdateDays: 7 },
-  },
-  {
-    code: 'work-from-home',
-    name: { en: 'Work from home', ar: 'العمل من المنزل' },
     unit: 'days',
     paid: true,
     steps: MANAGER_THEN_HR,

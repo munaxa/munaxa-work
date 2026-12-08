@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
+  ArrayMaxSize,
   IsArray,
   IsBoolean,
   IsIn,
@@ -142,6 +143,16 @@ export class OwnClaimBody {
   @IsOptional()
   @IsUUID()
   public readonly attachmentId?: string;
+
+  @ApiPropertyOptional({
+    description: 'Several uploads (owner, 8 Dec 2026): at most five, with attachmentId.',
+    type: [String],
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(5)
+  @IsUUID('all', { each: true })
+  public readonly attachmentIds?: string[];
 }
 
 export class WithdrawClaimBody extends VersionedBody {}

@@ -117,7 +117,7 @@ const targets = async (
  * identical digest, the row is left alone, and the caller is told `unchanged` rather than being
  * shown a write that did nothing.
  */
-const recalculateOne = async (
+export const recalculateOne = async (
   transaction: Transaction,
   dependencies: AttendanceDependencies,
   state: AttendanceDayState,

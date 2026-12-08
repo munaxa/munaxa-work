@@ -18,14 +18,15 @@ import type { AttendanceDependencies } from './attendance-dependencies.js';
 import { AttendancePermissions } from './attendance-permissions.js';
 import { DEFAULT_ZONE, zoneFor } from './expectation-resolution.js';
 import { recordEventHandler, type EventRecorded } from './ingest.use-case.js';
+import { ownDaysOf, recalculateOwnDay } from './own-day-now.js';
+import { placeOfOwnPunch } from './punch-place.js';
 import type { PunchLocation } from '../domain/time-event.js';
-import { checkPunchPlace, sitesFor, type WorkSiteState } from '../domain/work-site.js';
+import { sitesFor, type WorkSiteState } from '../domain/work-site.js';
 import {
   currentPunches,
   MAX_OWN_RANGE_DAYS,
   OWN_EVENT_KINDS,
   OWN_PUNCH_PURPOSES,
-  ownDayView,
   ownRange,
   purposeField,
   purposeMetadata,
@@ -157,10 +158,7 @@ const readOwn = async (
     ...(await dependencies.stores.events.forDay(transaction, own, today)),
   ];
   // Re-checked rather than trusted: an access decision should not rest on a store filter.
-  const days = found.items
-    .filter((day) => day.employmentId === own)
-    .sort((left, right) => left.attendanceDate.localeCompare(right.attendanceDate))
-    .map(ownDayView);
+  const days = await ownDaysOf(transaction, dependencies, own, found.items);
 
   const sites = await dependencies.stores.workSites.all(transaction);
   const rule = await dependencies.stores.siteRules.forEmployment(transaction, own);
@@ -192,6 +190,10 @@ export const readMyAttendanceHandler = (
       readOwn(transaction, dependencies, own, query),
     );
 
+    // An approved day at home: the app neither asks for the location nor blocks a punch without it.
+    if (view.locationRequired && (await dependencies.leave.remoteWorkOn(own, view.today))) {
+      return success({ ...view, locationRequired: false, workFromHomeToday: true });
+    }
     return success(view);
   },
 });
@@ -221,13 +223,7 @@ export const recordMyPunchHandler = (
 
       if (own === undefined) return conflicted('no_own_employment');
 
-      const place = await dependencies.unitOfWork.execute(async (transaction) =>
-        checkPunchPlace(
-          await dependencies.stores.workSites.all(transaction),
-          await dependencies.stores.siteRules.forEmployment(transaction, own),
-          command.location,
-        ),
-      );
+      const place = await placeOfOwnPunch(dependencies, own, command);
 
       if (!place.ok) return refusedBy(place.error);
 
@@ -241,7 +237,8 @@ export const recordMyPunchHandler = (
         ...(command.capturedOffline === undefined
           ? {}
           : { capturedOffline: command.capturedOffline }),
-        ...evidenceOf(place.value.site, command.location),
+        // At home on an approved day: no site, and where the phone was is not kept.
+        ...(place.value.remote === true ? {} : evidenceOf(place.value.site, command.location)),
         ...purposeMetadata(command.purpose),
       });
 
@@ -249,6 +246,9 @@ export const recordMyPunchHandler = (
       // The key is namespaced by employment, so this cannot differ; checked anyway, because the
       // wrong answer here is somebody else's punch.
       if (recorded.value.employmentId !== own) return conflicted('event_race_lost');
+      if (!recorded.value.alreadyRecorded) {
+        await recalculateOwnDay(dependencies, own, recorded.value.attendanceDate);
+      }
 
       return success({
         kind: command.kind,

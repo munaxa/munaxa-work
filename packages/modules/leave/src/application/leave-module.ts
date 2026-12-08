@@ -26,6 +26,7 @@ import type { Command, CommandHandler, Query, QueryHandler, WorkModule } from '@
 
 import { ALL_LEAVE_PERMISSIONS, LeavePermissions } from './leave-permissions.js';
 import { amendLeaveRequestHandler } from './amendment.use-case.js';
+import { attachmentListHandlers } from './attachment-list.js';
 import {
   attachmentReadHandlers,
   uploadLeaveAttachmentHandler,
@@ -73,6 +74,7 @@ import {
 } from './definition-queries.js';
 import { readSetupPoliciesHandler, readSetupTypesHandler } from './setup-queries.js';
 import { approvedLeaveAffectingHandler, approvedLeaveForHandler } from './directory-queries.js';
+import { remoteWorkOnHandler } from './remote-work-query.js';
 import { balancesAwaitingRecalculationHandler } from './reconciliation-query.js';
 import { readLeavePayrollPeriodHandler } from './payroll-period-query.js';
 import {
@@ -92,6 +94,7 @@ import {
 } from './self-service-queries.js';
 import { readMyProfileHandler, readTeamMembersHandler } from './self-service-people.js';
 import {
+  cancelOwnLeaveRequestHandler,
   decideTeamLeaveRequestHandler,
   raiseOwnLeaveRequestHandler,
   submitOwnLeaveRequestHandler,
@@ -162,6 +165,7 @@ const commandsOf = (dependencies: LeaveDependencies): readonly CommandHandler<Co
     raiseOwnLeaveRequestHandler(dependencies),
     submitOwnLeaveRequestHandler(dependencies),
     withdrawOwnLeaveRequestHandler(dependencies),
+    cancelOwnLeaveRequestHandler(dependencies),
     decideTeamLeaveRequestHandler(dependencies),
 
     // Ordered approval steps: a rule's steps, and the company doctor's door.
@@ -215,6 +219,7 @@ const queriesOf = (dependencies: LeaveDependencies): readonly QueryHandler<Query
     // cross-module surface, and it points one way: nothing here writes to another module.
     approvedLeaveForHandler(dependencies),
     approvedLeaveAffectingHandler(dependencies),
+    remoteWorkOnHandler(dependencies),
     readLeavePayrollPeriodHandler(dependencies),
 
     readMyRequestsHandler(dependencies),
@@ -229,6 +234,7 @@ const queriesOf = (dependencies: LeaveDependencies): readonly QueryHandler<Query
     readMedicalQueueHandler(dependencies),
     readHrQueueHandler(dependencies),
     ...attachmentReadHandlers(dependencies),
+    ...attachmentListHandlers(dependencies),
     ...claimTypeReadHandlers(dependencies),
     ...claimReadHandlers(dependencies),
     listLeaveAdvancesHandler(dependencies),

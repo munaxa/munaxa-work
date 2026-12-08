@@ -76,6 +76,11 @@ export interface LeaveDirectoryPort {
     to: string,
     changedSince?: Date,
   ): Promise<LeaveCoverage>;
+  /**
+   * Whether this job has an approved day of work from home on this date (owner, 8 Dec 2026). False
+   * when Leave cannot be asked: the site check then applies, as it would without the request.
+   */
+  remoteWorkOn(employmentId: string, onDate: string): Promise<boolean>;
 }
 
 /**
@@ -88,6 +93,7 @@ export interface LeaveDirectoryPort {
 export const leaveUnavailable: LeaveDirectoryPort = {
   approvedLeaveFor: () => Promise.resolve({ known: false }),
   approvedLeaveAffecting: () => Promise.resolve({ known: false }),
+  remoteWorkOn: () => Promise.resolve(false),
 };
 
 /** The clock, injected so recorded instants are testable. */

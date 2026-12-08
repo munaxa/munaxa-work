@@ -65,7 +65,9 @@ export class InMemoryClaimStore implements ClaimStore {
           (one) =>
             (filter.employmentIds === undefined ||
               filter.employmentIds.includes(one.employmentId)) &&
-            (filter.state === undefined || one.state === filter.state),
+            (filter.state === undefined || one.state === filter.state) &&
+            (filter.kind === undefined || one.kind === filter.kind) &&
+            (filter.workDate === undefined || one.workDate === filter.workDate),
         )
         .sort((a, b) => b.workDate.localeCompare(a.workDate) || b.id.localeCompare(a.id))
         .slice(0, filter.limit),

@@ -56,3 +56,13 @@ export const passFile = async (path: string): Promise<Response> => {
 /** A leave request id as it may appear in a path: a UUID, nothing else. */
 export const isRequestId = (value: string): boolean =>
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
+
+/**
+ * `?file=<id>` for one file of several (owner, 8 Dec 2026: several files on one request), passed on
+ * only when it is an id. Empty otherwise: the API then answers with the latest file.
+ */
+export const fileQuery = (request: Request): string => {
+  const file = new URL(request.url).searchParams.get('file');
+
+  return file !== null && isRequestId(file) ? `?file=${file}` : '';
+};

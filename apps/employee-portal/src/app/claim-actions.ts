@@ -2,7 +2,8 @@
 
 import { redirect } from 'next/navigation';
 
-import { apiPost, apiUpload, type ApiOutcome } from '../shell/api';
+import { apiPost, type ApiOutcome } from '../shell/api';
+import { uploadedAll } from '../shell/uploads';
 
 /**
  * Claiming overtime or a reimbursement, and taking a claim back (ADR-0087). The form names no
@@ -13,8 +14,6 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const AMOUNT = /^\d{1,9}(\.\d{1,3})?$/;
-const MAX_DOCUMENT = 5 * 1024 * 1024;
-const DOCUMENT_TYPES = new Set(['application/pdf', 'image/jpeg', 'image/png']);
 
 const text = (form: FormData, name: string): string => {
   const value = form.get(name);
@@ -36,23 +35,12 @@ const back: (language: string, notice: string, reason?: string) => never = (
 const reasonOf = (outcome: Exclude<ApiOutcome<unknown>, { readonly kind: 'ok' }>): string =>
   outcome.kind === 'rejected' ? outcome.reason : `portal.failure.${outcome.kind}`;
 
-const uploaded = async (form: FormData, language: string): Promise<string | undefined> => {
-  const file = form.get('document');
-
-  if (!(file instanceof File) || file.size === 0) return undefined;
-  if (file.size > MAX_DOCUMENT) back(language, 'failed', 'leave.rejection.attachment_too_large');
-  if (!DOCUMENT_TYPES.has(file.type)) {
-    back(language, 'failed', 'leave.rejection.attachment_type_not_allowed');
-  }
-
-  const stored = await apiUpload<{ readonly attachmentId: string }>('/me/leave/documents', file);
-
-  if (stored.kind !== 'ok') back(language, 'failed', reasonOf(stored));
-  return stored.value.attachmentId;
-};
-
-/** The fields only one kind of claim has: times for overtime, an amount for an expense. */
+/**
+ * The fields only one kind of claim has: times for overtime, an amount for an expense, and nothing
+ * but the day for work from home (owner, 8 Dec 2026).
+ */
 const detailsOf = (form: FormData, language: string): Record<string, string> => {
+  if (text(form, 'kind') === 'remote_work') return {};
   if (text(form, 'kind') === 'overtime') {
     const startTime = text(form, 'startTime');
     const endTime = text(form, 'endTime');
@@ -81,14 +69,14 @@ export const raiseClaim = async (form: FormData): Promise<void> => {
   const details = detailsOf(form, language);
   const project = text(form, 'project').slice(0, 120);
   const note = text(form, 'note').slice(0, 1024);
-  const attachmentId = await uploaded(form, language);
+  const attachmentIds = await uploadedAll(form, (reason) => back(language, 'failed', reason));
   const raised = await apiPost<{ readonly state: string }>('/me/leave/claims', {
     claimTypeId,
     workDate,
     ...details,
     ...(project === '' ? {} : { project }),
     ...(note === '' ? {} : { note }),
-    ...(attachmentId === undefined ? {} : { attachmentId }),
+    ...(attachmentIds.length === 0 ? {} : { attachmentIds }),
   });
 
   if (raised.kind !== 'ok') back(language, 'failed', reasonOf(raised));

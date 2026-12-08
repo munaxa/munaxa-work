@@ -340,6 +340,39 @@ describe('My attendance (self-service)', () => {
     });
   });
 
+  it('shows a clock in and clock out on my days straight away, with no reconciliation run (owner, 8 Dec 2026)', async () => {
+    const { admin, as } = twoCallers();
+
+    await asTenant(TENANT_A, async () => {
+      const configured = await aConfiguredSchedule(admin);
+      const mine = await anAssignedEmployment(admin, configured);
+
+      testClock.value = at;
+      await send(as(mine), {
+        commandName: 'attendance.record-own-punch',
+        kind: 'clock_in',
+        clientKey: 'mine-in-0002',
+      });
+      testClock.value = new Date('2026-05-04T13:00:00Z');
+      await send(as(mine), {
+        commandName: 'attendance.record-own-punch',
+        kind: 'clock_out',
+        clientKey: 'mine-out-002',
+      });
+
+      const view = await ask<OwnAttendanceView>(as(mine), {
+        queryName: 'attendance.my-attendance',
+      });
+
+      expect(view.ok).toBe(true);
+      if (!view.ok) return;
+      const today = view.value.days.find((day) => day.attendanceDate === '2026-05-04');
+      expect(today?.firstInAt).toEqual(at);
+      expect(today?.lastOutAt).toEqual(new Date('2026-05-04T13:00:00Z'));
+      expect(today?.workedMinutes).toBeGreaterThan(0);
+    });
+  });
+
   it('never reads more than 31 days at once', async () => {
     const { admin, as } = twoCallers();
 

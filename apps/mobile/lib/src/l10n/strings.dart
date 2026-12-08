@@ -335,6 +335,14 @@ class S {
   String get cancelRequestQuestion => _t('Cancel this leave request?', 'هل تريد إلغاء طلب الإجازة هذا؟');
   String get keepIt => _t('Keep it', 'إبقاء الطلب');
   String get requestCancelled => _t('Your request is cancelled.', 'أُلغي طلبك.');
+  String get cameToWorkCancel => _t('I came to work: cancel this leave', 'حضرت إلى العمل: ألغِ هذه الإجازة');
+  String get cameToWorkQuestion => _t('Cancel this approved leave?', 'هل تريد إلغاء هذه الإجازة المعتمدة؟');
+  String get cameToWorkHelp => _t(
+    'Use this if you came to work. The days go back to your balance.',
+    'استخدم هذا إذا حضرت إلى العمل. تعود الأيام إلى رصيدك.',
+  );
+  String get leaveCancelledDaysBack =>
+      _t('Your leave is cancelled. The days are back in your balance.', 'أُلغيت إجازتك وعادت الأيام إلى رصيدك.');
   String get tapToCancel =>
       _t('Tap a request to see who approves it, or to cancel it while it waits.', 'اضغط على طلب لترى من يوافق عليه، أو لإلغائه ما دام قيد الانتظار.');
 
@@ -359,11 +367,14 @@ class S {
   String get toTime => _t('To time', 'إلى الساعة');
   String get pickDayAndTimes =>
       _t('Pick the day and the from and to time.', 'اختر اليوم ووقت البداية والنهاية.');
-  String get attachDocument => _t('Attach a document', 'إرفاق مستند');
+  String get attachDocuments => _t('Attach documents', 'إرفاق مستندات');
   String get attachDocumentHelp => _t(
-    'For example a sick note. PDF, JPEG or PNG, up to 5 MB.',
-    'مثل تقرير طبي. ملف PDF أو JPEG أو PNG حتى 5 ميغابايت.',
+    'For example a sick note or receipts. Up to 5 photos or files: PDF, JPEG or PNG, each up to 5 MB.',
+    'مثل تقرير طبي أو إيصالات. حتى 5 صور أو ملفات: PDF أو JPEG أو PNG، كل منها حتى 5 ميغابايت.',
   );
+  String get takeAnotherPhoto => _t('Take another photo', 'التقاط صورة أخرى');
+  String get chooseAnotherFile => _t('Choose another file', 'اختيار ملف آخر');
+  String get tooManyDocuments => _t('You can attach up to 5 documents.', 'يمكنك إرفاق 5 مستندات كحد أقصى.');
   String get takePhoto => _t('Take a photo', 'التقاط صورة');
   String get chooseFile => _t('Choose a file', 'اختيار ملف');
   String get couldNotAttach => _t(
@@ -379,6 +390,16 @@ class S {
   String get overtime => _t('Overtime', 'عمل إضافي');
   String get reimbursement => _t('Reimbursement', 'استرداد مصاريف');
   String get askOvertime => _t('Claim overtime', 'طلب عمل إضافي');
+  String get workFromHome => _t('Work from home', 'العمل من المنزل');
+  String get askWorkFromHome => _t('Ask to work from home', 'طلب العمل من المنزل');
+  String get workFromHomeHelp => _t(
+    'No leave days are used. Once approved, you clock in from home that day, with no work site check.',
+    'لا يُخصم من رصيد الإجازات. بعد الموافقة تسجّل حضورك من المنزل في ذلك اليوم دون التحقق من موقع العمل.',
+  );
+  String get workFromHomeToday => _t(
+    'Work from home today: you can clock in from home.',
+    'عمل من المنزل اليوم: يمكنك تسجيل الحضور من المنزل.',
+  );
   String get askReimbursement =>
       _t('Ask for a reimbursement', 'طلب استرداد مصاريف');
   String get typeOfClaim => _t('Type', 'النوع');
@@ -416,6 +437,11 @@ class S {
   // A claim opens like a leave request (owner ask, 5 Dec 2026).
   String get projectLabel => _t('Project', 'المشروع');
   String get documentAttached => _t('Document attached', 'مستند مرفق');
+  String get appearance => _t('Appearance', 'المظهر');
+  String get appearanceLight => _t('Light', 'فاتح');
+  String get appearanceDark => _t('Dark', 'داكن');
+  String get appearanceSystem => _t('Follow system', 'حسب الهاتف');
+  String get openDocuments => _t('Open the documents', 'فتح المستندات');
   String get tapToOpenClaim => _t(
     'Tap a claim to see who approves it, or to take it back while it waits.',
     'اضغط على طلب لترى من يوافق عليه، أو لسحبه ما دام قيد الانتظار.',
@@ -832,6 +858,14 @@ class S {
             'To use days from next year, ask HR to open them for you.',
         'لا يوجد رصيد كافٍ لهذه الأيام، مع احتساب الطلبات التي ما زالت بانتظار الموافقة. '
             'لاستخدام أيام من السنة القادمة اطلب من الموارد البشرية فتحها لك.',
+      ),
+      'leave_already_ended' => _t(
+        'This leave has already started. Ask HR to cancel it after they check your attendance.',
+        'بدأت هذه الإجازة بالفعل. اطلب من الموارد البشرية إلغاءها بعد مراجعة حضورك.',
+      ),
+      'leave_not_approved' => _t(
+        'Only approved leave can be cancelled this way.',
+        'يمكن إلغاء الإجازة المعتمدة فقط بهذه الطريقة.',
       ),
       'leave_already_covers_this_date' => _t(
         'You already have leave on one of these days.',

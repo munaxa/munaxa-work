@@ -96,7 +96,8 @@ const abilitiesOf = (
   return {
     canDecide: holds(profile, 'leave.approve') && AWAITING.has(request.state) && inTurn,
     canWithdraw: holds(profile, 'leave.request') && WITHDRAWABLE.has(request.state),
-    canCancel: holds(profile, 'leave.cancel') && request.state === 'approved',
+    canCancel:
+      holds(profile, 'leave.cancel') && (request.state === 'approved' || request.state === 'taken'),
   };
 };
 

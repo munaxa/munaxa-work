@@ -5,6 +5,7 @@ import type { LeavePolicyView, LeaveRequestView } from '@work/leave/contracts';
 import { FieldRow, SelectInput, TextAreaInput } from '../shell/form-kit';
 import type { Language, Translate } from '../shell/locale';
 
+import { LeaveFiles } from './file-links';
 import { decideMedicalLeave, setLeaveApprovalSteps } from './step-actions';
 import { APPROVAL_STEPS, STEP_FIELDS, type ApprovalStep } from './step-values';
 
@@ -171,13 +172,12 @@ const QueueEntry = ({
             </span>
           )}
           {request.hasDocument === true ? (
-            <a
+            <LeaveFiles
               className="underline underline-offset-4"
+              listPath={`/leave/approval-steps/company-doctor/requests/${encodeURIComponent(request.leaveRequestId)}/documents`}
               href={`/leave/doctor/${encodeURIComponent(request.leaveRequestId)}/document`}
-              download
-            >
-              {t('admin.leaveDocument.open')}
-            </a>
+              label={t('admin.leaveDocument.open')}
+            />
           ) : null}
           <DoctorDecision t={t} back={back} request={request} />
         </>

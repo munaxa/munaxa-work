@@ -62,6 +62,7 @@ export type {
   ApprovedLeaveFor,
   ApprovedLeaveView,
 } from './application/directory-queries.js';
+export type { RemoteWorkOn, RemoteWorkOnView } from './application/remote-work-query.js';
 export type { AwaitingRecalculationView } from './application/reconciliation-query.js';
 
 /**
@@ -88,6 +89,7 @@ export { LeaveAdministrationController } from './api/administration.controller.j
 export { LeaveYearlyDaysController } from './api/yearly-days.controller.js';
 export { LeaveRunController } from './api/run.controller.js';
 export { MyLeaveController } from './api/my-leave.controller.js';
+export { MyLeaveCancellationController } from './api/my-leave-cancellation.controller.js';
 export { TeamLeaveController } from './api/team-leave.controller.js';
 export { LeaveApprovalStepController } from './api/approval-step.controller.js';
 export { LeaveDocumentController } from './api/document.controller.js';

@@ -9,7 +9,7 @@ import '../widgets/common.dart';
 import '../widgets/document_picker.dart';
 import 'ask_leave_sheet.dart';
 
-/// "Claim overtime" or "Ask for a reimbursement" (Work ADR-0087): a type, the day, a from and to
+/// "Claim overtime", "Ask for a reimbursement" or "Ask to work from home" (Work ADR-0087): a type, the day, a from and to
 /// time and a project for overtime or an amount for an expense, an optional or required document,
 /// and a note. Approval only: the manager and HR decide, and HR pays an approved claim by hand.
 /// Returns `true` when a claim was sent.
@@ -41,11 +41,12 @@ class _ClaimSheetState extends State<_ClaimSheet> {
   final _amount = TextEditingController();
   final _project = TextEditingController();
   final _note = TextEditingController();
-  PickedDocument? _document;
+  final List<PickedDocument> _documents = [];
   bool _sending = false;
   String? _error;
 
   bool get _overtime => widget.kind == 'overtime';
+  bool get _remote => widget.kind == 'remote_work';
   ClaimType? get _type => widget.types.where((t) => t.id == _typeId).firstOrNull;
 
   @override
@@ -78,7 +79,10 @@ class _ClaimSheetState extends State<_ClaimSheet> {
                 Expanded(
                   child: Semantics(
                     header: true,
-                    child: Text(_overtime ? s.askOvertime : s.askReimbursement, style: app.type.title()),
+                    child: Text(
+                      _remote ? s.askWorkFromHome : (_overtime ? s.askOvertime : s.askReimbursement),
+                      style: app.type.title(),
+                    ),
                   ),
                 ),
                 IconButton(
@@ -141,20 +145,20 @@ class _ClaimSheetState extends State<_ClaimSheet> {
           maxLength: 120,
           decoration: InputDecoration(labelText: s.project, counterText: ''),
         ),
-      ] else
+      ] else if (!_remote)
         TextField(
           controller: _amount,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           decoration: InputDecoration(labelText: s.amountIn(_type?.currency ?? 'JOD')),
         ),
       const SizedBox(height: 12),
-      DocumentRow(
-        name: _document?.name,
+      DocumentsBox(
+        names: [for (final document in _documents) document.name],
         onPickFile: () => _attach(pickDocumentFile),
         onTakePhoto: () => _attach(takeDocumentPhoto),
-        onRemove: () => setState(() => _document = null),
+        onRemove: (index) => setState(() => _documents.removeAt(index)),
       ),
-      if (_type?.attachmentRequired == true && _document == null)
+      if (_type?.attachmentRequired == true && _documents.isEmpty)
         Text(s.receiptNeeded, style: type.small(color: Palette.muted)),
       const SizedBox(height: 12),
       TextField(
@@ -175,7 +179,7 @@ class _ClaimSheetState extends State<_ClaimSheet> {
       FilledButton(
         onPressed: _sending ? null : _send,
         child: _sending
-            ? const SizedBox(
+            ? SizedBox(
                 width: 22,
                 height: 22,
                 child: CircularProgressIndicator(strokeWidth: 2.5, color: Palette.onBand),
@@ -183,7 +187,7 @@ class _ClaimSheetState extends State<_ClaimSheet> {
             : Text(s.send),
       ),
       const SizedBox(height: 8),
-      Text(s.claimNotPaid, style: type.small(color: Palette.muted)),
+      Text(_remote ? s.workFromHomeHelp : s.claimNotPaid, style: type.small(color: Palette.muted)),
     ];
   }
 
@@ -193,7 +197,8 @@ class _ClaimSheetState extends State<_ClaimSheet> {
     final picked = await showDatePicker(
       context: context,
       firstDate: today.subtract(const Duration(days: 365)),
-      lastDate: today,
+      // A day at home is asked for ahead (up to three months); overtime and expenses once they happened.
+      lastDate: _remote ? today.add(const Duration(days: 92)) : today,
       initialDate: _day ?? today,
     );
     if (picked != null) setState(() => _day = picked);
@@ -208,21 +213,8 @@ class _ClaimSheetState extends State<_ClaimSheet> {
   }
 
   Future<void> _attach(Future<PickedDocument?> Function() pick) async {
-    final PickedDocument? document;
-    try {
-      document = await pick();
-    } on Object {
-      // No camera, or the person refused the camera or files permission: nothing is attached.
-      if (mounted) setState(() => _error = AppScope.read(context).s.couldNotAttach);
-      return;
-    }
-    if (document == null || !mounted) return;
-    final app = AppScope.read(context);
-    if (document.bytes.length > maxDocument) return setState(() => _error = app.s.documentTooLarge);
-    setState(() {
-      _document = document;
-      _error = null;
-    });
+    final problem = await addDocument(AppScope.read(context).s, _documents, pick);
+    if (mounted) setState(() => _error = problem);
   }
 
   static String _clock(TimeOfDay time) =>
@@ -232,27 +224,9 @@ class _ClaimSheetState extends State<_ClaimSheet> {
   String? _missing(AppState app) {
     if (_typeId == null || _day == null) return app.s.pickDay;
     if (_overtime && (_start == null || _end == null)) return app.s.pickDayAndTimes;
-    if (!_overtime && _amount.text.trim().isEmpty) return app.s.enterAmount;
-    if (_type?.attachmentRequired == true && _document == null) return app.s.receiptNeeded;
+    if (!_overtime && !_remote && _amount.text.trim().isEmpty) return app.s.enterAmount;
+    if (_type?.attachmentRequired == true && _documents.isEmpty) return app.s.receiptNeeded;
     return null;
-  }
-
-  /// The document goes first, and the claim names what came back (ADR-0086, ADR-0087).
-  Future<(bool, String?)> _uploaded(AppState app) async {
-    final document = _document;
-    if (document == null) return (true, null);
-    final stored = await app.api.upload(
-      '/me/leave/documents',
-      document.bytes,
-      mediaType: document.mediaType,
-      fileName: document.name,
-      parse: (json) => (json as Map<String, Object?>?)?['attachmentId'] as String?,
-    );
-    if (stored is! ApiOk<String?>) {
-      _fail(app, stored);
-      return (false, null);
-    }
-    return (true, stored.value);
   }
 
   Future<void> _send() async {
@@ -263,8 +237,9 @@ class _ClaimSheetState extends State<_ClaimSheet> {
       _sending = true;
       _error = null;
     });
-    final (uploadedOk, attachmentId) = await _uploaded(app);
-    if (!uploadedOk) return;
+    // The documents go first, and the claim names what came back (ADR-0086, ADR-0087).
+    final (attachmentIds, failed) = await uploadDocuments(app, _documents);
+    if (attachmentIds == null) return _fail(app, failed!);
     final project = _project.text.trim();
     final note = _note.text.trim();
     final sent = await app.api.post('/me/leave/claims', {
@@ -273,8 +248,8 @@ class _ClaimSheetState extends State<_ClaimSheet> {
       if (_overtime) 'startTime': _clock(_start!),
       if (_overtime) 'endTime': _clock(_end!),
       if (_overtime && project.isNotEmpty) 'project': project,
-      if (!_overtime) 'amount': _amount.text.trim(),
-      'attachmentId': ?attachmentId,
+      if (!_overtime && !_remote) 'amount': _amount.text.trim(),
+      if (attachmentIds.isNotEmpty) 'attachmentIds': attachmentIds,
       if (note.isNotEmpty) 'note': note,
     }, (json) => json);
     if (sent is! ApiOk) return _fail(app, sent);
