@@ -11,6 +11,38 @@ const reaches = (announcement: AnnouncementRecord, reader: Reader): boolean => {
 const sentAt = (announcement: AnnouncementRecord): number =>
   (announcement.publishAt ?? announcement.updatedAt).getTime();
 
+/** Scheduled ones whose time has come, sent, stamped at their own time. */
+const released = (
+  rows: Map<string, AnnouncementRecord>,
+  now: Date,
+): readonly AnnouncementRecord[] => {
+  const due = [...rows.values()].filter(
+    (announcement) =>
+      announcement.state === 'scheduled' &&
+      announcement.publishAt !== undefined &&
+      announcement.publishAt.getTime() <= now.getTime(),
+  );
+  const sent = due.map((announcement) => ({
+    ...announcement,
+    state: 'sent' as const,
+    updatedAt: announcement.publishAt ?? now,
+    version: announcement.version + 1,
+  }));
+  for (const announcement of sent) rows.set(announcement.announcementId, announcement);
+  return sent;
+};
+
+/** Sent ones the reader is meant to see, newest first. */
+const visible = (
+  rows: Map<string, AnnouncementRecord>,
+  reader: Reader,
+  limit: number,
+): readonly AnnouncementRecord[] =>
+  [...rows.values()]
+    .filter((announcement) => announcement.state === 'sent' && reaches(announcement, reader))
+    .sort((left, right) => sentAt(right) - sentAt(left))
+    .slice(0, limit);
+
 /** The announcement tables in memory, for the behaviour suites. Same contract as the repository. */
 export const inMemoryAnnouncementStore = (): AnnouncementStore & {
   readonly rows: Map<string, AnnouncementRecord>;
@@ -53,29 +85,8 @@ export const inMemoryAnnouncementStore = (): AnnouncementStore & {
         total: all.length,
       });
     },
-    releaseDue: (_transaction, now) => {
-      const due = [...rows.values()].filter(
-        (announcement) =>
-          announcement.state === 'scheduled' &&
-          announcement.publishAt !== undefined &&
-          announcement.publishAt.getTime() <= now.getTime(),
-      );
-      const released = due.map((announcement) => ({
-        ...announcement,
-        state: 'sent' as const,
-        updatedAt: announcement.publishAt ?? now,
-        version: announcement.version + 1,
-      }));
-      for (const announcement of released) rows.set(announcement.announcementId, announcement);
-      return Promise.resolve(released);
-    },
-    visibleTo: (_transaction, reader, limit) =>
-      Promise.resolve(
-        [...rows.values()]
-          .filter((announcement) => announcement.state === 'sent' && reaches(announcement, reader))
-          .sort((left, right) => sentAt(right) - sentAt(left))
-          .slice(0, limit),
-      ),
+    releaseDue: (_transaction, now) => Promise.resolve(released(rows, now)),
+    visibleTo: (_transaction, reader, limit) => Promise.resolve(visible(rows, reader, limit)),
     readBy: (_transaction, membershipId, ids) =>
       Promise.resolve(new Set(ids.filter((id) => reads.has(`${id}:${membershipId}`)))),
     markRead: (_transaction, id, membershipId, at) => {

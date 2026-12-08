@@ -78,15 +78,13 @@ const checkedAudience = (audience: Audience | undefined): Checked<Audience> => {
     return no('announcement_audience_invalid');
   }
   if (kind === 'everyone') return ok({ kind, ids: [] });
-  const ids = [...new Set(Array.isArray(audience?.ids) ? audience.ids : [])];
-  if (ids.length === 0) return no('announcement_audience_empty');
-  if (
-    ids.length > MAX_AUDIENCE_IDS ||
-    !ids.every((id) => typeof id === 'string' && UUID.test(id))
-  ) {
+  const given: readonly unknown[] = Array.isArray(audience?.ids) ? audience.ids : [];
+  if (given.length === 0) return no('announcement_audience_empty');
+  const ids = given.filter((id): id is string => typeof id === 'string' && UUID.test(id));
+  if (given.length > MAX_AUDIENCE_IDS || ids.length !== given.length) {
     return no('announcement_audience_invalid');
   }
-  return ok({ kind, ids: ids.map((id) => id.toLowerCase()) });
+  return ok({ kind, ids: [...new Set(ids.map((id) => id.toLowerCase()))] });
 };
 
 /**
