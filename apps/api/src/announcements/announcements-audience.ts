@@ -21,6 +21,13 @@ const IN_FORCE = (row: string): string =>
 /** A member's linked employments. */
 const LINKED = `link.status = 'linked' and link.deleted_at is null`;
 
+/** A site rule outlives the job it was set for, so a site reaches only employments still placed. */
+const STILL_EMPLOYED = `exists (
+  select 1 from employment_assignment current_assignment
+   where current_assignment.tenant_id = rule.tenant_id
+     and current_assignment.employment_id = rule.employment_id
+     and ${IN_FORCE('current_assignment')})`;
+
 /** The caller's units, each with every unit above it, and the sites their clock-in rule names. */
 export const readerIn = async (transaction: Transaction, membershipId: string): Promise<Reader> => {
   const [units, sites] = await Promise.all([
@@ -49,7 +56,8 @@ export const readerIn = async (transaction: Transaction, membershipId: string): 
          join attendance_site_rule rule
            on rule.tenant_id = link.tenant_id and rule.employment_id = link.employment_id
         where link.tenant_id = $1 and link.membership_id = $2 and ${LINKED}
-          and rule.mode = 'site' and rule.site_id is not null and rule.deleted_at is null`,
+          and rule.mode = 'site' and rule.site_id is not null and rule.deleted_at is null
+          and ${STILL_EMPLOYED}`,
       [transaction.tenantId, membershipId],
     ),
   ]);
@@ -89,7 +97,7 @@ const reached = (
             and assignment.unit_id in (select unit_id from down)`
       : `select rule.employment_id from attendance_site_rule rule
           where rule.tenant_id = $1 and rule.mode = 'site' and rule.deleted_at is null
-            and rule.site_id = any($2::uuid[])`;
+            and rule.site_id = any($2::uuid[]) and ${STILL_EMPLOYED}`;
   return {
     sql: `select distinct membership.id as membership_id
             from tenant_membership membership

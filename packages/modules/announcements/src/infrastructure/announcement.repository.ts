@@ -29,6 +29,9 @@ interface AnnouncementRow {
   readonly version: number;
 }
 
+/** Who a scheduled release is recorded as: the schedule, not a person. */
+const RELEASED_BY = 'system:announcements-schedule';
+
 const COLUMNS = `id, title, body, audience_kind, audience_ids, state, publish_at, created_at,
   created_by, updated_at, version`;
 
@@ -138,15 +141,15 @@ export class PostgresAnnouncementRepository implements AnnouncementStore {
     transaction: Transaction,
     now: Date,
   ): Promise<readonly AnnouncementRecord[]> {
-    const audit = auditForUpdate(now);
     // One conditional update: two readers at the same moment cannot both release the same row,
-    // so the phones are told once.
+    // so the phones are told once. Stamped as the release at its own time, never as the reader
+    // whose request happened to run it: who opened the app first is not HR's to learn (review L-1).
     const rows = await transaction.execute<AnnouncementRow>(
       `update announcement
-          set state = 'sent', updated_at = $3, updated_by = $4, version = version + 1
+          set state = 'sent', updated_at = publish_at, updated_by = $3, version = version + 1
         where tenant_id = $1 and state = 'scheduled' and publish_at <= $2 and deleted_at is null
        returning ${COLUMNS}`,
-      [transaction.tenantId, now, audit.updated_at, audit.updated_by],
+      [transaction.tenantId, now, RELEASED_BY],
     );
     return rows.map(recordOf);
   }

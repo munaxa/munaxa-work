@@ -63,7 +63,7 @@ export const inMemoryAnnouncementStore = (): AnnouncementStore & {
       const released = due.map((announcement) => ({
         ...announcement,
         state: 'sent' as const,
-        updatedAt: now,
+        updatedAt: announcement.publishAt ?? now,
         version: announcement.version + 1,
       }));
       for (const announcement of released) rows.set(announcement.announcementId, announcement);

@@ -6,7 +6,7 @@ import { markAnnouncementRead } from './actions';
 
 /**
  * One announcement on the reader's list: the title with a red dot while unread, opening to the
- * whole message. Opening it marks it read for this reader only.
+ * whole message. Clicking it marks it read for this reader only.
  */
 export const AnnouncementItem = ({
   announcementId,
@@ -34,14 +34,9 @@ export const AnnouncementItem = ({
 
   return (
     <li className="border-t border-border first:border-t-0">
-      <details
-        open={open}
-        className="group py-3"
-        onToggle={(event) => {
-          if (event.currentTarget.open) markSeen();
-        }}
-      >
-        <summary className="flex cursor-pointer list-none items-start gap-3">
+      <details open={open} className="group py-3">
+        {/* Marked on the reader's own click only: the newest starts open, which is not reading it. */}
+        <summary className="flex cursor-pointer list-none items-start gap-3" onClick={markSeen}>
           <span
             aria-label={seen ? undefined : unreadLabel}
             className={`mt-1.5 size-2.5 shrink-0 rounded-full ${seen ? 'bg-transparent' : 'bg-red-600'}`}
