@@ -7,6 +7,8 @@ import { employeeList } from './employee-list-report';
 import { headcount, joinersLeavers } from './people-reports';
 import { payrollSummary, socialSecurity } from './pay-reports';
 import { payrollJournal } from './journal-report';
+import { taxWithholding, taxYear } from './tax-reports';
+import { payrollCost } from './cost-report';
 import { salaryChanges } from './salary-changes-report';
 import type { ReportRequest } from './request';
 import type { Sheet, Workbook } from './xlsx';
@@ -27,6 +29,9 @@ const BUILDERS: Readonly<Record<ReportId, (request: ReportRequest) => Promise<Sh
   'social-security': socialSecurity,
   'salary-changes': salaryChanges,
   'payroll-journal': payrollJournal,
+  'tax-withholding': taxWithholding,
+  'tax-year': taxYear,
+  'payroll-cost': payrollCost,
 };
 
 /** The report as a workbook: right to left for an Arabic reader. */

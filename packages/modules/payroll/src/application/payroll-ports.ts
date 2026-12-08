@@ -215,6 +215,11 @@ export interface EarningLineStore {
 
 export interface DeductionLineStore {
   forResult(transaction: Transaction, resultId: string): Promise<readonly DeductionLine[]>;
+  /** The lines of several results in one read, by result. A result with none is absent. */
+  forResults(
+    transaction: Transaction,
+    resultIds: readonly string[],
+  ): Promise<ReadonlyMap<string, readonly DeductionLine[]>>;
   insertMany(
     transaction: Transaction,
     runId: string,

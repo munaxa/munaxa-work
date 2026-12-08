@@ -64,6 +64,57 @@ export const listResultsHandler = (
     }),
 });
 
+export interface ListRunDeductions extends Query {
+  readonly queryName: 'payroll.run-deductions';
+  readonly payrollRunId: string;
+  readonly page?: number;
+  readonly size?: number;
+}
+
+export interface ResultWithDeductions {
+  readonly result: PayrollResultView;
+  readonly deductions: readonly DeductionLineView[];
+}
+
+/**
+ * A page of a run's results, each with its deduction lines, in two reads rather than one per
+ * person (security review L-2, 8 Dec 2026): the yearly tax list and the cost report read a year of
+ * runs, and one request per result ran the reader into the API's rate limit. Same permission as
+ * reading one result's lines, so it opens nothing new.
+ */
+export const listRunDeductionsHandler = (
+  dependencies: PayrollDependencies,
+): QueryHandler<
+  ListRunDeductions,
+  { readonly items: readonly ResultWithDeductions[]; readonly total: number }
+> => ({
+  queryName: 'payroll.run-deductions',
+  permission: PayrollPermissions.readResult,
+
+  handle: async (query) =>
+    dependencies.unitOfWork.execute(async (transaction) => {
+      const size = bounded(query.size);
+      const run = await dependencies.stores.runs.byId(transaction, query.payrollRunId);
+      const page = await dependencies.stores.results.forRun(transaction, query.payrollRunId, {
+        limit: size,
+        offset: ((query.page ?? 1) - 1) * size,
+      });
+      const lines = await dependencies.stores.deductions.forResults(
+        transaction,
+        page.items.map((state) => state.payrollResultId),
+      );
+      const finalized = run?.finalizedAt !== undefined;
+
+      return success({
+        items: page.items.map((state) => ({
+          result: resultView(state, finalized),
+          deductions: (lines.get(state.payrollResultId) ?? []).map(deductionView),
+        })),
+        total: page.total,
+      });
+    }),
+});
+
 export interface ReadEarnings extends Query {
   readonly queryName: 'payroll.earnings';
   readonly payrollResultId: string;

@@ -14,6 +14,7 @@ import {
   PayrollDispatcher,
   PayrollPermissions,
   PayrollResultController,
+  PayrollRunDeductionsController,
   PayrollRunController,
   PayrollStatutoryProfileController,
   attendanceUnavailable,
@@ -147,6 +148,7 @@ export const applicationWith = async (
     controllers: [
       PayrollConfigurationController,
       PayrollResultController,
+      PayrollRunDeductionsController,
       PayrollDecisionController,
       PayrollAdjustmentController,
       PayrollStatutoryProfileController,

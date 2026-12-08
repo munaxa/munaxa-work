@@ -74,6 +74,23 @@ const request: ReportRequest = {
   today: '2026-12-07',
 };
 
+/** The run's results bundled with their deduction lines, as `GET /payroll/runs/:id/deductions`. */
+const bundle = (runId: string): void => {
+  const results = (answers.get(`/payroll/runs/${runId}/results`) ?? { items: [] }) as {
+    items: { payrollResultId: string }[];
+  };
+  answers.set(`/payroll/runs/${runId}/deductions`, {
+    items: results.items.map((result) => ({
+      result,
+      deductions:
+        (
+          answers.get(`/payroll/results/${result.payrollResultId}/deductions`) as
+            { items: unknown[] } | undefined
+        )?.items ?? [],
+    })),
+  });
+};
+
 beforeEach(() => {
   answers.set(`/payroll/runs/${RUN}`, {
     payrollRunId: RUN,
@@ -114,6 +131,7 @@ beforeEach(() => {
   answers.set('/payroll/results/r2/deductions', {
     items: [socialLine('48775', '92673', '650333')],
   });
+  bundle(RUN);
 });
 
 afterEach(() => {

@@ -60,6 +60,25 @@ describe('the payroll run', () => {
     expect(payslip.snapshotDigest).toBe(result?.snapshotDigest);
   });
 
+  it('reads a page of results with their deduction lines in one call (8 Dec 2026)', async () => {
+    const configuration = await configured();
+    const run = await calculated(configuration);
+
+    const page = await configuration.harness.as(ADMIN, () =>
+      ask<{
+        items: readonly { result: PayrollResultView; deductions: readonly unknown[] }[];
+        total: number;
+      }>(configuration.harness, {
+        queryName: 'payroll.run-deductions',
+        payrollRunId: run.payrollRunId,
+      }),
+    );
+
+    expect(page.total).toBe(1);
+    expect(page.items[0]?.result.gross.amountMinor).toBe('1000000');
+    expect(Array.isArray(page.items[0]?.deductions)).toBe(true);
+  });
+
   it('refuses to calculate when Organization cannot be asked, rather than assuming no country', async () => {
     const configuration = await configured();
 

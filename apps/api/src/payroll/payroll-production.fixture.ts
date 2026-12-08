@@ -15,6 +15,7 @@ import {
   PayrollDecisionController,
   PayrollDispatcher,
   PayrollResultController,
+  PayrollRunDeductionsController,
   PayrollRunController,
   postgresPayrollStores,
 } from '@work/payroll';
@@ -140,6 +141,7 @@ const nestOver = async (wired: Wired): Promise<INestApplication> => {
     controllers: [
       PayrollConfigurationController,
       PayrollResultController,
+      PayrollRunDeductionsController,
       PayrollDecisionController,
       PayrollAdjustmentController,
       PayrollRunController,

@@ -7974,6 +7974,20 @@
         "tags": ["payroll"]
       }
     },
+    "/api/v1/payroll/runs/{payrollRunId}/deductions": {
+      "get": {
+        "operationId": "PayrollRunDeductionsController_runDeductions_v1",
+        "parameters": [
+          { "name": "payrollRunId", "required": true, "in": "path", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "Paginated and bounded, like the results it pages." },
+          "403": { "description": "The caller lacks the permission the operation requires." }
+        },
+        "summary": "A page of a run's results, each with its deduction lines",
+        "tags": ["payroll"]
+      }
+    },
     "/api/v1/payroll/runs/{payrollRunId}/exceptions": {
       "get": {
         "operationId": "PayrollRunController_exceptions_v1",

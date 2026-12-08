@@ -139,6 +139,13 @@ describe.skipIf(CONNECTION === undefined)('payroll API over PostgreSQL', () => {
     expect(typeof only?.gross.amountMinor).toBe('string');
     // The proof it never became a double: 2^53 + 1 as a Number is 2^53, and this is not that.
     expect(only?.gross.amountMinor).not.toBe(String(Number(ENORMOUS)));
+
+    // The same result, read with its deduction lines in one call (8 Dec 2026).
+    const bundled = bodyOf<PageBody<{ result: ResultItem; deductions: unknown[] }>>(
+      await request(http).get(`/api/v1/payroll/runs/${runId}/deductions`).expect(200),
+    );
+    expect(bundled.items[0]?.result.gross.amountMinor).toBe(ENORMOUS);
+    expect(Array.isArray(bundled.items[0]?.deductions)).toBe(true);
   });
 
   it('shows one tenant nothing of another, on every read the module exposes', async () => {
@@ -177,6 +184,7 @@ describe.skipIf(CONNECTION === undefined)('payroll API over PostgreSQL', () => {
 
     for (const route of [
       `/api/v1/payroll/runs/${runId}/results`,
+      `/api/v1/payroll/runs/${runId}/deductions`,
       `/api/v1/payroll/runs/${runId}/accounting-output`,
       `/api/v1/payroll/runs/${runId}/payment-instructions`,
       `/api/v1/payroll/runs/${runId}/exceptions`,

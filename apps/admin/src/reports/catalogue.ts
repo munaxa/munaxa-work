@@ -29,6 +29,9 @@ export const REPORT_IDS = [
   'social-security',
   'salary-changes',
   'payroll-journal',
+  'tax-withholding',
+  'tax-year',
+  'payroll-cost',
 ] as const;
 
 export type ReportId = (typeof REPORT_IDS)[number];
@@ -145,6 +148,23 @@ export const REPORTS: readonly ReportDefinition[] = [
   },
   // The accountant's reports (owner pick, 8 Dec 2026).
   { id: 'payroll-journal', group: 'pay', input: 'run', permission: PAYROLL, byDepartment: false },
+  { id: 'tax-withholding', group: 'pay', input: 'run', permission: PAYROLL, byDepartment: false },
+  {
+    id: 'tax-year',
+    group: 'pay',
+    input: 'period',
+    permission: PAYROLL,
+    byDepartment: false,
+    maxDays: 366,
+  },
+  {
+    id: 'payroll-cost',
+    group: 'pay',
+    input: 'period',
+    permission: PAYROLL,
+    byDepartment: true,
+    maxDays: 366,
+  },
 ];
 
 export const REPORT_GROUPS: readonly ReportGroup[] = ['people', 'time', 'leave', 'pay'];
