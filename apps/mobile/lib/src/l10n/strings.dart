@@ -610,6 +610,9 @@ class S {
   );
   // Home: my last pay, balances, the clock card's map, recent requests
   String get lastPay => _t('Last pay', 'آخر راتب');
+  String get myPay => _t('My pay', 'راتبي');
+  String get myLeaveDays => _t('My leave days', 'أيام إجازاتي');
+  String get quickActions => _t('Quick actions', 'إجراءات سريعة');
   String get showAmount => _t('Show amount', 'إظهار المبلغ');
   String get hideAmount => _t('Hide amount', 'إخفاء المبلغ');
   String get available => _t('available', 'متاحة');
