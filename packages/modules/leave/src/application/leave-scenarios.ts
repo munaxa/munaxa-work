@@ -34,6 +34,8 @@ export interface ConfigureOptions {
   readonly workingDates?: readonly string[];
   readonly permissions?: readonly string[];
   readonly encashable?: boolean;
+  /** The leave type's code; `holiday` when not given. */
+  readonly typeCode?: string;
 }
 
 const ADMIN = 'user:hr-administrator';
@@ -50,7 +52,7 @@ export const configured = async (options: ConfigureOptions = {}): Promise<Config
   const built = await harness.as(ADMIN, async () => {
     const type = await send<{ leaveTypeId: string }>(harness, {
       commandName: 'leave.define-type',
-      code: 'holiday',
+      code: options.typeCode ?? 'holiday',
       name: { en: 'Holiday', ar: 'عطلة' },
       unit: 'days',
       paidTreatmentCode: 'full-pay',

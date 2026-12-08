@@ -118,6 +118,22 @@ export const withdrawLeave = async (form: FormData): Promise<void> => {
   back(language, 'withdrawn');
 };
 
+/** Approved leave the reader cancels because they came to work; the days return (owner, 8 Dec). */
+export const cancelApprovedLeave = async (form: FormData): Promise<void> => {
+  const language = text(form, 'lang');
+  const leaveRequestId = text(form, 'leaveRequestId');
+  const expectedVersion = Number(text(form, 'version'));
+
+  if (!UUID.test(leaveRequestId) || !Number.isInteger(expectedVersion)) back(language, 'failed');
+
+  const cancelled = await apiPost(`/me/leave/requests/${leaveRequestId}/cancellation`, {
+    expectedVersion,
+  });
+
+  if (cancelled.kind !== 'ok') back(language, 'failed', reasonOf(cancelled));
+  back(language, 'cancelled');
+};
+
 /** A refusal's catalogue key, or the kind of failure when there is no business reason. */
 const reasonOf = (outcome: Exclude<ApiOutcome<unknown>, { readonly kind: 'ok' }>): string =>
   outcome.kind === 'rejected' ? outcome.reason : `portal.failure.${outcome.kind}`;

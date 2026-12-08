@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../api/models.dart';
+import '../../l10n/formats.dart';
 import '../../api/work_api.dart';
 import '../../app/app_state.dart';
 import '../../theme/theme.dart';
@@ -259,7 +260,44 @@ class LeaveScreen extends StatelessWidget {
     Future<void> Function() reload,
   ) async {
     final cancel = await showLeaveDetailSheet(context, request: request, types: data.types, manager: app.me?.manager);
-    if (cancel == true && context.mounted && request.canWithdraw) await _withdraw(context, app, request, reload);
+    if (cancel != true || !context.mounted) return;
+    if (request.canWithdraw) {
+      await _withdraw(context, app, request, reload);
+    } else if (request.canCancelApproved(Formats.civil(DateTime.now()))) {
+      await _cancelApproved(context, app, request, reload);
+    }
+  }
+
+  /// Approved leave, cancelled because the employee came to work: the days go back to the balance.
+  Future<void> _cancelApproved(
+    BuildContext context,
+    AppState app,
+    LeaveRequest request,
+    Future<void> Function() reload,
+  ) async {
+    final s = app.s;
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(s.cameToWorkQuestion, style: app.type.heading()),
+        content: Text(s.cameToWorkHelp, style: app.type.body()),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(s.keepIt)),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: TextButton.styleFrom(foregroundColor: Palette.danger),
+            child: Text(s.cameToWorkCancel),
+          ),
+        ],
+      ),
+    );
+    if (yes != true || !context.mounted) return;
+    final result = await app.api.post('/me/leave/requests/${request.id}/cancellation', {
+      'expectedVersion': request.version,
+    }, (json) => json);
+    if (!context.mounted) return;
+    showToast(context, result is ApiOk ? s.leaveCancelledDaysBack : problemText(app, result));
+    await reload();
   }
 
   Future<void> _withdraw(

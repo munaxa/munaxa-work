@@ -289,7 +289,9 @@
       "own_personal_days_refused": "You cannot set your own yearly days. Ask another HR person.",
       "service_bands_out_of_range": "Check the yearly days: up to 10 rows, years from 0 to 60, and at most a year of days.",
       "service_bands_start_at_zero": "The first row must be from 0 years, so everybody is covered.",
-      "service_bands_repeat_a_year": "Each number of years can appear only once."
+      "service_bands_repeat_a_year": "Each number of years can appear only once.",
+      "leave_already_ended": "This leave has ended. Ask HR to cancel it after they check your attendance.",
+      "leave_not_approved": "Only approved leave can be cancelled this way."
     },
     "source": {
       "accrual_run": "Accrual run",

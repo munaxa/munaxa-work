@@ -1,7 +1,7 @@
 import { Badge, Button, Card, EmptyState } from '@munaxa/ui';
 import type { ReactNode } from 'react';
 
-import { withdrawLeave } from '../app/actions';
+import { cancelApprovedLeave, withdrawLeave } from '../app/actions';
 import { BASE_PATH } from '../shell/base-path';
 import { named, requestDays, type Language, type Translate } from '../shell/locale';
 import { tabHref } from '../shell/portal-tabs';
@@ -18,6 +18,14 @@ const TONES: Readonly<Record<string, Tone>> = {
 
 /** Still open to the reader: taking it back is allowed until the last step decides (7 Dec ask). */
 const UNDECIDED = new Set(['draft', 'pending_approval']);
+
+/** Approved leave the reader may still cancel because they came to work: until its last day. */
+const cancellable = (request: LeaveRequestView, today: string): boolean =>
+  (request.state === 'approved' || request.state === 'taken') && request.toDate >= today;
+
+/** Today in Amman (UTC+3 all year), the same day the server checks against. */
+const todayHere = (): string =>
+  new Date(Date.now() + 3 * 60 * 60 * 1000).toISOString().slice(0, 10);
 
 /** A request the reader cancelled or took back leaves the list (owner ask 7 Dec 2026). */
 const GONE = new Set(['withdrawn', 'cancelled']);
@@ -170,7 +178,9 @@ const Actions = ({
   readonly t: Translate;
   readonly language: Language;
 }): ReactNode =>
-  request.hasDocument !== true && !UNDECIDED.has(request.state) ? null : (
+  request.hasDocument !== true &&
+  !UNDECIDED.has(request.state) &&
+  !cancellable(request, todayHere()) ? null : (
     <div className="flex flex-wrap items-center gap-3">
       {request.hasDocument === true ? (
         <a
@@ -188,6 +198,16 @@ const Actions = ({
           <input type="hidden" name="version" value={request.version} />
           <Button type="submit" variant="outline" size="sm">
             {t('requests.cancel')}
+          </Button>
+        </form>
+      ) : null}
+      {cancellable(request, todayHere()) ? (
+        <form action={cancelApprovedLeave} className="ms-auto">
+          <input type="hidden" name="lang" value={language} />
+          <input type="hidden" name="leaveRequestId" value={request.leaveRequestId} />
+          <input type="hidden" name="version" value={request.version} />
+          <Button type="submit" variant="outline" size="sm">
+            {t('requests.cameToWork')}
           </Button>
         </form>
       ) : null}

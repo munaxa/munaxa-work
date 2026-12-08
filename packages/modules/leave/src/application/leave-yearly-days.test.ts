@@ -144,6 +144,26 @@ describe('yearly leave days by years of service', () => {
     });
   });
 
+  it('never brings sick leave from last year, whatever the rule says (owner, 8 Dec 2026)', async () => {
+    const c = await configured({ typeCode: 'sick' });
+    const two = c.harness.employment.addOne({ startDate: '2024-03-01' });
+
+    await c.harness.as(ADMINISTRATOR, async () => {
+      await setYearly(c, [{ fromYears: 0, minutes: 14 * DAY }]);
+      await giveYear(c, 2026);
+      c.harness.clock.set(new Date('2027-01-02T09:00:00Z'));
+      await send(c.harness, {
+        commandName: 'leave.close-leave-year',
+        leavePolicyId: c.leavePolicyId,
+        onDate: '2026-12-31',
+      });
+      await giveYear(c, 2027);
+
+      // The 14 unused days of 2026 lapsed: 2027 starts with its own 14 only.
+      expect(await granted(c, two, 2027)).toBe(14 * DAY);
+    });
+  });
+
   it("spends last year's days first and never carries them a second time", async () => {
     const c = await configured({ workingDates: datesBetween('2027-06-01', '2027-06-30') });
     const two = c.harness.employment.addOne({ startDate: '2024-03-01' });

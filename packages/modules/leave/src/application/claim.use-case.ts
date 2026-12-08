@@ -70,7 +70,12 @@ const announce = (
     leaveEvent(
       eventName,
       { aggregateType: 'leave_claim', aggregateId: claim.id },
-      { employmentId: claim.employmentId, ...(awaiting === undefined ? {} : { awaiting }) },
+      {
+        employmentId: claim.employmentId,
+        // Which kind, so a push can say "Overtime claim" or "Expense claim" (owner, 8 Dec 2026).
+        kind: claim.kind,
+        ...(awaiting === undefined ? {} : { awaiting }),
+      },
       originOfCurrentRequest(),
       at,
     ),

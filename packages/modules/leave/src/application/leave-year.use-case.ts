@@ -87,7 +87,12 @@ export const closeLeaveYearHandler = (
 
       const limit = Math.min(MAX_PAGE, Math.max(1, command.limit ?? DEFAULT_PAGE));
       const balances = await balancesIn(transaction, dependencies, policy, closing, limit);
-      const totals = await closeEach(transaction, dependencies, { policy, closing, balances });
+      const type = await dependencies.stores.types.byId(transaction, policy.leaveTypeId);
+      const totals = await closeEach(transaction, dependencies, {
+        policy: neverCarriesSick(policy, type?.code),
+        closing,
+        balances,
+      });
       const record = {
         id: uuidV7(dependencies.clock.now().getTime()),
         tenantId: currentTenant(),
@@ -148,6 +153,18 @@ export const balancesIn = async (
   }
   return covered;
 };
+
+/**
+ * Sick leave starts fresh every year and is never brought from last year, whatever the rule's
+ * carry-over says (owner, 8 Dec 2026; Jordan Labour Law Art. 65 gives sick days *a year*). Its
+ * unused days lapse at the close. A sick type is known by its code: `sick`, or a code that starts or
+ * ends with it (`sick-hourly`, `hospital-sick`, `demo-sick`).
+ */
+export const isSickLeaveCode = (code: string | undefined): boolean =>
+  code !== undefined && /(^|-)sick($|-)/u.test(code.toLowerCase());
+
+const neverCarriesSick = (policy: LeavePolicyState, code: string | undefined): LeavePolicyState =>
+  isSickLeaveCode(code) ? { ...policy, carryOverMethod: 'none' } : policy;
 
 interface ClosureContext {
   readonly policy: LeavePolicyState;

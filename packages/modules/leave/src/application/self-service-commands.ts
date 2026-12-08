@@ -9,7 +9,9 @@ import {
   type RaiseLeaveRequestCommand,
 } from './request.use-case.js';
 import {
+  cancelLeaveRequestHandler,
   withdrawLeaveRequestHandler,
+  type LeaveRequestCancelled,
   type LeaveRequestWithdrawn,
 } from './cancellation.use-case.js';
 import { notFound, refusedBy } from './leave-context.js';
@@ -124,6 +126,70 @@ export const withdrawOwnLeaveRequestHandler = (
       expectedVersion: command.expectedVersion,
     });
   },
+});
+
+export interface CancelOwnLeaveRequest extends Command {
+  readonly commandName: 'leave.cancel-own-request';
+  readonly leaveRequestId: string;
+  readonly expectedVersion: number;
+}
+
+/** Why an employee cancels their own approved leave: they came to work after all. */
+export const CAME_TO_WORK = 'came-to-work';
+
+/**
+ * An employee cancels their own **approved** leave because they came to work after all (owner, 8
+ * Dec 2026). The days go back to their balance, exactly as when HR cancels (a reversal, never a
+ * deletion). Only while the leave has not ended: a day already past is HR's to cancel, after
+ * checking the attendance (the "Cancel" on the leave request in the admin site).
+ */
+export const cancelOwnLeaveRequestHandler = (
+  dependencies: LeaveDependencies,
+): CommandHandler<CancelOwnLeaveRequest, LeaveRequestCancelled> => ({
+  commandName: 'leave.cancel-own-request',
+  permission: LeavePermissions.requestOwn,
+
+  handle: async (command) => {
+    const own = await audienceOf(dependencies).ownEmployment();
+
+    if (own === undefined) return notFound<LeaveRequestCancelled>('leave request');
+    const found = await dependencies.unitOfWork.execute((transaction) =>
+      dependencies.stores.requests.byId(transaction, command.leaveRequestId),
+    );
+
+    if (found === undefined || found.employmentId !== own) {
+      return notFound<LeaveRequestCancelled>('leave request');
+    }
+    if (found.state !== 'approved' && found.state !== 'taken') {
+      return refusedBy<LeaveRequestCancelled>(notApproved());
+    }
+    if (found.toDate < civilToday(dependencies.clock.now())) {
+      return refusedBy<LeaveRequestCancelled>(alreadyEnded());
+    }
+    return cancelLeaveRequestHandler(dependencies).handle({
+      commandName: 'leave.cancel-request',
+      leaveRequestId: command.leaveRequestId,
+      reasonCode: CAME_TO_WORK,
+      expectedVersion: command.expectedVersion,
+    });
+  },
+});
+
+/**
+ * Today's date where the company is. Amman and Riyadh are UTC+3 all year; a day later than UTC is
+ * the generous side, so an employee in the morning of their leave day can still cancel it.
+ */
+const civilToday = (now: Date): string =>
+  new Date(now.getTime() + 3 * 60 * 60 * 1000).toISOString().slice(0, 10);
+
+const notApproved = (): LeaveRejection => ({
+  reason: 'leave_not_approved',
+  messageKey: 'leave.rejection.leave_not_approved',
+});
+
+const alreadyEnded = (): LeaveRejection => ({
+  reason: 'leave_already_ended',
+  messageKey: 'leave.rejection.leave_already_ended',
 });
 
 export interface DecideTeamLeaveRequest extends Command {

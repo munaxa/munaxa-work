@@ -335,6 +335,14 @@ class S {
   String get cancelRequestQuestion => _t('Cancel this leave request?', 'هل تريد إلغاء طلب الإجازة هذا؟');
   String get keepIt => _t('Keep it', 'إبقاء الطلب');
   String get requestCancelled => _t('Your request is cancelled.', 'أُلغي طلبك.');
+  String get cameToWorkCancel => _t('I came to work: cancel this leave', 'حضرت إلى العمل: ألغِ هذه الإجازة');
+  String get cameToWorkQuestion => _t('Cancel this approved leave?', 'هل تريد إلغاء هذه الإجازة المعتمدة؟');
+  String get cameToWorkHelp => _t(
+    'Use this if you came to work. The days go back to your balance.',
+    'استخدم هذا إذا حضرت إلى العمل. تعود الأيام إلى رصيدك.',
+  );
+  String get leaveCancelledDaysBack =>
+      _t('Your leave is cancelled. The days are back in your balance.', 'أُلغيت إجازتك وعادت الأيام إلى رصيدك.');
   String get tapToCancel =>
       _t('Tap a request to see who approves it, or to cancel it while it waits.', 'اضغط على طلب لترى من يوافق عليه، أو لإلغائه ما دام قيد الانتظار.');
 
@@ -821,6 +829,14 @@ class S {
             'To use days from next year, ask HR to open them for you.',
         'لا يوجد رصيد كافٍ لهذه الأيام، مع احتساب الطلبات التي ما زالت بانتظار الموافقة. '
             'لاستخدام أيام من السنة القادمة اطلب من الموارد البشرية فتحها لك.',
+      ),
+      'leave_already_ended' => _t(
+        'This leave has ended. Ask HR to cancel it after they check your attendance.',
+        'انتهت هذه الإجازة. اطلب من الموارد البشرية إلغاءها بعد مراجعة حضورك.',
+      ),
+      'leave_not_approved' => _t(
+        'Only approved leave can be cancelled this way.',
+        'يمكن إلغاء الإجازة المعتمدة فقط بهذه الطريقة.',
       ),
       'leave_already_covers_this_date' => _t(
         'You already have leave on one of these days.',

@@ -92,6 +92,7 @@ import {
 } from './self-service-queries.js';
 import { readMyProfileHandler, readTeamMembersHandler } from './self-service-people.js';
 import {
+  cancelOwnLeaveRequestHandler,
   decideTeamLeaveRequestHandler,
   raiseOwnLeaveRequestHandler,
   submitOwnLeaveRequestHandler,
@@ -162,6 +163,7 @@ const commandsOf = (dependencies: LeaveDependencies): readonly CommandHandler<Co
     raiseOwnLeaveRequestHandler(dependencies),
     submitOwnLeaveRequestHandler(dependencies),
     withdrawOwnLeaveRequestHandler(dependencies),
+    cancelOwnLeaveRequestHandler(dependencies),
     decideTeamLeaveRequestHandler(dependencies),
 
     // Ordered approval steps: a rule's steps, and the company doctor's door.

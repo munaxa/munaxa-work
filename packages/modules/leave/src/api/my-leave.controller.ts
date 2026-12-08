@@ -18,6 +18,7 @@ import type { ReadMyProfile } from '../application/self-service-people.js';
 import type {
   RaiseOwnLeaveRequest,
   SubmitOwnLeaveRequest,
+  CancelOwnLeaveRequest,
   WithdrawOwnLeaveRequest,
 } from '../application/self-service-commands.js';
 
@@ -118,6 +119,21 @@ export class MyLeaveController {
     return unwrapOrThrow(
       await this.dispatcher.send<unknown, SubmitOwnLeaveRequest>({
         commandName: 'leave.submit-own-request',
+        leaveRequestId,
+        expectedVersion: body.expectedVersion,
+      }),
+    );
+  }
+
+  @Post('requests/:leaveRequestId/cancellation')
+  @ApiOperation({ summary: 'Cancel my approved leave because I came to work; the days come back' })
+  public async cancel(
+    @Param('leaveRequestId', ParseUUIDPipe) leaveRequestId: string,
+    @Body() body: VersionedBody,
+  ): Promise<unknown> {
+    return unwrapOrThrow(
+      await this.dispatcher.send<unknown, CancelOwnLeaveRequest>({
+        commandName: 'leave.cancel-own-request',
         leaveRequestId,
         expectedVersion: body.expectedVersion,
       }),

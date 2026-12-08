@@ -78,7 +78,8 @@
       "approved": "Your request was approved.",
       "withdrawn": "Your request was withdrawn.",
       "claimSent": "Your claim was sent for approval.",
-      "claimWithdrawn": "Your claim was withdrawn."
+      "claimWithdrawn": "Your claim was withdrawn.",
+      "cancelled": "Your leave is cancelled. The days are back in your balance."
     },
     "managerComment": "Manager's note:",
     "availableDays": "{days} days available",
@@ -210,7 +211,8 @@
       "days": "Days off",
       "hours": "Hours off"
     },
-    "onDate": "Date"
+    "onDate": "Date",
+    "cameToWork": "I came to work: cancel this leave"
   },
   "pay": {
     "lead": "Your finalized payslips, newest first.",
@@ -261,7 +263,10 @@
     "purposes": {
       "hourly_leave": "hourly leave",
       "overtime": "overtime"
-    }
+    },
+    "chooseMonth": "Month",
+    "chooseYear": "Year",
+    "show": "Show"
   },
   "profile": {
     "heading": "My profile",

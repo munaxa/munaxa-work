@@ -17,7 +17,17 @@ export type PushTemplateKey =
   | 'claim.received'
   | 'claim.next-step'
   | 'claim.approved'
-  | 'claim.rejected';
+  | 'claim.rejected'
+  | 'overtime.waiting'
+  | 'overtime.received'
+  | 'overtime.next-step'
+  | 'overtime.approved'
+  | 'overtime.rejected'
+  | 'expense.waiting'
+  | 'expense.received'
+  | 'expense.next-step'
+  | 'expense.approved'
+  | 'expense.rejected';
 
 interface PushText {
   readonly title: string;
@@ -95,6 +105,84 @@ const TEXTS: Readonly<Record<PushTemplateKey, Readonly<Record<Language, PushText
     ar: {
       title: 'لم تتم الموافقة على طلبك',
       body: 'لم تتم الموافقة على طلبك. افتح التطبيق لقراءة الملاحظة.',
+    },
+  },
+  // The claim's kind, named (owner, 8 Dec 2026): "Overtime claim" or "Expense claim" instead of a
+  // generic "overtime or expense claim". The kind is not business content: no amount, no date.
+  'overtime.waiting': {
+    en: {
+      title: 'Overtime claim to approve',
+      body: 'An overtime claim is waiting for your approval.',
+    },
+    ar: { title: 'طلب عمل إضافي بانتظار موافقتك', body: 'يوجد طلب عمل إضافي بانتظار موافقتك.' },
+  },
+  'overtime.received': {
+    en: {
+      title: 'Overtime claim sent',
+      body: 'Your overtime claim was received and sent for approval.',
+    },
+    ar: { title: 'تم إرسال طلب العمل الإضافي', body: 'استلمنا طلب العمل الإضافي وأُرسل للموافقة.' },
+  },
+  'overtime.next-step': {
+    en: {
+      title: 'Overtime claim moved on',
+      body: 'Your overtime claim passed one approval and is waiting for the next.',
+    },
+    ar: {
+      title: 'تقدّم طلب العمل الإضافي',
+      body: 'اجتاز طلب العمل الإضافي إحدى الموافقات وهو بانتظار الموافقة التالية.',
+    },
+  },
+  'overtime.approved': {
+    en: { title: 'Overtime claim approved', body: 'Your overtime claim was approved.' },
+    ar: { title: 'تمت الموافقة على العمل الإضافي', body: 'تمت الموافقة على طلب العمل الإضافي.' },
+  },
+  'overtime.rejected': {
+    en: {
+      title: 'Overtime claim not approved',
+      body: 'Your overtime claim was not approved. Open the app for the note.',
+    },
+    ar: {
+      title: 'لم تتم الموافقة على العمل الإضافي',
+      body: 'لم تتم الموافقة على طلب العمل الإضافي. افتح التطبيق لقراءة الملاحظة.',
+    },
+  },
+  'expense.waiting': {
+    en: {
+      title: 'Expense claim to approve',
+      body: 'An expense claim is waiting for your approval.',
+    },
+    ar: { title: 'طلب مصاريف بانتظار موافقتك', body: 'يوجد طلب مصاريف بانتظار موافقتك.' },
+  },
+  'expense.received': {
+    en: {
+      title: 'Expense claim sent',
+      body: 'Your expense claim was received and sent for approval.',
+    },
+    ar: { title: 'تم إرسال طلب المصاريف', body: 'استلمنا طلب المصاريف وأُرسل للموافقة.' },
+  },
+  'expense.next-step': {
+    en: {
+      title: 'Expense claim moved on',
+      body: 'Your expense claim passed one approval and is waiting for the next.',
+    },
+    ar: {
+      title: 'تقدّم طلب المصاريف',
+      body: 'اجتاز طلب المصاريف إحدى الموافقات وهو بانتظار الموافقة التالية.',
+    },
+  },
+  'expense.approved': {
+    en: { title: 'Expense claim approved', body: 'Your expense claim was approved.' },
+    ar: { title: 'تمت الموافقة على المصاريف', body: 'تمت الموافقة على طلب المصاريف.' },
+  },
+  'expense.rejected': {
+    en: {
+      title: 'Expense claim not approved',
+      body: 'Your expense claim was not approved. Open the app for the note.',
+    },
+    ar: {
+      title: 'لم تتم الموافقة على المصاريف',
+      body: 'لم تتم الموافقة على طلب المصاريف. افتح التطبيق لقراءة الملاحظة.',
     },
   },
 };
