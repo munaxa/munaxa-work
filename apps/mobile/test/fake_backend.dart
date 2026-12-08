@@ -7,6 +7,7 @@ import 'package:munaxa_work/src/app/app_state.dart';
 import 'package:munaxa_work/src/app/location.dart';
 import 'package:munaxa_work/src/app/punch_queue.dart';
 import 'package:munaxa_work/src/app/push.dart';
+import 'package:munaxa_work/src/app/waiting.dart';
 import 'package:munaxa_work/src/auth/identity_client.dart';
 import 'package:munaxa_work/src/auth/session.dart';
 import 'package:munaxa_work/src/auth/token_store.dart';
@@ -783,17 +784,23 @@ class FakeBackend {
       http.Response(jsonEncode(body), status, headers: {'content-type': 'application/json; charset=utf-8'});
 
   /// A signed-in app wired to this backend, with a stored session.
-  Future<AppState> signedInApp({String? language, PushService? push}) async {
+  Future<AppState> signedInApp({String? language, PushService? push, IconBadge? iconBadge}) async {
     final store = MemoryTokenStore()
       ..session = StoredSession(refreshToken: currentRefresh, organization: 'org-1');
     if (language != null) store.preferences['language'] = language;
-    return appWith(store, push: push);
+    return appWith(store, push: push, iconBadge: iconBadge);
   }
 
   /// Where the phone is, for punches and the clock card's map.
   final FakeLocation location = FakeLocation();
 
-  AppState appWith(TokenStore store, {BrowserSignIn? browser, DeviceLock? lock, PushService? push}) {
+  AppState appWith(
+    TokenStore store, {
+    BrowserSignIn? browser,
+    DeviceLock? lock,
+    PushService? push,
+    IconBadge? iconBadge,
+  }) {
     final session = SessionController(
       config: realConfig,
       store: store,
@@ -810,6 +817,7 @@ class FakeBackend {
       lock: lock ?? FakeLock(),
       location: location,
       push: push,
+      iconBadge: iconBadge ?? const NoIconBadge(),
       clockMap: (context, at, language, onPlace) =>
           SampleClockMap(at: at, place: language == 'ar' ? 'الشميساني' : 'Shmeisani', onPlace: onPlace),
     );
@@ -862,4 +870,12 @@ class FakeLocation implements PhoneLocation {
 
   @override
   Future<void> openSettings() async {}
+}
+
+/// The app icon's mark, as the phone would be told it.
+class FakeIconBadge implements IconBadge {
+  final List<int> shown = [];
+
+  @override
+  Future<void> show(int count) async => shown.add(count);
 }

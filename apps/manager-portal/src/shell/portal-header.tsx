@@ -1,20 +1,27 @@
 import type { ReactNode } from 'react';
 
+import type { WaitingItem } from '../team/waiting';
 import { SignOut } from './sign-out';
+import { WaitingBell } from './waiting-bell';
 import { otherThan, type Language, type Translate } from './locale';
 import { organisationSwitchHref } from './session';
 
-/** The portal's header: the product, the reader's language switch, the organisation switch, and sign-out. */
+/**
+ * The portal's header: the product, the reader's language switch, the organisation switch, the
+ * bell with what waits for the manager (when the team could be read), and sign-out.
+ */
 export const PortalHeader = ({
   t,
   language,
   basePath,
   signedIn,
+  waiting,
 }: {
   readonly t: Translate;
   readonly language: Language;
   readonly basePath: string;
   readonly signedIn: boolean;
+  readonly waiting?: readonly WaitingItem[];
 }): ReactNode => (
   <header className="dark work-band flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3 sm:px-5">
     {/*
@@ -44,6 +51,7 @@ export const PortalHeader = ({
           {t('portal.switchOrganisation')}
         </a>
       ) : null}
+      {signedIn && waiting !== undefined ? <WaitingBell items={waiting} t={t} /> : null}
       {signedIn ? <SignOut label={t('portal.signOut')} home={`${basePath}/`} /> : null}
     </nav>
   </header>

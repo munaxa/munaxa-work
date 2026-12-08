@@ -7,6 +7,7 @@ import 'leave_screen.dart';
 import 'me_screen.dart';
 import 'pay_screen.dart';
 import 'team_screen.dart';
+import '../../app/app_state.dart';
 
 /// The signed-in app: five tabs at the bottom (Team only for someone with direct reports).
 class Shell extends StatefulWidget {
@@ -18,6 +19,26 @@ class Shell extends StatefulWidget {
 
 class _ShellState extends State<Shell> {
   String _tab = 'home';
+  late final ValueNotifier<int> _freshness;
+
+  @override
+  void initState() {
+    super.initState();
+    _freshness = AppScope.read(context).freshness..addListener(_refreshWaiting);
+  }
+
+  @override
+  void dispose() {
+    _freshness.removeListener(_refreshWaiting);
+    super.dispose();
+  }
+
+  /// Home and My team read the waiting list themselves; on the other tabs a notification or coming
+  /// back to the app still brings the Team tab's number and the app icon up to date.
+  void _refreshWaiting() {
+    final app = AppScope.read(context);
+    if (app.canSeeTeam && _tab != 'home' && _tab != 'team') TeamData.load(app);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -59,10 +80,27 @@ class _ShellState extends State<Shell> {
           onDestinationSelected: (i) => setState(() => _tab = tabs[i].$1),
           destinations: [
             for (final t in tabs)
-              NavigationDestination(icon: Icon(t.$2), selectedIcon: Icon(t.$3), label: t.$4),
+              NavigationDestination(
+                icon: _withCount(app, t.$1, Icon(t.$2)),
+                selectedIcon: _withCount(app, t.$1, Icon(t.$3)),
+                label: t.$4,
+              ),
           ],
         ),
       ),
+    );
+  }
+
+  /// The Team tab carries the number of requests and claims waiting for my answer (owner, 8 Dec
+  /// 2026); no number when nothing waits.
+  Widget _withCount(AppState app, String tab, Widget icon) {
+    final count = tab == 'team' ? app.waiting.length : 0;
+    return Badge(
+      isLabelVisible: count > 0,
+      label: Text(count > 99 ? '99+' : '$count'),
+      backgroundColor: Palette.count,
+      textColor: Palette.onCount,
+      child: Semantics(label: count > 0 ? AppScope.read(context).s.waitingForYou(count) : null, child: icon),
     );
   }
 }

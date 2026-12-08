@@ -34,6 +34,9 @@ abstract final class Palette {
   static Color get infoInk => _pick(0xFF24477A, 0xFF9CBDF0);
   static Color get neutralBg => _pick(0xFFF1EEF0, 0xFF2A2428);
   static Color get neutralInk => _pick(0xFF4A4450, 0xFFD6CDD3);
+  /// The red number on the Team tab and the bell (owner, 8 Dec 2026): white on red in both modes.
+  static Color get count => _pick(0xFFC62828, 0xFFD32F2F);
+  static Color get onCount => const Color(0xFFFFFFFF);
   static Color get danger => _pick(0xFFA1262B, 0xFFF07A7F);
   static Color get dangerBg => _pick(0xFFFBE9EA, 0xFF3A1719);
 }

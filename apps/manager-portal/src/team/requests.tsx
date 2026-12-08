@@ -72,7 +72,7 @@ const RequestCard = ({
   const type = lookups.types.find((candidate) => candidate.leaveTypeId === request.leaveTypeId);
 
   return (
-    <Card className="flex flex-col gap-3 p-4">
+    <Card id={`leave-${request.leaveRequestId}`} className="flex scroll-mt-4 flex-col gap-3 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <strong>{named(person?.name, language) ?? t('team.unknownPerson')}</strong>
         <Badge tone={TONES[request.state] ?? 'default'}>{t(`leave.state.${request.state}`)}</Badge>
