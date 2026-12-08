@@ -98,6 +98,7 @@ export interface AmendPayrollGroupCommand extends Command {
   readonly socialSecurityPayableAccount?: string;
   readonly taxPayableAccount?: string;
   readonly paymentMethodCode?: string;
+  readonly overtimeBase?: string;
   readonly expectedVersion: number;
 }
 

@@ -1,6 +1,9 @@
 import { calculateJordanPayslip, type JordanPayslip, type MonthlyComponent } from './payslip.js';
 import { DEFAULT_PROFILE, type JordanEmployeeProfile } from './profile.js';
 import { jordanProfileFromDocument } from './profile-document.js';
+import { addedEarnings, endOfServiceTaxLineOf, money } from './added-earnings.js';
+import { endOfServiceTax } from './end-of-service.js';
+import { JORDAN_PACK_ID, JORDAN_PACK_VERSION } from './pack-version.js';
 
 /**
  * The Jordan pack as Payroll's `CountryRulePort`.
@@ -10,83 +13,10 @@ import { jordanProfileFromDocument } from './profile-document.js';
  * checks, in the API's composition root, that the two agree.
  */
 
-export const JORDAN_PACK_ID = 'jo';
-/** Bumped whenever a rule value or the calculation changes. Recorded on every statutory line. */
-export const JORDAN_PACK_VERSION = '2026.12.08-1';
+export { JORDAN_PACK_ID, JORDAN_PACK_VERSION } from './pack-version.js';
 
-export interface Money {
-  readonly amountMinor: bigint;
-  readonly currencyCode: string;
-  readonly currencyExponent: number;
-}
-
-export interface PortInput {
-  readonly countryCode: string;
-  readonly periodStart: string;
-  readonly periodEnd: string;
-  readonly currencyCode: string;
-  readonly currencyExponent: number;
-  readonly snapshot: {
-    readonly employmentId: string;
-    /** The profile versions recorded for this employment, captured into the run's snapshot. */
-    readonly statutoryProfiles?: readonly {
-      readonly countryCode: string;
-      readonly profileVersion: number;
-      readonly profile: Readonly<Record<string, unknown>>;
-    }[];
-    readonly compensation?: {
-      readonly currencies: readonly {
-        readonly currencyCode: string;
-        readonly recurring: readonly {
-          readonly componentCode: string;
-          readonly payrollTreatmentCode: string;
-          readonly amount: Money;
-          readonly effectiveFrom: string;
-          readonly effectiveTo?: string;
-        }[];
-      }[];
-    };
-  };
-  readonly earnings: readonly {
-    readonly componentCode: string;
-    readonly payrollTreatmentCode: string;
-    readonly amount: Money;
-  }[];
-  readonly deductions: readonly { readonly deductionSource: string; readonly amount: Money }[];
-}
-
-export interface StatutoryDetail {
-  readonly packId: string;
-  readonly packVersion: string;
-  readonly ruleIds: readonly string[];
-  readonly explanationEn: string;
-  readonly explanationAr: string;
-  readonly warnings: readonly string[];
-  readonly contributionWageMinor?: string;
-  readonly employeeRateBasisPoints?: number;
-  readonly employerRateBasisPoints?: number;
-  readonly employerContributionMinor?: string;
-  readonly liabilityKind?: 'social_security' | 'income_tax';
-}
-
-export interface PortLine {
-  readonly code: string;
-  readonly payrollTreatmentCode: string;
-  readonly amount: Money;
-  readonly calculationReason: string;
-  readonly statutorySourceCode: string;
-  readonly priority?: number;
-  readonly statutory?: StatutoryDetail;
-}
-
-export interface PortOutput {
-  readonly earnings: readonly PortLine[];
-  readonly deductions: readonly PortLine[];
-  readonly blockers?: readonly {
-    readonly code: string;
-    readonly detail?: Readonly<Record<string, string>>;
-  }[];
-}
+export type { Money, PortInput, PortLine, PortOutput, StatutoryDetail } from './port-shapes.js';
+import type { PortInput, PortLine, PortOutput } from './port-shapes.js';
 
 export interface JordanCountryRuleOptions {
   /**
@@ -126,36 +56,58 @@ export const jordanCountryRules = (
         : (options.profileFor(input.snapshot.employmentId, input.periodEnd) ?? DEFAULT_PROFILE);
     if (profile === 'unreadable') return unreadableProfile(input);
 
+    const recurring = recurringInForce(input);
+    const added = addedEarnings(input, recurring, profile);
+    const gratuityTax = endOfServiceTax(
+      added.endOfServiceMinor,
+      input.snapshot.employment,
+      input.periodEnd,
+    );
     const payslip = calculateJordanPayslip({
       periodStart: input.periodStart,
       periodEnd: input.periodEnd,
-      paid: input.earnings.map((line) => ({
-        componentCode: line.componentCode,
-        payrollTreatmentCode: line.payrollTreatmentCode,
-        amountMinor: line.amount.amountMinor,
-      })),
+      paid: [
+        ...input.earnings.map((line) => ({
+          componentCode: line.componentCode,
+          payrollTreatmentCode: line.payrollTreatmentCode,
+          amountMinor: line.amount.amountMinor,
+        })),
+        ...added.paid,
+      ],
       payReductionsMinor: input.deductions
         .filter((line) => line.deductionSource === 'unpaid_leave')
         .reduce((total, line) => total + line.amount.amountMinor, 0n),
-      recurring: recurringInForce(input),
+      recurring,
       profile,
+      endOfServiceTaxed: gratuityTax !== undefined,
     });
 
-    const blocking = payslip.warnings.filter((warning) => warning.severity === 'blocking');
-    if (blocking.length > 0) {
-      return {
-        earnings: [],
-        deductions: [],
-        blockers: blocking.map((warning) => ({
-          code: `jo_${warning.code}`.slice(0, 64),
-          detail: { message: warning.en, messageAr: warning.ar, packVersion: JORDAN_PACK_VERSION },
-        })),
-      };
-    }
-
-    return { earnings: [], deductions: linesOf(payslip) };
+    return (
+      blockedOutput(payslip) ?? {
+        earnings: added.lines,
+        deductions: [
+          ...linesOf(payslip),
+          ...(gratuityTax === undefined ? [] : [endOfServiceTaxLineOf(gratuityTax)]),
+        ],
+      }
+    );
   },
 });
+
+const blockedOutput = (
+  payslip: ReturnType<typeof calculateJordanPayslip>,
+): PortOutput | undefined => {
+  const blocking = payslip.warnings.filter((warning) => warning.severity === 'blocking');
+  if (blocking.length === 0) return undefined;
+  return {
+    earnings: [],
+    deductions: [],
+    blockers: blocking.map((warning) => ({
+      code: `jo_${warning.code}`.slice(0, 64),
+      detail: { message: warning.en, messageAr: warning.ar, packVersion: JORDAN_PACK_VERSION },
+    })),
+  };
+};
 
 /**
  * The `JO` profile from the snapshot, the default when nothing was recorded, or `unreadable` when a
@@ -187,12 +139,6 @@ const unreadableProfile = (input: PortInput): PortOutput => {
     ],
   };
 };
-
-const money = (amountMinor: bigint): Money => ({
-  amountMinor,
-  currencyCode: 'JOD',
-  currencyExponent: 3,
-});
 
 const linesOf = (payslip: JordanPayslip): PortLine[] => {
   const warnings = payslip.warnings.filter((w) => w.severity !== 'info').map((w) => w.code);

@@ -274,3 +274,43 @@ describe('overtime and reimbursement claims', () => {
     valueOf(await define('USD'));
   });
 });
+
+describe('approved overtime for payroll (8 Dec 2026)', () => {
+  const period = (w: World) =>
+    ask(w, ADMINISTRATOR, {
+      queryName: 'leave.payroll-period',
+      employmentIds: [w.configuration.employmentId],
+      periodStart: '2026-06-01',
+      periodEnd: '2026-06-30',
+    });
+
+  it('publishes only approved overtime, with the day its type states', async () => {
+    const w = await world();
+
+    valueOf(await overtime(w));
+    valueOf(
+      await overtime(w, {
+        claimTypeId: typeOf(w, 'overtime-rest-day').claimTypeId,
+        workDate: '2026-06-12',
+        startTime: '09:00',
+        endTime: '13:00',
+      }),
+    );
+    type Page = { items: { overtime?: { minutes: number; dayKind: string }[] }[] };
+    expect(valueOf<Page>(await period(w)).items[0]?.overtime).toBeUndefined();
+
+    for (const asked of await mine(w)) {
+      valueOf(await decide(w, OMAR, 'leave.decide-team-claim', asked));
+    }
+    for (const managed of await mine(w)) {
+      valueOf(await decide(w, RAMI, 'leave.decide-claim', managed));
+    }
+
+    const published = valueOf<Page>(await period(w)).items[0]?.overtime ?? [];
+    // Oldest first: the rest day (12 June), then the working day (14 June).
+    expect(published.map((o) => [o.minutes, o.dayKind])).toEqual([
+      [240, 'rest'],
+      [150, 'working'],
+    ]);
+  });
+});

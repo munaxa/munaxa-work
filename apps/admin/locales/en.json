@@ -707,7 +707,8 @@
       "personalDaysSaved": "This person's yearly days saved.",
       "personalDaysCleared": "This person follows the rule again.",
       "leaveDaysSet": "Leave days set.",
-      "payrollAccountsSaved": "Accounts saved. The next finalized pay run books to them."
+      "payrollAccountsSaved": "Accounts saved. The next finalized pay run books to them.",
+      "payrollOvertimeSaved": "Overtime pay setting saved."
     },
     "unit": {
       "day": {
@@ -873,7 +874,8 @@
         "public_sector_civil": "Public sector (civil)",
         "military_security": "Military and security",
         "retirement_law_member": "Covered by a retirement law",
-        "small_new_firm_under_28": "New small firm, employee under 28"
+        "small_new_firm_under_28": "New small firm, employee under 28",
+        "outside_ssc_other": "Outside Social Security for another reason (Article 4(B))"
       },
       "hazardous": "Works in a hazardous occupation",
       "reportedWage": "Wage reported to Social Security for the year (JOD)",
@@ -1852,6 +1854,16 @@
           "income_tax_payable": "Income tax payable",
           "other_deductions": "Other deductions",
           "net_pay": "Net salaries payable"
+        },
+        "pay": {
+          "jo-overtime-125": "Overtime 125%",
+          "jo-overtime-150": "Overtime 150%",
+          "jo-ssc-employee": "Social security (employee)",
+          "jo-income-tax": "Income tax",
+          "jo-national-contribution": "National contribution",
+          "jo-end-of-service": "End-of-service pay",
+          "jo-eos-income-tax": "Income tax on end-of-service pay",
+          "jo-leave-payout": "Unused leave paid on leaving"
         }
       }
     },
@@ -1867,6 +1879,15 @@
       "deductions": "Other deductions",
       "payable": "Net salaries payable",
       "submit": "Save accounts"
+    },
+    "payrollOvertime": {
+      "title": "Overtime pay",
+      "lead": "Approved overtime is paid on its own payslip lines: 125% on a working day, 150% on a rest day or holiday (Labour Law Art. 59). The law says \"usual wage\" without listing the items, so choose which pay the hourly wage comes from. The hourly wage is that monthly amount ÷ 30 ÷ 8.",
+      "base": "Price an overtime hour from",
+      "fixedPay": "All fixed monthly pay (basic and fixed allowances)",
+      "basic": "Basic salary only",
+      "paidFrom": "Payroll pays overtime worked on or after {date}. Overtime worked before that day was settled outside payroll and is not paid again.",
+      "submit": "Save"
     }
   },
   "identity": {

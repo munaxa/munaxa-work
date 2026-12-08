@@ -104,29 +104,52 @@ const hazardousSurcharge = (
   return rule !== undefined && isApplicable(rule.status) ? rule : undefined;
 };
 
-const outsideSsc = (scheme: Rule<SscScheme>, wageMinor: bigint): SscResult => ({
-  category: scheme.value.category,
-  wageMinor,
-  ceilingMinor: 0n,
-  contributionWageMinor: 0n,
-  employeeRateBasisPoints: 0n,
-  employerRateBasisPoints: 0n,
-  employeeMinor: 0n,
-  employerMinor: 0n,
-  rates: scheme.value.rates,
-  hazardousSurchargeBasisPoints: 0n,
-  trace: [
-    {
-      ruleId: scheme.ruleId,
-      article: 'Law Art. 4(B)(1)',
-      en: 'Subject to the Civil or Military Retirement Law: outside Social Security, no contribution.',
-      ar: 'خاضع لقانون التقاعد المدني أو العسكري: خارج الضمان الاجتماعي، لا اشتراك.',
-      amountMinor: 0n,
-    },
-  ],
-  warnings: [],
-  ruleIds: [scheme.ruleId],
-});
+interface OutsideTrace {
+  readonly article: string;
+  readonly en: string;
+  readonly ar: string;
+}
+
+const RETIREMENT_TRACE: OutsideTrace = {
+  article: 'Law Art. 4(B)(1)',
+  en: 'Subject to the Civil or Military Retirement Law: outside Social Security, no contribution.',
+  ar: 'خاضع لقانون التقاعد المدني أو العسكري: خارج الضمان الاجتماعي، لا اشتراك.',
+};
+
+const OUTSIDE_TRACE: Readonly<Record<string, OutsideTrace>> = {
+  outside_ssc_other: {
+    article: 'Law Art. 4(B)(2)-(3)',
+    en: 'Outside the Social Security Law (foreign mission staff or work under 16 days a month): no contribution.',
+    ar: 'خارج قانون الضمان الاجتماعي (موظفو البعثات الأجنبية أو عمل أقل من 16 يوماً في الشهر): لا اشتراك.',
+  },
+};
+
+/** HR states this category; every payslip asks for it to be checked (owner rule: never assume). */
+const OUTSIDE_CHECK: Warning = {
+  code: 'outside_ssc_check',
+  severity: 'review',
+  en: 'No Social Security deducted: the person is recorded as outside the Social Security Law (Art. 4(B)). Check the evidence on file.',
+  ar: 'لم يُقتطع الضمان: الشخص مسجل خارج قانون الضمان الاجتماعي (م4/ب). تحقق من الإثبات في الملف.',
+};
+
+const outsideSsc = (scheme: Rule<SscScheme>, wageMinor: bigint): SscResult => {
+  const trace = OUTSIDE_TRACE[scheme.value.category] ?? RETIREMENT_TRACE;
+  return {
+    category: scheme.value.category,
+    wageMinor,
+    ceilingMinor: 0n,
+    contributionWageMinor: 0n,
+    employeeRateBasisPoints: 0n,
+    employerRateBasisPoints: 0n,
+    employeeMinor: 0n,
+    employerMinor: 0n,
+    rates: scheme.value.rates,
+    hazardousSurchargeBasisPoints: 0n,
+    trace: [{ ruleId: scheme.ruleId, ...trace, amountMinor: 0n }],
+    warnings: scheme.value.category === 'outside_ssc_other' ? [OUTSIDE_CHECK] : [],
+    ruleIds: [scheme.ruleId],
+  };
+};
 
 const contributions = (
   wageMinor: bigint,

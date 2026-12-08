@@ -32,6 +32,17 @@ export interface StatutoryLineDetail {
    * Security fund or the tax authority. Absent on lines written before 8 Dec 2026.
    */
   readonly liabilityKind?: 'social_security' | 'income_tax';
+  /** Overtime lines (8 Dec 2026): the hours, rate and hourly wage the amount was worked out from. */
+  readonly overtimeMinutes?: number;
+  readonly overtimeRateBasisPoints?: number;
+  readonly hourlyWageMinor?: string;
+  readonly overtimeBaseMinor?: string;
+  readonly claimIds?: readonly string[];
+  /** Leave paid on leaving: minutes and daily wage. End-of-service pay: days and last wage. */
+  readonly leaveMinutes?: number;
+  readonly dailyWageMinor?: string;
+  readonly serviceDays?: number;
+  readonly lastWageMinor?: string;
 }
 
 /**

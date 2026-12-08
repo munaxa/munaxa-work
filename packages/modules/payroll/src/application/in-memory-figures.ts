@@ -81,6 +81,41 @@ const resultStores = (tables: Tables): Pick<PayrollStores, 'results'> => {
   };
 };
 
+/** Claim ids on finalized lines of runs that were not reversed, by employment. */
+const paidClaimsOf = (
+  tables: Tables,
+  employmentIds: readonly string[],
+): ReadonlyMap<string, ReadonlySet<string>> => {
+  const out = new Map<string, Set<string>>();
+  for (const held of tables.earnings) {
+    const counts =
+      held.finalized &&
+      tables.runs.get(held.runId)?.reversedAt === undefined &&
+      employmentIds.includes(held.line.employmentId);
+    if (!counts) continue;
+    const seen = out.get(held.line.employmentId) ?? new Set<string>();
+    for (const id of held.line.detail.statutory?.claimIds ?? []) seen.add(id);
+    out.set(held.line.employmentId, seen);
+  }
+  return out;
+};
+
+/** Claim ids on this run's lines already on a finalized, unreversed run's lines. */
+const paidElsewhereOf = (tables: Tables, runId: string): readonly string[] => {
+  const mine = tables.earnings.filter((held) => held.runId === runId);
+  const paid = paidClaimsOf(
+    { ...tables, earnings: tables.earnings.filter((held) => held.runId !== runId) },
+    mine.map((held) => held.line.employmentId),
+  );
+  const found = new Set<string>();
+  for (const held of mine) {
+    for (const id of held.line.detail.statutory?.claimIds ?? []) {
+      if (paid.get(held.line.employmentId)?.has(id) === true) found.add(id);
+    }
+  }
+  return [...found].sort();
+};
+
 const lineStores = (tables: Tables): Pick<PayrollStores, 'earnings' | 'deductions'> => {
   const { earnings, deductions } = tables;
 
@@ -90,6 +125,9 @@ const lineStores = (tables: Tables): Pick<PayrollStores, 'earnings' | 'deduction
         Promise.resolve(
           earnings.filter((held) => held.resultId === resultId).map((held) => held.line),
         ),
+      paidClaimIds: (_transaction, employmentIds) =>
+        Promise.resolve(paidClaimsOf(tables, employmentIds)),
+      claimsPaidElsewhere: (_transaction, runId) => Promise.resolve(paidElsewhereOf(tables, runId)),
       insertMany: (_transaction, runId, lines) => {
         earnings.push(...lines.map((line) => ({ ...line, runId, finalized: false })));
         return Promise.resolve();

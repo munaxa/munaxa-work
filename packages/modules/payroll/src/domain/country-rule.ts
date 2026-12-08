@@ -39,6 +39,8 @@ export interface CountryRuleInput {
   readonly earnings: readonly EarningLine[];
   readonly deductions: readonly DeductionLine[];
   readonly gross: MoneyAmount;
+  /** Which pay an overtime hour is priced from: the pay group's setting, when it has one. */
+  readonly overtimeBase?: string;
 }
 
 /** A line a pack asks for, before the engine gives it an identifier and a sequence. */

@@ -199,6 +199,19 @@ export interface ResultStore {
 
 export interface EarningLineStore {
   forResult(transaction: Transaction, resultId: string): Promise<readonly EarningLine[]>;
+  /**
+   * The overtime claims already paid to these employments: claim ids on the lines of finalized
+   * runs that were not reversed. A claim in it is never paid twice (security review L-1).
+   */
+  paidClaimIds(
+    transaction: Transaction,
+    employmentIds: readonly string[],
+  ): Promise<ReadonlyMap<string, ReadonlySet<string>>>;
+  /**
+   * Claim ids on this run's lines that a finalized, unreversed run already paid (review N-2).
+   * Serializes the tenant's finalizations for the rest of the transaction.
+   */
+  claimsPaidElsewhere(transaction: Transaction, payrollRunId: string): Promise<readonly string[]>;
   insertMany(
     transaction: Transaction,
     runId: string,

@@ -24,6 +24,7 @@ export const SSC_CATEGORIES: readonly SscCategory[] = [
   'military_security',
   'retirement_law_member',
   'small_new_firm_under_28',
+  'outside_ssc_other',
 ];
 
 const TOP_LEVEL = new Set([

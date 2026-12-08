@@ -225,3 +225,13 @@ describe('account codes (security review L-1)', () => {
     expect(isAccountCode('9'.repeat(64))).toBe(true);
   });
 });
+
+describe('overtime base (8 Dec 2026)', () => {
+  const group = { payrollGroupId: 'g-1', version: 1 } as PayrollGroupState;
+
+  it('takes fixed pay or basic, and refuses anything else', () => {
+    const basic = amendPayrollGroup(group, { overtimeBase: 'basic', expectedVersion: 1 });
+    expect(basic.ok && basic.value.overtimeBase).toBe('basic');
+    expect(amendPayrollGroup(group, { overtimeBase: 'gross', expectedVersion: 1 }).ok).toBe(false);
+  });
+});

@@ -18,6 +18,7 @@ import {
   type EarningLineRow,
   type ExceptionRow,
 } from './result-rows.js';
+import { claimsPaidElsewhere, paidClaimIds } from './paid-claims.query.js';
 import { insertRows } from './row-writer.js';
 
 /**
@@ -45,6 +46,20 @@ export class PostgresEarningLineRepository implements EarningLineStore {
     );
 
     return rows.map(earningState);
+  }
+
+  public paidClaimIds(
+    transaction: Transaction,
+    employmentIds: readonly string[],
+  ): Promise<ReadonlyMap<string, ReadonlySet<string>>> {
+    return paidClaimIds(transaction, employmentIds);
+  }
+
+  public claimsPaidElsewhere(
+    transaction: Transaction,
+    payrollRunId: string,
+  ): Promise<readonly string[]> {
+    return claimsPaidElsewhere(transaction, payrollRunId);
   }
 
   public insertMany(

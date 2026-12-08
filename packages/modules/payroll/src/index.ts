@@ -80,6 +80,7 @@ export type {
   EmploymentFacts,
   EmploymentSnapshot,
   LeaveFacts,
+  OvertimeFacts,
 } from './domain/payroll-snapshot.js';
 export type { MoneyAmount } from './domain/money-amount.js';
 

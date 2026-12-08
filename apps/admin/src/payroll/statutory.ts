@@ -17,6 +17,7 @@ export const SSC_CATEGORIES = [
   'military_security',
   'retirement_law_member',
   'small_new_firm_under_28',
+  'outside_ssc_other',
 ] as const;
 
 export interface JordanProfile {

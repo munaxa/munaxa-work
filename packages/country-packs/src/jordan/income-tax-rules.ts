@@ -240,4 +240,54 @@ export const EXEMPTIONS: readonly Rule<ExemptionAmounts>[] = [
   },
 ];
 
+// ---------------------------------------------------------------------------------------------
+// End-of-service pay (Income Tax Law Article 4(a)(13); Instructions No. 2 of 2019 Article 4)
+// ---------------------------------------------------------------------------------------------
+
+export interface EndOfServiceTax {
+  /** Pay for service up to and including this day is fully exempt. */
+  readonly fullyExemptThrough: string;
+  /** Pay for service after the first date up to and including this day is half exempt. */
+  readonly halfExemptThrough: string;
+  /** Of the pay for service after `halfExemptThrough`, this much is exempt. */
+  readonly laterExemptMinor: bigint;
+  /** Rate on what is left. */
+  readonly basisPoints: bigint;
+}
+
+export const END_OF_SERVICE_TAX: readonly Rule<EndOfServiceTax>[] = [
+  {
+    ruleId: 'JO-IT-030-2019',
+    name: 'Tax on end-of-service pay',
+    legalCategory: 'income_tax',
+    employeeCategory: 'Employees paid an end-of-service gratuity',
+    description:
+      'Exempt for service to 31/12/2009; 50% exempt for service from 1/1/2010 to 31/12/2014; the first JOD 15,000 exempt ' +
+      'for service from 1/1/2015; the rest withheld at 9%, outside the monthly table.',
+    formula:
+      'share per period = pay × service days in period ÷ all service days; tax = 9% × (50% of 2010-2014 share + max(0, ' +
+      'share from 2015 − 15,000))',
+    effectiveFrom: '2019-01-01',
+    citations: [
+      { sourceId: 'JO-ITL', article: 'Article 4(a)(13) as amended by Law No. 38 of 2018' },
+      { sourceId: 'JO-ISTD-WHT', article: 'Article 4' },
+    ],
+    status: 'verified',
+    confidence: 'medium',
+    requiresDocumentation: false,
+    configurable: false,
+    notes:
+      'Read in two copies of the law (jordan-lawyer.com and sarhint), which agree on the periods, the 15,000 and the 9%. ' +
+      'Neither says how one amount is split between the periods: Munaxa splits it by days of service and puts a review ' +
+      'warning on the line. The 1% national contribution above JOD 200,000 is not worked out here; above that the line ' +
+      'warns too.',
+    value: {
+      fullyExemptThrough: '2009-12-31',
+      halfExemptThrough: '2014-12-31',
+      laterExemptMinor: JOD(15_000),
+      basisPoints: 900n,
+    },
+  },
+];
+
 export const RULES_READ_ON = READ_ON;

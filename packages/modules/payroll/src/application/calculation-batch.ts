@@ -176,6 +176,7 @@ const policyFor = (request: BatchRequest): CalculationPolicy => ({
   rounding: request.group.roundingMode,
   permittedCurrencies: request.group.permittedCurrencies,
   ...(request.countryCode === undefined ? {} : { countryCode: request.countryCode }),
+  ...(request.group.overtimeBase === undefined ? {} : { overtimeBase: request.group.overtimeBase }),
 });
 
 const exceptionFor = (

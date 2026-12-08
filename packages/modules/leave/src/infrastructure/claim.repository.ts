@@ -152,6 +152,25 @@ export class LeaveClaimRepository implements ClaimStore {
     return rows.map(toClaim);
   }
 
+  public async approvedOvertime(
+    transaction: Transaction,
+    employmentIds: readonly string[],
+    window: { readonly from: string; readonly to: string; readonly limit: number },
+  ): Promise<readonly ClaimState[]> {
+    if (employmentIds.length === 0) return [];
+    const rows = await transaction.execute<ClaimRow>(
+      `select ${CLAIM_COLUMNS} from leave_claim c
+        where c.tenant_id = $1 and c.deleted_at is null
+          and c.employment_id = any($2::uuid[])
+          and c.kind = 'overtime' and c.state = 'approved'
+          and c.work_date between $3::date and $4::date
+        order by c.work_date, c.id
+        limit $5`,
+      [transaction.tenantId, [...employmentIds], window.from, window.to, window.limit],
+    );
+    return rows.map(toClaim);
+  }
+
   public async insertDecision(
     transaction: Transaction,
     decision: ClaimDecisionState,

@@ -135,4 +135,51 @@ describeIfDatabase('Leave claims, in PostgreSQL', () => {
 
     expect(elsewhere).toBeUndefined();
   });
+  it('finds the approved overtime worked inside a period, oldest first (8 Dec 2026)', async () => {
+    const type: ClaimTypeState = {
+      ...aType(),
+      kind: 'overtime',
+      code: 'overtime-rest-day',
+      attachmentRequired: false,
+    };
+    const { currency: _currency, ...overtimeType } = type;
+    const overtime = (workDate: string, state: ClaimState['state']): ClaimState => {
+      const { amount: _amount, currency: _c, ...rest } = aClaim(overtimeType);
+      return {
+        ...rest,
+        id: uuidV7(),
+        kind: 'overtime',
+        workDate,
+        startMinute: 540,
+        endMinute: 780,
+        state,
+      };
+    };
+    const inside = overtime('2026-06-12', 'approved');
+    const earlier = overtime('2026-06-05', 'approved');
+    const pending = overtime('2026-06-13', 'pending_approval');
+    const outside = overtime('2026-05-30', 'approved');
+
+    const found = await fixture.asTenant(TENANT_A, async (transaction) => {
+      await fixture.stores.claims.insertType(transaction, overtimeType);
+      for (const one of [inside, earlier, pending, outside]) {
+        await fixture.stores.claims.insert(transaction, one);
+      }
+      return fixture.stores.claims.approvedOvertime(transaction, [employmentId], {
+        from: '2026-06-01',
+        to: '2026-06-30',
+        limit: 100,
+      });
+    });
+
+    expect(found.map((one) => one.workDate)).toEqual(['2026-06-05', '2026-06-12']);
+    const other = await fixture.asTenant(TENANT_B, (transaction) =>
+      fixture.stores.claims.approvedOvertime(transaction, [employmentId], {
+        from: '2026-06-01',
+        to: '2026-06-30',
+        limit: 100,
+      }),
+    );
+    expect(other).toEqual([]);
+  });
 });

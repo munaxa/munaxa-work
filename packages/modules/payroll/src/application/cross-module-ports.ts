@@ -96,9 +96,14 @@ export interface AttendanceSourcePort {
  * than approximated from day coverage (D-15).
  */
 export interface LeaveSourcePort {
+  /**
+   * `leavers` names the jobs that end inside the period (from Employment), so Leave adds the
+   * annual leave they have not taken, which is paid on leaving (8 Dec 2026).
+   */
   factsFor(
     employmentIds: readonly string[],
     period: PeriodWindow,
+    leavers?: readonly { readonly employmentId: string; readonly endDate: string }[],
   ): Promise<SourceAnswer<LeaveFacts>>;
 }
 

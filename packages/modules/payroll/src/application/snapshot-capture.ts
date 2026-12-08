@@ -1,7 +1,11 @@
 import { evaluateRule, type RuleDefinition, type Transaction } from '@work/kernel';
 
 import type { PayrollGroupState } from '../domain/payroll-group.js';
-import type { EmploymentSnapshot } from '../domain/payroll-snapshot.js';
+import type {
+  EmploymentFacts,
+  EmploymentSnapshot,
+  LeaveFacts,
+} from '../domain/payroll-snapshot.js';
 import type { PayrollDependencies } from './payroll-dependencies.js';
 import type { PeriodWindow, SourceAnswer } from './cross-module-ports.js';
 
@@ -34,16 +38,28 @@ export const captureSnapshots = async (
   request: CaptureRequest,
   transaction?: Transaction,
 ): Promise<readonly EmploymentSnapshot[]> => {
-  const [employment, compensation, attendance, leave, profiles] = await Promise.all([
-    dependencies.employment.factsFor(request.employmentIds, request.period.periodEnd),
+  // Employment first: Leave needs to know who leaves in the period, to add their untaken annual
+  // leave (Labour Law Art. 63). The other reads still run together.
+  const employment = await dependencies.employment.factsFor(
+    request.employmentIds,
+    request.period.periodEnd,
+  );
+  const [compensation, attendance, leave, profiles, paidClaims] = await Promise.all([
     dependencies.compensation.factsFor(request.employmentIds, request.period),
     dependencies.attendance.factsFor(request.employmentIds, request.period),
-    dependencies.leave.factsFor(request.employmentIds, request.period),
+    dependencies.leave.factsFor(
+      request.employmentIds,
+      request.period,
+      leaversOf(employment, request.period),
+    ),
     // Payroll's own table, read in the run's transaction: the version recorded now is the one this
     // run is calculated and explained from. Without a transaction (a read-only preview) none is read.
     transaction === undefined
       ? Promise.resolve(new Map<string, never>())
       : dependencies.stores.statutoryProfiles.currentFor(transaction, request.employmentIds),
+    transaction === undefined
+      ? Promise.resolve(new Map<string, ReadonlySet<string>>())
+      : dependencies.stores.earnings.paidClaimIds(transaction, request.employmentIds),
   ]);
 
   return request.employmentIds.map((employmentId) => ({
@@ -51,11 +67,55 @@ export const captureSnapshots = async (
     ...present('employment', found(employment, employmentId)),
     ...present('compensation', found(compensation, employmentId)),
     ...present('attendance', found(attendance, employmentId)),
-    ...present('leave', found(leave, employmentId)),
+    ...present(
+      'leave',
+      unpaidOnly(
+        found(leave, employmentId),
+        paidClaims.get(employmentId),
+        request.group.overtimePaidFrom,
+      ),
+    ),
     ...present('statutoryProfiles', profiles.get(employmentId)),
     capturedAt: request.capturedAt,
   }));
 };
+
+/**
+ * Leave states every approved overtime claim of the last year; a claim this employment was already
+ * paid for in a finalized run is left out, so a late-approved claim is paid once, in the next run.
+ * So is a claim for work before the group began paying overtime (review N-1): it was settled by
+ * hand before this release, and paying it at rollout would pay it twice.
+ */
+export const unpaidOnly = (
+  facts: LeaveFacts | undefined,
+  paid: ReadonlySet<string> | undefined,
+  paidFrom: string | undefined,
+): LeaveFacts | undefined => {
+  if (facts?.overtime === undefined) return facts;
+  const overtime = facts.overtime.filter(
+    (claim) =>
+      paid?.has(claim.claimId) !== true && (paidFrom === undefined || claim.workDate >= paidFrom),
+  );
+  if (overtime.length === facts.overtime.length) return facts;
+  if (overtime.length > 0) return { ...facts, overtime };
+  const { overtime: _paid, ...rest } = facts;
+  return rest;
+};
+
+/** The jobs whose end date falls inside the period, as Employment stated it. */
+export const leaversOf = (
+  employment: SourceAnswer<EmploymentFacts>,
+  period: PeriodWindow,
+): { readonly employmentId: string; readonly endDate: string }[] =>
+  employment.known
+    ? [...employment.facts.values()].flatMap((facts) =>
+        facts.endDate !== undefined &&
+        facts.endDate >= period.periodStart &&
+        facts.endDate <= period.periodEnd
+          ? [{ employmentId: facts.employmentId, endDate: facts.endDate }]
+          : [],
+      )
+    : [];
 
 /**
  * One source's answer for one employment, or nothing.

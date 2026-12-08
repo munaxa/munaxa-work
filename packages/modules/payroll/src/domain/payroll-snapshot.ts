@@ -106,9 +106,28 @@ export interface LeaveLineFacts {
   readonly days: number;
 }
 
+/**
+ * One approved overtime claim, as Leave published it (owner, 8 Dec 2026). `dayKind` is the working
+ * calendar's word for the day, or `unknown`; the country pack prices it, Payroll never does.
+ */
+export interface OvertimeFacts {
+  readonly claimId: string;
+  readonly workDate: string;
+  readonly minutes: number;
+  readonly dayKind: string;
+}
+
 export interface LeaveFacts {
   readonly lines: readonly LeaveLineFacts[];
   readonly encashableMinutes: number;
+  /** Absent when there was none. */
+  readonly overtime?: readonly OvertimeFacts[];
+  /** For a job ending in the period: annual leave not taken on the last day (Art. 63). */
+  readonly unusedOnLeaving?: {
+    readonly endDate: string;
+    readonly minutes: number;
+    readonly days: number;
+  };
   readonly inputsDigest: string;
   readonly calculationVersion: number;
 }
