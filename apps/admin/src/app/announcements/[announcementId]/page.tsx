@@ -7,7 +7,10 @@ import {
   saveAnnouncement,
   withdrawAnnouncement,
 } from '../../../announcements/actions';
-import { AnnouncementForm } from '../../../announcements/announcement-form';
+import {
+  AnnouncementForm,
+  type AnnouncementFormValues,
+} from '../../../announcements/announcement-form';
 import { loadAnnouncement } from '../../../announcements/api';
 import { audienceText, inLanguage, StateBadge } from '../../../announcements/announcement-table';
 import { audienceChoices, formLabels } from '../../../announcements/choices';
@@ -59,6 +62,36 @@ const SentAnnouncement = ({
   </section>
 );
 
+const isEditable = (announcement: AnnouncementView | undefined): boolean =>
+  announcement?.state === 'draft' || announcement?.state === 'scheduled';
+
+const canWithdraw = (
+  announcement: AnnouncementView | undefined,
+): announcement is AnnouncementView =>
+  announcement !== undefined && announcement.state !== 'withdrawn';
+
+const titleOf = (
+  t: Translate,
+  language: Language,
+  announcement: AnnouncementView | undefined,
+): string =>
+  announcement === undefined
+    ? t('admin.announcements.one')
+    : inLanguage(announcement.title, language);
+
+/** What the form starts with when changing one that has not gone out. */
+const formValues = (announcement: AnnouncementView): AnnouncementFormValues => ({
+  announcementId: announcement.announcementId,
+  version: announcement.version,
+  title: announcement.title,
+  body: announcement.body,
+  kind: announcement.audience.kind,
+  ids: announcement.audience.ids,
+  ...(announcement.state === 'scheduled' && announcement.publishAt !== undefined
+    ? { publishAt: announcement.publishAt }
+    : {}),
+});
+
 /** Withdrawing takes it off every list; a sent one can be withdrawn, never edited. */
 const Withdraw = ({
   t,
@@ -99,18 +132,14 @@ const AnnouncementPage = async ({ params, searchParams }: PageProps): Promise<Re
   ]);
   const names = new Map([...choices.units, ...choices.sites].map((one) => [one.value, one.label]));
   const announcement = found.kind === 'ok' ? found.value : undefined;
-  const editable = announcement?.state === 'draft' || announcement?.state === 'scheduled';
+  const editable = isEditable(announcement);
 
   return (
     <FormPage
       language={language}
       backHref={`/announcements?lang=${language}`}
       backLabel={t('admin.announcements.back')}
-      title={
-        announcement === undefined
-          ? t('admin.announcements.one')
-          : inLanguage(announcement.title, language)
-      }
+      title={titleOf(t, language, announcement)}
       flash={context.flash}
     >
       {announcement === undefined ? (
@@ -124,22 +153,12 @@ const AnnouncementPage = async ({ params, searchParams }: PageProps): Promise<Re
           labels={formLabels(t)}
           language={language}
           back={back}
-          values={{
-            announcementId: announcement.announcementId,
-            version: announcement.version,
-            title: announcement.title,
-            body: announcement.body,
-            kind: announcement.audience.kind,
-            ids: announcement.audience.ids,
-            ...(announcement.state === 'scheduled' && announcement.publishAt !== undefined
-              ? { publishAt: announcement.publishAt }
-              : {}),
-          }}
+          values={formValues(announcement)}
         />
       ) : (
         <SentAnnouncement t={t} language={language} announcement={announcement} names={names} />
       )}
-      {announcement === undefined || announcement.state === 'withdrawn' ? null : (
+      {!canWithdraw(announcement) ? null : (
         <Withdraw t={t} language={language} announcement={announcement} back={back} />
       )}
     </FormPage>
