@@ -72,6 +72,26 @@ export class InMemoryClaimStore implements ClaimStore {
     );
   }
 
+  public approvedOvertime(
+    transaction: Transaction,
+    employmentIds: readonly string[],
+    window: { readonly from: string; readonly to: string; readonly limit: number },
+  ): Promise<readonly ClaimState[]> {
+    return Promise.resolve(
+      scoped(this.claimRows, transaction)
+        .filter(
+          (one) =>
+            employmentIds.includes(one.employmentId) &&
+            one.kind === 'overtime' &&
+            one.state === 'approved' &&
+            one.workDate >= window.from &&
+            one.workDate <= window.to,
+        )
+        .sort((a, b) => a.workDate.localeCompare(b.workDate) || a.id.localeCompare(b.id))
+        .slice(0, window.limit),
+    );
+  }
+
   public insertDecision(_transaction: Transaction, decision: ClaimDecisionState): Promise<void> {
     if (decision.decidedBy === decision.requestedBy) {
       throw new Error('leave_claim_decision_self_check');

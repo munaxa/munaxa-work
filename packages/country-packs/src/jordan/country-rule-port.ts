@@ -1,6 +1,13 @@
 import { calculateJordanPayslip, type JordanPayslip, type MonthlyComponent } from './payslip.js';
 import { DEFAULT_PROFILE, type JordanEmployeeProfile } from './profile.js';
 import { jordanProfileFromDocument } from './profile-document.js';
+import {
+  overtimeExplanation,
+  overtimeLines,
+  type OvertimeBase,
+  type OvertimeClaim,
+  type OvertimeLine,
+} from './overtime.js';
 
 /**
  * The Jordan pack as Payroll's `CountryRulePort`.
@@ -12,7 +19,7 @@ import { jordanProfileFromDocument } from './profile-document.js';
 
 export const JORDAN_PACK_ID = 'jo';
 /** Bumped whenever a rule value or the calculation changes. Recorded on every statutory line. */
-export const JORDAN_PACK_VERSION = '2026.12.08-1';
+export const JORDAN_PACK_VERSION = '2026.12.08-2';
 
 export interface Money {
   readonly amountMinor: bigint;
@@ -46,7 +53,11 @@ export interface PortInput {
         }[];
       }[];
     };
+    /** Approved overtime claims Leave published for the period (8 Dec 2026). */
+    readonly leave?: { readonly overtime?: readonly OvertimeClaim[] };
   };
+  /** Which pay an overtime hour is priced from; the pay group's setting. Default `fixed_pay`. */
+  readonly overtimeBase?: string;
   readonly earnings: readonly {
     readonly componentCode: string;
     readonly payrollTreatmentCode: string;
@@ -67,6 +78,12 @@ export interface StatutoryDetail {
   readonly employerRateBasisPoints?: number;
   readonly employerContributionMinor?: string;
   readonly liabilityKind?: 'social_security' | 'income_tax';
+  /** Overtime lines: what the amount was worked out from, shown on the payslip. */
+  readonly overtimeMinutes?: number;
+  readonly overtimeRateBasisPoints?: number;
+  readonly hourlyWageMinor?: string;
+  readonly overtimeBaseMinor?: string;
+  readonly claimIds?: readonly string[];
 }
 
 export interface PortLine {
@@ -126,18 +143,32 @@ export const jordanCountryRules = (
         : (options.profileFor(input.snapshot.employmentId, input.periodEnd) ?? DEFAULT_PROFILE);
     if (profile === 'unreadable') return unreadableProfile(input);
 
+    const recurring = recurringInForce(input);
+    const overtime = overtimeLines(
+      input.snapshot.leave?.overtime ?? [],
+      recurring,
+      baseOf(input.overtimeBase),
+      input.periodEnd,
+    );
     const payslip = calculateJordanPayslip({
       periodStart: input.periodStart,
       periodEnd: input.periodEnd,
-      paid: input.earnings.map((line) => ({
-        componentCode: line.componentCode,
-        payrollTreatmentCode: line.payrollTreatmentCode,
-        amountMinor: line.amount.amountMinor,
-      })),
+      paid: [
+        ...input.earnings.map((line) => ({
+          componentCode: line.componentCode,
+          payrollTreatmentCode: line.payrollTreatmentCode,
+          amountMinor: line.amount.amountMinor,
+        })),
+        ...overtime.map((line) => ({
+          componentCode: line.code,
+          payrollTreatmentCode: 'jo.overtime',
+          amountMinor: line.amountMinor,
+        })),
+      ],
       payReductionsMinor: input.deductions
         .filter((line) => line.deductionSource === 'unpaid_leave')
         .reduce((total, line) => total + line.amount.amountMinor, 0n),
-      recurring: recurringInForce(input),
+      recurring,
       profile,
     });
 
@@ -153,7 +184,7 @@ export const jordanCountryRules = (
       };
     }
 
-    return { earnings: [], deductions: linesOf(payslip) };
+    return { earnings: overtime.map(overtimeLineOf), deductions: linesOf(payslip) };
   },
 });
 
@@ -185,6 +216,35 @@ const unreadableProfile = (input: PortInput): PortOutput => {
         },
       },
     ],
+  };
+};
+
+const baseOf = (value: string | undefined): OvertimeBase =>
+  value === 'basic' ? 'basic' : 'fixed_pay';
+
+/** An overtime line as the payslip shows it: hours, hourly wage and rate in its explanation. */
+const overtimeLineOf = (line: OvertimeLine): PortLine => {
+  const explanation = overtimeExplanation(line);
+  return {
+    code: line.code,
+    payrollTreatmentCode: 'jo.overtime',
+    amount: money(line.amountMinor),
+    calculationReason:
+      line.code === 'jo-overtime-150' ? 'jo_overtime_rest_day' : 'jo_overtime_working_day',
+    statutorySourceCode: 'JO-LL-Art59',
+    statutory: {
+      packId: JORDAN_PACK_ID,
+      packVersion: JORDAN_PACK_VERSION,
+      ruleIds: [line.ruleId],
+      explanationEn: explanation.en,
+      explanationAr: explanation.ar,
+      warnings: line.unconfirmedDates.length > 0 ? ['overtime_day_not_confirmed'] : [],
+      overtimeMinutes: line.minutes,
+      overtimeRateBasisPoints: line.rateBasisPoints,
+      hourlyWageMinor: line.hourlyMinor.toString(),
+      overtimeBaseMinor: line.monthlyBaseMinor.toString(),
+      claimIds: line.claimIds,
+    },
   };
 };
 

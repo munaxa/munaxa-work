@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsInt, IsNotEmpty, IsOptional, IsString, MaxLength, Min } from 'class-validator';
+import { IsIn, IsInt, IsNotEmpty, IsOptional, IsString, MaxLength, Min } from 'class-validator';
 
 /**
  * A pay group's account codes, changed after it was defined (8 Dec 2026). Each field is optional;
@@ -49,4 +49,16 @@ export class AmendGroupAccountsBody {
   @IsString()
   @MaxLength(64)
   public readonly taxPayableAccount?: string;
+}
+
+/** Which pay an overtime hour is priced from (8 Dec 2026). */
+export class AmendGroupOvertimeBody {
+  @ApiProperty()
+  @IsInt()
+  @Min(1)
+  public readonly expectedVersion!: number;
+
+  @ApiProperty({ enum: ['fixed_pay', 'basic'] })
+  @IsIn(['fixed_pay', 'basic'])
+  public readonly overtimeBase!: string;
 }

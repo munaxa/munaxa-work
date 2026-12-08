@@ -345,8 +345,21 @@ export interface LeavePayrollPeriodView {
     readonly requestIds: readonly string[];
   }[];
   readonly encashableMinutes: number;
+  /**
+   * Approved overtime claims worked in the period, which payroll pays (owner, 8 Dec 2026). The day
+   * kind is the working calendar's (`working`, `rest`, `holiday`, `unscheduled`), or `unknown` when
+   * it could not be asked; Leave states it and never prices it.
+   */
+  readonly overtime?: readonly LeaveOvertimeView[];
   readonly calculationVersion: number;
   readonly inputsDigest: string;
+}
+
+export interface LeaveOvertimeView {
+  readonly claimId: string;
+  readonly workDate: string;
+  readonly minutes: number;
+  readonly dayKind: string;
 }
 
 /**

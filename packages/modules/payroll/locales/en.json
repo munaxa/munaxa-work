@@ -158,7 +158,7 @@
     "notice": {
       "finalizedRun": "This run is finalized. Corrections are made by a reversal or a correction run.",
       "noDocument": "Payslip data only. Document rendering and storage are not verified.",
-      "noOvertime": "Overtime is not verified: Attendance publishes candidate minutes and no approved-overtime contract exists.",
+      "noOvertime": "Approved overtime claims are paid on their own lines: 125% on a working day, 150% on a rest day or holiday (Labour Law Art. 59). The line shows the hours and the hourly wage (monthly wage ÷ 30 ÷ 8).",
       "noPayment": "Payment instructions are prepared only. Nothing here transmits a payment.",
       "noPosting": "Accounting output is prepared only. No ledger exists in this product and nothing is posted.",
       "noStatutory": "No country pack is configured, so no statutory line is calculated.",
@@ -176,7 +176,8 @@
       "tax_treatment_unconfirmed": "A pay item with an unconfirmed tax treatment was taxed. Confirm it with a tax adviser.",
       "ssc_treatment_unconfirmed": "A pay item with an unconfirmed Social Security treatment was counted in the Social Security wage.",
       "component_unclassified": "A pay item has no Jordan classification yet; it was taxed and counted for Social Security until it is classified.",
-      "end_of_service_manual": "End-of-service pay is in this payslip. Its tax is worked out outside the monthly table; check it."
+      "end_of_service_manual": "End-of-service pay is in this payslip. Its tax is worked out outside the monthly table; check it.",
+      "overtime_day_not_confirmed": "Overtime was worked on a day the work calendar could not name, so it was paid at the working-day rate (125%). If it was a rest day or a holiday, correct the claim type or the calendar and recalculate."
     }
   }
 }

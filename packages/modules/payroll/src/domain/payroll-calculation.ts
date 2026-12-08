@@ -33,6 +33,8 @@ export const CALCULATION_VERSION = 1;
 export interface CalculationPolicy extends ProrationPolicy {
   readonly permittedCurrencies: readonly string[];
   readonly countryCode?: string;
+  /** The pay group's overtime base, for the country pack (8 Dec 2026). */
+  readonly overtimeBase?: string;
 }
 
 export interface CalculationRequest {
@@ -184,6 +186,9 @@ const withCountryRules = (
     ...(request.policy.countryCode === undefined
       ? {}
       : { countryCode: request.policy.countryCode }),
+    ...(request.policy.overtimeBase === undefined
+      ? {}
+      : { overtimeBase: request.policy.overtimeBase }),
   });
 
   if (!applied.ok) return applied;

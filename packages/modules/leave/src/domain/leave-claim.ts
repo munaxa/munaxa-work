@@ -6,9 +6,10 @@ import { isApprovalStep, type ApprovalStep, type Decision } from './leave-vocabu
  * along side with hourly leaves and leaves, overtime, reimbursement"; ADR-0087).
  *
  * An employee asks, the steps the claim's type names decide in order (direct manager, then HR
- * officer by default), exactly as leave is decided (ADR-0085). **Approval only**: the owner chose
- * that an approved claim is not paid by payroll automatically, so nothing here has a rate, an
- * hourly price or a payroll line; HR adds the money by hand.
+ * officer by default), exactly as leave is decided (ADR-0085). Nothing here has a rate or an hourly
+ * price. On 8 Dec 2026 the owner chose that payroll pays approved **overtime** on its own payslip
+ * lines (ADR-0092, replacing "HR adds the money by hand"): Leave publishes the approved claims to
+ * payroll's period read and the country pack prices them. Expense claims are still paid by hand.
  */
 
 export const CLAIM_KINDS = ['overtime', 'expense'] as const;

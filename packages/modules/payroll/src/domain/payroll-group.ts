@@ -65,9 +65,20 @@ export interface PayrollGroupState {
   readonly socialSecurityPayableAccount?: string;
   readonly taxPayableAccount?: string;
   readonly paymentMethodCode: string;
+  /**
+   * Which pay an overtime hour is priced from (owner, 8 Dec 2026): every fixed monthly item that is
+   * pay for work, or the basic salary alone. Absent means `fixed_pay`. The country pack reads it.
+   */
+  readonly overtimeBase?: OvertimeBase;
   readonly active: boolean;
   readonly version: number;
 }
+
+export const OVERTIME_BASES = ['fixed_pay', 'basic'] as const;
+export type OvertimeBase = (typeof OVERTIME_BASES)[number];
+
+export const isOvertimeBase = (value: unknown): value is OvertimeBase =>
+  typeof value === 'string' && (OVERTIME_BASES as readonly string[]).includes(value);
 
 export interface DefinePayrollGroup {
   readonly payrollGroupId: string;
@@ -203,6 +214,7 @@ export interface AmendPayrollGroup {
   readonly socialSecurityPayableAccount?: string;
   readonly taxPayableAccount?: string;
   readonly paymentMethodCode?: string;
+  readonly overtimeBase?: string;
   readonly expectedVersion: number;
 }
 
@@ -219,6 +231,9 @@ export const amendPayrollGroup = (
   }
   const accounts = checkedAccounts(command);
   if (!accounts.ok) return accounts;
+  if (command.overtimeBase !== undefined && !isOvertimeBase(command.overtimeBase)) {
+    return refuse('overtime_base_unknown', { overtimeBase: command.overtimeBase });
+  }
 
   return accept({
     ...withoutClearedAccounts(state, command),
@@ -241,6 +256,7 @@ const supplied = (command: AmendPayrollGroup): Partial<PayrollGroupState> => ({
   ...(command.paysSuspended === undefined ? {} : { paysSuspended: command.paysSuspended }),
   ...(command.eligibilityRule === undefined ? {} : { eligibilityRule: command.eligibilityRule }),
   ...(command.active === undefined ? {} : { active: command.active }),
+  ...(isOvertimeBase(command.overtimeBase) ? { overtimeBase: command.overtimeBase } : {}),
 });
 
 /**

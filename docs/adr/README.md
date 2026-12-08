@@ -75,6 +75,7 @@ line; the decision that replaced it is a new record.
 | [0089](0089-push-notifications-through-firebase-cloud-messaging.md) | Push notifications through Firebase Cloud Messaging | Accepted by implementation |
 | [0090](0090-payroll-journal-and-statutory-checks.md) | The payroll journal books what an accountant posts, and the Jordan pack checks the law it can | Accepted by implementation |
 | [0091](0091-tax-lists-and-payroll-cost-reports.md) | Tax lists and payroll cost are reports over finalized runs, without identifier values | Accepted by implementation |
+| [0092](0092-approved-overtime-paid-by-payroll.md) | Approved overtime is paid by payroll on its own lines | Accepted by implementation |
 
 Every ADR states: decision, reason, consequences, alternatives considered, date, author and
 approval status.

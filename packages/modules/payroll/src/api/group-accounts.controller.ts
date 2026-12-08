@@ -3,12 +3,13 @@ import { ApiForbiddenResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 
 import type { AmendPayrollGroupCommand } from '../application/group.use-case.js';
 
-import { AmendGroupAccountsBody } from './group-accounts.dto.js';
+import { AmendGroupAccountsBody, AmendGroupOvertimeBody } from './group-accounts.dto.js';
 import { PayrollDispatcher } from './payroll-dispatcher.js';
 import { unwrapOrThrow } from './handler-result.js';
 
 /**
- * A pay group's account codes for the payroll journal (8 Dec 2026).
+ * A pay group's account codes for the payroll journal, and the pay its overtime is priced from
+ * (8 Dec 2026).
  *
  * The codes are the company's own; the accountant sets them once so a finalized run's journal can be
  * posted as it is. The handler requires `payroll.manage`, exactly as defining the group does.
@@ -30,6 +31,22 @@ export class PayrollGroupAccountsController {
         commandName: 'payroll.amend-group',
         payrollGroupId,
         ...body,
+      }),
+    );
+  }
+
+  @Patch('groups/:payrollGroupId/overtime')
+  @ApiOperation({ summary: 'Choose which pay an overtime hour is priced from' })
+  public async amendGroupOvertime(
+    @Param('payrollGroupId', ParseUUIDPipe) payrollGroupId: string,
+    @Body() body: AmendGroupOvertimeBody,
+  ): Promise<unknown> {
+    return unwrapOrThrow(
+      await this.dispatcher.send<unknown, AmendPayrollGroupCommand>({
+        commandName: 'payroll.amend-group',
+        payrollGroupId,
+        expectedVersion: body.expectedVersion,
+        overtimeBase: body.overtimeBase,
       }),
     );
   }

@@ -108,10 +108,31 @@ const proration = (detail: {
     ? DASH
     : `${String(detail.numerator)}/${String(detail.denominator)}`;
 
+/**
+ * A country pack's own sentence for a line, in the reader's language: for overtime, the hours, the
+ * hourly wage and the rate (8 Dec 2026).
+ */
+const Explained = ({
+  language,
+  detail,
+}: {
+  readonly language: Language;
+  readonly detail: EarningLineView['detail'];
+}): ReactNode => {
+  const statutory = detail.statutory;
+  if (statutory === undefined) return null;
+  const text = language === 'ar' ? statutory.explanationAr : statutory.explanationEn;
+  return <p className="mt-1 text-xs text-muted-foreground">{text}</p>;
+};
+
 export const EarningsSection = ({
   t,
   earnings,
-}: PayrollProps & { readonly earnings: readonly EarningLineView[] }): ReactNode =>
+  language = 'en',
+}: PayrollProps & {
+  readonly earnings: readonly EarningLineView[];
+  readonly language?: Language;
+}): ReactNode =>
   earnings.length === 0 ? (
     <Clear t={t} title={t('payroll.label.earnings')} message="payroll.label.noEarnings" />
   ) : (
@@ -145,6 +166,7 @@ export const EarningsSection = ({
             </Cell>
             <Cell>
               <Isolated>{line.calculationReason}</Isolated>
+              <Explained language={language} detail={line.detail} />
             </Cell>
             <Cell>
               <Isolated>{proration(line.detail)}</Isolated>
@@ -219,15 +241,22 @@ export const PayslipBoundaries = ({ t }: PayrollProps): ReactNode => (
  * legal minimum, a Social Security ceiling not published yet, an exemption without its certificate.
  * The figures are produced either way; these say which ones to look at before approving.
  */
-export const reviewCodesOf = (deductions: readonly DeductionLineView[]): string[] => [
-  ...new Set(deductions.flatMap((line) => line.detail.statutory?.warnings ?? [])),
+export const reviewCodesOf = (
+  deductions: readonly DeductionLineView[],
+  earnings: readonly EarningLineView[] = [],
+): string[] => [
+  ...new Set([...earnings, ...deductions].flatMap((line) => line.detail.statutory?.warnings ?? [])),
 ];
 
 export const PayslipReview = ({
   t,
   deductions,
-}: PayrollProps & { readonly deductions: readonly DeductionLineView[] }): ReactNode => {
-  const codes = reviewCodesOf(deductions);
+  earnings = [],
+}: PayrollProps & {
+  readonly deductions: readonly DeductionLineView[];
+  readonly earnings?: readonly EarningLineView[];
+}): ReactNode => {
+  const codes = reviewCodesOf(deductions, earnings);
   if (codes.length === 0) return null;
   return (
     <PayrollSection title={t('payroll.label.toReview')}>

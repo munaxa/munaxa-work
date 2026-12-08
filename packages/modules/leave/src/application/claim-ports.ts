@@ -34,6 +34,15 @@ export interface ClaimStore {
   byId(transaction: Transaction, id: string): Promise<ClaimState | undefined>;
   /** Newest first. */
   list(transaction: Transaction, filter: ClaimFilter): Promise<readonly ClaimState[]>;
+  /**
+   * The approved overtime claims of these jobs worked between `from` and `to` (both included),
+   * oldest first: what payroll pays (owner, 8 Dec 2026). At most `limit`.
+   */
+  approvedOvertime(
+    transaction: Transaction,
+    employmentIds: readonly string[],
+    window: { readonly from: string; readonly to: string; readonly limit: number },
+  ): Promise<readonly ClaimState[]>;
 
   insertDecision(transaction: Transaction, decision: ClaimDecisionState): Promise<void>;
   decisions(transaction: Transaction, claimId: string): Promise<readonly ClaimDecisionState[]>;

@@ -3,7 +3,8 @@ import { success, type Query, type QueryHandler, type Transaction } from '@work/
 import { LeavePermissions } from './leave-permissions.js';
 import type { CoveredDay } from './leave-ports.js';
 import type { LeaveDependencies } from './leave-dependencies.js';
-import type { LeavePayrollPeriodView } from '../contracts/views.js';
+import type { LeaveOvertimeView, LeavePayrollPeriodView } from '../contracts/views.js';
+import { overtimeFor, overtimeParts } from './payroll-overtime.js';
 
 /**
  * What Payroll reads, so it never reads a Leave table.
@@ -56,6 +57,7 @@ export const readLeavePayrollPeriodHandler = (
     dependencies.unitOfWork.execute(async (transaction) => {
       const employmentIds = query.employmentIds.slice(0, MAX_PERIOD_EMPLOYMENTS);
       const types = await typeIndex(dependencies, transaction);
+      const overtime = await overtimeFor(dependencies, transaction, employmentIds, query);
       const items: LeavePayrollPeriodView[] = [];
 
       for (const employmentId of employmentIds) {
@@ -65,7 +67,7 @@ export const readLeavePayrollPeriodHandler = (
           to: query.periodEnd,
         });
 
-        items.push(viewFor(query, employmentId, days, types));
+        items.push(viewFor(query, employmentId, days, types, overtime.get(employmentId) ?? []));
       }
 
       return success({ items });
@@ -93,6 +95,7 @@ const viewFor = (
   employmentId: string,
   days: readonly CoveredDay[],
   types: ReadonlyMap<string, TypeFacts>,
+  overtime: readonly LeaveOvertimeView[],
 ): LeavePayrollPeriodView => {
   const byType = new Map<string, MutableLine>();
 
@@ -125,8 +128,9 @@ const viewFor = (
     // Payroll's, and Leave publishes no rate. Nothing in Phase 9 records an encashment *request*,
     // so this is zero rather than a number invented to fill the field.
     encashableMinutes: 0,
+    ...(overtime.length === 0 ? {} : { overtime }),
     calculationVersion: CALCULATION_VERSION,
-    inputsDigest: digestOf(days),
+    inputsDigest: digestOf(days, overtimeParts(overtime)),
   };
 };
 
@@ -161,10 +165,13 @@ const blankLine = (leaveTypeId: string, types: ReadonlyMap<string, TypeFacts>): 
  * cancelled request, an amended one and a re-approved one all change it. FNV-1a, 32-bit, as
  * unsigned hex: the same function Attendance and Compensation publish theirs with.
  */
-const digestOf = (days: readonly CoveredDay[]): string => {
-  const parts = [...days]
-    .map((day) => `${day.id}:${day.onDate}:${day.minutes}:${day.version}`)
-    .sort();
+const digestOf = (days: readonly CoveredDay[], extra: readonly string[]): string => {
+  // Overtime parts are added only when there are any, so a period without overtime digests exactly
+  // as it did before overtime was paid, and no earlier run turns stale for it.
+  const parts = [
+    ...days.map((day) => `${day.id}:${day.onDate}:${day.minutes}:${day.version}`),
+    ...extra,
+  ].sort();
   let hash = 0x811c9dc5;
 
   for (const part of parts) {

@@ -23,3 +23,14 @@ export const saveAccounts = async (form: FormData): Promise<void> =>
     backOf(form),
     'admin.result.payrollAccountsSaved',
   );
+
+/** Which pay an overtime hour is priced from (8 Dec 2026). Payroll checks the value and version. */
+export const saveOvertimeBase = async (form: FormData): Promise<void> =>
+  finish(
+    await apiSend('PATCH', `/payroll/groups/${segment(form, 'payrollGroupId')}/overtime`, {
+      expectedVersion: optionalNumber(form, 'version') ?? 0,
+      overtimeBase: text(form, 'overtimeBase'),
+    }),
+    backOf(form),
+    'admin.result.payrollOvertimeSaved',
+  );

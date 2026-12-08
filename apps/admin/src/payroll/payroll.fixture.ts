@@ -131,6 +131,7 @@ export const aGroup = (): PayrollGroupView => ({
   roundingMode: 'half_up',
   paysSuspended: false,
   eligibilityRuleVersion: 2,
+  overtimeBase: 'fixed_pay',
   accounts: {
     expenseAccount: '6110',
     deductionAccount: '2390',

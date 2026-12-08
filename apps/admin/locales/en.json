@@ -707,7 +707,8 @@
       "personalDaysSaved": "This person's yearly days saved.",
       "personalDaysCleared": "This person follows the rule again.",
       "leaveDaysSet": "Leave days set.",
-      "payrollAccountsSaved": "Accounts saved. The next finalized pay run books to them."
+      "payrollAccountsSaved": "Accounts saved. The next finalized pay run books to them.",
+      "payrollOvertimeSaved": "Overtime pay setting saved."
     },
     "unit": {
       "day": {
@@ -1852,6 +1853,13 @@
           "income_tax_payable": "Income tax payable",
           "other_deductions": "Other deductions",
           "net_pay": "Net salaries payable"
+        },
+        "pay": {
+          "jo-overtime-125": "Overtime 125%",
+          "jo-overtime-150": "Overtime 150%",
+          "jo-ssc-employee": "Social security (employee)",
+          "jo-income-tax": "Income tax",
+          "jo-national-contribution": "National contribution"
         }
       }
     },
@@ -1867,6 +1875,14 @@
       "deductions": "Other deductions",
       "payable": "Net salaries payable",
       "submit": "Save accounts"
+    },
+    "payrollOvertime": {
+      "title": "Overtime pay",
+      "lead": "Approved overtime is paid on its own payslip lines: 125% on a working day, 150% on a rest day or holiday (Labour Law Art. 59). The law says \"usual wage\" without listing the items, so choose which pay the hourly wage comes from. The hourly wage is that monthly amount ÷ 30 ÷ 8.",
+      "base": "Price an overtime hour from",
+      "fixedPay": "All fixed monthly pay (basic and fixed allowances)",
+      "basic": "Basic salary only",
+      "submit": "Save"
     }
   },
   "identity": {

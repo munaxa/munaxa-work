@@ -84,12 +84,12 @@ const PayrollResultPage = async ({ params, searchParams }: PageProps): Promise<R
 
         <PayslipTotals t={t} payslip={payslip} />
 
-        <PayslipReview t={t} deductions={payslip.deductions} />
+        <PayslipReview t={t} deductions={payslip.deductions} earnings={payslip.earnings} />
 
         <PayslipSummary t={t} payslip={payslip} />
 
         <Stack gap={8}>
-          <EarningsSection t={t} earnings={payslip.earnings} />
+          <EarningsSection t={t} earnings={payslip.earnings} language={language} />
           <DeductionLinesSection t={t} deductions={payslip.deductions} />
         </Stack>
 

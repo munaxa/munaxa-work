@@ -168,6 +168,16 @@ const leaveOf = (view: LeavePayrollPeriodView): LeaveFacts => ({
     days: line.days,
   })),
   encashableMinutes: view.encashableMinutes,
+  ...(view.overtime === undefined || view.overtime.length === 0
+    ? {}
+    : {
+        overtime: view.overtime.map((o) => ({
+          claimId: o.claimId,
+          workDate: o.workDate,
+          minutes: o.minutes,
+          dayKind: o.dayKind,
+        })),
+      }),
   inputsDigest: view.inputsDigest,
   calculationVersion: view.calculationVersion,
 });

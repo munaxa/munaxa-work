@@ -3280,6 +3280,7 @@ model PayrollGroup {
   employer_cost_account    String?   @db.VarChar(64)
   social_security_payable_account String? @db.VarChar(64)
   tax_payable_account      String?   @db.VarChar(64)
+  overtime_base            String?   @db.VarChar(16)
   payment_method_code      String    @db.VarChar(64)
   active                   Boolean
   metadata                 Json

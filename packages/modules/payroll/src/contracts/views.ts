@@ -45,6 +45,8 @@ export interface PayrollGroupView {
     readonly taxPayableAccount?: string;
     readonly paymentMethodCode: string;
   };
+  /** Which pay an overtime hour is priced from: `fixed_pay` (the default) or `basic`. */
+  readonly overtimeBase: string;
   readonly active: boolean;
   readonly version: number;
 }
@@ -140,13 +142,22 @@ export interface CalculationDetailView {
     readonly employerRateBasisPoints?: number;
     readonly employerContributionMinor?: string;
     readonly liabilityKind?: 'social_security' | 'income_tax';
+    /** Overtime lines (8 Dec 2026): hours in minutes, the rate, and the hourly wage. */
+    readonly overtimeMinutes?: number;
+    readonly overtimeRateBasisPoints?: number;
+    readonly hourlyWageMinor?: string;
+    readonly overtimeBaseMinor?: string;
+    readonly claimIds?: readonly string[];
   };
 }
 
 export interface EarningLineView {
   readonly earningLineId: string;
   readonly sequence: number;
-  /** `attendance_overtime` is declared and **unreachable** in Phase 11 (ADR-0065). */
+  /**
+   * `attendance_overtime` is still declared and unreachable (ADR-0065). Approved overtime claims
+   * are paid by the country pack as `country_rule` lines (ADR-0092).
+   */
   readonly earningSource: string;
   readonly componentId?: string;
   readonly componentCode: string;

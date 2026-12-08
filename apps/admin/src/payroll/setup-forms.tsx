@@ -10,6 +10,7 @@ import type { PayrollWorkspace } from './api';
 import type { Language, Translate } from './locale';
 import { defineGroup, openPeriod } from './setup-actions';
 import { AccountsForm } from './accounts-form';
+import { OvertimeForm } from './overtime-form';
 
 const MANAGE = 'payroll.manage';
 
@@ -175,6 +176,15 @@ export const PayrollSetup = ({
     {(workspace.groups ?? []).map((group) => (
       <AccountsForm
         key={group.payrollGroupId}
+        t={t}
+        language={language}
+        group={group}
+        profile={profile}
+      />
+    ))}
+    {(workspace.groups ?? []).map((group) => (
+      <OvertimeForm
+        key={`overtime-${group.payrollGroupId}`}
         t={t}
         language={language}
         group={group}
