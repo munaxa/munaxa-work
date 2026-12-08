@@ -7,6 +7,7 @@ import {
 } from './in-memory-tables.js';
 import { figureStores } from './in-memory-figures.js';
 import { inMemoryStatutoryProfiles } from './in-memory-statutory.js';
+import type { CompanyLogoFile, CompanyLogoStore } from './company-logo-port.js';
 import type { Transaction } from '@work/kernel';
 
 import type { PayrollStores } from './payroll-ports.js';
@@ -36,6 +37,7 @@ export const inMemoryPayrollStores = (): PayrollStores => {
     ...decisionStores(tables),
     ...figureStores(tables),
     statutoryProfiles: inMemoryStatutoryProfiles(),
+    companyLogo: inMemoryCompanyLogo(),
   };
 };
 
@@ -289,5 +291,22 @@ const decisionStores = (tables: Tables): Pick<PayrollStores, 'adjustments' | 'de
         return Promise.resolve();
       },
     },
+  };
+};
+
+/** One logo per store, like one per tenant in the table. */
+const inMemoryCompanyLogo = (): CompanyLogoStore => {
+  let held: CompanyLogoFile | undefined;
+  return {
+    replace: (_transaction, logo) => {
+      held = { mediaType: logo.mediaType, content: logo.content };
+      return Promise.resolve();
+    },
+    remove: () => {
+      held = undefined;
+      return Promise.resolve();
+    },
+    read: () => Promise.resolve(held),
+    exists: () => Promise.resolve(held !== undefined),
   };
 };

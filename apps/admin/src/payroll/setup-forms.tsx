@@ -11,6 +11,7 @@ import type { Language, Translate } from './locale';
 import { defineGroup, openPeriod } from './setup-actions';
 import { AccountsForm } from './accounts-form';
 import { OvertimeForm } from './overtime-form';
+import { LogoForm } from './logo-form';
 
 const MANAGE = 'payroll.manage';
 
@@ -191,5 +192,6 @@ export const PayrollSetup = ({
         profile={profile}
       />
     ))}
+    <LogoForm t={t} language={language} profile={profile} />
   </>
 );

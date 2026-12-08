@@ -177,7 +177,7 @@ const summaryOf = (
   };
 };
 
-const ownView = (payslip: PayslipView): OwnPayslipView => ({
+export const ownView = (payslip: PayslipView): OwnPayslipView => ({
   payrollResultId: payslip.payrollResultId,
   periodCode: payslip.periodCode,
   periodStart: payslip.periodStart,

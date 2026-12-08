@@ -12,6 +12,7 @@ import type {
   LeaveSourcePort,
   OrganizationSourcePort,
 } from './cross-module-ports.js';
+import type { PayslipHeaderPort } from './payslip-header-port.js';
 
 /**
  * Everything this module's use cases need, injected once.
@@ -58,6 +59,11 @@ export interface PayrollDependencies {
   readonly clock: Clock;
   /** Who "me" is for the employee's own payslips. Absent, nobody is, and the list is empty. */
   readonly audience?: PayrollAudiencePort;
+  /**
+   * The employee details printed on a payslip document (8 Dec 2026). Absent, the document shows
+   * the payslip with the details blank.
+   */
+  readonly payslipHeader?: PayslipHeaderPort;
   /**
    * The countries whose statutory profile can be recorded, each with the pack's validator. A
    * country without one is refused rather than stored unread.

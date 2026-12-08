@@ -708,7 +708,9 @@
       "personalDaysCleared": "This person follows the rule again.",
       "leaveDaysSet": "Leave days set.",
       "payrollAccountsSaved": "Accounts saved. The next finalized pay run books to them.",
-      "payrollOvertimeSaved": "Overtime pay setting saved."
+      "payrollOvertimeSaved": "Overtime pay setting saved.",
+      "companyLogoSaved": "Company logo saved.",
+      "companyLogoRemoved": "Company logo removed."
     },
     "unit": {
       "day": {
@@ -1513,6 +1515,10 @@
         "payroll-cost": {
           "title": "Payroll cost by department",
           "lead": "What each department cost each month: gross pay plus the company’s social security share, from finalized pay runs."
+        },
+        "pay-audit": {
+          "title": "Pay audit trail",
+          "lead": "Who changed each pay and who decided it, and who calculated, approved and finalized each payroll run."
         }
       },
       "field": {
@@ -1556,7 +1562,9 @@
         "journalNote": "Account codes are the ones set on the pay group under Payroll. Debits equal credits.",
         "taxListNote": "A working list, not the tax department’s own form: check it with your accountant before you file. National ID numbers are not included.",
         "finalizedOnly": "Only finalized pay runs whose period ends inside these dates are counted. Reversed runs are left out.",
-        "costNote": "Cost is gross pay plus the company’s social security share. People are shown in the department they are in on the last day."
+        "costNote": "Cost is gross pay plus the company’s social security share. People are shown in the department they are in on the last day.",
+        "notReadable": "Your role cannot read this part, so it is empty.",
+        "someNotRead": "Some approval steps could not be read (marked \"Could not be read\"). Download the report again."
       },
       "sheet": {
         "employees": "Employees",
@@ -1696,7 +1704,13 @@
         "nationalContribution": "National contribution",
         "totalWithheld": "Total withheld",
         "month": "Month",
-        "cost": "Cost"
+        "cost": "Cost",
+        "requestedBy": "Requested by",
+        "decisions": "Decisions",
+        "calculatedBy": "Calculated by",
+        "calculatedOn": "Calculated on",
+        "finalizedBy": "Finalized by",
+        "finalizedOn": "Finalized on"
       },
       "measure": {
         "total": "Total employed",
@@ -1864,7 +1878,15 @@
           "jo-end-of-service": "End-of-service pay",
           "jo-eos-income-tax": "Income tax on end-of-service pay",
           "jo-leave-payout": "Unused leave paid on leaving"
+        },
+        "decision": {
+          "approved": "Approved",
+          "rejected": "Rejected",
+          "reversed": "Reversed"
         }
+      },
+      "cell": {
+        "notRead": "Could not be read"
       }
     },
     "payrollAccounts": {
@@ -1888,6 +1910,67 @@
       "basic": "Basic salary only",
       "paidFrom": "Payroll pays overtime worked on or after {date}. Overtime worked before that day was settled outside payroll and is not paid again.",
       "submit": "Save"
+    },
+    "taxCertificate": {
+      "title": "Salaries and tax certificate",
+      "documentTitle": "Certificate of salaries and income tax withheld",
+      "year": "Year",
+      "show": "Show",
+      "print": "Print or save as PDF",
+      "employee": "Employee",
+      "taxYear": "Tax year",
+      "currency": "Currency",
+      "month": "Month",
+      "gross": "Salaries and wages (gross)",
+      "socialSecurity": "Social Security (employee share)",
+      "incomeTax": "Income tax withheld",
+      "nationalContribution": "National contribution withheld",
+      "byMonth": "By month",
+      "nothingPaid": "No finalized pay for this person in this year.",
+      "basis": "Issued by the employer under Income Tax Instructions No. 2 of 2019, Article 6(c), from finalized payroll runs. It carries the figures of the approved form but is not that form.",
+      "cut": "Not every record could be read; some months may be missing. Try again.",
+      "issuedOn": "Issued on",
+      "signature": "Employer's signature and stamp"
+    },
+    "payrollLogo": {
+      "title": "Company logo on payslips",
+      "lead": "Printed at the top of every payslip. PNG or JPEG, at most 512 KB. A new logo replaces the old one.",
+      "submit": "Save logo",
+      "remove": "Remove the logo"
+    },
+    "payslipDocument": {
+      "title": "Payslip",
+      "month": "Salary for {month}",
+      "download": "Download PDF",
+      "employeeCode": "Employee code",
+      "employeeName": "Employee name",
+      "department": "Department",
+      "position": "Position",
+      "site": "Work site",
+      "remote": "Remote",
+      "hireDate": "Hiring date",
+      "salaryMonth": "Salary month",
+      "attendedDays": "Days attended",
+      "income": "Income",
+      "deductions": "Deductions",
+      "amount": "Amount ({currency})",
+      "totalIncome": "Total income",
+      "totalDeductions": "Total deductions",
+      "net": "Net salary",
+      "deposited": "Transferred to the bank account on {date}",
+      "footer": "Produced by Munaxa Work.",
+      "codes": {
+        "salary": "Basic salary",
+        "jo-ssc-employee": "Social security deduction",
+        "jo-income-tax": "Income tax",
+        "jo-eos-income-tax": "Income tax on end of service pay",
+        "jo-national-contribution": "National contribution",
+        "jo-overtime-125": "Overtime (working day)",
+        "jo-overtime-150": "Overtime (rest day or holiday)",
+        "jo-leave-payout": "Unused leave paid",
+        "jo-end-of-service": "End of service pay"
+      },
+      "back": "Back to the payroll result"
     }
   },
   "identity": {

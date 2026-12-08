@@ -444,6 +444,8 @@ class S {
     'The app keeps no copy of your payslips on this phone.',
     'لا يحتفظ التطبيق بنسخة من قسائم راتبك على هذا الهاتف.',
   );
+  String get downloadPdf => _t('Download PDF', 'تنزيل PDF');
+  String get preparingPdf => _t('Preparing the PDF…', 'جارٍ تجهيز ملف PDF…');
   String get payslipHelp =>
       _t('Something looks wrong? Ask HR.', 'هل يبدو شيء ما خاطئًا؟ اسأل الموارد البشرية.');
 

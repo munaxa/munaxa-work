@@ -7,6 +7,15 @@ import type {
   OwnPayslipSummary,
   OwnPayslipView,
   OwnStatutoryDetail,
+  PayslipDocumentView,
+  PayslipHeader,
 } from '@work/payroll';
 
-export type { OwnPayslipLine, OwnPayslipSummary, OwnPayslipView, OwnStatutoryDetail };
+export type {
+  OwnPayslipLine,
+  OwnPayslipSummary,
+  OwnPayslipView,
+  OwnStatutoryDetail,
+  PayslipDocumentView,
+  PayslipHeader,
+};

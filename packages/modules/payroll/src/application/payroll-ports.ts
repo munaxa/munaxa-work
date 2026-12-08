@@ -15,6 +15,7 @@ import type { PayrollPeriodState } from '../domain/payroll-period.js';
 import type { PayrollRunState } from '../domain/payroll-run.js';
 import type { EmploymentSnapshot } from '../domain/payroll-snapshot.js';
 import type { StatutoryProfileFacts, StatutoryProfileRecord } from '../domain/statutory-profile.js';
+import type { CompanyLogoStore } from './company-logo-port.js';
 
 /**
  * What the application layer needs from persistence, stated as interfaces it owns.
@@ -350,4 +351,5 @@ export interface PayrollStores {
   readonly payments: PaymentStore;
   readonly dashboard: DashboardStore;
   readonly statutoryProfiles: StatutoryProfileStore;
+  readonly companyLogo: CompanyLogoStore;
 }

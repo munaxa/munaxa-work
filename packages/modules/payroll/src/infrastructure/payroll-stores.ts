@@ -23,6 +23,7 @@ import {
 import { PostgresRunRepository } from './run.repository.js';
 import { PostgresSnapshotRepository } from './snapshot.repository.js';
 import { PostgresStatutoryProfileRepository } from './statutory-profile.repository.js';
+import { PostgresCompanyLogoRepository } from './company-logo.repository.js';
 
 /**
  * The production stores, assembled.
@@ -47,4 +48,5 @@ export const postgresPayrollStores = (): PayrollStores => ({
   payments: new PostgresPaymentRepository(),
   dashboard: new PostgresDashboardRepository(),
   statutoryProfiles: new PostgresStatutoryProfileRepository(),
+  companyLogo: new PostgresCompanyLogoRepository(),
 });

@@ -383,6 +383,71 @@ class Payslip {
   final List<PayslipLine> deductionLines;
 }
 
+/// A payslip as a formal document (owner, 8 Dec 2026): the payslip, the employee's details as the
+/// API gives them (any may be missing), names for the line codes, and whether a company logo is set.
+class PayslipDocument {
+  const PayslipDocument({
+    required this.payslip,
+    required this.lineNames,
+    required this.hasLogo,
+    this.companyName,
+    this.employmentNumber,
+    this.employeeName,
+    this.hireDate,
+    this.department,
+    this.position,
+    this.workSite,
+    this.remote = false,
+    this.attendedDays,
+    this.periodCode = '',
+  });
+
+  factory PayslipDocument.from(Object? json, String language) {
+    final map = _map(json);
+    final header = _map(map['header']);
+    String? name(Object? value) {
+      final names = _map(value);
+      return _optional(names[language]) ?? _optional(names[language == 'ar' ? 'en' : 'ar']);
+    }
+
+    final names = _map(map['lineNames']);
+    final payslip = _map(map['payslip']);
+    final days = header['attendedDays'];
+    return PayslipDocument(
+      payslip: Payslip.from(payslip, language),
+      periodCode: _string(payslip['periodCode']),
+      lineNames: {
+        for (final entry in names.entries)
+          if (name(entry.value) != null) entry.key: name(entry.value)!,
+      },
+      hasLogo: map['hasLogo'] == true,
+      companyName: name(header['companyName']),
+      employmentNumber: _optional(header['employmentNumber']),
+      employeeName: name(header['employeeName']),
+      hireDate: _optional(header['hireDate']),
+      department: name(header['department']),
+      position: name(header['position']),
+      workSite: _optional(header['workSite']),
+      remote: header['remote'] == true,
+      attendedDays: days is num ? days.toInt() : null,
+    );
+  }
+
+  final Payslip payslip;
+  final String periodCode;
+  final Map<String, String> lineNames;
+  final bool hasLogo;
+  final String? companyName;
+  final String? employmentNumber;
+  final String? employeeName;
+  final String? hireDate;
+  final String? department;
+  final String? position;
+  final String? workSite;
+  final bool remote;
+  final int? attendedDays;
+}
+
 class AttendanceDay {
   const AttendanceDay({
     required this.date,

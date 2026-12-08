@@ -14,6 +14,7 @@ import type {
   PayrollRunView,
   PayslipView,
 } from '@work/payroll/contracts';
+import type { PayslipDocumentView } from '@work/payroll';
 
 /**
  * Reading payroll from the API.
@@ -178,3 +179,9 @@ export const loadRunDetail = async (run: PayrollRunView): Promise<RunForDisplay>
  */
 export const loadPayslip = async (payrollResultId: string): Promise<PayslipView | undefined> =>
   read<PayslipView>(`/results/${payrollResultId}/payslip`);
+
+/** The payslip as a formal document: the employee's details and line names (8 Dec 2026). */
+export const loadPayslipDocument = async (
+  payrollResultId: string,
+): Promise<PayslipDocumentView | undefined> =>
+  read<PayslipDocumentView>(`/results/${payrollResultId}/document`);

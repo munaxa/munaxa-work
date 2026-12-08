@@ -20,6 +20,24 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  * One of the reader's own payslips. The API decides whose it is from the session; an identifier
  * that is not the reader's own, or not yet finalized, is simply not found.
  */
+/** The formal payslip to save as PDF or print (owner, 8 Dec 2026). */
+const DownloadLink = ({
+  id,
+  language,
+  t,
+}: {
+  readonly id: string;
+  readonly language: Language;
+  readonly t: (key: string) => string;
+}): ReactNode => (
+  <a
+    className="text-sm font-medium underline underline-offset-4"
+    href={`${BASE_PATH}/payslips/${encodeURIComponent(id)}/print?lang=${language}`}
+  >
+    {t('payslipDocument.download')}
+  </a>
+);
+
 const PayslipPage = async ({ params, searchParams }: PayslipPageProps): Promise<ReactNode> => {
   const { payrollResultId } = await params;
   const requested = (await searchParams)['lang'];
@@ -45,7 +63,15 @@ const PayslipPage = async ({ params, searchParams }: PayslipPageProps): Promise<
           signedIn={outcome.kind !== 'unauthenticated'}
         />
         {outcome.kind === 'ok' ? (
-          <Section title={t('payslips.title', { period: outcome.value.periodCode })} actions={back}>
+          <Section
+            title={t('payslips.title', { period: outcome.value.periodCode })}
+            actions={
+              <span className="flex items-center gap-3" data-print-hide>
+                <DownloadLink id={payrollResultId} language={language} t={t} />
+                {back}
+              </span>
+            }
+          >
             <PayslipDetail payslip={outcome.value} t={t} language={language} />
           </Section>
         ) : outcome.kind === 'missing' ? (

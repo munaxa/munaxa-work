@@ -8,6 +8,7 @@ import { loadEmployment } from '../../../../employment/record-api';
 import {
   DEFAULT_PROFILE,
   PROFILE_MANAGE,
+  PROFILE_READ,
   loadStatutoryProfile,
 } from '../../../../payroll/statutory';
 import { ProfileStatus, StatutoryForm } from '../../../../payroll/statutory-form';
@@ -32,6 +33,12 @@ interface PageProps {
   readonly searchParams: Promise<SearchParameters>;
 }
 
+const CertificateLink = ({ href, label }: { readonly href: string; readonly label: string }) => (
+  <a className="text-sm underline underline-offset-4" href={href}>
+    {label}
+  </a>
+);
+
 const PayrollProfilePage = async ({ params, searchParams }: PageProps): Promise<ReactNode> => {
   const { employmentId } = await params;
   const path = `/employment/${encodeURIComponent(employmentId)}`;
@@ -55,7 +62,18 @@ const PayrollProfilePage = async ({ params, searchParams }: PageProps): Promise<
             {t('admin.statutory.back')}
           </a>
         </p>
-        <PageHeader title={t('admin.statutory.title')} description={name} />
+        <PageHeader
+          title={t('admin.statutory.title')}
+          description={name}
+          actions={
+            holds(context.profile, PROFILE_READ) ? (
+              <CertificateLink
+                href={`${path}/tax-certificate?lang=${language}`}
+                label={t('admin.taxCertificate.title')}
+              />
+            ) : undefined
+          }
+        />
         <FlashBanner flash={context.flash} language={language} />
         {readable ? (
           <Stack gap={4}>

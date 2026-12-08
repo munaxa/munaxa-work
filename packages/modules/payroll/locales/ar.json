@@ -127,7 +127,8 @@
       "status": "الحالة",
       "totalDeductions": "إجمالي الاستقطاعات",
       "treatment": "المعالجة",
-      "toReview": "للمراجعة قبل الاعتماد"
+      "toReview": "للمراجعة قبل الاعتماد",
+      "printPayslip": "طباعة أو حفظ PDF"
     },
     "status": {
       "approved": "معتمدة",

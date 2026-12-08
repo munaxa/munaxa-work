@@ -57,6 +57,24 @@ export type {
 } from './application/self-service-queries.js';
 export type { PayrollStores } from './application/payroll-ports.js';
 export type {
+  Bilingual,
+  PayslipDocumentView,
+  PayslipHeader,
+  PayslipHeaderAnswer,
+  PayslipHeaderPort,
+  PayslipHeaderRequest,
+  ReadMyPayslipDocument,
+  ReadPayslipDocument,
+} from './application/payslip-document.js';
+export type {
+  CompanyLogoFile,
+  ReadCompanyLogo,
+  ReadMyCompanyLogo,
+  RemoveCompanyLogo,
+  UploadCompanyLogo,
+} from './application/company-logo.use-case.js';
+export { LOGO_MAX_BYTES, LOGO_MEDIA_TYPES } from './domain/company-logo.js';
+export type {
   StatutoryProfileCheck,
   StatutoryProfileFacts,
   StatutoryProfileValidators,
@@ -117,4 +135,8 @@ export { PayrollDecisionController } from './api/decision.controller.js';
 export { PayrollAdjustmentController } from './api/adjustment.controller.js';
 export { PayrollResultController } from './api/result.controller.js';
 export { MyPayslipsController } from './api/my-payslips.controller.js';
+export {
+  MyPayslipDocumentController,
+  PayslipDocumentController,
+} from './api/payslip-document.controller.js';
 export { PayrollStatutoryProfileController } from './api/statutory-profile.controller.js';
