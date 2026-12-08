@@ -1,6 +1,129 @@
 {
   "openapi": "3.0.0",
   "paths": {
+    "/api/v1/announcements": {
+      "get": {
+        "operationId": "AnnouncementsController_list_v1",
+        "parameters": [
+          { "name": "state", "required": true, "in": "query", "schema": { "type": "string" } },
+          { "name": "page", "required": true, "in": "query", "schema": { "type": "string" } },
+          { "name": "size", "required": true, "in": "query", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "" },
+          "403": { "description": "The caller lacks the permission the operation requires." }
+        },
+        "summary": "Announcements, newest first: drafts, scheduled, sent, withdrawn",
+        "tags": ["announcements"]
+      },
+      "post": {
+        "operationId": "AnnouncementsController_create_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/WriteAnnouncementBody" }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "" },
+          "403": { "description": "The caller lacks the permission the operation requires." }
+        },
+        "summary": "Write an announcement: save a draft, send now, or send later",
+        "tags": ["announcements"]
+      }
+    },
+    "/api/v1/announcements/{announcementId}": {
+      "get": {
+        "operationId": "AnnouncementsController_read_v1",
+        "parameters": [
+          {
+            "name": "announcementId",
+            "required": true,
+            "in": "path",
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": { "description": "" },
+          "403": { "description": "The caller lacks the permission the operation requires." }
+        },
+        "summary": "One announcement, to read or change before it goes out",
+        "tags": ["announcements"]
+      },
+      "put": {
+        "operationId": "AnnouncementsController_update_v1",
+        "parameters": [
+          {
+            "name": "announcementId",
+            "required": true,
+            "in": "path",
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/UpdateAnnouncementBody" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "" },
+          "403": { "description": "The caller lacks the permission the operation requires." }
+        },
+        "summary": "Change a draft or scheduled announcement, or send it",
+        "tags": ["announcements"]
+      }
+    },
+    "/api/v1/announcements/{announcementId}/withdraw": {
+      "post": {
+        "operationId": "AnnouncementsController_withdraw_v1",
+        "parameters": [
+          {
+            "name": "announcementId",
+            "required": true,
+            "in": "path",
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/WithdrawAnnouncementBody" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "" },
+          "403": { "description": "The caller lacks the permission the operation requires." }
+        },
+        "summary": "Withdraw an announcement: it leaves everybody’s list",
+        "tags": ["announcements"]
+      }
+    },
+    "/api/v1/announcements/audience-size": {
+      "post": {
+        "operationId": "AnnouncementsController_audienceSize_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/AudienceSizeBody" } }
+          }
+        },
+        "responses": {
+          "200": { "description": "" },
+          "403": { "description": "The caller lacks the permission the operation requires." }
+        },
+        "summary": "How many people an audience reaches today",
+        "tags": ["announcements"]
+      }
+    },
     "/api/v1/assets": {
       "get": {
         "operationId": "AssetController_search_v1",
@@ -5882,6 +6005,37 @@
         },
         "summary": "Cancel a loan recorded by mistake, before anything was repaid",
         "tags": ["loans"]
+      }
+    },
+    "/api/v1/me/announcements": {
+      "get": {
+        "operationId": "MyAnnouncementsController_mine_v1",
+        "parameters": [],
+        "responses": {
+          "200": { "description": "" },
+          "403": { "description": "The caller lacks announcements.announcement.read-own." }
+        },
+        "summary": "Announcements meant for me, newest first, with my own read mark",
+        "tags": ["self-service"]
+      }
+    },
+    "/api/v1/me/announcements/{announcementId}/read": {
+      "post": {
+        "operationId": "MyAnnouncementsController_markRead_v1",
+        "parameters": [
+          {
+            "name": "announcementId",
+            "required": true,
+            "in": "path",
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": { "description": "" },
+          "403": { "description": "The caller lacks announcements.announcement.read-own." }
+        },
+        "summary": "I opened it: take the dot off my list",
+        "tags": ["self-service"]
       }
     },
     "/api/v1/me/attendance": {
@@ -12291,6 +12445,32 @@
           "expectedVersion": { "type": "number" }
         },
         "required": ["body", "variables", "exposedFields", "expectedVersion"]
+      },
+      "AnnouncementAudienceBody": {
+        "type": "object",
+        "properties": {
+          "kind": { "type": "string", "enum": ["everyone", "units", "sites"] },
+          "ids": {
+            "maxItems": 50,
+            "type": "array",
+            "items": { "type": "string", "format": "uuid" }
+          }
+        },
+        "required": ["kind", "ids"]
+      },
+      "AnnouncementTextBody": {
+        "type": "object",
+        "properties": {
+          "en": { "type": "string", "maxLength": 4000 },
+          "ar": { "type": "string", "maxLength": 4000 }
+        }
+      },
+      "AnnouncementTitleBody": {
+        "type": "object",
+        "properties": {
+          "en": { "type": "string", "maxLength": 120, "example": "Office closed on Thursday" },
+          "ar": { "type": "string", "maxLength": 120, "example": "إغلاق المكتب يوم الخميس" }
+        }
       },
       "ApplyTagBody": {
         "type": "object",
