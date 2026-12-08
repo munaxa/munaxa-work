@@ -7752,6 +7752,33 @@
         "tags": ["payroll"]
       }
     },
+    "/api/v1/payroll/groups/{payrollGroupId}/overtime": {
+      "patch": {
+        "operationId": "PayrollGroupAccountsController_amendGroupOvertime_v1",
+        "parameters": [
+          {
+            "name": "payrollGroupId",
+            "required": true,
+            "in": "path",
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/AmendGroupOvertimeBody" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "" },
+          "403": { "description": "The caller lacks the permission the operation requires." }
+        },
+        "summary": "Choose which pay an overtime hour is priced from",
+        "tags": ["payroll"]
+      }
+    },
     "/api/v1/payroll/periods": {
       "get": {
         "operationId": "PayrollConfigurationController_periods_v1",
@@ -11843,6 +11870,14 @@
           "taxPayableAccount": { "type": "string", "example": "2320" }
         },
         "required": ["expectedVersion"]
+      },
+      "AmendGroupOvertimeBody": {
+        "type": "object",
+        "properties": {
+          "expectedVersion": { "type": "number" },
+          "overtimeBase": { "type": "string", "enum": ["fixed_pay", "basic"] }
+        },
+        "required": ["expectedVersion", "overtimeBase"]
       },
       "AmendIdentifierBody": {
         "type": "object",
