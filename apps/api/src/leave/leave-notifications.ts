@@ -56,7 +56,7 @@ export interface LeavePayload {
   readonly awaiting?: unknown;
   /** False when the rule needs no approval: the request is approved as it is sent. */
   readonly needsApproval?: unknown;
-  /** On a claim: 'overtime' or 'expense', so the push names it. Absent on older events. */
+  /** On a claim: 'overtime', 'expense' or 'remote_work', so the push names it. Absent on older events. */
   readonly kind?: unknown;
 }
 
@@ -147,7 +147,10 @@ const managerDeliveries = (eventName: string, payload: LeavePayload): readonly D
  * `expense.waiting`. An event without a known kind (raised before this) keeps the generic text.
  */
 const named = (delivery: Delivery, kind: unknown): Delivery => {
-  if (!delivery.push.startsWith('claim.') || (kind !== 'overtime' && kind !== 'expense')) {
+  if (
+    !delivery.push.startsWith('claim.') ||
+    (kind !== 'overtime' && kind !== 'expense' && kind !== 'remote_work')
+  ) {
     return delivery;
   }
   return { ...delivery, push: delivery.push.replace(/^claim\./u, `${kind}.`) as PushTemplateKey };

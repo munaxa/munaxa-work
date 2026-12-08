@@ -72,6 +72,9 @@
       "approved": "موافق عليها",
       "rejected": "مرفوضة",
       "withdrawn": "مسحوبة"
+    },
+    "remote_work": {
+      "heading": "العمل من المنزل"
     }
   }
 }

@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 
 import { withdrawClaim } from '../app/claim-actions';
 import { BASE_PATH } from '../shell/base-path';
+import { FileLinks } from '../shell/file-links';
 import { named, type Language, type Translate } from '../shell/locale';
 import type { ClaimView } from './views';
 
@@ -16,14 +17,17 @@ const TONES: Readonly<Record<string, Tone>> = {
 };
 
 /** What was claimed: the hours of overtime, or the amount of an expense. */
-export const claimed = (claim: ClaimView, t: Translate): string =>
-  claim.kind === 'overtime'
+export const claimed = (claim: ClaimView, t: Translate): string => {
+  // A day at home: nothing to count but the day (owner, 8 Dec 2026).
+  if (claim.kind === 'remote_work') return t('claims.remote_work.heading');
+  return claim.kind === 'overtime'
     ? t('claims.hoursFromTo', {
         from: claim.startTime ?? '',
         to: claim.endTime ?? '',
         hours: ((claim.minutes ?? 0) / 60).toFixed(2).replace(/\.?0+$/, ''),
       })
     : `${claim.amount ?? ''} ${claim.currency ?? ''}`;
+};
 
 /** The reader's own claims, with the one action open to them: taking back an undecided one. */
 export const Claims = ({
@@ -104,13 +108,14 @@ const ClaimRow = ({
           </p>
         ))}
       {claim.hasDocument ? (
-        <a
-          className="mt-1 block text-xs underline underline-offset-4"
-          href={`${BASE_PATH}/claims/${encodeURIComponent(claim.claimId)}/document`}
-          download
-        >
-          {t('mine.openDocument')}
-        </a>
+        <div className="mt-1">
+          <FileLinks
+            className="block text-xs underline underline-offset-4"
+            href={`${BASE_PATH}/claims/${encodeURIComponent(claim.claimId)}/document`}
+            files={claim.documents}
+            label={t('mine.openDocument')}
+          />
+        </div>
       ) : null}
     </TD>
     <TD>

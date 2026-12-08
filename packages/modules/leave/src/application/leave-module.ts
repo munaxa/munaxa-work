@@ -74,6 +74,7 @@ import {
 } from './definition-queries.js';
 import { readSetupPoliciesHandler, readSetupTypesHandler } from './setup-queries.js';
 import { approvedLeaveAffectingHandler, approvedLeaveForHandler } from './directory-queries.js';
+import { remoteWorkOnHandler } from './remote-work-query.js';
 import { balancesAwaitingRecalculationHandler } from './reconciliation-query.js';
 import { readLeavePayrollPeriodHandler } from './payroll-period-query.js';
 import {
@@ -218,6 +219,7 @@ const queriesOf = (dependencies: LeaveDependencies): readonly QueryHandler<Query
     // cross-module surface, and it points one way: nothing here writes to another module.
     approvedLeaveForHandler(dependencies),
     approvedLeaveAffectingHandler(dependencies),
+    remoteWorkOnHandler(dependencies),
     readLeavePayrollPeriodHandler(dependencies),
 
     readMyRequestsHandler(dependencies),

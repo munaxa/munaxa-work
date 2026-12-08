@@ -72,6 +72,9 @@
       "approved": "Approved",
       "rejected": "Rejected",
       "withdrawn": "Withdrawn"
+    },
+    "remote_work": {
+      "heading": "Work from home"
     }
   }
 }

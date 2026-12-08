@@ -100,6 +100,8 @@ export interface OwnAttendanceView {
    * location first. Never which site, nor where it is.
    */
   readonly locationRequired: boolean;
+  /** Today is an approved day of work from home: clocking in needs no site (owner, 8 Dec 2026). */
+  readonly workFromHomeToday?: boolean;
 }
 
 export const shiftDate = (civilDate: string, days: number): string =>

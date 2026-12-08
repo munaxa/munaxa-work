@@ -40,7 +40,7 @@ class _AskLeaveSheetState extends State<_AskLeaveSheet> {
   final _note = TextEditingController();
   TimeOfDay? _start;
   TimeOfDay? _end;
-  PickedDocument? _document;
+  final List<PickedDocument> _documents = [];
   bool _sending = false;
   String? _error;
 
@@ -134,11 +134,11 @@ class _AskLeaveSheetState extends State<_AskLeaveSheet> {
                   ],
                 ),
               const SizedBox(height: 12),
-              DocumentRow(
-                name: _document?.name,
+              DocumentsBox(
+                names: [for (final document in _documents) document.name],
                 onPickFile: () => _attach(pickDocumentFile),
                 onTakePhoto: () => _attach(takeDocumentPhoto),
-                onRemove: () => setState(() => _document = null),
+                onRemove: (index) => setState(() => _documents.removeAt(index)),
               ),
               const SizedBox(height: 18),
               TextField(
@@ -211,44 +211,12 @@ class _AskLeaveSheetState extends State<_AskLeaveSheet> {
   }
 
   Future<void> _attach(Future<PickedDocument?> Function() pick) async {
-    final PickedDocument? document;
-    try {
-      document = await pick();
-    } on Object {
-      // No camera, or the person refused the camera or files permission: nothing is attached.
-      if (mounted) setState(() => _error = AppScope.read(context).s.couldNotAttach);
-      return;
-    }
-    if (document == null || !mounted) return;
-    final app = AppScope.read(context);
-    if (document.bytes.length > maxDocument) return setState(() => _error = app.s.documentTooLarge);
-    setState(() {
-      _document = document;
-      _error = null;
-    });
+    final problem = await addDocument(AppScope.read(context).s, _documents, pick);
+    if (mounted) setState(() => _error = problem);
   }
 
   static String _clock(TimeOfDay time) =>
       '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}';
-
-  /// The document, uploaded first: the request names what came back, and only this person's
-  /// request for this job can claim it (ADR-0086). `null` when there is none; a failure stops here.
-  Future<(bool, String?)> _uploaded(AppState app) async {
-    final document = _document;
-    if (document == null) return (true, null);
-    final stored = await app.api.upload(
-      '/me/leave/documents',
-      document.bytes,
-      mediaType: document.mediaType,
-      fileName: document.name,
-      parse: (json) => (json as Map<String, Object?>?)?['attachmentId'] as String?,
-    );
-    if (stored is! ApiOk<String?>) {
-      _fail(app, stored);
-      return (false, null);
-    }
-    return (true, stored.value);
-  }
 
   Future<void> _send() async {
     final app = AppScope.read(context);
@@ -261,8 +229,8 @@ class _AskLeaveSheetState extends State<_AskLeaveSheet> {
       _sending = true;
       _error = null;
     });
-    final (uploadedOk, attachmentId) = await _uploaded(app);
-    if (!uploadedOk) return;
+    final (attachmentIds, failed) = await uploadDocuments(app, _documents);
+    if (attachmentIds == null) return _fail(app, failed!);
     final note = _note.text.trim();
     final day = Formats.civil(dates.start);
     final draft = await app.api.post('/me/leave/requests', {
@@ -273,7 +241,7 @@ class _AskLeaveSheetState extends State<_AskLeaveSheet> {
         'portions': [
           {'onDate': day, 'portion': 'hours', 'startLocal': _clock(_start!), 'endLocal': _clock(_end!)},
         ],
-      'attachmentId': ?attachmentId,
+      if (attachmentIds.isNotEmpty) 'attachmentIds': attachmentIds,
       if (note.isNotEmpty) 'justification': note,
     }, LeaveRequest.from);
     if (draft is! ApiOk<LeaveRequest>) return _fail(app, draft);

@@ -601,6 +601,9 @@ class _ClockCard extends StatelessWidget {
   /// Says plainly what happens with the phone's location, and how to turn it on when it is off.
   Widget _locationLine(AppState app) {
     final s = app.s;
+    if (data?.attendance?.workFromHomeToday ?? false) {
+      return _Line(icon: Icons.home_work_outlined, text: s.workFromHomeToday);
+    }
     final checked = data?.attendance?.locationRequired ?? false;
     final off = access == LocationAccess.serviceOff
         ? (checked ? s.locationNeededServiceOff : s.locationServiceOff)

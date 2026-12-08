@@ -184,6 +184,7 @@ class LeaveScreen extends StatelessWidget {
           for (final (kind, label, icon) in [
             ('overtime', s.overtime, Icons.more_time),
             ('expense', s.reimbursement, Icons.receipt_long_outlined),
+            ('remote_work', s.workFromHome, Icons.home_work_outlined),
           ])
             if (data.claimTypes.any((t) => t.kind == kind))
               Expanded(

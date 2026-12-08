@@ -27,7 +27,12 @@ export type PushTemplateKey =
   | 'expense.received'
   | 'expense.next-step'
   | 'expense.approved'
-  | 'expense.rejected';
+  | 'expense.rejected'
+  | 'remote_work.waiting'
+  | 'remote_work.received'
+  | 'remote_work.next-step'
+  | 'remote_work.approved'
+  | 'remote_work.rejected';
 
 interface PushText {
   readonly title: string;
@@ -183,6 +188,54 @@ const TEXTS: Readonly<Record<PushTemplateKey, Readonly<Record<Language, PushText
     ar: {
       title: 'لم تتم الموافقة على المصاريف',
       body: 'لم تتم الموافقة على طلب المصاريف. افتح التطبيق لقراءة الملاحظة.',
+    },
+  },
+  // A day of work from home (owner, 8 Dec 2026): its own request, not a leave.
+  'remote_work.waiting': {
+    en: {
+      title: 'Work from home to approve',
+      body: 'A work from home request is waiting for your approval.',
+    },
+    ar: {
+      title: 'طلب عمل من المنزل بانتظار موافقتك',
+      body: 'يوجد طلب عمل من المنزل بانتظار موافقتك.',
+    },
+  },
+  'remote_work.received': {
+    en: {
+      title: 'Work from home request sent',
+      body: 'Your work from home request was received and sent for approval.',
+    },
+    ar: {
+      title: 'تم إرسال طلب العمل من المنزل',
+      body: 'استلمنا طلب العمل من المنزل وأُرسل للموافقة.',
+    },
+  },
+  'remote_work.next-step': {
+    en: {
+      title: 'Work from home request moved on',
+      body: 'Your work from home request passed one approval and is waiting for the next.',
+    },
+    ar: {
+      title: 'تقدّم طلب العمل من المنزل',
+      body: 'اجتاز طلب العمل من المنزل إحدى الموافقات وهو بانتظار الموافقة التالية.',
+    },
+  },
+  'remote_work.approved': {
+    en: { title: 'Work from home approved', body: 'Your work from home request was approved.' },
+    ar: {
+      title: 'تمت الموافقة على العمل من المنزل',
+      body: 'تمت الموافقة على طلب العمل من المنزل.',
+    },
+  },
+  'remote_work.rejected': {
+    en: {
+      title: 'Work from home not approved',
+      body: 'Your work from home request was not approved. Open the app for the note.',
+    },
+    ar: {
+      title: 'لم تتم الموافقة على العمل من المنزل',
+      body: 'لم تتم الموافقة على طلب العمل من المنزل. افتح التطبيق لقراءة الملاحظة.',
     },
   },
 };

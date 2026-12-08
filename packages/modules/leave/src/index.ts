@@ -62,6 +62,7 @@ export type {
   ApprovedLeaveFor,
   ApprovedLeaveView,
 } from './application/directory-queries.js';
+export type { RemoteWorkOn, RemoteWorkOnView } from './application/remote-work-query.js';
 export type { AwaitingRecalculationView } from './application/reconciliation-query.js';
 
 /**

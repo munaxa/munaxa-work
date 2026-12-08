@@ -10,8 +10,10 @@ import {
   checkedAmount,
   checkedClaimDate,
   checkedOvertime,
+  checkedRemoteDate,
   claimRefusal,
   overlapsOvertime,
+  sameRemoteDay,
   type ClaimState,
   type ClaimTypeState,
 } from '../domain/leave-claim.js';
@@ -56,10 +58,33 @@ const overtimeAlreadyClaimed = async (
   return own.some((other) => overlapsOvertime(claim, other));
 };
 
+/**
+ * Whether this job already has overtime waiting or approved for any of these minutes, or a day of
+ * work from home on this date.
+ */
+const alreadyClaimed = async (
+  transaction: Transaction,
+  dependencies: LeaveDependencies,
+  employmentId: string,
+  claim: Pick<ClaimState, 'kind' | 'workDate' | 'startMinute' | 'endMinute'>,
+): Promise<boolean> => {
+  if (claim.kind !== 'remote_work') {
+    return overtimeAlreadyClaimed(transaction, dependencies, employmentId, claim);
+  }
+  const own = await dependencies.stores.claims.list(transaction, {
+    employmentIds: [employmentId],
+    limit: 1000,
+  });
+
+  return own.some((other) => sameRemoteDay(claim, other));
+};
+
 const detailsOf = (
   type: ClaimTypeState,
   command: RaiseOwnClaim,
 ): Result<Partial<ClaimState>, HandlerFailure> => {
+  // A day of work from home has nothing but its date (owner, 8 Dec 2026).
+  if (type.kind === 'remote_work') return success({});
   if (type.kind === 'overtime') {
     const times = checkedOvertime(command.startTime, command.endTime);
 
@@ -71,6 +96,12 @@ const detailsOf = (
 
   return amount.ok ? success({ amount: amount.value, currency }) : refusedBy(amount.error);
 };
+
+/** A day at home is asked for ahead; overtime and expenses only once they happened. */
+const claimDateOf = (type: ClaimTypeState, workDate: string, today: string) =>
+  type.kind === 'remote_work'
+    ? checkedRemoteDate(workDate, today)
+    : checkedClaimDate(workDate, today);
 
 export interface ClaimCheck {
   readonly type: ClaimTypeState;
@@ -86,7 +117,7 @@ export const checkedClaim = async (
   check: ClaimCheck,
 ): Promise<Result<Partial<ClaimState> & { readonly workDate: string }, HandlerFailure>> => {
   const { type, command } = check;
-  const date = checkedClaimDate(command.workDate, check.today);
+  const date = claimDateOf(type, command.workDate, check.today);
   const details = detailsOf(type, command);
 
   if (!date.ok) return refusedBy(date.error);
@@ -103,7 +134,8 @@ export const checkedClaim = async (
     if (!usable.ok) return refusedBy(usable.error);
   }
   const asked = { workDate: date.value, ...details.value };
-  if (await overtimeAlreadyClaimed(transaction, dependencies, check.employmentId, asked)) {
+  const kinded = { ...asked, kind: type.kind };
+  if (await alreadyClaimed(transaction, dependencies, check.employmentId, kinded)) {
     return refusedBy(claimRefusal('claim_overlaps'));
   }
   return success(asked);

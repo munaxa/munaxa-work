@@ -88,7 +88,7 @@
     "toTime": "To time",
     "hoursHint": "Only for leave counted in hours, on one day.",
     "document": "Document (optional)",
-    "documentHint": "For example a sick note. PDF, JPEG or PNG, up to 5 MB. HR, and your manager or the company doctor deciding it, can open it.",
+    "documentHint": "For example a sick note. Up to 5 files: PDF, JPEG or PNG, each up to 5 MB. HR, and your manager or the company doctor deciding it, can open it.",
     "openDocument": "Open the document"
   },
   "payslips": {
@@ -130,7 +130,7 @@
     "projectHint": "Optional: what the overtime was for.",
     "amount": "Amount ({currency})",
     "document": "Receipt or document",
-    "documentHint": "PDF, JPEG or PNG, up to 5 MB.",
+    "documentHint": "Up to 5 files: PDF, JPEG or PNG, each up to 5 MB.",
     "documentNeeded": "document needed",
     "typeHeading": "Type",
     "claimedHeading": "Claimed",
@@ -160,6 +160,13 @@
     "comment": {
       "line_manager": "Manager's note:",
       "hr": "HR's note:"
+    },
+    "remote_work": {
+      "heading": "Work from home",
+      "type": "Kind",
+      "note": "Reason",
+      "submit": "Ask to work from home",
+      "help": "Pick the day. No leave days are used: once approved, you clock in from home that day, with no work site check."
     }
   },
   "home": {

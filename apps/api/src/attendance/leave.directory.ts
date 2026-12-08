@@ -1,5 +1,5 @@
 import type { ApprovedLeaveDay, LeaveCoverage, LeaveDirectoryPort } from '@work/attendance';
-import type { ApprovedLeaveView } from '@work/leave';
+import type { ApprovedLeaveView, RemoteWorkOn, RemoteWorkOnView } from '@work/leave';
 import { runWithServiceGrant, type Query } from '@work/kernel';
 
 import type { Asking } from '../leave/leave.composition.js';
@@ -83,6 +83,30 @@ export class AttendanceLeaveDirectory implements LeaveDirectoryPort {
     };
 
     return this.coverage(query, 'attendance.reconcile-leave');
+  }
+
+  /**
+   * Whether today is an approved day of work from home (owner, 8 Dec 2026). Any failure is "no":
+   * the punch is then checked against the work sites, as it would be without the request.
+   */
+  public async remoteWorkOn(employmentId: string, onDate: string): Promise<boolean> {
+    const query: RemoteWorkOn = { queryName: 'leave.remote-work-on', employmentId, onDate };
+
+    try {
+      const result = await runWithServiceGrant(
+        {
+          module: 'attendance',
+          operation: 'attendance.record-own-punch',
+          permits: [LEAVE_READ],
+          reason: 'checking an approved day of work from home for a clock-in',
+        },
+        () => this.dispatcher.ask<RemoteWorkOnView>(query),
+      );
+
+      return result.ok && result.value.approved;
+    } catch {
+      return false;
+    }
   }
 
   /**

@@ -39,6 +39,11 @@ export const ClaimSections = async ({
           <ClaimForm kind="expense" types={offered} t={t} language={language} />
         </Section>
       </div>
+      <div id="work-from-home" className="scroll-mt-4">
+        <Section title={t('claims.remote_work.heading')}>
+          <ClaimForm kind="remote_work" types={offered} t={t} language={language} />
+        </Section>
+      </div>
       <div id="my-claims" className="scroll-mt-4">
         <Section title={t('claims.heading')}>
           <Claims claims={claims.kind === 'ok' ? claims.value : []} t={t} language={language} />

@@ -67,15 +67,21 @@ Pill claimStatePill(AppState app, Claim claim) {
   return Pill(s.stateEnded);
 }
 
-/// A claim's type name in the reader's language, or "Overtime" / "Reimbursement".
+/// A claim's type name in the reader's language, or "Overtime" / "Reimbursement" / "Work from home".
 String claimName(AppState app, Claim claim) =>
-    claim.typeName.inLanguage(app.language) ?? (claim.kind == 'overtime' ? app.s.overtime : app.s.reimbursement);
+    claim.typeName.inLanguage(app.language) ??
+    switch (claim.kind) {
+      'overtime' => app.s.overtime,
+      'remote_work' => app.s.workFromHome,
+      _ => app.s.reimbursement,
+    };
 
-/// "17:00 to 19:30 · 2.5 hours", or "12.500 JOD".
-String claimAmountText(AppState app, Claim claim) => (claim.kind == 'overtime'
-        ? '${claim.startTime ?? ''} ${app.s.to} ${claim.endTime ?? ''} · ${app.formats.hours(claim.minutes)}'
-        : '${claim.amount ?? ''} ${claim.currency ?? ''}')
-    .trim();
+/// "17:00 to 19:30 · 2.5 hours", "12.500 JOD", or "Work from home" for a day at home.
+String claimAmountText(AppState app, Claim claim) => switch (claim.kind) {
+  'overtime' => '${claim.startTime ?? ''} ${app.s.to} ${claim.endTime ?? ''} · ${app.formats.hours(claim.minutes)}',
+  'remote_work' => app.s.workFromHome,
+  _ => '${claim.amount ?? ''} ${claim.currency ?? ''}',
+}.trim();
 
 /// "Overtime on a working day, 14 Jun" with 17:00 to 19:30, or "12.500 JOD", its state, and who it
 /// waits for now, as a leave request shows it.

@@ -35,7 +35,8 @@ export const decideClaim = async (form: FormData): Promise<void> => {
 };
 
 export const defineClaimType = async (form: FormData): Promise<void> => {
-  const kind = text(form, 'kind') === 'expense' ? 'expense' : 'overtime';
+  const asked = text(form, 'kind');
+  const kind = asked === 'expense' || asked === 'remote_work' ? asked : 'overtime';
   const code = leaveCode(text(form, 'code') || text(form, 'name.en')).slice(0, 40);
   const outcome = await apiSend('POST', '/leave/claim-types', {
     kind,

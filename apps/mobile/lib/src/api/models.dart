@@ -520,6 +520,7 @@ class MyAttendance {
     required this.days,
     required this.punches,
     this.locationRequired = false,
+    this.workFromHomeToday = false,
   });
 
   factory MyAttendance.from(Object? json) {
@@ -534,10 +535,14 @@ class MyAttendance {
           ? punches.whereType<Map<String, Object?>>().map(Punch.from).toList()
           : const [],
       locationRequired: map['locationRequired'] == true,
+      workFromHomeToday: map['workFromHomeToday'] == true,
     );
   }
 
   final bool linked;
+
+  /// Today is an approved day of work from home: clocking in needs no work site.
+  final bool workFromHomeToday;
 
   /// The company checks where this person clocks in (a work site's area): a clock-in or clock-out
   /// without the phone's location, or outside the area, is refused by the server.

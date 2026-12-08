@@ -22,6 +22,7 @@ import type {
   RaiseOwnClaim,
   WithdrawOwnClaim,
 } from '../application/claim.use-case.js';
+import { isClaimKind } from '../domain/leave-claim.js';
 
 import { OwnClaimBody, WithdrawClaimBody } from './claim.dto.js';
 import { fileId, fileOf } from './document-files.js';
@@ -44,7 +45,7 @@ export class ClaimSelfServiceController {
     return unwrapOrThrow(
       await this.dispatcher.ask<readonly ClaimTypeView[], ReadOwnClaimTypes>({
         queryName: 'leave.my-claim-types',
-        ...(kind === 'overtime' || kind === 'expense' ? { kind: kind } : {}),
+        ...(isClaimKind(kind) ? { kind } : {}),
       }),
     );
   }

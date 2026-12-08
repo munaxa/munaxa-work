@@ -367,11 +367,14 @@ class S {
   String get toTime => _t('To time', 'إلى الساعة');
   String get pickDayAndTimes =>
       _t('Pick the day and the from and to time.', 'اختر اليوم ووقت البداية والنهاية.');
-  String get attachDocument => _t('Attach a document', 'إرفاق مستند');
+  String get attachDocuments => _t('Attach documents', 'إرفاق مستندات');
   String get attachDocumentHelp => _t(
-    'For example a sick note. PDF, JPEG or PNG, up to 5 MB.',
-    'مثل تقرير طبي. ملف PDF أو JPEG أو PNG حتى 5 ميغابايت.',
+    'For example a sick note or receipts. Up to 5 photos or files: PDF, JPEG or PNG, each up to 5 MB.',
+    'مثل تقرير طبي أو إيصالات. حتى 5 صور أو ملفات: PDF أو JPEG أو PNG، كل منها حتى 5 ميغابايت.',
   );
+  String get takeAnotherPhoto => _t('Take another photo', 'التقاط صورة أخرى');
+  String get chooseAnotherFile => _t('Choose another file', 'اختيار ملف آخر');
+  String get tooManyDocuments => _t('You can attach up to 5 documents.', 'يمكنك إرفاق 5 مستندات كحد أقصى.');
   String get takePhoto => _t('Take a photo', 'التقاط صورة');
   String get chooseFile => _t('Choose a file', 'اختيار ملف');
   String get couldNotAttach => _t(
@@ -387,6 +390,16 @@ class S {
   String get overtime => _t('Overtime', 'عمل إضافي');
   String get reimbursement => _t('Reimbursement', 'استرداد مصاريف');
   String get askOvertime => _t('Claim overtime', 'طلب عمل إضافي');
+  String get workFromHome => _t('Work from home', 'العمل من المنزل');
+  String get askWorkFromHome => _t('Ask to work from home', 'طلب العمل من المنزل');
+  String get workFromHomeHelp => _t(
+    'No leave days are used. Once approved, you clock in from home that day, with no work site check.',
+    'لا يُخصم من رصيد الإجازات. بعد الموافقة تسجّل حضورك من المنزل في ذلك اليوم دون التحقق من موقع العمل.',
+  );
+  String get workFromHomeToday => _t(
+    'Work from home today: you can clock in from home.',
+    'عمل من المنزل اليوم: يمكنك تسجيل الحضور من المنزل.',
+  );
   String get askReimbursement =>
       _t('Ask for a reimbursement', 'طلب استرداد مصاريف');
   String get typeOfClaim => _t('Type', 'النوع');

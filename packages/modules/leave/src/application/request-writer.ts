@@ -52,6 +52,10 @@ export interface CreatedRequest {
   readonly breakdown: Breakdown;
 }
 
+/** What is stored, not what was sent: a blank reference is trimmed away and is no document. */
+const isStoredReference = (reference: string | undefined): boolean =>
+  (reference?.trim() ?? '') !== '';
+
 export const createLeaveRequest = async (
   transaction: Transaction,
   dependencies: LeaveDependencies,
@@ -69,8 +73,7 @@ export const createLeaveRequest = async (
     fromDate: command.fromDate,
     toDate: command.toDate,
     portions: command.portions ?? [],
-    // What is stored, not what was sent: a blank reference is trimmed away and is no document.
-    hasAttachment: (attachmentReference?.trim() ?? '') !== '',
+    hasAttachment: isStoredReference(attachmentReference),
     today: isoOf(now),
   });
 

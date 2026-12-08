@@ -1203,7 +1203,8 @@
       },
       "kind": {
         "overtime": "Overtime",
-        "expense": "Reimbursement"
+        "expense": "Reimbursement",
+        "remote_work": "Work from home"
       },
       "kindLabel": "Kind",
       "types": "Claim types",

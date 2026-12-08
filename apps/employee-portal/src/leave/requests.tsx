@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { cancelApprovedLeave, withdrawLeave } from '../app/actions';
 import { BASE_PATH } from '../shell/base-path';
 import { named, requestDays, type Language, type Translate } from '../shell/locale';
+import { LeaveFiles } from '../shell/file-links';
 import { tabHref } from '../shell/portal-tabs';
 import type { LeaveRequestView, LeaveTypeView } from './views';
 
@@ -183,13 +184,12 @@ const Actions = ({
   !cancellable(request, todayHere()) ? null : (
     <div className="flex flex-wrap items-center gap-3">
       {request.hasDocument === true ? (
-        <a
+        <LeaveFiles
           className="text-sm underline underline-offset-4"
+          listPath={`/me/leave/requests/${encodeURIComponent(request.leaveRequestId)}/documents`}
           href={`${BASE_PATH}/leave/${encodeURIComponent(request.leaveRequestId)}/document`}
-          download
-        >
-          {t('mine.openDocument')}
-        </a>
+          label={t('mine.openDocument')}
+        />
       ) : null}
       {UNDECIDED.has(request.state) ? (
         <form action={withdrawLeave} className="ms-auto">
