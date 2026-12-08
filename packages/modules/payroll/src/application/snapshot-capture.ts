@@ -67,11 +67,14 @@ export const captureSnapshots = async (
     ...present('employment', found(employment, employmentId)),
     ...present('compensation', found(compensation, employmentId)),
     ...present('attendance', found(attendance, employmentId)),
-    ...present('leave', unpaidOnly(
-      found(leave, employmentId),
-      paidClaims.get(employmentId),
-      request.group.overtimePaidFrom,
-    )),
+    ...present(
+      'leave',
+      unpaidOnly(
+        found(leave, employmentId),
+        paidClaims.get(employmentId),
+        request.group.overtimePaidFrom,
+      ),
+    ),
     ...present('statutoryProfiles', profiles.get(employmentId)),
     capturedAt: request.capturedAt,
   }));

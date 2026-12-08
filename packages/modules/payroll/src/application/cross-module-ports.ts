@@ -25,7 +25,8 @@ import type {
 
 /** A source that could not be asked, distinguished from one that answered with nothing. */
 export type SourceAnswer<TFacts> =
-  { readonly known: false } | { readonly known: true; readonly facts: ReadonlyMap<string, TFacts> };
+  | { readonly known: false }
+  | { readonly known: true; readonly facts: ReadonlyMap<string, TFacts> };
 
 export const sourceUnavailable = <TFacts>(): SourceAnswer<TFacts> => ({ known: false });
 

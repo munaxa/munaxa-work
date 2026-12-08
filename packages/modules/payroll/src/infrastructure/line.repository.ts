@@ -55,7 +55,10 @@ export class PostgresEarningLineRepository implements EarningLineStore {
     return paidClaimIds(transaction, employmentIds);
   }
 
-  public claimsPaidElsewhere(transaction: Transaction, payrollRunId: string): Promise<readonly string[]> {
+  public claimsPaidElsewhere(
+    transaction: Transaction,
+    payrollRunId: string,
+  ): Promise<readonly string[]> {
     return claimsPaidElsewhere(transaction, payrollRunId);
   }
 

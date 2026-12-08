@@ -76,7 +76,9 @@ const openJuly = (configuration: Configuration): Promise<string> =>
 const approveAndFinalize = async (configuration: Configuration, payrollRunId: string) => {
   const { harness } = configuration;
   await harness.as(APPROVER, () => send(harness, { commandName: 'payroll.approve', payrollRunId }));
-  return harness.as(ADMIN, () => attempt(harness, { commandName: 'payroll.finalize', payrollRunId }));
+  return harness.as(ADMIN, () =>
+    attempt(harness, { commandName: 'payroll.finalize', payrollRunId }),
+  );
 };
 
 describe('approved overtime paid once', () => {
