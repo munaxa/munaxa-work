@@ -71,10 +71,10 @@ describe('the declared catalogue', () => {
     }
   });
 
-  it('spans the nineteen modules', () => {
+  it('spans the twenty modules', () => {
     const modules = new Set(workPermissionCatalogue().map((p) => p.split('.')[0]));
 
-    expect(modules.size).toBe(19);
+    expect(modules.size).toBe(20);
   });
 });
 
