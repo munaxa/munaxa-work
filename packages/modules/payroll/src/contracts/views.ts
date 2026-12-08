@@ -284,9 +284,11 @@ export interface AccountingLineView {
 /**
  * A payment instruction that **nothing executes**.
  *
- * No account number, no IBAN, no card token, no credential. `payeeAccountRef` is reserved and null
- * in this phase; there is no bank domain to populate it from. `status` is `prepared` and nothing
- * further.
+ * No credential and no card token. `payeeAccountRef` is the employee's IBAN as recorded when the
+ * run was finalized (ADR-0096), absent when none was; `payeeAccountSincePrevious` says whether it
+ * changed since their last paid run, and `payeeAccountRecordedBy`/`payeeAccountRecordedAt` who
+ * recorded that account and when, so whoever releases the payment can check a change.
+ * `status` is `prepared` and nothing further: nothing executes.
  */
 export interface PaymentInstructionView {
   readonly paymentInstructionId: string;
@@ -296,7 +298,28 @@ export interface PaymentInstructionView {
   readonly paymentMethodCode: string;
   readonly paymentReference: string;
   readonly payeeAccountRef?: string;
+  readonly payeeAccountHolder?: string;
+  readonly payeeAccountSincePrevious?: 'first' | 'same' | 'changed';
+  readonly payeeAccountRecordedBy?: string;
+  /** ISO 8601 instant. */
+  readonly payeeAccountRecordedAt?: string;
   readonly status: string;
+}
+
+/** One version of an employee's bank account (ADR-0096). */
+export interface BankAccountVersionView {
+  readonly accountVersion: number;
+  readonly iban: string;
+  readonly accountHolder: string;
+  readonly bankName?: string;
+  readonly recordedAt: string;
+  readonly recordedBy: string;
+}
+
+/** An employee's current bank account, with the earlier versions newest first. */
+export interface BankAccountView extends BankAccountVersionView {
+  readonly employmentId: string;
+  readonly earlier: readonly BankAccountVersionView[];
 }
 
 /**

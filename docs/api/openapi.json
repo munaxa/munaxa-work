@@ -7799,6 +7799,41 @@
         "tags": ["payroll"]
       }
     },
+    "/api/v1/payroll/employments/{employmentId}/bank-account": {
+      "get": {
+        "operationId": "PayrollBankAccountController_read_v1",
+        "parameters": [
+          { "name": "employmentId", "required": true, "in": "path", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "The current account, who recorded it and when." },
+          "403": { "description": "The caller lacks the permission the operation requires." },
+          "404": { "description": "No account recorded." }
+        },
+        "summary": "An employee’s bank account for salary transfers, with earlier ones",
+        "tags": ["payroll"]
+      },
+      "put": {
+        "operationId": "PayrollBankAccountController_record_v1",
+        "parameters": [
+          { "name": "employmentId", "required": true, "in": "path", "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/RecordBankAccountBody" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "" },
+          "403": { "description": "The caller lacks the permission the operation requires." }
+        },
+        "summary": "Record an employee’s bank account (a new version)",
+        "tags": ["payroll"]
+      }
+    },
     "/api/v1/payroll/employments/{employmentId}/statutory-profiles/{countryCode}": {
       "get": {
         "operationId": "PayrollStatutoryProfileController_read_v1",
@@ -15368,6 +15403,16 @@
           "notes": { "type": "string" }
         },
         "required": ["enrolmentId", "outcome", "assessedOn"]
+      },
+      "RecordBankAccountBody": {
+        "type": "object",
+        "properties": {
+          "iban": { "type": "string", "example": "JO94 CBJO 0010 0000 0000 0131 0003 02" },
+          "accountHolder": { "type": "string", "example": "Layla Haddad" },
+          "bankName": { "type": "string", "example": "Example Bank" },
+          "expectedVersion": { "type": "number" }
+        },
+        "required": ["iban", "accountHolder"]
       },
       "RecordCalendarDayBody": {
         "type": "object",

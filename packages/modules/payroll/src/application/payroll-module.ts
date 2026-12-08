@@ -48,6 +48,7 @@ import {
   removeCompanyLogoHandler,
   uploadCompanyLogoHandler,
 } from './company-logo.use-case.js';
+import { readBankAccountHandler, recordBankAccountHandler } from './bank-account.use-case.js';
 import { readLoanRepaymentsHandler } from './loan-repayment-queries.js';
 import { readMyPayslipDocumentHandler, readPayslipDocumentHandler } from './payslip-document.js';
 
@@ -104,6 +105,9 @@ const commandsOf = (
     // The employee facts a country pack reads, one append-only version per change.
     recordStatutoryProfileHandler(dependencies),
 
+    // Employees' bank accounts for the transfer list, one version per change (ADR-0096).
+    recordBankAccountHandler(dependencies),
+
     // The company logo printed on payslips.
     uploadCompanyLogoHandler(dependencies),
     removeCompanyLogoHandler(dependencies),
@@ -147,4 +151,5 @@ const queriesOf = (dependencies: PayrollDependencies): readonly QueryHandler<Que
 
     // A named employee's statutory facts, behind `payroll.read-result` like their pay.
     readStatutoryProfileHandler(dependencies),
+    readBankAccountHandler(dependencies),
   ] as readonly QueryHandler<Query, unknown>[];

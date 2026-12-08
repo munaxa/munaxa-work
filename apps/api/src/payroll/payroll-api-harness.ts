@@ -19,6 +19,7 @@ import {
   MyPayslipDocumentController,
   PayrollRunController,
   PayrollStatutoryProfileController,
+  PayrollBankAccountController,
   attendanceUnavailable,
   inMemoryPayrollStores,
   leaveUnavailable,
@@ -156,6 +157,7 @@ export const applicationWith = async (
       PayrollDecisionController,
       PayrollAdjustmentController,
       PayrollStatutoryProfileController,
+      PayrollBankAccountController,
       PayrollRunController,
       MyPayslipsController,
     ],
@@ -240,6 +242,11 @@ export interface AccountingItem {
 
 export interface PaymentItem {
   readonly status: string;
+  readonly payeeAccountRef?: string;
+  readonly payeeAccountHolder?: string;
+  readonly payeeAccountSincePrevious?: string;
+  readonly payeeAccountRecordedBy?: string;
+  readonly payeeAccountRecordedAt?: string;
 }
 
 export const bodyOf = <TBody>(response: { readonly body: unknown }): TBody =>

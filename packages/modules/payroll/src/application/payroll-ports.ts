@@ -15,6 +15,7 @@ import type { PayrollPeriodState } from '../domain/payroll-period.js';
 import type { PayrollRunState } from '../domain/payroll-run.js';
 import type { EmploymentSnapshot } from '../domain/payroll-snapshot.js';
 import type { StatutoryProfileFacts, StatutoryProfileRecord } from '../domain/statutory-profile.js';
+import type { BankAccountStore } from './bank-account-port.js';
 import type { CompanyLogoStore } from './company-logo-port.js';
 import type { LoanRepaymentStore } from './loan-repayment-port.js';
 
@@ -354,4 +355,5 @@ export interface PayrollStores {
   readonly statutoryProfiles: StatutoryProfileStore;
   readonly companyLogo: CompanyLogoStore;
   readonly loanRepayments: LoanRepaymentStore;
+  readonly bankAccounts: BankAccountStore;
 }

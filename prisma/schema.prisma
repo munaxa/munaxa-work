@@ -3297,6 +3297,29 @@ model PayrollGroup {
   @@map("payroll_group")
 }
 
+/// Employees' bank accounts for salary transfers (ADR-0096): one row per version, never changed.
+model PayrollBankAccount {
+  id              String    @id @default(dbgenerated("app_uuid_v7()")) @db.Uuid
+  tenant_id       String    @db.Uuid
+  employment_id   String    @db.Uuid
+  account_version Int
+  iban            String    @db.VarChar(34)
+  account_holder  String    @db.VarChar(140)
+  bank_name       String?   @db.VarChar(140)
+  recorded_at     DateTime  @db.Timestamptz(6)
+  recorded_by     String    @db.VarChar(255)
+  created_at      DateTime  @db.Timestamptz(6)
+  created_by      String    @db.VarChar(255)
+  updated_at      DateTime  @db.Timestamptz(6)
+  updated_by      String    @db.VarChar(255)
+  deleted_at      DateTime? @db.Timestamptz(6)
+  deleted_by      String?   @db.VarChar(255)
+  version         Int
+
+  @@unique([tenant_id, employment_id, account_version], map: "payroll_bank_account_version_idx")
+  @@map("payroll_bank_account")
+}
+
 /// The company logo on payslips (8 Dec 2026): one per tenant, PNG or JPEG, at most 512 KB.
 model PayrollCompanyLogo {
   id         String    @id @default(dbgenerated("app_uuid_v7()")) @db.Uuid
@@ -3703,30 +3726,33 @@ model PayrollAccountingLine {
   @@map("payroll_accounting_line")
 }
 
-/// A payment instruction that nothing executes. No account number, no credential, and no state
-/// beyond prepared — there is no bank domain and no payment integration in this repository.
+/// A payment instruction that nothing executes: the bank transfer list. It carries the employee's
+/// IBAN as recorded at finalize (ADR-0096), never a credential, and no state beyond prepared.
 model PayrollPaymentInstruction {
-  id                  String    @id @default(dbgenerated("app_uuid_v7()")) @db.Uuid
-  tenant_id           String    @db.Uuid
-  payroll_run_id      String    @db.Uuid
-  payroll_result_id   String    @db.Uuid
-  employment_id       String    @db.Uuid
-  amount_minor        BigInt
-  currency_code       String    @db.Char(3)
-  currency_exponent   Int       @db.SmallInt
-  payment_date        DateTime  @db.Date
-  payment_method_code String    @db.VarChar(64)
-  payment_reference   String    @db.VarChar(64)
-  payee_account_ref   String?   @db.VarChar(128)
-  status              String    @db.VarChar(16)
-  finalized_at        DateTime? @db.Timestamptz(6)
-  created_at          DateTime  @db.Timestamptz(6)
-  created_by          String    @db.VarChar(255)
-  updated_at          DateTime  @db.Timestamptz(6)
-  updated_by          String    @db.VarChar(255)
-  deleted_at          DateTime? @db.Timestamptz(6)
-  deleted_by          String?   @db.VarChar(255)
-  version             Int
+  id                        String    @id @default(dbgenerated("app_uuid_v7()")) @db.Uuid
+  tenant_id                 String    @db.Uuid
+  payroll_run_id            String    @db.Uuid
+  payroll_result_id         String    @db.Uuid
+  employment_id             String    @db.Uuid
+  amount_minor              BigInt
+  currency_code             String    @db.Char(3)
+  currency_exponent         Int       @db.SmallInt
+  payment_date              DateTime  @db.Date
+  payment_method_code       String    @db.VarChar(64)
+  payment_reference         String    @db.VarChar(64)
+  payee_account_ref         String?   @db.VarChar(128)
+  payee_account_holder      String?   @db.VarChar(140)
+  payee_account_recorded_by String?   @db.VarChar(255)
+  payee_account_recorded_at DateTime? @db.Timestamptz(6)
+  status                    String    @db.VarChar(16)
+  finalized_at              DateTime? @db.Timestamptz(6)
+  created_at                DateTime  @db.Timestamptz(6)
+  created_by                String    @db.VarChar(255)
+  updated_at                DateTime  @db.Timestamptz(6)
+  updated_by                String    @db.VarChar(255)
+  deleted_at                DateTime? @db.Timestamptz(6)
+  deleted_by                String?   @db.VarChar(255)
+  version                   Int
 
   @@unique([tenant_id, payroll_result_id], map: "payroll_payment_instruction_unique_idx")
   @@index([tenant_id, payroll_run_id, payment_date], map: "payroll_payment_instruction_run_idx")

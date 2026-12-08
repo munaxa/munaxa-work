@@ -79,6 +79,7 @@ line; the decision that replaced it is a new record.
 | [0093](0093-untaken-annual-leave-paid-on-leaving.md) | Untaken annual leave is paid by payroll when the job ends | Accepted by implementation |
 | [0094](0094-end-of-service-pay-and-its-tax.md) | End-of-service pay and the tax on it are worked out by the Jordan pack | Accepted by implementation |
 | [0095](0095-loans-recorded-by-hr-deducted-by-payroll.md) | Loans and salary advances: HR records them, payroll deducts them | Accepted by implementation |
+| [0096](0096-payroll-keeps-iban-for-the-bank-transfer-list.md) | Payroll keeps each employee's IBAN and writes the bank transfer list | Accepted by implementation |
 
 Every ADR states: decision, reason, consequences, alternatives considered, date, author and
 approval status.

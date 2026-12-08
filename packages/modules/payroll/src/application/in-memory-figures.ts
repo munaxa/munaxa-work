@@ -1,5 +1,6 @@
 import { ConstraintViolation, paged, type Tables } from './in-memory-tables.js';
 import type { DeductionLine, PayrollResultState } from '../domain/payroll-lines.js';
+import type { PaymentInstruction } from '../domain/payroll-outputs.js';
 import type { PayrollStores } from './payroll-ports.js';
 
 /**
@@ -203,7 +204,9 @@ const outputStores = (
       forRun: (_transaction, runId, page) =>
         Promise.resolve(
           paged(
-            payments.filter((instruction) => instruction.payrollRunId === runId),
+            payments
+              .filter((instruction) => instruction.payrollRunId === runId)
+              .map((instruction) => withPrevious(tables, instruction)),
             page,
           ),
         ),
@@ -253,4 +256,24 @@ const removeResults = (tables: Tables, matches: (result: HeldResult) => boolean)
     if (result.finalized) throw new ConstraintViolation('payroll_finalized_immutable');
     tables.results.delete(id);
   }
+};
+
+/** The twin of the repository's `prior` join: the same employee's last paid account (ADR-0096). */
+const withPrevious = (tables: Tables, instruction: PaymentInstruction): PaymentInstruction => {
+  const earlier = tables.payments
+    .filter((other) => {
+      const run = tables.runs.get(other.payrollRunId);
+      return (
+        other.employmentId === instruction.employmentId &&
+        other.payrollRunId !== instruction.payrollRunId &&
+        other.status === 'prepared' &&
+        other.paymentDate <= instruction.paymentDate &&
+        run?.finalizedAt !== undefined &&
+        run.reversedAt === undefined
+      );
+    })
+    .sort((a, b) => b.paymentDate.localeCompare(a.paymentDate))[0];
+  if (earlier === undefined) return { ...instruction, payeeAccountSincePrevious: 'first' };
+  const same = earlier.payeeAccountRef === instruction.payeeAccountRef;
+  return { ...instruction, payeeAccountSincePrevious: same ? 'same' : 'changed' };
 };

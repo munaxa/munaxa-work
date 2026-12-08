@@ -713,7 +713,8 @@
       "companyLogoSaved": "Company logo saved.",
       "companyLogoRemoved": "Company logo removed.",
       "loanRecorded": "The loan is recorded. Payroll takes the first instalment in the month you chose.",
-      "loanCancelled": "The loan is cancelled."
+      "loanCancelled": "The loan is cancelled.",
+      "bankAccountSaved": "Bank account saved. The next finalized payroll run pays to it."
     },
     "unit": {
       "day": {
@@ -1523,6 +1524,10 @@
         "pay-audit": {
           "title": "Pay audit trail",
           "lead": "Who changed each pay and who decided it, and who calculated, approved and finalized each payroll run."
+        },
+        "bank-transfer": {
+          "title": "Bank transfer list",
+          "lead": "For one finalized pay run: each person's IBAN, name and net pay, ready to copy into your bank's salary upload, and a sheet of accounts to check before you pay."
         }
       },
       "field": {
@@ -1568,7 +1573,9 @@
         "finalizedOnly": "Only finalized pay runs whose period ends inside these dates are counted. Reversed runs are left out.",
         "costNote": "Cost is gross pay plus the company’s social security share. People are shown in the department they are in on the last day.",
         "notReadable": "Your role cannot read this part, so it is empty.",
-        "someNotRead": "Some approval steps could not be read (marked \"Could not be read\"). Download the report again."
+        "someNotRead": "Some approval steps could not be read (marked \"Could not be read\"). Download the report again.",
+        "transferNotFinal": "This pay run is not finalized: there is nothing to pay yet.",
+        "transferNote": "Purpose code 0203 is the Central Bank of Jordan's code for private sector salaries. Each bank has its own upload template: copy these columns into yours. Accounts are as recorded when the run was finalized."
       },
       "sheet": {
         "employees": "Employees",
@@ -1599,7 +1606,9 @@
         "byAccount": "By account",
         "incomeTax": "Income tax",
         "byMonth": "By month",
-        "monthsSideBySide": "Months side by side"
+        "monthsSideBySide": "Months side by side",
+        "transfers": "Transfers",
+        "toCheck": "To check"
       },
       "column": {
         "number": "Employee number",
@@ -1714,7 +1723,16 @@
         "calculatedBy": "Calculated by",
         "calculatedOn": "Calculated on",
         "finalizedBy": "Finalized by",
-        "finalizedOn": "Finalized on"
+        "finalizedOn": "Finalized on",
+        "accountHolder": "Account holder",
+        "iban": "IBAN",
+        "valueDate": "Value date",
+        "purposeCode": "Purpose code",
+        "paymentDetails": "Payment details",
+        "paymentReference": "Reference",
+        "accountCheck": "Account check",
+        "accountRecordedBy": "Account recorded by",
+        "accountRecordedOn": "Account recorded on"
       },
       "measure": {
         "total": "Total employed",
@@ -1751,7 +1769,11 @@
         "days": "Days",
         "waitingMark": "(waiting)",
         "check": "Check",
-        "noDepartment": "No department"
+        "noDepartment": "No department",
+        "salaryFor": "Salary {period}",
+        "noAccount": "No bank account recorded: not in the transfer list",
+        "accountChanged": "Account changed since the last paid run: confirm with the employee before paying",
+        "accountFirst": "First payment to this account"
       },
       "codes": {
         "employmentType": {
@@ -2022,6 +2044,26 @@
       "state": {
         "active": "Being repaid",
         "cancelled": "Cancelled"
+      }
+    },
+    "bankAccount": {
+      "title": "Bank account for salary",
+      "lead": "The IBAN the salary is transferred to. Payroll writes it onto each payment when a run is finalized; every change is kept with who made it.",
+      "none": "No bank account recorded yet. This person is left out of the bank transfer list.",
+      "recorded": "recorded {when} by",
+      "iban": "IBAN",
+      "ibanHint": "Spaces are fine. A Jordan IBAN has 30 characters and starts with JO.",
+      "holder": "Account holder (as the bank has it)",
+      "bank": "Bank name (optional)",
+      "save": "Save bank account",
+      "earlier": "Earlier accounts",
+      "invalid": {
+        "iban_shape": "That is not an IBAN: two letters, two digits, then the account.",
+        "iban_check_digits": "The IBAN check digits do not match. Check it for a typing mistake.",
+        "iban_jordan_length": "A Jordan IBAN has exactly 30 characters.",
+        "accountHolder": "Enter the account holder's name.",
+        "name_characters": "The name has a hidden or control character (for example a text direction mark). Type it again without copying it.",
+        "name_formula": "A name cannot start with =, +, - or @."
       }
     }
   },

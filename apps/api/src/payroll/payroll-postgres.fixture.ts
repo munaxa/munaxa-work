@@ -25,6 +25,7 @@ import {
   MyPayslipDocumentController,
   PayrollRunController,
   PayrollStatutoryProfileController,
+  PayrollBankAccountController,
   attendanceUnavailable,
   leaveUnavailable,
   noCountryRules,
@@ -81,6 +82,7 @@ const PAYROLL_TABLES = [
   'payroll_result',
   'payroll_statutory_profile',
   'payroll_company_logo',
+  'payroll_bank_account',
   'payroll_input_snapshot',
   'payroll_run',
   'payroll_period',
@@ -246,6 +248,7 @@ const nestFor = async (
       PayrollDecisionController,
       PayrollAdjustmentController,
       PayrollStatutoryProfileController,
+      PayrollBankAccountController,
       PayrollRunController,
     ],
     providers: [

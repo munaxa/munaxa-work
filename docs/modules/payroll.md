@@ -24,7 +24,7 @@ instructions.
 | Tax, social security, GOSI, end-of-service | Country packs | No statutory rule ships in this product. A generic module computing one is the failure 00B exists to prevent |
 | WPS, Mudad, Muqeem | Country compliance | Not a file format, not an endpoint, not a stub |
 | Journal posting | Finance | There is no Finance module, no ledger and no chart of accounts here. Payroll prepares balanced lines and posts nothing (ADR-0067) |
-| Payment execution | Bank / payment domain | No account number, no IBAN, no credential, no transfer |
+| Payment execution | Bank / payment domain | No credential and no transfer. Payroll keeps the IBAN and writes the bank transfer list for the company to upload (ADR-0096) |
 | Exchange-rate conversion | Nowhere in this phase | Not a rate, not a table, not a function. Nothing is totalled across currencies |
 | Payslip rendering, storage, delivery | Document domain | Payroll owns the payslip **data**. No `DocumentPort` exists |
 | Benefits, loans | Their own domains (12, 10.1) | Both are declared deduction sources with **no producer** |

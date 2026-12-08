@@ -41,6 +41,9 @@ import {
 
 requireDatabaseInCi('Payroll production scenario');
 
+/** The published Jordan example IBAN (Wise, XE). */
+const IBAN = 'JO94CBJO0010000000000131000302';
+
 /** A monetary amount as an exact integer. Nothing on this path turns one into a `number`. */
 const minor = (amount: { readonly amountMinor: string } | undefined): bigint =>
   BigInt(amount?.amountMinor ?? '0');
@@ -59,7 +62,7 @@ const assertResult = (result: ResultItem | undefined, employmentId: string): voi
   expect(minor(result?.net)).toBe(minor(result?.gross) - minor(result?.totalDeductions));
 };
 
-/** Balanced, prepared, and carrying nothing that would let anybody act on it. */
+/** Balanced, prepared, and carrying no credential: the IBAN is a payee, not a way to pay. */
 const assertOutputs = (
   accounting: PageBody<AccountingItem>,
   payments: PageBody<PaymentItem>,
@@ -67,7 +70,13 @@ const assertOutputs = (
   expect(totalOf(accounting.items, 'debit')).toBe(totalOf(accounting.items, 'credit'));
   expect(totalOf(accounting.items, 'debit')).toBeGreaterThan(0n);
   expect(payments.items[0]?.status).toBe('prepared');
-  expect(JSON.stringify(payments)).not.toMatch(/posted|executed|iban|accountNumber/i);
+  expect(JSON.stringify(payments)).not.toMatch(/posted|executed|accountNumber|password|token/i);
+  // The bank account recorded before finalize, written onto the payment (ADR-0096).
+  expect(payments.items[0]?.payeeAccountRef).toBe(IBAN);
+  expect(payments.items[0]?.payeeAccountHolder).toBe('Scenario Employee');
+  expect(payments.items[0]?.payeeAccountSincePrevious).toBe('first');
+  expect(payments.items[0]?.payeeAccountRecordedBy).toEqual(expect.any(String));
+  expect(payments.items[0]?.payeeAccountRecordedAt).toMatch(/^\d{4}-\d{2}-\d{2}T/u);
 };
 
 describe.skipIf(CONNECTION === undefined)('the payroll production scenario', () => {
@@ -152,6 +161,23 @@ describe.skipIf(CONNECTION === undefined)('the payroll production scenario', () 
 
     expect(chain.steps[0]?.decidedBy).toBe(APPROVER);
     expect(JSON.stringify(chain)).not.toContain('system:auto-approval');
+
+    // ── The employee's bank account, through the real table and its check constraints ───────
+    await request(fixture.http)
+      .put(`/api/v1/payroll/employments/${ready.employmentId}/bank-account`)
+      .send({ iban: 'jo94 cbjo 0010 0000 0000 0131 0003 02', accountHolder: 'Scenario Employee' })
+      .expect(200);
+    const account = bodyOf<{ iban: string; accountVersion: number }>(
+      await request(fixture.http)
+        .get(`/api/v1/payroll/employments/${ready.employmentId}/bank-account`)
+        .expect(200),
+    );
+    expect(account).toMatchObject({ iban: IBAN, accountVersion: 1 });
+    // A right-to-left override in the holder's name is refused (security review of work#133, L-1).
+    await request(fixture.http)
+      .put(`/api/v1/payroll/employments/${ready.employmentId}/bank-account`)
+      .send({ iban: IBAN, accountHolder: 'Scenario\u202EEmployee', expectedVersion: 1 })
+      .expect(400);
 
     // ── Finalization → accounting output + payment instruction ───────────────────────────────
     await request(fixture.http)

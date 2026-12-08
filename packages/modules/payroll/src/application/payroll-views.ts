@@ -253,5 +253,11 @@ export const paymentView = (instruction: PaymentInstruction): PaymentInstruction
   paymentMethodCode: instruction.paymentMethodCode,
   paymentReference: instruction.paymentReference,
   status: instruction.status,
-  ...definedOnly({ payeeAccountRef: instruction.payeeAccountRef }),
+  ...definedOnly({
+    payeeAccountRef: instruction.payeeAccountRef,
+    payeeAccountHolder: instruction.payeeAccountHolder,
+    payeeAccountSincePrevious: instruction.payeeAccountSincePrevious,
+    payeeAccountRecordedBy: instruction.payeeAccountRecordedBy,
+    payeeAccountRecordedAt: instruction.payeeAccountRecordedAt?.toISOString(),
+  }),
 });

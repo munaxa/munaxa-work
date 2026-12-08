@@ -11,6 +11,7 @@ import { postgresEmploymentStores } from '@work/employment';
 import { postgresCompensationStores } from '@work/compensation';
 import {
   PayrollAdjustmentController,
+  PayrollBankAccountController,
   PayrollConfigurationController,
   PayrollDecisionController,
   PayrollDispatcher,
@@ -67,6 +68,7 @@ const PAYROLL_TABLES = [
   'payroll_result',
   'payroll_statutory_profile',
   'payroll_company_logo',
+  'payroll_bank_account',
   'payroll_input_snapshot',
   'payroll_run',
   'payroll_period',
@@ -144,6 +146,7 @@ const nestOver = async (wired: Wired): Promise<INestApplication> => {
     controllers: [
       PayrollConfigurationController,
       PayrollResultController,
+      PayrollBankAccountController,
       PayrollRunDeductionsController,
       PayslipDocumentController,
       MyPayslipDocumentController,

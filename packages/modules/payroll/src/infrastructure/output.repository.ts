@@ -75,13 +75,31 @@ export class PostgresPaymentRepository implements PaymentStore {
     return pageOf<PaymentRow, PaymentInstruction>(
       transaction,
       {
-        select: `select id, payroll_run_id, payroll_result_id, employment_id, amount_minor,
-                        currency_code, currency_exponent, payment_method_code, payment_reference,
-                        payee_account_ref, status,
-                        to_char(payment_date, 'YYYY-MM-DD') as payment_date
-                   from payroll_payment_instruction
-                   where tenant_id = $1 and payroll_run_id = $2 and deleted_at is null
-                   order by employment_id limit $3 offset $4`,
+        // The previous account is the same employee's latest earlier instruction of a run that
+        // was finalized and not reversed (ADR-0096): a changed IBAN shows before payment.
+        select: `select i.id, i.payroll_run_id, i.payroll_result_id, i.employment_id,
+                        i.amount_minor, i.currency_code, i.currency_exponent,
+                        i.payment_method_code, i.payment_reference, i.payee_account_ref,
+                        i.payee_account_holder, i.payee_account_recorded_by,
+                        i.payee_account_recorded_at, i.status,
+                        to_char(i.payment_date, 'YYYY-MM-DD') as payment_date,
+                        prior.payee_account_ref as previous_account_ref,
+                        prior.id is not null as has_previous
+                   from payroll_payment_instruction i
+                   left join lateral (
+                     select o.id, o.payee_account_ref
+                       from payroll_payment_instruction o
+                       join payroll_run r on r.tenant_id = o.tenant_id and r.id = o.payroll_run_id
+                      where o.tenant_id = i.tenant_id and o.employment_id = i.employment_id
+                        and o.payroll_run_id <> i.payroll_run_id and o.deleted_at is null
+                        and o.status = 'prepared' and o.payment_date <= i.payment_date
+                        and r.finalized_at is not null and r.reversed_at is null
+                        and r.deleted_at is null
+                      order by o.payment_date desc, o.created_at desc
+                      limit 1
+                   ) prior on true
+                   where i.tenant_id = $1 and i.payroll_run_id = $2 and i.deleted_at is null
+                   order by i.employment_id limit $3 offset $4`,
         count: `select count(*)::text as total from payroll_payment_instruction
                   where tenant_id = $1 and payroll_run_id = $2 and deleted_at is null`,
         parameters: [transaction.tenantId, runId],

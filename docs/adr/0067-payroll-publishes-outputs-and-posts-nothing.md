@@ -43,7 +43,8 @@ employment, net amount, currency, payment date, method code, and a Payroll-gener
 idempotent downstream consumption.
 
 **No account number, no IBAN, no sort code, no card token, no credential of any kind.** An opaque
-`payee_account_ref` is reserved and is null in this phase. **There is no `executed` state.** No
+`payee_account_ref` is reserved and is null in this phase. *(Amended 8 Dec 2026 by ADR-0096: it now
+carries the employee's IBAN for the bank transfer list. Still no credential and no execution.)* **There is no `executed` state.** No
 transfer, no WPS file, no gateway, no bank API.
 
 ### Currency (D-5)
