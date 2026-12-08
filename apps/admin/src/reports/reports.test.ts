@@ -32,7 +32,7 @@ const RUN = '6f1e2d3c-4b5a-4987-8a6b-5c4d3e2f1a0b';
 
 describe('the report list', () => {
   it("has the 14 HR reports and the accountant's reports, each titled in both languages", () => {
-    expect(REPORTS).toHaveLength(15);
+    expect(REPORTS).toHaveLength(18);
     expect(REPORTS.map((report) => report.id)).toEqual([...REPORT_IDS]);
     for (const language of ['en', 'ar'] as const) {
       const t = translator(language);
@@ -65,6 +65,9 @@ describe('the report list', () => {
       'social-security',
       'salary-changes',
       'payroll-journal',
+      'tax-withholding',
+      'tax-year',
+      'payroll-cost',
     ]);
   });
 
@@ -74,6 +77,9 @@ describe('the report list', () => {
       'social-security',
       'salary-changes',
       'payroll-journal',
+      'tax-withholding',
+      'tax-year',
+      'payroll-cost',
     ] as const) {
       expect(['payroll.export', 'compensation.export']).toContain(reportById(id).permission);
     }

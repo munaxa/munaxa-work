@@ -48,7 +48,7 @@ interface Lines<TLine> {
   readonly items: readonly TLine[];
 }
 
-interface RunFacts {
+export interface RunFacts {
   readonly run: PayrollRunView;
   readonly period?: PayrollPeriodView;
   readonly workforce: Workforce;
@@ -58,7 +58,7 @@ interface RunFacts {
   readonly cut: boolean;
 }
 
-const loadRun = async (request: ReportRequest, withEarnings: boolean): Promise<RunFacts> => {
+export const loadRun = async (request: ReportRequest, withEarnings: boolean): Promise<RunFacts> => {
   const runId = request.runId ?? '';
   const run = await must<PayrollRunView>(`/payroll/runs/${encodeURIComponent(runId)}`);
   const [periods, results, workforce] = await Promise.all([
@@ -167,7 +167,7 @@ interface PayLayout {
   readonly exponent: number;
 }
 
-const moneyColumn = (header: string, exponent: number): Column => ({
+export const moneyColumn = (header: string, exponent: number): Column => ({
   header,
   kind: 'money',
   decimals: exponent,
@@ -226,13 +226,18 @@ const payTotalsRows = (t: Translate, layout: PayLayout): CellValue[][] => {
   ];
 };
 
-const runHeading = (request: ReportRequest, facts: RunFacts, title: string, extra: string[] = []) =>
+export const runHeading = (
+  request: ReportRequest,
+  facts: RunFacts,
+  title: string,
+  extra: string[] = [],
+): string[] =>
   headingOf(request, title, {
     period: runPeriod(request, facts),
     notes: [...runNotes(request, facts), ...extra],
   });
 
-const totalsColumns = (t: Translate, exponent: number): Column[] => [
+export const totalsColumns = (t: Translate, exponent: number): Column[] => [
   { header: t('admin.reports.column.line'), width: 34 },
   moneyColumn(t('admin.reports.column.amount'), exponent),
 ];

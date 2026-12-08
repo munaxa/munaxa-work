@@ -1499,6 +1499,18 @@
         "payroll-journal": {
           "title": "Payroll journal",
           "lead": "A finalized pay run as a journal for your accounting system: every debit and credit by account, cost centre and employee, and the totals per account."
+        },
+        "tax-withholding": {
+          "title": "Income tax withheld",
+          "lead": "For one pay run: the income tax and national contribution withheld from each person, as a working list for the Income and Sales Tax Department."
+        },
+        "tax-year": {
+          "title": "Income tax for the year",
+          "lead": "Each person's pay and the tax withheld from it over the chosen dates (usually a calendar year), from finalized pay runs, for the yearly tax list."
+        },
+        "payroll-cost": {
+          "title": "Payroll cost by department",
+          "lead": "What each department cost each month: gross pay plus the company’s social security share, from finalized pay runs."
         }
       },
       "field": {
@@ -1539,7 +1551,10 @@
         "payRun": "Pay run",
         "notFinal": "This pay run is not final yet: the figures can still change.",
         "journalNotFinal": "This pay run is not final yet, so it has no journal. Finalize it first.",
-        "journalNote": "Account codes are the ones set on the pay group under Payroll. Debits equal credits."
+        "journalNote": "Account codes are the ones set on the pay group under Payroll. Debits equal credits.",
+        "taxListNote": "A working list, not the tax department’s own form: check it with your accountant before you file. National ID numbers are not included.",
+        "finalizedOnly": "Only finalized pay runs whose period ends inside these dates are counted. Reversed runs are left out.",
+        "costNote": "Cost is gross pay plus the company’s social security share. People are shown in the department they are in on the last day."
       },
       "sheet": {
         "employees": "Employees",
@@ -1567,7 +1582,10 @@
         "socialSecurity": "Social security",
         "salaryChanges": "Salary changes",
         "journal": "Journal",
-        "byAccount": "By account"
+        "byAccount": "By account",
+        "incomeTax": "Income tax",
+        "byMonth": "By month",
+        "monthsSideBySide": "Months side by side"
       },
       "column": {
         "number": "Employee number",
@@ -1670,7 +1688,13 @@
         "total": "Total",
         "journalReference": "Journal reference",
         "account": "Account",
-        "purpose": "For"
+        "purpose": "For",
+        "payMonths": "Pay runs",
+        "incomeTax": "Income tax",
+        "nationalContribution": "National contribution",
+        "totalWithheld": "Total withheld",
+        "month": "Month",
+        "cost": "Cost"
       },
       "measure": {
         "total": "Total employed",
@@ -1682,7 +1706,8 @@
         "leavers": "Leavers",
         "averageHeadcount": "Average headcount",
         "turnoverRate": "Turnover rate (%)",
-        "people": "People"
+        "people": "People",
+        "payRuns": "Pay runs counted"
       },
       "coming": {
         "probation": "Probation ends",
@@ -1705,7 +1730,8 @@
         "hours": "Hours",
         "days": "Days",
         "waitingMark": "(waiting)",
-        "check": "Check"
+        "check": "Check",
+        "noDepartment": "No department"
       },
       "codes": {
         "employmentType": {
