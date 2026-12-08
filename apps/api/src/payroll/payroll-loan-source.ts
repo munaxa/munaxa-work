@@ -29,7 +29,8 @@ export class PayrollLoanSource implements LoanSourcePort {
     for (let start = 0; start < employmentIds.length; start += PAGE) {
       const loans = await this.page(employmentIds.slice(start, start + PAGE), period.periodStart);
       if (loans === undefined) return sourceUnavailable();
-      for (const loan of loans) out.set(loan.employmentId, [...(out.get(loan.employmentId) ?? []), loan]);
+      for (const loan of loans)
+        out.set(loan.employmentId, [...(out.get(loan.employmentId) ?? []), loan]);
     }
     return sourceAnswered(out);
   }
