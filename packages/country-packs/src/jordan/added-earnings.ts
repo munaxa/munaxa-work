@@ -8,6 +8,14 @@ import {
   type OvertimeLine,
 } from './overtime.js';
 import { leavePayoutExplanation, leavePayoutLine, type LeavePayoutLine } from './leaving.js';
+import {
+  article32Explanation,
+  article32Line,
+  endOfServiceTaxExplanation,
+  type EndOfServicePayLine,
+  type EndOfServiceTaxLine,
+} from './end-of-service.js';
+import type { JordanEmployeeProfile } from './profile.js';
 
 /**
  * Earnings the Jordan pack adds to a payslip itself, each on its own line: approved overtime
@@ -21,12 +29,17 @@ export interface AddedEarnings {
     amountMinor: bigint;
   }[];
   readonly lines: PortOutput['earnings'];
+  /** All end-of-service pay on this payslip: HR's own line and the Article 32 line. */
+  readonly endOfServiceMinor: bigint;
 }
+
+const END_OF_SERVICE_TREATMENT = 'jo.end_of_service';
 
 /** Earnings the pack adds itself: approved overtime and unused leave paid on leaving. */
 export const addedEarnings = (
   input: PortInput,
   recurring: readonly MonthlyComponent[],
+  profile: JordanEmployeeProfile,
 ): AddedEarnings => {
   const overtime = overtimeLines(
     input.snapshot.leave?.overtime ?? [],
@@ -36,6 +49,13 @@ export const addedEarnings = (
   );
   const payout = leavePayoutLine(input.snapshot.leave?.unusedOnLeaving, recurring);
   const payouts = payout === undefined ? [] : [payout];
+  const fromHr = input.earnings
+    .filter((line) => line.payrollTreatmentCode === END_OF_SERVICE_TREATMENT)
+    .reduce((sum, line) => sum + line.amount.amountMinor, 0n);
+  // A gratuity HR already entered is never paid twice.
+  const article32 =
+    fromHr > 0n ? undefined : article32Line(profile, input.snapshot.employment, input, recurring);
+  const gratuities = article32 === undefined ? [] : [article32];
   return {
     paid: [
       ...overtime.map((line) => ({
@@ -48,8 +68,18 @@ export const addedEarnings = (
         payrollTreatmentCode: 'jo.leave_encashment',
         amountMinor: line.amountMinor,
       })),
+      ...gratuities.map((line) => ({
+        componentCode: END_OF_SERVICE_CODE,
+        payrollTreatmentCode: END_OF_SERVICE_TREATMENT,
+        amountMinor: line.amountMinor,
+      })),
     ],
-    lines: [...overtime.map(overtimeLineOf), ...payouts.map(payoutLineOf)],
+    lines: [
+      ...overtime.map(overtimeLineOf),
+      ...payouts.map(payoutLineOf),
+      ...gratuities.map(article32LineOf),
+    ],
+    endOfServiceMinor: fromHr + (article32?.amountMinor ?? 0n),
   };
 };
 
@@ -102,6 +132,56 @@ const payoutLineOf = (line: LeavePayoutLine): PortLine => {
       warnings: [],
       leaveMinutes: line.minutes,
       dailyWageMinor: line.dailyMinor.toString(),
+    },
+  };
+};
+
+const END_OF_SERVICE_CODE = 'jo-end-of-service';
+
+/** The Article 32 pay, with the wage and days of service in its sentence. */
+const article32LineOf = (line: EndOfServicePayLine): PortLine => {
+  const explanation = article32Explanation(line);
+  return {
+    code: END_OF_SERVICE_CODE,
+    payrollTreatmentCode: END_OF_SERVICE_TREATMENT,
+    amount: money(line.amountMinor),
+    calculationReason: 'jo_end_of_service_article_32',
+    statutorySourceCode: 'JO-LL-Art32',
+    statutory: {
+      packId: JORDAN_PACK_ID,
+      packVersion: JORDAN_PACK_VERSION,
+      ruleIds: [line.ruleId],
+      explanationEn: explanation.en,
+      explanationAr: explanation.ar,
+      warnings: ['end_of_service_check'],
+      serviceDays: line.serviceDays,
+      lastWageMinor: line.monthlyBaseMinor.toString(),
+    },
+  };
+};
+
+/** The income tax withheld on end-of-service pay, on its own line (Income Tax Law Art. 4(a)(13)). */
+export const endOfServiceTaxLineOf = (line: EndOfServiceTaxLine): PortLine => {
+  const explanation = endOfServiceTaxExplanation(line);
+  const split = line.fullyExemptShareMinor > 0n || line.halfExemptShareMinor > 0n;
+  return {
+    code: 'jo-eos-income-tax',
+    payrollTreatmentCode: 'statutory',
+    amount: money(line.taxMinor),
+    calculationReason: 'jo_end_of_service_income_tax',
+    statutorySourceCode: 'JO-ITL-Art4-a-13',
+    priority: 13,
+    statutory: {
+      packId: JORDAN_PACK_ID,
+      packVersion: JORDAN_PACK_VERSION,
+      liabilityKind: 'income_tax',
+      ruleIds: [line.ruleId],
+      explanationEn: explanation.en,
+      explanationAr: explanation.ar,
+      warnings: [
+        ...(split ? ['end_of_service_tax_split_assumed'] : []),
+        ...(line.aboveNationalContribution ? ['end_of_service_national_contribution'] : []),
+      ],
     },
   };
 };

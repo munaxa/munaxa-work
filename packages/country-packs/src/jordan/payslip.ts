@@ -32,6 +32,8 @@ export interface JordanPayslipInput {
   readonly payReductionsMinor: bigint;
   readonly recurring: readonly MonthlyComponent[];
   readonly profile: JordanEmployeeProfile;
+  /** The pack worked out the tax on any end-of-service pay itself (service dates known). */
+  readonly endOfServiceTaxed?: boolean;
 }
 
 export interface JordanPayslip {
@@ -65,7 +67,7 @@ export const calculateJordanPayslip = (input: JordanPayslipInput): JordanPayslip
     amountMinor: line.amountMinor,
   }));
   unclassifiedWarnings(input, warnings);
-  treatmentWarnings(classified, warnings);
+  treatmentWarnings(classified, warnings, input.endOfServiceTaxed === true);
   const belowMinimum = minimumWageWarning(
     sumOf(input.recurring.map((component) => component.fullMonthAmountMinor)),
     input.periodEnd,
@@ -175,8 +177,12 @@ const taxablePayStep = (before: bigint, reductions: bigint, taxable: bigint): Tr
   amountMinor: taxable,
 });
 
-const treatmentWarnings = (classified: readonly ComponentClass[], warnings: Warning[]): void => {
-  if (classified.some((line) => line.tax === 'end_of_service')) {
+const treatmentWarnings = (
+  classified: readonly ComponentClass[],
+  warnings: Warning[],
+  endOfServiceTaxed: boolean,
+): void => {
+  if (!endOfServiceTaxed && classified.some((line) => line.tax === 'end_of_service')) {
     warnings.push({
       code: 'end_of_service_manual',
       severity: 'blocking',

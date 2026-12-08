@@ -148,6 +148,11 @@ export interface CalculationDetailView {
     readonly hourlyWageMinor?: string;
     readonly overtimeBaseMinor?: string;
     readonly claimIds?: readonly string[];
+    /** Leave paid on leaving: minutes and daily wage. End-of-service pay: days and last wage. */
+    readonly leaveMinutes?: number;
+    readonly dailyWageMinor?: string;
+    readonly serviceDays?: number;
+    readonly lastWageMinor?: string;
   };
 }
 

@@ -874,7 +874,8 @@
         "public_sector_civil": "القطاع العام (مدني)",
         "military_security": "عسكري وأمني",
         "retirement_law_member": "مشمول بقانون تقاعد",
-        "small_new_firm_under_28": "منشأة صغيرة جديدة، موظف دون 28 سنة"
+        "small_new_firm_under_28": "منشأة صغيرة جديدة، موظف دون 28 سنة",
+        "outside_ssc_other": "خارج الضمان الاجتماعي لسبب آخر (المادة 4/ب)"
       },
       "hazardous": "يعمل في مهنة خطرة",
       "reportedWage": "الأجر المبلّغ للضمان الاجتماعي عن السنة (دينار)",
@@ -1859,7 +1860,10 @@
           "jo-overtime-150": "عمل إضافي 150%",
           "jo-ssc-employee": "الضمان الاجتماعي (حصة الموظف)",
           "jo-income-tax": "ضريبة الدخل",
-          "jo-national-contribution": "المساهمة الوطنية"
+          "jo-national-contribution": "المساهمة الوطنية",
+          "jo-end-of-service": "مكافأة نهاية الخدمة",
+          "jo-eos-income-tax": "ضريبة الدخل على مكافأة نهاية الخدمة",
+          "jo-leave-payout": "بدل الإجازات غير المستخدمة عند انتهاء الخدمة"
         }
       }
     },

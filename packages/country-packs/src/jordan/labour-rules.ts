@@ -87,6 +87,30 @@ export const UNUSED_LEAVE_ON_LEAVING: readonly Rule<{ readonly daysPerMonth: num
   },
 ];
 
+export const END_OF_SERVICE_PAY: readonly Rule<{ readonly monthsPerYear: number }>[] = [
+  {
+    ruleId: 'JO-LL-032',
+    name: 'End-of-service pay for workers outside Social Security',
+    legalCategory: 'labour_law',
+    employeeCategory: 'Workers under the Labour Law who are not subject to the Social Security Law',
+    description:
+      'When service ends for any reason, one month of the last wage for each year of actual service, and a proportional ' +
+      'amount for part of a year.',
+    formula: 'pay = last monthly wage × days of service ÷ 365',
+    effectiveFrom: '1996-05-16',
+    citations: [{ sourceId: 'JO-LL', article: 'Article 32 (as amended 16/05/2019)' }],
+    status: 'verified',
+    confidence: 'high',
+    requiresDocumentation: false,
+    configurable: false,
+    notes:
+      'Last wage = full fixed monthly pay for work on the last day. Where pay is wholly or partly commission or piece ' +
+      'rate the law uses the monthly average of the last 12 months: HR checks this. Days of actual service exclude ' +
+      'periods the person did not work; the line carries a review warning so HR confirms the days.',
+    value: { monthsPerYear: 1 },
+  },
+];
+
 /** A review warning when the full monthly wage is below the legal minimum in force. */
 export const minimumWageWarning = (
   fullMonthWageMinor: bigint,

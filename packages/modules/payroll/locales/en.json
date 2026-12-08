@@ -177,7 +177,11 @@
       "ssc_treatment_unconfirmed": "A pay item with an unconfirmed Social Security treatment was counted in the Social Security wage.",
       "component_unclassified": "A pay item has no Jordan classification yet; it was taxed and counted for Social Security until it is classified.",
       "end_of_service_manual": "End-of-service pay is in this payslip. Its tax is worked out outside the monthly table; check it.",
-      "overtime_day_not_confirmed": "Overtime was worked on a day the work calendar could not name, so it was paid at the working-day rate (125%). If it was a rest day or a holiday, correct the claim type or the calendar and recalculate."
+      "overtime_day_not_confirmed": "Overtime was worked on a day the work calendar could not name, so it was paid at the working-day rate (125%). If it was a rest day or a holiday, correct the claim type or the calendar and recalculate.",
+      "outside_ssc_check": "No Social Security was deducted because this person is recorded as outside the Social Security Law (Article 4(B)). Check the evidence on file.",
+      "end_of_service_check": "End-of-service pay (Labour Law Article 32) was worked out from the last fixed monthly pay and the calendar days of service. If pay includes commission, or there were periods without work, correct it.",
+      "end_of_service_tax_split_assumed": "The law does not say how end-of-service pay is split between the tax periods (to 2009, 2010-2014, from 2015). It was split by days of service. Check it with the tax adviser.",
+      "end_of_service_national_contribution": "The taxable end-of-service pay is above JOD 200,000. The 1% national contribution on it was not worked out; add it by hand."
     }
   }
 }

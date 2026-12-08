@@ -874,7 +874,8 @@
         "public_sector_civil": "Public sector (civil)",
         "military_security": "Military and security",
         "retirement_law_member": "Covered by a retirement law",
-        "small_new_firm_under_28": "New small firm, employee under 28"
+        "small_new_firm_under_28": "New small firm, employee under 28",
+        "outside_ssc_other": "Outside Social Security for another reason (Article 4(B))"
       },
       "hazardous": "Works in a hazardous occupation",
       "reportedWage": "Wage reported to Social Security for the year (JOD)",
@@ -1859,7 +1860,10 @@
           "jo-overtime-150": "Overtime 150%",
           "jo-ssc-employee": "Social security (employee)",
           "jo-income-tax": "Income tax",
-          "jo-national-contribution": "National contribution"
+          "jo-national-contribution": "National contribution",
+          "jo-end-of-service": "End-of-service pay",
+          "jo-eos-income-tax": "Income tax on end-of-service pay",
+          "jo-leave-payout": "Unused leave paid on leaving"
         }
       }
     },

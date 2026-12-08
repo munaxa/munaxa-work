@@ -16,6 +16,8 @@ import {
   NATIONAL_CONTRIBUTION_MONTHLY,
   OVERTIME_RATES,
   UNUSED_LEAVE_ON_LEAVING,
+  END_OF_SERVICE_PAY,
+  END_OF_SERVICE_TAX,
   SSC_CEILINGS,
   SSC_HAZARDOUS_SURCHARGE,
   SSC_SCHEMES,
@@ -56,6 +58,8 @@ describe('rule register', () => {
     minimumWages: MINIMUM_WAGES,
     overtime: OVERTIME_RATES,
     unusedLeave: UNUSED_LEAVE_ON_LEAVING,
+    endOfServicePay: END_OF_SERVICE_PAY,
+    endOfServiceTax: END_OF_SERVICE_TAX,
     ...Object.fromEntries(
       [
         'private_sector',
@@ -63,6 +67,7 @@ describe('rule register', () => {
         'military_security',
         'retirement_law_member',
         'small_new_firm_under_28',
+        'outside_ssc_other',
       ].map((category) => [
         category,
         SSC_SCHEMES.filter((rule) => rule.value.category === category),

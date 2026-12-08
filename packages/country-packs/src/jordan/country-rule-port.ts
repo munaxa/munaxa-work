@@ -1,7 +1,8 @@
 import { calculateJordanPayslip, type JordanPayslip, type MonthlyComponent } from './payslip.js';
 import { DEFAULT_PROFILE, type JordanEmployeeProfile } from './profile.js';
 import { jordanProfileFromDocument } from './profile-document.js';
-import { addedEarnings, money } from './added-earnings.js';
+import { addedEarnings, endOfServiceTaxLineOf, money } from './added-earnings.js';
+import { endOfServiceTax } from './end-of-service.js';
 import { JORDAN_PACK_ID, JORDAN_PACK_VERSION } from './pack-version.js';
 import type { OvertimeClaim } from './overtime.js';
 import type { LeavingLeave } from './leaving.js';
@@ -48,6 +49,8 @@ export interface PortInput {
         }[];
       }[];
     };
+    /** The employment's dates, for end-of-service pay and its tax. */
+    readonly employment?: { readonly startDate: string; readonly endDate?: string };
     /** Approved overtime claims Leave published for the period (8 Dec 2026). */
     readonly leave?: {
       readonly overtime?: readonly OvertimeClaim[];
@@ -86,6 +89,9 @@ export interface StatutoryDetail {
   /** Leave paid on leaving: the minutes and the daily wage. */
   readonly leaveMinutes?: number;
   readonly dailyWageMinor?: string;
+  /** End-of-service pay (Art. 32): the calendar days of service and the last monthly wage. */
+  readonly serviceDays?: number;
+  readonly lastWageMinor?: string;
 }
 
 export interface PortLine {
@@ -146,7 +152,12 @@ export const jordanCountryRules = (
     if (profile === 'unreadable') return unreadableProfile(input);
 
     const recurring = recurringInForce(input);
-    const added = addedEarnings(input, recurring);
+    const added = addedEarnings(input, recurring, profile);
+    const gratuityTax = endOfServiceTax(
+      added.endOfServiceMinor,
+      input.snapshot.employment,
+      input.periodEnd,
+    );
     const payslip = calculateJordanPayslip({
       periodStart: input.periodStart,
       periodEnd: input.periodEnd,
@@ -163,9 +174,18 @@ export const jordanCountryRules = (
         .reduce((total, line) => total + line.amount.amountMinor, 0n),
       recurring,
       profile,
+      endOfServiceTaxed: gratuityTax !== undefined,
     });
 
-    return blockedOutput(payslip) ?? { earnings: added.lines, deductions: linesOf(payslip) };
+    return (
+      blockedOutput(payslip) ?? {
+        earnings: added.lines,
+        deductions: [
+          ...linesOf(payslip),
+          ...(gratuityTax === undefined ? [] : [endOfServiceTaxLineOf(gratuityTax)]),
+        ],
+      }
+    );
   },
 });
 
