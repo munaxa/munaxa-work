@@ -4,6 +4,7 @@
     "name": "Munaxa Work - Testing only - organization administrator",
     "description": "TESTING ONLY. Organization structure, Work identity administration (users, memberships, invitations, portals, delegations) and workflow configuration. Holds no decision: establishment approval and workflow approval belong to the approver persona.",
     "grants": [
+      "work:announcements:announcement:manage",
       "work:identity:approval-cover:manage",
       "work:identity:delegation:manage",
       "work:identity:delegation:read",
@@ -378,6 +379,7 @@
     "name": "Munaxa Work - Testing only - employee",
     "description": "TESTING ONLY. Self-service: their own attendance, leave, payslips, compensation, documents, learning, career and performance records, their own requests, and their profile and preferences. No grant over anybody else.",
     "grants": [
+      "work:announcements:announcement:read-own",
       "work:attendance:correct:request",
       "work:attendance:event:record-own",
       "work:attendance:read-own",

@@ -613,6 +613,17 @@ class S {
   String get myPay => _t('My pay', 'راتبي');
   String get myLeaveDays => _t('My leave days', 'أيام إجازاتي');
   String get quickActions => _t('Quick actions', 'إجراءات سريعة');
+
+  // Announcements HR sends (owner, 8 Dec 2026)
+  String get announcements => _t('Announcements', 'الإعلانات');
+  String get announcement => _t('Announcement', 'إعلان');
+  String get announcementsNew => _t('New', 'جديد');
+  String get announcementsEarlier => _t('Earlier', 'سابقًا');
+  String get noAnnouncements => _t('No announcements yet.', 'لا توجد إعلانات بعد.');
+  String get announcementFrom => _t('HR', 'الموارد البشرية');
+  String get announcementUnread => _t('Not opened yet', 'لم يُفتح بعد');
+  String get announcementsFailed =>
+      _t('Announcements could not be loaded. Pull to try again.', 'تعذّر تحميل الإعلانات. اسحب للمحاولة مجددًا.');
   String get showAmount => _t('Show amount', 'إظهار المبلغ');
   String get hideAmount => _t('Hide amount', 'إخفاء المبلغ');
   String get available => _t('available', 'متاحة');

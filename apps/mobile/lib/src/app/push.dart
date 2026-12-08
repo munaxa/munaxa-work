@@ -11,7 +11,7 @@ typedef ForegroundPush = ({String title, String body, String screen});
 ///
 /// The server decides who is told what; the app only registers this phone's token after sign-in,
 /// forgets it at sign-out, shows a push that arrives while the app is open, and opens the right
-/// tab when one is tapped (`screen`: `approvals` or `requests`).
+/// tab when one is tapped (`screen`: `approvals`, `requests` or `announcements`).
 abstract class PushService {
   /// Whether this build can receive pushes at all (its Firebase settings were given).
   bool get enabled;

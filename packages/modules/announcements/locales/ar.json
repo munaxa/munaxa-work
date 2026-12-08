@@ -1,0 +1,30 @@
+{
+  "announcements": {
+    "audience": {
+      "everyone": "الجميع",
+      "sites": "مواقع العمل",
+      "units": "الأقسام"
+    },
+    "rejection": {
+      "announcement_already_sent": "تم إرسال هذا الإعلان، فلا يمكن تعديله. اسحبه واكتب إعلانًا جديدًا.",
+      "announcement_already_withdrawn": "هذا الإعلان مسحوب مسبقًا.",
+      "announcement_audience_empty": "اختر قسمًا أو موقع عمل واحدًا على الأقل.",
+      "announcement_audience_invalid": "اختر الجميع، أو حتى 50 قسمًا أو موقع عمل.",
+      "announcement_body_missing": "اكتب نص الإعلان بالعربية أو الإنجليزية.",
+      "announcement_body_too_long": "لا يتجاوز النص 4000 حرف.",
+      "announcement_delivery_invalid": "اختر حفظ مسودة أو الإرسال الآن أو لاحقًا.",
+      "announcement_reader_unknown": "تعذر العثور على سجلك الوظيفي.",
+      "announcement_time_invalid": "اختر تاريخ ووقت الإرسال.",
+      "announcement_time_past": "اختر وقتًا بعد الآن.",
+      "announcement_time_too_far": "اختر وقتًا خلال السنة القادمة.",
+      "announcement_title_missing": "اكتب العنوان بالعربية أو الإنجليزية.",
+      "announcement_title_too_long": "لا يتجاوز العنوان 120 حرفًا."
+    },
+    "state": {
+      "draft": "مسودة",
+      "scheduled": "مجدول",
+      "sent": "مُرسل",
+      "withdrawn": "مسحوب"
+    }
+  }
+}

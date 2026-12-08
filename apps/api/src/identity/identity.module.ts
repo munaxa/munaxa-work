@@ -263,6 +263,9 @@ import { LicensingGate } from '../licensing/licensing.gate.js';
         // Loans (8 Dec 2026): reads Employment, Payroll and Identity under bounded grants, and is
         // read by Payroll through `loans.payroll-terms`. It writes to nothing outside itself.
         registry.register(loansModuleFor(unitOfWork, senders.payroll));
+        // Announcements (8 Dec 2026): reads who an audience reaches straight from the tables, as
+        // the push devices do (ADR-0096), and is read by nobody.
+        registry.register(permissionAware.announcements);
         return registry;
       },
     },

@@ -24,6 +24,7 @@ import { RelationsModule } from './relations/relations.module.js';
 import { AssetsModule } from './assets/assets.module.js';
 import { LettersModule } from './letters/letters.module.js';
 import { LoansModule } from './loans/loans.module.js';
+import { AnnouncementsModule } from './announcements/announcements.module.js';
 import { PerformanceModule } from './performance/performance.module.js';
 import { CareerModule } from './career/career.module.js';
 import { LearningModule } from './learning/learning.module.js';
@@ -62,6 +63,7 @@ import { loggingOptions } from './observability/logging.js';
     AssetsModule,
     LettersModule,
     LoansModule,
+    AnnouncementsModule,
     PerformanceModule,
     LearningModule,
     CareerModule,

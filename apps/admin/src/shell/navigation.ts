@@ -86,6 +86,8 @@ export const SCREEN_PERMISSIONS: Readonly<Record<string, string | readonly strin
   letters: 'letter.read',
   assets: 'assets.asset.read',
   loans: 'loans.loan.read',
+  // Owner, 8 Dec 2026: HR writes announcements for the app and the employee website.
+  announcements: 'announcements.announcement.manage',
   organizationSetup: [
     'organization.tenant-settings.manage',
     'organization.unit-type.manage',
@@ -199,7 +201,13 @@ export const NAVIGATION: readonly NavigationSection[] = [
   },
   {
     key: 'company',
-    destinations: [screen('reports'), screen('documents'), screen('letters'), screen('assets')],
+    destinations: [
+      screen('reports'),
+      screen('documents'),
+      screen('letters'),
+      screen('announcements'),
+      screen('assets'),
+    ],
   },
   {
     // At the foot of the rail: how the company is set up and who may do what. `workflow` is the

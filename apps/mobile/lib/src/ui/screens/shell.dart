@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../theme/theme.dart';
 import '../widgets/common.dart';
+import 'announcements_screen.dart';
 import 'home_screen.dart';
 import 'leave_screen.dart';
 import 'me_screen.dart';
@@ -44,9 +45,18 @@ class _ShellState extends State<Shell> {
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
     final s = app.s;
-    // A tapped notification opens its tab: Team for an approval, Leave for one's own request.
+    // A tapped notification opens its tab: Team for an approval, Leave for one's own request,
+    // the announcements for an announcement.
     final requested = app.takeOpenTab();
-    if (requested != null) _tab = requested;
+    if (requested == 'announcements') {
+      // Home underneath, the announcements on top, so Back lands on Home.
+      _tab = 'home';
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) openAnnouncements(context);
+      });
+    } else if (requested != null) {
+      _tab = requested;
+    }
     final tabs = [
       ('home', Icons.home_outlined, Icons.home, s.tabHome),
       ('leave', Icons.event_outlined, Icons.event, s.tabLeave),

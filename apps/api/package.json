@@ -26,6 +26,7 @@
     "@nestjs/platform-express": "^11.0.0",
     "@nestjs/swagger": "^11.0.0",
     "@prisma/client": "^6.2.0",
+    "@work/announcements": "workspace:*",
     "@work/assets": "workspace:*",
     "@work/attendance": "workspace:*",
     "@work/career": "workspace:*",
