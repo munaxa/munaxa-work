@@ -10,6 +10,7 @@
 export * from './contracts/index.js';
 
 export { announcementsModule } from './application/announcements-module.js';
+export { releaseDue as releaseDueAnnouncements } from './application/announcements-delivery.js';
 export {
   ALL_ANNOUNCEMENTS_PERMISSIONS,
   AnnouncementsPermissions,

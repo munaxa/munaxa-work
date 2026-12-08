@@ -60,7 +60,7 @@ import {
 import { DeferredPayrollDispatcher, payrollModuleFor } from '../payroll/payroll.composition.js';
 import { assetsModuleFor } from '../assets/assets.composition.js';
 import { loansModuleFor } from '../loans/loans.composition.js';
-import { integrationsProvider } from '../integrations/integrations.provider.js';
+import { INTEGRATIONS, integrationsProvider } from '../integrations/integrations.provider.js';
 import {
   permissionAwareModulesProvider,
   type PermissionAwareModules,
@@ -308,7 +308,7 @@ import { LicensingGate } from '../licensing/licensing.gate.js';
         new IdentityDispatcher(dispatcher),
     },
   ],
-  exports: [AUTHENTICATION_PORT, MEMBERSHIP_DIRECTORY, DISPATCHER, MODULE_REGISTRY],
+  exports: [AUTHENTICATION_PORT, MEMBERSHIP_DIRECTORY, DISPATCHER, MODULE_REGISTRY, INTEGRATIONS],
 })
 export class IdentityModule {}
 

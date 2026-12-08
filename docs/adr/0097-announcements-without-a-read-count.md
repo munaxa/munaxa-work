@@ -35,6 +35,20 @@ templates about a person's own requests, and it has no scheduler (`JobPort` has 
    `sent` ones and the release runs before every read, so nobody ever sees one early or misses one
    that is due. The cost: the phone notification waits for the first read after the time. When a
    job runner exists, it should call the same release.
+
+   **Amended 9 Dec 2026 (owner, 8 Dec 21:31 UTC: send on time).** The API now also checks once a
+   minute (`AnnouncementSchedule`, an in-process interval, no new service and no new cost). It asks
+   `app_announcement_due_tenants()` which companies have one due (by the database's own `now()`, oldest first): a `security definer` function
+   owned by the NOLOGIN role `work_announcement_scheduler`, which reads planned rows of
+   `announcement` only, through a policy naming it, and returns tenant identifiers only (the
+   ADR-0077 shape, with its own role so the membership resolver's reach is unchanged). Each company
+   is then admitted by the licence gate (a suspended or ended company sends nothing) and released
+   under a `MachineContext` (`system:announcements-schedule`, no membership), at most 20 per
+   release, oldest first,
+   through the ordinary tenant policy. The release before every read stays, so a list is right even
+   in the minute before the check. Several API copies are safe: the conditional update decides
+   which one tells the phones. While the API is off nothing is sent; the first check after start
+   sends what is due.
 7. **Push.** Sending (now, or the release of a scheduled one) tells every phone of the audience, 50
    at a time, after the database commit, never retried and never in the caller's way. The
    notification shows the title and the first 160 characters of the message in the phone's
@@ -51,11 +65,14 @@ templates about a person's own requests, and it has no scheduler (`JobPort` has 
 - The audience is read straight from Identity, Employment, Organization and Attendance tables in
   `apps/api/src/announcements`, like the push device lookup (ADR-0089), rather than through four
   service-granted queries. It is read-only and tenant-scoped twice.
-- A scheduled announcement in a company where nobody opens Work for a day is pushed a day late,
-  though it is shown on time to the first reader.
+- ~~A scheduled announcement in a company where nobody opens Work for a day is pushed a day late.~~
+  Since the 9 Dec amendment it is pushed within a minute of its time while the API runs.
 
 ## Alternatives considered
 
 - **Read count / read list for HR.** Offered; the owner chose not to build it.
 - **Must confirm ("I have read this").** The owner said there is no need.
 - **A scheduler for timed sends.** None exists; building one is a platform decision (D-16E-03).
+  The 9 Dec amendment does not build one: it is a one-minute interval inside the API for this one
+  release, with no job table, no retries and no other work. An EventBridge rule calling the API was
+  not chosen because it needs a machine credential and AWS changes for the same result.

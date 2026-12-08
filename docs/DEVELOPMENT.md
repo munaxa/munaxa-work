@@ -282,6 +282,8 @@ The **migration** role needs `CREATEROLE`, because one migration creates `work_m
 migration role   login, CREATEROLE          owns the tables, runs the migrations
 work_app         login, no attributes       the application; cannot bypass isolation
 work_membership_resolver   NOLOGIN, none    owns one function, reads two tables
+work_announcement_scheduler   NOLOGIN, none owns app_announcement_due_tenants, reads planned
+                                            announcements only (ADR-0097, 9 Dec 2026)
 ```
 
 Starting as the migration user produces:
