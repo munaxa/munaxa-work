@@ -212,12 +212,12 @@ class _Line extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 11),
       decoration: BoxDecoration(
-        border: last ? null : const Border(bottom: BorderSide(color: Palette.hairline)),
+        border: last ? null : Border(bottom: BorderSide(color: Palette.hairline)),
       ),
       child: Row(
         children: [
           Expanded(child: Text(label, style: strong ? app.type.strong() : app.type.body())),
-          Text(value, style: strong ? app.type.strong(color: Palette.brand) : app.type.strong()),
+          Text(value, style: strong ? app.type.strong(color: Palette.brandText) : app.type.strong()),
         ],
       ),
     );

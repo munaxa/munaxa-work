@@ -297,7 +297,7 @@ class _SetupCodeScreenState extends State<SetupCodeScreen> {
     final s = app.s;
     final type = app.type;
     return [
-      const Icon(Icons.check_circle_outline, color: Palette.brand, size: 40),
+      Icon(Icons.check_circle_outline, color: Palette.brand, size: 40),
       const SizedBox(height: 12),
       Text(s.passwordSet, style: type.body(), textAlign: TextAlign.center),
       const SizedBox(height: 16),
@@ -310,7 +310,7 @@ class _Spinner extends StatelessWidget {
   const _Spinner();
 
   @override
-  Widget build(BuildContext context) => const SizedBox(
+  Widget build(BuildContext context) => SizedBox(
     width: 18,
     height: 18,
     child: CircularProgressIndicator(strokeWidth: 2.4, color: Palette.onBand),

@@ -153,7 +153,7 @@ class LeaveScreen extends StatelessWidget {
           child: Column(
             children: [
               for (final (i, request) in data.requests.indexed) ...[
-                if (i > 0) const Divider(height: 12, color: Palette.hairline),
+                if (i > 0) Divider(height: 12, color: Palette.hairline),
                 RequestRow(
                   request: request,
                   types: data.types,
@@ -206,7 +206,7 @@ class LeaveScreen extends StatelessWidget {
           child: Column(
             children: [
               for (final (i, claim) in data.claims.indexed) ...[
-                if (i > 0) const Divider(height: 12, color: Palette.hairline),
+                if (i > 0) Divider(height: 12, color: Palette.hairline),
                 ClaimRow(
                   claim: claim,
                   manager: app.me?.manager,

@@ -63,7 +63,7 @@ class MyLettersScreen extends StatelessWidget {
           child: Column(
             children: [
               for (final (i, letter) in letters.requests.indexed) ...[
-                if (i > 0) const Divider(height: 1, color: Palette.hairline),
+                if (i > 0) Divider(height: 1, color: Palette.hairline),
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 12),
                   child: SideBySide(

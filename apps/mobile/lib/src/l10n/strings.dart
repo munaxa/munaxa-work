@@ -437,6 +437,11 @@ class S {
   // A claim opens like a leave request (owner ask, 5 Dec 2026).
   String get projectLabel => _t('Project', 'المشروع');
   String get documentAttached => _t('Document attached', 'مستند مرفق');
+  String get appearance => _t('Appearance', 'المظهر');
+  String get appearanceLight => _t('Light', 'فاتح');
+  String get appearanceDark => _t('Dark', 'داكن');
+  String get appearanceSystem => _t('Follow system', 'حسب الهاتف');
+  String get openDocuments => _t('Open the documents', 'فتح المستندات');
   String get tapToOpenClaim => _t(
     'Tap a claim to see who approves it, or to take it back while it waits.',
     'اضغط على طلب لترى من يوافق عليه، أو لسحبه ما دام قيد الانتظار.',

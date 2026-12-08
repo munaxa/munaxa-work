@@ -87,7 +87,7 @@ class _DevicesScreenState extends State<DevicesScreen> {
             child: Column(
               children: [
                 for (final (i, device) in devices.indexed) ...[
-                  if (i > 0) const Divider(height: 1, color: Palette.hairline),
+                  if (i > 0) Divider(height: 1, color: Palette.hairline),
                   _DeviceRow(device: device),
                 ],
               ],
@@ -99,7 +99,7 @@ class _DevicesScreenState extends State<DevicesScreen> {
           else
             OutlinedButton.icon(
               onPressed: _working ? null : _signOutOthers,
-              icon: const Icon(Icons.logout, color: Palette.danger),
+              icon: Icon(Icons.logout, color: Palette.danger),
               style: OutlinedButton.styleFrom(foregroundColor: Palette.danger),
               label: Text(s.signOutOthers),
             ),

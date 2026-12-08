@@ -73,7 +73,7 @@ void main() {
 
     expect(find.text('Approvals'), findsOneWidget);
     expect(find.text('Client visit in Zarqa'), findsOneWidget);
-    expect(find.text('Document attached'), findsOneWidget);
+    expect(find.text('Open the documents'), findsOneWidget);
     expect(find.text('1. Direct manager · Karim Jaber'), findsOneWidget);
     expect(find.text('Approved on 4 Dec'), findsOneWidget);
     expect(find.text('2. HR'), findsOneWidget);

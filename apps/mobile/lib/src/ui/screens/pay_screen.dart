@@ -100,7 +100,7 @@ class _PayScreenState extends State<PayScreen> {
           child: Column(
             children: [
               for (final (i, slip) in slips.skip(1).indexed) ...[
-                if (i > 0) const Divider(height: 1, color: Palette.hairline),
+                if (i > 0) Divider(height: 1, color: Palette.hairline),
                 ListTile(
                   onTap: () => open(slip),
                   title: Text(f.month(slip.periodStart), style: type.body()),

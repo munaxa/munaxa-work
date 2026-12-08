@@ -116,7 +116,7 @@ class _TimelineRow extends StatelessWidget {
                 Container(
                   width: 30,
                   height: 30,
-                  decoration: const BoxDecoration(color: Palette.brandTint, shape: BoxShape.circle),
+                  decoration: BoxDecoration(color: Palette.brandTint, shape: BoxShape.circle),
                   child: Icon(item.icon, size: 16, color: Palette.brand),
                 ),
                 if (!last) Expanded(child: Container(width: 2, color: Palette.hairline)),

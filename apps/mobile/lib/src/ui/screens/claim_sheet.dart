@@ -179,7 +179,7 @@ class _ClaimSheetState extends State<_ClaimSheet> {
       FilledButton(
         onPressed: _sending ? null : _send,
         child: _sending
-            ? const SizedBox(
+            ? SizedBox(
                 width: 22,
                 height: 22,
                 child: CircularProgressIndicator(strokeWidth: 2.5, color: Palette.onBand),

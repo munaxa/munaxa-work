@@ -98,7 +98,7 @@ class _AskLetterSheetState extends State<_AskLetterSheet> {
                   child: Column(
                     children: [
                       for (final (i, t) in widget.types.indexed) ...[
-                        if (i > 0) const Divider(height: 1, color: Palette.hairline),
+                        if (i > 0) Divider(height: 1, color: Palette.hairline),
                         RadioListTile<String>(
                           value: t.id,
                           activeColor: Palette.brand,
@@ -130,7 +130,7 @@ class _AskLetterSheetState extends State<_AskLetterSheet> {
                 style: SegmentedButton.styleFrom(
                   selectedBackgroundColor: Palette.brandTint,
                   selectedForegroundColor: Palette.brand,
-                  side: const BorderSide(color: Palette.border),
+                  side: BorderSide(color: Palette.border),
                 ),
               ),
               const SizedBox(height: 18),
@@ -158,7 +158,7 @@ class _AskLetterSheetState extends State<_AskLetterSheet> {
               FilledButton(
                 onPressed: _sending || chosen == null ? null : _send,
                 child: _sending
-                    ? const SizedBox(
+                    ? SizedBox(
                         width: 22,
                         height: 22,
                         child: CircularProgressIndicator(strokeWidth: 2.5, color: Palette.onBand),

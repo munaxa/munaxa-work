@@ -7,6 +7,7 @@ import '../../app/app_state.dart';
 import '../../l10n/formats.dart';
 import '../../theme/theme.dart';
 import '../widgets/common.dart';
+import '../widgets/document_viewer.dart';
 import '../widgets/leave_widgets.dart';
 import 'claim_detail_sheet.dart';
 
@@ -102,6 +103,15 @@ class TeamScreen extends StatelessWidget {
               decisionPath: '/my-team/leave/requests/${request.id}/decision',
               version: request.version,
               onDone: reload,
+              documents: request.hasDocument
+                  ? DocumentsButton(
+                      files: () => app.api.get(
+                        '/my-team/leave/requests/${Uri.encodeComponent(request.id)}/documents',
+                        AttachedFile.list,
+                      ),
+                      filePath: '/my-team/leave/requests/${Uri.encodeComponent(request.id)}/document',
+                    )
+                  : null,
             ),
           ),
         for (final claim in claims)
@@ -117,6 +127,12 @@ class TeamScreen extends StatelessWidget {
               decisionPath: '/my-team/leave/claims/${claim.id}/decision',
               version: claim.version,
               onDone: reload,
+              documents: claim.hasDocument
+                  ? DocumentsButton(
+                      files: () async => ApiOk(claim.documents),
+                      filePath: '/my-team/leave/claims/${Uri.encodeComponent(claim.id)}/document',
+                    )
+                  : null,
               // Tapping it opens the claim like a leave request: what, the note, the steps.
               onOpen: (context) => showClaimDetailSheet(
                 context,
@@ -134,7 +150,7 @@ class TeamScreen extends StatelessWidget {
           child: Column(
             children: [
               for (final (i, r) in coming.take(10).indexed) ...[
-                if (i > 0) const Divider(height: 1, color: Palette.hairline),
+                if (i > 0) Divider(height: 1, color: Palette.hairline),
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 10),
                   // Who, which leave (owner ask 7 Dec 2026) and when.
@@ -171,6 +187,7 @@ class _ApprovalCard extends StatefulWidget {
     required this.version,
     required this.onDone,
     this.onOpen,
+    this.documents,
   });
 
   final String name;
@@ -183,6 +200,9 @@ class _ApprovalCard extends StatefulWidget {
 
   /// What tapping the card shows, when there is more to read.
   final Future<void> Function(BuildContext context)? onOpen;
+
+  /// The attached files, when there are any (owner, 8 Dec 2026).
+  final Widget? documents;
 
   @override
   State<_ApprovalCard> createState() => _ApprovalCardState();
@@ -227,10 +247,11 @@ class _ApprovalCardState extends State<_ApprovalCard> {
               child: Row(
                 children: [
                   Expanded(child: who),
-                  const Icon(Icons.chevron_right, color: Palette.muted),
+                  Icon(Icons.chevron_right, color: Palette.muted),
                 ],
               ),
             ),
+          ?widget.documents,
           const SizedBox(height: 14),
           Row(
             children: [

@@ -579,7 +579,7 @@ class _ClockCard extends StatelessWidget {
                   const SizedBox(height: 10),
                   Row(
                     children: [
-                      const Icon(Icons.cloud_upload_outlined, size: 16, color: Palette.waitInk),
+                      Icon(Icons.cloud_upload_outlined, size: 16, color: Palette.waitInk),
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(
@@ -656,7 +656,7 @@ class _Line extends StatelessWidget {
                     padding: const EdgeInsetsDirectional.only(start: 6),
                     child: Text(
                       action!,
-                      style: type.tiny(color: Palette.brand, weight: FontWeight.w600),
+                      style: type.tiny(color: Palette.brandText, weight: FontWeight.w600),
                     ),
                   ),
                 ),
@@ -742,7 +742,7 @@ class _MapStrip extends StatelessWidget {
           if (at != null)
             ExcludeSemantics(child: builder(context, at, app.language, onPlace))
           else
-            const ColoredBox(
+            ColoredBox(
               color: Palette.brandTint,
               child: Center(child: Icon(Icons.map_outlined, size: 40, color: Palette.border)),
             ),

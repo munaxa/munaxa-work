@@ -120,7 +120,7 @@ class DocumentsBox extends StatelessWidget {
         for (final (index, name) in names.indexed)
           Row(
             children: [
-              const Icon(Icons.description_outlined, color: Palette.brand),
+              Icon(Icons.description_outlined, color: Palette.brand),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(name, style: app.type.body(), overflow: TextOverflow.ellipsis),

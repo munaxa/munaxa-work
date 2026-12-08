@@ -336,12 +336,12 @@ class _PasswordFormState extends State<_PasswordForm> {
             const SizedBox(height: 4),
             Row(
               children: [
-                const Expanded(child: Divider(color: Palette.border)),
+                Expanded(child: Divider(color: Palette.border)),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                   child: Text(s.orDivider, style: type.small()),
                 ),
-                const Expanded(child: Divider(color: Palette.border)),
+                Expanded(child: Divider(color: Palette.border)),
               ],
             ),
             const SizedBox(height: 12),
@@ -512,7 +512,7 @@ class _OrganizationChoice extends StatelessWidget {
                   Initials(option.name, size: 32),
                   const SizedBox(width: 12),
                   Expanded(child: Text(option.name, style: type.strong())),
-                  const Icon(Icons.chevron_right, color: Palette.muted),
+                  Icon(Icons.chevron_right, color: Palette.muted),
                 ],
               ),
             ),
@@ -531,7 +531,7 @@ class _Busy extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      const SizedBox(
+      SizedBox(
         width: 18,
         height: 18,
         child: CircularProgressIndicator(strokeWidth: 2.4, color: Palette.onBand),

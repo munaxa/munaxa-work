@@ -176,7 +176,7 @@ class _Section extends StatelessWidget {
                     ),
                   ),
                 ),
-              const Divider(height: 8, color: Palette.hairline),
+              Divider(height: 8, color: Palette.hairline),
               SideBySide(
                 gap: 12,
                 main: Text(app.s.total, style: type.strong()),

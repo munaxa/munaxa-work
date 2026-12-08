@@ -135,7 +135,7 @@ class _PunchPickerState extends State<PunchPicker> {
         FilledButton.icon(
           onPressed: widget.punching ? null : () => widget.onPunch(chosen),
           icon: widget.punching
-              ? const SizedBox(
+              ? SizedBox(
                   width: 20,
                   height: 20,
                   child: CircularProgressIndicator(strokeWidth: 2.5, color: Palette.onBand),

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart' show WidgetsBinding;
 import 'package:local_auth/local_auth.dart';
 
 import '../api/models.dart';
@@ -100,6 +101,7 @@ class AppState extends ChangeNotifier {
   void _refreshScreens() => freshness.value++;
 
   static const _languageKey = 'language';
+  static const _appearanceKey = 'appearance';
   static const _lockKey = 'app-lock';
   static const _signInWithKey = 'sign-in-with';
   static const _organizationKey = 'sign-in-organization';
@@ -111,6 +113,10 @@ class AppState extends ChangeNotifier {
   static const _refreshAfter = Duration(seconds: 10);
 
   String language = 'en';
+
+  /// Light, dark, or as the phone is set (owner, 8 Dec 2026): `light`, `dark` or `system`. Kept on
+  /// the phone, after sign-out too, like the language.
+  String appearance = 'system';
 
   /// Whether this phone signs in with the organisation and an employee number rather than an email
   /// (Work ADR-0083, Identity ADR-0015), and the organisation last used: so the next sign-in, or a
@@ -150,6 +156,8 @@ class AppState extends ChangeNotifier {
   Future<void> start() async {
     final saved = await store.preference(_languageKey);
     language = saved == 'ar' ? 'ar' : (saved == 'en' ? 'en' : _deviceLanguage());
+    appearance = _appearanceOf(await store.preference(_appearanceKey));
+    applyAppearance();
     signInByNumber = await store.preference(_signInWithKey) == 'number';
     signInOrganization = await store.preference(_organizationKey) ?? '';
     lockEnabled = await store.preference(_lockKey) == 'on';
@@ -225,6 +233,34 @@ class AppState extends ChangeNotifier {
       signInOrganization = organization.trim();
       await store.setPreference(_organizationKey, signInOrganization);
     }
+    notifyListeners();
+  }
+
+  static String _appearanceOf(String? value) => value == 'light' || value == 'dark' ? value! : 'system';
+
+  /// Sets the colours from the choice and, for "as the phone", the phone's own setting. True when
+  /// they changed.
+  bool applyAppearance() {
+    final night = appearance == 'dark' ||
+        (appearance == 'system' && _phoneBrightness() == Brightness.dark);
+    if (night == Palette.dark) return false;
+    Palette.dark = night;
+    return true;
+  }
+
+  /// The phone's own light or dark: through the app's binding once it runs (tests set it there).
+  static Brightness _phoneBrightness() {
+    try {
+      return WidgetsBinding.instance.platformDispatcher.platformBrightness;
+    } on Object {
+      return PlatformDispatcher.instance.platformBrightness;
+    }
+  }
+
+  Future<void> setAppearance(String next) async {
+    appearance = _appearanceOf(next);
+    await store.setPreference(_appearanceKey, appearance);
+    applyAppearance();
     notifyListeners();
   }
 
