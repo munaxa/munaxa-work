@@ -6,11 +6,7 @@ import { accept, refuse, type LeaveResult } from '../domain/leave-rejection.js';
 import { currentActor, currentTenant } from './leave-context.js';
 import { planRequest } from './request-planning.js';
 import { recordRequestEvent } from './request-history.js';
-import {
-  claimAttachment,
-  claimableAttachments,
-  tooManyAttachments,
-} from './attachment.use-case.js';
+import { claimAttachment, claimableAttachments, tooManyAttachments } from './attachment-claims.js';
 import { namedAttachments } from '../domain/leave-attachment.js';
 import type { Breakdown, DayDraft, PortionRequest } from '../domain/duration.js';
 import type { Metadata } from '../domain/leave-aggregate.js';

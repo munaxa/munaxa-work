@@ -2,12 +2,14 @@ import { Controller, Get, Param, ParseUUIDPipe, Query, StreamableFile } from '@n
 import { ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 
 import type {
-  LeaveAttachmentDownload,
   LeaveDocumentSummary,
   ListLeaveAttachments,
   ListMedicalLeaveAttachments,
   ListOwnLeaveAttachments,
   ListTeamLeaveAttachments,
+} from '../application/attachment-list.js';
+import type {
+  LeaveAttachmentDownload,
   ReadLeaveAttachment,
   ReadMedicalLeaveAttachment,
   ReadOwnLeaveAttachment,

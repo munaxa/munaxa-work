@@ -26,8 +26,8 @@ import type { Command, CommandHandler, Query, QueryHandler, WorkModule } from '@
 
 import { ALL_LEAVE_PERMISSIONS, LeavePermissions } from './leave-permissions.js';
 import { amendLeaveRequestHandler } from './amendment.use-case.js';
+import { attachmentListHandlers } from './attachment-list.js';
 import {
-  attachmentListHandlers,
   attachmentReadHandlers,
   uploadLeaveAttachmentHandler,
   uploadOwnLeaveAttachmentHandler,

@@ -11,7 +11,6 @@ import {
 } from '@nestjs/common';
 import { ApiNotFoundResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 
-import type { LeaveAttachmentDownload } from '../application/attachment.use-case.js';
 import type {
   ClaimView,
   ReadClaimDocumentRegister,
@@ -29,7 +28,7 @@ import type { ClaimKind, ClaimStateName } from '../domain/leave-claim.js';
 import type { Decision } from '../domain/leave-vocabulary.js';
 
 import { ChangeClaimTypeBody, DefineClaimTypeBody } from './claim.dto.js';
-import { fileId, fileOf } from './document-files.js';
+import { openClaimFile } from './document-files.js';
 import { DecideBody } from './leave.dto.js';
 import { LeaveDispatcher } from './leave-dispatcher.js';
 import { unwrapOrThrow } from './handler-result.js';
@@ -139,14 +138,7 @@ export class ClaimAdministrationController {
     @Param('claimId', ParseUUIDPipe) claimId: string,
     @Query('file') file?: string,
   ): Promise<StreamableFile> {
-    return fileOf(
-      unwrapOrThrow(
-        await this.dispatcher.ask<LeaveAttachmentDownload, ReadClaimDocumentRegister>({
-          queryName: 'leave.claim-document',
-          claimId,
-          ...(file === undefined ? {} : { attachmentId: fileId(file) }),
-        }),
-      ),
-    );
+    const query = 'leave.claim-document';
+    return openClaimFile<ReadClaimDocumentRegister>(this.dispatcher, query, claimId, file);
   }
 }

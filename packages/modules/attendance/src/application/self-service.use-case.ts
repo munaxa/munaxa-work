@@ -18,7 +18,7 @@ import type { AttendanceDependencies } from './attendance-dependencies.js';
 import { AttendancePermissions } from './attendance-permissions.js';
 import { DEFAULT_ZONE, zoneFor } from './expectation-resolution.js';
 import { recordEventHandler, type EventRecorded } from './ingest.use-case.js';
-import { recalculateDayNow } from './recalculate.use-case.js';
+import { ownDaysOf, recalculateOwnDay } from './own-day-now.js';
 import type { PunchLocation } from '../domain/time-event.js';
 import { checkPunchPlace, sitesFor, type WorkSiteState } from '../domain/work-site.js';
 import {
@@ -26,9 +26,6 @@ import {
   MAX_OWN_RANGE_DAYS,
   OWN_EVENT_KINDS,
   OWN_PUNCH_PURPOSES,
-  ownDayView,
-  withPunchTimes,
-  type OwnDayView,
   ownRange,
   purposeField,
   purposeMetadata,
@@ -160,23 +157,7 @@ const readOwn = async (
     ...(await dependencies.stores.events.forDay(transaction, own, today)),
   ];
   // Re-checked rather than trusted: an access decision should not rest on a store filter.
-  const owned = found.items
-    .filter((day) => day.employmentId === own)
-    .sort((left, right) => left.attendanceDate.localeCompare(right.attendanceDate));
-  const days: OwnDayView[] = [];
-  for (const day of owned) {
-    days.push(
-      day.calculatedAt === undefined
-        ? withPunchTimes(
-            ownDayView(day),
-            currentPunches(
-              await dependencies.stores.events.forDay(transaction, own, day.attendanceDate),
-              own,
-            ),
-          )
-        : ownDayView(day),
-    );
-  }
+  const days = await ownDaysOf(transaction, dependencies, own, found.items);
 
   const sites = await dependencies.stores.workSites.all(transaction);
   const rule = await dependencies.stores.siteRules.forEmployment(transaction, own);
@@ -279,25 +260,6 @@ export const recordMyPunchHandler = (
       });
     },
   };
-};
-
-/**
- * The punch's day is worked out at once, so "My attendance" shows the times straight after a clock
- * in or out (owner test, 8 Dec 2026). In its own transaction, after the punch committed, and never
- * in the punch's way: a failure leaves the day marked stale for the reconciliation, as before.
- */
-const recalculateOwnDay = async (
-  dependencies: AttendanceDependencies,
-  own: string,
-  attendanceDate: string,
-): Promise<void> => {
-  try {
-    await dependencies.unitOfWork.execute((transaction) =>
-      recalculateDayNow(transaction, dependencies, own, attendanceDate),
-    );
-  } catch {
-    // The punch is recorded; the day is calculated by the next reconciliation instead.
-  }
 };
 
 /**

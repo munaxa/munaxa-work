@@ -7,8 +7,12 @@ import {
   PayloadTooLargeException,
   StreamableFile,
 } from '@nestjs/common';
+import type { Query } from '@work/kernel';
 
 import type { LeaveAttachmentDownload } from '../application/attachment.use-case.js';
+
+import { unwrapOrThrow } from './handler-result.js';
+import type { LeaveDispatcher } from './leave-dispatcher.js';
 
 /** What the document routes share: the accepted types, the upload's name and bytes, the download. */
 
@@ -114,3 +118,20 @@ export const fileId = (value: string): string => {
   if (!UUID.test(value)) throw new BadRequestException('file must be a UUID');
   return value.toLowerCase();
 };
+
+/** A claim's file through one of its doors: the latest one, or the one `file` names. */
+export const openClaimFile = async <TQuery extends Query>(
+  dispatcher: LeaveDispatcher,
+  queryName: TQuery['queryName'],
+  claimId: string,
+  file: string | undefined,
+): Promise<StreamableFile> =>
+  fileOf(
+    unwrapOrThrow(
+      await dispatcher.ask<LeaveAttachmentDownload, TQuery>({
+        queryName,
+        claimId,
+        ...(file === undefined ? {} : { attachmentId: fileId(file) }),
+      } as unknown as TQuery),
+    ),
+  );

@@ -15,7 +15,7 @@ import {
   type ClaimState,
   type ClaimTypeState,
 } from '../domain/leave-claim.js';
-import { claimableAttachments } from './attachment.use-case.js';
+import { claimableAttachments } from './attachment-claims.js';
 import { namedAttachments } from '../domain/leave-attachment.js';
 import { refusedBy } from './leave-context.js';
 import type { LeaveDependencies } from './leave-dependencies.js';

@@ -111,33 +111,13 @@ const targets = async (
 };
 
 /**
- * Recalculates one employment's day right away, when it exists (owner test, 8 Dec 2026: a clock in
- * then a clock out in the app did not show on "My attendance", because nothing ran the
- * reconciliation that turns punches into the day's times). Reports whether it worked; a day that
- * cannot be calculated (no policy in force, a refusal) stays marked stale, as before.
- */
-export const recalculateDayNow = async (
-  transaction: Transaction,
-  dependencies: AttendanceDependencies,
-  employmentId: string,
-  attendanceDate: string,
-): Promise<boolean> => {
-  const state = await dependencies.stores.days.byDate(transaction, employmentId, attendanceDate);
-
-  if (state === undefined) return false;
-  const outcome = await recalculateOne(transaction, dependencies, state);
-
-  return outcome.ok;
-};
-
-/**
  * Recalculates one day, and reports whether anything changed.
  *
  * The digest comparison is what makes a rerun cheap and a rerun honest: identical inputs produce an
  * identical digest, the row is left alone, and the caller is told `unchanged` rather than being
  * shown a write that did nothing.
  */
-const recalculateOne = async (
+export const recalculateOne = async (
   transaction: Transaction,
   dependencies: AttendanceDependencies,
   state: AttendanceDayState,

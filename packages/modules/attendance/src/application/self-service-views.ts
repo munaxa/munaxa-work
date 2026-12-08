@@ -146,27 +146,32 @@ export const ownDayView = (day: AttendanceDayState): OwnDayView => ({
  * replaces these with the policy's figures.
  */
 export const withPunchTimes = (day: OwnDayView, punches: readonly OwnPunchView[]): OwnDayView => {
-  const ins = punches.filter((punch) => punch.kind === 'clock_in');
-  const outs = punches.filter((punch) => punch.kind === 'clock_out');
-  const firstIn = ins[0]?.occurredAt;
-  const lastOut = outs.length === 0 ? undefined : outs[outs.length - 1]?.occurredAt;
+  const firstIn = punches.find((punch) => punch.kind === 'clock_in')?.occurredAt;
+  const lastOut = [...punches].reverse().find((punch) => punch.kind === 'clock_out')?.occurredAt;
+  const outAfterIn = lastOut !== undefined && (firstIn === undefined || lastOut >= firstIn);
+
+  return {
+    ...day,
+    ...(firstIn === undefined ? {} : { firstInAt: firstIn }),
+    ...(outAfterIn ? { lastOutAt: lastOut } : {}),
+    workedMinutes: Math.max(day.workedMinutes, pairedMinutes(punches)),
+  };
+};
+
+/** The minutes between each clock in and the clock out that follows it. */
+const pairedMinutes = (punches: readonly OwnPunchView[]): number => {
   let worked = 0;
   let openedAt: Date | undefined;
+
   for (const punch of punches) {
-    if (punch.kind === 'clock_in' && openedAt === undefined) openedAt = punch.occurredAt;
-    if (punch.kind === 'clock_out' && openedAt !== undefined) {
+    if (punch.kind === 'clock_in') {
+      openedAt ??= punch.occurredAt;
+    } else if (punch.kind === 'clock_out' && openedAt !== undefined) {
       worked += Math.max(0, Math.floor((punch.occurredAt.getTime() - openedAt.getTime()) / 60_000));
       openedAt = undefined;
     }
   }
-  return {
-    ...day,
-    ...(firstIn === undefined ? {} : { firstInAt: firstIn }),
-    ...(lastOut === undefined || (firstIn !== undefined && lastOut < firstIn)
-      ? {}
-      : { lastOutAt: lastOut }),
-    workedMinutes: Math.max(day.workedMinutes, worked),
-  };
+  return worked;
 };
 
 /** The punches that still count: an event a correction replaced is left out. */
