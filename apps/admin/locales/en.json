@@ -1888,6 +1888,27 @@
       "basic": "Basic salary only",
       "paidFrom": "Payroll pays overtime worked on or after {date}. Overtime worked before that day was settled outside payroll and is not paid again.",
       "submit": "Save"
+    },
+    "taxCertificate": {
+      "title": "Salaries and tax certificate",
+      "documentTitle": "Certificate of salaries and income tax withheld",
+      "year": "Year",
+      "show": "Show",
+      "print": "Print or save as PDF",
+      "employee": "Employee",
+      "taxYear": "Tax year",
+      "currency": "Currency",
+      "month": "Month",
+      "gross": "Salaries and wages (gross)",
+      "socialSecurity": "Social Security (employee share)",
+      "incomeTax": "Income tax withheld",
+      "nationalContribution": "National contribution withheld",
+      "byMonth": "By month",
+      "nothingPaid": "No finalized pay for this person in this year.",
+      "basis": "Issued by the employer under Income Tax Instructions No. 2 of 2019, Article 6(c), from finalized payroll runs. It carries the figures of the approved form but is not that form.",
+      "cut": "Not every record could be read; some months may be missing. Try again.",
+      "issuedOn": "Issued on",
+      "signature": "Employer's signature and stamp"
     }
   },
   "identity": {

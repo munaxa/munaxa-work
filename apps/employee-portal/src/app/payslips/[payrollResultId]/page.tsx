@@ -6,6 +6,7 @@ import { AccessState } from '../../../shell/access-state';
 import { BASE_PATH } from '../../../shell/base-path';
 import { directionOf, isLanguage, translator, type Language } from '../../../shell/locale';
 import { PortalHeader } from '../../../shell/portal-header';
+import { PrintButton } from '../../../shell/print-button';
 import { PayslipDetail } from '../../../payroll/payslip-detail';
 import type { OwnPayslipView } from '../../../payroll/views';
 
@@ -45,9 +46,19 @@ const PayslipPage = async ({ params, searchParams }: PayslipPageProps): Promise<
           signedIn={outcome.kind !== 'unauthenticated'}
         />
         {outcome.kind === 'ok' ? (
-          <Section title={t('payslips.title', { period: outcome.value.periodCode })} actions={back}>
-            <PayslipDetail payslip={outcome.value} t={t} language={language} />
-          </Section>
+          <div data-printable>
+            <Section
+              title={t('payslips.title', { period: outcome.value.periodCode })}
+              actions={
+                <span className="flex items-center gap-3" data-print-hide>
+                  <PrintButton label={t('payslips.print')} />
+                  {back}
+                </span>
+              }
+            >
+              <PayslipDetail payslip={outcome.value} t={t} language={language} />
+            </Section>
+          </div>
         ) : outcome.kind === 'missing' ? (
           <Section title={t('payslips.heading')} actions={back}>
             <Alert tone="warning" title={t('payslips.notFound')} />

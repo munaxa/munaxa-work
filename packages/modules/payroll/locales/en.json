@@ -127,7 +127,8 @@
       "status": "Status",
       "totalDeductions": "Total deductions",
       "treatment": "Treatment",
-      "toReview": "To check before approving"
+      "toReview": "To check before approving",
+      "printPayslip": "Print or save as PDF"
     },
     "status": {
       "approved": "Approved",

@@ -11,6 +11,7 @@ import {
   type Language,
 } from '../../../../payroll/locale';
 import { Isolated } from '../../../../payroll/frame';
+import { PrintButton } from '../../../../shell/print-button';
 import {
   DeductionLinesSection,
   EarningsSection,
@@ -63,13 +64,14 @@ const PayrollResultPage = async ({ params, searchParams }: PageProps): Promise<R
   if (payslip === undefined) notFound();
 
   return (
-    <div dir={directionOf(language)} lang={language}>
+    <div dir={directionOf(language)} lang={language} data-printable>
       <Page width="wide">
         <PageHeader
           above={
             <a
               href={`/payroll?lang=${language}`}
               className="text-xs text-muted-foreground underline underline-offset-4"
+              data-print-hide
             >
               {t('payroll.label.backToPayroll')}
             </a>
@@ -80,6 +82,7 @@ const PayrollResultPage = async ({ params, searchParams }: PageProps): Promise<R
             </>
           }
           description={t('payroll.label.payslip')}
+          actions={<PrintButton label={t('payroll.label.printPayslip')} />}
         />
 
         <PayslipTotals t={t} payslip={payslip} />
