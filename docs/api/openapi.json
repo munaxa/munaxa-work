@@ -4572,7 +4572,8 @@
             "required": true,
             "in": "path",
             "schema": { "type": "string" }
-          }
+          },
+          { "name": "file", "required": true, "in": "query", "schema": { "type": "string" } }
         ],
         "responses": {
           "200": { "description": "" },
