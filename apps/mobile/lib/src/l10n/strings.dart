@@ -775,6 +775,17 @@ class S {
   );
   String get devices => _t('Where I am signed in', 'أين سجّلت الدخول');
   String get devicesHint => _t('Last sign-in and your devices', 'آخر تسجيل دخول وأجهزتك');
+  // Account deletion (Google Play User Data policy): the employer owns the account, so this only
+  // opens the munaxa.com page that explains how to ask for it to be deleted.
+  String get deleteAccount => _t('How to delete my account', 'كيف أحذف حسابي');
+  String get deleteAccountHint => _t(
+    'Your company controls your account. See how to ask.',
+    'جهة عملك تتحكم في حسابك. اعرف كيف تطلب الحذف.',
+  );
+  String get deleteAccountUnavailable => _t(
+    'Could not open the page. Visit www.munaxa.com/delete-account',
+    'تعذّر فتح الصفحة. زر www.munaxa.com/delete-account',
+  );
   String get thisPhone => _t('This phone', 'هذا الهاتف');
   String signedInAt(String when) => _t('Signed in $when', 'سجّل الدخول $when');
   String lastUsed(String when) => _t('Last used $when', 'آخر استخدام $when');
