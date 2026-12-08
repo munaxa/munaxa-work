@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import { ADMIN, APPROVER, calculated, configured, type Configured } from './payroll-scenarios.js';
-import { ask, attempt, send, tryAsk } from './payroll-test-harness.js';
+import { ask, attempt, harnessFor, send, tryAsk } from './payroll-test-harness.js';
+import { PayrollPermissions } from './payroll-permissions.js';
 import type { PayslipDocumentView, PayslipHeaderRequest } from './payslip-document.js';
 import type { CompanyLogoFile } from './company-logo.use-case.js';
 
@@ -139,5 +140,14 @@ describe('the company logo', () => {
       );
       expect(refused.ok).toBe(false);
     }
+  });
+
+  it('lets only those who may change it ask first, before an upload is read', async () => {
+    const manager = harnessFor({ permissions: [PayrollPermissions.manage] });
+    const employee = harnessFor({ permissions: [PayrollPermissions.readOwn] });
+    const query = { queryName: 'payroll.may-change-company-logo' };
+
+    expect((await manager.as(ADMIN, () => tryAsk(manager, query))).ok).toBe(true);
+    expect((await employee.as(EMPLOYEE, () => tryAsk(employee, query))).ok).toBe(false);
   });
 });

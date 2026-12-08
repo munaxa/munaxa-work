@@ -42,6 +42,7 @@ import { readAccountingOutputHandler, readPaymentInstructionsHandler } from './o
 import { ALL_PAYROLL_PERMISSIONS, PayrollPermissions } from './payroll-permissions.js';
 import type { PayrollDependencies } from './payroll-dependencies.js';
 import {
+  mayChangeCompanyLogoHandler,
   readCompanyLogoHandler,
   readMyCompanyLogoHandler,
   removeCompanyLogoHandler,
@@ -130,6 +131,7 @@ const queriesOf = (dependencies: PayrollDependencies): readonly QueryHandler<Que
     readPayslipHandler(dependencies),
     readPayslipDocumentHandler(dependencies),
     readCompanyLogoHandler(dependencies),
+    mayChangeCompanyLogoHandler(),
 
     // The employee's own finalized payslips, behind `payroll.read-own`, resolved on the server.
     readMyPayslipsHandler(dependencies),

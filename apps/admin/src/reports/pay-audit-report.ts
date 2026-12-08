@@ -22,7 +22,8 @@ import {
   subTitle,
 } from './cells';
 import type { ReportRequest } from './request';
-import { allPages, employmentInScope, inBatches, may, workforceFor } from './sources';
+import { apiOutcome } from '../shell/api-request';
+import { allPages, employmentInScope, inBatches, workforceFor } from './sources';
 import type { CellValue, Column, Sheet } from './xlsx';
 
 /**
@@ -49,6 +50,28 @@ interface Step {
   readonly decidedAt: Date | string;
 }
 
+/**
+ * An approval chain, read for one row (review L-2): `undefined` when there is none to read (404),
+ * `'failed'` when it could not be read. A failed read must never look like "nobody decided".
+ */
+type Chain<TChain> = TChain | undefined | 'failed';
+
+const chainAt = async <TChain>(path: string): Promise<Chain<TChain>> => {
+  const answer = await apiOutcome<TChain>(path);
+  if (answer.kind === 'ok') return answer.value;
+  return answer.kind === 'missing' ? undefined : 'failed';
+};
+
+const readChain = <TChain>(chain: Chain<TChain>): TChain | undefined =>
+  chain === 'failed' ? undefined : chain;
+
+const decisionsText = (
+  t: Translate,
+  names: Names,
+  chain: Chain<{ readonly steps: readonly Step[] }>,
+): string =>
+  chain === 'failed' ? t('admin.reports.cell.notRead') : stepsText(t, names, chain?.steps);
+
 const stepsText = (t: Translate, names: Names, steps: readonly Step[] | undefined): string =>
   (steps ?? [])
     .map(
@@ -70,10 +93,8 @@ const changeColumns = (t: Translate): Column[] => [
   { header: t('admin.reports.column.decisions'), width: 48 },
 ];
 
-const chainOf = (
-  a: CompensationAdjustmentView,
-): Promise<CompensationApprovalChainView | undefined> =>
-  may<CompensationApprovalChainView>(
+const chainOf = (a: CompensationAdjustmentView): Promise<Chain<CompensationApprovalChainView>> =>
+  chainAt<CompensationApprovalChainView>(
     `/compensation/approvals/adjustment/${encodeURIComponent(a.adjustmentId)}`,
   );
 
@@ -123,7 +144,7 @@ const runRow = (
   t: Translate,
   names: Names,
   { run, period }: RunInRange,
-  chain: PayrollApprovalChainView | undefined,
+  chain: Chain<PayrollApprovalChainView>,
 ): CellValue[] => [
   period.code,
   civil(period.periodStart),
@@ -133,7 +154,7 @@ const runRow = (
   run.resultCount,
   nameOf(names, run.calculatedBy),
   civil(run.calculatedAt),
-  stepsText(t, names, chain?.steps),
+  decisionsText(t, names, chain),
   nameOf(names, run.finalizedBy),
   civil(run.finalizedAt),
 ];
@@ -161,13 +182,15 @@ const loadParts = async (request: ReportRequest) => {
   const [changeChains, runChains] = await Promise.all([
     inBatches(changes, 4, chainOf),
     inBatches(chosen, 4, (c) =>
-      may<PayrollApprovalChainView>(
+      chainAt<PayrollApprovalChainView>(
         `/payroll/runs/${encodeURIComponent(c.run.payrollRunId)}/approval-chain`,
       ),
     ),
   ]);
   const cut = [workforce, adjustments, runs, periods].some((read) => read?.cut === true);
+  const unread = [...changeChains, ...runChains].some((chain) => chain === 'failed');
   return {
+    unread,
     workforce,
     changes,
     changeChains,
@@ -195,9 +218,9 @@ export const payAudit = async (request: ReportRequest): Promise<Sheet[]> => {
   const names = await actorJobs(
     [
       ...parts.changes.map((a) => a.requestedBy),
-      ...parts.changeChains.flatMap((c) => c?.steps.map((s) => s.decidedBy) ?? []),
+      ...parts.changeChains.flatMap((c) => readChain(c)?.steps.map((s) => s.decidedBy) ?? []),
       ...parts.chosen.flatMap((c) => [c.run.calculatedBy, c.run.finalizedBy]),
-      ...parts.runChains.flatMap((c) => c?.steps.map((s) => s.decidedBy) ?? []),
+      ...parts.runChains.flatMap((c) => readChain(c)?.steps.map((s) => s.decidedBy) ?? []),
     ],
     jobs,
     language,
@@ -205,6 +228,7 @@ export const payAudit = async (request: ReportRequest): Promise<Sheet[]> => {
   const notes = (part: unknown): string[] => [
     ...(part === undefined ? [t('admin.reports.heading.notReadable')] : []),
     ...(parts.cut ? [t('admin.reports.heading.cut')] : []),
+    ...(parts.unread ? [t('admin.reports.heading.someNotRead')] : []),
   ];
   return [
     {
@@ -222,7 +246,7 @@ export const payAudit = async (request: ReportRequest): Promise<Sheet[]> => {
         nameOf(names, a.requestedBy),
         civil(a.recordedAt),
         codeLabel(t, 'approvalState', a.approvalState),
-        stepsText(t, names, parts.changeChains[i]?.steps),
+        decisionsText(t, names, parts.changeChains[i]),
       ]),
     },
     {

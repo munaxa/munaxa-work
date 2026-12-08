@@ -5,9 +5,19 @@ import {
   HttpException,
   HttpStatus,
   PayloadTooLargeException,
+  StreamableFile,
 } from '@nestjs/common';
 
+import type { CompanyLogoFile } from '../application/company-logo-port.js';
 import { LOGO_MAX_BYTES } from '../domain/company-logo.js';
+
+/** A stored logo sent back as the image itself. */
+export const asImage = (logo: CompanyLogoFile): StreamableFile =>
+  new StreamableFile(Buffer.from(logo.content), {
+    type: logo.mediaType,
+    length: logo.content.byteLength,
+    disposition: 'inline; filename="logo"',
+  });
 
 /**
  * Reading a company logo from a request body, as People reads a profile picture: only here, after

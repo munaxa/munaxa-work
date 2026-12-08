@@ -41,6 +41,20 @@ export interface ReadMyCompanyLogo extends Query {
   readonly queryName: 'payroll.my-company-logo';
 }
 
+/** Asked before an upload body is read, so only people who may change the logo use a slot. */
+export interface MayChangeCompanyLogo extends Query {
+  readonly queryName: 'payroll.may-change-company-logo';
+}
+
+export const mayChangeCompanyLogoHandler = (): QueryHandler<
+  MayChangeCompanyLogo,
+  { readonly allowed: true }
+> => ({
+  queryName: 'payroll.may-change-company-logo',
+  permission: PayrollPermissions.manage,
+  handle: () => Promise.resolve(success({ allowed: true as const })),
+});
+
 export const uploadCompanyLogoHandler = (
   dependencies: PayrollDependencies,
 ): CommandHandler<UploadCompanyLogo, { readonly uploaded: true }> => ({

@@ -1563,7 +1563,8 @@
         "taxListNote": "A working list, not the tax department’s own form: check it with your accountant before you file. National ID numbers are not included.",
         "finalizedOnly": "Only finalized pay runs whose period ends inside these dates are counted. Reversed runs are left out.",
         "costNote": "Cost is gross pay plus the company’s social security share. People are shown in the department they are in on the last day.",
-        "notReadable": "Your role cannot read this part, so it is empty."
+        "notReadable": "Your role cannot read this part, so it is empty.",
+        "someNotRead": "Some approval steps could not be read (marked \"Could not be read\"). Download the report again."
       },
       "sheet": {
         "employees": "Employees",
@@ -1883,6 +1884,9 @@
           "rejected": "Rejected",
           "reversed": "Reversed"
         }
+      },
+      "cell": {
+        "notRead": "Could not be read"
       }
     },
     "payrollAccounts": {

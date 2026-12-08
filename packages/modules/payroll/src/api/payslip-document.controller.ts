@@ -9,7 +9,7 @@ import {
   ParseUUIDPipe,
   Post,
   Req,
-  StreamableFile,
+  type StreamableFile,
 } from '@nestjs/common';
 import {
   ApiConsumes,
@@ -22,6 +22,7 @@ import {
 
 import type {
   CompanyLogoFile,
+  MayChangeCompanyLogo,
   ReadCompanyLogo,
   ReadMyCompanyLogo,
   RemoveCompanyLogo,
@@ -34,15 +35,8 @@ import type {
 import { LOGO_MEDIA_TYPES } from '../domain/company-logo.js';
 
 import { PayrollDispatcher } from './payroll-dispatcher.js';
-import { logoBytesOf } from './logo-upload.js';
+import { asImage, logoBytesOf } from './logo-upload.js';
 import { unwrapOrThrow } from './handler-result.js';
-
-const asImage = (logo: CompanyLogoFile): StreamableFile =>
-  new StreamableFile(Buffer.from(logo.content), {
-    type: logo.mediaType,
-    length: logo.content.byteLength,
-    disposition: 'inline; filename="logo"',
-  });
 
 /**
  * The payslip as a formal document (owner, 8 Dec 2026), and the company logo printed on it.
@@ -90,6 +84,12 @@ export class PayslipDocumentController {
     @Req() request: IncomingMessage,
     @Headers('content-type') mediaType: string | undefined,
   ): Promise<unknown> {
+    // Refuse before reading the body: only those who may change the logo take an upload slot.
+    unwrapOrThrow(
+      await this.dispatcher.ask<unknown, MayChangeCompanyLogo>({
+        queryName: 'payroll.may-change-company-logo',
+      }),
+    );
     return unwrapOrThrow(
       await this.dispatcher.send<unknown, UploadCompanyLogo>({
         commandName: 'payroll.upload-company-logo',
