@@ -11,6 +11,7 @@ import {
   IsString,
   Matches,
   Max,
+  MaxLength,
   Min,
   ValidateNested,
 } from 'class-validator';
@@ -120,6 +121,27 @@ export class DefineGroupBody {
   @IsString()
   @IsNotEmpty()
   public readonly paymentMethodCode!: string;
+
+  /** The employer's own Social Security cost; falls back to `expenseAccount`. */
+  @ApiPropertyOptional({ example: '6120' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  public readonly employerCostAccount?: string;
+
+  /** Employee and employer Social Security owed; falls back to `deductionAccount`. */
+  @ApiPropertyOptional({ example: '2310' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  public readonly socialSecurityPayableAccount?: string;
+
+  /** Income tax and national contribution withheld; falls back to `deductionAccount`. */
+  @ApiPropertyOptional({ example: '2320' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  public readonly taxPayableAccount?: string;
 
   /** Which country pack would supply statutory rules. **Nothing implements one.** */
   @ApiPropertyOptional()

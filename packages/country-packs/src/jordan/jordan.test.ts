@@ -10,9 +10,11 @@ import {
   ANNUAL_BRACKETS,
   EXEMPTIONS,
   JOD,
+  MINIMUM_WAGES,
   MONTHLY_WITHHOLDING_BRACKETS,
   NATIONAL_CONTRIBUTION_ANNUAL,
   NATIONAL_CONTRIBUTION_MONTHLY,
+  OVERTIME_RATES,
   SSC_CEILINGS,
   SSC_HAZARDOUS_SURCHARGE,
   SSC_SCHEMES,
@@ -50,6 +52,8 @@ describe('rule register', () => {
     exemptions: EXEMPTIONS,
     ceilings: SSC_CEILINGS,
     hazardous: SSC_HAZARDOUS_SURCHARGE,
+    minimumWages: MINIMUM_WAGES,
+    overtime: OVERTIME_RATES,
     ...Object.fromEntries(
       [
         'private_sector',

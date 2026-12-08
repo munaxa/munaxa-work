@@ -6,6 +6,7 @@ import { comingDates } from './coming-dates-report';
 import { employeeList } from './employee-list-report';
 import { headcount, joinersLeavers } from './people-reports';
 import { payrollSummary, socialSecurity } from './pay-reports';
+import { payrollJournal } from './journal-report';
 import { salaryChanges } from './salary-changes-report';
 import type { ReportRequest } from './request';
 import type { Sheet, Workbook } from './xlsx';
@@ -25,6 +26,7 @@ const BUILDERS: Readonly<Record<ReportId, (request: ReportRequest) => Promise<Sh
   'payroll-summary': payrollSummary,
   'social-security': socialSecurity,
   'salary-changes': salaryChanges,
+  'payroll-journal': payrollJournal,
 };
 
 /** The report as a workbook: right to left for an Arabic reader. */

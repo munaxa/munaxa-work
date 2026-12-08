@@ -4,7 +4,7 @@ import { accountingFor, paymentFor, wholeTo } from '../domain/payroll-outputs.js
 import { createPayrollRun, finalizeRun, reverseRun } from '../domain/payroll-run.js';
 import { CALCULATION_VERSION } from '../domain/payroll-calculation.js';
 import type { AccountingLine, PaymentInstruction } from '../domain/payroll-outputs.js';
-import type { PayrollGroupState } from '../domain/payroll-group.js';
+import { journalAccountsOf, type PayrollGroupState } from '../domain/payroll-group.js';
 import type { PayrollPeriodState } from '../domain/payroll-period.js';
 import type { PayrollResultState } from '../domain/payroll-lines.js';
 import type { PayrollRunState } from '../domain/payroll-run.js';
@@ -164,6 +164,8 @@ const generate = async (
     context.run.payrollRunId,
   );
 
+  const accounts = journalAccountsOf(context.group);
+
   for (const result of context.results) {
     const allocation = allocations.get(result.employmentId);
     const centre = allocation?.costCenterId;
@@ -174,9 +176,12 @@ const generate = async (
         centre === undefined
           ? [{ costCenterId: UNALLOCATED, basisPoints: 10_000 }]
           : wholeTo(centre, unit),
-      expenseAccount: context.group.expenseAccount,
-      deductionAccount: context.group.deductionAccount,
-      payableAccount: context.group.payableAccount,
+      expenseAccount: accounts.expense,
+      deductionAccount: accounts.otherDeductions,
+      payableAccount: accounts.netPayable,
+      employerCostAccount: accounts.employerCost,
+      socialSecurityPayableAccount: accounts.socialSecurityPayable,
+      taxPayableAccount: accounts.taxPayable,
       journalReference: `${context.run.payrollRunId}:${context.period.code}`,
       identifier: () => uuidV7(),
     });

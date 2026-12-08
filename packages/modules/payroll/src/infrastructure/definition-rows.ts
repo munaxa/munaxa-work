@@ -34,6 +34,9 @@ export interface PayrollGroupRow {
   readonly expense_account: string;
   readonly deduction_account: string;
   readonly payable_account: string;
+  readonly employer_cost_account: string | null;
+  readonly social_security_payable_account: string | null;
+  readonly tax_payable_account: string | null;
   readonly payment_method_code: string;
   readonly active: boolean;
   readonly version: number;
@@ -61,6 +64,11 @@ export const groupState = (row: PayrollGroupRow): PayrollGroupState => ({
   expenseAccount: row.expense_account,
   deductionAccount: row.deduction_account,
   payableAccount: row.payable_account,
+  ...(row.employer_cost_account === null ? {} : { employerCostAccount: row.employer_cost_account }),
+  ...(row.social_security_payable_account === null
+    ? {}
+    : { socialSecurityPayableAccount: row.social_security_payable_account }),
+  ...(row.tax_payable_account === null ? {} : { taxPayableAccount: row.tax_payable_account }),
   paymentMethodCode: row.payment_method_code,
   active: row.active,
   version: asNumber(row.version),
@@ -90,6 +98,9 @@ export const groupValues = (state: PayrollGroupState, tenantId: string): RowValu
   expense_account: state.expenseAccount,
   deduction_account: state.deductionAccount,
   payable_account: state.payableAccount,
+  employer_cost_account: orNull(state.employerCostAccount),
+  social_security_payable_account: orNull(state.socialSecurityPayableAccount),
+  tax_payable_account: orNull(state.taxPayableAccount),
   payment_method_code: state.paymentMethodCode,
   active: state.active,
 });

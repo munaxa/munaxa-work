@@ -1,0 +1,80 @@
+import { formatMinor } from '../core/money.js';
+import { ruleInForce, type Rule } from '../core/rules.js';
+import type { Warning } from '../core/trace.js';
+
+import { JOD } from './income-tax-rules.js';
+
+/**
+ * Labour Law figures the pay run checks or uses (Labour Law No. 8 of 1996, Ministry of Labour).
+ *
+ * Read on 8 December 2026 from the Ministry of Labour's own pages; see `sources.ts`.
+ */
+
+export const MINIMUM_WAGES: readonly Rule<bigint>[] = [
+  {
+    ruleId: 'JO-LL-MINWAGE-2025',
+    name: 'Minimum monthly wage, 2025 to 2027',
+    legalCategory: 'labour_law',
+    employeeCategory: 'Workers covered by the Labour Law, however the wage is paid',
+    description: 'JOD 290 per month from 1 January 2025 to 31 December 2027.',
+    formula: 'warn when the full monthly wage is below 290',
+    effectiveFrom: '2025-01-01',
+    effectiveTo: '2027-12-31',
+    citations: [
+      { sourceId: 'JO-MOL-MINWAGE-2025', article: 'Ministry of Labour announcement, 1/1/2025' },
+      { sourceId: 'JO-LL', article: 'Article 52 (minimum wage set by the tripartite committee)' },
+    ],
+    status: 'verified',
+    confidence: 'high',
+    requiresDocumentation: false,
+    configurable: false,
+    notes:
+      'A check, not a calculation: the run never raises a wage. Part-time contracts and groups with their own ' +
+      'decision may differ, so a person below it is flagged for review rather than refused.',
+    value: JOD(290),
+  },
+];
+
+/** Labour Law Article 59: the least an overtime hour may be paid, in basis points of the usual wage. */
+export const OVERTIME_RATES: readonly Rule<{
+  readonly workDay: number;
+  readonly restDay: number;
+}>[] = [
+  {
+    ruleId: 'JO-LL-059',
+    name: 'Overtime pay',
+    legalCategory: 'labour_law',
+    employeeCategory: 'Workers covered by the Labour Law',
+    description:
+      'At least 125% of the usual hourly wage on a working day; at least 150% on the weekly rest day or a religious or official holiday.',
+    formula: 'overtime pay = hours × usual hourly wage × 125% (or 150%)',
+    effectiveFrom: '2004-05-16',
+    citations: [{ sourceId: 'JO-LL', article: 'Article 59(A)-(B)' }],
+    status: 'verified',
+    confidence: 'high',
+    requiresDocumentation: false,
+    configurable: true,
+    notes:
+      'These are minimums ("not less than"); a contract may pay more. The law does not define the hourly wage. ' +
+      'The common practice, monthly wage ÷ 30 days ÷ 8 hours (Article 56: 8 hours a day), is used and shown on the line.',
+    value: { workDay: 12_500, restDay: 15_000 },
+  },
+];
+
+/** A review warning when the full monthly wage is below the legal minimum in force. */
+export const minimumWageWarning = (
+  fullMonthWageMinor: bigint,
+  periodEnd: string,
+): Warning | undefined => {
+  if (fullMonthWageMinor <= 0n) return undefined;
+  const rule = ruleInForce(MINIMUM_WAGES, periodEnd);
+  if (rule === undefined || fullMonthWageMinor >= rule.value) return undefined;
+  const wage = formatMinor(fullMonthWageMinor, 3);
+  const minimum = formatMinor(rule.value, 3);
+  return {
+    code: 'below_minimum_wage',
+    severity: 'review',
+    en: `Monthly wage JOD ${wage} is below the legal minimum of JOD ${minimum} (Ministry of Labour, ${rule.effectiveFrom} to ${rule.effectiveTo ?? 'now'}). Check the contract.`,
+    ar: `الأجر الشهري ${wage} دينار أقل من الحد الأدنى للأجور ${minimum} دينار (وزارة العمل). يرجى مراجعة العقد.`,
+  };
+};

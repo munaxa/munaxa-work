@@ -126,7 +126,8 @@
       "staleSource": "Stale source",
       "status": "Status",
       "totalDeductions": "Total deductions",
-      "treatment": "Treatment"
+      "treatment": "Treatment",
+      "toReview": "To check before approving"
     },
     "status": {
       "approved": "Approved",
@@ -164,6 +165,18 @@
       "staleRun": "A source changed after this run was calculated. Recalculate before approving.",
       "unauthenticated": "Nothing here could be read for your account. You may need to sign in again, or your role may not include this screen. Your HR administrator can check.",
       "unresolvedExceptions": "Resolve every exception before finalizing."
+    },
+    "review": {
+      "below_minimum_wage": "The monthly wage is below the legal minimum wage (JOD 290). Check the contract.",
+      "ssc_ceiling_provisional": "This year's Social Security ceiling is not published yet; last year's figure was used. Check people paid above it once Social Security announces the figure.",
+      "dependants_without_certificate": "Dependants exemption asked for, but no family status certificate is on file, so it was not given.",
+      "fully_exempt_disability": "Treated as fully exempt from income tax for disability. Keep the medical proof on file.",
+      "non_resident_no_personal_exemption": "Non-resident: no personal exemption was given. Confirm the residency days.",
+      "non_resident_dependants_not_eligible": "Non-resident: the dependants exemption does not apply.",
+      "tax_treatment_unconfirmed": "A pay item with an unconfirmed tax treatment was taxed. Confirm it with a tax adviser.",
+      "ssc_treatment_unconfirmed": "A pay item with an unconfirmed Social Security treatment was counted in the Social Security wage.",
+      "component_unclassified": "A pay item has no Jordan classification yet; it was taxed and counted for Social Security until it is classified.",
+      "end_of_service_manual": "End-of-service pay is in this payslip. Its tax is worked out outside the monthly table; check it."
     }
   }
 }

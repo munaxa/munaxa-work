@@ -62,7 +62,7 @@ export interface SourceCitation {
 export interface RuleMetadata {
   readonly ruleId: string;
   readonly name: string;
-  readonly legalCategory: 'income_tax' | 'national_contribution' | 'social_security';
+  readonly legalCategory: 'income_tax' | 'national_contribution' | 'social_security' | 'labour_law';
   /** Who the rule applies to, in words a payroll administrator uses. */
   readonly employeeCategory: string;
   readonly description: string;
@@ -77,6 +77,11 @@ export interface RuleMetadata {
   readonly requiresDocumentation: boolean;
   readonly configurable: boolean;
   readonly notes: string;
+  /**
+   * A stand-in used only until the authority publishes the real figure (for example next year's
+   * Social Security ceiling). It is applied, and every line it touches carries a review warning.
+   */
+  readonly provisional?: boolean;
 }
 
 export interface Rule<TValue> extends RuleMetadata {

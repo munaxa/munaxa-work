@@ -3,6 +3,7 @@ import type { TraceStep, Warning } from '../core/trace.js';
 
 import { classifyComponent, isKnownComponent, type ComponentClass } from './components.js';
 import { exemptionsFor, type ExemptionResult } from './exemptions.js';
+import { minimumWageWarning } from './labour-rules.js';
 import { monthlyWithholding, type WithholdingResult } from './income-tax.js';
 import type { JordanEmployeeProfile } from './profile.js';
 import { socialSecurity, type SscResult } from './social-security.js';
@@ -65,6 +66,11 @@ export const calculateJordanPayslip = (input: JordanPayslipInput): JordanPayslip
   }));
   unclassifiedWarnings(input, warnings);
   treatmentWarnings(classified, warnings);
+  const belowMinimum = minimumWageWarning(
+    sumOf(input.recurring.map((component) => component.fullMonthAmountMinor)),
+    input.periodEnd,
+  );
+  if (belowMinimum !== undefined) warnings.push(belowMinimum);
 
   const gross = sumOf(input.paid.map((line) => line.amountMinor));
   const taxableBeforeReductions = sumOf(

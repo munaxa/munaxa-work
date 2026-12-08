@@ -12,7 +12,7 @@ import { jordanProfileFromDocument } from './profile-document.js';
 
 export const JORDAN_PACK_ID = 'jo';
 /** Bumped whenever a rule value or the calculation changes. Recorded on every statutory line. */
-export const JORDAN_PACK_VERSION = '2026.11.29-1';
+export const JORDAN_PACK_VERSION = '2026.12.08-1';
 
 export interface Money {
   readonly amountMinor: bigint;
@@ -66,6 +66,7 @@ export interface StatutoryDetail {
   readonly employeeRateBasisPoints?: number;
   readonly employerRateBasisPoints?: number;
   readonly employerContributionMinor?: string;
+  readonly liabilityKind?: 'social_security' | 'income_tax';
 }
 
 export interface PortLine {
@@ -214,6 +215,7 @@ const linesOf = (payslip: JordanPayslip): PortLine[] => {
       priority: 10,
       statutory: {
         ...base,
+        liabilityKind: 'social_security',
         ruleIds: payslip.ssc.ruleIds,
         contributionWageMinor: payslip.ssc.contributionWageMinor.toString(),
         employeeRateBasisPoints: Number(payslip.ssc.employeeRateBasisPoints),
@@ -231,7 +233,7 @@ const linesOf = (payslip: JordanPayslip): PortLine[] => {
       calculationReason: 'jo_income_tax_withholding',
       statutorySourceCode: 'JO-ISTD-WHT-2-2019-Art3',
       priority: 11,
-      statutory: { ...base, ruleIds: payslip.withholding.ruleIds },
+      statutory: { ...base, liabilityKind: 'income_tax', ruleIds: payslip.withholding.ruleIds },
     });
     if (payslip.withholding.nationalContributionMinor > 0n) {
       lines.push({
@@ -241,7 +243,11 @@ const linesOf = (payslip: JordanPayslip): PortLine[] => {
         calculationReason: 'jo_national_contribution',
         statutorySourceCode: 'JO-ITL-Art11-NC',
         priority: 12,
-        statutory: { ...base, ruleIds: payslip.withholding.ruleIds },
+        statutory: {
+          ...base,
+          liabilityKind: 'income_tax',
+          ruleIds: payslip.withholding.ruleIds,
+        },
       });
     }
   }

@@ -56,6 +56,17 @@ export const groupView = (state: PayrollGroupState): PayrollGroupView => ({
   roundingMode: state.roundingMode,
   paysSuspended: state.paysSuspended,
   eligibilityRuleVersion: state.eligibilityRuleVersion,
+  accounts: {
+    expenseAccount: state.expenseAccount,
+    deductionAccount: state.deductionAccount,
+    payableAccount: state.payableAccount,
+    paymentMethodCode: state.paymentMethodCode,
+    ...definedOnly({
+      employerCostAccount: state.employerCostAccount,
+      socialSecurityPayableAccount: state.socialSecurityPayableAccount,
+      taxPayableAccount: state.taxPayableAccount,
+    }),
+  },
   active: state.active,
   version: state.version,
   ...definedOnly({
@@ -229,7 +240,7 @@ export const accountingView = (line: AccountingLine): AccountingLineView => ({
   accountReference: line.accountReference,
   amount: moneyView(line.amount),
   journalReference: line.journalReference,
-  ...definedOnly({ costCenterId: line.costCenterId, unitId: line.unitId }),
+  ...definedOnly({ costCenterId: line.costCenterId, unitId: line.unitId, purpose: line.purpose }),
 });
 
 export const paymentView = (instruction: PaymentInstruction): PaymentInstructionView => ({

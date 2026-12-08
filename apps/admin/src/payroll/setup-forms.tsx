@@ -9,6 +9,7 @@ import { PAY_CURRENCIES } from '../compensation/setup-forms';
 import type { PayrollWorkspace } from './api';
 import type { Language, Translate } from './locale';
 import { defineGroup, openPeriod } from './setup-actions';
+import { AccountsForm } from './accounts-form';
 
 const MANAGE = 'payroll.manage';
 
@@ -171,5 +172,14 @@ export const PayrollSetup = ({
     {(workspace.groups ?? []).length === 0 ? (
       <GroupForm t={t} language={language} legalEntities={legalEntities} profile={profile} />
     ) : null}
+    {(workspace.groups ?? []).map((group) => (
+      <AccountsForm
+        key={group.payrollGroupId}
+        t={t}
+        language={language}
+        group={group}
+        profile={profile}
+      />
+    ))}
   </>
 );

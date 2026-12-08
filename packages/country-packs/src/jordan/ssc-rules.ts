@@ -303,6 +303,30 @@ export const SSC_CEILINGS: readonly Rule<bigint>[] = [
       'added, payrolls for 2027 get no SSC line and a warning.',
     value: JOD(3_733),
   },
+  {
+    ruleId: 'JO-SSC-020-2027P',
+    name: 'Maximum monthly wage subject to contributions, 2027 (provisional)',
+    legalCategory: 'social_security',
+    employeeCategory: 'Insured persons under the general ceiling',
+    description: 'Not published yet: the 2026 figure, JOD 3,733, is used until SSC announces it.',
+    formula: 'contribution wage = min(wage, 3,733) until the 2027 figure is published',
+    effectiveFrom: '2027-01-01',
+    effectiveTo: '2027-12-31',
+    citations: [
+      { sourceId: 'JO-SSL', article: 'Article 20(A)-(B) (adjusted each January by inflation)' },
+      { sourceId: 'JO-SSC-CEILING-2026', article: 'The 2026 figure was announced on 14 May 2026' },
+    ],
+    status: 'unverified',
+    confidence: 'low',
+    requiresDocumentation: false,
+    configurable: true,
+    provisional: true,
+    notes:
+      "Not a 2027 figure. Article 20(B) adjusts the ceiling by the previous year's inflation, which is only known in " +
+      '2027, and SSC announced the 2026 figure in May. Carrying the 2026 figure keeps January payroll running; only ' +
+      'people paid above JOD 3,733 are affected. Replace this rule with the published figure and correct those runs.',
+    value: JOD(3_733),
+  },
 ];
 
 /** The 2009 grandfathered ceiling: written down so the engine can refuse it by name. */

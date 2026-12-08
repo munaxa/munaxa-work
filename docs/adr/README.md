@@ -73,6 +73,7 @@ line; the decision that replaced it is a new record.
 | [0087](0087-overtime-and-reimbursement-claims-live-in-leave.md) | Overtime and reimbursement claims live in Leave, approval only | Accepted by implementation |
 | [0088](0088-salaries-are-seen-only-with-the-salary-role.md) | Salaries are seen only with the salary role | Accepted by implementation |
 | [0089](0089-push-notifications-through-firebase-cloud-messaging.md) | Push notifications through Firebase Cloud Messaging | Accepted by implementation |
+| [0090](0090-payroll-journal-and-statutory-checks.md) | The payroll journal books what an accountant posts, and the Jordan pack checks the law it can | Accepted by implementation |
 
 Every ADR states: decision, reason, consequences, alternatives considered, date, author and
 approval status.

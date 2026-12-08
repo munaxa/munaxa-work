@@ -65,7 +65,7 @@ describe('Social Security (Law No. 1 of 2014)', () => {
   });
 
   it('refuses a year with no ceiling rule', () => {
-    expect('blocked' in socialSecurity(JOD(1_000), DEFAULT_PROFILE, '2027-01-31')).toBe(true);
+    expect('blocked' in socialSecurity(JOD(1_000), DEFAULT_PROFILE, '2028-01-31')).toBe(true);
   });
 
   it('applies the public-sector scheme only to public-sector employees', () => {

@@ -7725,6 +7725,33 @@
         "tags": ["payroll"]
       }
     },
+    "/api/v1/payroll/groups/{payrollGroupId}/accounts": {
+      "patch": {
+        "operationId": "PayrollGroupAccountsController_amendGroupAccounts_v1",
+        "parameters": [
+          {
+            "name": "payrollGroupId",
+            "required": true,
+            "in": "path",
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/AmendGroupAccountsBody" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "" },
+          "403": { "description": "The caller lacks the permission the operation requires." }
+        },
+        "summary": "Change a pay group's account codes for the payroll journal",
+        "tags": ["payroll"]
+      }
+    },
     "/api/v1/payroll/periods": {
       "get": {
         "operationId": "PayrollConfigurationController_periods_v1",
@@ -11790,6 +11817,19 @@
         },
         "required": ["expectedVersion"]
       },
+      "AmendGroupAccountsBody": {
+        "type": "object",
+        "properties": {
+          "expectedVersion": { "type": "number" },
+          "expenseAccount": { "type": "string", "example": "6110" },
+          "deductionAccount": { "type": "string", "example": "2390" },
+          "payableAccount": { "type": "string", "example": "2300" },
+          "employerCostAccount": { "type": "string", "example": "6120" },
+          "socialSecurityPayableAccount": { "type": "string", "example": "2310" },
+          "taxPayableAccount": { "type": "string", "example": "2320" }
+        },
+        "required": ["expectedVersion"]
+      },
       "AmendIdentifierBody": {
         "type": "object",
         "properties": {
@@ -13262,6 +13302,9 @@
           "deductionAccount": { "type": "string", "example": "payroll-deductions" },
           "payableAccount": { "type": "string", "example": "payroll-payable" },
           "paymentMethodCode": { "type": "string", "example": "bank-transfer" },
+          "employerCostAccount": { "type": "string", "example": "6120" },
+          "socialSecurityPayableAccount": { "type": "string", "example": "2310" },
+          "taxPayableAccount": { "type": "string", "example": "2320" },
           "countryPackId": { "type": "string" },
           "countryPackVersion": { "type": "number" }
         },

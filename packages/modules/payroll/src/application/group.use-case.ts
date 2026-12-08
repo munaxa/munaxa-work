@@ -50,6 +50,9 @@ export interface DefinePayrollGroupCommand extends Command {
   readonly expenseAccount: string;
   readonly deductionAccount: string;
   readonly payableAccount: string;
+  readonly employerCostAccount?: string;
+  readonly socialSecurityPayableAccount?: string;
+  readonly taxPayableAccount?: string;
   readonly paymentMethodCode: string;
 }
 
@@ -88,6 +91,13 @@ export interface AmendPayrollGroupCommand extends Command {
   readonly paysSuspended?: boolean;
   readonly eligibilityRule?: RuleDefinition;
   readonly active?: boolean;
+  readonly expenseAccount?: string;
+  readonly deductionAccount?: string;
+  readonly payableAccount?: string;
+  readonly employerCostAccount?: string;
+  readonly socialSecurityPayableAccount?: string;
+  readonly taxPayableAccount?: string;
+  readonly paymentMethodCode?: string;
   readonly expectedVersion: number;
 }
 
