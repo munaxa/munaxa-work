@@ -32,6 +32,7 @@ export const REPORT_IDS = [
   'tax-withholding',
   'tax-year',
   'payroll-cost',
+  'pay-audit',
 ] as const;
 
 export type ReportId = (typeof REPORT_IDS)[number];
@@ -163,6 +164,15 @@ export const REPORTS: readonly ReportDefinition[] = [
     input: 'period',
     permission: PAYROLL,
     byDepartment: true,
+    maxDays: 366,
+  },
+  // Who changed pay and who decided each payroll run (payroll item B9).
+  {
+    id: 'pay-audit',
+    group: 'pay',
+    input: 'period',
+    permission: PAYROLL,
+    byDepartment: false,
     maxDays: 366,
   },
 ];

@@ -10,6 +10,7 @@ import { payrollJournal } from './journal-report';
 import { taxWithholding, taxYear } from './tax-reports';
 import { payrollCost } from './cost-report';
 import { salaryChanges } from './salary-changes-report';
+import { payAudit } from './pay-audit-report';
 import type { ReportRequest } from './request';
 import type { Sheet, Workbook } from './xlsx';
 
@@ -32,6 +33,7 @@ const BUILDERS: Readonly<Record<ReportId, (request: ReportRequest) => Promise<Sh
   'tax-withholding': taxWithholding,
   'tax-year': taxYear,
   'payroll-cost': payrollCost,
+  'pay-audit': payAudit,
 };
 
 /** The report as a workbook: right to left for an Arabic reader. */

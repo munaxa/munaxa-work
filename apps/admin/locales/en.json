@@ -1513,6 +1513,10 @@
         "payroll-cost": {
           "title": "Payroll cost by department",
           "lead": "What each department cost each month: gross pay plus the company’s social security share, from finalized pay runs."
+        },
+        "pay-audit": {
+          "title": "Pay audit trail",
+          "lead": "Who changed each pay and who decided it, and who calculated, approved and finalized each payroll run."
         }
       },
       "field": {
@@ -1556,7 +1560,8 @@
         "journalNote": "Account codes are the ones set on the pay group under Payroll. Debits equal credits.",
         "taxListNote": "A working list, not the tax department’s own form: check it with your accountant before you file. National ID numbers are not included.",
         "finalizedOnly": "Only finalized pay runs whose period ends inside these dates are counted. Reversed runs are left out.",
-        "costNote": "Cost is gross pay plus the company’s social security share. People are shown in the department they are in on the last day."
+        "costNote": "Cost is gross pay plus the company’s social security share. People are shown in the department they are in on the last day.",
+        "notReadable": "Your role cannot read this part, so it is empty."
       },
       "sheet": {
         "employees": "Employees",
@@ -1696,7 +1701,13 @@
         "nationalContribution": "National contribution",
         "totalWithheld": "Total withheld",
         "month": "Month",
-        "cost": "Cost"
+        "cost": "Cost",
+        "requestedBy": "Requested by",
+        "decisions": "Decisions",
+        "calculatedBy": "Calculated by",
+        "calculatedOn": "Calculated on",
+        "finalizedBy": "Finalized by",
+        "finalizedOn": "Finalized on"
       },
       "measure": {
         "total": "Total employed",
@@ -1864,6 +1875,11 @@
           "jo-end-of-service": "End-of-service pay",
           "jo-eos-income-tax": "Income tax on end-of-service pay",
           "jo-leave-payout": "Unused leave paid on leaving"
+        },
+        "decision": {
+          "approved": "Approved",
+          "rejected": "Rejected",
+          "reversed": "Reversed"
         }
       }
     },
