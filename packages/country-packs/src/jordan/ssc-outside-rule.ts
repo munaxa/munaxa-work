@@ -1,5 +1,5 @@
 import type { Rule } from '../core/rules.js';
-import type { SscScheme } from './ssc-rules.js';
+import type { SscScheme } from './ssc-scheme.js';
 
 /**
  * Workers outside the Social Security Law other than retirement-law members (Social Security Law

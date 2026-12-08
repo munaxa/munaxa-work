@@ -1,5 +1,5 @@
 import type { MonthlyComponent } from './payslip.js';
-import type { Money, PortInput, PortLine, PortOutput } from './country-rule-port.js';
+import type { Money, PortInput, PortLine, PortOutput } from './port-shapes.js';
 import { JORDAN_PACK_ID, JORDAN_PACK_VERSION } from './pack-version.js';
 import {
   overtimeExplanation,
