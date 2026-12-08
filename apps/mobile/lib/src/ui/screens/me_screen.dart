@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../theme/theme.dart';
 import '../widgets/common.dart';
@@ -9,6 +10,11 @@ import 'my_profile_screen.dart';
 import 'two_step_screen.dart';
 
 const appVersion = String.fromEnvironment('MUNAXA_APP_VERSION', defaultValue: '1.0.0');
+
+/// How to ask for the account to be deleted (Google Play account deletion rule). The employer owns
+/// the account, so the app only opens this page; the Arabic reader lands on its Arabic section.
+Uri deleteAccountPage(String language) =>
+    Uri.parse('https://www.munaxa.com/delete-account${language == 'ar' ? '#arabic' : ''}');
 
 /// Who I am here, and this phone's settings.
 class MeScreen extends StatelessWidget {
@@ -100,6 +106,19 @@ class MeScreen extends StatelessWidget {
                 detail: s.devicesHint,
                 open: (_) => const DevicesScreen(),
               ),
+              _Link(
+                icon: Icons.person_remove_outlined,
+                title: s.deleteAccount,
+                detail: s.deleteAccountHint,
+                external: true,
+                onTap: () async {
+                  final opened = await launchUrl(
+                    deleteAccountPage(app.language),
+                    mode: LaunchMode.externalApplication,
+                  );
+                  if (!opened && context.mounted) showToast(context, s.deleteAccountUnavailable);
+                },
+              ),
             ]),
           ),
         ),
@@ -169,14 +188,24 @@ List<Widget> _between(List<Widget> rows) => [
   for (final (i, row) in rows.indexed) ...[if (i > 0) Divider(height: 1, color: Palette.hairline), row],
 ];
 
-/// A row that opens another screen.
+/// A row that opens another screen, or with [onTap] does something else, such as opening a web page
+/// ([external] shows the open-in-browser mark instead of the chevron).
 class _Link extends StatelessWidget {
-  const _Link({required this.icon, required this.title, required this.open, this.detail});
+  const _Link({
+    required this.icon,
+    required this.title,
+    this.open,
+    this.onTap,
+    this.detail,
+    this.external = false,
+  }) : assert(open != null || onTap != null);
 
   final IconData icon;
   final String title;
   final String? detail;
-  final WidgetBuilder open;
+  final WidgetBuilder? open;
+  final VoidCallback? onTap;
+  final bool external;
 
   @override
   Widget build(BuildContext context) {
@@ -185,8 +214,8 @@ class _Link extends StatelessWidget {
       leading: Icon(icon, color: Palette.brand),
       title: Text(title, style: type.body()),
       subtitle: detail == null ? null : Text(detail!, style: type.small()),
-      trailing: Icon(Icons.chevron_right, color: Palette.muted),
-      onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: open)),
+      trailing: Icon(external ? Icons.open_in_new : Icons.chevron_right, color: Palette.muted),
+      onTap: onTap ?? () => Navigator.of(context).push(MaterialPageRoute<void>(builder: open!)),
     );
   }
 }
