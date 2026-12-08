@@ -194,6 +194,10 @@ export interface PaymentRow {
   readonly payment_method_code: string;
   readonly payment_reference: string;
   readonly payee_account_ref: string | null;
+  readonly payee_account_holder: string | null;
+  /** Read only: the IBAN on the same employee's latest earlier paid instruction, when any. */
+  readonly previous_account_ref?: string | null;
+  readonly has_previous?: boolean;
   readonly status: string;
 }
 
@@ -208,7 +212,14 @@ export const paymentState = (row: PaymentRow): PaymentInstruction => ({
   paymentReference: row.payment_reference,
   status: row.status as PaymentInstruction['status'],
   ...present('payeeAccountRef', row.payee_account_ref),
+  ...present('payeeAccountHolder', row.payee_account_holder),
+  ...(row.has_previous === undefined ? {} : { payeeAccountSincePrevious: sincePrevious(row) }),
 });
+
+const sincePrevious = (row: PaymentRow): 'first' | 'same' | 'changed' => {
+  if (row.has_previous !== true) return 'first';
+  return row.previous_account_ref === row.payee_account_ref ? 'same' : 'changed';
+};
 
 export const paymentValues = (instruction: PaymentInstruction, tenantId: string): RowValues => ({
   id: instruction.paymentInstructionId,
@@ -222,9 +233,9 @@ export const paymentValues = (instruction: PaymentInstruction, tenantId: string)
   payment_date: instruction.paymentDate,
   payment_method_code: instruction.paymentMethodCode,
   payment_reference: instruction.paymentReference,
-  // **Reserved, and null in this phase.** There is no bank-account domain to reference, and no
-  // credential of any kind is ever stored here (ADR-0067).
+  // The IBAN payroll held at finalize (ADR-0096); never a credential.
   payee_account_ref: orNull(instruction.payeeAccountRef),
+  payee_account_holder: orNull(instruction.payeeAccountHolder),
   status: instruction.status,
   finalized_at: null,
 });

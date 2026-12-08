@@ -55,12 +55,18 @@ export interface PaymentInstruction {
   readonly paymentMethodCode: string;
   readonly paymentReference: string;
   /**
-   * Reserved, and **null in this phase**.
-   *
-   * There is no bank-account domain to reference, and no account number, IBAN, sort code or card
-   * token is ever stored here. A future payment domain populates it with its own identifier.
+   * The employee's IBAN as payroll held it when the run was finalized (ADR-0096, 8 Dec 2026),
+   * absent when none was recorded. Kept on the instruction so the bank transfer list of a run is
+   * the same whenever it is downloaded. Nothing executes a transfer.
    */
   readonly payeeAccountRef?: string;
+  /** The account holder's name the bank expects beside that IBAN. */
+  readonly payeeAccountHolder?: string;
+  /**
+   * Read only: how `payeeAccountRef` compares with the same employee's last paid run, so whoever
+   * releases the payment sees a changed account before the money goes (`first` when none before).
+   */
+  readonly payeeAccountSincePrevious?: 'first' | 'same' | 'changed';
   readonly status: 'prepared' | 'reversed';
 }
 

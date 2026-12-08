@@ -16,6 +16,7 @@ import type { PayrollRunState } from '../domain/payroll-run.js';
 import { PayrollEvents, payrollEvent } from '../domain/payroll-events.js';
 import { conflicted, currentActor, originOfCurrentRequest, refusedBy } from './payroll-context.js';
 import { finalizeRechecks } from './overtime-paid-check.js';
+import { withPayees } from './payee-accounts.js';
 import { PayrollPermissions } from './payroll-permissions.js';
 import type { PayrollDependencies } from './payroll-dependencies.js';
 
@@ -62,7 +63,6 @@ export const finalizeRunHandler = (
       if (context === undefined) return conflicted<RunFinalized>('run_not_found');
 
       const finalized = finalizeRun(context.run, dependencies.clock.now(), currentActor());
-
       if (!finalized.ok) return refusedBy<RunFinalized>(finalized.error);
 
       const paidElsewhere = await finalizeRechecks(
@@ -73,7 +73,6 @@ export const finalizeRunHandler = (
       if (paidElsewhere !== undefined) return refusedBy<RunFinalized>(paidElsewhere);
 
       const outputs = await generate(dependencies, transaction, context);
-
       if (!outputs.ok) return refusedBy<RunFinalized>(outputs.error);
 
       const moment = dependencies.clock.now();
@@ -82,7 +81,8 @@ export const finalizeRunHandler = (
       // there is no moment at which either is legally mutable, and stamping them on insert saves
       // the sweep re-touching three hundred thousand rows written seconds earlier.
       await dependencies.stores.accounting.insertMany(transaction, outputs.accounting, moment);
-      await dependencies.stores.payments.insertMany(transaction, outputs.payments, moment);
+      const payments = await withPayees(dependencies, transaction, outputs.payments);
+      await dependencies.stores.payments.insertMany(transaction, payments, moment);
       await dependencies.stores.runs.update(transaction, finalized.value, context.run.version);
       // Last, because it is what makes every row above immutable: after this the trigger refuses.
       await dependencies.stores.runs.finalize(transaction, context.run.payrollRunId, moment);

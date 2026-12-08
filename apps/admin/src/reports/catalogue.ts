@@ -33,6 +33,7 @@ export const REPORT_IDS = [
   'tax-year',
   'payroll-cost',
   'pay-audit',
+  'bank-transfer',
 ] as const;
 
 export type ReportId = (typeof REPORT_IDS)[number];
@@ -68,6 +69,8 @@ const ATTENDANCE = 'attendance.export';
 const LEAVE = 'leave.export';
 const PAYROLL = 'payroll.export';
 const COMPENSATION = 'compensation.export';
+/** The bank transfer list is the approver's, who releases payment (ADR-0096). */
+const PAYMENT = 'payroll.payment';
 
 export const REPORTS: readonly ReportDefinition[] = [
   { id: 'employee-list', group: 'people', input: 'asOf', permission: PEOPLE, byDepartment: true },
@@ -175,6 +178,8 @@ export const REPORTS: readonly ReportDefinition[] = [
     byDepartment: false,
     maxDays: 366,
   },
+  // The salary transfer list for the bank (payroll item A5, ADR-0096).
+  { id: 'bank-transfer', group: 'pay', input: 'run', permission: PAYMENT, byDepartment: false },
 ];
 
 export const REPORT_GROUPS: readonly ReportGroup[] = ['people', 'time', 'leave', 'pay'];

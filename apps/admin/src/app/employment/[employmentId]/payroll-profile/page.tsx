@@ -12,16 +12,19 @@ import {
   loadStatutoryProfile,
 } from '../../../../payroll/statutory';
 import { ProfileStatus, StatutoryForm } from '../../../../payroll/statutory-form';
+import { BANK_ACCOUNT_MANAGE, loadBankAccount } from '../../../../payroll/bank-account';
+import { BankAccountSlot } from '../../../../payroll/bank-account-form';
 import { AccessState } from '../../../../shell/access-state';
 import { FlashBanner, ReadOnlyNote } from '../../../../shell/form-kit';
-import { directionOf } from '../../../../shell/locale';
+import { directionOf, type Language, type Translate } from '../../../../shell/locale';
 import { pageContext, type SearchParameters } from '../../../../shell/page-context';
 import { holds } from '../../../../shell/session-profile';
 
 /**
  * One job's Jordan payroll profile: residency, exemptions and the Social Security category that
  * income tax and contributions are worked out from (munaxa-work#74). Until one is saved, payroll
- * applies the default, which can only over-withhold.
+ * applies the default, which can only over-withhold. Below it, for whoever prepares payroll, the
+ * bank account the salary is transferred to (ADR-0096).
  *
  * No `loading.tsx` here or above: this page saves (`shell/loading-boundaries.test.ts`).
  */
@@ -39,14 +42,49 @@ const CertificateLink = ({ href, label }: { readonly href: string; readonly labe
   </a>
 );
 
+const Heading = ({
+  t,
+  language,
+  path,
+  name,
+  certificate,
+}: {
+  readonly t: Translate;
+  readonly language: Language;
+  readonly path: string;
+  readonly name: string;
+  readonly certificate: boolean;
+}): ReactNode => (
+  <>
+    <p className="text-sm">
+      <a className="underline underline-offset-4" href={`${path}?lang=${language}`}>
+        {t('admin.statutory.back')}
+      </a>
+    </p>
+    <PageHeader
+      title={t('admin.statutory.title')}
+      description={name}
+      actions={
+        certificate ? (
+          <CertificateLink
+            href={`${path}/tax-certificate?lang=${language}`}
+            label={t('admin.taxCertificate.title')}
+          />
+        ) : undefined
+      }
+    />
+  </>
+);
+
 const PayrollProfilePage = async ({ params, searchParams }: PageProps): Promise<ReactNode> => {
   const { employmentId } = await params;
   const path = `/employment/${encodeURIComponent(employmentId)}`;
   const context = await pageContext(`${path}/payroll-profile`, searchParams);
   const { language, t } = context;
-  const [employment, answer] = await Promise.all([
+  const [employment, answer, account] = await Promise.all([
     loadEmployment(employmentId),
     loadStatutoryProfile(employmentId),
+    holds(context.profile, BANK_ACCOUNT_MANAGE) ? loadBankAccount(employmentId) : undefined,
   ]);
   if (employment === undefined) notFound();
 
@@ -57,22 +95,12 @@ const PayrollProfilePage = async ({ params, searchParams }: PageProps): Promise<
   return (
     <div dir={directionOf(language)} lang={language}>
       <Page>
-        <p className="text-sm">
-          <a className="underline underline-offset-4" href={`${path}?lang=${language}`}>
-            {t('admin.statutory.back')}
-          </a>
-        </p>
-        <PageHeader
-          title={t('admin.statutory.title')}
-          description={name}
-          actions={
-            holds(context.profile, PROFILE_READ) ? (
-              <CertificateLink
-                href={`${path}/tax-certificate?lang=${language}`}
-                label={t('admin.taxCertificate.title')}
-              />
-            ) : undefined
-          }
+        <Heading
+          t={t}
+          language={language}
+          path={path}
+          name={name}
+          certificate={holds(context.profile, PROFILE_READ)}
         />
         <FlashBanner flash={context.flash} language={language} />
         {readable ? (
@@ -89,6 +117,13 @@ const PayrollProfilePage = async ({ params, searchParams }: PageProps): Promise<
             ) : (
               <ReadOnlyNote language={language} />
             )}
+            <BankAccountSlot
+              t={t}
+              language={language}
+              employmentId={employment.employmentId}
+              answer={account}
+              back={context.back}
+            />
           </Stack>
         ) : (
           <AccessState

@@ -9,6 +9,7 @@ import { figureStores } from './in-memory-figures.js';
 import { inMemoryStatutoryProfiles } from './in-memory-statutory.js';
 import { inMemoryLoanRepayments } from './in-memory-loans.js';
 import type { CompanyLogoFile, CompanyLogoStore } from './company-logo-port.js';
+import { inMemoryBankAccounts } from './in-memory-bank-accounts.js';
 import type { Transaction } from '@work/kernel';
 
 import type { PayrollStores } from './payroll-ports.js';
@@ -40,6 +41,7 @@ export const inMemoryPayrollStores = (): PayrollStores => {
     statutoryProfiles: inMemoryStatutoryProfiles(),
     companyLogo: inMemoryCompanyLogo(),
     loanRepayments: inMemoryLoanRepayments(tables),
+    bankAccounts: inMemoryBankAccounts(),
   };
 };
 

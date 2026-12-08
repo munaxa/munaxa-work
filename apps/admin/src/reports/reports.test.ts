@@ -31,8 +31,8 @@ const UNIT = '0b5e1c2a-7d4f-4a51-9a3e-0e6f5b7c9d11';
 const RUN = '6f1e2d3c-4b5a-4987-8a6b-5c4d3e2f1a0b';
 
 describe('the report list', () => {
-  it("has the 14 HR reports and the accountant's reports, each titled in both languages", () => {
-    expect(REPORTS).toHaveLength(19);
+  it("has the 14 HR reports, the accountant's reports and the bank list, titled in both languages", () => {
+    expect(REPORTS).toHaveLength(20);
     expect(REPORTS.map((report) => report.id)).toEqual([...REPORT_IDS]);
     for (const language of ['en', 'ar'] as const) {
       const t = translator(language);

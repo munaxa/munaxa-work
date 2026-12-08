@@ -6,6 +6,7 @@ import { comingDates } from './coming-dates-report';
 import { employeeList } from './employee-list-report';
 import { headcount, joinersLeavers } from './people-reports';
 import { payrollSummary, socialSecurity } from './pay-reports';
+import { bankTransfer } from './bank-transfer-report';
 import { payrollJournal } from './journal-report';
 import { taxWithholding, taxYear } from './tax-reports';
 import { payrollCost } from './cost-report';
@@ -30,6 +31,7 @@ const BUILDERS: Readonly<Record<ReportId, (request: ReportRequest) => Promise<Sh
   'social-security': socialSecurity,
   'salary-changes': salaryChanges,
   'payroll-journal': payrollJournal,
+  'bank-transfer': bankTransfer,
   'tax-withholding': taxWithholding,
   'tax-year': taxYear,
   'payroll-cost': payrollCost,

@@ -67,11 +67,11 @@ export interface PaymentPage {
 }
 
 /**
- * Payment instructions, carrying **no credential of any kind**.
+ * Payment instructions, carrying **no credential of any kind**: the bank transfer list.
  *
- * No account number, no IBAN, no sort code, no card token. `payeeAccountRef` is reserved and null
- * in this phase; there is no bank-account domain to populate it from, and no adapter that could
- * execute one of these.
+ * `payeeAccountRef` is the employee's IBAN as recorded when the run was finalized (ADR-0096), with
+ * whether it changed since their last paid run, so whoever releases the payment sees it first.
+ * No adapter executes one of these: the company uploads the list to its own bank.
  */
 export const readPaymentInstructionsHandler = (
   dependencies: PayrollDependencies,

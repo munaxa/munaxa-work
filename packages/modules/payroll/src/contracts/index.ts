@@ -8,7 +8,8 @@
  *
  * Every monetary value crosses the boundary as an exact decimal string with its currency code and
  * exponent, never a JSON number (ADR-0061). Nothing is totalled across currencies. No view carries
- * a name, a national identifier or a bank account, because Payroll holds none.
+ * a name or a national identifier. The one bank detail is the employee's IBAN for the transfer
+ * list (ADR-0096), behind `payroll.manage` and `payroll.payment`.
  */
 export type {
   AccountingLineView,
@@ -30,6 +31,11 @@ export type {
   PayrollRunView,
   PayslipView,
   StatutoryProfileView,
+  BankAccountView,
+  BankAccountVersionView,
 } from './views.js';
 
 export type { MoneyAmountView } from '../domain/money-amount.js';
+
+/** The IBAN check, the same on a form as in the module (ISO 13616; Jordan 30 characters). */
+export { checkedIban, ibanInGroups, type IbanProblem } from '../domain/iban.js';
