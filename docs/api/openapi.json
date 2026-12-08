@@ -12619,6 +12619,11 @@
         },
         "required": ["employmentId", "effectiveFrom"]
       },
+      "AudienceSizeBody": {
+        "type": "object",
+        "properties": { "audience": { "$ref": "#/components/schemas/AnnouncementAudienceBody" } },
+        "required": ["audience"]
+      },
       "AuthorizeDownloadBody": {
         "type": "object",
         "properties": { "documentVersionId": { "type": "string" } }
@@ -16741,6 +16746,26 @@
         },
         "required": ["component", "weightBasisPoints"]
       },
+      "UpdateAnnouncementBody": {
+        "type": "object",
+        "properties": {
+          "title": { "$ref": "#/components/schemas/AnnouncementTitleBody" },
+          "body": { "$ref": "#/components/schemas/AnnouncementTextBody" },
+          "audience": { "$ref": "#/components/schemas/AnnouncementAudienceBody" },
+          "delivery": {
+            "type": "string",
+            "enum": ["draft", "now", "later"],
+            "description": "Save as draft, send now, or send later."
+          },
+          "publishAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When to send it, for `later`."
+          },
+          "expectedVersion": { "type": "number", "minimum": 1 }
+        },
+        "required": ["title", "body", "audience", "delivery", "expectedVersion"]
+      },
       "UpdateCourseBody": {
         "type": "object",
         "properties": {
@@ -16835,6 +16860,11 @@
         },
         "required": ["expectedVersion", "reasonCode"]
       },
+      "WithdrawAnnouncementBody": {
+        "type": "object",
+        "properties": { "expectedVersion": { "type": "number", "minimum": 1 } },
+        "required": ["expectedVersion"]
+      },
       "WithdrawClaimBody": {
         "type": "object",
         "properties": {
@@ -16861,6 +16891,25 @@
           "reason": { "type": "string", "example": "Took a role in another group" }
         },
         "required": ["expectedVersion", "reason"]
+      },
+      "WriteAnnouncementBody": {
+        "type": "object",
+        "properties": {
+          "title": { "$ref": "#/components/schemas/AnnouncementTitleBody" },
+          "body": { "$ref": "#/components/schemas/AnnouncementTextBody" },
+          "audience": { "$ref": "#/components/schemas/AnnouncementAudienceBody" },
+          "delivery": {
+            "type": "string",
+            "enum": ["draft", "now", "later"],
+            "description": "Save as draft, send now, or send later."
+          },
+          "publishAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When to send it, for `later`."
+          }
+        },
+        "required": ["title", "body", "audience", "delivery"]
       },
       "WriteNoteBody": {
         "type": "object",
