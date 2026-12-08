@@ -1119,3 +1119,33 @@ class OwnLoan {
   final Money? remaining;
   final List<LoanMonth> months;
 }
+
+/// One company announcement meant for the reader, as `GET /me/announcements` answers it (owner,
+/// 8 Dec 2026). [read] is the reader's own mark; nobody else ever sees it.
+class Announcement {
+  const Announcement({
+    required this.id,
+    required this.title,
+    required this.body,
+    required this.sentAt,
+    required this.read,
+  });
+
+  factory Announcement.from(Json map) => Announcement(
+    id: _string(map['announcementId']),
+    title: Bilingual.from(map['title']),
+    body: Bilingual.from(map['body']),
+    sentAt: _instant(map['sentAt']) ?? DateTime.now(),
+    read: map['read'] == true,
+  );
+
+  static List<Announcement> list(Object? json) => _items(json).map(Announcement.from).toList();
+
+  final String id;
+  final Bilingual title;
+  final Bilingual body;
+  final DateTime sentAt;
+  final bool read;
+
+  Announcement opened() => Announcement(id: id, title: title, body: body, sentAt: sentAt, read: true);
+}

@@ -372,7 +372,12 @@ class AppState extends ChangeNotifier {
   }
 
   void _openFromPush(String screen) {
-    _openTab = screen == 'approvals' ? 'team' : 'leave';
+    _openTab = switch (screen) {
+      'approvals' => 'team',
+      // An announcement opens Home with the announcements list on top (owner, 8 Dec 2026).
+      'announcements' => 'announcements',
+      _ => 'leave',
+    };
     foregroundPush.value = null;
     _refreshScreens();
     notifyListeners();

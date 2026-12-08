@@ -17,6 +17,7 @@ import '../widgets/punch_choices.dart';
 import '../widgets/request_timeline.dart';
 import '../widgets/waiting_bell.dart';
 import 'ask_leave_sheet.dart';
+import 'announcements_screen.dart';
 import 'ask_letter_sheet.dart';
 import 'attendance_screen.dart';
 import 'my_requests_screen.dart';
@@ -33,6 +34,7 @@ class HomeData {
     this.latestPayslip,
     this.waitingForMe = 0,
     this.letters,
+    this.announcements = const [],
   });
 
   final MyAttendance? attendance;
@@ -45,6 +47,9 @@ class HomeData {
 
   /// My letters, when my company lets me ask for them (`letter.request-own`).
   final OwnLetters? letters;
+
+  /// Announcements meant for me (owner, 8 Dec 2026); Home shows the newest unopened one.
+  final List<Announcement> announcements;
 
   bool get canAskForLetter => (letters?.linked ?? false) && letters!.types.isNotEmpty;
 
@@ -61,6 +66,7 @@ class HomeData {
     final letters = app.canAskForLetters
         ? api.get('/me/letters', OwnLetters.from)
         : Future.value(const ApiNotAllowed<OwnLetters>());
+    final announcements = loadAnnouncements(app);
     final a = await attendance;
     T? ok<T>(ApiResult<T> r) => r is ApiOk<T> ? r.value : null;
     final slips = ok(await payslips) ?? const [];
@@ -74,6 +80,7 @@ class HomeData {
       // The same rule as My team's list: only requests and claims on the line manager's own step.
       waitingForMe: team == null ? 0 : (ok(await team)?.waitingItems(app).length ?? app.waiting.length),
       letters: ok(await letters),
+      announcements: ok(await announcements) ?? const [],
     );
   }
 }
@@ -205,6 +212,8 @@ class _HomeScreenState extends State<HomeScreen> {
                       await app.location.openSettings();
                     },
                   ),
+                  // A new announcement sits under the clock-in card until it is opened (owner, 8 Dec 2026).
+                  if (data != null) AnnouncementHomeCard(announcements: data.announcements, onChanged: _reload),
                   // Each kind in its own section, cards of one size (owner, 8 Dec 2026: design approved).
                   if (data != null) ...[
                     _sectionTitle(app, app.s.myPay),
