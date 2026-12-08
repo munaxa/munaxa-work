@@ -310,7 +310,29 @@
       "jo-overtime-125": "Overtime (working day)",
       "jo-overtime-150": "Overtime (rest day or holiday)",
       "jo-leave-payout": "Unused leave paid",
-      "jo-end-of-service": "End of service pay"
+      "jo-end-of-service": "End of service pay",
+      "loan": "Loan instalment",
+      "salary-advance": "Salary advance instalment"
+    }
+  },
+  "loans": {
+    "heading": "My loans and advances",
+    "lead": "What you owe, what payroll has taken, and the months still to come.",
+    "none": "You have no loans.",
+    "amount": "Amount",
+    "instalments": "Instalments",
+    "repaid": "Repaid",
+    "remaining": "Still owed",
+    "taken": "taken",
+    "due": "due",
+    "unknown": "What was repaid cannot be shown just now.",
+    "kind": {
+      "loan": "Loan",
+      "advance": "Salary advance"
+    },
+    "state": {
+      "active": "Being repaid",
+      "cancelled": "Cancelled"
     }
   }
 }

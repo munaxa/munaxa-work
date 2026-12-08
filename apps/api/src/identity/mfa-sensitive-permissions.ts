@@ -31,6 +31,8 @@ const BULK = /\.(export|import)$/;
 const SENSITIVE_MODULES: ReadonlySet<string> = new Set([
   'compensation',
   'payroll',
+  // Loans and advances: what an employee owes (8 Dec 2026). Their own stays `-own`.
+  'loans',
   'document',
   'relations',
 ]);

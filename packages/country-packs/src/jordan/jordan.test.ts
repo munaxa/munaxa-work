@@ -17,6 +17,7 @@ import {
   OVERTIME_RATES,
   UNUSED_LEAVE_ON_LEAVING,
   END_OF_SERVICE_PAY,
+  ADVANCE_INSTALMENT_CAPS,
   END_OF_SERVICE_TAX,
   SSC_CEILINGS,
   SSC_HAZARDOUS_SURCHARGE,
@@ -59,6 +60,7 @@ describe('rule register', () => {
     overtime: OVERTIME_RATES,
     unusedLeave: UNUSED_LEAVE_ON_LEAVING,
     endOfServicePay: END_OF_SERVICE_PAY,
+    advanceInstalment: ADVANCE_INSTALMENT_CAPS,
     endOfServiceTax: END_OF_SERVICE_TAX,
     ...Object.fromEntries(
       [

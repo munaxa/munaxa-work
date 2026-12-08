@@ -474,6 +474,65 @@ class FakeBackend {
           },
         ],
       }),
+      ('GET', '/me/loans') => _json({
+        'items': [
+          {
+            'loanId': 'loan-1',
+            'kind': 'advance',
+            'state': 'active',
+            'amount': {
+              'amountMinor': '300000',
+              'currencyCode': 'JOD',
+              'currencyExponent': 3,
+            },
+            'instalmentCount': 3,
+            'instalment': {
+              'amountMinor': '100000',
+              'currencyCode': 'JOD',
+              'currencyExponent': 3,
+            },
+            'repaymentsKnown': true,
+            'repaid': {
+              'amountMinor': '100000',
+              'currencyCode': 'JOD',
+              'currencyExponent': 3,
+            },
+            'remaining': {
+              'amountMinor': '200000',
+              'currencyCode': 'JOD',
+              'currencyExponent': 3,
+            },
+            'repayments': [
+              {
+                'period': '2026-11',
+                'amount': {
+                  'amountMinor': '100000',
+                  'currencyCode': 'JOD',
+                  'currencyExponent': 3,
+                },
+              },
+            ],
+            'upcoming': [
+              {
+                'period': '2026-12',
+                'amount': {
+                  'amountMinor': '100000',
+                  'currencyCode': 'JOD',
+                  'currencyExponent': 3,
+                },
+              },
+              {
+                'period': '2027-01',
+                'amount': {
+                  'amountMinor': '100000',
+                  'currencyCode': 'JOD',
+                  'currencyExponent': 3,
+                },
+              },
+            ],
+          },
+        ],
+      }),
       ('GET', '/me/payroll/payslips/p-1') => _json({
         'payrollResultId': 'p-1',
         'periodStart': '2026-11-01',

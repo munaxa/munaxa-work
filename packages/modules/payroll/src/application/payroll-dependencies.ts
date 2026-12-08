@@ -13,6 +13,7 @@ import type {
   OrganizationSourcePort,
 } from './cross-module-ports.js';
 import type { PayslipHeaderPort } from './payslip-header-port.js';
+import type { LoanSourcePort } from './loan-source-port.js';
 
 /**
  * Everything this module's use cases need, injected once.
@@ -64,6 +65,8 @@ export interface PayrollDependencies {
    * the payslip with the details blank.
    */
   readonly payslipHeader?: PayslipHeaderPort;
+  /** Loans and advances being repaid (8 Dec 2026). Absent: nothing is owed. */
+  readonly loans?: LoanSourcePort;
   /**
    * The countries whose statutory profile can be recorded, each with the pack's validator. A
    * country without one is refused rather than stored unread.

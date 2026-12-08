@@ -14,6 +14,7 @@ import type { Asking } from './asking.js';
 import { PayrollCompensationSource, PayrollEmploymentSource } from './payroll-sources.js';
 import { PayrollAudienceDirectory } from './payroll-audience.js';
 import { PayslipHeaderSource } from './payslip-header-source.js';
+import { PayrollLoanSource } from './payroll-loan-source.js';
 import {
   PayrollAttendanceSource,
   PayrollLeaveSource,
@@ -106,4 +107,6 @@ export const payrollModuleFor = (
     audience: new PayrollAudienceDirectory(dispatcher),
     // The employee details printed on a payslip document, each from the module that owns it.
     payslipHeader: new PayslipHeaderSource(dispatcher),
+    // Loans and advances being repaid, from Loans' published terms (8 Dec 2026).
+    loans: new PayrollLoanSource(dispatcher),
   });

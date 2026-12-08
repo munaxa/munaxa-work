@@ -1,0 +1,24 @@
+{
+  "loans": {
+    "kind": {
+      "advance": "Salary advance",
+      "loan": "Loan"
+    },
+    "rejection": {
+      "loan_already_cancelled": "This loan is already cancelled.",
+      "loan_amount_invalid": "Enter an amount above zero, with no more decimals than the currency has.",
+      "loan_currency_unknown": "That currency code is not recognised.",
+      "loan_employment_unknown": "That employee could not be found.",
+      "loan_first_period_invalid": "Choose the first month to repay, as year and month.",
+      "loan_has_repayments": "Payroll has already taken instalments for this loan, so it cannot be cancelled.",
+      "loan_instalments_invalid": "Choose between 1 and 120 monthly instalments.",
+      "loan_kind_unknown": "Choose a loan or a salary advance.",
+      "loan_note_too_long": "Keep the note to 300 characters.",
+      "loan_repayments_unknown": "Payroll could not be checked just now. Try again."
+    },
+    "state": {
+      "active": "Being repaid",
+      "cancelled": "Cancelled"
+    }
+  }
+}

@@ -74,6 +74,14 @@ export type {
   UploadCompanyLogo,
 } from './application/company-logo.use-case.js';
 export { LOGO_MAX_BYTES, LOGO_MEDIA_TYPES } from './domain/company-logo.js';
+export type { LoanSourcePort, LoanTerms } from './application/loan-source-port.js';
+export { noLoans } from './application/loan-source-port.js';
+export type {
+  LoanRepaymentView,
+  ReadLoanRepayments,
+} from './application/loan-repayment-queries.js';
+export { MAX_LOANS_PER_ASK } from './application/loan-repayment-queries.js';
+export type { InstalmentCap } from './domain/loan-deductions.js';
 export type {
   StatutoryProfileCheck,
   StatutoryProfileFacts,

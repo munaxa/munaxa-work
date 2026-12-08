@@ -4,6 +4,8 @@ import { jordanProfileFromDocument } from './profile-document.js';
 import { addedEarnings, endOfServiceTaxLineOf, money } from './added-earnings.js';
 import { endOfServiceTax } from './end-of-service.js';
 import { JORDAN_PACK_ID, JORDAN_PACK_VERSION } from './pack-version.js';
+import { ADVANCE_INSTALMENT_CAPS } from './labour-rules.js';
+import { ruleInForce } from '../core/rules.js';
 
 /**
  * The Jordan pack as Payroll's `CountryRulePort`.
@@ -40,6 +42,11 @@ export const JORDAN_DEDUCTION_CODES = {
 
 export interface JordanCountryRulePort {
   readonly apply: (input: PortInput) => PortOutput | undefined;
+  /** Labour Law Art. 47(A): one loan or advance instalment takes at most 10% of the wage. */
+  readonly instalmentCap: (
+    countryCode: string,
+    periodEnd: string,
+  ) => { readonly basisPoints: number; readonly ruleId: string } | undefined;
 }
 
 export const jordanCountryRules = (
@@ -91,6 +98,13 @@ export const jordanCountryRules = (
         ],
       }
     );
+  },
+  instalmentCap: (countryCode, periodEnd) => {
+    if (countryCode !== 'JO') return undefined;
+    const rule = ruleInForce(ADVANCE_INSTALMENT_CAPS, periodEnd);
+    return rule === undefined
+      ? undefined
+      : { basisPoints: rule.value.basisPoints, ruleId: rule.ruleId };
   },
 });
 

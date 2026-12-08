@@ -84,10 +84,17 @@ export interface CountryRuleOutput {
 }
 
 export type { StatutoryLineDetail } from './payroll-lines.js';
+import type { InstalmentCap } from './loan-deductions.js';
+export type { InstalmentCap } from './loan-deductions.js';
 
 export interface CountryRulePort {
   /** The pack in force for a country at a version, or nothing where none is configured. */
   apply(input: CountryRuleInput): CountryRuleOutput | undefined;
+  /**
+   * The most one loan or advance instalment may take from a month's wage, where the country's law
+   * states it (Jordan: Labour Law Art. 47(A), 10%). Absent: no cap beyond net pay itself.
+   */
+  instalmentCap?(countryCode: string, periodEnd: string): InstalmentCap | undefined;
 }
 
 /**

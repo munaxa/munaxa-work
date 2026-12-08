@@ -5,9 +5,10 @@ import '../../api/work_api.dart';
 import '../../app/app_state.dart';
 import '../../theme/theme.dart';
 import '../widgets/common.dart';
+import 'loans_section.dart';
 import 'payslip_screen.dart';
 
-/// My payslips: the latest one large, the earlier ones below. Kept out of screenshots.
+/// My payslips: the latest one large, the earlier ones below, then my loans. Kept out of screenshots.
 class PayScreen extends StatefulWidget {
   const PayScreen({super.key});
 
@@ -40,6 +41,7 @@ class _PayScreenState extends State<PayScreen> {
           null => [const Skeleton()],
           ApiOk(:final value) when value.isEmpty => [
             StatusPanel(message: app.s.noPayslips, icon: Icons.receipt_long_outlined),
+            const LoansSection(),
           ],
           ApiOk(:final value) => _list(context, app, value),
           _ => [StatusPanel(message: problemText(app, result), onRetry: reload)],
@@ -113,6 +115,7 @@ class _PayScreenState extends State<PayScreen> {
           ),
         ),
       ],
+      const LoansSection(),
       Note(s.payPrivacy, icon: Icons.lock_outline),
     ];
   }

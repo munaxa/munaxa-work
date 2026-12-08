@@ -31,7 +31,7 @@ ADRs updated.
 | 8   | Attendance                  | [`09_PHASE_8_ATTENDANCE.md`](../work%20prompts/09_PHASE_8_ATTENDANCE.md)                              | Awaiting approval |
 | 9   | Leave                       | [`10_PHASE_9_LEAVE.md`](../work%20prompts/10_PHASE_9_LEAVE.md)                                        | Complete    |
 | 10  | Compensation                | [`11_PHASE_10_COMPENSATION.md`](../work%20prompts/11_PHASE_10_COMPENSATION.md)                        | Complete    |
-| 10.1| Loans & advances            | [`11A_PHASE_10.1_LOANS_ADVANCES.md`](../work%20prompts/11A_PHASE_10.1_LOANS_ADVANCES.md)              | Not started |
+| 10.1| Loans & advances            | [`11A_PHASE_10.1_LOANS_ADVANCES.md`](../work%20prompts/11A_PHASE_10.1_LOANS_ADVANCES.md)              | HR-recorded loans (ADR-0095) |
 | 11  | Payroll engine              | [`12_PHASE_11_PAYROLL_ENGINE.md`](../work%20prompts/12_PHASE_11_PAYROLL_ENGINE.md)                    | Complete    |
 | 11.1| Statutory & country packs   | [`12A_PHASE_11.1_STATUTORY_COUNTRY_PACKS.md`](../work%20prompts/12A_PHASE_11.1_STATUTORY_COUNTRY_PACKS.md) | Not started |
 | 11.2| Offboarding & settlement    | [`12B_PHASE_11.2_OFFBOARDING.md`](../work%20prompts/12B_PHASE_11.2_OFFBOARDING.md)                    | Not started |

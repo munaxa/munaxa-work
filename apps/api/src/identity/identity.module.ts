@@ -59,6 +59,7 @@ import {
 } from '../compensation/compensation.composition.js';
 import { DeferredPayrollDispatcher, payrollModuleFor } from '../payroll/payroll.composition.js';
 import { assetsModuleFor } from '../assets/assets.composition.js';
+import { loansModuleFor } from '../loans/loans.composition.js';
 import { integrationsProvider } from '../integrations/integrations.provider.js';
 import {
   permissionAwareModulesProvider,
@@ -259,6 +260,9 @@ import { LicensingGate } from '../licensing/licensing.gate.js';
         // under a bounded grant and answering one boolean. It is read by nobody — Offboarding will
         // pull custody through the published contract when Checkpoint 4 gives it one to pull.
         registry.register(assetsModuleFor(unitOfWork, senders.payroll));
+        // Loans (8 Dec 2026): reads Employment, Payroll and Identity under bounded grants, and is
+        // read by Payroll through `loans.payroll-terms`. It writes to nothing outside itself.
+        registry.register(loansModuleFor(unitOfWork, senders.payroll));
         return registry;
       },
     },

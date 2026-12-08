@@ -6,6 +6,7 @@ import type {
   EmploymentFacts,
   EmploymentSnapshot,
   LeaveFacts,
+  LoanFacts,
 } from '../domain/payroll-snapshot.js';
 import type { StatutoryProfileFacts } from '../domain/statutory-profile.js';
 import type { StoredDigests } from '../application/payroll-ports.js';
@@ -134,6 +135,8 @@ export interface SnapshotRow {
   readonly leave_facts: LeaveFacts | null;
   /** Absent on rows written before profiles existed: the column was added later, nullable. */
   readonly statutory_facts?: readonly StatutoryProfileFacts[] | null;
+  /** Loans being repaid, or `{ unknown: true }` when Loans could not be asked (8 Dec 2026). */
+  readonly loan_facts?: readonly LoanFacts[] | { readonly unknown: true } | null;
   readonly employment_version: number | null;
   readonly compensation_digest: string | null;
   readonly compensation_version: number | null;
@@ -199,8 +202,16 @@ export const snapshotState = (row: SnapshotRow): EmploymentSnapshot => ({
   ...(row.statutory_facts === null || row.statutory_facts === undefined
     ? {}
     : { statutoryProfiles: row.statutory_facts }),
+  ...loansOf(row.loan_facts),
   capturedAt: row.captured_at,
 });
+
+const loansOf = (
+  facts: SnapshotRow['loan_facts'],
+): Pick<EmploymentSnapshot, 'loans' | 'loansUnknown'> => {
+  if (facts === null || facts === undefined) return {};
+  return Array.isArray(facts) ? { loans: facts } : { loansUnknown: true };
+};
 
 const parsedCompensation = (facts: SerializedCompensation): CompensationFacts => ({
   ...facts,

@@ -1,0 +1,24 @@
+{
+  "loans": {
+    "kind": {
+      "advance": "سلفة على الراتب",
+      "loan": "قرض"
+    },
+    "rejection": {
+      "loan_already_cancelled": "هذا القرض ملغى مسبقًا.",
+      "loan_amount_invalid": "أدخل مبلغًا أكبر من صفر، دون منازل عشرية أكثر مما للعملة.",
+      "loan_currency_unknown": "رمز العملة غير معروف.",
+      "loan_employment_unknown": "تعذّر العثور على هذا الموظف.",
+      "loan_first_period_invalid": "اختر شهر أول قسط بالسنة والشهر.",
+      "loan_has_repayments": "اقتطع نظام الرواتب أقساطًا من هذا القرض، فلا يمكن إلغاؤه.",
+      "loan_instalments_invalid": "اختر من 1 إلى 120 قسطًا شهريًا.",
+      "loan_kind_unknown": "اختر قرضًا أو سلفة على الراتب.",
+      "loan_note_too_long": "اجعل الملاحظة في حدود 300 حرف.",
+      "loan_repayments_unknown": "تعذّر التحقق من الرواتب الآن. حاول مرة أخرى."
+    },
+    "state": {
+      "active": "قيد السداد",
+      "cancelled": "ملغى"
+    }
+  }
+}

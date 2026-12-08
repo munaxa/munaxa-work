@@ -981,3 +981,99 @@ class Claim {
     return null;
   }
 }
+
+/// An amount the Loans module sends in minor units (`"150000"` with exponent 3), as the exact
+/// decimal the rest of the app shows (`"150.000"`); never re-calculated with doubles.
+Money moneyFromMinor(Object? json) {
+  final map = _map(json);
+  final minor = _string(map['amountMinor'], '0');
+  final exponent = _int(map['currencyExponent']);
+  final currency = _string(map['currencyCode']);
+  final negative = minor.startsWith('-');
+  final digits = (negative ? minor.substring(1) : minor).padLeft(
+    exponent + 1,
+    '0',
+  );
+  final whole = digits.substring(0, digits.length - exponent);
+  final text = exponent == 0
+      ? whole
+      : '$whole.${digits.substring(digits.length - exponent)}';
+  return Money(amount: negative ? '-$text' : text, currency: currency);
+}
+
+/// One month of a loan's schedule: taken by a finalized payroll, or still due.
+class LoanMonth {
+  const LoanMonth({
+    required this.period,
+    required this.amount,
+    required this.taken,
+  });
+
+  final String period;
+  final Money amount;
+  final bool taken;
+}
+
+/// One of the reader's loans or salary advances, as `GET /me/loans` answers it.
+class OwnLoan {
+  const OwnLoan({
+    required this.id,
+    required this.kind,
+    required this.state,
+    required this.amount,
+    required this.instalmentCount,
+    required this.instalment,
+    required this.repaymentsKnown,
+    this.repaid,
+    this.remaining,
+    this.months = const [],
+  });
+
+  factory OwnLoan.from(Json map) {
+    List<LoanMonth> months(Object? value, bool taken) => _items(value)
+        .map(
+          (m) => LoanMonth(
+            period: _string(m['period']),
+            amount: moneyFromMinor(m['amount']),
+            taken: taken,
+          ),
+        )
+        .toList();
+    final known = map['repaymentsKnown'] == true;
+    return OwnLoan(
+      id: _string(map['loanId']),
+      kind: _string(map['kind']),
+      state: _string(map['state']),
+      amount: moneyFromMinor(map['amount']),
+      instalmentCount: _int(map['instalmentCount']),
+      instalment: moneyFromMinor(map['instalment']),
+      repaymentsKnown: known,
+      repaid: known ? moneyFromMinor(map['repaid']) : null,
+      remaining: known ? moneyFromMinor(map['remaining']) : null,
+      months: [
+        ...months(map['repayments'], true),
+        ...months(map['upcoming'], false),
+      ],
+    );
+  }
+
+  static List<OwnLoan> list(Object? json) =>
+      _items(json).map(OwnLoan.from).toList();
+
+  final String id;
+
+  /// `loan` or `advance`.
+  final String kind;
+
+  /// `active` or `cancelled`.
+  final String state;
+  final Money amount;
+  final int instalmentCount;
+  final Money instalment;
+
+  /// False when payroll could not say what was repaid; then [repaid] and [remaining] are null.
+  final bool repaymentsKnown;
+  final Money? repaid;
+  final Money? remaining;
+  final List<LoanMonth> months;
+}

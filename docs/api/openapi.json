@@ -5771,6 +5771,78 @@
         "tags": ["letters"]
       }
     },
+    "/api/v1/loans": {
+      "get": {
+        "operationId": "LoansController_list_v1",
+        "parameters": [
+          {
+            "name": "employmentId",
+            "required": true,
+            "in": "query",
+            "schema": { "type": "string" }
+          },
+          { "name": "state", "required": true, "in": "query", "schema": { "type": "string" } },
+          { "name": "page", "required": true, "in": "query", "schema": { "type": "string" } },
+          { "name": "size", "required": true, "in": "query", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "" },
+          "403": { "description": "The caller lacks the permission the operation requires." }
+        },
+        "summary": "Loans and advances, newest first, with what is repaid and owed",
+        "tags": ["loans"]
+      },
+      "post": {
+        "operationId": "LoansController_record_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/RecordLoanBody" } }
+          }
+        },
+        "responses": {
+          "201": { "description": "" },
+          "403": { "description": "The caller lacks the permission the operation requires." }
+        },
+        "summary": "Record a loan or salary advance, repaid in monthly instalments",
+        "tags": ["loans"]
+      }
+    },
+    "/api/v1/loans/{loanId}": {
+      "get": {
+        "operationId": "LoansController_read_v1",
+        "parameters": [
+          { "name": "loanId", "required": true, "in": "path", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "" },
+          "403": { "description": "The caller lacks the permission the operation requires." }
+        },
+        "summary": "One loan: repayments taken and the months still to come",
+        "tags": ["loans"]
+      }
+    },
+    "/api/v1/loans/{loanId}/cancel": {
+      "post": {
+        "operationId": "LoansController_cancel_v1",
+        "parameters": [
+          { "name": "loanId", "required": true, "in": "path", "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/CancelLoanBody" } }
+          }
+        },
+        "responses": {
+          "201": { "description": "" },
+          "403": { "description": "The caller lacks the permission the operation requires." }
+        },
+        "summary": "Cancel a loan recorded by mistake, before anything was repaid",
+        "tags": ["loans"]
+      }
+    },
     "/api/v1/me/attendance": {
       "get": {
         "operationId": "MyAttendanceController_read_v1",
@@ -6094,6 +6166,18 @@
           "409": { "description": "No employment is linked to this sign-in." }
         },
         "summary": "Ask for a letter. The letter type decides whether HR approves it",
+        "tags": ["self-service"]
+      }
+    },
+    "/api/v1/me/loans": {
+      "get": {
+        "operationId": "MyLoansController_mine_v1",
+        "parameters": [],
+        "responses": {
+          "200": { "description": "" },
+          "403": { "description": "The caller lacks loans.loan.read-own." }
+        },
+        "summary": "My loans and advances: what I owe and when it clears",
         "tags": ["self-service"]
       }
     },
@@ -12309,6 +12393,14 @@
         "properties": { "expectedVersion": { "type": "number" } },
         "required": ["expectedVersion"]
       },
+      "CancelLoanBody": {
+        "type": "object",
+        "properties": {
+          "reason": { "type": "string", "maxLength": 300 },
+          "expectedVersion": { "type": "number", "minimum": 1 }
+        },
+        "required": ["reason", "expectedVersion"]
+      },
       "CancelOnboardingBody": {
         "type": "object",
         "properties": {
@@ -15507,6 +15599,38 @@
           "acknowledgedDuplicates": { "type": "boolean" }
         },
         "required": ["identifierType", "value"]
+      },
+      "RecordLoanBody": {
+        "type": "object",
+        "properties": {
+          "employmentId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The employment repaying it. Never a person."
+          },
+          "kind": { "type": "string", "enum": ["loan", "advance"] },
+          "currencyCode": { "type": "string", "example": "JOD", "pattern": "^[A-Z]{3}$" },
+          "amount": {
+            "type": "string",
+            "example": "1500.000",
+            "description": "A decimal amount in the currency."
+          },
+          "instalmentCount": { "type": "number", "minimum": 1, "maximum": 120 },
+          "firstPeriod": {
+            "type": "string",
+            "example": "2027-01",
+            "description": "The first pay month an instalment is taken."
+          },
+          "note": { "type": "string", "maxLength": 300 }
+        },
+        "required": [
+          "employmentId",
+          "kind",
+          "currencyCode",
+          "amount",
+          "instalmentCount",
+          "firstPeriod"
+        ]
       },
       "RecordNameBody": {
         "type": "object",

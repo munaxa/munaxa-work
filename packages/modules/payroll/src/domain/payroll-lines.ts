@@ -72,6 +72,17 @@ export interface CalculationDetail {
   readonly statutorySourceCode?: string;
   /** How a country pack produced the line: rules, explanation, employer share. */
   readonly statutory?: StatutoryLineDetail;
+  /** A loan or advance repayment: which loan, and what was owed when the run was captured. */
+  readonly loan?: LoanLineDetail;
+}
+
+export interface LoanLineDetail {
+  readonly loanId: string;
+  readonly instalmentMinor: string;
+  readonly repaidBeforeMinor: string;
+  readonly remainingBeforeMinor: string;
+  readonly capBasisPoints?: number;
+  readonly capRuleId?: string;
 }
 
 export interface EarningLine {

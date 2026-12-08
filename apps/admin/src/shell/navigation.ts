@@ -85,6 +85,7 @@ export const SCREEN_PERMISSIONS: Readonly<Record<string, string | readonly strin
   documents: 'document.read',
   letters: 'letter.read',
   assets: 'assets.asset.read',
+  loans: 'loans.loan.read',
   organizationSetup: [
     'organization.tenant-settings.manage',
     'organization.unit-type.manage',
@@ -188,6 +189,8 @@ export const NAVIGATION: readonly NavigationSection[] = [
         { label: 'admin.nav.payroll' },
       ),
       screen('compensation'),
+      // Owner, 8 Dec 2026: HR records loans and advances; payroll deducts them.
+      screen('loans'),
     ],
   },
   {

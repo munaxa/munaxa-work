@@ -22,6 +22,8 @@ const SALARY_BEARING = [
   'compensation.plan.publish',
   'compensation.read',
   'letter.include-salary',
+  'loans.loan.manage',
+  'loans.loan.read',
   'payroll.accounting',
   'payroll.adjust',
   'payroll.approve',
@@ -64,6 +66,15 @@ describe('salary role (ADR-0088)', () => {
   it('keeps them for the same person once they also hold the salary role', () => {
     const grants = ['people.person.read', 'compensation.read', 'payroll.read-result', SALARY_VIEW];
     expect([...session(grants).usable].sort()).toEqual([...grants].sort());
+  });
+
+  it('drops loans from HR without the salary role, since repayments show pay (review M-1)', () => {
+    const hrManager = ['people.person.read', 'loans.loan.read', 'loans.loan.manage'];
+    expect([...session(hrManager).usable]).toEqual(['people.person.read']);
+    expect([...session([...hrManager, SALARY_VIEW]).usable].sort()).toEqual(
+      [...hrManager, SALARY_VIEW].sort(),
+    );
+    expect([...session(['loans.loan.read-own']).usable]).toEqual(['loans.loan.read-own']);
   });
 
   it('gives the salary role alone no pay permission', () => {

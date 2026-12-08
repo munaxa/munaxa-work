@@ -53,7 +53,7 @@ const emitted = (...args: readonly string[]): readonly string[] =>
 
 describe('the declared catalogue', () => {
   it('holds every permission Work declares', () => {
-    expect(WORK_PERMISSION_CATALOGUE.size).toBe(292);
+    expect(WORK_PERMISSION_CATALOGUE.size).toBe(295);
   });
 
   it('is sorted and free of duplicates when listed', () => {
@@ -71,10 +71,10 @@ describe('the declared catalogue', () => {
     }
   });
 
-  it('spans the eighteen modules', () => {
+  it('spans the nineteen modules', () => {
     const modules = new Set(workPermissionCatalogue().map((p) => p.split('.')[0]));
 
-    expect(modules.size).toBe(18);
+    expect(modules.size).toBe(19);
   });
 });
 

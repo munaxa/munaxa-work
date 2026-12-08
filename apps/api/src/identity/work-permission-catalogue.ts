@@ -8,6 +8,7 @@ import { ALL_IDENTITY_PERMISSIONS } from '@work/identity';
 import { ALL_LEARNING_PERMISSIONS } from '@work/learning';
 import { ALL_LEAVE_PERMISSIONS } from '@work/leave';
 import { ALL_LETTERS_PERMISSIONS } from '@work/letters';
+import { ALL_LOANS_PERMISSIONS } from '@work/loans';
 import { ALL_ONBOARDING_PERMISSIONS } from '@work/onboarding';
 import { ALL_ORGANIZATION_PERMISSIONS } from '@work/organization';
 import { ALL_PAYROLL_PERMISSIONS } from '@work/payroll';
@@ -47,6 +48,7 @@ const DECLARED: readonly (readonly string[])[] = [
   ALL_LEARNING_PERMISSIONS,
   ALL_LEAVE_PERMISSIONS,
   ALL_LETTERS_PERMISSIONS,
+  ALL_LOANS_PERMISSIONS,
   ALL_ONBOARDING_PERMISSIONS,
   ALL_ORGANIZATION_PERMISSIONS,
   ALL_PAYROLL_PERMISSIONS,
