@@ -51,6 +51,7 @@
       "balances": "Balances",
       "claims": "Overtime and expenses",
       "pay": "Pay",
+      "announcements": "Announcements",
       "profile": "My profile"
     }
   },
@@ -346,5 +347,12 @@
       "active": "Being repaid",
       "cancelled": "Cancelled"
     }
+  },
+  "announcements": {
+    "heading": "Announcements",
+    "empty": "No announcements for you yet.",
+    "notOffered": "Announcements are not offered to your role.",
+    "from": "HR",
+    "unread": "Not opened yet"
   }
 }

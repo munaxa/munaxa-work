@@ -11,6 +11,7 @@ export const TABS = [
   'balances',
   'claims',
   'pay',
+  'announcements',
   'profile',
 ] as const;
 export type Tab = (typeof TABS)[number];
@@ -22,6 +23,7 @@ const PATHS: Readonly<Record<Tab, string>> = {
   balances: '/balances',
   claims: '/claims',
   pay: '/pay',
+  announcements: '/announcements',
   profile: '/profile',
 };
 
