@@ -30,6 +30,7 @@ import {
   type OrganizationSourcePort,
   type SourceAnswer,
 } from './cross-module-ports.js';
+import type { PayslipHeaderPort } from './payslip-header-port.js';
 
 /**
  * The harness the application suites run against: the real module, the real dispatcher, the real
@@ -121,6 +122,7 @@ export interface HarnessOptions {
   readonly countryRules?: CountryRulePort;
   readonly countryCode?: string;
   readonly statutoryProfiles?: StatutoryProfileValidators;
+  readonly payslipHeader?: PayslipHeaderPort;
 }
 
 export const harnessFor = (options: HarnessOptions = {}): Harness => {
@@ -187,6 +189,7 @@ const assembled = (options: HarnessOptions, fakes: Fakes): Harness => {
       : { statutoryProfiles: options.statutoryProfiles }),
     clock,
     audience: { ownEmployment: () => Promise.resolve(me) },
+    ...(options.payslipHeader === undefined ? {} : { payslipHeader: options.payslipHeader }),
   });
 
   for (const handler of module.commands ?? []) dispatcher.registerCommand(handler);

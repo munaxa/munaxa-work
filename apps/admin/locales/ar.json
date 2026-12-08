@@ -708,7 +708,9 @@
       "personalDaysCleared": "عاد هذا الموظف إلى اتباع القاعدة.",
       "leaveDaysSet": "تم تحديد أيام الإجازة.",
       "payrollAccountsSaved": "تم حفظ الحسابات. ستُقيَّد عليها دورة الرواتب النهائية القادمة.",
-      "payrollOvertimeSaved": "تم حفظ إعداد أجر العمل الإضافي."
+      "payrollOvertimeSaved": "تم حفظ إعداد أجر العمل الإضافي.",
+      "companyLogoSaved": "تم حفظ شعار الشركة.",
+      "companyLogoRemoved": "تمت إزالة شعار الشركة."
     },
     "unit": {
       "day": {
@@ -1925,6 +1927,46 @@
       "cut": "تعذرت قراءة بعض السجلات؛ قد تنقص بعض الأشهر. حاول مرة أخرى.",
       "issuedOn": "تاريخ الإصدار",
       "signature": "توقيع صاحب العمل وختمه"
+    },
+    "payrollLogo": {
+      "title": "شعار الشركة على قسائم الرواتب",
+      "lead": "يُطبع أعلى كل قسيمة راتب. ملف PNG أو JPEG بحجم 512 كيلوبايت كحد أقصى. الشعار الجديد يحل محل القديم.",
+      "submit": "حفظ الشعار",
+      "remove": "إزالة الشعار"
+    },
+    "payslipDocument": {
+      "title": "قسيمة راتب",
+      "month": "راتب شهر {month}",
+      "download": "تنزيل PDF",
+      "employeeCode": "رقم الموظف",
+      "employeeName": "اسم الموظف",
+      "department": "القسم",
+      "position": "المسمى الوظيفي",
+      "site": "موقع العمل",
+      "remote": "عن بُعد",
+      "hireDate": "تاريخ التعيين",
+      "salaryMonth": "شهر الراتب",
+      "attendedDays": "أيام الحضور",
+      "income": "الدخل",
+      "deductions": "الاقتطاعات",
+      "amount": "المبلغ ({currency})",
+      "totalIncome": "إجمالي الدخل",
+      "totalDeductions": "إجمالي الاقتطاعات",
+      "net": "صافي الراتب",
+      "deposited": "حُوّل إلى الحساب البنكي بتاريخ {date}",
+      "footer": "صادرة عن Munaxa Work.",
+      "codes": {
+        "salary": "الراتب الأساسي",
+        "jo-ssc-employee": "اقتطاع الضمان الاجتماعي",
+        "jo-income-tax": "ضريبة الدخل",
+        "jo-eos-income-tax": "ضريبة الدخل على مكافأة نهاية الخدمة",
+        "jo-national-contribution": "المساهمة الوطنية",
+        "jo-overtime-125": "عمل إضافي (يوم عمل)",
+        "jo-overtime-150": "عمل إضافي (عطلة أسبوعية أو رسمية)",
+        "jo-leave-payout": "بدل إجازات غير مستخدمة",
+        "jo-end-of-service": "مكافأة نهاية الخدمة"
+      },
+      "back": "العودة إلى نتيجة الراتب"
     }
   },
   "identity": {

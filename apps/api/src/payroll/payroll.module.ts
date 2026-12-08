@@ -8,6 +8,8 @@ import {
   PayrollGroupAccountsController,
   PayrollResultController,
   PayrollRunDeductionsController,
+  PayslipDocumentController,
+  MyPayslipDocumentController,
   PayrollRunController,
   PayrollStatutoryProfileController,
 } from '@work/payroll';
@@ -43,6 +45,8 @@ import { IdentityModule } from '../identity/identity.module.js';
     PayrollGroupAccountsController,
     PayrollResultController,
     PayrollRunDeductionsController,
+    PayslipDocumentController,
+    MyPayslipDocumentController,
     PayrollDecisionController,
     PayrollAdjustmentController,
     PayrollStatutoryProfileController,

@@ -62,6 +62,7 @@ describe('what the payroll screens are allowed to ask for', () => {
       '/runs/${id}/accounting-output?${PAGE}',
       '/runs/${id}/payment-instructions?${PAGE}',
       '/results/${payrollResultId}/payslip',
+      '/results/${payrollResultId}/document',
     ]);
   });
 

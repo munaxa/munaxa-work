@@ -1,8 +1,12 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
+import 'package:printing/printing.dart';
 
 import '../../api/models.dart';
 import '../../api/work_api.dart';
 import '../../app/app_state.dart';
+import '../../payroll/payslip_pdf.dart';
 import '../../theme/theme.dart';
 import '../widgets/common.dart';
 
@@ -18,6 +22,38 @@ class PayslipScreen extends StatefulWidget {
 }
 
 class _PayslipScreenState extends State<PayslipScreen> {
+  bool _preparing = false;
+
+  /// The formal payslip as a PDF (owner, 8 Dec 2026), handed to the phone's print and save sheet,
+  /// where "Save as PDF" downloads it. Built on the phone from the API's answer; the app itself
+  /// keeps no copy.
+  Future<void> _downloadPdf(AppState app) async {
+    if (_preparing) return;
+    setState(() => _preparing = true);
+    try {
+      final id = Uri.encodeComponent(widget.payslipId);
+      final result = await app.api.get(
+        '/me/payroll/payslips/$id/document',
+        (json) => PayslipDocument.from(json, app.language),
+      );
+      if (!mounted) return;
+      if (result is! ApiOk<PayslipDocument>) {
+        showToast(context, problemText(app, result));
+        return;
+      }
+      final document = result.value;
+      Uint8List? logo;
+      if (document.hasLogo) {
+        final answer = await app.api.bytes('/me/payroll/company-logo');
+        if (answer is ApiOk<Uint8List>) logo = answer.value;
+      }
+      final bytes = await buildPayslipPdf(document, language: app.language, logo: logo);
+      await Printing.layoutPdf(name: payslipFileName(document), onLayout: (_) async => bytes);
+    } finally {
+      if (mounted) setState(() => _preparing = false);
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -33,6 +69,15 @@ class _PayslipScreenState extends State<PayslipScreen> {
         backgroundColor: Palette.page,
         surfaceTintColor: Palette.page,
         title: Text(f.month(widget.summary.periodStart), style: app.type.heading()),
+        actions: [
+          IconButton(
+            tooltip: _preparing ? app.s.preparingPdf : app.s.downloadPdf,
+            onPressed: _preparing ? null : () => _downloadPdf(app),
+            icon: _preparing
+                ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                : const Icon(Icons.picture_as_pdf_outlined),
+          ),
+        ],
       ),
       body: Loader<Payslip>(
         load: () => app.api.get(

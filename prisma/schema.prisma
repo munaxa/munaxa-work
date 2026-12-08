@@ -3297,6 +3297,26 @@ model PayrollGroup {
   @@map("payroll_group")
 }
 
+/// The company logo on payslips (8 Dec 2026): one per tenant, PNG or JPEG, at most 512 KB.
+model PayrollCompanyLogo {
+  id         String    @id @default(dbgenerated("app_uuid_v7()")) @db.Uuid
+  tenant_id  String    @db.Uuid
+  media_type String    @db.VarChar(32)
+  size_bytes Int
+  sha256     String    @db.Char(64)
+  content    Bytes
+  created_at DateTime  @db.Timestamptz(6)
+  created_by String    @db.VarChar(255)
+  updated_at DateTime  @db.Timestamptz(6)
+  updated_by String    @db.VarChar(255)
+  deleted_at DateTime? @db.Timestamptz(6)
+  deleted_by String?   @db.VarChar(255)
+  version    Int
+
+  @@unique([tenant_id], map: "payroll_company_logo_tenant_key")
+  @@map("payroll_company_logo")
+}
+
 model PayrollDeductionDefinition {
   id                     String    @id @default(dbgenerated("app_uuid_v7()")) @db.Uuid
   tenant_id              String    @db.Uuid

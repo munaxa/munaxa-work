@@ -116,8 +116,7 @@
       "jo-ssc-employee": "Social Security (your share)",
       "jo-income-tax": "Income tax",
       "jo-national-contribution": "National contribution"
-    },
-    "print": "Print or save as PDF"
+    }
   },
   "claims": {
     "heading": "My claims",
@@ -279,6 +278,39 @@
       "email": "Email",
       "phone": "Phone",
       "mobile": "Mobile"
+    }
+  },
+  "payslipDocument": {
+    "title": "Payslip",
+    "month": "Salary for {month}",
+    "download": "Download PDF",
+    "employeeCode": "Employee code",
+    "employeeName": "Employee name",
+    "department": "Department",
+    "position": "Position",
+    "site": "Work site",
+    "remote": "Remote",
+    "hireDate": "Hiring date",
+    "salaryMonth": "Salary month",
+    "attendedDays": "Days attended",
+    "income": "Income",
+    "deductions": "Deductions",
+    "amount": "Amount ({currency})",
+    "totalIncome": "Total income",
+    "totalDeductions": "Total deductions",
+    "net": "Net salary",
+    "deposited": "Transferred to your bank account on {date}",
+    "footer": "Produced by Munaxa Work.",
+    "codes": {
+      "salary": "Basic salary",
+      "jo-ssc-employee": "Social security deduction",
+      "jo-income-tax": "Income tax",
+      "jo-eos-income-tax": "Income tax on end of service pay",
+      "jo-national-contribution": "National contribution",
+      "jo-overtime-125": "Overtime (working day)",
+      "jo-overtime-150": "Overtime (rest day or holiday)",
+      "jo-leave-payout": "Unused leave paid",
+      "jo-end-of-service": "End of service pay"
     }
   }
 }

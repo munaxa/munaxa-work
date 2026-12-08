@@ -52,6 +52,7 @@ export const PAYROLL_TABLES = [
   'payroll_earning_line',
   'payroll_result',
   'payroll_statutory_profile',
+  'payroll_company_logo',
   'payroll_input_snapshot',
   'payroll_run',
   'payroll_period',

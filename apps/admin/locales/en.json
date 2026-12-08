@@ -708,7 +708,9 @@
       "personalDaysCleared": "This person follows the rule again.",
       "leaveDaysSet": "Leave days set.",
       "payrollAccountsSaved": "Accounts saved. The next finalized pay run books to them.",
-      "payrollOvertimeSaved": "Overtime pay setting saved."
+      "payrollOvertimeSaved": "Overtime pay setting saved.",
+      "companyLogoSaved": "Company logo saved.",
+      "companyLogoRemoved": "Company logo removed."
     },
     "unit": {
       "day": {
@@ -1925,6 +1927,46 @@
       "cut": "Not every record could be read; some months may be missing. Try again.",
       "issuedOn": "Issued on",
       "signature": "Employer's signature and stamp"
+    },
+    "payrollLogo": {
+      "title": "Company logo on payslips",
+      "lead": "Printed at the top of every payslip. PNG or JPEG, at most 512 KB. A new logo replaces the old one.",
+      "submit": "Save logo",
+      "remove": "Remove the logo"
+    },
+    "payslipDocument": {
+      "title": "Payslip",
+      "month": "Salary for {month}",
+      "download": "Download PDF",
+      "employeeCode": "Employee code",
+      "employeeName": "Employee name",
+      "department": "Department",
+      "position": "Position",
+      "site": "Work site",
+      "remote": "Remote",
+      "hireDate": "Hiring date",
+      "salaryMonth": "Salary month",
+      "attendedDays": "Days attended",
+      "income": "Income",
+      "deductions": "Deductions",
+      "amount": "Amount ({currency})",
+      "totalIncome": "Total income",
+      "totalDeductions": "Total deductions",
+      "net": "Net salary",
+      "deposited": "Transferred to the bank account on {date}",
+      "footer": "Produced by Munaxa Work.",
+      "codes": {
+        "salary": "Basic salary",
+        "jo-ssc-employee": "Social security deduction",
+        "jo-income-tax": "Income tax",
+        "jo-eos-income-tax": "Income tax on end of service pay",
+        "jo-national-contribution": "National contribution",
+        "jo-overtime-125": "Overtime (working day)",
+        "jo-overtime-150": "Overtime (rest day or holiday)",
+        "jo-leave-payout": "Unused leave paid",
+        "jo-end-of-service": "End of service pay"
+      },
+      "back": "Back to the payroll result"
     }
   },
   "identity": {

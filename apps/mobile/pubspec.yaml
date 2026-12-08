@@ -34,6 +34,10 @@ dependencies:
   # The settings come from --dart-define; a build without them has push switched off.
   firebase_core: ^5.2.0
   firebase_messaging: ^17.1.0
+  # The payslip as a formal PDF (owner, 8 Dec 2026), built on the phone and handed to the system
+  # print and save sheet ("Save as PDF").
+  pdf: ^3.13.1
+  printing: ^5.15.1
 
 dev_dependencies:
   flutter_test:

@@ -41,6 +41,13 @@ import { readMyPayslipHandler, readMyPayslipsHandler } from './self-service-quer
 import { readAccountingOutputHandler, readPaymentInstructionsHandler } from './output-queries.js';
 import { ALL_PAYROLL_PERMISSIONS, PayrollPermissions } from './payroll-permissions.js';
 import type { PayrollDependencies } from './payroll-dependencies.js';
+import {
+  readCompanyLogoHandler,
+  readMyCompanyLogoHandler,
+  removeCompanyLogoHandler,
+  uploadCompanyLogoHandler,
+} from './company-logo.use-case.js';
+import { readMyPayslipDocumentHandler, readPayslipDocumentHandler } from './payslip-document.js';
 
 /**
  * Payroll's module declaration: thirteen commands, twenty queries, one navigation entry.
@@ -94,6 +101,10 @@ const commandsOf = (
 
     // The employee facts a country pack reads, one append-only version per change.
     recordStatutoryProfileHandler(dependencies),
+
+    // The company logo printed on payslips.
+    uploadCompanyLogoHandler(dependencies),
+    removeCompanyLogoHandler(dependencies),
   ] as readonly CommandHandler<Command, unknown>[];
 
 const queriesOf = (dependencies: PayrollDependencies): readonly QueryHandler<Query, unknown>[] =>
@@ -117,10 +128,14 @@ const queriesOf = (dependencies: PayrollDependencies): readonly QueryHandler<Que
     readDeductionsHandler(dependencies),
     listRunDeductionsHandler(dependencies),
     readPayslipHandler(dependencies),
+    readPayslipDocumentHandler(dependencies),
+    readCompanyLogoHandler(dependencies),
 
     // The employee's own finalized payslips, behind `payroll.read-own`, resolved on the server.
     readMyPayslipsHandler(dependencies),
     readMyPayslipHandler(dependencies),
+    readMyPayslipDocumentHandler(dependencies),
+    readMyCompanyLogoHandler(dependencies),
 
     // The two outputs, each behind its own permission.
     readAccountingOutputHandler(dependencies),

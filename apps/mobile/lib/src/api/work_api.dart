@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
@@ -85,6 +86,22 @@ class WorkApi {
     parse,
     file: (bytes: bytes, mediaType: mediaType, name: fileName),
   );
+
+  /// A file's bytes (the company logo on a payslip), with the same sign-in and refusal handling.
+  Future<ApiResult<Uint8List>> bytes(String path) async {
+    final token = await session.accessToken();
+    if (token == null) return _noSession();
+    var response = await _send(config.api(path), 'GET', null, token);
+    if (response == null) return const ApiUnavailable();
+    if (response.statusCode == 401 && !_detail(response).toLowerCase().contains(_noTenant)) {
+      final again = await session.recoverFromUnauthorized();
+      if (again == null) return _noSession();
+      response = await _send(config.api(path), 'GET', null, again);
+      if (response == null) return const ApiUnavailable();
+    }
+    if (response.statusCode >= 200 && response.statusCode < 300) return ApiOk(response.bodyBytes);
+    return _outcome(response, (_) => Uint8List(0));
+  }
 
   Future<ApiResult<T>> _call<T>(
     Uri Function() address,

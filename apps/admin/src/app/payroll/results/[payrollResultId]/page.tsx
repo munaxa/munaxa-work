@@ -82,7 +82,17 @@ const PayrollResultPage = async ({ params, searchParams }: PageProps): Promise<R
             </>
           }
           description={t('payroll.label.payslip')}
-          actions={<PrintButton label={t('payroll.label.printPayslip')} />}
+          actions={
+            <span className="flex items-center gap-3" data-print-hide>
+              <a
+                href={`/payroll/results/${payrollResultId}/document?lang=${language}`}
+                className="text-sm font-medium underline underline-offset-4"
+              >
+                {t('admin.payslipDocument.download')}
+              </a>
+              <PrintButton label={t('payroll.label.printPayslip')} />
+            </span>
+          }
         />
 
         <PayslipTotals t={t} payslip={payslip} />

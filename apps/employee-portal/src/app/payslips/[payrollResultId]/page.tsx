@@ -6,7 +6,6 @@ import { AccessState } from '../../../shell/access-state';
 import { BASE_PATH } from '../../../shell/base-path';
 import { directionOf, isLanguage, translator, type Language } from '../../../shell/locale';
 import { PortalHeader } from '../../../shell/portal-header';
-import { PrintButton } from '../../../shell/print-button';
 import { PayslipDetail } from '../../../payroll/payslip-detail';
 import type { OwnPayslipView } from '../../../payroll/views';
 
@@ -21,6 +20,24 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  * One of the reader's own payslips. The API decides whose it is from the session; an identifier
  * that is not the reader's own, or not yet finalized, is simply not found.
  */
+/** The formal payslip to save as PDF or print (owner, 8 Dec 2026). */
+const DownloadLink = ({
+  id,
+  language,
+  t,
+}: {
+  readonly id: string;
+  readonly language: Language;
+  readonly t: (key: string) => string;
+}): ReactNode => (
+  <a
+    className="text-sm font-medium underline underline-offset-4"
+    href={`${BASE_PATH}/payslips/${encodeURIComponent(id)}/print?lang=${language}`}
+  >
+    {t('payslipDocument.download')}
+  </a>
+);
+
 const PayslipPage = async ({ params, searchParams }: PayslipPageProps): Promise<ReactNode> => {
   const { payrollResultId } = await params;
   const requested = (await searchParams)['lang'];
@@ -46,19 +63,17 @@ const PayslipPage = async ({ params, searchParams }: PayslipPageProps): Promise<
           signedIn={outcome.kind !== 'unauthenticated'}
         />
         {outcome.kind === 'ok' ? (
-          <div data-printable>
-            <Section
-              title={t('payslips.title', { period: outcome.value.periodCode })}
-              actions={
-                <span className="flex items-center gap-3" data-print-hide>
-                  <PrintButton label={t('payslips.print')} />
-                  {back}
-                </span>
-              }
-            >
-              <PayslipDetail payslip={outcome.value} t={t} language={language} />
-            </Section>
-          </div>
+          <Section
+            title={t('payslips.title', { period: outcome.value.periodCode })}
+            actions={
+              <span className="flex items-center gap-3" data-print-hide>
+                <DownloadLink id={payrollResultId} language={language} t={t} />
+                {back}
+              </span>
+            }
+          >
+            <PayslipDetail payslip={outcome.value} t={t} language={language} />
+          </Section>
         ) : outcome.kind === 'missing' ? (
           <Section title={t('payslips.heading')} actions={back}>
             <Alert tone="warning" title={t('payslips.notFound')} />

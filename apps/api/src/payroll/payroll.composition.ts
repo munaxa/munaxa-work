@@ -13,6 +13,7 @@ import {
 import type { Asking } from './asking.js';
 import { PayrollCompensationSource, PayrollEmploymentSource } from './payroll-sources.js';
 import { PayrollAudienceDirectory } from './payroll-audience.js';
+import { PayslipHeaderSource } from './payslip-header-source.js';
 import {
   PayrollAttendanceSource,
   PayrollLeaveSource,
@@ -103,4 +104,6 @@ export const payrollModuleFor = (
     clock: systemClock,
     // Who "me" is for the employee portal's payslips, from the verified membership only.
     audience: new PayrollAudienceDirectory(dispatcher),
+    // The employee details printed on a payslip document, each from the module that owns it.
+    payslipHeader: new PayslipHeaderSource(dispatcher),
   });
