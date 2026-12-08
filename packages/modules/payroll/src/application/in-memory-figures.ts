@@ -100,6 +100,22 @@ const paidClaimsOf = (
   return out;
 };
 
+/** Claim ids on this run's lines already on a finalized, unreversed run's lines. */
+const paidElsewhereOf = (tables: Tables, runId: string): readonly string[] => {
+  const mine = tables.earnings.filter((held) => held.runId === runId);
+  const paid = paidClaimsOf(
+    { ...tables, earnings: tables.earnings.filter((held) => held.runId !== runId) },
+    mine.map((held) => held.line.employmentId),
+  );
+  const found = new Set<string>();
+  for (const held of mine) {
+    for (const id of held.line.detail.statutory?.claimIds ?? []) {
+      if (paid.get(held.line.employmentId)?.has(id) === true) found.add(id);
+    }
+  }
+  return [...found].sort();
+};
+
 const lineStores = (tables: Tables): Pick<PayrollStores, 'earnings' | 'deductions'> => {
   const { earnings, deductions } = tables;
 
@@ -111,6 +127,7 @@ const lineStores = (tables: Tables): Pick<PayrollStores, 'earnings' | 'deduction
         ),
       paidClaimIds: (_transaction, employmentIds) =>
         Promise.resolve(paidClaimsOf(tables, employmentIds)),
+      claimsPaidElsewhere: (_transaction, runId) => Promise.resolve(paidElsewhereOf(tables, runId)),
       insertMany: (_transaction, runId, lines) => {
         earnings.push(...lines.map((line) => ({ ...line, runId, finalized: false })));
         return Promise.resolve();

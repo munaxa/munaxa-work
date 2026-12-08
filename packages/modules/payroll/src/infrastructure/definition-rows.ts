@@ -39,6 +39,7 @@ export interface PayrollGroupRow {
   readonly tax_payable_account: string | null;
   readonly payment_method_code: string;
   readonly overtime_base?: string | null;
+  readonly overtime_paid_from?: Date | string | null;
   readonly active: boolean;
   readonly version: number;
 }
@@ -72,9 +73,23 @@ export const groupState = (row: PayrollGroupRow): PayrollGroupState => ({
   ...(row.tax_payable_account === null ? {} : { taxPayableAccount: row.tax_payable_account }),
   paymentMethodCode: row.payment_method_code,
   ...(isOvertimeBase(row.overtime_base) ? { overtimeBase: row.overtime_base } : {}),
+  ...paidFromOf(row.overtime_paid_from),
   active: row.active,
   version: asNumber(row.version),
 });
+
+/** A `date` column as `YYYY-MM-DD`: the driver gives a UTC-midnight Date or the text itself. */
+const dayOf = (value: Date | string | null | undefined): string | undefined => {
+  if (value === null || value === undefined) return undefined;
+  return value instanceof Date ? value.toISOString().slice(0, 10) : value.slice(0, 10);
+};
+
+const paidFromOf = (
+  value: Date | string | null | undefined,
+): { readonly overtimePaidFrom?: string } => {
+  const day = dayOf(value);
+  return day === undefined ? {} : { overtimePaidFrom: day };
+};
 
 export const groupValues = (state: PayrollGroupState, tenantId: string): RowValues => ({
   id: state.payrollGroupId,

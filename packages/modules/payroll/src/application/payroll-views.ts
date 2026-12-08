@@ -71,6 +71,7 @@ export const groupView = (state: PayrollGroupState): PayrollGroupView => ({
   active: state.active,
   version: state.version,
   ...definedOnly({
+    overtimePaidFrom: state.overtimePaidFrom,
     countryPackId: state.countryPackId,
     countryPackVersion: state.countryPackVersion,
   }),

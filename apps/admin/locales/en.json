@@ -1886,6 +1886,7 @@
       "base": "Price an overtime hour from",
       "fixedPay": "All fixed monthly pay (basic and fixed allowances)",
       "basic": "Basic salary only",
+      "paidFrom": "Payroll pays overtime worked on or after {date}. Overtime worked before that day was settled outside payroll and is not paid again.",
       "submit": "Save"
     }
   },

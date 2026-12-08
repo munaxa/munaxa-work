@@ -58,3 +58,15 @@ finalized run that was not reversed, so each claim is paid exactly once, in the 
 approval. Such a line carries review warning `overtime_paid_late`: it is priced on the current
 month's pay, and HR checks it. A claim approved more than twelve months after the day worked is not
 picked up and has to be added by hand.
+
+## Addendum, 8 Dec 2026: rollout and two open runs (security review N-1, N-2)
+
+- **N-1, rollout.** Before this release overtime was paid by hand. Each pay group now has
+  `overtime_paid_from`, the day it began paying overtime through payroll. The migration sets it to
+  the day it runs for existing groups, and the database sets it to the creation day for new ones.
+  The application never writes it. Claims for work before that day are left out of every run, so
+  a claim already paid by hand is not paid again. The overtime setting page shows the day.
+- **N-2, two open runs.** Two runs calculated before either is finalized could both carry the same
+  late claim. Finalizing now takes a transaction lock for the tenant's finalizations and refuses
+  with `overtime_already_paid` when a claim on the run's lines is already on a finalized,
+  unreversed run. Recalculating the run leaves the claim out.

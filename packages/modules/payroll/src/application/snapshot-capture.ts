@@ -67,7 +67,11 @@ export const captureSnapshots = async (
     ...present('employment', found(employment, employmentId)),
     ...present('compensation', found(compensation, employmentId)),
     ...present('attendance', found(attendance, employmentId)),
-    ...present('leave', unpaidOnly(found(leave, employmentId), paidClaims.get(employmentId))),
+    ...present('leave', unpaidOnly(
+      found(leave, employmentId),
+      paidClaims.get(employmentId),
+      request.group.overtimePaidFrom,
+    )),
     ...present('statutoryProfiles', profiles.get(employmentId)),
     capturedAt: request.capturedAt,
   }));
@@ -76,13 +80,20 @@ export const captureSnapshots = async (
 /**
  * Leave states every approved overtime claim of the last year; a claim this employment was already
  * paid for in a finalized run is left out, so a late-approved claim is paid once, in the next run.
+ * So is a claim for work before the group began paying overtime (review N-1): it was settled by
+ * hand before this release, and paying it at rollout would pay it twice.
  */
-const unpaidOnly = (
+export const unpaidOnly = (
   facts: LeaveFacts | undefined,
   paid: ReadonlySet<string> | undefined,
+  paidFrom: string | undefined,
 ): LeaveFacts | undefined => {
-  if (facts?.overtime === undefined || paid === undefined || paid.size === 0) return facts;
-  const overtime = facts.overtime.filter((claim) => !paid.has(claim.claimId));
+  if (facts?.overtime === undefined) return facts;
+  const overtime = facts.overtime.filter(
+    (claim) =>
+      paid?.has(claim.claimId) !== true && (paidFrom === undefined || claim.workDate >= paidFrom),
+  );
+  if (overtime.length === facts.overtime.length) return facts;
   if (overtime.length > 0) return { ...facts, overtime };
   const { overtime: _paid, ...rest } = facts;
   return rest;

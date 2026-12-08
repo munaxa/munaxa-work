@@ -15,6 +15,7 @@ import type { PayrollResultState } from '../domain/payroll-lines.js';
 import type { PayrollRunState } from '../domain/payroll-run.js';
 import { PayrollEvents, payrollEvent } from '../domain/payroll-events.js';
 import { conflicted, currentActor, originOfCurrentRequest, refusedBy } from './payroll-context.js';
+import { overtimePaidElsewhere } from './overtime-paid-check.js';
 import { PayrollPermissions } from './payroll-permissions.js';
 import type { PayrollDependencies } from './payroll-dependencies.js';
 
@@ -63,6 +64,13 @@ export const finalizeRunHandler = (
       const finalized = finalizeRun(context.run, dependencies.clock.now(), currentActor());
 
       if (!finalized.ok) return refusedBy<RunFinalized>(finalized.error);
+
+      const paidElsewhere = await overtimePaidElsewhere(
+        dependencies,
+        transaction,
+        context.run.payrollRunId,
+      );
+      if (paidElsewhere !== undefined) return refusedBy<RunFinalized>(paidElsewhere);
 
       const outputs = await generate(dependencies, transaction, context);
 

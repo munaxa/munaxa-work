@@ -207,6 +207,11 @@ export interface EarningLineStore {
     transaction: Transaction,
     employmentIds: readonly string[],
   ): Promise<ReadonlyMap<string, ReadonlySet<string>>>;
+  /**
+   * Claim ids on this run's lines that a finalized, unreversed run already paid (review N-2).
+   * Serializes the tenant's finalizations for the rest of the transaction.
+   */
+  claimsPaidElsewhere(transaction: Transaction, payrollRunId: string): Promise<readonly string[]>;
   insertMany(
     transaction: Transaction,
     runId: string,

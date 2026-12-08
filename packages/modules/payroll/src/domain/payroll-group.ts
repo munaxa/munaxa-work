@@ -70,6 +70,12 @@ export interface PayrollGroupState {
    * pay for work, or the basic salary alone. Absent means `fixed_pay`. The country pack reads it.
    */
   readonly overtimeBase?: OvertimeBase;
+  /**
+   * The day this group began paying overtime through payroll (review N-1): claims for work before
+   * it were settled by hand and stay outside payroll. Set by the database, never by the app;
+   * absent only where a store keeps no such day, and then no claim is held back.
+   */
+  readonly overtimePaidFrom?: string;
   readonly active: boolean;
   readonly version: number;
 }

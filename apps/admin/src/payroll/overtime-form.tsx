@@ -47,6 +47,11 @@ export const OvertimeForm = ({
           { value: 'basic', label: t('admin.payrollOvertime.basic') },
         ]}
       />
+      {group.overtimePaidFrom === undefined ? null : (
+        <p className="text-sm text-muted-foreground">
+          {t('admin.payrollOvertime.paidFrom').replace('{date}', group.overtimePaidFrom)}
+        </p>
+      )}
     </FormCard>
   );
 };
