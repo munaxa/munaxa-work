@@ -7,6 +7,7 @@ import {
   PayrollDispatcher,
   PayrollGroupAccountsController,
   PayrollResultController,
+  PayrollRunDeductionsController,
   PayrollRunController,
   PayrollStatutoryProfileController,
 } from '@work/payroll';
@@ -41,6 +42,7 @@ import { IdentityModule } from '../identity/identity.module.js';
     PayrollConfigurationController,
     PayrollGroupAccountsController,
     PayrollResultController,
+    PayrollRunDeductionsController,
     PayrollDecisionController,
     PayrollAdjustmentController,
     PayrollStatutoryProfileController,

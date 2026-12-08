@@ -107,6 +107,30 @@ export class PostgresDeductionLineRepository implements DeductionLineStore {
     return rows.map(deductionState);
   }
 
+  public async forResults(
+    transaction: Transaction,
+    resultIds: readonly string[],
+  ): Promise<ReadonlyMap<string, readonly DeductionLine[]>> {
+    if (resultIds.length === 0) return new Map();
+    const rows = await transaction.execute<DeductionLineRow & { payroll_result_id: string }>(
+      `select id, sequence, deduction_source, deduction_definition_id, deduction_code,
+              payroll_treatment_code, amount_minor, currency_code, currency_exponent,
+              calculation_reason, detail, source_reference, priority, employment_id,
+              payroll_result_id
+         from payroll_deduction_line
+         where tenant_id = $1 and payroll_result_id = any($2::uuid[]) and deleted_at is null
+         order by payroll_result_id, priority, sequence`,
+      [transaction.tenantId, [...resultIds]],
+    );
+    const out = new Map<string, DeductionLine[]>();
+    for (const row of rows) {
+      const lines = out.get(row.payroll_result_id) ?? [];
+      lines.push(deductionState(row));
+      out.set(row.payroll_result_id, lines);
+    }
+    return out;
+  }
+
   public insertMany(
     transaction: Transaction,
     runId: string,

@@ -7,7 +7,7 @@ import type {
 
 import { sumMinor } from './cells';
 import type { ReportRequest } from './request';
-import { allPages, inBatches, must, workforceFor, type Workforce } from './sources';
+import { allPages, inBatches, workforceFor, type Pages, type Workforce } from './sources';
 
 /**
  * The pay a company actually paid over a period, for the reports that add up several months
@@ -46,9 +46,22 @@ const runsIn = (
     return end >= from && end <= to ? [{ run, period }] : [];
   });
 
-interface Lines<TLine> {
-  readonly items: readonly TLine[];
+/** One page item of `GET /payroll/runs/:id/deductions`: a result and its deduction lines. */
+export interface ResultWithDeductions {
+  readonly result: PayrollResultView;
+  readonly deductions: readonly DeductionLineView[];
 }
+
+/**
+ * A run's results with their deduction lines, 200 at a time: one request per page instead of one
+ * per person, so a year of runs stays well inside the API's rate limit (security review L-2).
+ */
+export const resultsWithDeductions = (
+  runId: string,
+): Promise<Pages<ResultWithDeductions> | undefined> =>
+  allPages<ResultWithDeductions>(`/payroll/runs/${encodeURIComponent(runId)}/deductions`, {
+    size: 200,
+  });
 
 export const loadPayHistory = async (request: ReportRequest): Promise<PayHistory> => {
   const [runs, periods, workforce] = await Promise.all([
@@ -58,20 +71,12 @@ export const loadPayHistory = async (request: ReportRequest): Promise<PayHistory
   ]);
   const byId = new Map((periods?.items ?? []).map((p) => [p.payrollPeriodId, p]));
   const chosen = runsIn(runs?.items ?? [], byId, request.from, request.to);
-  const lists = await inBatches(chosen, 3, (c) =>
-    allPages<PayrollResultView>(`/payroll/runs/${encodeURIComponent(c.run.payrollRunId)}/results`, {
-      size: 200,
-    }),
-  );
-  const found = chosen.flatMap((c, i) =>
-    (lists[i]?.items ?? []).map((result) => ({ result, period: c.period })),
-  );
-  const deductions = await inBatches(found, 6, (f) =>
-    must<Lines<DeductionLineView>>(`/payroll/results/${f.result.payrollResultId}/deductions`),
-  );
+  const lists = await inBatches(chosen, 3, (c) => resultsWithDeductions(c.run.payrollRunId));
   return {
     runs: chosen.map((c) => c.run),
-    paid: found.map((f, i) => ({ ...f, deductions: deductions[i]?.items ?? [] })),
+    paid: chosen.flatMap((c, i) =>
+      (lists[i]?.items ?? []).map((item) => ({ ...item, period: c.period })),
+    ),
     workforce,
     cut: [runs, periods, ...lists, workforce].some((read) => read?.cut === true),
   };

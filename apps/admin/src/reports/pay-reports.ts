@@ -22,6 +22,7 @@ import {
   sumMinor,
 } from './cells';
 import type { Translate } from '../shell/locale';
+import { resultsWithDeductions, type ResultWithDeductions } from './pay-history';
 import type { ReportRequest } from './request';
 import {
   allPages,
@@ -63,36 +64,40 @@ export const loadRun = async (request: ReportRequest, withEarnings: boolean): Pr
   const run = await must<PayrollRunView>(`/payroll/runs/${encodeURIComponent(runId)}`);
   const [periods, results, workforce] = await Promise.all([
     allPages<PayrollPeriodView>('/payroll/periods', { size: 200, required: false }),
-    allPages<PayrollResultView>(`/payroll/runs/${encodeURIComponent(runId)}/results`, {
-      size: 200,
-    }),
+    resultsWithDeductions(runId),
     loadWorkforce(request.language),
   ]);
-  const found = results?.items ?? [];
-  const [earningLists, deductionLists] = await Promise.all([
-    withEarnings
-      ? inBatches(found, 6, (result) =>
-          must<Lines<EarningLineView>>(`/payroll/results/${result.payrollResultId}/earnings`),
-        )
-      : Promise.resolve([]),
-    inBatches(found, 6, (result) =>
-      must<Lines<DeductionLineView>>(`/payroll/results/${result.payrollResultId}/deductions`),
-    ),
-  ]);
+  const found = (results?.items ?? []).map((item) => item.result);
+  const earningLists = withEarnings
+    ? await inBatches(found, 6, (result) =>
+        must<Lines<EarningLineView>>(`/payroll/results/${result.payrollResultId}/earnings`),
+      )
+    : [];
   const period = periods?.items.find((p) => p.payrollPeriodId === run.payrollPeriodId);
   return {
     run,
     ...(period === undefined ? {} : { period }),
     workforce,
-    results: [...found].sort((a, b) =>
-      (workforce.byEmployment.get(a.employmentId)?.number ?? a.employmentId).localeCompare(
-        workforce.byEmployment.get(b.employmentId)?.number ?? b.employmentId,
-      ),
-    ),
+    results: byNumber(found, workforce),
     earnings: new Map(found.map((r, i) => [r.payrollResultId, earningLists[i]?.items ?? []])),
-    deductions: new Map(found.map((r, i) => [r.payrollResultId, deductionLists[i]?.items ?? []])),
-    cut: (results?.cut ?? false) || workforce.cut,
+    deductions: linesByResult(results?.items),
+    cut: results?.cut === true || workforce.cut,
   };
+};
+
+const linesByResult = (
+  items: readonly ResultWithDeductions[] | undefined,
+): ReadonlyMap<string, readonly DeductionLineView[]> =>
+  new Map((items ?? []).map((item) => [item.result.payrollResultId, item.deductions]));
+
+/** Results in employee-number order. */
+const byNumber = (
+  found: readonly PayrollResultView[],
+  workforce: Workforce,
+): PayrollResultView[] => {
+  const numberOf = (r: PayrollResultView) =>
+    workforce.byEmployment.get(r.employmentId)?.number ?? r.employmentId;
+  return [...found].sort((a, b) => numberOf(a).localeCompare(numberOf(b)));
 };
 
 const runPeriod = (request: ReportRequest, facts: RunFacts): string => {

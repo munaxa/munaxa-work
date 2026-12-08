@@ -1,5 +1,5 @@
 import { ConstraintViolation, paged, type Tables } from './in-memory-tables.js';
-import type { PayrollResultState } from '../domain/payroll-lines.js';
+import type { DeductionLine, PayrollResultState } from '../domain/payroll-lines.js';
 import type { PayrollStores } from './payroll-ports.js';
 
 /**
@@ -109,6 +109,13 @@ const lineStores = (tables: Tables): Pick<PayrollStores, 'earnings' | 'deduction
         Promise.resolve(
           deductions.filter((held) => held.resultId === resultId).map((held) => held.line),
         ),
+      forResults: (_transaction, resultIds) => {
+        const out = new Map<string, DeductionLine[]>();
+        for (const held of deductions.filter((one) => resultIds.includes(one.resultId))) {
+          out.set(held.resultId, [...(out.get(held.resultId) ?? []), held.line]);
+        }
+        return Promise.resolve(out);
+      },
       insertMany: (_transaction, runId, lines) => {
         deductions.push(...lines.map((line) => ({ ...line, runId, finalized: false })));
         return Promise.resolve();

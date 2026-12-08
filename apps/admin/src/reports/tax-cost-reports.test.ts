@@ -98,6 +98,23 @@ const request = (overrides: Partial<ReportRequest> = {}): ReportRequest => ({
   ...overrides,
 });
 
+/** The run's results bundled with their deduction lines, as `GET /payroll/runs/:id/deductions`. */
+const bundle = (runId: string): void => {
+  const results = (answers.get(`/payroll/runs/${runId}/results`) ?? { items: [] }) as {
+    items: { payrollResultId: string }[];
+  };
+  answers.set(`/payroll/runs/${runId}/deductions`, {
+    items: results.items.map((result) => ({
+      result,
+      deductions:
+        (
+          answers.get(`/payroll/results/${result.payrollResultId}/deductions`) as
+            { items: unknown[] } | undefined
+        )?.items ?? [],
+    })),
+  });
+};
+
 beforeEach(() => {
   answers.set('/payroll/periods', {
     items: [
@@ -157,6 +174,9 @@ beforeEach(() => {
       { id: 'u-ops', code: 'OPS', name: { en: 'Operations' } },
     ],
   });
+  bundle(NOV);
+  bundle(OCT);
+  bundle(SEP);
 });
 
 afterEach(() => {
@@ -171,6 +191,7 @@ describe('income tax withheld in one pay run', () => {
       'EMP-1',
       '',
       'Sales',
+      'JOD',
       '2000.000',
       '150.000',
       '120.500',
@@ -196,14 +217,14 @@ describe('income tax for the year', () => {
   it('adds the finalized runs per person and leaves the reversed run out', async () => {
     const [people] = await taxYear(request());
     expect(people?.rows).toEqual([
-      ['EMP-1', '', 'Sales', 2, '4000.000', '300.000', '241.000', '1.000', '242.000'],
-      ['EMP-2', '', 'Operations', 1, '500.000', '37.500', '0.000', '0.000', '0.000'],
+      ['EMP-1', '', 'Sales', 'JOD', 2, '4000.000', '300.000', '241.000', '1.000', '242.000'],
+      ['EMP-2', '', 'Operations', 'JOD', 1, '500.000', '37.500', '0.000', '0.000', '0.000'],
     ]);
   });
 
   it('counts only runs whose period ends inside the dates', async () => {
     const [people] = await taxYear(request({ from: '2026-11-01', to: '2026-11-30' }));
-    expect(people?.rows[0]?.[3]).toBe(1);
+    expect(people?.rows[0]?.[4]).toBe(1);
   });
 });
 
@@ -211,14 +232,39 @@ describe('payroll cost by department', () => {
   it('adds gross and the company share per department and month', async () => {
     const [byMonth, wide] = await payrollCost(request());
     expect(byMonth?.rows).toEqual([
-      ['Operations', '2026-11', 1, '500.000', '71.250', '571.250'],
-      ['Sales', '2026-10', 1, '2000.000', '285.000', '2285.000'],
-      ['Sales', '2026-11', 1, '2000.000', '285.000', '2285.000'],
+      ['Operations', '2026-11', 'JOD', 1, '500.000', '71.250', '571.250'],
+      ['Sales', '2026-10', 'JOD', 1, '2000.000', '285.000', '2285.000'],
+      ['Sales', '2026-11', 'JOD', 1, '2000.000', '285.000', '2285.000'],
     ]);
     expect(wide?.rows).toEqual([
-      ['Operations', '0.000', '571.250', '571.250'],
-      ['Sales', '2285.000', '2285.000', '4570.000'],
-      ['Total', '2285.000', '2856.250', '5141.250'],
+      ['Operations', 'JOD', '0.000', '571.250', '571.250'],
+      ['Sales', 'JOD', '2285.000', '2285.000', '4570.000'],
+      ['Total', 'JOD', '2285.000', '2856.250', '5141.250'],
     ]);
+  });
+});
+
+describe('more than one currency (security review L-1)', () => {
+  it('never adds currencies together, and counts a month once', async () => {
+    const usd = {
+      ...result('n3', NOV, 'e1', '100000'),
+      currencyCode: 'USD',
+      currencyExponent: 2,
+      gross: { amountMinor: '10000', amount: '100.00', currencyCode: 'USD', currencyExponent: 2 },
+    };
+    answers.set(`/payroll/runs/${NOV}/deductions`, {
+      items: [
+        ...((answers.get(`/payroll/runs/${NOV}/deductions`) as { items: unknown[] }).items ?? []),
+        { result: usd, deductions: [] },
+      ],
+    });
+    const [people, totals] = await taxYear(request());
+    const emp1 = (people?.rows ?? []).filter((row) => row[0] === 'EMP-1');
+    expect(emp1.map((row) => [row[3], row[4], row[5]])).toEqual([
+      ['JOD', 2, '4000.000'],
+      ['USD', 1, '100.00'],
+    ]);
+    expect(totals?.rows[0]).toEqual(['Gross pay (JOD)', '4500.000']);
+    expect(totals?.rows[5]).toEqual(['Gross pay (USD)', '100.00']);
   });
 });

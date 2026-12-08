@@ -32,6 +32,7 @@ import {
 } from './run-queries.js';
 import {
   listResultsHandler,
+  listRunDeductionsHandler,
   readDeductionsHandler,
   readEarningsHandler,
   readPayslipHandler,
@@ -114,6 +115,7 @@ const queriesOf = (dependencies: PayrollDependencies): readonly QueryHandler<Que
     listResultsHandler(dependencies),
     readEarningsHandler(dependencies),
     readDeductionsHandler(dependencies),
+    listRunDeductionsHandler(dependencies),
     readPayslipHandler(dependencies),
 
     // The employee's own finalized payslips, behind `payroll.read-own`, resolved on the server.

@@ -23,6 +23,9 @@ import type { CellValue, Column, Sheet } from './xlsx';
 interface Cell {
   readonly department: string;
   readonly month: string;
+  /** Never added across currencies (security review L-1). */
+  readonly currency: string;
+  readonly exponent: number;
   readonly people: Set<string>;
   gross: bigint;
   employer: bigint;
@@ -45,10 +48,13 @@ export const costCells = (
   for (const one of paid.filter((p) => inChosen(workforce, p))) {
     const department = departmentOf(t, workforce, one.result.employmentId);
     const month = monthOf(one.period);
-    const key = `${department}\u0000${month}`;
+    const currency = one.result.currencyCode;
+    const key = `${department}\u0000${month}\u0000${currency}`;
     const cell = cells.get(key) ?? {
       department,
       month,
+      currency,
+      exponent: one.result.currencyExponent,
       people: new Set(),
       gross: 0n,
       employer: 0n,
@@ -59,59 +65,77 @@ export const costCells = (
     cells.set(key, cell);
   }
   return [...cells.values()].sort(
-    (a, b) => a.department.localeCompare(b.department) || a.month.localeCompare(b.month),
+    (a, b) =>
+      a.department.localeCompare(b.department) ||
+      a.currency.localeCompare(b.currency) ||
+      a.month.localeCompare(b.month),
   );
 };
 
 const byMonthColumns = (t: Translate, exponent: number): Column[] => [
   { header: t('admin.reports.column.department'), width: 26 },
   { header: t('admin.reports.column.month'), width: 10 },
+  { header: t('admin.reports.column.currency'), width: 9 },
   { header: t('admin.reports.measure.people'), kind: 'integer' },
   moneyColumn(t('admin.reports.column.gross'), exponent),
   moneyColumn(t('admin.reports.column.employerShare'), exponent),
   moneyColumn(t('admin.reports.column.cost'), exponent),
 ];
 
-const byMonthRows = (cells: readonly Cell[], exponent: number): CellValue[][] =>
+const byMonthRows = (cells: readonly Cell[]): CellValue[][] =>
   cells.map((c) => [
     c.department,
     c.month,
+    c.currency,
     c.people.size,
-    fromMinor(c.gross, exponent),
-    fromMinor(c.employer, exponent),
-    fromMinor(c.gross + c.employer, exponent),
+    fromMinor(c.gross, c.exponent),
+    fromMinor(c.employer, c.exponent),
+    fromMinor(c.gross + c.employer, c.exponent),
   ]);
 
-/** One row per department, one column of cost per month, totals on the right and at the bottom. */
+/**
+ * One row per department and currency, one column of cost per month, totals on the right and a
+ * total row per currency at the bottom.
+ */
 const sideBySide = (
   t: Translate,
   cells: readonly Cell[],
   exponent: number,
 ): { readonly columns: Column[]; readonly rows: CellValue[][] } => {
   const months = [...new Set(cells.map((c) => c.month))].sort();
-  const departments = [...new Set(cells.map((c) => c.department))];
-  const costOf = (department: string | undefined, month: string | undefined) =>
+  const currencies = [...new Set(cells.map((c) => c.currency))].sort();
+  const exponentOf = (currency: string) =>
+    cells.find((c) => c.currency === currency)?.exponent ?? exponent;
+  const costOf = (currency: string, department?: string, month?: string) =>
     cells
       .filter(
         (c) =>
+          c.currency === currency &&
           (department === undefined || c.department === department) &&
           (month === undefined || c.month === month),
       )
       .reduce((sum, c) => sum + c.gross + c.employer, 0n);
-  const row = (label: string, department: string | undefined): CellValue[] => [
+  const row = (label: string, currency: string, department?: string): CellValue[] => [
     label,
-    ...months.map((month) => fromMinor(costOf(department, month), exponent)),
-    fromMinor(costOf(department, undefined), exponent),
+    currency,
+    ...months.map((month) => fromMinor(costOf(currency, department, month), exponentOf(currency))),
+    fromMinor(costOf(currency, department), exponentOf(currency)),
   ];
+  const departmentRows = currencies.flatMap((currency) =>
+    [...new Set(cells.filter((c) => c.currency === currency).map((c) => c.department))].map(
+      (department) => row(department, currency, department),
+    ),
+  );
   return {
     columns: [
       { header: t('admin.reports.column.department'), width: 26 },
+      { header: t('admin.reports.column.currency'), width: 9 },
       ...months.map((month) => moneyColumn(month, exponent)),
       moneyColumn(t('admin.reports.column.total'), exponent),
     ],
     rows: [
-      ...departments.map((department) => row(department, department)),
-      row(t('admin.reports.column.total'), undefined),
+      ...departmentRows,
+      ...currencies.map((currency) => row(t('admin.reports.column.total'), currency)),
     ],
   };
 };
@@ -135,7 +159,7 @@ export const payrollCost = async (request: ReportRequest): Promise<Sheet[]> => {
         notes,
       }),
       columns: byMonthColumns(t, exponent),
-      rows: byMonthRows(cells, exponent),
+      rows: byMonthRows(cells),
     },
     {
       name: sheetTitle(t, 'monthsSideBySide'),

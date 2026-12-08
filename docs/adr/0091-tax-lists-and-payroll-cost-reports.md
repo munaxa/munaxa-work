@@ -38,7 +38,13 @@ owner's rule for this work is not to invent.
    into a bulk download: People's own export is deliberately narrower than a profile for this
    reason, and reading a value is a recorded disclosure, one person at a time. The department's
    and the Corporation's systems already hold each employee's number.
-6. **Department as on the last day.** A pay result records no department, so the cost report
+6. **Never across currencies.** Rows and totals are per currency (a result is per employment and
+   currency), and the yearly list counts distinct months paid, so a correction run or a second
+   currency does not count a month twice (security review L-1).
+7. **One read per 200 people, not per person.** `GET /payroll/runs/:id/deductions` returns a page
+   of a run's results with their deduction lines, behind the same `payroll.read-result` as one
+   result's lines, so a year of runs stays inside the API's rate limit (security review L-2).
+8. **Department as on the last day.** A pay result records no department, so the cost report
    places each person where they are on the last chosen day, and says so.
 
 ## Consequences
@@ -48,5 +54,5 @@ owner's rule for this work is not to invent.
 - Somebody filing still types or uploads the figures into the government systems. If the owner
   later wants the official layouts, they need the current forms from the accountant first.
 - A person who changed department mid-year shows all their months under the new department.
-- The yearly report reads every result's deductions one by one; for a large company over a year
-  that is slow but bounded by the same page ceilings as the other reports, which say when they cut.
+- The yearly report reads each run in pages of 200; it is bounded by the same page ceilings as the
+  other reports, which say when they cut.
