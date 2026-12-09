@@ -1,9 +1,11 @@
 import { success, type Command, type CommandHandler } from '@work/kernel';
 
 import { AttendanceDay, resolveException } from '../domain/attendance-day.js';
+import type { AttendanceRejection } from '../domain/attendance-rejection.js';
 
 import { currentActor, notFound, originOfCurrentRequest, refusedBy } from './attendance-context.js';
 import { AttendancePermissions } from './attendance-permissions.js';
+import { noAttendanceAudience } from './attendance-audience-port.js';
 import type { AttendanceDependencies } from './attendance-dependencies.js';
 
 /**
@@ -43,6 +45,9 @@ export const approveDayHandler = (
       const state = await dependencies.stores.days.byId(transaction, command.attendanceDayId);
 
       if (state === undefined) return notFound<DayAffected>('attendance day');
+      if (await isOwnDay(dependencies, state.employmentId)) {
+        return refusedBy<DayAffected>(ownDayRefusal('approve_own_day'));
+      }
 
       const exceptions = await dependencies.stores.exceptions.forDay(transaction, state.id);
       const day = AttendanceDay.rehydrate(state);
@@ -123,6 +128,9 @@ export const resolveExceptionHandler = (
       const state = await dependencies.stores.exceptions.byId(transaction, command.exceptionId);
 
       if (state === undefined) return notFound<ExceptionAffected>('exception');
+      if (await isOwnDay(dependencies, state.employmentId)) {
+        return refusedBy<ExceptionAffected>(ownDayRefusal('resolve_own_exception'));
+      }
 
       const resolved = resolveException(
         state,
@@ -154,4 +162,23 @@ const affected = (day: AttendanceDay): DayAffected => ({
   employmentId: day.employmentId,
   attendanceDate: day.attendanceDate,
   state: day.state,
+});
+
+/**
+ * Nobody signs off their own day or waives their own exception (audit M, 9 Dec 2026), the rule a
+ * direct correction already kept: an HR officer approving their own lateness is the control
+ * approving itself.
+ */
+const isOwnDay = async (
+  dependencies: AttendanceDependencies,
+  employmentId: string,
+): Promise<boolean> => {
+  const own = await (dependencies.audience ?? noAttendanceAudience).ownEmployment();
+
+  return own !== undefined && own === employmentId;
+};
+
+const ownDayRefusal = (reason: string): AttendanceRejection => ({
+  reason,
+  messageKey: `attendance.rejection.${reason}`,
 });

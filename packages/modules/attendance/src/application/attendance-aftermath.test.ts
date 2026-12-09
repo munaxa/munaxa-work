@@ -264,17 +264,26 @@ describe('A figure stays answerable after the inputs move', () => {
       await record(harness, employmentId, 'clock_out', punchAt('17:00'));
       await send(harness, { commandName: 'attendance.recalculate' });
 
+      // Only signed-off days are frozen (audit H), so the day is approved first.
+      const day = await readDay(harness, employmentId, '2026-05-04');
+
+      await send(harness, {
+        commandName: 'attendance.approve-day',
+        attendanceDayId: day.day.attendanceDayId,
+        expectedVersion: day.day.version,
+      });
+
       const first = await send<{ sequence: number; workedMinutes: number }>(harness, {
         commandName: 'attendance.freeze-period',
         employmentId,
-        periodStart: '2026-05-01',
-        periodEnd: '2026-05-31',
+        periodStart: '2026-05-04',
+        periodEnd: '2026-05-04',
       });
       const second = await send<{ sequence: number }>(harness, {
         commandName: 'attendance.freeze-period',
         employmentId,
-        periodStart: '2026-05-01',
-        periodEnd: '2026-05-31',
+        periodStart: '2026-05-04',
+        periodEnd: '2026-05-04',
       });
 
       expect(first.ok && first.value.sequence).toBe(1);
@@ -289,8 +298,11 @@ describe('A figure stays answerable after the inputs move', () => {
     });
   });
 
-  /** A month with a day nobody recalculated is refused rather than frozen at a stale figure. */
-  it('refuses to freeze a period containing a day awaiting recalculation', async () => {
+  /**
+   * A month with a day nobody signed off is refused rather than frozen. The stale day is worked out
+   * first, so the refusal names what is really missing: an approval (audit H).
+   */
+  it('refuses to freeze a period containing a day nobody approved', async () => {
     const harness = harnessFor(TENANT_A);
 
     await asTenant(TENANT_A, async () => {
@@ -307,7 +319,7 @@ describe('A figure stays answerable after the inputs move', () => {
 
       expect(refused.ok).toBe(false);
       expect(!refused.ok && refused.error.kind === 'conflict' && refused.error.reason).toBe(
-        'days_awaiting_recalculation',
+        'days_not_approved',
       );
     });
   });

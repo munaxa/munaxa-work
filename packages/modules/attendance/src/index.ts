@@ -29,9 +29,16 @@ export {
 } from './application/attendance-permissions.js';
 export type { AttendancePermission } from './application/attendance-permissions.js';
 export { leaveUnavailable, systemClock } from './application/cross-module-ports.js';
+export {
+  attendanceHousekeeping,
+  type ExpectedDaysOpened,
+  type OpenExpectedDaysCommand,
+} from './application/expected-days.js';
 export type { AttendanceStores } from './application/attendance-ports.js';
 export type {
   ApprovedLeaveDay,
+  AttendanceCalendar,
+  AttendanceCalendarPort,
   Clock,
   EmploymentDirectoryPort,
   EmploymentForAttendance,

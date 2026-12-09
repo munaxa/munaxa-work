@@ -11,6 +11,7 @@ import type {
 } from '../domain/attendance-vocabulary.js';
 import type { ImportBatchState, SnapshotState } from '../application/attendance-ports.js';
 
+import { auditRulesOf, auditRuleValues, type PolicyAuditRuleRow } from './policy-rule-rows.js';
 import { asVersion, civilDateColumn, orNull, type RowValues } from './row-writer.js';
 
 /**
@@ -25,7 +26,7 @@ import { asVersion, civilDateColumn, orNull, type RowValues } from './row-writer
  * could rewrite would make that constraint bypassable by anybody who could call the update.
  */
 
-export interface PolicyRow {
+export interface PolicyRow extends PolicyAuditRuleRow {
   readonly id: string;
   readonly tenant_id: string;
   readonly code: string;
@@ -53,7 +54,10 @@ export interface PolicyRow {
 export const POLICY_COLUMNS = `p.id, p.tenant_id, p.code, p.name, p.source, p.rounding_minutes,
   p.rounding_mode, p.late_tolerance_minutes, p.early_departure_tolerance_minutes,
   p.duplicate_window_seconds, p.clock_skew_tolerance_seconds, p.overtime_threshold_minutes,
-  p.overtime_requires_approval, p.absence_blocks_approval, p.status,
+  p.overtime_requires_approval, p.absence_blocks_approval, p.deduct_unpunched_breaks,
+  p.max_interval_minutes, p.overtime_rounding_minutes, p.overtime_rounding_mode,
+  p.daily_limit_minutes, p.weekly_limit_minutes, p.week_starts_on,
+  p.night_start_local, p.night_end_local, p.offline_backlog_hours, p.status,
   ${civilDateColumn('p.effective_from', 'effective_from')},
   ${civilDateColumn('p.effective_to', 'effective_to')}, p.version_number, p.published_at,
   p.published_by, p.metadata, p.version`;
@@ -88,6 +92,7 @@ export const toPolicy = (row: PolicyRow): PolicyState => ({
   roundingMode: row.rounding_mode as RoundingMode,
   overtimeRequiresApproval: row.overtime_requires_approval,
   absenceBlocksApproval: row.absence_blocks_approval,
+  ...auditRulesOf(row),
   status: row.status as DefinitionStatus,
   effectiveFrom: row.effective_from,
   ...(row.effective_to === null ? {} : { effectiveTo: row.effective_to }),
@@ -110,6 +115,7 @@ const mutablePolicy = (state: PolicyState): RowValues => ({
   overtime_threshold_minutes: state.overtimeThresholdMinutes,
   overtime_requires_approval: state.overtimeRequiresApproval,
   absence_blocks_approval: state.absenceBlocksApproval,
+  ...auditRuleValues(state),
   status: state.status,
   effective_from: state.effectiveFrom,
   effective_to: orNull(state.effectiveTo),
@@ -251,6 +257,11 @@ export interface SnapshotRow {
   readonly frozen_at: Date;
   readonly frozen_by: string;
   readonly worked_minutes: number | string;
+  readonly raw_worked_minutes: number | string;
+  readonly night_minutes: number | string;
+  readonly rest_day_worked_minutes: number | string;
+  readonly holiday_worked_minutes: number | string;
+  readonly day_lines: unknown;
   readonly regular_candidate_minutes: number | string;
   readonly overtime_candidate_minutes: number | string;
   readonly unpaid_minutes: number | string;
@@ -269,7 +280,8 @@ export interface SnapshotRow {
 export const SNAPSHOT_COLUMNS = `t.id, t.tenant_id, t.employment_id,
   ${civilDateColumn('t.period_start', 'period_start')},
   ${civilDateColumn('t.period_end', 'period_end')}, t.sequence, t.frozen_at, t.frozen_by,
-  t.worked_minutes, t.regular_candidate_minutes, t.overtime_candidate_minutes, t.unpaid_minutes,
+  t.worked_minutes, t.raw_worked_minutes, t.night_minutes, t.rest_day_worked_minutes,
+  t.holiday_worked_minutes, t.day_lines, t.regular_candidate_minutes, t.overtime_candidate_minutes, t.unpaid_minutes,
   t.absence_minutes, t.leave_minutes, t.leave_state, t.days_total, t.days_approved,
   t.days_unapproved, t.blocking_exceptions, t.calculation_version, t.inputs_digest, t.version`;
 
@@ -283,6 +295,13 @@ const completenessOf = (
   blockingExceptions: asVersion(row.blocking_exceptions),
 });
 
+/** The day lines as stored. `pg` parses jsonb; a string is parsed here so either driver mode works. */
+const dayLinesOf = (value: unknown): SnapshotState['days'] => {
+  const parsed: unknown = typeof value === 'string' ? JSON.parse(value) : value;
+
+  return Array.isArray(parsed) ? (parsed as SnapshotState['days']) : [];
+};
+
 export const toSnapshot = (row: SnapshotRow): SnapshotState => ({
   id: row.id,
   tenantId: row.tenant_id,
@@ -293,6 +312,11 @@ export const toSnapshot = (row: SnapshotRow): SnapshotState => ({
   frozenAt: row.frozen_at,
   frozenBy: row.frozen_by,
   workedMinutes: asVersion(row.worked_minutes),
+  rawWorkedMinutes: asVersion(row.raw_worked_minutes),
+  nightMinutes: asVersion(row.night_minutes),
+  restDayWorkedMinutes: asVersion(row.rest_day_worked_minutes),
+  holidayWorkedMinutes: asVersion(row.holiday_worked_minutes),
+  days: dayLinesOf(row.day_lines),
   regularCandidateMinutes: asVersion(row.regular_candidate_minutes),
   overtimeCandidateMinutes: asVersion(row.overtime_candidate_minutes),
   unpaidMinutes: asVersion(row.unpaid_minutes),
@@ -315,6 +339,11 @@ export const snapshotInsert = (state: SnapshotState): RowValues => ({
   frozen_at: state.frozenAt,
   frozen_by: state.frozenBy,
   worked_minutes: state.workedMinutes,
+  raw_worked_minutes: state.rawWorkedMinutes,
+  night_minutes: state.nightMinutes,
+  rest_day_worked_minutes: state.restDayWorkedMinutes,
+  holiday_worked_minutes: state.holidayWorkedMinutes,
+  day_lines: JSON.stringify(state.days),
   regular_candidate_minutes: state.regularCandidateMinutes,
   overtime_candidate_minutes: state.overtimeCandidateMinutes,
   unpaid_minutes: state.unpaidMinutes,

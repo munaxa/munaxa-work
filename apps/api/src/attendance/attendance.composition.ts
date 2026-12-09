@@ -2,6 +2,7 @@ import {
   attendanceModule,
   postgresAttendanceStores,
   systemClock,
+  type AttendanceDependencies,
   type CommandSender,
   type EmploymentDirectoryPort,
   type EmploymentForAttendance,
@@ -10,6 +11,7 @@ import type { EmploymentSnapshot, EmploymentView } from '@work/employment';
 
 import { AttendanceAudienceDirectory } from './attendance-audience.js';
 import { AttendanceLeaveDirectory } from './leave.directory.js';
+import { AttendanceCalendarDirectory } from './attendance-calendar.js';
 import type { Asking } from '../leave/leave.composition.js';
 import {
   runWithServiceGrant,
@@ -250,24 +252,33 @@ const fromSnapshot = (snapshot: EmploymentSnapshot): EmploymentForAttendance => 
 });
 
 /** Everything Attendance needs, assembled. Registered by the identity module's composition. */
+/**
+ * Attendance's dependencies, built once for the module and once for the hourly housekeeping, so the
+ * two can never be wired differently.
+ */
+export const attendanceDependenciesFor = (
+  unitOfWork: UnitOfWork,
+  sender: DeferredAttendanceSender,
+  permissions?: PermissionChecker,
+): AttendanceDependencies => ({
+  unitOfWork,
+  stores: postgresAttendanceStores(),
+  employment: new AttendanceEmploymentDirectory(sender),
+  // The real Leave read, under a bounded grant. Its failure path answers "nobody could be
+  // asked" rather than "no leave approved" (ADR-0056).
+  leave: new AttendanceLeaveDirectory(sender),
+  // The tenant's zone and public holidays (attendance audit, 9 Dec 2026).
+  calendar: new AttendanceCalendarDirectory(sender),
+  clock: systemClock,
+  // Who "me" is for `me/attendance`: the caller's own primary employment, or nobody.
+  audience: new AttendanceAudienceDirectory(sender),
+  // The pipeline's own checker: a day read shows punch evidence only with attendance.event.read.
+  ...(permissions === undefined ? {} : { permissions }),
+});
+
 export const attendanceModuleFor = (
   unitOfWork: UnitOfWork,
   permissions: PermissionChecker,
   sender: DeferredAttendanceSender,
 ): WorkModule =>
-  attendanceModule(
-    {
-      unitOfWork,
-      stores: postgresAttendanceStores(),
-      employment: new AttendanceEmploymentDirectory(sender),
-      // The real Leave read, under a bounded grant. Its failure path answers "nobody could be
-      // asked" rather than "no leave approved" (ADR-0056).
-      leave: new AttendanceLeaveDirectory(sender),
-      clock: systemClock,
-      // Who "me" is for `me/attendance`: the caller's own primary employment, or nobody.
-      audience: new AttendanceAudienceDirectory(sender),
-      // The pipeline's own checker: a day read shows punch evidence only with attendance.event.read.
-      permissions,
-    },
-    sender,
-  );
+  attendanceModule(attendanceDependenciesFor(unitOfWork, sender, permissions), sender);

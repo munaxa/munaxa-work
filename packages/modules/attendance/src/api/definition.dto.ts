@@ -307,6 +307,72 @@ export class DefinePolicyBody {
   @IsBoolean()
   public readonly absenceBlocksApproval?: boolean;
 
+  @ApiPropertyOptional({
+    description: 'Deduct a scheduled unpaid break nobody punched. Defaults to true.',
+  })
+  @IsOptional()
+  @IsBoolean()
+  public readonly deductUnpunchedBreaks?: boolean;
+
+  @ApiPropertyOptional({ description: 'A worked interval longer than this is not counted.' })
+  @IsOptional()
+  @IsInt()
+  @Min(60)
+  @Max(MAX_MINUTES_IN_DAY)
+  public readonly maxIntervalMinutes?: number;
+
+  @ApiPropertyOptional({ description: 'Overtime rounded on its own. Zero: no rounding.' })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(60)
+  public readonly overtimeRoundingMinutes?: number;
+
+  @ApiPropertyOptional({ enum: ROUNDING_MODES })
+  @IsOptional()
+  @IsIn(ROUNDING_MODES)
+  public readonly overtimeRoundingMode?: (typeof ROUNDING_MODES)[number];
+
+  @ApiPropertyOptional({ description: 'Daily working-time limit, warned past (Jordan: 480).' })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(MAX_MINUTES_IN_DAY)
+  public readonly dailyLimitMinutes?: number;
+
+  @ApiPropertyOptional({ description: 'Weekly working-time limit, warned past (Jordan: 2880).' })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(MAX_MINUTES_IN_DAY * 7)
+  public readonly weeklyLimitMinutes?: number;
+
+  @ApiPropertyOptional({ description: '0 = Sunday … 6 = Saturday. Defaults to 6.' })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(6)
+  public readonly weekStartsOn?: number;
+
+  @ApiPropertyOptional({ example: '22:00' })
+  @IsOptional()
+  @Matches(WALL_CLOCK_PATTERN)
+  public readonly nightStartLocal?: string;
+
+  @ApiPropertyOptional({ example: '06:00' })
+  @IsOptional()
+  @Matches(WALL_CLOCK_PATTERN)
+  public readonly nightEndLocal?: string;
+
+  @ApiPropertyOptional({
+    description: 'How far back an offline or imported punch keeps its own time. Defaults to 168.',
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(744)
+  public readonly offlineBacklogHours?: number;
+
   @ApiPropertyOptional()
   @IsOptional()
   @IsObject()

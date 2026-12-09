@@ -22,6 +22,7 @@ import {
 import { assignScheduleHandler, endAssignmentHandler } from './assignment.use-case.js';
 import { definePolicyHandler, publishPolicyHandler, rosterHandler } from './roster.use-case.js';
 import { freezePeriodHandler } from './snapshot.use-case.js';
+import { openExpectedDaysHandler } from './expected-days.js';
 import {
   changeWorkSiteHandler,
   defineWorkSiteHandler,
@@ -120,6 +121,7 @@ const commandsOf = (
     setSiteRuleHandler(dependencies),
 
     freezePeriodHandler(dependencies),
+    openExpectedDaysHandler(dependencies),
     importEventsHandler(dependencies, sender),
   ] as readonly CommandHandler<Command, unknown>[];
 

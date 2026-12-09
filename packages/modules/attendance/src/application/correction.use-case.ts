@@ -10,10 +10,9 @@ import {
 } from '../domain/correction.js';
 import { recordTimeEvent } from '../domain/time-event.js';
 import type { CorrectionKind, EventKind } from '../domain/attendance-vocabulary.js';
-import { civilDateAt } from '../domain/zoned-time.js';
 
 import { currentActor, currentTenant, notFound, refusedBy } from './attendance-context.js';
-import { DEFAULT_ZONE, zoneFor } from './expectation-resolution.js';
+import { tenantZone, zoneFor } from './expectation-resolution.js';
 import { AttendancePermissions } from './attendance-permissions.js';
 import type { AttendanceDependencies } from './attendance-dependencies.js';
 
@@ -127,6 +126,9 @@ export const decideCorrectionHandler = (
       );
 
       if (!decided.ok) return refusedBy(decided.error);
+      if (command.approve && (await isDayLocked(transaction, dependencies, state))) {
+        return refusedBy<CorrectionAffected>(lockedDay);
+      }
       if (!command.approve) {
         await dependencies.stores.corrections.update(
           transaction,
@@ -138,6 +140,29 @@ export const decideCorrectionHandler = (
       return applyApproved(transaction, dependencies, decided.value, command.expectedVersion, now);
     }),
 });
+
+/**
+ * A frozen day is not corrected (audit H-2): its figures are in a payable snapshot. The correction
+ * belongs to the next period's adjustment, and saying so beats a change payroll never sees.
+ */
+export const lockedDay = {
+  reason: 'day_locked',
+  messageKey: 'attendance.rejection.day_locked',
+} as const;
+
+export const isDayLocked = async (
+  transaction: Transaction,
+  dependencies: AttendanceDependencies,
+  target: { readonly employmentId: string; readonly attendanceDate: string },
+): Promise<boolean> => {
+  const day = await dependencies.stores.days.byDate(
+    transaction,
+    target.employmentId,
+    target.attendanceDate,
+  );
+
+  return day?.state === 'locked';
+};
 
 /**
  * Carries out an approved correction.
@@ -189,7 +214,7 @@ export const writeCorrectionEvent = async (
   const zone = await zoneFor(transaction, dependencies, {
     employmentId: correction.employmentId,
     onDate: correction.attendanceDate,
-    tenantZone: DEFAULT_ZONE,
+    tenantZone: await tenantZone(dependencies, correction.attendanceDate),
   });
   const event = recordTimeEvent({
     tenantId: currentTenant(),
@@ -202,7 +227,10 @@ export const writeCorrectionEvent = async (
     reportedAt: correction.proposedOccurredAt,
     receivedAt: now,
     zone,
-    attendanceDate: civilDateAt(correction.proposedOccurredAt, zone),
+    // The day the correction is *for*, never the calendar date of the corrected time: a clock-out at
+    // 06:00 that closes Monday's night shift belongs to Monday. Dating it by the clock put it on
+    // Tuesday, and no correction could ever repair an overnight day (audit C-4).
+    attendanceDate: correction.attendanceDate,
     // A correction states the time deliberately; there is no client clock here to distrust, and
     // applying the skew rule would silently move an amended punch to the moment it was approved.
     clockSkewToleranceSeconds: Number.MAX_SAFE_INTEGER,
@@ -239,7 +267,7 @@ export const markDayStale = async (
         tenantId: currentTenant(),
         employmentId: correction.employmentId,
         attendanceDate: correction.attendanceDate,
-        zone: DEFAULT_ZONE,
+        zone: await tenantZone(dependencies, correction.attendanceDate),
       },
       now,
     );
