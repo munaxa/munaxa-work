@@ -25,6 +25,9 @@ export const CORE_MODULES: readonly string[] = [
   'document',
   'letter',
   'workflow',
+  // Owner, 8 Dec 2026: company announcements are how HR talks to its own people, like letters.
+  // Missing from this list, every announcements route answered 402 (unlisted) in Testing, 9 Dec.
+  'announcements',
 ];
 
 /**
@@ -51,6 +54,15 @@ export const WorkLimit = {
 export type WorkLimit = (typeof WorkLimit)[keyof typeof WorkLimit];
 
 const FEATURES = new Set<string>(Object.values(WorkFeature));
+
+/**
+ * Modules that live under another module's feature. Loans and salary advances are recovered through
+ * payroll (work#132), so the plan that includes payroll includes them; without this they were
+ * refused as unlisted (Testing, 9 Dec 2026).
+ */
+const FEATURE_OF_MODULE: Readonly<Record<string, WorkFeature>> = {
+  loans: WorkFeature.PAYROLL,
+};
 const CORE = new Set<string>(CORE_MODULES);
 
 /**
@@ -63,5 +75,7 @@ const CORE = new Set<string>(CORE_MODULES);
 export const featureFor = (permission: string): string | null => {
   const module = permission.split('.')[0] ?? permission;
   if (CORE.has(module)) return null;
+  const parent = FEATURE_OF_MODULE[module];
+  if (parent !== undefined) return parent;
   return FEATURES.has(module) ? module : `unlisted.${module}`;
 };
