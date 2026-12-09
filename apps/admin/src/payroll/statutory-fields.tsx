@@ -4,7 +4,7 @@ import { CheckboxInput, FieldRow, SelectInput, TextInput } from '../shell/form-k
 import type { Translate } from '../shell/locale';
 
 import { SSC_CATEGORIES, type JordanProfile } from './statutory';
-import { dinarsOf } from './statutory-form-data';
+import { MAX_WAGE_ROWS, dinarsOf } from './statutory-form-data';
 
 /**
  * The three groups of the Jordan statutory profile form: income tax, documented costs and
@@ -111,13 +111,19 @@ export const SscFields = ({
       label={t('admin.statutory.hazardous')}
       defaultChecked={profile.ssc.hazardousOccupation === true}
     />
+    <YearWageRows t={t} profile={profile} />
     <TextInput
-      name="reportedWage"
-      label={t('admin.statutory.reportedWage')}
-      hint={t('admin.statutory.reportedWageHint')}
+      name="carUseSscAmount"
+      label={t('admin.statutory.carUse')}
+      hint={t('admin.statutory.carUseHint')}
       inputMode="decimal"
       dir="ltr"
-      {...optionalValue(dinarsOf(profile.ssc.reportedContributionWageMinor))}
+      {...optionalValue(dinarsOf(profile.ssc.carUseSscAmountMinor))}
+    />
+    <CheckboxInput
+      name="insuredBefore20100501"
+      label={t('admin.statutory.insuredBefore2010')}
+      defaultChecked={profile.ssc.insuredBefore20100501 === true}
     />
     <CheckboxInput
       name="grandfathered2009Ceiling"
@@ -126,3 +132,42 @@ export const SscFields = ({
     />
   </Group>
 );
+
+/**
+ * The wage reported to Social Security, one row per year (Coverage Bylaw Art. 14): every recorded
+ * year, then one empty row for the next. A figure is used only for its own year.
+ */
+const YearWageRows = ({
+  t,
+  profile,
+}: {
+  readonly t: Translate;
+  readonly profile: JordanProfile;
+}): ReactNode => {
+  const recorded = [...(profile.ssc.contributionWages ?? [])].sort((a, b) => b.year - a.year);
+  const rows = [...recorded, undefined].slice(0, MAX_WAGE_ROWS);
+  return (
+    <>
+      <p className="text-sm text-muted-foreground">{t('admin.statutory.yearWagesLead')}</p>
+      <input type="hidden" name="sscWageRows" value={String(rows.length)} />
+      {rows.map((entry, index) => (
+        <FieldRow key={entry?.year ?? 'new'}>
+          <TextInput
+            name={`sscWageYear${index + 1}`}
+            label={t('admin.statutory.yearWageYear')}
+            inputMode="numeric"
+            dir="ltr"
+            {...optionalValue(entry === undefined ? undefined : String(entry.year))}
+          />
+          <TextInput
+            name={`sscWage${index + 1}`}
+            label={t('admin.statutory.yearWageAmount')}
+            inputMode="decimal"
+            dir="ltr"
+            {...optionalValue(dinarsOf(entry?.wageMinor))}
+          />
+        </FieldRow>
+      ))}
+    </>
+  );
+};

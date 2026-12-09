@@ -37,7 +37,13 @@ export interface JordanProfile {
   readonly ssc: {
     readonly category: (typeof SSC_CATEGORIES)[number];
     readonly hazardousOccupation?: boolean;
+    /** The wage reported to Social Security for each year (the January wage). */
+    readonly contributionWages?: readonly { readonly year: number; readonly wageMinor: string }[];
+    /** Recorded before 9 Dec 2026 with no year: ignored by payroll, not offered on the form. */
     readonly reportedContributionWageMinor?: string;
+    /** What Social Security counts for a car-use payment (peers' transport allowance). */
+    readonly carUseSscAmountMinor?: string;
+    readonly insuredBefore20100501?: boolean;
     readonly grandfathered2009Ceiling?: boolean;
   };
 }
@@ -51,7 +57,10 @@ export interface RecordedProfile {
   readonly recordedBy: string;
 }
 
-/** What Payroll applies when nothing is recorded: the personal exemption only, private sector. */
+/**
+ * What the form starts from when nothing is recorded. Payroll itself applies nothing then: the
+ * employee is held until a profile is saved (independent audit 9 Dec 2026).
+ */
 export const DEFAULT_PROFILE: JordanProfile = {
   residency: 'resident',
   nationality: 'jordanian',

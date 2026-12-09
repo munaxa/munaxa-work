@@ -166,7 +166,7 @@ describe('end-of-service through the pack', () => {
   });
 
   it('still refuses to guess when the service dates are not known', () => {
-    const port = jordanCountryRules();
+    const port = jordanCountryRules({ profileFor: () => DEFAULT_PROFILE });
     const base = input(undefined);
     const output = port.apply({
       ...base,

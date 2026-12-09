@@ -222,6 +222,20 @@ export interface PayrollExceptionView {
   readonly resolvedAt?: Date;
 }
 
+/**
+ * What to look at before approving a run: review codes by person, never an amount, and the digest
+ * approval must carry (independent audit 9 Dec 2026, finding 11).
+ */
+export interface PayrollRunReviewView {
+  readonly payrollRunId: string;
+  readonly items: readonly {
+    readonly payrollResultId: string;
+    readonly employmentId: string;
+    readonly codes: readonly string[];
+  }[];
+  readonly digest: string;
+}
+
 export interface PayrollAdjustmentView {
   readonly payrollAdjustmentId: string;
   readonly employmentId: string;
@@ -244,6 +258,9 @@ export interface PayrollApprovalStepView {
   readonly decidedAt: Date;
   readonly comment?: string;
   readonly reversesDecisionId?: string;
+  /** The review list the approver acknowledged: its digest and how many people were on it. */
+  readonly reviewDigest?: string;
+  readonly reviewCount?: number;
 }
 
 export interface PayrollApprovalChainView {

@@ -83,8 +83,9 @@ export const actionsFor = (
   const posture = postureOf(run, exceptions);
   const permitted = new Set<PayrollAction>();
 
-  // A reversed run is terminal: it offers nothing, not even a reversal of itself.
-  if (run.status === 'reversed') return permitted;
+  // A reversed run is terminal: it offers nothing, not even a reversal of itself. Neither does the
+  // record of a reversal: it pays nothing and undoing it would pay the month again.
+  if (run.status === 'reversed' || run.runKind === 'reversal') return permitted;
 
   if (posture.frozen) {
     // Finalized. The one thing left is the explicit correction path.

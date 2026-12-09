@@ -278,26 +278,74 @@ export const SSC_CEILINGS: readonly Rule<bigint>[] = [
   },
 ];
 
-/** The 2009 grandfathered ceiling: written down so the engine can refuse it by name. */
+/**
+ * The frozen wage of a person insured before 1/5/2010 whose wage was then above JOD 5,000: written
+ * down so the engine can refuse it by name. Corrected 9 Dec 2026 (independent audit N-5): the
+ * population is the bylaw's, not "before 15/10/2009".
+ */
 export const SSC_LEGACY_CEILING: Rule<bigint> = {
   ruleId: 'JO-SSC-021',
-  name: 'Grandfathered ceiling for persons insured before 15 October 2009 above JOD 5,000',
+  name: 'Frozen wage for persons insured before 1 May 2010 with a wage above JOD 5,000',
   legalCategory: 'social_security',
-  employeeCategory: 'Insured before Law No. 26 of 2009 with a wage above JOD 5,000',
-  description: 'A JOD 5,000 cap, frozen, then indexed once the wage reaches it.',
+  employeeCategory: 'Insured before 1/5/2010 with a wage above JOD 5,000 at that date',
+  description: 'The wage above JOD 5,000 stays frozen as the contribution wage.',
   formula: 'not applied',
   effectiveFrom: '2014-03-01',
-  citations: [{ sourceId: 'JO-SSL', article: 'Article 20(C)' }],
+  citations: [
+    { sourceId: 'JO-SSC-COVERAGE-BYLAW', article: 'Article 14(د)(2)' },
+    { sourceId: 'JO-SSL', article: 'Article 20(C)' },
+  ],
   status: 'unverified',
   confidence: 'low',
   requiresDocumentation: true,
   configurable: true,
   notes:
-    'The current indexed amount is not published in any source read; payroll for such a person is refused.',
+    'The frozen amount differs per person and is not recorded; payroll for such a person is refused.',
+  value: JOD(5_000),
+};
+
+/**
+ * Persons insured before 1/5/2010 whose wage was then JOD 5,000 or less: their ceiling is JOD 5,000,
+ * not the general indexed one (independent audit 9 Dec 2026, N-5). Every line it applies to is
+ * flagged for review, because whether the provision survives the 2014 and 2019 amendments to the
+ * Law was not confirmed with SSC.
+ */
+export const SSC_PRE_2010_CEILING: Rule<bigint> = {
+  ruleId: 'JO-SSC-022',
+  name: 'Ceiling for persons insured before 1 May 2010 with a wage of JOD 5,000 or less',
+  legalCategory: 'social_security',
+  employeeCategory: 'Insured before 1/5/2010 with a wage of JOD 5,000 or less at that date',
+  description: 'Contribution wage capped at JOD 5,000 instead of the general ceiling.',
+  formula: 'min(wage, 5,000)',
+  effectiveFrom: '2015-01-01',
+  citations: [{ sourceId: 'JO-SSC-COVERAGE-BYLAW', article: 'Article 14(د)(1)' }],
+  status: 'corroborated',
+  confidence: 'medium',
+  requiresDocumentation: true,
+  configurable: false,
+  notes:
+    'Read in the bylaw copy; that it still applies under the amended Law was not confirmed with SSC, so each line is flagged.',
   value: JOD(5_000),
 };
 
 export const SSC_PROCEDURE_RULES = [
+  {
+    ruleId: 'JO-SSC-011',
+    name: 'Car use for work counts as the peers transport allowance',
+    citation: 'Coverage Bylaw 2015, Article 11(ب)',
+    status: 'corroborated',
+    text:
+      'A worker paid to use a car for work has added to the contribution wage the cash transport allowance paid to ' +
+      'peers of the same grade who do not use a car; where there are no peers SSC may set it at no more than 5% of the ' +
+      'contribution wage excluding the car allowance. Recorded per person on the payroll profile (9 Dec 2026).',
+  },
+  {
+    ruleId: 'JO-SSC-023',
+    name: 'Contribution wage not below the minimum wage',
+    citation: 'Coverage Bylaw 2015, Article 14(ج)(1)',
+    status: 'corroborated',
+    text: 'The wage subject to contributions may not be less than the minimum wage under the Labour Law (9 Dec 2026).',
+  },
   {
     ruleId: 'JO-SSC-030',
     name: 'Contribution wage is the January wage for the year',
