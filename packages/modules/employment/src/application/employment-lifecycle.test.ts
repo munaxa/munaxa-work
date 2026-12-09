@@ -60,6 +60,49 @@ describe('the employment lifecycle', () => {
       expect(read.value.employment.externalEmployeeNumber).toBe('LEGACY-4471');
     }));
 
+  it("uses the company's own number when HR types one, and nothing from the counter", () =>
+    asTenant(TENANT_A, async () => {
+      const typed = await anEmployment(harness, { employmentNumber: ' axa0123 ' });
+      const generated = await anEmployment(harness);
+
+      expect(typed.employmentNumber).toBe('axa0123');
+      expect(generated.employmentNumber).toBe('EMP-2026-000001');
+    }));
+
+  it('refuses a typed number somebody here already holds, whatever its case', () =>
+    asTenant(TENANT_A, async () => {
+      await anEmployment(harness, { employmentNumber: 'amco276' });
+      const personId = harness.people.add(uuidV7(), { en: 'Omar', ar: 'عمر' });
+      const second = await send(harness, {
+        commandName: 'employment.create-employment',
+        personId,
+        employmentNumber: 'AMCO276',
+        employmentTypeCode: 'full-time',
+        startDate: '2026-03-01',
+      });
+
+      expect(second.ok).toBe(false);
+      if (!second.ok) expect(second.error).toMatchObject({ reason: 'employment_number_taken' });
+    }));
+
+  it('refuses a typed number in the shape the counter issues', () =>
+    asTenant(TENANT_A, async () => {
+      const personId = harness.people.add(uuidV7(), { en: 'Omar', ar: 'عمر' });
+      const refused = await send(harness, {
+        commandName: 'employment.create-employment',
+        personId,
+        employmentNumber: 'EMP-2026-000009',
+        employmentTypeCode: 'full-time',
+        startDate: '2026-03-01',
+      });
+
+      expect(refused.ok).toBe(false);
+      if (!refused.ok)
+        expect(refused.error).toMatchObject({
+          reason: 'employment.rejection.employment_number_reserved',
+        });
+    }));
+
   it('refuses a second open employment for one person — the duplicate protection', () =>
     asTenant(TENANT_A, async () => {
       const first = await anEmployment(harness);

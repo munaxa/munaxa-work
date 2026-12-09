@@ -34,7 +34,7 @@ export type JobValueName =
   | 'startDate'
   | 'contractTypeCode'
   | 'workingHoursPerWeek'
-  | 'externalEmployeeNumber'
+  | 'employmentNumber'
   | 'unitId'
   | 'positionId'
   | 'managerEmploymentId';
@@ -68,12 +68,10 @@ const ContractFields = ({
       />
     </FieldRow>
     <TextInput
-      name="externalEmployeeNumber"
+      name="employmentNumber"
       label={t('admin.employment.externalNumber')}
       hint={t('admin.employment.externalNumberHint')}
-      {...(values.externalEmployeeNumber === undefined
-        ? {}
-        : { defaultValue: values.externalEmployeeNumber })}
+      {...(values.employmentNumber === undefined ? {} : { defaultValue: values.employmentNumber })}
     />
   </>
 );

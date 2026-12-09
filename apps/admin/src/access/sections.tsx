@@ -39,7 +39,7 @@ const SignInCell = ({
 }): ReactNode => (
   <TD>
     <bdi dir="ltr" className="font-mono text-xs">
-      {member.signIn?.email ?? '—'}
+      {member.signIn?.email ?? member.signIn?.employeeNumber ?? '—'}
     </bdi>
     {member.signIn?.invitationPending === true ? (
       <>

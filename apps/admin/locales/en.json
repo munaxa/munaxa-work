@@ -327,7 +327,7 @@
       },
       "startDate": "Start date",
       "externalNumber": "Employee number",
-      "externalNumberHint": "Leave empty to have one given automatically.",
+      "externalNumberHint": "The number this employee signs in with, the way your company numbers people (for example axa0123). Leave it empty to have one given automatically.",
       "job": "Job",
       "unit": "Department",
       "position": "Position",
@@ -844,7 +844,8 @@
         "lead": "For someone with no email: a one-time code to choose their own password, the first time or when they forget it. It works once, for 3 days. A new code replaces the last one.",
         "check": "Give it to them yourself, in person or by calling a number you already have. Never through someone else, and never because of a message alone.",
         "give": "Give a setup code"
-      }
+      },
+      "employeeNumberLine": "Employee number"
     },
     "statutory": {
       "title": "Jordan payroll profile",
@@ -1272,7 +1273,17 @@
       "saved": {
         "person": "Personal details saved.",
         "job": "Job saved.",
-        "done": "New employee added."
+        "done": "New employee added.",
+        "title": "The person is saved",
+        "lead": "This is what was saved. Anything marked Not saved was refused; correct it on the person's page, then continue.",
+        "name": "Name",
+        "nationalId": "National ID",
+        "nationality": "Nationality",
+        "workEmail": "Work email",
+        "mobile": "Mobile",
+        "notSaved": "Not saved",
+        "continue": "Continue to the job",
+        "correct": "Correct the details on the person's page"
       },
       "done": {
         "title": "All done",
@@ -1290,7 +1301,9 @@
       "newPositionSubmit": "Add and choose it",
       "cancel": "Cancel",
       "positionTitleMissing": "Write the position's title in both English and Arabic.",
-      "positionAdded": "Position added and chosen for this job."
+      "positionAdded": "Position added and chosen for this job.",
+      "nationalIdRequired": "Type the national ID. Every new employee needs one.",
+      "backToPerson": "Back to step 1: the person"
     },
     "new": {
       "button": "New",

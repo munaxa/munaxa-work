@@ -1,8 +1,19 @@
-import { success, type Command, type CommandHandler, type Transaction } from '@work/kernel';
+import {
+  success,
+  type Command,
+  type CommandHandler,
+  type HandlerFailure,
+  type Result,
+  type Transaction,
+} from '@work/kernel';
 
 import { Employment } from '../domain/employment.js';
 import type { CreateEmployment } from '../domain/employment.js';
-import { employmentNumberFrom, seriesKeyFor } from '../domain/employment-number.js';
+import {
+  checkedCompanyNumber,
+  employmentNumberFrom,
+  seriesKeyFor,
+} from '../domain/employment-number.js';
 import { statusRecord } from '../domain/status-record.js';
 import type { Metadata } from '../domain/employment-aggregate.js';
 
@@ -44,6 +55,11 @@ export interface CreateEmploymentCommand extends Command {
   readonly personId: string;
   /** The customer's own number, for a migration. Never the generated one — that is not a caller's. */
   readonly externalEmployeeNumber?: string;
+  /**
+   * The company's own employee number, typed by HR (owner decision, 9 Dec 2026): when present it is
+   * the employment number, and the employee signs in with it. Absent, the next `EMP-` number is used.
+   */
+  readonly employmentNumber?: string;
   readonly employmentTypeCode: string;
   readonly employmentCategoryCode?: string;
   readonly employmentClassCode?: string;
@@ -86,13 +102,15 @@ export const createEmploymentHandler = (
         dependencies.stores.employments.lockAndCountOpen(transaction),
       );
 
-      const seriesKey = seriesKeyFor(command.startDate);
-      const next = await dependencies.stores.numbers.allocate(transaction, seriesKey);
+      const number = await numberFor(dependencies, transaction, command);
+
+      if (!number.ok) return number;
+
       const employment = Employment.create(
         {
           tenantId: currentTenant(),
           personId: command.personId,
-          employmentNumber: employmentNumberFrom(seriesKey, next),
+          employmentNumber: number.value,
           employmentTypeCode: command.employmentTypeCode,
           startDate: command.startDate,
           ...optionalCreateFields(command),
@@ -118,6 +136,27 @@ export const createEmploymentHandler = (
       });
     }),
 });
+
+/**
+ * The employment number: the one HR typed, when it is well formed and nobody here holds it (ended
+ * employments keep theirs, so a number is never reused), or the next generated one.
+ */
+const numberFor = async (
+  dependencies: EmploymentDependencies,
+  transaction: Transaction,
+  command: CreateEmploymentCommand,
+): Promise<Result<string, HandlerFailure>> => {
+  const typed = command.employmentNumber?.trim();
+  if (typed === undefined || typed === '') {
+    const seriesKey = seriesKeyFor(command.startDate);
+    const next = await dependencies.stores.numbers.allocate(transaction, seriesKey);
+    return success(employmentNumberFrom(seriesKey, next));
+  }
+  const checked = checkedCompanyNumber(typed);
+  if (!checked.ok) return refusedBy(checked.error);
+  const holder = await dependencies.stores.employments.byNumber(transaction, checked.value);
+  return holder === undefined ? success(checked.value) : conflicted('employment_number_taken');
+};
 
 /** The optional facts a create may carry, hoisted so the handler stays inside its budget. */
 const optionalCreateFields = (command: CreateEmploymentCommand): Partial<CreateEmployment> => ({

@@ -24,11 +24,19 @@ import { hireStep } from './steps-address';
 
 const languageOf = (form: FormData): 'en' | 'ar' => (text(form, 'lang') === 'ar' ? 'ar' : 'en');
 
-/** Step 1: the person. On to the job once the person exists, even if a detail was refused. */
+/**
+ * Step 1: the person. The national ID is required (owner test, 9 Dec 2026). On to the job once the
+ * person and every detail are saved; when a detail was refused, back to step 1 showing what was
+ * saved and what was not, so a refused detail is never silently lost on the way to step 2.
+ */
 export const hirePerson = async (form: FormData): Promise<void> => {
+  if (optionalText(form, 'nationalId') === undefined) {
+    return refuse(backOf(form), 'admin.hire.nationalIdRequired');
+  }
   const { outcome, personId } = await addPerson(form);
   if (personId === undefined) return finish(outcome, backOf(form), 'admin.hire.saved.person');
-  const next = hireStep(languageOf(form), 'job', { personId });
+  const step = outcome.kind === 'ok' ? 'job' : 'person';
+  const next = hireStep(languageOf(form), step, { personId });
   return finish(outcome, next, 'admin.hire.saved.person', next);
 };
 

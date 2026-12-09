@@ -9,6 +9,7 @@ import { nameIn } from '../../../employment/locale';
 import { hirePerson } from '../../../hire/actions';
 import { JobStep } from '../../../hire/job-step';
 import { FinishForm, type FinishFacts } from '../../../hire/finish-form';
+import { BackToPerson, PersonSaved } from '../../../hire/person-saved';
 import { HireSteps, HireSummary } from '../../../hire/steps';
 import { carried, hireStep, isHireStep, type HireStep } from '../../../hire/steps-address';
 import { ContactFields, IdentityFields, NationalityField } from '../../../people/person-fields';
@@ -56,7 +57,7 @@ const PersonStep = ({
     submitLabel={t('admin.hire.next')}
   >
     <input type="hidden" name="lang" value={language} />
-    <IdentityFields t={t} language={language} />
+    <IdentityFields t={t} language={language} hiring />
     <NationalityField t={t} language={language} />
     <ContactFields t={t} />
     <CheckboxInput name="acknowledgedDuplicates" label={t('admin.people.acknowledgeDuplicates')} />
@@ -159,6 +160,24 @@ const allowed = (context: PageContext, step: HireStep): boolean =>
       ? holds(context.profile, JOB_MANAGE)
       : true;
 
+/** Step 1: the empty form, or what was saved once the person exists (never a second person). */
+const FirstStep = async ({
+  context,
+  personId,
+  back,
+}: {
+  readonly context: PageContext;
+  readonly personId: string | undefined;
+  readonly back: string;
+}): Promise<ReactNode> => {
+  const { language, t } = context;
+  if (personId === undefined) return <PersonStep t={t} language={language} back={back} />;
+  const profile = await apiRead<PersonProfileView>(
+    `/people/${encodeURIComponent(personId)}/profile`,
+  );
+  return <PersonSaved t={t} language={language} personId={personId} profile={profile} />;
+};
+
 const StepBody = async ({
   context,
   step,
@@ -176,9 +195,16 @@ const StepBody = async ({
     ...(employmentId === undefined ? {} : { employmentId }),
   });
   if (!allowed(context, step)) return <ReadOnlyNote language={language} />;
-  if (step === 'person') return <PersonStep t={t} language={language} back={back} />;
+  if (step === 'person') {
+    return <FirstStep context={context} personId={personId} back={back} />;
+  }
   if (step === 'job' && personId !== undefined) {
-    return <JobStep context={context} personId={personId} back={back} />;
+    return (
+      <>
+        <BackToPerson t={t} language={language} personId={personId} />
+        <JobStep context={context} personId={personId} back={back} />
+      </>
+    );
   }
   if (step === 'finish' && personId !== undefined && employmentId !== undefined) {
     const facts = await finishFacts(context, personId, employmentId);

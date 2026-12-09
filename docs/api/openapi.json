@@ -2820,9 +2820,11 @@
           "201": { "description": "The employment, with the number allocated to it." },
           "403": { "description": "The caller lacks the permission the operation requires." },
           "404": { "description": "No such record in this tenant." },
-          "409": { "description": "This person already has an employment that has not ended." }
+          "409": {
+            "description": "This person already has an employment that has not ended, or the number is already held."
+          }
         },
-        "summary": "Create an employment. The employment number is generated and cannot be supplied",
+        "summary": "Create an employment, with the company's own employee number or a generated one",
         "tags": ["employment"]
       }
     },
@@ -13303,6 +13305,11 @@
             "type": "string",
             "example": "LEGACY-4471",
             "description": "The customer's own employee number, carried through a migration. The Munaxa employment number is generated and cannot be supplied."
+          },
+          "employmentNumber": {
+            "type": "string",
+            "example": "axa0123",
+            "description": "The company's own employee number, used to sign in. Letters, digits, '.', '_', '/' or '-'; the EMP- prefix is kept for generated numbers. Omitted, the next EMP-YYYY-NNNNNN is generated."
           },
           "employmentTypeCode": {
             "type": "string",
