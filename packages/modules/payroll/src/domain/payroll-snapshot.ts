@@ -93,6 +93,8 @@ export interface AttendanceFacts {
   readonly leaveMinutes: number;
   readonly leaveState: string;
   readonly blockingExceptions: number;
+  /** Days in the period nobody signed off. A period with any is not payable (audit H). */
+  readonly daysUnapproved?: number;
   readonly inputsDigest: string;
   readonly calculationVersion: number;
 }
@@ -250,6 +252,7 @@ const attendanceBlockers = (attendance: AttendanceFacts | undefined): readonly s
 
   return [
     ...(attendance.blockingExceptions > 0 ? ['attendance_blocking_exceptions'] : []),
+    ...((attendance.daysUnapproved ?? 0) > 0 ? ['attendance_days_unapproved'] : []),
     ...(attendance.leaveState === 'unknown' ? ['attendance_leave_state_unknown'] : []),
   ];
 };

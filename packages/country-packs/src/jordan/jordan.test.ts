@@ -16,6 +16,8 @@ import {
   NATIONAL_CONTRIBUTION_MONTHLY,
   OVERTIME_RATES,
   UNUSED_LEAVE_ON_LEAVING,
+  WORKING_TIME,
+  jordanAttendancePolicyFigures,
   END_OF_SERVICE_PAY,
   ADVANCE_INSTALMENT_CAPS,
   END_OF_SERVICE_TAX,
@@ -58,6 +60,7 @@ describe('rule register', () => {
     hazardous: SSC_HAZARDOUS_SURCHARGE,
     minimumWages: MINIMUM_WAGES,
     overtime: OVERTIME_RATES,
+    workingTime: WORKING_TIME,
     unusedLeave: UNUSED_LEAVE_ON_LEAVING,
     endOfServicePay: END_OF_SERVICE_PAY,
     advanceInstalment: ADVANCE_INSTALMENT_CAPS,
@@ -252,5 +255,16 @@ describe('monthly withholding (Instructions No. 2 of 2019)', () => {
     const annual =
       annualLiability(JOD(18_000), exemptionsFor(DEFAULT_PROFILE, 2026), 2026)?.totalMinor ?? 0n;
     expect(monthly * 12n - annual).toBe(fils(0.4));
+  });
+});
+
+describe('working time (Labour Law Article 56)', () => {
+  it('gives an attendance policy 8 hours a day, 48 a week, breaks not counted, week from Saturday', () => {
+    expect(jordanAttendancePolicyFigures('2026-12-09')).toEqual({
+      dailyLimitMinutes: 480,
+      weeklyLimitMinutes: 2_880,
+      deductUnpunchedBreaks: true,
+      weekStartsOn: 6,
+    });
   });
 });

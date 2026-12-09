@@ -213,6 +213,8 @@ export const EXCEPTION_CODES = [
   'compensation_missing',
   'attendance_snapshot_missing',
   'attendance_blocking_exceptions',
+  /** The frozen period has days nobody approved (attendance audit, 9 Dec 2026). */
+  'attendance_days_unapproved',
   'attendance_leave_state_unknown',
   'leave_unavailable',
   /** Loans could not be asked what is owed (8 Dec 2026). */

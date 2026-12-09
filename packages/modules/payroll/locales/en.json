@@ -144,6 +144,7 @@
     },
     "exception": {
       "attendance_blocking_exceptions": "Attendance has unresolved exceptions",
+      "attendance_days_unapproved": "Attendance has days nobody approved",
       "attendance_leave_state_unknown": "Attendance could not confirm leave",
       "attendance_snapshot_missing": "No frozen attendance",
       "compensation_missing": "No compensation for this period",

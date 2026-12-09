@@ -113,6 +113,7 @@ const attendanceOf = (view: PayableSnapshotView): AttendanceFacts => ({
   leaveMinutes: view.leaveMinutes,
   leaveState: view.leaveState,
   blockingExceptions: view.blockingExceptions,
+  daysUnapproved: view.daysUnapproved,
   inputsDigest: view.inputsDigest,
   calculationVersion: view.calculationVersion,
 });
