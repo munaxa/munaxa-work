@@ -236,3 +236,17 @@ export const loadDayDetail = async (snapshot: AttendanceDaySnapshot): Promise<Da
     corrections: listing(corrections),
   };
 };
+
+/**
+ * One day's dashboard for each of `dates`, in order: the Overview's seven-day bars (owner pick
+ * 9 Dec 2026). A day that could not be read is `undefined`, shown as a dash, never as zero.
+ */
+export const loadDashboards = async (
+  dates: readonly string[],
+): Promise<{ readonly date: string; readonly dashboard: AttendanceDashboardView | undefined }[]> =>
+  Promise.all(
+    dates.map(async (date) => ({
+      date,
+      dashboard: await read<AttendanceDashboardView>(`/attendance/dashboard?onDate=${date}`),
+    })),
+  );

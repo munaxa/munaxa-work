@@ -102,6 +102,39 @@ describe('the attendance register route', () => {
     expect(await attendance('en', 'setup')).toContain('Day shift A');
   });
 
+  it('opens on the Overview: the tiles, the last seven days, the day and the exceptions', async () => {
+    answerEverything();
+
+    const markup = await attendance();
+
+    expect(markup).toContain(en('admin.attendanceOverview.week'));
+    expect(markup).toContain(en('admin.attendanceOverview.theDay'));
+    expect(markup).toContain(en('admin.attendanceOverview.whatHappened'));
+    // Seven days, each one the dashboard's own answer for that date.
+    expect(markup.match(/<li class="flex h-full flex-1/g)?.length).toBe(7);
+    expect(markup).toContain('aria-label="Choose a day"');
+    expect(markup).toContain('/attendance?view=exceptions&amp;lang=en');
+  });
+
+  it('looks back at an earlier day, and never past today', async () => {
+    answerEverything();
+
+    const earlier = markupOf(
+      (await attendancePage({
+        searchParams: Promise.resolve({ date: '2026-01-05' }),
+      })) as ReactNode,
+    );
+    const future = markupOf(
+      (await attendancePage({
+        searchParams: Promise.resolve({ date: '2999-01-01' }),
+      })) as ReactNode,
+    );
+
+    expect(earlier).toContain('Mon, 5 Jan 2026');
+    expect(earlier).toContain('date=2026-01-06');
+    expect(future).not.toContain('2999');
+  });
+
   it('renders right to left in Arabic, and switches the language with it', async () => {
     answerEverything();
 

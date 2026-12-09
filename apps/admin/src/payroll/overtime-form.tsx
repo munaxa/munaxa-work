@@ -32,7 +32,7 @@ export const OvertimeForm = ({
       title={`${t('admin.payrollOvertime.title')} · ${name}`}
       description={t('admin.payrollOvertime.lead')}
       action={saveOvertimeBase}
-      back={`/payroll?lang=${language}`}
+      back={`/payroll?view=setup&lang=${language}`}
       submitLabel={t('admin.payrollOvertime.submit')}
     >
       <input type="hidden" name="payrollGroupId" value={group.payrollGroupId} />

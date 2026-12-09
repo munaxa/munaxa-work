@@ -18,11 +18,11 @@ import type { Listing } from './api';
  * the back button returns to the view the reader left.
  */
 
-export const VIEWS = ['exceptions', 'days', 'corrections', 'setup'] as const;
+export const VIEWS = ['overview', 'exceptions', 'days', 'corrections', 'setup'] as const;
 export type View = (typeof VIEWS)[number];
 
 export const viewOf = (requested: string | undefined): View =>
-  VIEWS.find((view) => view === requested) ?? 'exceptions';
+  VIEWS.find((view) => view === requested) ?? 'overview';
 
 const viewHref = (view: View, language: Language): string =>
   `/attendance?view=${view}&lang=${language}`;
@@ -33,6 +33,11 @@ const viewHref = (view: View, language: Language): string =>
  * colour; the open one is filled, the others tinted.
  */
 const VIEW_COLOURS: Record<View | 'workSites', { readonly on: string; readonly off: string }> = {
+  // The page's own first view (owner pick 9 Dec 2026) wears Work's maroon.
+  overview: {
+    on: 'bg-primary text-primary-foreground',
+    off: 'bg-primary/10 text-primary hover:bg-primary/15',
+  },
   exceptions: {
     on: 'bg-amber-600 text-white',
     off: 'bg-amber-50 text-amber-900 hover:bg-amber-100 dark:bg-amber-950 dark:text-amber-100',

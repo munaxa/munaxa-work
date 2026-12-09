@@ -23,7 +23,7 @@ export const LogoForm = ({
   readonly profile: SessionProfile | undefined;
 }): ReactNode => {
   if (!holds(profile, MANAGE)) return null;
-  const back = `/payroll?lang=${language}`;
+  const back = `/payroll?view=setup&lang=${language}`;
   return (
     <FormCard
       title={t('admin.payrollLogo.title')}

@@ -5,7 +5,11 @@ import { AccessState } from '../../shell/access-state';
 import { translator as adminTranslator } from '../../shell/locale';
 import { accessOf } from '../../shell/screen-access';
 
-import { loadAttendanceRegister, registerAnsweredNothing } from '../../attendance/api';
+import {
+  loadAttendanceRegister,
+  loadDashboards,
+  registerAnsweredNothing,
+} from '../../attendance/api';
 import {
   attendanceTranslator,
   directionOf,
@@ -27,6 +31,16 @@ import {
   ShiftsSection,
 } from '../../attendance/configuration';
 import { CorrectionsSection } from '../../attendance/punches';
+import {
+  chosenDate,
+  DayRing,
+  DayStepper,
+  ExceptionsTable,
+  OverviewTiles,
+  weekEnding,
+  WeekChart,
+  type DayOfWeek,
+} from '../../attendance/overview';
 import { recalculateAttendance } from '../../attendance/actions';
 import {
   FixThese,
@@ -37,7 +51,7 @@ import {
 } from '../../attendance/workspace';
 import { InlineAction, FlashBanner } from '../../shell/form-kit';
 import { FLASH_PARAMETER, readFlash } from '../../shell/form-result';
-import { currentProfile, holds } from '../../shell/session-profile';
+import { currentProfile, holds, type SessionProfile } from '../../shell/session-profile';
 import type { AttendanceRegister } from '../../attendance/api';
 import type { Translate } from '../../shell/locale';
 import { jobLookup, jobPeople, type JobPerson } from '../../shell/choices';
@@ -117,6 +131,8 @@ const ViewBody = ({
   readonly register: AttendanceRegister;
 }): ReactNode => {
   switch (view) {
+    case 'overview':
+      return null;
     case 'days':
       return (
         <Stack gap={8}>
@@ -172,27 +188,113 @@ const RecalculateButton = ({
   />
 );
 
+/** The day stepper, the Excel download and the recalculation, beside the title. */
+const HeaderActions = ({
+  t,
+  language,
+  view,
+  date,
+  today,
+  profile,
+  back,
+}: {
+  readonly t: Translate;
+  readonly language: Language;
+  readonly view: View;
+  readonly date: string;
+  readonly today: string;
+  readonly profile: SessionProfile | undefined;
+  readonly back: string;
+}): ReactNode => (
+  <div className="flex flex-wrap items-center gap-2">
+    {view === 'overview' ? (
+      <DayStepper t={t} language={language} date={date} today={today} />
+    ) : null}
+    {holds(profile, 'attendance.export') ? (
+      <a
+        href={`/reports/daily-attendance?from=${date}&to=${date}&lang=${language}`}
+        className="inline-flex h-10 items-center rounded-xl border border-primary/30 bg-card px-4 text-sm font-semibold text-primary hover:bg-primary/5"
+      >
+        {t('admin.attendanceOverview.downloadExcel')}
+      </a>
+    ) : null}
+    {holds(profile, 'attendance.recalculate') ? <RecalculateButton t={t} back={back} /> : null}
+  </div>
+);
+
+/** The Overview (owner pick 9 Dec 2026): tiles, the last seven days, the day, the exceptions. */
+const OverviewView = ({
+  t,
+  language,
+  register,
+  jobs,
+  week,
+}: {
+  readonly t: Translate;
+  readonly language: Language;
+  readonly register: AttendanceRegister;
+  readonly jobs: ReadonlyMap<string, JobPerson>;
+  readonly week: readonly DayOfWeek[];
+}): ReactNode => (
+  <Stack gap={6}>
+    <OverviewTiles t={t} dashboard={register.dashboard} />
+    <div className="grid items-stretch gap-6 lg:grid-cols-2">
+      <WeekChart t={t} language={language} week={week} />
+      <DayRing t={t} dashboard={register.dashboard} />
+    </div>
+    <ExceptionsTable t={t} language={language} jobs={jobs} exceptions={register.exceptions} />
+  </Stack>
+);
+
+/** Every other view: today's six counts, the view, and the exceptions to fix beside it. */
+const RegisterView = ({
+  t,
+  language,
+  view,
+  register,
+  jobs,
+}: {
+  readonly t: Translate;
+  readonly language: Language;
+  readonly view: View;
+  readonly register: AttendanceRegister;
+  readonly jobs: ReadonlyMap<string, JobPerson>;
+}): ReactNode => (
+  <>
+    <AttendanceOverview t={t} dashboard={register.dashboard} />
+    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="min-w-0">
+        <ViewBody t={t} language={language} view={view} register={register} jobs={jobs} />
+      </div>
+      <FixThese t={t} language={language} jobs={jobs} exceptions={register.exceptions} />
+    </div>
+  </>
+);
+
 const AttendancePage = async ({ searchParams }: PageProps): Promise<ReactNode> => {
   const parameters = await searchParams;
   const requested = single(parameters['lang']);
   const language: Language = isLanguage(requested) ? requested : 'en';
   const t = attendanceTranslator(language);
   const view = viewOf(single(parameters['view']));
-  const back = `/attendance?view=${view}&lang=${language}`;
-  const [register, profile, flash, people] = await Promise.all([
-    loadAttendanceRegister(todayIn(new Date())),
+  const today = todayIn(new Date());
+  // The Overview can look back at another day (owner pick 9 Dec 2026); the other views stay on today.
+  const date = view === 'overview' ? chosenDate(single(parameters['date']), today) : today;
+  const back = `/attendance?view=${view}${date === today ? '' : `&date=${date}`}&lang=${language}`;
+  const [register, profile, flash, people, week] = await Promise.all([
+    loadAttendanceRegister(date),
     currentProfile(),
     readFlash(single(parameters[FLASH_PARAMETER])),
     jobPeople(language),
+    view === 'overview' ? loadDashboards(weekEnding(date)) : Promise.resolve([]),
   ]);
   const jobs = jobLookup(people);
+  const nothing = registerAnsweredNothing(register);
   // H-3: when nothing answered, say why — signed out, not permitted, or unavailable — rather than
   // always "not signed in".
-  const access = registerAnsweredNothing(register) ? await accessOf('/attendance/shifts') : 'ok';
+  const access = nothing ? await accessOf('/attendance/shifts') : 'ok';
   const screen = adminTranslator(language)('admin.nav.attendance');
-  const recalculate = holds(profile, 'attendance.recalculate') ? (
-    <RecalculateButton t={t} back={back} />
-  ) : null;
+  const actions = { t, language, view, date, today, profile, back };
 
   return (
     <div dir={directionOf(language)} lang={language}>
@@ -200,34 +302,31 @@ const AttendancePage = async ({ searchParams }: PageProps): Promise<ReactNode> =
         <PageHeader
           title={t('attendance.label.attendance')}
           description={t('attendance.label.attendanceLead')}
+          actions={nothing ? undefined : <HeaderActions {...actions} />}
         />
         <FlashBanner flash={flash} language={language} />
-
-        {registerAnsweredNothing(register) ? (
+        {nothing ? (
           <AccessState state={access} language={language} screen={screen} />
         ) : (
           <>
-            <AttendanceOverview t={t} dashboard={register.dashboard} />
-            <RecalculationNotice
-              t={t}
-              awaiting={register.dashboard?.awaitingRecalculation}
-              action={recalculate}
-            />
             <ViewTabs
               t={t}
               language={language}
               current={view}
               workSites={holds(profile, 'attendance.policy.manage')}
             />
-            <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-              <div className="min-w-0">
-                <ViewBody t={t} language={language} view={view} register={register} jobs={jobs} />
-              </div>
-              <FixThese t={t} language={language} jobs={jobs} exceptions={register.exceptions} />
-            </div>
+            <RecalculationNotice
+              t={t}
+              awaiting={register.dashboard?.awaitingRecalculation}
+              action={null}
+            />
+            {view === 'overview' ? (
+              <OverviewView {...{ t, language, register, jobs, week }} />
+            ) : (
+              <RegisterView {...{ t, language, view, register, jobs }} />
+            )}
           </>
         )}
-
         <RegisterBoundaries t={t} />
       </Page>
     </div>

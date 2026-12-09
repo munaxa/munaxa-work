@@ -53,8 +53,34 @@ const json = (body: unknown): Response =>
     headers: { 'content-type': 'application/json' },
   });
 
+/** One social security line and one income tax line, as the Jordan pack books them. */
+const statutoryLines = () => [
+  {
+    deductionCode: 'jo-ssc',
+    amount: { amountMinor: '120000', amount: '120.000', currencyCode: 'JOD', currencyExponent: 3 },
+    detail: {
+      statutory: {
+        warnings: [],
+        liabilityKind: 'social_security',
+        employeeRateBasisPoints: 750,
+        employerRateBasisPoints: 1425,
+        employerContributionMinor: '228000',
+      },
+    },
+  },
+  {
+    deductionCode: 'jo-income-tax',
+    amount: { amountMinor: '54500', amount: '54.500', currencyCode: 'JOD', currencyExponent: 3 },
+    detail: { statutory: { warnings: [], liabilityKind: 'income_tax' } },
+  },
+];
+
 const ANSWERS: readonly (readonly [string, () => unknown])[] = [
   ['/dashboard', aDashboard],
+  [
+    '/deductions?',
+    () => ({ items: [{ result: aResult(), deductions: statutoryLines() }], total: 1 }),
+  ],
   ['/runs?', () => ({ items: [aRun(), anEarlierRun()], total: 26 })],
   ['/periods?', () => ({ items: [aPeriod()], total: 14 })],
   ['/groups', () => ({ items: [aGroup()], total: 1 })],
@@ -85,10 +111,13 @@ const refuseEverything = (): void => {
   vi.stubGlobal('fetch', () => Promise.resolve(new Response('', { status: 401 })));
 };
 
-const workspace = async (lang?: string): Promise<string> =>
+const workspace = async (lang?: string, view?: string): Promise<string> =>
   renderToStaticMarkup(
     (await payrollPage({
-      searchParams: Promise.resolve(lang === undefined ? {} : { lang }),
+      searchParams: Promise.resolve({
+        ...(lang === undefined ? {} : { lang }),
+        ...(view === undefined ? {} : { view }),
+      }),
     })) as ReactNode,
   );
 
@@ -113,21 +142,56 @@ afterEach(() => {
 });
 
 describe('the payroll workspace route', () => {
-  it('puts the overview, every run and the configuration on one page', async () => {
+  it('opens on the Overview: the month, its steps, its money and what the law takes', async () => {
     answerEverything();
+
+    const markup = unescaped(await workspace());
+
+    expect(markup).toContain('August 2026');
+    expect(markup).toContain(en('admin.payrollOverview.recent'));
+    expect(markup).toContain('aria-current="step"');
+    // The run's own result and lines, added up; never a figure the page made up.
+    expect(markup).toContain('JOD 1,575.500');
+    expect(markup).toContain('JOD 228.000');
+    expect(markup).toContain('JOD 120.000');
+    expect(markup).toContain('JOD 54.500');
+    expect(markup).toContain(en('admin.payrollOverview.lawNotFinal'));
+    expect(markup).toContain('dir="ltr"');
+  });
+
+  it('keeps every run and the configuration behind their buttons', async () => {
+    answerEverything();
+
+    const runs = await workspace(undefined, 'runs');
+    const setup = await workspace(undefined, 'setup');
+
+    expect(runs).toContain('26');
+    expect(runs).toContain(en('payroll.label.runs'));
+    expect(setup).toContain('Head office');
+  });
+
+  it('shows no money to a reader whose run results were refused', async () => {
+    vi.stubGlobal('fetch', (input: string) => {
+      const path = input.slice(BASE.length);
+      if (path.includes('/deductions?')) return Promise.resolve(new Response('', { status: 403 }));
+      const hit = ANSWERS.find(
+        ([fragment]) => !fragment.startsWith('/runs/') && path.includes(fragment),
+      );
+      return Promise.resolve(
+        hit === undefined ? new Response('', { status: 404 }) : json(hit[1]()),
+      );
+    });
 
     const markup = await workspace();
 
-    expect(markup).toContain('26');
-    expect(markup).toContain(en('payroll.label.runs'));
-    expect(markup).toContain('Head office');
-    expect(markup).toContain('dir="ltr"');
+    expect(markup).not.toContain('JOD');
+    expect(markup).toContain(en('admin.payrollOverview.recent'));
   });
 
   it('renders right to left in Arabic', async () => {
     answerEverything();
 
-    const markup = await workspace('ar');
+    const markup = await workspace('ar', 'setup');
 
     expect(markup).toContain('dir="rtl"');
     expect(markup).toContain('lang="ar"');
