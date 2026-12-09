@@ -4,7 +4,13 @@ import { notFound } from 'next/navigation';
 import { EmptyState, Page, PageHeader, Stack } from '@munaxa/ui';
 
 import { loadAsset, loadAssetContext } from '../../../assets/api';
-import { assetsTranslator, directionOf, isLanguage, type Language } from '../../../assets/locale';
+import { AssetActions } from '../../../assets/manage';
+import { companyToday } from '../../../reports/dates';
+import { employmentChoices } from '../../../shell/choices';
+import { FlashBanner } from '../../../shell/form-kit';
+import { pageContext, type SearchParameters } from '../../../shell/page-context';
+import { holds } from '../../../shell/session-profile';
+import { assetsTranslator, directionOf } from '../../../assets/locale';
 import { Boundaries, Isolated } from '../../../assets/frame';
 import { AssetFacts, AssetIdentity, CustodySections } from '../../../assets/asset';
 
@@ -34,11 +40,8 @@ export const metadata: Metadata = { title: 'Asset' };
 
 interface PageProps {
   readonly params: Promise<{ readonly assetId: string }>;
-  readonly searchParams: Promise<Record<string, string | string[] | undefined>>;
+  readonly searchParams: Promise<SearchParameters>;
 }
-
-const single = (value: string | string[] | undefined): string | undefined =>
-  Array.isArray(value) ? value[0] : value;
 
 /**
  * The four a reader of *this* screen is most likely to assume otherwise about.
@@ -58,8 +61,8 @@ const BOUNDARIES = [
 
 const AssetPage = async ({ params, searchParams }: PageProps): Promise<ReactNode> => {
   const { assetId } = await params;
-  const requested = single((await searchParams)['lang']);
-  const language: Language = isLanguage(requested) ? requested : 'en';
+  const page = await pageContext(`/assets/${encodeURIComponent(assetId)}`, searchParams);
+  const { language, profile, back } = page;
   const t = assetsTranslator(language);
   const answer = await loadAsset(assetId);
 
@@ -82,6 +85,8 @@ const AssetPage = async ({ params, searchParams }: PageProps): Promise<ReactNode
   const asset = answer.value;
   const context = await loadAssetContext(assetId);
   const props = { t, language, asset, context };
+  const canAssign = holds(profile, 'assets.custody.assign');
+  const employees = canAssign ? await employmentChoices(language) : [];
 
   return (
     <div dir={directionOf(language)} lang={language}>
@@ -94,6 +99,18 @@ const AssetPage = async ({ params, searchParams }: PageProps): Promise<ReactNode
         <AssetIdentity t={t} language={language} asset={asset} />
 
         <Stack gap={8}>
+          <FlashBanner flash={page.flash} language={language} />
+          <AssetActions
+            t={page.t}
+            back={back}
+            asset={asset}
+            custody={context.custody}
+            employees={employees}
+            today={companyToday()}
+            canMove={holds(profile, 'assets.asset.manage')}
+            canAssign={canAssign}
+            canReturn={holds(profile, 'assets.custody.return')}
+          />
           <AssetFacts {...props} />
           <CustodySections {...props} />
         </Stack>

@@ -2219,6 +2219,42 @@
         "employee": "Employee",
         "purpose": "Purpose"
       }
+    },
+    "assets": {
+      "addCategory": "Add a kind of item",
+      "addCategoryLead": "For example Laptops, Phones, Cars or Access cards.",
+      "saveCategory": "Save kind",
+      "field": {
+        "categoryName": "Kind of item",
+        "category": "Kind",
+        "tag": "Asset tag (the label on the item)",
+        "serial": "Serial number",
+        "location": "Where it is kept",
+        "description": "Description",
+        "ready": "Ready to hand out now",
+        "employee": "Employee",
+        "issuedOn": "Handed over on",
+        "returnedOn": "Returned on",
+        "note": "Note"
+      },
+      "add": "Add an item",
+      "addLead": "An item the company owns and may hand to an employee.",
+      "addNeedsCategory": "Add a kind of item first, then the items.",
+      "save": "Save item",
+      "handOver": "Hand to an employee",
+      "handOverSubmit": "Hand over",
+      "giveBack": "The employee gave it back",
+      "giveBackSubmit": "Record return",
+      "to": {
+        "available": "Ready to hand out",
+        "under_repair": "In repair",
+        "retired": "Retire"
+      },
+      "categoryAdded": "Kind of item added.",
+      "added": "Item added.",
+      "statusChanged": "Item updated.",
+      "handedOver": "Item handed over.",
+      "returned": "Return recorded."
     }
   },
   "identity": {

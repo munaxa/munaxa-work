@@ -2219,6 +2219,42 @@
         "employee": "الموظف",
         "purpose": "الغرض"
       }
+    },
+    "assets": {
+      "addCategory": "إضافة نوع عُهدة",
+      "addCategoryLead": "مثل أجهزة الحاسوب أو الهواتف أو السيارات أو بطاقات الدخول.",
+      "saveCategory": "حفظ النوع",
+      "field": {
+        "categoryName": "نوع العهدة",
+        "category": "النوع",
+        "tag": "رقم العهدة (الملصق عليها)",
+        "serial": "الرقم التسلسلي",
+        "location": "مكان حفظها",
+        "description": "الوصف",
+        "ready": "جاهزة للتسليم الآن",
+        "employee": "الموظف",
+        "issuedOn": "تاريخ التسليم",
+        "returnedOn": "تاريخ الإرجاع",
+        "note": "ملاحظة"
+      },
+      "add": "إضافة عُهدة",
+      "addLead": "شيء تملكه الشركة ويمكن تسليمه لموظف.",
+      "addNeedsCategory": "أضف نوع عهدة أولاً، ثم العهد.",
+      "save": "حفظ العهدة",
+      "handOver": "تسليم لموظف",
+      "handOverSubmit": "تسليم",
+      "giveBack": "أعاد الموظف العهدة",
+      "giveBackSubmit": "تسجيل الإرجاع",
+      "to": {
+        "available": "جاهزة للتسليم",
+        "under_repair": "في الصيانة",
+        "retired": "إخراج من الخدمة"
+      },
+      "categoryAdded": "تمت إضافة نوع العهدة.",
+      "added": "تمت إضافة العهدة.",
+      "statusChanged": "تم تحديث العهدة.",
+      "handedOver": "تم تسليم العهدة.",
+      "returned": "تم تسجيل الإرجاع."
     }
   },
   "identity": {
