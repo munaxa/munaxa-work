@@ -2255,6 +2255,39 @@
       "statusChanged": "Item updated.",
       "handedOver": "Item handed over.",
       "returned": "Return recorded."
+    },
+    "documents": {
+      "addType": "Add a kind of document",
+      "addTypeLead": "For example Commercial registration, Contract, Passport copy or Driving licence.",
+      "saveType": "Save kind",
+      "field": {
+        "typeName": "Kind of document",
+        "for": "Kept for",
+        "expires": "It has an expiry date",
+        "employeeVisible": "The employee can see their own",
+        "confidential": "Confidential",
+        "owner": "Company or employee",
+        "type": "Kind",
+        "title": "Title",
+        "issueDate": "Issued on",
+        "expiryDate": "Expires on",
+        "file": "File",
+        "fileHint": "PDF, JPEG or PNG, at most 10 MB."
+      },
+      "for": {
+        "employee": "Employees",
+        "company": "The company"
+      },
+      "upload": "Upload a document",
+      "uploadLead": "A file for the company or for one employee. PDF, JPEG or PNG, at most 10 MB.",
+      "uploadNeedsType": "Add a kind of document first, then upload.",
+      "uploadSubmit": "Upload",
+      "typeAdded": "Kind of document added.",
+      "uploaded": "Document uploaded.",
+      "badFile": "Choose a PDF, JPEG or PNG file of at most 10 MB.",
+      "badOwner": "Choose the company or an employee.",
+      "noStorage": "File storage is not switched on for this company yet, so the document was not uploaded.",
+      "uploadFailed": "The file could not be stored. Nothing was saved; please try again."
     }
   },
   "identity": {
