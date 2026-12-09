@@ -2170,6 +2170,55 @@
       "incomplete": "Choose what to do and a reason, and say what happened.",
       "choosePunch": "Choose the punch to change or take out.",
       "timeNeeded": "Choose the punch type and the time."
+    },
+    "letters": {
+      "back": "Back to letters",
+      "newTitle": "New letter",
+      "newLead": "A letter employees can ask for in the app, such as an employment or salary certificate. Write it once in English and Arabic; Munaxa fills in the names and dates when HR issues it.",
+      "details": "The letter",
+      "save": "Save letter",
+      "field": {
+        "name": "Letter name",
+        "category": "Kind of letter",
+        "employeeRequestable": "Employees can ask for it in the app",
+        "requiresApproval": "A manager or HR must approve before it is issued",
+        "bodyEn": "Text in English",
+        "bodyAr": "Text in Arabic",
+        "placeholders": "Words in double braces are filled in when the letter is issued:",
+        "salaryNote": "A letter that shows {{ salary.monthly }} can only be issued by someone who may see salaries.",
+        "publish": "Publish now, so employees can ask for it"
+      },
+      "category": {
+        "employment": "Employment certificate",
+        "salary": "Salary certificate",
+        "experience": "Experience letter",
+        "embassy": "Embassy letter",
+        "other": "Other"
+      },
+      "saved": "Letter saved.",
+      "published": "Letter published. Employees can ask for it now.",
+      "retired": "Letter retired. Letters already issued stay as they are.",
+      "approved": "Request approved. You can issue the letter now.",
+      "rejected": "Request turned down.",
+      "issued": "Letter issued. The employee can open it.",
+      "typesTitle": "Letters employees can ask for",
+      "new": "New letter",
+      "noTypes": "No letters yet. Add one so employees can use \"Ask for a letter\" in the app.",
+      "publish": "Publish",
+      "retire": "Retire",
+      "requestsTitle": "Letter requests",
+      "noRequests": "No letter requests yet.",
+      "approve": "Approve",
+      "reject": "Turn down",
+      "issue": "Issue letter",
+      "column": {
+        "letter": "Letter",
+        "employeesAsk": "Employees ask",
+        "approval": "Needs approval",
+        "status": "Status",
+        "employee": "Employee",
+        "purpose": "Purpose"
+      }
     }
   },
   "identity": {

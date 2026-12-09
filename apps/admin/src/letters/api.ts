@@ -32,6 +32,8 @@ import type {
 export interface LettersForDisplay {
   readonly templates: readonly LetterTemplateView[];
   readonly versions: readonly LetterTemplateVersionView[];
+  /** Every template's versions, newest last (owner, 9 Dec 2026: HR publishes and retires them). */
+  readonly versionsByTemplate: ReadonlyMap<string, readonly LetterTemplateVersionView[]>;
   readonly requests: readonly LetterRequestView[];
   readonly decisions: readonly ApprovalDecisionView[];
   readonly issued: readonly IssuedLetterView[];
@@ -57,6 +59,7 @@ const itemsOf = <TItem>(page: Page<TItem> | undefined): readonly TItem[] => page
 const EMPTY: LettersForDisplay = {
   templates: [],
   versions: [],
+  versionsByTemplate: new Map(),
   requests: [],
   decisions: [],
   issued: [],
@@ -77,22 +80,30 @@ export const loadLetters = async (): Promise<LettersForDisplay> => {
 
   if (templates === undefined) return EMPTY;
 
-  const first = templates.items[0];
   const requests = itemsOf(await read<Page<LetterRequestView>>('/requests?page=1&size=50'));
   const issued = itemsOf(await read<Page<IssuedLetterView>>('/issued?page=1&size=50'));
+  const versionLists = await Promise.all(
+    templates.items.map(
+      async (template) =>
+        (
+          await read<{ readonly versions: readonly LetterTemplateVersionView[] }>(
+            `/templates/${template.letterTemplateId}`,
+          )
+        )?.versions ?? [],
+    ),
+  );
 
   return {
     ...EMPTY,
     unavailable: false,
     templates: templates.items,
-    versions:
-      first === undefined
-        ? []
-        : ((
-            await read<{ readonly versions: readonly LetterTemplateVersionView[] }>(
-              `/templates/${first.letterTemplateId}`,
-            )
-          )?.versions ?? []),
+    versions: versionLists[0] ?? [],
+    versionsByTemplate: new Map(
+      templates.items.map((template, index) => [
+        template.letterTemplateId,
+        versionLists[index] ?? [],
+      ]),
+    ),
     requests,
     decisions: await decisionsFor(requests[0]),
     issued,
