@@ -82,12 +82,9 @@ const prepare = async (
     );
     const run = await runFor(dependencies, { transaction, command, period, group, definitions });
 
-    if (run === undefined) return refused('run_not_found');
-    if (run === ALREADY_OPEN) return refused('run_already_open');
-    // **A finalized run is never recalculated into.** Its rows are frozen and the trigger would
-    // refuse the writes anyway (ADR-0066), but a caller who named one deserves a refusal rather
-    // than a partial batch that fails halfway through. The remedy is a correction run.
-    if (run.status === 'finalized' || run.status === 'reversed') return refused('run_finalized');
+    const usable = usableRun(run);
+
+    if (!usable.ok) return refused(usable.reason);
 
     return {
       ok: true,
@@ -95,13 +92,31 @@ const prepare = async (
         period,
         group,
         definitions,
-        run,
+        run: usable.run,
         ...(entity.entity === undefined ? {} : { countryCode: entity.entity.countryCode }),
       },
     };
   });
 
 const refused = (reason: string): Prepared => ({ ok: false, failure: conflicted(reason) });
+
+/**
+ * Why a run cannot be calculated into, if it cannot. **A finalized run is never recalculated
+ * into.** Its rows are frozen and the trigger would refuse the writes anyway (ADR-0066), but a
+ * caller who named one deserves a refusal rather than a partial batch that fails halfway through.
+ * The remedy is a correction run.
+ */
+const usableRun = (
+  run: PayrollRunState | typeof ALREADY_OPEN | undefined,
+):
+  | { readonly ok: true; readonly run: PayrollRunState }
+  | { readonly ok: false; readonly reason: string } => {
+  if (run === undefined) return { ok: false, reason: 'run_not_found' };
+  if (run === ALREADY_OPEN) return { ok: false, reason: 'run_already_open' };
+  return run.status === 'finalized' || run.status === 'reversed'
+    ? { ok: false, reason: 'run_finalized' }
+    : { ok: true, run };
+};
 
 /**
  * The existing run, or a new one.

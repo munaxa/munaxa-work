@@ -1,19 +1,7 @@
-import {
-  success,
-  type Command,
-  type CommandHandler,
-  type HandlerFailure,
-  type Result,
-  type Transaction,
-} from '@work/kernel';
+import { success, type Command, type CommandHandler, type Transaction } from '@work/kernel';
 
 import { Employment } from '../domain/employment.js';
 import type { CreateEmployment } from '../domain/employment.js';
-import {
-  checkedCompanyNumber,
-  employmentNumberFrom,
-  seriesKeyFor,
-} from '../domain/employment-number.js';
 import { statusRecord } from '../domain/status-record.js';
 import type { Metadata } from '../domain/employment-aggregate.js';
 
@@ -25,6 +13,7 @@ import {
   refusedBy,
 } from './employment-context.js';
 import { EmploymentPermissions } from './employment-permissions.js';
+import { numberFor } from './employment-number-for.js';
 import {
   checkEmployablePerson,
   employmentFrom,
@@ -136,27 +125,6 @@ export const createEmploymentHandler = (
       });
     }),
 });
-
-/**
- * The employment number: the one HR typed, when it is well formed and nobody here holds it (ended
- * employments keep theirs, so a number is never reused), or the next generated one.
- */
-const numberFor = async (
-  dependencies: EmploymentDependencies,
-  transaction: Transaction,
-  command: CreateEmploymentCommand,
-): Promise<Result<string, HandlerFailure>> => {
-  const typed = command.employmentNumber?.trim();
-  if (typed === undefined || typed === '') {
-    const seriesKey = seriesKeyFor(command.startDate);
-    const next = await dependencies.stores.numbers.allocate(transaction, seriesKey);
-    return success(employmentNumberFrom(seriesKey, next));
-  }
-  const checked = checkedCompanyNumber(typed);
-  if (!checked.ok) return refusedBy(checked.error);
-  const holder = await dependencies.stores.employments.byNumber(transaction, checked.value);
-  return holder === undefined ? success(checked.value) : conflicted('employment_number_taken');
-};
 
 /** The optional facts a create may carry, hoisted so the handler stays inside its budget. */
 const optionalCreateFields = (command: CreateEmploymentCommand): Partial<CreateEmployment> => ({
