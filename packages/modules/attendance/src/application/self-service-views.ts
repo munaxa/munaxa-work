@@ -102,7 +102,42 @@ export interface OwnAttendanceView {
   readonly locationRequired: boolean;
   /** Today is an approved day of work from home: clocking in needs no site (owner, 8 Dec 2026). */
   readonly workFromHomeToday?: boolean;
+  /**
+   * Days of the last two weeks, before today, with a clock-in or clock-out missing that HR has not
+   * fixed yet, newest first (owner, 9 Dec 2026: the employee is told the morning after). The date
+   * and which punch only.
+   */
+  readonly missedPunches?: readonly OwnMissedPunchView[];
 }
+
+export interface OwnMissedPunchView {
+  readonly attendanceDate: string;
+  readonly kind: 'missing_clock_in' | 'missing_clock_out';
+}
+
+/** How far back a missed punch is still shown to its employee. */
+export const MISSED_PUNCH_DAYS = 14;
+
+/** Open missing-punch exceptions as the employee is shown them: one per day and kind, newest first. */
+export const missedPunchesOf = (
+  exceptions: readonly {
+    readonly attendanceDate: string;
+    readonly kind: string;
+    readonly state: string;
+  }[],
+): readonly OwnMissedPunchView[] => {
+  const seen = new Set<string>();
+  const found: OwnMissedPunchView[] = [];
+  for (const one of exceptions) {
+    if (one.state !== 'open') continue;
+    if (one.kind !== 'missing_clock_in' && one.kind !== 'missing_clock_out') continue;
+    const key = `${one.attendanceDate}:${one.kind}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    found.push({ attendanceDate: one.attendanceDate, kind: one.kind });
+  }
+  return found.sort((left, right) => right.attendanceDate.localeCompare(left.attendanceDate));
+};
 
 export const shiftDate = (civilDate: string, days: number): string =>
   new Date(Date.parse(`${civilDate}T00:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10);

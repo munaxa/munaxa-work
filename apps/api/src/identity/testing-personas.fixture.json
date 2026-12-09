@@ -5,6 +5,7 @@
     "description": "TESTING ONLY. Organization structure, Work identity administration (users, memberships, invitations, portals, delegations) and workflow configuration. Holds no decision: establishment approval and workflow approval belong to the approver persona.",
     "grants": [
       "work:announcements:announcement:manage",
+      "work:attendance:correct:approve",
       "work:identity:approval-cover:manage",
       "work:identity:delegation:manage",
       "work:identity:delegation:read",
@@ -129,6 +130,7 @@
     "name": "Munaxa Work - Testing only - time and leave officer",
     "description": "TESTING ONLY. Attendance, rosters and schedules, and leave administration. Approves neither attendance nor leave: those belong to the approver persona.",
     "grants": [
+      "work:attendance:correct:direct",
       "work:attendance:correct:request",
       "work:attendance:event:read",
       "work:attendance:event:record",
@@ -319,7 +321,6 @@
     "description": "TESTING ONLY. Decides what the other personas prepare (attendance, leave for their own team, letters, establishment, requisitions, offers, workflow approvals), and runs performance and career for a team: nominates successors and recommends moves, which the HR records officer persona confirms or decides. Holds no payroll, compensation or career decision.",
     "grants": [
       "work:attendance:approve",
-      "work:attendance:correct:approve",
       "work:attendance:read",
       "work:career:development:manage",
       "work:career:development:read",
@@ -380,7 +381,6 @@
     "description": "TESTING ONLY. Self-service: their own attendance, leave, payslips, compensation, documents, learning, career and performance records, their own requests, and their profile and preferences. No grant over anybody else.",
     "grants": [
       "work:announcements:announcement:read-own",
-      "work:attendance:correct:request",
       "work:attendance:event:record-own",
       "work:attendance:read-own",
       "work:career:development:read-own",

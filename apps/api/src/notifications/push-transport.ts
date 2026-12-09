@@ -12,7 +12,7 @@ export interface PushMessage {
   readonly title: string;
   readonly body: string;
   /** Where the app opens when the notification is tapped. */
-  readonly screen: 'approvals' | 'requests' | 'announcements';
+  readonly screen: 'approvals' | 'requests' | 'announcements' | 'missed-punches' | 'home';
   readonly correlationId: string;
   readonly templateKey: string;
 }

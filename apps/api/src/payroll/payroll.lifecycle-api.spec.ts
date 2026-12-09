@@ -90,6 +90,24 @@ describe('payroll API lifecycle', () => {
     expect(after.status).toBe('finalized');
   });
 
+  it('refuses a second run for a month that already has one waiting, by name (owner test 9 Dec)', async () => {
+    const http = await everything();
+    const ready = await configure(http);
+    const runId = await calculate(http, ready.payrollPeriodId);
+
+    // "Calculate payroll" again, with no run named: once a 500 from the one-open-run index.
+    const refused = await request(http)
+      .post('/api/v1/payroll/runs/calculation')
+      .send({ payrollPeriodId: ready.payrollPeriodId })
+      .expect(409);
+
+    expect(JSON.stringify(refused.body)).toContain('run_already_open');
+    const after = bodyOf<RunBody>(
+      await request(http).get(`/api/v1/payroll/runs/${runId}`).expect(200),
+    );
+    expect(after.status).toBe('calculated');
+  });
+
   it('refuses a reconciliation and an adjustment on a finalized run', async () => {
     const http = await everything();
     const runId = await finalizedRun(http);

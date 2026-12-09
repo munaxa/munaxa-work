@@ -13,6 +13,8 @@ import { payrollCost } from './cost-report';
 import { salaryChanges } from './salary-changes-report';
 import { payAudit } from './pay-audit-report';
 import type { ReportRequest } from './request';
+import { employmentOf, type EmploymentSnapshotBody } from '../shell/employment-snapshot';
+import { must, nameIn } from './sources';
 import type { Sheet, Workbook } from './xlsx';
 
 const BUILDERS: Readonly<Record<ReportId, (request: ReportRequest) => Promise<Sheet[]>>> = {
@@ -38,9 +40,26 @@ const BUILDERS: Readonly<Record<ReportId, (request: ReportRequest) => Promise<Sh
   'pay-audit': payAudit,
 };
 
+/**
+ * The chosen employee as the title block names them, read with the reader's own sign-in: an
+ * employee the reader may not open refuses the whole report rather than producing an empty file.
+ */
+const withEmployee = async (request: ReportRequest): Promise<ReportRequest> => {
+  if (request.employmentId === undefined) return request;
+  const job = employmentOf(
+    await must<EmploymentSnapshotBody>(`/employments/${encodeURIComponent(request.employmentId)}`),
+  );
+  if (job === undefined) return request;
+  const name = nameIn(job.personName, request.language);
+  return {
+    ...request,
+    employeeLabel: [job.employmentNumber, name].filter((part) => part !== undefined).join(' · '),
+  };
+};
+
 /** The report as a workbook: right to left for an Arabic reader. */
 export const buildReport = async (id: ReportId, request: ReportRequest): Promise<Workbook> => ({
-  sheets: await BUILDERS[id](request),
+  sheets: await BUILDERS[id](await withEmployee(request)),
   rightToLeft: request.language === 'ar',
   author: 'Munaxa Work',
 });

@@ -1,12 +1,5 @@
 import { apiSend, type WriteOutcome } from '../shell/api-write';
-import {
-  bilingual,
-  defined,
-  flag,
-  optionalBilingual,
-  optionalText,
-  text,
-} from '../shell/form-data';
+import { bilingual, defined, flag, optionalBilingual, optionalText } from '../shell/form-data';
 
 /**
  * Recording a new person from a form, shared by "Add a person" and step 1 of "New employee".
@@ -64,13 +57,24 @@ const addDetails = async (form: FormData, id: string): Promise<WriteOutcome | un
   return undefined;
 };
 
+/**
+ * A person number for a record HR did not number (owner test, 9 Dec 2026: "New employee" no longer
+ * asks for one). `P-` and the day, then six random letters and digits: unique enough that a clash
+ * is a once-in-millions event, and the API refuses a clash by name rather than merging two records.
+ */
+export const generatedPersonNumber = (now: Date = new Date()): string => {
+  const day = now.toISOString().slice(0, 10).replace(/-/g, '');
+  const random = crypto.randomUUID().replace(/-/g, '').slice(0, 6).toUpperCase();
+  return `P-${day}-${random}`;
+};
+
 /** Creates the person, then records each detail the form carries. */
 export const addPerson = async (form: FormData): Promise<PersonAdded> => {
   const created = await apiSend<{ readonly personId?: string }>(
     'POST',
     '/people',
     defined({
-      personNumber: text(form, 'personNumber'),
+      personNumber: optionalText(form, 'personNumber') ?? generatedPersonNumber(),
       legalName: bilingual(form, 'legalName'),
       preferredName: optionalBilingual(form, 'preferredName'),
       dateOfBirth: optionalText(form, 'dateOfBirth'),

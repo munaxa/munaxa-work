@@ -116,6 +116,12 @@ export const shortDate = (date: string): string => {
  * The lines above every table: the report's name, the company and department, the date or period,
  * and when the file was made. "Munaxa" stays in Latin letters in every language (owner rule).
  */
+/** Whom the report covers: the one employee, the department, or all departments. */
+const whoLine = (request: ReportRequest, workforce: Workforce | undefined): string =>
+  request.employeeLabel ??
+  workforce?.departmentName ??
+  request.t('admin.reports.heading.allDepartments');
+
 export const headingOf = (
   request: ReportRequest,
   title: string,
@@ -127,10 +133,7 @@ export const headingOf = (
 ): string[] => {
   const { t } = request;
   const company = request.company ?? '';
-  const department =
-    workforce?.departmentName === undefined
-      ? t('admin.reports.heading.allDepartments')
-      : workforce.departmentName;
+  const department = whoLine(request, workforce);
   const span =
     period ??
     (request.from === request.to

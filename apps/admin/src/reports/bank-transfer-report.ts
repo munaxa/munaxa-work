@@ -73,7 +73,10 @@ const loadTransfers = async (request: ReportRequest): Promise<TransferFacts> => 
   return {
     run,
     ...(period === undefined ? {} : { period }),
-    payments: payments?.items ?? [],
+    payments: (payments?.items ?? []).filter(
+      (payment) =>
+        request.employmentId === undefined || payment.employmentId === request.employmentId,
+    ),
     workforce,
     cut: (payments?.cut ?? false) || workforce.cut,
   };

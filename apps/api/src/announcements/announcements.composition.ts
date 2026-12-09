@@ -1,6 +1,5 @@
 import {
   announcementsModule,
-  inLanguage,
   type AnnouncementsDependencies,
   PostgresAnnouncementRepository,
   type AnnouncementAudiencePort,
@@ -49,15 +48,30 @@ export class AnnouncementAudience implements AnnouncementAudiencePort {
   }
 }
 
-/** The title and the start of the message, in the phone's language. */
+/** Each language HR wrote, English first, once each (owner decision, 9 Dec 2026). */
+const bothLanguages = (text: { readonly en?: string; readonly ar?: string }): readonly string[] => {
+  const en = text.en?.replace(/\s+/g, ' ').trim() ?? '';
+  const ar = text.ar?.replace(/\s+/g, ' ').trim() ?? '';
+  return [en, ar].filter((part, index, all) => part !== '' && all.indexOf(part) === index);
+};
+
+const cut = (text: string, limit: number): string =>
+  text.length > limit ? `${text.slice(0, limit - 1)}…` : text;
+
+/**
+ * The title and the start of the message in both languages, English above Arabic, whatever the
+ * phone's language (owner decision, 9 Dec 2026: "one announcement, both languages"). Each language
+ * keeps to one line, and together they fit the lock screen.
+ */
 export const announcementPush = (
   announcement: AnnouncementRecord,
-  language: string | undefined,
+  _language?: string,
 ): PushContent => {
-  const body = inLanguage(announcement.body, language).replace(/\s+/g, ' ').trim();
+  const bodies = bothLanguages(announcement.body);
+  const each = bodies.length > 1 ? Math.floor(LOCK_SCREEN_BODY / 2) : LOCK_SCREEN_BODY;
   return {
-    title: inLanguage(announcement.title, language),
-    body: body.length > LOCK_SCREEN_BODY ? `${body.slice(0, LOCK_SCREEN_BODY - 1)}…` : body,
+    title: bothLanguages(announcement.title).join(' · '),
+    body: bodies.map((part) => cut(part, each)).join('\n'),
     screen: 'announcements',
   };
 };

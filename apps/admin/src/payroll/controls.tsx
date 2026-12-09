@@ -53,14 +53,19 @@ export const RunPayrollSection = ({
   t,
   language,
   periods,
+  runs,
   profile,
 }: {
   readonly t: Translate;
   readonly language: Language;
   readonly periods: Listing<PayrollPeriodView> | undefined;
+  /** A period that already has a run waiting opens it rather than offering a second (9 Dec). */
+  readonly runs?: Listing<PayrollRunView> | undefined;
   readonly profile: SessionProfile | undefined;
 }): ReactNode => {
   if (!holds(profile, CALCULATE)) return null;
+  const waiting = (periodId: string): PayrollRunView | undefined =>
+    runs?.items.find((run) => run.payrollPeriodId === periodId && WAITING_RUN.has(run.status));
   const open = (periods?.items ?? []).filter((period) => period.status === 'open');
   if (open.length === 0) return null;
   const back = `/payroll?lang=${language}`;
@@ -77,12 +82,12 @@ export const RunPayrollSection = ({
               <bdi>{period.code}</bdi> · <bdi>{day(period.periodStart)}</bdi> –{' '}
               <bdi>{day(period.periodEnd)}</bdi>
             </span>
-            <InlineAction
-              action={calculatePayroll}
+            <PeriodRunAction
+              t={t}
+              language={language}
               back={back}
-              fields={{ payrollPeriodId: period.payrollPeriodId, lang: language }}
-              label={t('admin.payrollRun.calculate')}
-              variant="default"
+              periodId={period.payrollPeriodId}
+              run={waiting(period.payrollPeriodId)}
             />
           </li>
         ))}
@@ -90,6 +95,38 @@ export const RunPayrollSection = ({
     </PayrollSection>
   );
 };
+
+const WAITING_RUN: ReadonlySet<string> = new Set(['calculated', 'stale', 'approved']);
+
+const PeriodRunAction = ({
+  t,
+  language,
+  back,
+  periodId,
+  run,
+}: {
+  readonly t: Translate;
+  readonly language: Language;
+  readonly back: string;
+  readonly periodId: string;
+  readonly run: PayrollRunView | undefined;
+}): ReactNode =>
+  run === undefined ? (
+    <InlineAction
+      action={calculatePayroll}
+      back={back}
+      fields={{ payrollPeriodId: periodId, lang: language }}
+      label={t('admin.payrollRun.calculate')}
+      variant="default"
+    />
+  ) : (
+    <a
+      href={`/payroll/runs/${encodeURIComponent(run.payrollRunId)}?lang=${language}`}
+      className="inline-flex h-9 items-center rounded-md border border-border px-3 text-sm font-medium underline-offset-4 hover:underline"
+    >
+      {t('admin.payrollRun.openWaiting')}
+    </a>
+  );
 
 const REVERSAL_REASONS = ['incorrect-input', 'missing-employee', 'wrong-period', 'other'] as const;
 

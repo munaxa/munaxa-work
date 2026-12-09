@@ -155,17 +155,9 @@ export const NAVIGATION: readonly NavigationSection[] = [
   {
     key: 'time',
     destinations: [
-      folder(
-        'attendanceFolder',
-        [
-          firstOf('attendance', 'attendanceExceptions', { badge: 'attendance' }),
-          screen('attendanceDays', '/attendance?view=days'),
-          screen('attendanceCorrections', '/attendance?view=corrections'),
-          screen('attendanceRota', '/attendance?view=setup'),
-          screen('workSites', '/attendance/work-sites', { setup: true }),
-        ],
-        { badge: 'attendance', label: 'admin.nav.attendance' },
-      ),
+      // Owner test 9 Dec: one Attendance entry. Its parts (exceptions, days, corrections, shifts
+      // and rota, clock-in areas) are coloured buttons on the page itself, not repeated here.
+      screen('attendance', '/attendance', { badge: 'attendance' }),
       folder(
         'leaveFolder',
         [
@@ -253,10 +245,24 @@ export const navigationFor = (grants: readonly string[] | undefined): Navigation
   })).filter((section) => section.destinations.length > 0);
 };
 
+/**
+ * Screens that are reached from buttons on another page rather than from the rail, still found by
+ * search and still marked as where the reader is (Attendance's parts, owner test 9 Dec).
+ */
+export const PAGE_BUTTONS: readonly NavigationDestination[] = [
+  screen('attendanceDays', '/attendance?view=days'),
+  screen('attendanceCorrections', '/attendance?view=corrections'),
+  screen('attendanceRota', '/attendance?view=setup'),
+  screen('workSites', '/attendance/work-sites', { setup: true }),
+];
+
 /** Every screen a link can open, folders' children included and folders themselves left out. */
-export const DESTINATIONS: readonly NavigationDestination[] = NAVIGATION.flatMap((section) =>
-  section.destinations.flatMap((entry) => entry.children ?? [entry]),
-);
+export const DESTINATIONS: readonly NavigationDestination[] = [
+  ...NAVIGATION.flatMap((section) =>
+    section.destinations.flatMap((entry) => entry.children ?? [entry]),
+  ),
+  ...PAGE_BUTTONS,
+];
 
 /** The path of an href, without its `?view=` or `#section`. */
 export const pathOf = (href: string): string => href.split(/[?#]/u)[0] ?? href;

@@ -12,6 +12,8 @@ import loansAr from '@work/loans/locales/ar.json';
 import loansEn from '@work/loans/locales/en.json';
 import organizationAr from '@work/organization/locales/ar.json';
 import organizationEn from '@work/organization/locales/en.json';
+import payrollAr from '@work/payroll/locales/ar.json';
+import payrollEn from '@work/payroll/locales/en.json';
 import peopleAr from '@work/people/locales/ar.json';
 import peopleEn from '@work/people/locales/en.json';
 import workflowAr from '@work/workflow/locales/ar.json';
@@ -42,6 +44,7 @@ const CATALOGUES: Record<Language, readonly unknown[]> = {
     compensationEn,
     loansEn,
     announcementsEn,
+    payrollEn,
     // Refusals of modules whose catalogues this portal does not import (identity), in its own.
     adminEn,
   ],
@@ -55,6 +58,7 @@ const CATALOGUES: Record<Language, readonly unknown[]> = {
     compensationAr,
     loansAr,
     announcementsAr,
+    payrollAr,
     adminAr,
   ],
 };

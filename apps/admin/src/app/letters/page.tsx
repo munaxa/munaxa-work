@@ -1,53 +1,51 @@
 import type { ReactNode } from 'react';
 
 import { loadLetters } from '../../letters/api';
-import { directionOf, isLanguage, translator, type Language } from '../../letters/locale';
-import {
-  FindingsSection,
-  IssuedSection,
-  LetterContentSection,
-  RequestsSection,
-  TemplatesSection,
-} from '../../letters/sections';
+import { directionOf, translator as lettersTranslator } from '../../letters/locale';
+import { LetterRequestsCard, LetterTypesCard } from '../../letters/manage';
+import { FindingsSection, IssuedSection, LetterContentSection } from '../../letters/sections';
+import { employmentNames } from '../../shell/choices';
+import { FlashBanner } from '../../shell/form-kit';
+import { pageContext, type SearchParameters } from '../../shell/page-context';
+import { holds } from '../../shell/session-profile';
 
 /**
- * The letters screen.
+ * The letters screen: the letters HR has set up (with a "New letter" form, owner 9 Dec 2026), the
+ * requests waiting on HR with Approve, Reject and Issue, and the register of issued letters.
  *
- * Presentation only: it consumes the module's published contracts through the API and holds no
- * business logic of its own — no rule about who may approve, no variable resolved a second time, no
- * template rendered here. **It reaches no repository and no database.**
- *
- * **`?lang=ar`** switches language *and* direction together. Direction follows language and is never
- * a separate control.
- *
- * **Nothing on this page produces a file.** An issued letter carries its content and no artefact,
- * because no renderer exists in this repository — and nothing here claims a signature, because no
- * signature provider exists either.
+ * Presentation only: every rule (who may approve, what a letter may show) stays in the Letters API.
+ * **`?lang=ar`** switches language *and* direction together.
  */
 export default async function LettersPage({
   searchParams,
 }: {
-  readonly searchParams?: Promise<Record<string, string | string[] | undefined>>;
+  readonly searchParams: Promise<SearchParameters>;
 }): Promise<ReactNode> {
-  const parameters = (await searchParams) ?? {};
-  const requested = parameters['lang'];
-  const language: Language = isLanguage(typeof requested === 'string' ? requested : undefined)
-    ? (requested as Language)
-    : 'en';
-  const t = translator(language);
-  const letters = await loadLetters();
-  const props = { t, language };
+  const context = await pageContext('/letters', searchParams);
+  const { language, t, profile, back } = context;
+  const lt = lettersTranslator(language);
+  const [letters, names] = await Promise.all([loadLetters(), employmentNames(language)]);
+  const props = { t: lt, language };
+  const manage = { t, lt, language, back };
 
   return (
     <div dir={directionOf(language)} className="flex flex-col gap-6 p-8">
-      <h1 className="text-2xl font-medium">{t('letters.label.letters')}</h1>
+      <h1 className="text-2xl font-medium">{lt('letters.label.letters')}</h1>
+      <FlashBanner flash={context.flash} language={language} />
 
-      <TemplatesSection {...props} templates={letters.templates} versions={letters.versions} />
-      <RequestsSection
-        {...props}
+      <LetterTypesCard
+        {...manage}
+        templates={letters.templates}
+        versionsByTemplate={letters.versionsByTemplate}
+        canManage={holds(profile, 'letter.template.manage')}
+      />
+      <LetterRequestsCard
+        {...manage}
         requests={letters.requests}
-        decisions={letters.decisions}
-        unavailable={letters.unavailable}
+        templates={letters.templates}
+        names={names}
+        canApprove={holds(profile, 'letter.approve')}
+        canIssue={holds(profile, 'letter.issue')}
       />
       <IssuedSection {...props} issued={letters.issued} />
       <LetterContentSection {...props} detail={letters.detail} withheld={letters.valuesWithheld} />

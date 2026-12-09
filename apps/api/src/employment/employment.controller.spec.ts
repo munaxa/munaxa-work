@@ -162,21 +162,31 @@ describe('the employment endpoints', () => {
     );
   });
 
-  it('refuses a body that tries to supply an employment number', async () => {
+  it("takes the company's own employee number, never one in the generated shape (owner, 9 Dec 2026)", async () => {
     const wired = await started(authorized);
-    const personId = wired.people.add(uuidV7());
+    const server = serverOf(wired.application);
 
-    // `forbidNonWhitelisted` is what makes this a 400 rather than a silently discarded field, and
-    // a silently discarded field is how a client comes to believe it set the number.
-    await request(serverOf(wired.application))
+    const reserved = await request(server)
       .post('/api/v1/employments')
       .send({
-        personId,
+        personId: wired.people.add(uuidV7()),
         employmentTypeCode: 'full-time',
         startDate: '2026-01-15',
         employmentNumber: 'EMP-2026-000999',
+      });
+    expect(reserved.status).toBeGreaterThanOrEqual(400);
+    expect(reserved.status).toBeLessThan(500);
+
+    const own = await request(server)
+      .post('/api/v1/employments')
+      .send({
+        personId: wired.people.add(uuidV7()),
+        employmentTypeCode: 'full-time',
+        startDate: '2026-01-15',
+        employmentNumber: 'axa0123',
       })
-      .expect(400);
+      .expect(201);
+    expect(own.body).toMatchObject({ employmentNumber: 'axa0123' });
   });
 
   it('refuses a malformed start date with field detail', async () => {

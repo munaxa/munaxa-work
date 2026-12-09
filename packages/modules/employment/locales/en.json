@@ -8,7 +8,7 @@
       "document_reference_malformed": "That is not a valid document reference.",
       "period_ends_before_it_begins": "{field} cannot end before it begins.",
       "period_already_closed": "That period has already ended.",
-      "employment_number_malformed": "That is not an employment number this system issued. Employment numbers are generated and cannot be supplied.",
+      "employment_number_malformed": "That is not an employee number this company uses.",
       "hire_after_start": "The original hire date cannot be after the employment start date.",
       "start_date_is_in_force": "This employment has already started, so its start date can no longer be corrected. Record the change that actually happened instead.",
       "employment_ended": "This employment has ended and can no longer be changed.",
@@ -32,7 +32,10 @@
       "notice_period_out_of_range": "That notice period is not a plausible number of days.",
       "working_hours_out_of_range": "That is not a plausible number of working hours in a week.",
       "import_too_large": "That import has more rows than a single request accepts.",
-      "export_too_large": "This workforce is too large for a synchronous export."
+      "export_too_large": "This workforce is too large for a synchronous export.",
+      "employment_number_invalid": "That employee number cannot be used. Use letters and digits, and only . _ / or - between them, with no spaces.",
+      "employment_number_reserved": "Numbers starting with EMP- are given by Munaxa. Type the company's own number, or leave it empty to get the next one.",
+      "employment_number_taken": "Somebody here already has that employee number. Each employee number is used once, even after the person leaves."
     },
     "status": {
       "draft": "Draft",

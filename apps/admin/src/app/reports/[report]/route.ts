@@ -92,6 +92,7 @@ export const GET = async (
       asOf: valueOf(query, 'asOf'),
       unit: valueOf(query, 'unit'),
       run: valueOf(query, 'run'),
+      employee: valueOf(query, 'employee'),
     },
     today,
   );

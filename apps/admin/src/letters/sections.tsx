@@ -1,17 +1,13 @@
 import type { ReactNode } from 'react';
 import { Card } from '@munaxa/ui';
 import type {
-  ApprovalDecisionView,
   DualCalendarView,
   IssuedLetterDetailView,
   IssuedLetterView,
-  LetterRequestView,
-  LetterTemplateVersionView,
-  LetterTemplateView,
   LettersReconciliationFindingView,
 } from '@work/letters/contracts';
 
-import { textIn, type Language } from './locale';
+import type { Language } from './locale';
 
 /**
  * The letter register on screen: templates, versions, requests, approvals, issued letters and what
@@ -68,144 +64,6 @@ export const Term = ({
   readonly value: string;
 }): ReactNode => (
   <span className="rounded px-2 py-0.5 text-xs">{t(`letters.${group}.${value}`)}</span>
-);
-
-export const TemplatesSection = ({
-  t,
-  language,
-  templates,
-  versions,
-}: SectionProps & {
-  readonly templates: readonly LetterTemplateView[];
-  readonly versions: readonly LetterTemplateVersionView[];
-}): ReactNode => (
-  <Card className="flex flex-col gap-3 p-6">
-    <h2 className="text-lg font-medium">{t('letters.label.templates')}</h2>
-
-    {templates.length === 0 ? (
-      <Empty t={t} />
-    ) : (
-      <table className="w-full text-start text-sm">
-        <thead className="opacity-70">
-          <tr>
-            <th className="text-start">{t('letters.label.code')}</th>
-            <th className="text-start">{t('letters.label.template')}</th>
-            <th className="text-start">{t('letters.label.category')}</th>
-            <th className="text-start">{t('letters.label.requiresApproval')}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {templates.map((template) => (
-            <tr key={template.letterTemplateId}>
-              {/* A tenant's own code and category, rendered as stored and never translated. */}
-              <td>{template.code}</td>
-              <td>{textIn(template.name, language)}</td>
-              <td>{template.category}</td>
-              <td>{template.requiresApproval ? '✓' : '—'}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    )}
-
-    <h3 className="text-sm font-medium">{t('letters.label.versions')}</h3>
-    {versions.length === 0 ? (
-      <Empty t={t} />
-    ) : (
-      <ul className="text-sm">
-        {versions.map((version) => (
-          <li key={version.letterTemplateVersionId}>
-            {version.versionNumber} · <Term t={t} group="templateStatus" value={version.status} /> ·{' '}
-            {version.variables.join(', ') || '—'}
-            {/* Frozen by issuance, not by publication — and the row says which. */}
-            {version.editable ? '' : ` · ${t('letters.notice.versionFrozen')}`}
-          </li>
-        ))}
-      </ul>
-    )}
-  </Card>
-);
-
-export const RequestsSection = ({
-  t,
-  language,
-  requests,
-  decisions,
-  unavailable,
-}: SectionProps & {
-  readonly requests: readonly LetterRequestView[];
-  readonly decisions: readonly ApprovalDecisionView[];
-  readonly unavailable: boolean;
-}): ReactNode => (
-  <Card className="flex flex-col gap-3 p-6">
-    <h2 className="text-lg font-medium">{t('letters.label.requests')}</h2>
-
-    {unavailable ? (
-      <p className="text-sm opacity-70">{t('letters.notice.error')}</p>
-    ) : requests.length === 0 ? (
-      <Empty t={t} />
-    ) : (
-      <table className="w-full text-start text-sm">
-        <thead className="opacity-70">
-          <tr>
-            <th className="text-start">{t('letters.label.requestedBy')}</th>
-            <th className="text-start">{t('letters.label.locale')}</th>
-            <th className="text-start">{t('letters.label.status')}</th>
-            <th className="text-start">{t('letters.label.approvals')}</th>
-            <th className="text-start">{t('letters.label.requestedAt')}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {requests.map((request) => (
-            <tr key={request.letterRequestId}>
-              <td>{request.requestedBy}</td>
-              <td>{request.locale}</td>
-              <td>
-                <Term t={t} group="status" value={request.status} />
-              </td>
-              <td>
-                {/* Derived from the whole chain, because a reversal does not erase what it
-                    reverses. */}
-                <Term t={t} group="approval" value={request.approvalState} />
-              </td>
-              <td>{instant(request.requestedAt, language)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    )}
-
-    <ApprovalChain t={t} language={language} decisions={decisions} />
-  </Card>
-);
-
-/**
- * The chain, as the history it is.
- *
- * Every decision is listed, including the ones a reversal set aside: a reversal does not erase what
- * it reverses, and a screen that showed only the standing decision would hide the fact that
- * somebody changed their mind.
- */
-const ApprovalChain = ({
-  t,
-  language,
-  decisions,
-}: SectionProps & { readonly decisions: readonly ApprovalDecisionView[] }): ReactNode => (
-  <>
-    <h3 className="text-sm font-medium">{t('letters.label.approvals')}</h3>
-    {decisions.length === 0 ? (
-      <Empty t={t} />
-    ) : (
-      <ul className="text-sm">
-        {decisions.map((decision) => (
-          <li key={decision.approvalDecisionId}>
-            {decision.sequence} · <Term t={t} group="approval" value={decision.decision} /> ·{' '}
-            {decision.decidedBy} · {instant(decision.decidedAt, language)}
-          </li>
-        ))}
-      </ul>
-    )}
-  </>
 );
 
 export const IssuedSection = ({

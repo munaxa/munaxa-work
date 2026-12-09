@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { notFound } from 'next/navigation';
 import { Page, PageHeader, Stack } from '@munaxa/ui';
 
-import { loadRun, loadRunDetail } from '../../../../payroll/api';
+import { loadRun, loadRunDetail, loadRunNames } from '../../../../payroll/api';
 import {
   directionOf,
   isLanguage,
@@ -73,11 +73,12 @@ const PayrollRunPage = async ({ params, searchParams }: PageProps): Promise<Reac
   // refusals about a payroll that may not exist.
   if (run === undefined) notFound();
 
-  const [detail, profile, flash, names] = await Promise.all([
+  const [detail, profile, flash, names, runNames] = await Promise.all([
     loadRunDetail(run),
     currentProfile(),
     readFlash(single(parameters['r'])),
     employmentNames(language),
+    loadRunNames(run),
   ]);
 
   return (
@@ -105,7 +106,7 @@ const PayrollRunPage = async ({ params, searchParams }: PageProps): Promise<Reac
 
         <RunCounts t={t} run={run} />
 
-        <RunSummary t={t} language={language} run={run} />
+        <RunSummary t={t} language={language} run={run} names={runNames} />
 
         <Stack gap={8}>
           <RunActions

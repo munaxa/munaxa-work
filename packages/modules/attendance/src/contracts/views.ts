@@ -228,6 +228,8 @@ export interface AttendanceDashboardView {
   readonly late: number;
   readonly openExceptions: number;
   readonly awaitingRecalculation: number;
+  /** Open missed clock-ins and clock-outs on the two weeks before the day (owner, 9 Dec 2026). */
+  readonly missedPunches?: number;
 }
 
 /**

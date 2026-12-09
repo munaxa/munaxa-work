@@ -4,6 +4,7 @@ import {
   type PagedResult,
   type Query,
   type QueryHandler,
+  type Transaction,
 } from '@work/kernel';
 
 import { civilDateAt } from '../domain/zoned-time.js';
@@ -256,6 +257,30 @@ export interface ReadDashboard extends Query {
 }
 
 /**
+ * Missed punches of the last two weeks before the day, still open (owner, 9 Dec 2026: HR sees the
+ * count on the admin home). A punch is fixed by HR, which closes the exception.
+ */
+const openMissedPunches = async (
+  transaction: Transaction,
+  dependencies: AttendanceDependencies,
+  onDate: string,
+): Promise<number> => {
+  const pages = await Promise.all(
+    (['missing_clock_in', 'missing_clock_out'] as const).map((kind) =>
+      dependencies.stores.exceptions.search(transaction, {
+        limit: 1,
+        offset: 0,
+        kind,
+        state: 'open',
+        fromDate: shiftCivilDate(onDate, -MISSED_PUNCH_LOOKBACK_DAYS),
+        toDate: shiftCivilDate(onDate, -1),
+      }),
+    ),
+  );
+  return pages.reduce((sum, page) => sum + page.total, 0);
+};
+
+/**
  * The counts one screen shows.
  *
  * `awaitingRecalculation` is on the dashboard rather than hidden in an operations view, and that is
@@ -301,8 +326,11 @@ export const readDashboardHandler = (
         toDate: onDate,
       });
 
+      const missed = await openMissedPunches(transaction, dependencies, onDate);
+
       return success({
         onDate,
+        missedPunches: missed,
         expected: days.items.filter((day) => day.expectedMinutes > 0).length,
         present: days.items.filter((day) => day.workedMinutes > 0).length,
         absencePendingExplanation: pending.total,
@@ -312,3 +340,9 @@ export const readDashboardHandler = (
       });
     }),
 });
+
+/** How far back the admin home counts missed punches: the same two weeks the employee is shown. */
+const MISSED_PUNCH_LOOKBACK_DAYS = 14;
+
+const shiftCivilDate = (civilDate: string, days: number): string =>
+  new Date(Date.parse(`${civilDate}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);

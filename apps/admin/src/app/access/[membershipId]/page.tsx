@@ -27,6 +27,20 @@ interface PageProps {
   readonly searchParams: Promise<SearchParameters>;
 }
 
+/**
+ * What the member signs in with, under their name: the address, or the employee number for a login
+ * with no address. Never Identity's placeholder `employee:<account id>` (owner test, 9 Dec 2026),
+ * which is an internal identifier and means nothing to HR.
+ */
+const signInLine = (t: Translate, access: MemberAccess): string | undefined => {
+  const email = access.signIn?.email ?? undefined;
+  if (email !== undefined) return email;
+  const number = access.signIn?.employeeNumber ?? undefined;
+  if (number !== undefined) return `${t('admin.login.employeeNumberLine')} ${number}`;
+  const held = access.held.kind === 'ok' ? access.held.value.identifier : undefined;
+  return held === undefined || held.toLowerCase().startsWith('employee:') ? undefined : held;
+};
+
 const MemberRolesPage = async ({ params, searchParams }: PageProps): Promise<ReactNode> => {
   const { membershipId } = await params;
   const context = await pageContext(`/access/${encodeURIComponent(membershipId)}`, searchParams);
@@ -38,8 +52,7 @@ const MemberRolesPage = async ({ params, searchParams }: PageProps): Promise<Rea
     access.member === undefined
       ? t('admin.roles.memberTitle')
       : memberName(t, language, access.member);
-  const identifier =
-    access.signIn?.email ?? (access.held.kind === 'ok' ? access.held.value.identifier : undefined);
+  const identifier = signInLine(t, access);
 
   return (
     <div dir={directionOf(language)} lang={language}>

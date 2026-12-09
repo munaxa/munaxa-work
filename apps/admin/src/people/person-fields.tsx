@@ -13,9 +13,16 @@ import type { Language, Translate } from '../shell/locale';
 export const IdentityFields = ({
   t,
   language,
+  hiring = false,
 }: {
   readonly t: Translate;
   readonly language: Language;
+  /**
+   * Step 1 of "New employee" (owner test, 9 Dec 2026): the national ID is required, and the person
+   * number is not asked for. It is the person's own record number, given automatically; the number
+   * the employee is known and signs in by is the employee number on the next step.
+   */
+  readonly hiring?: boolean;
 }): ReactNode => (
   <>
     <BilingualInput name="legalName" label={t('admin.people.legalName')} language={language} />
@@ -26,12 +33,14 @@ export const IdentityFields = ({
       required={false}
     />
     <FieldRow>
-      <TextInput
-        name="personNumber"
-        label={t('admin.people.personNumber')}
-        hint={t('admin.people.personNumberHint')}
-        required
-      />
+      {hiring ? null : (
+        <TextInput
+          name="personNumber"
+          label={t('admin.people.personNumber')}
+          hint={t('admin.people.personNumberHint')}
+          required
+        />
+      )}
       <TextInput name="dateOfBirth" type="date" label={t('admin.people.dateOfBirth')} />
     </FieldRow>
     <FieldRow>
@@ -41,6 +50,7 @@ export const IdentityFields = ({
         hint={t('admin.people.nationalIdHint')}
         inputMode="numeric"
         dir="ltr"
+        required={hiring}
       />
       <TextInput
         name="issuingCountry"

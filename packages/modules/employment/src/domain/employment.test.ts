@@ -6,7 +6,13 @@ import {
   PERMITTED_TRANSITIONS,
   canTransition,
 } from './employment-vocabulary.js';
-import { employmentNumberFrom, isEmploymentNumber, seriesKeyFor } from './employment-number.js';
+import {
+  checkedCompanyNumber,
+  employmentNumberFrom,
+  isCompanyNumber,
+  isEmploymentNumber,
+  seriesKeyFor,
+} from './employment-number.js';
 
 const origin = {
   tenantId: '01920000-0000-7000-8000-0000000000aa',
@@ -70,7 +76,7 @@ describe('Employment', () => {
     });
 
     it('refuses a number of the wrong shape, so a hand-written row is not adopted silently', () => {
-      const created = anEmployment({ employmentNumber: '4471' });
+      const created = anEmployment({ employmentNumber: 'EMP-26-000001' });
 
       expect(created.ok).toBe(false);
       if (!created.ok) expect(created.error.reason).toBe('employment_number_malformed');
@@ -296,5 +302,30 @@ describe('the employment number', () => {
     expect(isEmploymentNumber('4471')).toBe(false);
     expect(isEmploymentNumber('EMP-26-000001')).toBe(false);
     expect(isEmploymentNumber('EMP-2026-0001')).toBe(false);
+  });
+});
+
+describe("the company's own employee number", () => {
+  it('accepts the numbers companies use, as typed', () => {
+    expect(isCompanyNumber('axa0123')).toBe(true);
+    expect(isCompanyNumber('amco276')).toBe(true);
+    expect(isCompanyNumber('4471')).toBe(true);
+    const checked = checkedCompanyNumber('  HR/2026-07 ');
+    expect(checked.ok && checked.value).toBe('HR/2026-07');
+  });
+
+  it('refuses a number a sign-in could not take', () => {
+    for (const value of ['', 'a b', 'name@company.com', '-x', 'x'.repeat(65)]) {
+      const checked = checkedCompanyNumber(value);
+      expect(checked.ok).toBe(false);
+      if (!checked.ok) expect(checked.error.reason).toBe('employment_number_invalid');
+    }
+  });
+
+  it('keeps the EMP- prefix for generated numbers, so a typed one never takes a future one', () => {
+    const checked = checkedCompanyNumber('emp-2027-000001');
+    expect(checked.ok).toBe(false);
+    if (!checked.ok) expect(checked.error.reason).toBe('employment_number_reserved');
+    expect(isCompanyNumber('EMP-2027-000001')).toBe(false);
   });
 });

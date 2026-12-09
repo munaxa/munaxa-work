@@ -18,7 +18,6 @@ import {
   Rows,
   Term,
   shownOf,
-  type PayrollProps,
 } from './frame';
 import { DASH, amountOf, count, day, reference } from './exact';
 import { nameIn } from './locale';
@@ -39,8 +38,14 @@ import type { WorkspaceProps } from './workspace';
 
 export const PeriodsSection = ({
   t,
+  language,
   periods,
-}: PayrollProps & { readonly periods: Listing<PayrollPeriodView> | undefined }): ReactNode => {
+  groups,
+}: WorkspaceProps & {
+  readonly periods: Listing<PayrollPeriodView> | undefined;
+  /** To show each period's group by name rather than its identifier (owner test 9 Dec). */
+  readonly groups?: readonly PayrollGroupView[] | undefined;
+}): ReactNode => {
   const title = t('payroll.label.periods');
 
   if (periods === undefined) return <Refused t={t} title={title} />;
@@ -77,12 +82,27 @@ export const PeriodsSection = ({
             <Cell>
               <Isolated>{day(period.paymentDate)}</Isolated>
             </Cell>
-            <Identifier value={reference(period.payrollGroupId)} />
+            <GroupName groupId={period.payrollGroupId} groups={groups} language={language} />
           </Row>
         ))}
       </Rows>
     </PayrollSection>
   );
+};
+
+/** A group's name, or its short reference when the groups could not be read. */
+const GroupName = ({
+  groupId,
+  groups,
+  language,
+}: {
+  readonly groupId: string;
+  readonly groups: readonly PayrollGroupView[] | undefined;
+  readonly language: WorkspaceProps['language'];
+}): ReactNode => {
+  const group = groups?.find((candidate) => candidate.payrollGroupId === groupId);
+  if (group === undefined) return <Identifier value={reference(groupId)} />;
+  return <Cell>{nameIn(group.name, language)}</Cell>;
 };
 
 export const GroupsSection = ({

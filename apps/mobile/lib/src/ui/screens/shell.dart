@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../theme/theme.dart';
 import '../widgets/common.dart';
 import 'announcements_screen.dart';
+import 'missed_punches_screen.dart';
 import 'home_screen.dart';
 import 'leave_screen.dart';
 import 'me_screen.dart';
@@ -53,6 +54,13 @@ class _ShellState extends State<Shell> {
       _tab = 'home';
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) openAnnouncements(context);
+      });
+    } else if (requested == 'missed-punches') {
+      _tab = 'home';
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const MissedPunchesScreen()));
+        }
       });
     } else if (requested != null) {
       _tab = requested;

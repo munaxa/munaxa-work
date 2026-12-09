@@ -36,12 +36,11 @@ const draw = (
 
 describe('the rail', () => {
   it('opens the folder holding the current screen and marks that screen', () => {
-    const markup = draw('/attendance/work-sites');
+    const markup = draw('/leave/claims');
 
-    expect(markup).toContain('href="/attendance/work-sites?lang=en" aria-current="page"');
+    expect(markup).toContain('href="/leave/claims?lang=en" aria-current="page"');
     expect(markup).toContain('aria-expanded="true"');
-    expect(markup).toContain('Clock-in areas');
-    expect(markup).toContain('Shifts and rota');
+    expect(markup).toContain('Leave types');
   });
 
   it('keeps a closed folder’s screens in the page, hidden until it is opened', () => {
@@ -65,11 +64,11 @@ describe('the rail', () => {
     expect(markup).toMatch(/Attendance<\/span><span class="work-rail-count[^"]*">6<\/span>/u);
   });
 
-  it('marks the view the address names, not the page’s first view', () => {
+  it('keeps Attendance marked in every part of it, with no sub-items (owner test 9 Dec)', () => {
     const markup = draw('/attendance', { view: 'days' });
 
-    expect(markup).toContain('href="/attendance?view=days&amp;lang=en" aria-current="page"');
-    expect(markup).not.toContain('href="/attendance?lang=en" aria-current="page"');
+    expect(markup).toContain('href="/attendance?lang=en" aria-current="page"');
+    expect(markup).not.toContain('Shifts and rota');
   });
 
   it('draws only what the person may open', () => {
@@ -81,9 +80,9 @@ describe('the rail', () => {
   });
 
   it('speaks Arabic in Arabic', () => {
-    const markup = draw('/attendance/work-sites', { language: 'ar' });
+    const markup = draw('/attendance', { language: 'ar' });
 
-    expect(markup).toContain('مناطق تسجيل الحضور');
-    expect(markup).toContain('href="/attendance/work-sites?lang=ar"');
+    expect(markup).toContain('الحضور');
+    expect(markup).toContain('href="/attendance?lang=ar"');
   });
 });

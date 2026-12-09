@@ -12,6 +12,7 @@ import {
   requestCorrectionHandler,
   withdrawCorrectionHandler,
 } from './correction.use-case.js';
+import { correctDirectlyHandler } from './direct-correction.use-case.js';
 import { addSegmentHandler, defineShiftHandler, publishShiftHandler } from './shift.use-case.js';
 import {
   defineScheduleHandler,
@@ -97,6 +98,7 @@ const commandsOf = (
     requestCorrectionHandler(dependencies),
     decideCorrectionHandler(dependencies),
     withdrawCorrectionHandler(dependencies),
+    correctDirectlyHandler(dependencies),
 
     defineShiftHandler(dependencies),
     addSegmentHandler(dependencies),

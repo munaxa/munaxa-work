@@ -82,11 +82,9 @@ const prepare = async (
     );
     const run = await runFor(dependencies, { transaction, command, period, group, definitions });
 
-    if (run === undefined) return refused('run_not_found');
-    // **A finalized run is never recalculated into.** Its rows are frozen and the trigger would
-    // refuse the writes anyway (ADR-0066), but a caller who named one deserves a refusal rather
-    // than a partial batch that fails halfway through. The remedy is a correction run.
-    if (run.status === 'finalized' || run.status === 'reversed') return refused('run_finalized');
+    const usable = usableRun(run);
+
+    if (!usable.ok) return refused(usable.reason);
 
     return {
       ok: true,
@@ -94,13 +92,31 @@ const prepare = async (
         period,
         group,
         definitions,
-        run,
+        run: usable.run,
         ...(entity.entity === undefined ? {} : { countryCode: entity.entity.countryCode }),
       },
     };
   });
 
 const refused = (reason: string): Prepared => ({ ok: false, failure: conflicted(reason) });
+
+/**
+ * Why a run cannot be calculated into, if it cannot. **A finalized run is never recalculated
+ * into.** Its rows are frozen and the trigger would refuse the writes anyway (ADR-0066), but a
+ * caller who named one deserves a refusal rather than a partial batch that fails halfway through.
+ * The remedy is a correction run.
+ */
+const usableRun = (
+  run: PayrollRunState | typeof ALREADY_OPEN | undefined,
+):
+  | { readonly ok: true; readonly run: PayrollRunState }
+  | { readonly ok: false; readonly reason: string } => {
+  if (run === undefined) return { ok: false, reason: 'run_not_found' };
+  if (run === ALREADY_OPEN) return { ok: false, reason: 'run_already_open' };
+  return run.status === 'finalized' || run.status === 'reversed'
+    ? { ok: false, reason: 'run_finalized' }
+    : { ok: true, run };
+};
 
 /**
  * The existing run, or a new one.
@@ -117,10 +133,21 @@ interface RunRequest {
   readonly definitions: readonly DeductionDefinitionState[];
 }
 
+const OPEN_RUN_STATUSES: ReadonlySet<string> = new Set([
+  'draft',
+  'calculating',
+  'calculated',
+  'stale',
+  'approved',
+]);
+
+/** The period already has a run waiting for a decision: recalculate or approve that one. */
+const ALREADY_OPEN = 'already_open' as const;
+
 const runFor = async (
   dependencies: PayrollDependencies,
   request: RunRequest,
-): Promise<PayrollRunState | undefined> => {
+): Promise<PayrollRunState | typeof ALREADY_OPEN | undefined> => {
   const { transaction, command, period, group, definitions } = request;
 
   if (command.payrollRunId !== undefined) {
@@ -128,6 +155,16 @@ const runFor = async (
   }
 
   const existing = await dependencies.stores.runs.forPeriod(transaction, period.payrollPeriodId);
+  // **One open run per period** (the `payroll_run_active_idx` partial unique index). Pressing
+  // "Calculate payroll" again (owner test 9 Dec) used to try to insert a second run and hit that
+  // index as a 500. A run that never finished calculating is resumed; one that is calculated,
+  // stale or approved is refused by name so the screen can open it instead.
+  const open = existing.find((run) => OPEN_RUN_STATUSES.has(run.status));
+
+  if (open !== undefined) {
+    return open.status === 'draft' || open.status === 'calculating' ? open : ALREADY_OPEN;
+  }
+
   const created = createPayrollRun({
     payrollRunId: uuidV7(),
     payrollPeriodId: period.payrollPeriodId,

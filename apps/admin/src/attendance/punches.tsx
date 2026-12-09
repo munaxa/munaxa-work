@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { TD } from '@munaxa/ui';
 import type { CorrectionView, TimeEventView } from '@work/attendance/contracts';
 
 import {
@@ -13,7 +14,6 @@ import {
   Refused,
   Row,
   Rows,
-  Sentence,
   Term,
   When,
   shownOf,
@@ -160,14 +160,79 @@ export const EventsSection = ({
   );
 };
 
+/** A table cell aligned to the top, so rows of different heights still read as one line. */
+const Top = ({
+  children,
+  nowrap = false,
+}: {
+  readonly children: ReactNode;
+  readonly nowrap?: boolean;
+}): ReactNode => (
+  <TD className={nowrap ? 'whitespace-nowrap align-top' : 'align-top'}>{children}</TD>
+);
+
+/** Who asked or decided: plain text, so the page names it ("Name (EMP-...)") once drawn. */
+const PersonText = ({ value }: { readonly value: string | undefined }): ReactNode => (
+  <span className="text-sm">{value === undefined ? reference(undefined) : value}</span>
+);
+
+const CorrectionRow = ({
+  t,
+  language,
+  jobs,
+  correction,
+}: DayProps & { readonly correction: CorrectionView }): ReactNode => (
+  // Owner test 9 Dec "align the correction view": seven columns, every cell starting at the
+  // top, what was asked (kind and time) and why (reason and the person's words) each kept
+  // in one cell, and people as names rather than identifiers (named after render).
+  <Row>
+    <Top nowrap>
+      <Isolated>{day(correction.attendanceDate)}</Isolated>
+    </Top>
+    <JobCell jobs={jobs} employmentId={correction.employmentId} />
+    <Top nowrap>
+      <span className="flex flex-col gap-1">
+        <Term t={t} group="correction" value={correction.kind} tone="muted" />
+        <span className="text-xs text-muted-foreground">
+          <Isolated>{instant(correction.proposedOccurredAt, language)}</Isolated>
+        </span>
+      </span>
+    </Top>
+    <Top>
+      <span className="flex min-w-48 max-w-80 flex-col gap-1">
+        <span className="text-sm">
+          <Isolated>{reference(correction.reasonCode)}</Isolated>
+        </span>
+        {correction.justification === undefined || correction.justification === '' ? null : (
+          <span className="text-xs text-muted-foreground">
+            <bdi>{correction.justification}</bdi>
+          </span>
+        )}
+      </span>
+    </Top>
+    <Top nowrap>
+      <Term
+        t={t}
+        group="correctionState"
+        value={correction.state}
+        tone={CORRECTION_TONE[correction.state]}
+      />
+    </Top>
+    <Top nowrap>
+      <PersonText value={correction.requestedBy} />
+    </Top>
+    <Top nowrap>
+      <PersonText value={correction.decidedBy} />
+    </Top>
+  </Row>
+);
+
 const CORRECTION_HEADINGS = [
   'attendance.label.date',
   'attendance.label.employment',
   'attendance.label.kind',
-  'attendance.label.state',
-  'attendance.label.proposed',
   'attendance.label.reason',
-  'attendance.label.justification',
+  'attendance.label.state',
   'attendance.label.requestedBy',
   'attendance.label.decidedBy',
 ] as const;
@@ -209,36 +274,13 @@ export const CorrectionsSection = ({
     <AttendanceSection title={title} description={shownOf(corrections)}>
       <Rows headings={CORRECTION_HEADINGS.map(t)}>
         {corrections.items.map((correction) => (
-          <Row key={correction.correctionId}>
-            <When>
-              <Isolated>{day(correction.attendanceDate)}</Isolated>
-            </When>
-            <JobCell jobs={jobs} employmentId={correction.employmentId} />
-            <Cell>
-              <Term t={t} group="correction" value={correction.kind} tone="muted" />
-            </Cell>
-            <Cell>
-              <Term
-                t={t}
-                group="correctionState"
-                value={correction.state}
-                tone={CORRECTION_TONE[correction.state]}
-              />
-            </Cell>
-            <When>
-              <Isolated>{instant(correction.proposedOccurredAt, language)}</Isolated>
-            </When>
-            <Cell>
-              <Reference value={reference(correction.reasonCode)} />
-            </Cell>
-            <Sentence>{correction.justification}</Sentence>
-            <Cell>
-              <Reference value={reference(correction.requestedBy)} />
-            </Cell>
-            <Cell>
-              <Reference value={reference(correction.decidedBy)} />
-            </Cell>
-          </Row>
+          <CorrectionRow
+            key={correction.correctionId}
+            t={t}
+            language={language}
+            jobs={jobs}
+            correction={correction}
+          />
         ))}
       </Rows>
       {scopedToEmployment ? <Note t={t} message="attendance.notice.correctionScope" /> : undefined}

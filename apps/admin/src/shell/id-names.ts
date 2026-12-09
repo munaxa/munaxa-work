@@ -32,14 +32,19 @@ export const namesFor = async (
   const wanted = [...new Set(identifiers)].filter((id) => IDENTIFIER.test(id)).slice(0, MOST);
   if (wanted.length === 0) return {};
   const jobs = jobLookup(await jobPeople(language));
+  // A bare identifier that is no job may still be a person: some records keep who decided without
+  // the `user:` prefix (owner test 9 Dec, attendance corrections "Decided by").
+  const asUser = (id: string): string => (id.startsWith('user:') ? id : `user:${id.toLowerCase()}`);
   const actors = await actorJobs(
-    wanted.filter((id) => id.startsWith('user:')),
+    wanted.filter((id) => id.startsWith('user:') || !jobs.has(id.toLowerCase())).map(asUser),
     jobs,
     language,
   );
   const named: Record<string, string> = {};
   for (const id of wanted) {
-    const job = id.startsWith('user:') ? actors.get(id) : jobs.get(id.toLowerCase());
+    const job = id.startsWith('user:')
+      ? actors.get(id)
+      : (jobs.get(id.toLowerCase()) ?? actors.get(asUser(id)));
     const label = job === undefined ? undefined : labelOf(job);
     if (label !== undefined) named[id] = label;
   }

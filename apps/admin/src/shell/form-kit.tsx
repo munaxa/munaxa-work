@@ -241,6 +241,13 @@ const SIGN_IN_AGAIN = new Set([
   'admin.problem.setupCodeReauthenticate',
 ]);
 
+const withCounts = (text: string, counts: Readonly<Record<string, number>> | undefined): string =>
+  counts === undefined
+    ? text
+    : text.replace(/\{([a-zA-Z]+)\}/g, (whole, name: string) =>
+        counts[name] === undefined ? whole : String(counts[name]),
+      );
+
 export const FlashBanner = ({
   flash,
   language,
@@ -253,7 +260,7 @@ export const FlashBanner = ({
   const explained = flash.detail === undefined ? undefined : problemText(flash.detail, language);
 
   return (
-    <Alert tone={flash.tone} live="status" title={t(flash.message)}>
+    <Alert tone={flash.tone} live="status" title={withCounts(t(flash.message), flash.counts)}>
       {flash.tone === 'success' && flash.handover !== undefined ? (
         <SetupCodeCard handover={flash.handover} language={language} />
       ) : null}

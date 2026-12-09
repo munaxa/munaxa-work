@@ -32,7 +32,7 @@ export const KEPT_JOB_FIELDS = [
   'startDate',
   'contractTypeCode',
   'workingHoursPerWeek',
-  'externalEmployeeNumber',
+  'employmentNumber',
   'unitId',
   'managerEmploymentId',
   'startNow',

@@ -27,29 +27,74 @@ export const viewOf = (requested: string | undefined): View =>
 const viewHref = (view: View, language: Language): string =>
   `/attendance?view=${view}&lang=${language}`;
 
-/** The four views, as links; the current one is marked for assistive technology too. */
+/**
+ * The views as coloured buttons (owner test 9 Dec): the rail now has one Attendance entry, and the
+ * page itself offers every part of attendance, Clock-in areas included. Each part keeps its own
+ * colour; the open one is filled, the others tinted.
+ */
+const VIEW_COLOURS: Record<View | 'workSites', { readonly on: string; readonly off: string }> = {
+  exceptions: {
+    on: 'bg-amber-600 text-white',
+    off: 'bg-amber-50 text-amber-900 hover:bg-amber-100 dark:bg-amber-950 dark:text-amber-100',
+  },
+  days: {
+    on: 'bg-teal-700 text-white',
+    off: 'bg-teal-50 text-teal-900 hover:bg-teal-100 dark:bg-teal-950 dark:text-teal-100',
+  },
+  corrections: {
+    on: 'bg-violet-700 text-white',
+    off: 'bg-violet-50 text-violet-900 hover:bg-violet-100 dark:bg-violet-950 dark:text-violet-100',
+  },
+  setup: {
+    on: 'bg-sky-700 text-white',
+    off: 'bg-sky-50 text-sky-900 hover:bg-sky-100 dark:bg-sky-950 dark:text-sky-100',
+  },
+  workSites: {
+    on: 'bg-emerald-700 text-white',
+    off: 'bg-emerald-50 text-emerald-900 hover:bg-emerald-100 dark:bg-emerald-950 dark:text-emerald-100',
+  },
+};
+
+const BUTTON =
+  'inline-flex items-center rounded-xl px-4 py-2 text-sm font-semibold shadow-sm transition-colors';
+
 export const ViewTabs = ({
   t,
   language,
   current,
-}: AttendanceProps & { readonly language: Language; readonly current: View }): ReactNode => (
+  workSites = false,
+}: AttendanceProps & {
+  readonly language: Language;
+  readonly current: View | 'workSites';
+  /** Whether the reader may open Clock-in areas (`attendance.policy.manage`). */
+  readonly workSites?: boolean;
+}): ReactNode => (
   <nav aria-label={t('admin.attendanceView.views')}>
-    <ul className="inline-flex flex-wrap gap-1 rounded-xl bg-muted p-1">
+    <ul className="flex flex-wrap gap-2">
       {VIEWS.map((view) => (
         <li key={view}>
           <a
             href={viewHref(view, language)}
             aria-current={view === current ? 'page' : undefined}
-            className={
-              view === current
-                ? 'block rounded-lg bg-card px-3.5 py-1.5 text-sm font-semibold text-foreground shadow-sm'
-                : 'block rounded-lg px-3.5 py-1.5 text-sm font-medium text-muted-foreground hover:text-foreground'
-            }
+            className={`${BUTTON} ${view === current ? VIEW_COLOURS[view].on : VIEW_COLOURS[view].off}`}
           >
             {t(`admin.attendanceView.view.${view}`)}
           </a>
         </li>
       ))}
+      {workSites ? (
+        <li>
+          <a
+            href={`/attendance/work-sites?lang=${language}`}
+            aria-current={current === 'workSites' ? 'page' : undefined}
+            className={`${BUTTON} ${
+              current === 'workSites' ? VIEW_COLOURS.workSites.on : VIEW_COLOURS.workSites.off
+            }`}
+          >
+            {t('admin.nav.workSites')}
+          </a>
+        </li>
+      ) : null}
     </ul>
   </nav>
 );

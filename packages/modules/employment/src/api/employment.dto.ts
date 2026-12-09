@@ -23,10 +23,11 @@ import { EMPLOYMENT_STATUSES, type EmploymentStatus } from '../domain/employment
  * `ValidationPipe` runs with `forbidNonWhitelisted`, so an undeclared property is refused rather
  * than silently dropped.
  *
- * **No body here carries an employment number.** It is generated, and a request that could supply
- * one would be a request that could reuse one (ADR-0039). A customer's own number travels in
- * `externalEmployeeNumber`, which is a different field with a different meaning and no uniqueness
- * pretence beyond its own index.
+ * **Only a creation may carry an employment number** (owner decision, 9 Dec 2026): the company's
+ * own employee number HR typed, which the employee then signs in with. It is checked for shape,
+ * refused when anybody here already holds it (ended employments keep theirs, so it is never
+ * reused), and never changed afterwards. Without one, the number is generated (ADR-0039). A
+ * migration's legacy reference still travels in `externalEmployeeNumber`.
  *
  * Every mutating shape that touches an existing row carries `expectedVersion`, required rather than
  * optional: a client that cannot say which version it read cannot be protected from overwriting
@@ -57,6 +58,16 @@ export class CreateEmploymentBody {
   @IsString()
   @Length(1, 64)
   public readonly externalEmployeeNumber?: string;
+
+  @ApiPropertyOptional({
+    example: 'axa0123',
+    description:
+      "The company's own employee number, used to sign in. Letters, digits, '.', '_', '/' or '-'; the EMP- prefix is kept for generated numbers. Omitted, the next EMP-YYYY-NNNNNN is generated.",
+  })
+  @IsOptional()
+  @IsString()
+  @Length(1, 64)
+  public readonly employmentNumber?: string;
 
   @ApiProperty({ example: 'full-time', description: 'A tenant or country-pack code (00B).' })
   @Matches(CODE_PATTERN)

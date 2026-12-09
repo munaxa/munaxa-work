@@ -182,6 +182,20 @@ export const REPORTS: readonly ReportDefinition[] = [
   { id: 'bank-transfer', group: 'pay', input: 'run', permission: PAYMENT, byDepartment: false },
 ];
 
+/**
+ * The reports that can be cut to one employee (owner ask, 9 Dec 2026: the same report, for one
+ * person HR picks). Counts by department and the accountant's journal have no per-person meaning,
+ * so they keep to the whole company or a department.
+ */
+const COMPANY_ONLY: readonly ReportId[] = [
+  'headcount',
+  'joiners-leavers',
+  'payroll-journal',
+  'payroll-cost',
+];
+
+export const byEmployee = (report: ReportDefinition): boolean => !COMPANY_ONLY.includes(report.id);
+
 export const REPORT_GROUPS: readonly ReportGroup[] = ['people', 'time', 'leave', 'pay'];
 
 export const reportById = (id: ReportId): ReportDefinition =>

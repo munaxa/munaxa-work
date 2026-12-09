@@ -59,6 +59,10 @@ export interface RunFacts {
   readonly cut: boolean;
 }
 
+/** Whether a record is about the one employee the reader chose (always, when none was chosen). */
+const isChosen = (request: { readonly employmentId?: string }, employmentId: string): boolean =>
+  request.employmentId === undefined || employmentId === request.employmentId;
+
 export const loadRun = async (request: ReportRequest, withEarnings: boolean): Promise<RunFacts> => {
   const runId = request.runId ?? '';
   const run = await must<PayrollRunView>(`/payroll/runs/${encodeURIComponent(runId)}`);
@@ -67,7 +71,9 @@ export const loadRun = async (request: ReportRequest, withEarnings: boolean): Pr
     resultsWithDeductions(runId),
     loadWorkforce(request.language),
   ]);
-  const found = (results?.items ?? []).map((item) => item.result);
+  const found = (results?.items ?? [])
+    .map((item) => item.result)
+    .filter((result) => isChosen(request, result.employmentId));
   const earningLists = withEarnings
     ? await inBatches(found, 6, (result) =>
         must<Lines<EarningLineView>>(`/payroll/results/${result.payrollResultId}/earnings`),

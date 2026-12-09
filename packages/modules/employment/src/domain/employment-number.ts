@@ -51,9 +51,36 @@ export const seriesKeyFor = (startDate: string): string => startDate.slice(0, 4)
 export const employmentNumberFrom = (seriesKey: string, value: number): string =>
   `${PREFIX}-${seriesKey}-${String(value).padStart(WIDTH, '0')}`;
 
-/** A number read back from the database, checked rather than trusted. */
+/**
+ * The company's own employee number, typed by HR on "New employee" (owner decision, 9 Dec 2026:
+ * "one number": companies number their people their own way, such as `axa0123` or `amco276`, and
+ * that number is the one the employee signs in with). When HR leaves it empty, the generated
+ * number above is used instead.
+ *
+ * The guarantees ADR-0039 asks of the number still hold for a typed one: it is unique in the
+ * company (the same index, and ended employments keep theirs, so it is never reused), it never
+ * changes after the employment is created, and it has the shape a sign-in accepts (a letter or
+ * digit first, then letters, digits, `.`, `_`, `/` or `-`, never an `@`). The `EMP-` prefix is
+ * kept for generated numbers, so a typed number can never take one the counter will issue later.
+ */
+const COMPANY_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._/-]{0,63}$/;
+const RESERVED_PREFIX = /^emp-/i;
+
+export const isCompanyNumber = (value: string): boolean =>
+  COMPANY_PATTERN.test(value) && !RESERVED_PREFIX.test(value);
+
+/** A number HR typed, trimmed, or the reason it cannot be one. */
+export const checkedCompanyNumber = (value: string): EmploymentResult<string> => {
+  const trimmed = value.trim();
+  if (RESERVED_PREFIX.test(trimmed)) return refuse('employment_number_reserved');
+  return isCompanyNumber(trimmed) ? accept(trimmed) : refuse('employment_number_invalid');
+};
+
+/** A number read back from the database, checked rather than trusted: generated, or the company's. */
 export const checkedEmploymentNumber = (value: string): EmploymentResult<string> =>
-  isEmploymentNumber(value) ? accept(value) : refuse('employment_number_malformed');
+  isEmploymentNumber(value) || isCompanyNumber(value)
+    ? accept(value)
+    : refuse('employment_number_malformed');
 
 /**
  * The customer's own reference, if they carried one across.

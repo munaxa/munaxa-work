@@ -148,6 +148,7 @@ export interface CorrectionRow {
   readonly decision_note: string | null;
   readonly resulting_event_id: string | null;
   readonly approval_reference: string | null;
+  readonly applied_directly?: boolean | null;
   readonly metadata: Metadata;
   readonly version: number | string;
 }
@@ -156,7 +157,7 @@ export const CORRECTION_COLUMNS = `n.id, n.tenant_id, n.employment_id,
   ${civilDateColumn('n.attendance_date', 'attendance_date')}, n.kind, n.target_event_id,
   n.proposed_kind, n.proposed_occurred_at, n.proposed_minutes, n.reason_code, n.justification,
   n.state, n.requested_by, n.requested_at, n.decided_by, n.decided_at, n.decision_note,
-  n.resulting_event_id, n.approval_reference, n.metadata, n.version`;
+  n.resulting_event_id, n.approval_reference, n.applied_directly, n.metadata, n.version`;
 
 const proposalOf = (
   row: CorrectionRow,
@@ -200,6 +201,7 @@ export const toCorrection = (row: CorrectionRow): CorrectionRequestState => ({
   requestedBy: row.requested_by,
   requestedAt: row.requested_at,
   ...decisionOf(row),
+  ...(row.applied_directly === true ? { appliedDirectly: true } : {}),
   metadata: row.metadata,
   version: asVersion(row.version),
 });
@@ -224,6 +226,7 @@ export const correctionInsert = (state: CorrectionRequestState): RowValues => ({
   decision_note: orNull(state.decisionNote),
   resulting_event_id: orNull(state.resultingEventId),
   approval_reference: orNull(state.approvalReference),
+  applied_directly: state.appliedDirectly === true,
   metadata: JSON.stringify(state.metadata),
 });
 

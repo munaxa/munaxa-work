@@ -319,7 +319,7 @@ class _PasswordFormState extends State<_PasswordForm> {
                             : ForgotPasswordScreen(email: _email.text.trim()),
                       ),
                     ),
-              style: TextButton.styleFrom(foregroundColor: Palette.brand),
+              style: TextButton.styleFrom(foregroundColor: Palette.brandText),
               child: Text(byNumber ? s.haveSetupCode : s.forgotPassword),
             ),
           ),
@@ -328,7 +328,7 @@ class _PasswordFormState extends State<_PasswordForm> {
             child: TextButton(
               key: const ValueKey('sign-in-switch'),
               onPressed: working || browser ? null : _switch,
-              style: TextButton.styleFrom(foregroundColor: Palette.brand),
+              style: TextButton.styleFrom(foregroundColor: Palette.brandText),
               child: Text(byNumber ? s.withEmail : s.withEmployeeNumber),
             ),
           ),
@@ -461,7 +461,7 @@ class _TwoStepFormState extends State<_TwoStepForm> {
                   _recovery = !_recovery;
                   _code.clear();
                 }),
-          style: TextButton.styleFrom(foregroundColor: Palette.brand),
+          style: TextButton.styleFrom(foregroundColor: Palette.brandText),
           child: Text(_recovery ? s.useAuthenticator : s.useRecoveryCode),
         ),
       ],

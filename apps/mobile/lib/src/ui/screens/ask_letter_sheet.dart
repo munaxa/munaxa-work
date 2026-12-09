@@ -129,7 +129,7 @@ class _AskLetterSheetState extends State<_AskLetterSheet> {
                 onSelectionChanged: (value) => setState(() => _locale = value.first),
                 style: SegmentedButton.styleFrom(
                   selectedBackgroundColor: Palette.brandTint,
-                  selectedForegroundColor: Palette.brand,
+                  selectedForegroundColor: Palette.brandText,
                   side: BorderSide(color: Palette.border),
                 ),
               ),

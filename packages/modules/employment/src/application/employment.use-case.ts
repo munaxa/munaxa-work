@@ -2,7 +2,6 @@ import { success, type Command, type CommandHandler, type Transaction } from '@w
 
 import { Employment } from '../domain/employment.js';
 import type { CreateEmployment } from '../domain/employment.js';
-import { employmentNumberFrom, seriesKeyFor } from '../domain/employment-number.js';
 import { statusRecord } from '../domain/status-record.js';
 import type { Metadata } from '../domain/employment-aggregate.js';
 
@@ -14,6 +13,7 @@ import {
   refusedBy,
 } from './employment-context.js';
 import { EmploymentPermissions } from './employment-permissions.js';
+import { numberFor } from './employment-number-for.js';
 import {
   checkEmployablePerson,
   employmentFrom,
@@ -44,6 +44,11 @@ export interface CreateEmploymentCommand extends Command {
   readonly personId: string;
   /** The customer's own number, for a migration. Never the generated one — that is not a caller's. */
   readonly externalEmployeeNumber?: string;
+  /**
+   * The company's own employee number, typed by HR (owner decision, 9 Dec 2026): when present it is
+   * the employment number, and the employee signs in with it. Absent, the next `EMP-` number is used.
+   */
+  readonly employmentNumber?: string;
   readonly employmentTypeCode: string;
   readonly employmentCategoryCode?: string;
   readonly employmentClassCode?: string;
@@ -86,13 +91,15 @@ export const createEmploymentHandler = (
         dependencies.stores.employments.lockAndCountOpen(transaction),
       );
 
-      const seriesKey = seriesKeyFor(command.startDate);
-      const next = await dependencies.stores.numbers.allocate(transaction, seriesKey);
+      const number = await numberFor(dependencies, transaction, command);
+
+      if (!number.ok) return number;
+
       const employment = Employment.create(
         {
           tenantId: currentTenant(),
           personId: command.personId,
-          employmentNumber: employmentNumberFrom(seriesKey, next),
+          employmentNumber: number.value,
           employmentTypeCode: command.employmentTypeCode,
           startDate: command.startDate,
           ...optionalCreateFields(command),

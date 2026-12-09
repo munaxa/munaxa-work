@@ -16,6 +16,7 @@ import '../widgets/leave_widgets.dart';
 import '../widgets/punch_choices.dart';
 import '../widgets/request_timeline.dart';
 import '../widgets/waiting_bell.dart';
+import 'missed_punches_screen.dart';
 import 'ask_leave_sheet.dart';
 import 'announcements_screen.dart';
 import 'ask_letter_sheet.dart';
@@ -70,6 +71,11 @@ class HomeData {
     final a = await attendance;
     T? ok<T>(ApiResult<T> r) => r is ApiOk<T> ? r.value : null;
     final slips = ok(await payslips) ?? const [];
+    final mine = ok(await announcements) ?? const <Announcement>[];
+    app.setNotices(
+      unreadAnnouncements: mine.where((one) => !one.read).length,
+      missedPunches: ok(a)?.missedPunches.length ?? 0,
+    );
     return HomeData(
       attendance: ok(a),
       attendanceProblem: a is ApiOk ? null : a,
@@ -80,7 +86,7 @@ class HomeData {
       // The same rule as My team's list: only requests and claims on the line manager's own step.
       waitingForMe: team == null ? 0 : (ok(await team)?.waitingItems(app).length ?? app.waiting.length),
       letters: ok(await letters),
-      announcements: ok(await announcements) ?? const [],
+      announcements: mine,
     );
   }
 }
@@ -212,7 +218,10 @@ class _HomeScreenState extends State<HomeScreen> {
                       await app.location.openSettings();
                     },
                   ),
-                  // A new announcement sits under the clock-in card until it is opened (owner, 8 Dec 2026).
+                  // A missed punch the morning after (owner, 9 Dec 2026), until HR fixes it.
+                  if (data != null && (data.attendance?.missedPunches.isNotEmpty ?? false))
+                    _MissedPunchCard(missed: data.attendance!.missedPunches, onChanged: _reload),
+                  // Announcements keep their own card (owner, 9 Dec 2026: read ones are never lost).
                   if (data != null) AnnouncementHomeCard(announcements: data.announcements, onChanged: _reload),
                   // Each kind in its own section, cards of one size (owner, 8 Dec 2026: design approved).
                   if (data != null) ...[
@@ -352,6 +361,17 @@ class _HomeScreenState extends State<HomeScreen> {
           detail: waitingLetters == 0 ? s.lettersHint : s.lettersInProgress(waitingLetters),
           onTap: () => _askLetter(letters!),
         ),
+      _Tile(
+        icon: Icons.campaign_outlined,
+        title: s.allAnnouncements,
+        detail: data.announcements.any((one) => !one.read)
+            ? '${s.announcementsNew}: ${data.announcements.where((one) => !one.read).length}'
+            : s.announcements,
+        onTap: () async {
+          await openAnnouncements(context);
+          await _reload();
+        },
+      ),
       if (app.canSeeTeam)
         _Tile(
           icon: Icons.groups_outlined,
@@ -477,7 +497,10 @@ class _Band extends StatelessWidget {
           Row(
             children: [
               const Expanded(child: MunaxaWorkLogo(height: 26)),
-              if (app.canSeeTeam) ...[WaitingBell(onOpenTeam: onOpenTeam), const SizedBox(width: 10)],
+              // For everyone (owner, 9 Dec 2026): announcements and missed punches; for a manager
+              // what waits for their answer too.
+              WaitingBell(onOpenTeam: onOpenTeam),
+              const SizedBox(width: 10),
               if (name.isNotEmpty) Initials(name),
             ],
           ),
@@ -903,6 +926,64 @@ class _Tile extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// "You missed a punch" on Home, the morning after (owner, 9 Dec 2026). Only HR adds a punch, so
+/// the card says to ask HR; it opens the list of missed punches.
+class _MissedPunchCard extends StatelessWidget {
+  const _MissedPunchCard({required this.missed, required this.onChanged});
+
+  final List<MissedPunch> missed;
+  final Future<void> Function() onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final s = app.s;
+    return Padding(
+      padding: const EdgeInsets.only(top: 14),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: Palette.waitInk.withValues(alpha: 0.45)),
+        ),
+        child: CardBox(
+          onTap: () async {
+            await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const MissedPunchesScreen()));
+            await onChanged();
+          },
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(color: Palette.waitBg, borderRadius: BorderRadius.circular(10)),
+                child: Icon(Icons.schedule_outlined, color: Palette.waitInk),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(s.missedPunchTitle, style: app.type.strong()),
+                    const SizedBox(height: 4),
+                    for (final one in missed.take(3))
+                      Text(
+                        s.missedPunchLine(app.formats.dayLabel(one.date), clockOut: one.clockOut),
+                        style: app.type.small(),
+                      ),
+                    const SizedBox(height: 4),
+                    Text(s.missedPunchHint, style: app.type.tiny()),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

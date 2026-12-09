@@ -117,7 +117,8 @@
         "present": "At work today",
         "late": "Late today",
         "exceptions": "Attendance to fix",
-        "absent": "Absent, no reason"
+        "absent": "Absent, no reason",
+        "missedPunches": "Missed punches"
       },
       "decisions": "Needs your decision",
       "allApprovals": "All approvals",
@@ -327,7 +328,7 @@
       },
       "startDate": "Start date",
       "externalNumber": "Employee number",
-      "externalNumberHint": "Leave empty to have one given automatically.",
+      "externalNumberHint": "The number this employee signs in with, the way your company numbers people (for example axa0123). Leave it empty to have one given automatically.",
       "job": "Job",
       "unit": "Department",
       "position": "Position",
@@ -844,7 +845,8 @@
         "lead": "For someone with no email: a one-time code to choose their own password, the first time or when they forget it. It works once, for 3 days. A new code replaces the last one.",
         "check": "Give it to them yourself, in person or by calling a number you already have. Never through someone else, and never because of a message alone.",
         "give": "Give a setup code"
-      }
+      },
+      "employeeNumberLine": "Employee number"
     },
     "statutory": {
       "title": "Jordan payroll profile",
@@ -952,7 +954,9 @@
         "missing-employee": "Someone was left out",
         "wrong-period": "Wrong period",
         "other": "Other"
-      }
+      },
+      "alreadyOpen": "This month already has a payroll waiting. Here it is: recalculate it or send it for approval.",
+      "openWaiting": "Open the payroll waiting for approval"
     },
     "payrollDeduction": {
       "title": "Add a deduction",
@@ -1270,7 +1274,17 @@
       "saved": {
         "person": "Personal details saved.",
         "job": "Job saved.",
-        "done": "New employee added."
+        "done": "New employee added.",
+        "title": "The person is saved",
+        "lead": "This is what was saved. Anything marked Not saved was refused; correct it on the person's page, then continue.",
+        "name": "Name",
+        "nationalId": "National ID",
+        "nationality": "Nationality",
+        "workEmail": "Work email",
+        "mobile": "Mobile",
+        "notSaved": "Not saved",
+        "continue": "Continue to the job",
+        "correct": "Correct the details on the person's page"
       },
       "done": {
         "title": "All done",
@@ -1288,7 +1302,9 @@
       "newPositionSubmit": "Add and choose it",
       "cancel": "Cancel",
       "positionTitleMissing": "Write the position's title in both English and Arabic.",
-      "positionAdded": "Position added and chosen for this job."
+      "positionAdded": "Position added and chosen for this job.",
+      "nationalIdRequired": "Type the national ID. Every new employee needs one.",
+      "backToPerson": "Back to step 1: the person"
     },
     "new": {
       "button": "New",
@@ -1548,7 +1564,10 @@
         "run": "Pay run",
         "noRuns": "No pay runs yet",
         "chooseRun": "Choose a pay run",
-        "upTo62": "Up to 62 days at a time."
+        "upTo62": "Up to 62 days at a time.",
+        "employee": "Employee",
+        "allEmployees": "All employees",
+        "employeeHint": "Choose one person to get the same report with only their rows."
       },
       "problem": {
         "unauthenticated": "You are signed out. Sign in again, then download the report.",
@@ -2120,6 +2139,155 @@
         "sent": "Sent {when}",
         "withdrawn": "Withdrawn"
       }
+    },
+    "attendanceRecalc": {
+      "done": "{done} days recalculated. Nothing is waiting now.",
+      "noPolicy": "{done} days recalculated. {failed} days could not be calculated because no attendance rules are published yet. Publish the attendance rules under Attendance > Shifts and rota, then press Recalculate again.",
+      "someFailed": "{done} days recalculated. {failed} days could not be calculated; open them from the list to see why."
+    },
+    "punchFix": {
+      "title": "Fix a punch",
+      "lead": "HR only. Add a missing punch, change a punch time, or take a punch out. It applies now, the day is worked out again, and the original punch stays in the history.",
+      "submit": "Apply the fix",
+      "what": "What to do",
+      "add": "Add a missing punch",
+      "change": "Change a punch time",
+      "remove": "Take a punch out",
+      "which": "Which punch",
+      "whichHint": "Needed to change or take out a punch.",
+      "type": "Punch type",
+      "time": "Time",
+      "timeHint": "The time on the employee’s day, in their work site’s time.",
+      "reason": "Reason",
+      "reasons": {
+        "forgot-punch": "Forgot to punch",
+        "device-fault": "Device or app problem",
+        "wrong-time": "Wrong time recorded",
+        "other": "Other"
+      },
+      "note": "What happened",
+      "done": "The punch is fixed and the day was worked out again.",
+      "incomplete": "Choose what to do and a reason, and say what happened.",
+      "choosePunch": "Choose the punch to change or take out.",
+      "timeNeeded": "Choose the punch type and the time."
+    },
+    "letters": {
+      "back": "Back to letters",
+      "newTitle": "New letter",
+      "newLead": "A letter employees can ask for in the app, such as an employment or salary certificate. Write it once in English and Arabic; Munaxa fills in the names and dates when HR issues it.",
+      "details": "The letter",
+      "save": "Save letter",
+      "field": {
+        "name": "Letter name",
+        "category": "Kind of letter",
+        "employeeRequestable": "Employees can ask for it in the app",
+        "requiresApproval": "A manager or HR must approve before it is issued",
+        "bodyEn": "Text in English",
+        "bodyAr": "Text in Arabic",
+        "placeholders": "Words in double braces are filled in when the letter is issued:",
+        "salaryNote": "A letter that shows {{ salary.monthly }} can only be issued by someone who may see salaries.",
+        "publish": "Publish now, so employees can ask for it"
+      },
+      "category": {
+        "employment": "Employment certificate",
+        "salary": "Salary certificate",
+        "experience": "Experience letter",
+        "embassy": "Embassy letter",
+        "other": "Other"
+      },
+      "saved": "Letter saved.",
+      "published": "Letter published. Employees can ask for it now.",
+      "retired": "Letter retired. Letters already issued stay as they are.",
+      "approved": "Request approved. You can issue the letter now.",
+      "rejected": "Request turned down.",
+      "issued": "Letter issued. The employee can open it.",
+      "typesTitle": "Letters employees can ask for",
+      "new": "New letter",
+      "noTypes": "No letters yet. Add one so employees can use \"Ask for a letter\" in the app.",
+      "publish": "Publish",
+      "retire": "Retire",
+      "requestsTitle": "Letter requests",
+      "noRequests": "No letter requests yet.",
+      "approve": "Approve",
+      "reject": "Turn down",
+      "issue": "Issue letter",
+      "column": {
+        "letter": "Letter",
+        "employeesAsk": "Employees ask",
+        "approval": "Needs approval",
+        "status": "Status",
+        "employee": "Employee",
+        "purpose": "Purpose"
+      }
+    },
+    "assets": {
+      "addCategory": "Add a kind of item",
+      "addCategoryLead": "For example Laptops, Phones, Cars or Access cards.",
+      "saveCategory": "Save kind",
+      "field": {
+        "categoryName": "Kind of item",
+        "category": "Kind",
+        "tag": "Asset tag (the label on the item)",
+        "serial": "Serial number",
+        "location": "Where it is kept",
+        "description": "Description",
+        "ready": "Ready to hand out now",
+        "employee": "Employee",
+        "issuedOn": "Handed over on",
+        "returnedOn": "Returned on",
+        "note": "Note"
+      },
+      "add": "Add an item",
+      "addLead": "An item the company owns and may hand to an employee.",
+      "addNeedsCategory": "Add a kind of item first, then the items.",
+      "save": "Save item",
+      "handOver": "Hand to an employee",
+      "handOverSubmit": "Hand over",
+      "giveBack": "The employee gave it back",
+      "giveBackSubmit": "Record return",
+      "to": {
+        "available": "Ready to hand out",
+        "under_repair": "In repair",
+        "retired": "Retire"
+      },
+      "categoryAdded": "Kind of item added.",
+      "added": "Item added.",
+      "statusChanged": "Item updated.",
+      "handedOver": "Item handed over.",
+      "returned": "Return recorded."
+    },
+    "documents": {
+      "addType": "Add a kind of document",
+      "addTypeLead": "For example Commercial registration, Contract, Passport copy or Driving licence.",
+      "saveType": "Save kind",
+      "field": {
+        "typeName": "Kind of document",
+        "for": "Kept for",
+        "expires": "It has an expiry date",
+        "employeeVisible": "The employee can see their own",
+        "confidential": "Confidential",
+        "owner": "Company or employee",
+        "type": "Kind",
+        "title": "Title",
+        "issueDate": "Issued on",
+        "expiryDate": "Expires on",
+        "file": "File",
+        "fileHint": "PDF, JPEG or PNG, at most 10 MB."
+      },
+      "for": {
+        "employee": "Employees",
+        "company": "The company"
+      },
+      "upload": "Upload a document",
+      "uploadLead": "A file for the company or for one employee. PDF, JPEG or PNG, at most 10 MB.",
+      "uploadNeedsType": "Add a kind of document first, then upload.",
+      "uploadSubmit": "Upload",
+      "typeAdded": "Kind of document added.",
+      "uploaded": "Document uploaded.",
+      "badFile": "Choose a PDF, JPEG or PNG file of at most 10 MB.",
+      "badOwner": "Choose the company or an employee.",
+      "noStorage": "File storage is not switched on for this company yet, so the document was not uploaded.",
+      "uploadFailed": "The file could not be stored. Nothing was saved; please try again."
     }
   },
   "identity": {

@@ -37,7 +37,7 @@ const workspace = (
   [
     html(<PayrollOverview t={t} dashboard={data.dashboard} />),
     html(<RunsSection t={t} language={language} runs={data.runs} />),
-    html(<PeriodsSection t={t} periods={data.periods} />),
+    html(<PeriodsSection t={t} language={language} periods={data.periods} />),
     html(<GroupsSection t={t} language={language} groups={data.groups} />),
     html(
       <DefinitionsSection

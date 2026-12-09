@@ -85,10 +85,13 @@ export class EmploymentsController {
 
   @Post()
   @ApiOperation({
-    summary: 'Create an employment. The employment number is generated and cannot be supplied',
+    summary: "Create an employment, with the company's own employee number or a generated one",
   })
   @ApiCreatedResponse({ description: 'The employment, with the number allocated to it.' })
-  @ApiConflictResponse({ description: 'This person already has an employment that has not ended.' })
+  @ApiConflictResponse({
+    description:
+      'This person already has an employment that has not ended, or the number is already held.',
+  })
   public async create(@Body() body: CreateEmploymentBody): Promise<unknown> {
     return unwrapOrThrow(
       await this.dispatcher.send<unknown, CreateEmploymentCommand>({

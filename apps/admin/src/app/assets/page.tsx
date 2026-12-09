@@ -3,7 +3,11 @@ import type { ReactNode } from 'react';
 import { Page, PageHeader, Stack } from '@munaxa/ui';
 
 import { loadInventory } from '../../assets/api';
-import { assetsTranslator, directionOf, isLanguage, type Language } from '../../assets/locale';
+import { AddAssetCard, AddCategoryCard } from '../../assets/manage';
+import { FlashBanner } from '../../shell/form-kit';
+import { pageContext, type SearchParameters } from '../../shell/page-context';
+import { holds } from '../../shell/session-profile';
+import { assetsTranslator, directionOf } from '../../assets/locale';
 import { Boundaries } from '../../assets/frame';
 import { CatalogueSection, InventorySection, SummarySection } from '../../assets/inventory';
 
@@ -29,11 +33,8 @@ import { CatalogueSection, InventorySection, SummarySection } from '../../assets
 export const metadata: Metadata = { title: 'Assets' };
 
 interface PageProps {
-  readonly searchParams: Promise<Record<string, string | string[] | undefined>>;
+  readonly searchParams: Promise<SearchParameters>;
 }
-
-const single = (value: string | string[] | undefined): string | undefined =>
-  Array.isArray(value) ? value[0] : value;
 
 /**
  * Composed from the module's own notes, not from sentences written here.
@@ -51,10 +52,11 @@ const BOUNDARIES = [
 ];
 
 const AssetsPage = async ({ searchParams }: PageProps): Promise<ReactNode> => {
-  const requested = single((await searchParams)['lang']);
-  const language: Language = isLanguage(requested) ? requested : 'en';
+  const context = await pageContext('/assets', searchParams);
+  const { language, profile, back } = context;
   const t = assetsTranslator(language);
   const inventory = await loadInventory();
+  const forms = { t: context.t, language, back };
   const props = { t, language, inventory };
 
   return (
@@ -66,6 +68,11 @@ const AssetsPage = async ({ searchParams }: PageProps): Promise<ReactNode> => {
         />
 
         <Stack gap={8}>
+          <FlashBanner flash={context.flash} language={language} />
+          {holds(profile, 'assets.asset.manage') ? (
+            <AddAssetCard {...forms} categories={inventory.categories ?? []} />
+          ) : null}
+          {holds(profile, 'assets.category.manage') ? <AddCategoryCard {...forms} /> : null}
           <SummarySection {...props} />
           <InventorySection {...props} />
           <CatalogueSection {...props} />

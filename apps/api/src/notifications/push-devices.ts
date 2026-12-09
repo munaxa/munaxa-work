@@ -19,6 +19,11 @@ export interface PushDeviceRegistration {
   readonly token: string;
   readonly platform: PushPlatform;
   readonly language?: string;
+  /**
+   * Whether the member can fix punches (`attendance.correct.direct`) as they register it: the
+   * phone then also gets the morning's missed-punch alert for HR (owner, 9 Dec 2026).
+   */
+  readonly hrAttendance?: boolean;
   /** Who registered it, for the audit columns. */
   readonly actor: string;
 }
@@ -40,13 +45,14 @@ export const registerPushDevice = async (
   // stops reaching its previous holder.
   await transaction.execute(
     `insert into push_device
-            (tenant_id, membership_id, token, platform, language,
+            (tenant_id, membership_id, token, platform, language, hr_attendance,
              created_at, created_by, updated_at, updated_by, version)
-     values ($1, $2, $3, $4, $5, $6, $7, $6, $7, 1)
+     values ($1, $2, $3, $4, $5, $8, $6, $7, $6, $7, 1)
      on conflict (tenant_id, token) do update
         set membership_id = excluded.membership_id,
             platform      = excluded.platform,
             language      = excluded.language,
+            hr_attendance = excluded.hr_attendance,
             updated_at    = excluded.updated_at,
             updated_by    = excluded.updated_by,
             version       = push_device.version + 1`,
@@ -58,6 +64,7 @@ export const registerPushDevice = async (
       registration.language ?? null,
       now,
       registration.actor,
+      registration.hrAttendance === true,
     ],
   );
   await transaction.execute(

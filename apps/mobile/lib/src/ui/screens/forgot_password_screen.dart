@@ -241,7 +241,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       ),
       TextButton(
         onPressed: _working ? null : _sendCode,
-        style: TextButton.styleFrom(foregroundColor: Palette.brand),
+        style: TextButton.styleFrom(foregroundColor: Palette.brandText),
         child: Text(s.sendAnotherCode),
       ),
     ];

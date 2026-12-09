@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react';
+import type { LegalEntityView } from '@work/organization/contracts';
 
 import { loadDocuments } from '../../documents/api';
-import { directionOf, isLanguage, translator, type Language } from '../../documents/locale';
+import { directionOf, translator as documentsTranslator } from '../../documents/locale';
+import { AddDocumentTypeCard, UploadDocumentCard } from '../../documents/manage';
 import {
   AuditSection,
   ExpiringSection,
@@ -11,42 +13,62 @@ import {
   VerificationQueueSection,
   VersionsSection,
 } from '../../documents/sections';
+import { apiRead } from '../../shell/api-request';
+import { employmentChoices } from '../../shell/choices';
+import { FlashBanner, type Choice } from '../../shell/form-kit';
+import type { Language } from '../../shell/locale';
+import { pageContext, type SearchParameters } from '../../shell/page-context';
+import { holds } from '../../shell/session-profile';
 
 /**
- * The employee documents screen.
+ * The company and employee documents screen.
  *
- * Presentation only: it consumes the module's published contracts through the API and holds no
- * business logic of its own — no rule about who may see a confidential document, no expiry derived
- * a second time, no verification decided here. Those live in the domain and the application
- * service, and a screen that reimplemented them would be a second, weaker answer to a question the
- * API already decided. **It reaches no repository and no database.**
- *
- * **`?lang=ar`** switches language *and* direction together. Direction follows language and is never
- * a separate control — separating them is how a page ends up left-aligned in Arabic.
- *
- * **No file ever reaches this page.** There is no upload control and no download button, because no
- * storage adapter exists in this repository. The register says what a document *is*; obtaining the
- * bytes is a separate authorized, audited operation, and today it answers that the capability is
- * unavailable.
+ * HR adds kinds of document and files a document with its file for the company or an employee
+ * (owner, 9 Dec 2026); the register below is what the Documents API answers. Every rule (who may
+ * see a confidential document, expiry, verification) stays in the API. **`?lang=ar`** switches
+ * language *and* direction together.
  */
+
+/** The company's legal entities as owners, then its people. */
+const ownerChoices = async (
+  language: Language,
+): Promise<{ readonly companies: Choice[]; readonly employees: Choice[] }> => {
+  const [entities, jobs] = await Promise.all([
+    apiRead<readonly LegalEntityView[]>('/organization/legal-entities'),
+    employmentChoices(language),
+  ]);
+  return {
+    companies: (entities ?? []).map((entity) => ({
+      value: `company:${entity.id}`,
+      label: entity.registeredName[language] ?? entity.registeredName['en'] ?? entity.id,
+    })),
+    employees: jobs.map((job) => ({ value: `employee:${job.value}`, label: job.label })),
+  };
+};
+
 export default async function DocumentsPage({
   searchParams,
 }: {
-  readonly searchParams?: Promise<Record<string, string | string[] | undefined>>;
+  readonly searchParams: Promise<SearchParameters>;
 }): Promise<ReactNode> {
-  const parameters = (await searchParams) ?? {};
-  const requested = parameters['lang'];
-  const language: Language = isLanguage(typeof requested === 'string' ? requested : undefined)
-    ? (requested as Language)
-    : 'en';
-  const t = translator(language);
-  const documents = await loadDocuments();
+  const context = await pageContext('/documents', searchParams);
+  const { language, profile, back } = context;
+  const t = documentsTranslator(language);
+  const canManage = holds(profile, 'document.manage');
+  const [documents, owners] = await Promise.all([
+    loadDocuments(),
+    canManage ? ownerChoices(language) : Promise.resolve({ companies: [], employees: [] }),
+  ]);
   const props = { t, language };
+  const forms = { t: context.t, language, back };
 
   return (
     <div dir={directionOf(language)} className="flex flex-col gap-6 p-8">
       <h1 className="text-2xl font-medium">{t('documents.label.documents')}</h1>
+      <FlashBanner flash={context.flash} language={language} />
 
+      {canManage ? <UploadDocumentCard {...forms} types={documents.types} {...owners} /> : null}
+      {holds(profile, 'document.type.manage') ? <AddDocumentTypeCard {...forms} /> : null}
       <TypesSection {...props} types={documents.types} />
       <RegisterSection
         {...props}
