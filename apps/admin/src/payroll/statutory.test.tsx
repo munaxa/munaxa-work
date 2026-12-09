@@ -197,6 +197,34 @@ describe('the payroll profile page', () => {
     expect(markup).toMatch(/<option value="public_sector_civil" selected="">/);
   });
 
+  it("offers the old undated Social Security wage as this year's row", async () => {
+    serve(
+      ['payroll.manage', 'payroll.read-result'],
+      json({
+        employmentId: EMPLOYMENT,
+        countryCode: 'JO',
+        profileVersion: 2,
+        recordedAt: '2026-11-30T08:00:00.000Z',
+        recordedBy: 'user:x',
+        profile: {
+          residency: 'resident',
+          nationality: 'jordanian',
+          familyStatusCertificateFiled: false,
+          claimsDependantsExemption: false,
+          documentedCosts: {},
+          ssc: { category: 'private_sector', reportedContributionWageMinor: '650000' },
+        },
+      }),
+    );
+
+    const markup = await render();
+
+    expect(markup).toMatch(
+      /name="sscWageYear1"[^>]*value="2026"|value="2026"[^>]*name="sscWageYear1"/,
+    );
+    expect(markup).toContain('value="650.000"');
+  });
+
   it('is read-only without payroll.manage', async () => {
     serve(['payroll.read-result'], new Response('', { status: 404 }));
 

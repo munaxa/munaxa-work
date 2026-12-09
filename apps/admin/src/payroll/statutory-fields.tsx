@@ -134,6 +134,19 @@ export const SscFields = ({
 );
 
 /**
+ * The empty row, or, for a profile saved before 9 Dec 2026 with an undated wage, that wage offered
+ * as 2026's: the field was added on 30 Nov 2026, so every such figure was the 2026 wage (security
+ * review L-3). Payroll ignores the undated figure until it is saved here with its year.
+ */
+const legacyRow = (
+  profile: JordanProfile,
+): { readonly year: number; readonly wageMinor: string } | undefined => {
+  const legacy = profile.ssc.reportedContributionWageMinor;
+  const has2026 = profile.ssc.contributionWages?.some((entry) => entry.year === 2026) === true;
+  return legacy === undefined || has2026 ? undefined : { year: 2026, wageMinor: legacy };
+};
+
+/**
  * The wage reported to Social Security, one row per year (Coverage Bylaw Art. 14): every recorded
  * year, then one empty row for the next. A figure is used only for its own year.
  */
@@ -145,7 +158,11 @@ const YearWageRows = ({
   readonly profile: JordanProfile;
 }): ReactNode => {
   const recorded = [...(profile.ssc.contributionWages ?? [])].sort((a, b) => b.year - a.year);
-  const rows = [...recorded, undefined].slice(0, MAX_WAGE_ROWS);
+  const legacy = legacyRow(profile);
+  const rows = [...recorded, ...(legacy === undefined ? [] : [legacy]), undefined].slice(
+    0,
+    MAX_WAGE_ROWS,
+  );
   return (
     <>
       <p className="text-sm text-muted-foreground">{t('admin.statutory.yearWagesLead')}</p>

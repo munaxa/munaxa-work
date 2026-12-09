@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { ADMIN, APPROVER, calculated, configured, type Configured } from './payroll-scenarios.js';
 import { ask, attempt, send } from './payroll-test-harness.js';
 import type { PayrollRunView } from '../contracts/views.js';
+import { paysThePeriod, type PayrollRunState } from '../domain/payroll-run.js';
 
 /**
  * A month is paid once (independent payroll audit, 9 Dec 2026, N-1 and N-2).
@@ -105,5 +106,12 @@ describe('a month is paid once', () => {
     const runs = await runsOf(configuration);
     const standing = runs.filter((run) => run.status === 'finalized' && run.runKind !== 'reversal');
     expect(standing.map((run) => run.runKind)).toEqual(['correction']);
+  });
+
+  it('counts a reversal run that was calculated and paid under the old code (review L-2)', () => {
+    const record = { status: 'finalized', runKind: 'reversal', resultCount: 0 } as PayrollRunState;
+    expect(paysThePeriod(record)).toBe(false);
+    expect(paysThePeriod({ ...record, resultCount: 3 })).toBe(true);
+    expect(paysThePeriod({ ...record, runKind: 'regular', status: 'reversed' })).toBe(false);
   });
 });

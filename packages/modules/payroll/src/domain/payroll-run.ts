@@ -233,6 +233,10 @@ export const recordReversal = (
   finalizedBy: actor,
 });
 
-/** A finalized payroll that still stands: not reversed, and not itself the record of a reversal. */
+/**
+ * A finalized payroll that still stands: not reversed, and not an empty record of a reversal. A
+ * reversal run that carries results was calculated and paid under the old code (audit N-2, before
+ * 9 Dec 2026): it did pay the period, so it counts (security review L-2).
+ */
 export const paysThePeriod = (state: PayrollRunState): boolean =>
-  state.status === 'finalized' && state.runKind !== 'reversal';
+  state.status === 'finalized' && (state.runKind !== 'reversal' || state.resultCount > 0);

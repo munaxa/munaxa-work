@@ -133,7 +133,9 @@ const periodStores = (tables: Tables): Pick<PayrollStores, 'periods' | 'dashboar
             .length,
           staleRuns: [...runs.values()].filter((run) => run.status === 'stale').length,
           unresolvedExceptions: exceptions.filter((held) => held.resolvedAt === undefined).length,
-          finalizedThisMonth: [...runs.values()].filter((run) => run.status === 'finalized').length,
+          finalizedThisMonth: [...runs.values()].filter(
+            (run) => run.status === 'finalized' && run.runKind !== 'reversal',
+          ).length,
           groupsConfigured: groups.size,
         }),
     },
