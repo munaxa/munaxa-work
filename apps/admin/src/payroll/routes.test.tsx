@@ -162,8 +162,9 @@ describe('the payroll run route', () => {
     await run();
 
     expect(asked[0]).toBe(`${BASE}/runs/${RUN}`);
-    // The run's seven reads, the signed-in person's grants (for the actions) and the names.
-    expect(asked).toHaveLength(10);
+    // The run's seven reads, the signed-in person's grants (for the actions), the names, and the
+    // periods and groups that name the run's period and group (owner test 9 Dec).
+    expect(asked).toHaveLength(12);
   });
 
   it('names the run it was asked for, and opens its results', async () => {

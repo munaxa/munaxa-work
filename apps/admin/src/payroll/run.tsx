@@ -19,7 +19,8 @@ import {
   type Tone,
 } from './frame';
 import { DASH, count, instant, reference } from './exact';
-import type { Language } from './locale';
+import { nameIn, type Language } from './locale';
+import type { RunNames } from './api';
 import { RUN_TONE } from './tones';
 import { actionsFor, unresolvedExceptions, withheldBecause } from './lifecycle';
 
@@ -118,16 +119,29 @@ export const RunSummary = ({
   t,
   language,
   run,
-}: RunProps & { readonly run: PayrollRunView }): ReactNode => (
+  names,
+}: RunProps & { readonly run: PayrollRunView; readonly names?: RunNames }): ReactNode => (
   <Facts>
     <Fact label={t('payroll.label.runKind')} value={<Isolated>{run.runKind}</Isolated>} />
     <Fact
       label={t('payroll.label.period')}
-      value={<Reference value={reference(run.payrollPeriodId)} />}
+      value={
+        names?.period === undefined ? (
+          <Reference value={reference(run.payrollPeriodId)} />
+        ) : (
+          <Isolated>{names.period}</Isolated>
+        )
+      }
     />
     <Fact
       label={t('payroll.label.group')}
-      value={<Reference value={reference(run.payrollGroupId)} />}
+      value={
+        names?.group === undefined ? (
+          <Reference value={reference(run.payrollGroupId)} />
+        ) : (
+          nameIn(names.group.name, language)
+        )
+      }
     />
     <Timing t={t} language={language} run={run} />
     <Fact

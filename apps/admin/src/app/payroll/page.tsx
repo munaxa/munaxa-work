@@ -67,13 +67,24 @@ const PayrollBody = ({
     {/* Daily work first, then the set-up it runs on; each has an address of its own so
         the menu's Pay runs, Pay periods and Pay setup land on it (6 Dec 2026 menu). */}
     <div id="run-payroll" className="scroll-mt-24">
-      <RunPayrollSection t={t} language={language} periods={workspace.periods} profile={profile} />
+      <RunPayrollSection
+        t={t}
+        language={language}
+        periods={workspace.periods}
+        runs={workspace.runs}
+        profile={profile}
+      />
     </div>
     <div id="pay-runs" className="scroll-mt-24">
       <RunsSection t={t} language={language} runs={workspace.runs} />
     </div>
     <div id="pay-periods" className="scroll-mt-24">
-      <PeriodsSection t={t} periods={workspace.periods} />
+      <PeriodsSection
+        t={t}
+        language={language}
+        periods={workspace.periods}
+        groups={workspace.groups}
+      />
     </div>
     <div id="pay-setup" className="flex scroll-mt-24 flex-col gap-8">
       <PayrollSetup {...{ t, language, legalEntities, profile, workspace }} />

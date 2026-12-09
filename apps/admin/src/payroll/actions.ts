@@ -1,5 +1,6 @@
 'use server';
 
+import { apiRead } from '../shell/api-request';
 import { apiSend, type WriteOutcome } from '../shell/api-write';
 import { backOf, bilingual, optionalNumber, optionalText, segment, text } from '../shell/form-data';
 import { finish, refuse } from '../shell/form-result';
@@ -49,8 +50,34 @@ export const calculatePayroll = async (form: FormData): Promise<void> => {
     if (outcome.value.complete) break;
   }
 
+  // The month already has a run waiting for a decision (owner test 9 Dec): open that run and say
+  // so, rather than a bare refusal. Payroll answers `run_already_open` instead of a second run.
+  if (outcome.kind === 'failed' && outcome.detail === 'run_already_open') {
+    const open = await openRunOf(payrollPeriodId);
+    if (open !== undefined) {
+      return refuse(runPage(open, text(form, 'lang')), 'admin.payrollRun.alreadyOpen');
+    }
+    return refuse(back, 'admin.payrollRun.alreadyOpen');
+  }
+
   const next = payrollRunId === undefined ? undefined : runPage(payrollRunId, text(form, 'lang'));
   return finish(outcome, back, 'admin.result.payrollCalculated', next);
+};
+
+const OPEN_STATUSES = new Set(['draft', 'calculating', 'calculated', 'stale', 'approved']);
+
+/** The period's one open run, most recent first as Payroll lists them. */
+const openRunOf = async (payrollPeriodId: string): Promise<string | undefined> => {
+  const runs = await apiRead<{
+    readonly items: readonly {
+      readonly payrollRunId: string;
+      readonly payrollPeriodId: string;
+      readonly status: string;
+    }[];
+  }>('/payroll/runs?size=100');
+  return runs?.items.find(
+    (run) => run.payrollPeriodId === payrollPeriodId && OPEN_STATUSES.has(run.status),
+  )?.payrollRunId;
 };
 
 export const approvePayrollRun = async (form: FormData): Promise<void> =>

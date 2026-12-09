@@ -952,7 +952,9 @@
         "missing-employee": "Someone was left out",
         "wrong-period": "Wrong period",
         "other": "Other"
-      }
+      },
+      "alreadyOpen": "This month already has a payroll waiting. Here it is: recalculate it or send it for approval.",
+      "openWaiting": "Open the payroll waiting for approval"
     },
     "payrollDeduction": {
       "title": "Add a deduction",
@@ -2120,6 +2122,11 @@
         "sent": "Sent {when}",
         "withdrawn": "Withdrawn"
       }
+    },
+    "attendanceRecalc": {
+      "done": "{done} days recalculated. Nothing is waiting now.",
+      "noPolicy": "{done} days recalculated. {failed} days could not be calculated because no attendance rules are published yet. Publish the attendance rules under Attendance > Shifts and rota, then press Recalculate again.",
+      "someFailed": "{done} days recalculated. {failed} days could not be calculated; open them from the list to see why."
     }
   },
   "identity": {

@@ -31,6 +31,8 @@ export interface Flash {
   readonly status?: number;
   /** The API's own explanation of a refusal. Never shown for a success. */
   readonly detail?: string;
+  /** Numbers the message names (`{done}`, `{failed}`): counts only, never free text. */
+  readonly counts?: Readonly<Record<string, number>>;
   /**
    * A setup code to hand to an employee with no email (ADR-0083): shown once, on the page the
    * administrator returns to, from this short-lived `httpOnly` cookie and nowhere else.
@@ -60,6 +62,20 @@ const handoverOf = (value: unknown): SetupCodeHandover | undefined => {
 
 const encode = (flash: Flash): string => Buffer.from(JSON.stringify(flash)).toString('base64url');
 
+const countsOf = (value: unknown): Readonly<Record<string, number>> | undefined => {
+  if (typeof value !== 'object' || value === null) return undefined;
+  const entries = Object.entries(value as Record<string, unknown>).filter(
+    (entry): entry is [string, number] =>
+      /^[a-z]{1,16}$/i.test(entry[0]) && Number.isSafeInteger(entry[1]),
+  );
+  return entries.length === 0 ? undefined : Object.fromEntries(entries.slice(0, 8));
+};
+
+const countsField = (value: unknown): { readonly counts?: Readonly<Record<string, number>> } => {
+  const counts = countsOf(value);
+  return counts === undefined ? {} : { counts };
+};
+
 const decode = (value: string | undefined): Flash | undefined => {
   if (value === undefined) return undefined;
   try {
@@ -71,6 +87,7 @@ const decode = (value: string | undefined): Flash | undefined => {
       message: parsed.message,
       ...(typeof parsed.status === 'number' ? { status: parsed.status } : {}),
       ...(typeof parsed.detail === 'string' ? { detail: parsed.detail } : {}),
+      ...countsField(parsed.counts),
       ...(handoverOf(parsed.handover) === undefined
         ? {}
         : { handover: handoverOf(parsed.handover) as SetupCodeHandover }),
@@ -198,6 +215,21 @@ export const finish = async (
 
   (await cookies()).set(FLASH_COOKIE, encode(flash), { ...PORTAL_COOKIE, maxAge: FLASH_SECONDS });
   redirect(withFlash(outcome.kind === 'ok' && next !== undefined ? next : back, id));
+};
+
+/** Says what happened with numbers in it ("12 days recalculated, 3 could not be"). */
+export const report = async (
+  back: string,
+  tone: Flash['tone'],
+  message: string,
+  counts: Readonly<Record<string, number>>,
+): Promise<never> => {
+  const id = randomUUID();
+  (await cookies()).set(FLASH_COOKIE, encode({ id, tone, message, counts }), {
+    ...PORTAL_COOKIE,
+    maxAge: FLASH_SECONDS,
+  });
+  redirect(withFlash(back, id));
 };
 
 /** Refuses a form before it reaches the API, with the same kind of message the API would give. */

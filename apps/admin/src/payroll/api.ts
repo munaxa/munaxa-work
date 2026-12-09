@@ -119,6 +119,25 @@ export const loadPayrollWorkspace = async (): Promise<PayrollWorkspace> => {
   };
 };
 
+/** The run's period code and group name, so the run page names them (owner test 9 Dec). */
+export interface RunNames {
+  readonly period?: string;
+  readonly group?: PayrollGroupView;
+}
+
+export const loadRunNames = async (run: PayrollRunView): Promise<RunNames> => {
+  const [periods, groups] = await Promise.all([
+    read<Paged<PayrollPeriodView>>(`/periods?${PAGE}`),
+    read<Paged<PayrollGroupView>>('/groups'),
+  ]);
+  const period = periods?.items.find((item) => item.payrollPeriodId === run.payrollPeriodId);
+  const group = groups?.items.find((item) => item.payrollGroupId === run.payrollGroupId);
+  return {
+    ...(period === undefined ? {} : { period: period.code }),
+    ...(group === undefined ? {} : { group }),
+  };
+};
+
 export interface RunForDisplay {
   readonly run: PayrollRunView;
   /** Absent means `payroll.read-result` was refused — not that the run produced nothing. */

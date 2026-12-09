@@ -53,6 +53,9 @@ describe('what the payroll screens are allowed to ask for', () => {
       '/periods?${PAGE}',
       '/groups',
       '/deduction-definitions?payrollGroupId=${first.payrollGroupId}',
+      // The run page names its period and group (owner test 9 Dec).
+      '/periods?${PAGE}',
+      '/groups',
       '/runs/${payrollRunId}',
       '/runs/${id}/results?${PAGE}',
       '/runs/${id}/exceptions',
@@ -95,7 +98,7 @@ describe('what the payroll screens are allowed to ask for', () => {
 
   it('pages every paged listing explicitly rather than trusting a default', () => {
     expect(SOURCE).toContain("const PAGE = 'page=1&size=50'");
-    expect(REQUESTS.filter((request) => request.includes('${PAGE}'))).toHaveLength(5);
+    expect(REQUESTS.filter((request) => request.includes('${PAGE}'))).toHaveLength(6);
   });
 });
 
