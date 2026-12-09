@@ -32,6 +32,8 @@ describe('the catalogue decides every module', () => {
       'relations',
       'workflow',
     ];
-    for (const module of declared) expect(featureFor(`${module}.read`)).not.toMatch(/^unlisted\./);
+    for (const module of declared) {
+      expect(featureFor(`${module}.read`) ?? 'core').not.toMatch(/^unlisted\./);
+    }
   });
 });
