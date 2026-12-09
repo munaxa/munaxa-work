@@ -14,9 +14,15 @@ import type {
   RequestCorrectionCommand,
   WithdrawCorrectionCommand,
 } from '../application/correction.use-case.js';
+import type { CorrectDirectlyCommand } from '../application/direct-correction.use-case.js';
 import type { SearchCorrections } from '../application/definition-queries.js';
 
-import { DecideCorrectionBody, RequestCorrectionBody, VersionedBody } from './attendance.dto.js';
+import {
+  CorrectDirectlyBody,
+  DecideCorrectionBody,
+  RequestCorrectionBody,
+  VersionedBody,
+} from './attendance.dto.js';
 import { AttendanceDispatcher } from './attendance-dispatcher.js';
 import { correctionFilters, paging } from './search-filters.js';
 import { unwrapOrThrow } from './handler-result.js';
@@ -60,6 +66,19 @@ export class AttendanceCorrectionController {
     return unwrapOrThrow(
       await this.dispatcher.send<unknown, RequestCorrectionCommand>({
         commandName: 'attendance.request-correction',
+        ...body,
+      }),
+    );
+  }
+
+  @Post('corrections/direct')
+  @ApiOperation({ summary: 'HR corrects a punch directly: applied at once, kept in the history' })
+  @ApiCreatedResponse({ description: 'The applied correction.' })
+  @ApiUnprocessableEntityResponse({ description: 'The caller’s own day, or a malformed change.' })
+  public async correctDirectly(@Body() body: CorrectDirectlyBody): Promise<unknown> {
+    return unwrapOrThrow(
+      await this.dispatcher.send<unknown, CorrectDirectlyCommand>({
+        commandName: 'attendance.correct-directly',
         ...body,
       }),
     );

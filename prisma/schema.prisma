@@ -2065,6 +2065,8 @@ model AttendanceCorrectionRequest {
   resulting_event_id String? @db.Uuid
   /// Reserved for Workflow (Phase 16). Null while Attendance records the decision directly.
   approval_reference String? @db.VarChar(64)
+  /// HR corrected the punch directly (owner, 9 Dec 2026): asked and decided by the same person.
+  applied_directly Boolean  @default(false)
   metadata        Json
   created_at      DateTime  @db.Timestamptz(6)
   created_by      String    @db.VarChar(255)

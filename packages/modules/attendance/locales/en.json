@@ -289,7 +289,8 @@
       "work_site_name_invalid": "Give the work site a name of up to 120 characters.",
       "work_site_place_invalid": "Choose the work site’s place on the map.",
       "work_site_radius_invalid": "The area’s radius must be between {min} and {max} metres.",
-      "site_rule_for_yourself": "You cannot set your own clock-in rule. Ask another HR colleague."
+      "site_rule_for_yourself": "You cannot set your own clock-in rule. Ask another HR colleague.",
+      "correction_own_day": "You cannot correct your own attendance. Ask for a correction instead, and someone else decides it."
     },
     "roster": {
       "holiday": "Holiday",

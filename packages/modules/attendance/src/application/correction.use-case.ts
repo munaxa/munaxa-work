@@ -176,7 +176,7 @@ const applyApproved = async (
  * arithmetic. Inventing a compensating punch would put a time nobody stood at a door into the
  * event table, which is the one thing this table is for not doing (ADR-0052).
  */
-const writeCorrectionEvent = async (
+export const writeCorrectionEvent = async (
   transaction: Transaction,
   dependencies: AttendanceDependencies,
   correction: CorrectionRequestState,
@@ -221,7 +221,7 @@ const writeCorrectionEvent = async (
   return event.value.id;
 };
 
-const markDayStale = async (
+export const markDayStale = async (
   transaction: Transaction,
   dependencies: AttendanceDependencies,
   correction: CorrectionRequestState,

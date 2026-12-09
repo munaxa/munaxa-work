@@ -219,6 +219,46 @@ export class RequestCorrectionBody {
   public readonly justification!: string;
 }
 
+/** HR correcting a punch directly (owner, 9 Dec 2026): a punch added, moved or taken out. */
+export class CorrectDirectlyBody {
+  @ApiProperty()
+  @IsUUID()
+  public readonly employmentId!: string;
+
+  @ApiProperty({ example: '2026-05-04' })
+  @Matches(CIVIL_DATE_PATTERN)
+  public readonly attendanceDate!: string;
+
+  @ApiProperty({ enum: ['add_event', 'amend_event', 'remove_event'] })
+  @IsIn(['add_event', 'amend_event', 'remove_event'])
+  public readonly kind!: 'add_event' | 'amend_event' | 'remove_event';
+
+  @ApiPropertyOptional({ description: 'Required to move or take out a punch; forbidden to add.' })
+  @IsOptional()
+  @IsUUID()
+  public readonly targetEventId?: string;
+
+  @ApiPropertyOptional({ enum: EVENT_KINDS })
+  @IsOptional()
+  @IsIn(EVENT_KINDS)
+  public readonly proposedKind?: (typeof EVENT_KINDS)[number];
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Type(() => Date)
+  @IsDate()
+  public readonly proposedOccurredAt?: Date;
+
+  @ApiProperty({ description: 'A catalogue key. Why the record was wrong.' })
+  @Matches(CODE_PATTERN)
+  public readonly reasonCode!: string;
+
+  @ApiProperty({ description: 'What actually happened, kept with the correction.' })
+  @IsString()
+  @Length(1, MAX_NOTE)
+  public readonly justification!: string;
+}
+
 export class DecideCorrectionBody extends VersionedBody {
   @ApiProperty({ description: 'The decision. Refused when the decider is the requester.' })
   @IsBoolean()

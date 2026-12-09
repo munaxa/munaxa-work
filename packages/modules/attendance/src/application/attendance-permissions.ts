@@ -44,6 +44,11 @@ export const AttendancePermissions = {
   correctionRequest: 'attendance.correct.request',
   /** Deciding one. Never the same permission as requesting it. */
   correctionApprove: 'attendance.correct.approve',
+  /**
+   * HR correcting a punch directly, applied at once (owner, 9 Dec 2026). Held by HR only, never
+   * by a line manager, and never usable on one's own day.
+   */
+  correctionDirect: 'attendance.correct.direct',
   exceptionResolve: 'attendance.exception.resolve',
 
   scheduleManage: 'attendance.schedule.manage',

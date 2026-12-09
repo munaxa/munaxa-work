@@ -53,6 +53,8 @@ export interface CorrectionRequestState {
   readonly resultingEventId?: string;
   /** Reserved for Workflow (Phase 16). Null while Attendance records the decision directly. */
   readonly approvalReference?: string;
+  /** HR corrected the punch directly: asked and decided by the same person, at once (9 Dec). */
+  readonly appliedDirectly?: boolean;
   readonly metadata: Metadata;
   readonly version: number;
 }
@@ -232,3 +234,29 @@ export const withdrawCorrection = (
 
   return accept({ ...correction, state: 'withdrawn' });
 };
+
+/**
+ * HR correcting a punch directly (owner, 9 Dec 2026): the request and its approval are one act by
+ * one person, recorded as such. Only the direct command calls this; the ordinary decision keeps
+ * refusing self-approval. The result is `approved` and marked, ready to be applied at once.
+ */
+export const directCorrection = (
+  request: RequestCorrection,
+  occurredAt: Date,
+): AttendanceResult<CorrectionRequestState> => {
+  const requested = requestCorrection(request, occurredAt);
+
+  if (!requested.ok) return requested;
+  if (!DIRECT_KINDS.has(requested.value.kind)) return refuse('correction_kind_unknown');
+
+  return accept({
+    ...requested.value,
+    state: 'approved',
+    decidedBy: request.requestedBy,
+    decidedAt: occurredAt,
+    appliedDirectly: true,
+  });
+};
+
+/** What HR corrects directly: a punch added, moved or taken out. */
+const DIRECT_KINDS: ReadonlySet<string> = new Set(['add_event', 'amend_event', 'remove_event']);

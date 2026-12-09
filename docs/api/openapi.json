@@ -510,6 +510,26 @@
         "tags": ["attendance"]
       }
     },
+    "/api/v1/attendance/corrections/direct": {
+      "post": {
+        "operationId": "AttendanceCorrectionController_correctDirectly_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/CorrectDirectlyBody" } }
+          }
+        },
+        "responses": {
+          "201": { "description": "The applied correction." },
+          "403": { "description": "The caller lacks the permission the operation requires." },
+          "404": { "description": "No such correction in this tenant." },
+          "422": { "description": "The caller’s own day, or a malformed change." }
+        },
+        "summary": "HR corrects a punch directly: applied at once, kept in the history",
+        "tags": ["attendance"]
+      }
+    },
     "/api/v1/attendance/dashboard": {
       "get": {
         "operationId": "AttendanceController_dashboard_v1",
@@ -13090,6 +13110,32 @@
           "invitationValidityDays",
           "defaultPortals"
         ]
+      },
+      "CorrectDirectlyBody": {
+        "type": "object",
+        "properties": {
+          "employmentId": { "type": "string" },
+          "attendanceDate": { "type": "string", "example": "2026-05-04" },
+          "kind": { "type": "string", "enum": ["add_event", "amend_event", "remove_event"] },
+          "targetEventId": {
+            "type": "string",
+            "description": "Required to move or take out a punch; forbidden to add."
+          },
+          "proposedKind": {
+            "type": "string",
+            "enum": ["clock_in", "clock_out", "break_start", "break_end"]
+          },
+          "proposedOccurredAt": { "format": "date-time", "type": "string" },
+          "reasonCode": {
+            "type": "string",
+            "description": "A catalogue key. Why the record was wrong."
+          },
+          "justification": {
+            "type": "string",
+            "description": "What actually happened, kept with the correction."
+          }
+        },
+        "required": ["employmentId", "attendanceDate", "kind", "reasonCode", "justification"]
       },
       "CorrectInvestigationBody": {
         "type": "object",

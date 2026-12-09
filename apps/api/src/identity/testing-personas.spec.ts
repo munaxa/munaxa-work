@@ -91,6 +91,7 @@ const SCOPES: Readonly<Record<string, Scope>> = {
       ['organization.amend-legal-entity', 'organization.legal-entity.manage'],
       ['identity.invite-member', 'identity.invitation.manage'],
       ['workflow.create-definition', 'workflow.definition.manage'],
+      ['attendance.decide-correction', 'attendance.correct.approve'],
     ],
     refused: [
       ['organization.approve-establishment', 'organization.establishment.approve'],
@@ -123,6 +124,9 @@ const SCOPES: Readonly<Record<string, Scope>> = {
       ['attendance.publish-shift', 'attendance.schedule.publish'],
       ['leave.grant-entitlement', 'leave.entitlement.manage'],
       ['leave.run-accrual', 'leave.accrual.run'],
+      // Owner, 9 Dec 2026: only HR corrects punches. The time officer corrects directly; deciding
+      // an employee's request sits with the org admin persona, who prepares no attendance.
+      ['attendance.correct-directly', 'attendance.correct.direct'],
     ],
     refused: [
       ['leave.decide-request', 'leave.approve'],
@@ -202,13 +206,15 @@ const SCOPES: Readonly<Record<string, Scope>> = {
       ['leave.grant-entitlement', 'leave.entitlement.manage'],
       ['recruitment.draft-offer', 'recruitment.offer.manage'],
       ['people.create-person', 'people.person.manage'],
+      // Owner, 9 Dec 2026: managers no longer correct punches; HR does.
+      ['attendance.decide-correction', 'attendance.correct.approve'],
+      ['attendance.correct-directly', 'attendance.correct.direct'],
     ],
   },
   'work-testing-employee': {
     reaches: [
       ['identity.accept-invitation', 'identity.invitation.accept'],
       ['identity.revise-preference', 'identity.preference.manage'],
-      ['attendance.request-correction', 'attendance.correct.request'],
       ['performance.give-feedback', 'performance.feedback.give'],
       ['workflow.pending-approvals', 'workflow.approval.read-own'],
     ],
@@ -217,6 +223,8 @@ const SCOPES: Readonly<Record<string, Scope>> = {
       ['leave.decide-request', 'leave.approve'],
       ['payroll.define-group', 'payroll.manage'],
       ['attendance.decide-correction', 'attendance.correct.approve'],
+      // Owner, 9 Dec 2026: only HR corrects; employees no longer ask for corrections.
+      ['attendance.request-correction', 'attendance.correct.request'],
       ['identity.invite-member', 'identity.invitation.manage'],
     ],
   },
