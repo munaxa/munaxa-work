@@ -14114,6 +14114,37 @@
             "description": "Whether unapproved overtime blocks sign-off. A jurisdiction question, not ours."
           },
           "absenceBlocksApproval": { "type": "boolean" },
+          "deductUnpunchedBreaks": {
+            "type": "boolean",
+            "description": "Deduct a scheduled unpaid break nobody punched. Defaults to true."
+          },
+          "maxIntervalMinutes": {
+            "type": "number",
+            "description": "A worked interval longer than this is not counted."
+          },
+          "overtimeRoundingMinutes": {
+            "type": "number",
+            "description": "Overtime rounded on its own. Zero: no rounding."
+          },
+          "overtimeRoundingMode": { "type": "string", "enum": ["none", "nearest", "down", "up"] },
+          "dailyLimitMinutes": {
+            "type": "number",
+            "description": "Daily working-time limit, warned past (Jordan: 480)."
+          },
+          "weeklyLimitMinutes": {
+            "type": "number",
+            "description": "Weekly working-time limit, warned past (Jordan: 2880)."
+          },
+          "weekStartsOn": {
+            "type": "number",
+            "description": "0 = Sunday … 6 = Saturday. Defaults to 6."
+          },
+          "nightStartLocal": { "type": "string", "example": "22:00" },
+          "nightEndLocal": { "type": "string", "example": "06:00" },
+          "offlineBacklogHours": {
+            "type": "number",
+            "description": "How far back an offline or imported punch keeps its own time. Defaults to 168."
+          },
           "metadata": { "type": "object" }
         },
         "required": ["code", "name", "effectiveFrom"]

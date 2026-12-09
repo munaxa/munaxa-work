@@ -164,6 +164,8 @@ export const anAttendanceDay = (): AttendanceDayView => ({
   state: 'approved',
   expectedMinutes: 480,
   workedMinutes: 465,
+  rawWorkedMinutes: 465,
+  nightMinutes: 0,
   breakMinutesTaken: 60,
   paidBreakMinutes: 0,
   regularCandidateMinutes: 465,

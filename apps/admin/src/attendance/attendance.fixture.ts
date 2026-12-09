@@ -58,6 +58,8 @@ export const anAttendanceDay = (extra: Partial<AttendanceDayView> = {}): Attenda
   firstInAt: new Date('2026-08-24T05:17:00.000Z'),
   lastOutAt: new Date('2026-08-24T14:03:00.000Z'),
   workedMinutes: 466,
+  rawWorkedMinutes: 466,
+  nightMinutes: 0,
   breakMinutesTaken: 60,
   paidBreakMinutes: 0,
   regularCandidateMinutes: 466,

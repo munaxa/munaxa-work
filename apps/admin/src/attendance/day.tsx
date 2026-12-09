@@ -92,6 +92,20 @@ export const DayIdentity = ({
   </Facts>
 );
 
+/** The recorded durations, in the order the page lists them: label key, then the view's field. */
+const RECORDED_DURATIONS = [
+  ['workedMinutes', 'workedMinutes'],
+  ['rawWorkedMinutes', 'rawWorkedMinutes'],
+  ['nightMinutes', 'nightMinutes'],
+  ['regularCandidate', 'regularCandidateMinutes'],
+  ['overtimeMinutes', 'overtimeCandidateMinutes'],
+  ['absenceMinutes', 'absenceMinutes'],
+  ['unpaidBreak', 'unpaidMinutes'],
+  ['breakTaken', 'breakMinutesTaken'],
+  ['paidBreak', 'paidBreakMinutes'],
+  ['leaveMinutes', 'leaveMinutes'],
+] as const satisfies readonly (readonly [string, keyof AttendanceDayView])[];
+
 /** What was expected of the day, beside what the module recorded. Two published sets, not a sum. */
 export const DayFigures = ({
   t,
@@ -120,34 +134,13 @@ export const DayFigures = ({
         label={t('attendance.label.lastOut')}
         value={<Isolated>{instant(attendanceDay.lastOutAt, language)}</Isolated>}
       />
-      <Fact
-        label={t('attendance.label.workedMinutes')}
-        value={<Duration>{minutes(t, attendanceDay.workedMinutes)}</Duration>}
-      />
-      <Fact
-        label={t('attendance.label.regularCandidate')}
-        value={<Duration>{minutes(t, attendanceDay.regularCandidateMinutes)}</Duration>}
-      />
-      <Fact
-        label={t('attendance.label.overtimeMinutes')}
-        value={<Duration>{minutes(t, attendanceDay.overtimeCandidateMinutes)}</Duration>}
-      />
-      <Fact
-        label={t('attendance.label.absenceMinutes')}
-        value={<Duration>{minutes(t, attendanceDay.absenceMinutes)}</Duration>}
-      />
-      <Fact
-        label={t('attendance.label.breakTaken')}
-        value={<Duration>{minutes(t, attendanceDay.breakMinutesTaken)}</Duration>}
-      />
-      <Fact
-        label={t('attendance.label.paidBreak')}
-        value={<Duration>{minutes(t, attendanceDay.paidBreakMinutes)}</Duration>}
-      />
-      <Fact
-        label={t('attendance.label.leaveMinutes')}
-        value={<Duration>{minutes(t, attendanceDay.leaveMinutes)}</Duration>}
-      />
+      {RECORDED_DURATIONS.map(([label, field]) => (
+        <Fact
+          key={label}
+          label={t(`attendance.label.${label}`)}
+          value={<Duration>{minutes(t, attendanceDay[field])}</Duration>}
+        />
+      ))}
     </Facts>
     <Note t={t} message="attendance.notice.minutesAsPublished" />
   </AttendanceSection>
