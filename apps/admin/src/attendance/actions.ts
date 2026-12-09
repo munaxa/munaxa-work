@@ -1,8 +1,9 @@
 'use server';
 
 import { apiSend, type WriteOutcome } from '../shell/api-write';
-import { backOf } from '../shell/form-data';
-import { finish, report } from '../shell/form-result';
+import { backOf, optionalText, text } from '../shell/form-data';
+import { finish, refuse, report } from '../shell/form-result';
+import { instantAt } from './punch-time';
 
 /**
  * What the Attendance register can change, as the signed-in person (redesign step 3).
@@ -94,4 +95,75 @@ export const recalculateAttendance = async (form: FormData): Promise<void> => {
     noPolicy ? 'admin.attendanceRecalc.noPolicy' : 'admin.attendanceRecalc.someFailed',
     { done, failed: failed.size },
   );
+};
+
+const DIRECT_KINDS = new Set(['add_event', 'amend_event', 'remove_event']);
+const EVENT_KINDS = new Set(['clock_in', 'clock_out', 'break_start', 'break_end']);
+const REASONS = new Set(['forgot-punch', 'device-fault', 'wrong-time', 'other']);
+
+/**
+ * HR fixes a punch directly (owner, 9 Dec 2026): add a missing one, change a time, or take one
+ * out, with a reason. Attendance applies it at once, recalculates the day and keeps the original
+ * punch and the correction in the history. Refused on the person's own day, by the module.
+ */
+const punchFixProblem = (fix: {
+  readonly kind: string;
+  readonly reasonCode: string;
+  readonly justification: string;
+  readonly target: string;
+  readonly eventKind: string;
+  readonly occurredAt: Date | undefined;
+}): string | undefined => {
+  if (!DIRECT_KINDS.has(fix.kind) || !REASONS.has(fix.reasonCode) || fix.justification === '') {
+    return 'admin.punchFix.incomplete';
+  }
+  if (fix.kind !== 'add_event' && fix.target === '') return 'admin.punchFix.choosePunch';
+  const timed = fix.kind !== 'remove_event';
+  if (timed && (fix.occurredAt === undefined || !EVENT_KINDS.has(fix.eventKind))) {
+    return 'admin.punchFix.timeNeeded';
+  }
+  return undefined;
+};
+
+/** The fix as Attendance takes it, or the message that says what is missing. */
+const punchFixOf = (form: FormData): Record<string, unknown> | string => {
+  const kind = text(form, 'kind');
+  const attendanceDate = text(form, 'attendanceDate');
+  const reasonCode = text(form, 'reasonCode');
+  const justification = text(form, 'justification');
+  const target = text(form, 'targetEventId');
+  const eventKind = text(form, 'eventKind');
+  const moves = kind !== 'add_event';
+  const occurredAt =
+    kind === 'remove_event'
+      ? undefined
+      : instantAt(attendanceDate, text(form, 'time'), optionalText(form, 'zone') ?? 'UTC');
+  const problem = punchFixProblem({
+    kind,
+    reasonCode,
+    justification,
+    target,
+    eventKind,
+    occurredAt,
+  });
+  if (problem !== undefined) return problem;
+  return {
+    employmentId: text(form, 'employmentId'),
+    attendanceDate,
+    kind,
+    ...(moves ? { targetEventId: target } : {}),
+    ...(occurredAt === undefined
+      ? {}
+      : { proposedKind: eventKind, proposedOccurredAt: occurredAt.toISOString() }),
+    reasonCode,
+    justification: justification.slice(0, 1000),
+  };
+};
+
+export const correctPunchDirectly = async (form: FormData): Promise<void> => {
+  const back = backOf(form);
+  const fix = punchFixOf(form);
+  if (typeof fix === 'string') return refuse(back, fix);
+  const outcome = await apiSend('POST', '/attendance/corrections/direct', fix);
+  return finish(outcome, back, 'admin.punchFix.done');
 };

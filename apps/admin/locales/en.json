@@ -2127,6 +2127,32 @@
       "done": "{done} days recalculated. Nothing is waiting now.",
       "noPolicy": "{done} days recalculated. {failed} days could not be calculated because no attendance rules are published yet. Publish the attendance rules under Attendance > Shifts and rota, then press Recalculate again.",
       "someFailed": "{done} days recalculated. {failed} days could not be calculated; open them from the list to see why."
+    },
+    "punchFix": {
+      "title": "Fix a punch",
+      "lead": "HR only. Add a missing punch, change a punch time, or take a punch out. It applies now, the day is worked out again, and the original punch stays in the history.",
+      "submit": "Apply the fix",
+      "what": "What to do",
+      "add": "Add a missing punch",
+      "change": "Change a punch time",
+      "remove": "Take a punch out",
+      "which": "Which punch",
+      "whichHint": "Needed to change or take out a punch.",
+      "type": "Punch type",
+      "time": "Time",
+      "timeHint": "The time on the employee’s day, in their work site’s time.",
+      "reason": "Reason",
+      "reasons": {
+        "forgot-punch": "Forgot to punch",
+        "device-fault": "Device or app problem",
+        "wrong-time": "Wrong time recorded",
+        "other": "Other"
+      },
+      "note": "What happened",
+      "done": "The punch is fixed and the day was worked out again.",
+      "incomplete": "Choose what to do and a reason, and say what happened.",
+      "choosePunch": "Choose the punch to change or take out.",
+      "timeNeeded": "Choose the punch type and the time."
     }
   },
   "identity": {

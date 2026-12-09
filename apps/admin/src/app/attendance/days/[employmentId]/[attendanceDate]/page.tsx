@@ -21,6 +21,10 @@ import {
 } from '../../../../../attendance/day';
 import { CorrectionsSection, EventsSection } from '../../../../../attendance/punches';
 import { DAY_TONE } from '../../../../../attendance/tones';
+import { PunchFix } from '../../../../../attendance/punch-fix';
+import { FlashBanner } from '../../../../../shell/form-kit';
+import { readFlash } from '../../../../../shell/form-result';
+import { currentProfile, holds } from '../../../../../shell/session-profile';
 
 /**
  * One attendance day, opened.
@@ -93,6 +97,49 @@ const DaySections = ({
   </Stack>
 );
 
+/** A day the reader may not open: said so, rather than claiming it does not exist. */
+const WithheldDay = ({
+  t,
+  language,
+}: {
+  readonly t: ReturnType<typeof attendanceTranslator>;
+  readonly language: Language;
+}): ReactNode => (
+  <div dir={directionOf(language)} lang={language}>
+    <Page width="wide">
+      <PageHeader
+        above={<BackToAttendance t={t} language={language} />}
+        title={t('attendance.label.day')}
+      />
+      <EmptyState
+        title={t('admin.notice.sectionWithheld')}
+        description={t('attendance.notice.unauthenticated')}
+      />
+      <DayBoundaries t={t} />
+    </Page>
+  </div>
+);
+
+/** HR's "Fix a punch" form for this day (owner, 9 Dec 2026). */
+const FixPunch = ({
+  t,
+  detail,
+  back,
+}: {
+  readonly t: ReturnType<typeof attendanceTranslator>;
+  readonly detail: Awaited<ReturnType<typeof loadDayDetail>>;
+  readonly back: string;
+}): ReactNode => (
+  <PunchFix
+    t={t}
+    employmentId={detail.snapshot.day.employmentId}
+    attendanceDate={detail.snapshot.day.attendanceDate}
+    zone={detail.snapshot.day.zone}
+    events={detail.snapshot.events}
+    back={back}
+  />
+);
+
 const AttendanceDayPage = async ({ params, searchParams }: PageProps): Promise<ReactNode> => {
   const { employmentId, attendanceDate } = await params;
   const parameters = await searchParams;
@@ -104,26 +151,15 @@ const AttendanceDayPage = async ({ params, searchParams }: PageProps): Promise<R
 
   if (answer.kind === 'missing') notFound();
 
-  if (answer.kind === 'refused') {
-    return (
-      <div dir={directionOf(language)} lang={language}>
-        <Page width="wide">
-          <PageHeader
-            above={<BackToAttendance t={t} language={language} />}
-            title={t('attendance.label.day')}
-          />
-          <EmptyState
-            title={t('admin.notice.sectionWithheld')}
-            description={t('attendance.notice.unauthenticated')}
-          />
-          <DayBoundaries t={t} />
-        </Page>
-      </div>
-    );
-  }
+  if (answer.kind === 'refused') return <WithheldDay t={t} language={language} />;
 
-  const detail = await loadDayDetail(answer.value);
+  const [detail, profile, flash] = await Promise.all([
+    loadDayDetail(answer.value),
+    currentProfile(),
+    readFlash(single(parameters['r'])),
+  ]);
   const attendanceDay = detail.snapshot.day;
+  const back = `/attendance/days/${employmentId}/${attendanceDate}?lang=${language}`;
 
   return (
     <div dir={directionOf(language)} lang={language}>
@@ -153,6 +189,12 @@ const AttendanceDayPage = async ({ params, searchParams }: PageProps): Promise<R
           attendanceDay={attendanceDay}
           employment={detail.employment}
         />
+
+        <FlashBanner flash={flash} language={language} />
+
+        {holds(profile, 'attendance.correct.direct') ? (
+          <FixPunch t={t} detail={detail} back={back} />
+        ) : null}
 
         <DaySections t={t} language={language} detail={detail} />
 
