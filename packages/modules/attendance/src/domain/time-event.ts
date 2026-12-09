@@ -78,6 +78,11 @@ export interface RecordTimeEvent {
   readonly attendanceDate: string;
   /** How far the client's clock may diverge before the server's receipt time is used instead. */
   readonly clockSkewToleranceSeconds: number;
+  /**
+   * How far back a punch captured offline, exported by a device or imported from a file is still
+   * taken at its own time (audit C-1). Absent: the policy default, seven days.
+   */
+  readonly offlineBacklogHours?: number;
   readonly supersedesEventId?: string;
   readonly location?: PunchLocation;
   readonly workSiteId?: string;
@@ -117,14 +122,10 @@ export const recordTimeEvent = (request: RecordTimeEvent): AttendanceResult<Time
   const skewSeconds = Math.round(
     (request.reportedAt.getTime() - request.receivedAt.getTime()) / MILLISECONDS_PER_SECOND,
   );
-  // The client clock is never trusted. Within tolerance the reported instant is used, because it
-  // is closer to when the person actually stood at the door; beyond it the server's receipt is
-  // used, because a clock hours out would put the punch on another day. Both survive either way,
-  // and the divergence is stored rather than discarded — it is data, not an error.
-  const occurredAt =
-    Math.abs(skewSeconds) <= request.clockSkewToleranceSeconds
-      ? request.reportedAt
-      : request.receivedAt;
+  const occurredAt = occurredAtOf(request, skewSeconds);
+
+  if (occurredAt === undefined) return refuse('event_too_old');
+
   const location = shape.value.location;
 
   return accept({
@@ -154,6 +155,52 @@ export const recordTimeEvent = (request: RecordTimeEvent): AttendanceResult<Time
     version: 0,
   });
 };
+
+const DEFAULT_BACKLOG_HOURS = 168;
+const SECONDS_PER_HOUR = 3600;
+
+/**
+ * Sources whose punches are, by their nature, delivered after the fact. A device is not one of
+ * them: a reader online at the door whose clock drifts is the case the tolerance exists for. A device
+ * uploading stored records says so with `capturedOffline`.
+ */
+const DELIVERED_LATER: readonly EventSource[] = ['import', 'manual', 'correction'];
+
+/**
+ * The instant the domain treats as when the punch happened.
+ *
+ * **A live punch** (web, mobile online, API): the client clock is not trusted beyond the
+ * tolerance. Within it the reported instant is used, because it is closer to when the person stood
+ * at the door; beyond it the server's receipt is used, and the day says so (`clock_skew`).
+ *
+ * **A punch delivered later** — captured offline (a phone, or a device uploading stored records),
+ * imported from a file, or entered by HR — is *expected* to arrive late. Before the audit it was re-timed to the server's
+ * receipt like a live one, so an offline clock-out became a clock-out at the moment of sync and an
+ * import of yesterday's file produced punches today (audit C-1). Its own time is used now, as long as
+ * it is not in the future beyond the tolerance and not older than the backlog. Older than the
+ * backlog is refused by name rather than silently moved.
+ */
+const occurredAtOf = (request: RecordTimeEvent, skewSeconds: number): Date | undefined => {
+  const tolerance = request.clockSkewToleranceSeconds;
+
+  if (Math.abs(skewSeconds) <= tolerance) return request.reportedAt;
+
+  const deliveredLater =
+    request.capturedOffline === true || DELIVERED_LATER.includes(request.source);
+
+  if (!deliveredLater || skewSeconds > tolerance) return request.receivedAt;
+
+  const backlogSeconds = (request.offlineBacklogHours ?? DEFAULT_BACKLOG_HOURS) * SECONDS_PER_HOUR;
+
+  return -skewSeconds <= backlogSeconds ? request.reportedAt : undefined;
+};
+
+/** Whether the server's receipt stood in for a disbelieved client clock. */
+export const wasTimedByServer = (
+  event: Pick<TimeEventState, 'occurredAt' | 'reportedAt' | 'receivedAt'>,
+): boolean =>
+  event.occurredAt.getTime() === event.receivedAt.getTime() &&
+  event.reportedAt.getTime() !== event.receivedAt.getTime();
 
 /**
  * Punch location evidence, as columns — complete or absent.
@@ -247,11 +294,16 @@ const checkedLocation = (
  * a length. Truncating a concatenation is how two different punches come to share a key.
  */
 export const eventKeyFor = (request: RecordTimeEvent, occurredAt: Date): string => {
+  // Keys are namespaced by employment and kind (audit H): before, a client key or a device record
+  // reference reused for another employee, or for the clock-out after a clock-in, matched the first
+  // punch and the second was silently answered "already recorded" and never stored.
+  const scope = `${request.employmentId}:${request.kind}`;
+
   if (request.idempotencyKey !== undefined && request.idempotencyKey.trim() !== '') {
-    return `k:${request.idempotencyKey.trim()}`;
+    return `k:${scope}:${digestOf(request.idempotencyKey.trim())}`;
   }
   if (request.sourceReference !== undefined && request.sourceReference.trim() !== '') {
-    return `s:${request.source}:${request.sourceReference.trim()}`;
+    return `s:${request.source}:${scope}:${digestOf(request.sourceReference.trim())}`;
   }
   const parts = [
     request.employmentId,
@@ -263,6 +315,9 @@ export const eventKeyFor = (request: RecordTimeEvent, occurredAt: Date): string 
 
   return `d:${createHash('sha256').update(parts).digest('hex')}`;
 };
+
+const digestOf = (value: string): string =>
+  createHash('sha256').update(value).digest('hex').slice(0, 32);
 
 /** A correction's event, carrying the identifier of the one it replaces. The original is untouched. */
 export const supersedingEvent = (

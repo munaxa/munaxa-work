@@ -4,7 +4,7 @@ import { checkPunchPlace, type PunchPlace } from '../domain/work-site.js';
 import { civilDateAt } from '../domain/zoned-time.js';
 
 import type { AttendanceDependencies } from './attendance-dependencies.js';
-import { DEFAULT_ZONE, zoneFor } from './expectation-resolution.js';
+import { DEFAULT_ZONE, tenantZone, zoneFor } from './expectation-resolution.js';
 
 /** Where an own punch was made: a work site, nowhere in particular, or at home on an approved day. */
 export interface OwnPunchPlace extends PunchPlace {
@@ -31,10 +31,11 @@ export const placeOfOwnPunch = async (
 
     if (place.ok) return { place };
     const at = punch.reportedAt ?? dependencies.clock.now();
+    const fallback = await tenantZone(dependencies, civilDateAt(at, DEFAULT_ZONE));
     const zone = await zoneFor(transaction, dependencies, {
       employmentId,
-      onDate: civilDateAt(at, DEFAULT_ZONE),
-      tenantZone: DEFAULT_ZONE,
+      onDate: civilDateAt(at, fallback),
+      tenantZone: fallback,
     });
 
     return { place, onDate: civilDateAt(at, zone) };

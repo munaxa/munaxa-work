@@ -63,9 +63,9 @@ describe('An awkward shift shape is still measured correctly', () => {
   /**
    * A night shift, and the punch after midnight that belongs to the shift's own date.
    *
-   * The clock-out is filed under the fifth because that is the civil date it happened on, and the
-   * expectation for the fourth still ends on the fifth — which is why the day's expected end is the
-   * following morning rather than an impossible 06:00 before its 22:00 start.
+   * The clock-out is filed under the fourth, the date its shift began, and the expectation for the
+   * fourth ends on the fifth — which is why the day's expected end is the following morning rather
+   * than an impossible 06:00 before its 22:00 start.
    */
   it('carries an overnight shift into the next civil date without adding a day', async () => {
     const harness = harnessFor(TENANT_A);
@@ -90,7 +90,10 @@ describe('An awkward shift shape is still measured correctly', () => {
 
       const out = await punch(harness, employmentId, 'clock_out', new Date('2026-05-05T03:00:00Z'));
 
-      expect(out.attendanceDate).toBe('2026-05-05');
+      // The 06:00 clock-out closes the shift that started on the fourth, so it belongs to the
+      // fourth. Before the 9 Dec 2026 audit it was filed under the fifth by its calendar date, and
+      // the night became two blocking days no correction could repair (audit F1, C-4).
+      expect(out.attendanceDate).toBe('2026-05-04');
 
       await recalculate(harness);
 
@@ -98,9 +101,13 @@ describe('An awkward shift shape is still measured correctly', () => {
 
       expect(opening.day.expectedMinutes).toBe(480);
       expect(opening.day.expectedEndAt?.toISOString()).toBe('2026-05-05T03:00:00.000Z');
-      // The clock-out landed on the following date, so this day has an open pair. It says so and
-      // blocks approval rather than closing the day at the shift's end.
-      expect(kindsOn(opening)).toContain('missing_clock_out');
+      expect(opening.day.workedMinutes).toBe(480);
+      expect(kindsOn(opening)).not.toContain('missing_clock_out');
+
+      // The next night's clock-in is the fifth's own, not a late punch of the fourth.
+      const next = await punch(harness, employmentId, 'clock_in', new Date('2026-05-05T19:00:00Z'));
+
+      expect(next.attendanceDate).toBe('2026-05-05');
     });
   });
 

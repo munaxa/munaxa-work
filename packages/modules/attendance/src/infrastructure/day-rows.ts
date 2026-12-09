@@ -44,6 +44,8 @@ export interface AttendanceDayRow {
   readonly first_in_at: Date | null;
   readonly last_out_at: Date | null;
   readonly worked_minutes: number | string;
+  readonly raw_worked_minutes: number | string;
+  readonly night_minutes: number | string;
   readonly break_minutes_taken: number | string;
   readonly paid_break_minutes: number | string;
   readonly regular_candidate_minutes: number | string;
@@ -69,7 +71,8 @@ export const DAY_COLUMNS = `d.id, d.tenant_id, d.employment_id,
   ${civilDateColumn('d.attendance_date', 'attendance_date')}, d.zone, d.schedule_id,
   d.schedule_version, d.shift_id, d.roster_entry_id, d.policy_id, d.policy_version, d.day_kind,
   d.expected_start_at, d.expected_end_at, d.expected_minutes, d.expected_break_minutes,
-  d.first_in_at, d.last_out_at, d.worked_minutes, d.break_minutes_taken, d.paid_break_minutes,
+  d.first_in_at, d.last_out_at, d.worked_minutes, d.raw_worked_minutes, d.night_minutes,
+  d.break_minutes_taken, d.paid_break_minutes,
   d.regular_candidate_minutes, d.overtime_candidate_minutes, d.unpaid_minutes, d.absence_minutes,
   d.leave_state, d.leave_minutes, d.state, d.approved_at, d.approved_by, d.locked_at,
   d.approval_reference, d.calculation_version, d.inputs_digest, d.calculated_at,
@@ -132,6 +135,8 @@ const minutesOf = (
   | 'expectedMinutes'
   | 'expectedBreakMinutes'
   | 'workedMinutes'
+  | 'rawWorkedMinutes'
+  | 'nightMinutes'
   | 'breakMinutesTaken'
   | 'paidBreakMinutes'
   | 'regularCandidateMinutes'
@@ -143,6 +148,8 @@ const minutesOf = (
   expectedMinutes: asVersion(row.expected_minutes),
   expectedBreakMinutes: asVersion(row.expected_break_minutes),
   workedMinutes: asVersion(row.worked_minutes),
+  rawWorkedMinutes: asVersion(row.raw_worked_minutes),
+  nightMinutes: asVersion(row.night_minutes),
   breakMinutesTaken: asVersion(row.break_minutes_taken),
   paidBreakMinutes: asVersion(row.paid_break_minutes),
   regularCandidateMinutes: asVersion(row.regular_candidate_minutes),
@@ -186,6 +193,8 @@ const mutableDay = (state: AttendanceDayState): RowValues => ({
   first_in_at: orNull(state.firstInAt),
   last_out_at: orNull(state.lastOutAt),
   worked_minutes: state.workedMinutes,
+  raw_worked_minutes: state.rawWorkedMinutes,
+  night_minutes: state.nightMinutes,
   break_minutes_taken: state.breakMinutesTaken,
   paid_break_minutes: state.paidBreakMinutes,
   regular_candidate_minutes: state.regularCandidateMinutes,

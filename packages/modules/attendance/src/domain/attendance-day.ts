@@ -54,6 +54,8 @@ export class AttendanceDay extends AttendanceAggregate {
       expectedMinutes: 0,
       expectedBreakMinutes: 0,
       workedMinutes: 0,
+      rawWorkedMinutes: 0,
+      nightMinutes: 0,
       breakMinutesTaken: 0,
       paidBreakMinutes: 0,
       regularCandidateMinutes: 0,
@@ -114,10 +116,16 @@ export class AttendanceDay extends AttendanceAggregate {
   /**
    * Replaces the derivation with a fresh one.
    *
-   * A recalculated day returns to `calculated` even if somebody had approved it, and that is
-   * deliberate rather than convenient: an input moved after the signature, and leaving the day
-   * `approved` would let the signature cover something it never saw. The exception the calculation
-   * raises says so out loud, and a human signs again.
+   * **Nothing moved, nothing changes** (audit H-2): a recalculation whose digest matches the stored
+   * one only clears the stale mark. Before the audit it rewrote the row and dropped an approved or
+   * locked day back to `calculated`, so a routine reconciliation run undid sign-offs.
+   *
+   * **A locked day is never rewritten.** Its figures are in a payable snapshot. A real change after
+   * the lock is refused here; the caller records it for a human and the next period corrects it.
+   *
+   * An approved day whose inputs *did* move returns to `calculated`, and that is deliberate: an input
+   * moved after the signature, and leaving the day `approved` would let the signature cover
+   * something it never saw.
    */
   public applyCalculation(
     result: CalculationResult,
@@ -133,12 +141,15 @@ export class AttendanceDay extends AttendanceAggregate {
     origin: EventOrigin,
     occurredAt: Date,
   ): AttendanceResult<AttendanceDayState> {
-    if (this.day.state === 'locked' && this.day.inputsDigest === result.inputsDigest) {
-      // A locked day whose inputs have not moved is left alone. Recalculating it would churn the
-      // row and the payable snapshot's basis for no change in the answer. The stale mark still
-      // goes, or the day would sit in the reconciliation queue for ever asking to be redone.
+    if (this.day.calculatedAt !== undefined && this.day.inputsDigest === result.inputsDigest) {
       this.day = withoutKey(this.day, 'inputsChangedAt');
       return accept(this.day);
+    }
+    if (this.day.state === 'locked') {
+      // The stale mark goes, or the day would sit at the head of the reconciliation queue for ever
+      // and starve every other day behind it.
+      this.day = withoutKey(this.day, 'inputsChangedAt');
+      return refuse('day_locked');
     }
 
     this.day = {
@@ -148,24 +159,7 @@ export class AttendanceDay extends AttendanceAggregate {
       ...withoutKey(this.day, 'inputsChangedAt'),
       ...definedOnly(inputs),
       zone: inputs.zone,
-      dayKind: result.dayKind,
-      ...definedOnly({
-        expectedStartAt: result.expectedStartAt,
-        expectedEndAt: result.expectedEndAt,
-        firstInAt: result.firstInAt,
-        lastOutAt: result.lastOutAt,
-      }),
-      expectedMinutes: result.expectedMinutes,
-      expectedBreakMinutes: result.expectedBreakMinutes,
-      workedMinutes: result.workedMinutes,
-      breakMinutesTaken: result.breakMinutesTaken,
-      paidBreakMinutes: result.paidBreakMinutes,
-      regularCandidateMinutes: result.regularCandidateMinutes,
-      overtimeCandidateMinutes: result.overtimeCandidateMinutes,
-      unpaidMinutes: result.unpaidMinutes,
-      absenceMinutes: result.absenceMinutes,
-      leaveState: result.leaveState,
-      leaveMinutes: result.leaveMinutes,
+      ...figuresOf(result),
       state: 'calculated',
       calculationVersion: result.calculationVersion,
       inputsDigest: result.inputsDigest,
@@ -252,6 +246,44 @@ export class AttendanceDay extends AttendanceAggregate {
     return accept(next);
   }
 }
+
+/** What a calculation decided about the day, as the day's own fields. */
+const figuresOf = (
+  result: CalculationResult,
+): Omit<
+  AttendanceDayState,
+  | 'id'
+  | 'tenantId'
+  | 'employmentId'
+  | 'attendanceDate'
+  | 'zone'
+  | 'state'
+  | 'calculationVersion'
+  | 'inputsDigest'
+  | 'metadata'
+  | 'version'
+> => ({
+  dayKind: result.dayKind,
+  ...definedOnly({
+    expectedStartAt: result.expectedStartAt,
+    expectedEndAt: result.expectedEndAt,
+    firstInAt: result.firstInAt,
+    lastOutAt: result.lastOutAt,
+  }),
+  expectedMinutes: result.expectedMinutes,
+  expectedBreakMinutes: result.expectedBreakMinutes,
+  workedMinutes: result.workedMinutes,
+  rawWorkedMinutes: result.rawWorkedMinutes,
+  nightMinutes: result.nightMinutes,
+  breakMinutesTaken: result.breakMinutesTaken,
+  paidBreakMinutes: result.paidBreakMinutes,
+  regularCandidateMinutes: result.regularCandidateMinutes,
+  overtimeCandidateMinutes: result.overtimeCandidateMinutes,
+  unpaidMinutes: result.unpaidMinutes,
+  absenceMinutes: result.absenceMinutes,
+  leaveState: result.leaveState,
+  leaveMinutes: result.leaveMinutes,
+});
 
 /** Removes one optional key entirely, which is not the same as setting it to `undefined`. */
 const withoutKey = <TShape extends object, TKey extends keyof TShape>(

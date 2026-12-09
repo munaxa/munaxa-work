@@ -8,13 +8,24 @@ import {
 } from '@work/kernel';
 
 import { AttendanceDay } from '../domain/attendance-day.js';
-import { recordTimeEvent, type PunchLocation, type RecordTimeEvent } from '../domain/time-event.js';
-import { INERT_POLICY, policyOn } from '../domain/attendance-policy.js';
-import type { EventKind, EventSource } from '../domain/attendance-vocabulary.js';
-import { civilDateAt } from '../domain/zoned-time.js';
+import {
+  recordTimeEvent,
+  type PunchLocation,
+  type RecordTimeEvent,
+  type TimeEventState,
+} from '../domain/time-event.js';
+import { INERT_POLICY, policyOn, type PolicyState } from '../domain/attendance-policy.js';
+import {
+  addDays,
+  isExpectedToWork,
+  type EventKind,
+  type EventSource,
+} from '../domain/attendance-vocabulary.js';
+import { live } from '../domain/pairing.js';
+import { civilDateAt, minutesBetween, shiftBoundsOn } from '../domain/zoned-time.js';
 
 import { conflicted, currentTenant, notFound, refusedBy } from './attendance-context.js';
-import { DEFAULT_ZONE, zoneFor } from './expectation-resolution.js';
+import { DEFAULT_ZONE, resolveExpectation, tenantZone, zoneFor } from './expectation-resolution.js';
 import { AttendancePermissions } from './attendance-permissions.js';
 import type { AttendanceDependencies } from './attendance-dependencies.js';
 
@@ -92,32 +103,38 @@ export const recordEventHandler = (
   },
 });
 
-const ingestOnce = async (
+/** The event as this request would record it, with the zone and the date it belongs to. */
+interface Prepared {
+  readonly event: TimeEventState;
+  readonly zone: string;
+}
+
+const prepare = async (
   transaction: Transaction,
   dependencies: AttendanceDependencies,
   command: RecordEventCommand,
-): Promise<Result<EventRecorded, HandlerFailure>> => {
-  const now = dependencies.clock.now();
+  now: Date,
+): Promise<Result<Prepared, HandlerFailure> | 'employment_missing' | 'employment_ended'> => {
   const reportedAt = command.reportedAt ?? now;
-  const provisionalDate = civilDateAt(reportedAt, DEFAULT_ZONE);
+  const fallbackZone = await tenantZone(dependencies, civilDateAt(reportedAt, DEFAULT_ZONE));
+  const provisionalDate = civilDateAt(reportedAt, fallbackZone);
   const employment = await dependencies.employment.find(command.employmentId, provisionalDate);
 
-  if (employment === undefined) return notFound<EventRecorded>('employment');
+  if (employment === undefined) return 'employment_missing';
   // An employment that had already ended is not somebody at work. Refused by name rather than
   // dropped, because a reader that keeps sending punches for a departed employee is an operational
   // fact somebody should see.
   if (employment.endDate !== undefined && provisionalDate > employment.endDate) {
-    return conflicted('employment_ended');
+    return 'employment_ended';
   }
 
   const zone = await zoneFor(transaction, dependencies, {
     employmentId: command.employmentId,
     onDate: provisionalDate,
-    tenantZone: DEFAULT_ZONE,
+    tenantZone: fallbackZone,
   });
-  const attendanceDate = civilDateAt(reportedAt, zone);
-  const tolerance = await skewToleranceFor(transaction, dependencies, attendanceDate);
-  const request: RecordTimeEvent = {
+  const policy = await policyFor(transaction, dependencies, civilDateAt(reportedAt, zone));
+  const recorded = recordTimeEvent({
     tenantId: currentTenant(),
     employmentId: command.employmentId,
     kind: command.kind,
@@ -126,19 +143,45 @@ const ingestOnce = async (
     reportedAt,
     receivedAt: now,
     zone,
-    attendanceDate,
-    clockSkewToleranceSeconds: tolerance,
-  };
-  const event = recordTimeEvent(request);
+    attendanceDate: provisionalDate,
+    clockSkewToleranceSeconds: policy.clockSkewToleranceSeconds,
+    offlineBacklogHours: policy.offlineBacklogHours,
+  });
 
-  if (!event.ok) return refusedBy(event.error);
+  if (!recorded.ok) return refusedBy(recorded.error);
 
-  const existing = await dependencies.stores.events.byKey(transaction, event.value.eventKey);
+  // The date comes from when the punch *happened*, never from what the client reported when its
+  // clock was disbelieved, and an overnight shift keeps its morning punches (audit C-1, C-4).
+  const attendanceDate = await attributedDate(transaction, dependencies, {
+    employmentId: command.employmentId,
+    kind: command.kind,
+    occurredAt: recorded.value.occurredAt,
+    zone,
+    maxIntervalMinutes: policy.maxIntervalMinutes,
+  });
+
+  return success({ event: { ...recorded.value, attendanceDate }, zone });
+};
+
+const ingestOnce = async (
+  transaction: Transaction,
+  dependencies: AttendanceDependencies,
+  command: RecordEventCommand,
+): Promise<Result<EventRecorded, HandlerFailure>> => {
+  const now = dependencies.clock.now();
+  const prepared = await prepare(transaction, dependencies, command, now);
+
+  if (prepared === 'employment_missing') return notFound<EventRecorded>('employment');
+  if (prepared === 'employment_ended') return conflicted('employment_ended');
+  if (!prepared.ok) return prepared;
+
+  const { event, zone } = prepared.value;
+  const existing = await dependencies.stores.events.byKey(transaction, event.eventKey);
 
   if (existing !== undefined) return success(recordedFrom(existing, true));
 
   try {
-    await dependencies.stores.events.insert(transaction, event.value);
+    await dependencies.stores.events.insert(transaction, event);
   } catch (error: unknown) {
     if (!isUniqueViolation(error)) throw error;
     return conflicted('event_race_lost');
@@ -146,10 +189,96 @@ const ingestOnce = async (
   await touchDay(
     transaction,
     dependencies,
-    { employmentId: event.value.employmentId, attendanceDate, zone },
+    { employmentId: event.employmentId, attendanceDate: event.attendanceDate, zone },
     now,
   );
-  return success(recordedFrom(event.value, false));
+  return success(recordedFrom(event, false));
+};
+
+/** How long after an overnight shift's end a closing punch still belongs to it. */
+const OVERNIGHT_TAIL_MINUTES = 240;
+
+/**
+ * The attendance date a punch belongs to (audit C-4, F1).
+ *
+ * Before the audit every punch went to its calendar date, so a 22:00–06:00 shift became a clock-in
+ * with no clock-out on Monday and a clock-out with no clock-in on Tuesday — two blocking exceptions
+ * that no correction could repair, because a corrected punch was dated the same way.
+ *
+ * A punch goes to the **previous** date when either:
+ *
+ * - the previous date runs a shift that crosses midnight, and the punch falls inside it (a closing
+ *   punch up to four hours after its end; a clock-in only while the shift is still running); or
+ * - the previous date has a clock-in still open, within the policy's longest interval, and this
+ *   punch is not a new clock-in — somebody without a schedule working through midnight.
+ */
+const attributedDate = async (
+  transaction: Transaction,
+  dependencies: AttendanceDependencies,
+  punch: {
+    readonly employmentId: string;
+    readonly kind: EventKind;
+    readonly occurredAt: Date;
+    readonly zone: string;
+    readonly maxIntervalMinutes: number;
+  },
+): Promise<string> => {
+  const calendarDate = civilDateAt(punch.occurredAt, punch.zone);
+  const previous = addDays(calendarDate, -1);
+
+  if (await insidePreviousNight(transaction, dependencies, punch, previous)) return previous;
+  if (punch.kind === 'clock_in') return calendarDate;
+  return (await continuesOpenClockIn(transaction, dependencies, punch, previous))
+    ? previous
+    : calendarDate;
+};
+
+type Punch = Parameters<typeof attributedDate>[2];
+
+/** The previous date runs a shift through midnight, and this punch falls inside it. */
+const insidePreviousNight = async (
+  transaction: Transaction,
+  dependencies: AttendanceDependencies,
+  punch: Punch,
+  previous: string,
+): Promise<boolean> => {
+  const resolved = await resolveExpectation(transaction, dependencies, {
+    employmentId: punch.employmentId,
+    attendanceDate: previous,
+  });
+  const shift = resolved?.expectation.shift;
+
+  if (resolved === undefined || shift === undefined || !shift.crossesMidnight) return false;
+
+  const entry = resolved.expectation.rosterEntry;
+  const working =
+    entry === undefined ? resolved.expectation.dayKind === 'working' : isExpectedToWork(entry.kind);
+  const { endAt } = shiftBoundsOn(previous, shift.startLocal, shift.endLocal, resolved.zone);
+  const tail = punch.kind === 'clock_in' ? 0 : OVERNIGHT_TAIL_MINUTES * 60_000;
+
+  return working && punch.occurredAt.getTime() < endAt.getTime() + tail;
+};
+
+/** The previous date ends on a clock-in still open, recently enough to be the same stretch of work. */
+const continuesOpenClockIn = async (
+  transaction: Transaction,
+  dependencies: AttendanceDependencies,
+  punch: Punch,
+  previous: string,
+): Promise<boolean> => {
+  const earlier = live(
+    await dependencies.stores.events.forDay(transaction, punch.employmentId, previous),
+  );
+  const last = earlier[earlier.length - 1];
+
+  if (last === undefined || last.kind === 'clock_out') return false;
+
+  const openSince = [...earlier].reverse().find((event) => event.kind === 'clock_in');
+
+  return (
+    openSince !== undefined &&
+    minutesBetween(openSince.occurredAt, punch.occurredAt) <= punch.maxIntervalMinutes
+  );
 };
 
 const optional = (
@@ -212,23 +341,22 @@ const touchDay = async (
 };
 
 /**
- * The tolerance beyond which a client's clock is disbelieved.
+ * The policy figures ingestion needs: the clock tolerance and the offline backlog.
  *
  * From the policy in force on the date, so a tenant that tightens it does so from a date rather
- * than retroactively. With no policy configured the inert value applies — zero would make every
- * device with a second of drift produce an event on the server's clock instead of the punch's.
+ * than retroactively. With no policy configured the inert values apply — zero tolerance would make
+ * every device with a second of drift produce an event on the server's clock instead of the punch's.
  */
-const skewToleranceFor = async (
+const policyFor = async (
   transaction: Transaction,
   dependencies: AttendanceDependencies,
   attendanceDate: string,
-): Promise<number> => {
+): Promise<
+  Pick<PolicyState, 'clockSkewToleranceSeconds' | 'offlineBacklogHours' | 'maxIntervalMinutes'>
+> => {
   const policies = await dependencies.stores.policies.published(transaction);
 
-  return (
-    policyOn(policies, attendanceDate)?.clockSkewToleranceSeconds ??
-    INERT_POLICY.clockSkewToleranceSeconds
-  );
+  return policyOn(policies, attendanceDate) ?? INERT_POLICY;
 };
 
 const readExisting = async (
@@ -236,30 +364,16 @@ const readExisting = async (
   dependencies: AttendanceDependencies,
   command: RecordEventCommand,
 ): Promise<Result<EventRecorded, HandlerFailure>> => {
-  const now = dependencies.clock.now();
-  const reportedAt = command.reportedAt ?? now;
-  const zone = await zoneFor(transaction, dependencies, {
-    employmentId: command.employmentId,
-    onDate: civilDateAt(reportedAt, DEFAULT_ZONE),
-    tenantZone: DEFAULT_ZONE,
-  });
-  const attendanceDate = civilDateAt(reportedAt, zone);
-  const event = recordTimeEvent({
-    tenantId: currentTenant(),
-    employmentId: command.employmentId,
-    kind: command.kind,
-    source: command.source,
-    ...optional(command),
-    reportedAt,
-    receivedAt: now,
-    zone,
-    attendanceDate,
-    clockSkewToleranceSeconds: await skewToleranceFor(transaction, dependencies, attendanceDate),
-  });
+  const prepared = await prepare(transaction, dependencies, command, dependencies.clock.now());
 
-  if (!event.ok) return refusedBy(event.error);
+  if (prepared === 'employment_missing') return notFound<EventRecorded>('employment');
+  if (prepared === 'employment_ended') return conflicted('employment_ended');
+  if (!prepared.ok) return prepared;
 
-  const existing = await dependencies.stores.events.byKey(transaction, event.value.eventKey);
+  const existing = await dependencies.stores.events.byKey(
+    transaction,
+    prepared.value.event.eventKey,
+  );
 
   if (existing === undefined) return conflicted('event_race_lost');
   return success(recordedFrom(existing, true));

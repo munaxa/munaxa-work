@@ -16,7 +16,7 @@ import { conflicted, refusedBy } from './attendance-context.js';
 import { noAttendanceAudience } from './attendance-audience-port.js';
 import type { AttendanceDependencies } from './attendance-dependencies.js';
 import { AttendancePermissions } from './attendance-permissions.js';
-import { DEFAULT_ZONE, zoneFor } from './expectation-resolution.js';
+import { DEFAULT_ZONE, tenantZone, zoneFor } from './expectation-resolution.js';
 import { recordEventHandler, type EventRecorded } from './ingest.use-case.js';
 import { ownDaysOf, recalculateOwnDay } from './own-day-now.js';
 import { placeOfOwnPunch } from './punch-place.js';
@@ -118,10 +118,11 @@ const todayFor = async (
   own: string,
 ): Promise<{ readonly today: string; readonly zone: string }> => {
   const now = dependencies.clock.now();
+  const fallback = await tenantZone(dependencies, civilDateAt(now, DEFAULT_ZONE));
   const zone = await zoneFor(transaction, dependencies, {
     employmentId: own,
-    onDate: civilDateAt(now, DEFAULT_ZONE),
-    tenantZone: DEFAULT_ZONE,
+    onDate: civilDateAt(now, fallback),
+    tenantZone: fallback,
   });
 
   return { today: civilDateAt(now, zone), zone };

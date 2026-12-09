@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto';
 
-import { roundMinutes, type PolicyState } from './attendance-policy.js';
+import { roundMinutes, roundWith, type PolicyState } from './attendance-policy.js';
 import {
+  addDays,
   isExpectedToWork,
   type DayKind,
   type ExceptionKind,
@@ -11,7 +12,15 @@ import {
 import { live, pair, type PairableEvent, type Pairing } from './pairing.js';
 import type { SegmentState, ShiftState } from './shift.js';
 import type { RosterEntryState } from './roster-entry.js';
-import { minutesBetween, shiftBoundsOn } from './zoned-time.js';
+import { dateWithinShift, expectedMinutesOf, spanMinutes } from './shift.js';
+import {
+  completeness,
+  limits,
+  overtimeOf,
+  presence,
+  punctuality,
+} from './calculation-exceptions.js';
+import { instantAt, shiftBoundsOn } from './zoned-time.js';
 
 /**
  * The calculation. Events plus expectation plus policy plus what Leave could say, in, and one
@@ -25,7 +34,12 @@ import { minutesBetween, shiftBoundsOn } from './zoned-time.js';
  * `overtimeCandidateMinutes` is a candidate and the word is load-bearing (ADR-0054).
  */
 
-export const CALCULATION_VERSION = 1;
+/**
+ * 2 since the 9 Dec 2026 attendance audit: unpaid breaks are deducted from the expected day and
+ * from unpunched worked time, raw and night minutes are kept, and the exceptions name what they
+ * mean. Part of the digest, so every day calculated by version 1 reads as stale and is redone.
+ */
+export const CALCULATION_VERSION = 2;
 
 export interface Expectation {
   readonly dayKind: DayKind;
@@ -40,6 +54,11 @@ export interface Expectation {
 export interface LeaveOverlay {
   readonly state: LeaveState;
   readonly minutes: number;
+  /**
+   * Leave covers the whole day. Its minutes are then the day's *expected* minutes, worked out in
+   * the same calculation, so the first calculation of a day already knows them (audit H-1).
+   */
+  readonly fullDay?: boolean;
 }
 
 export interface CalculationInput {
@@ -50,6 +69,12 @@ export interface CalculationInput {
   readonly leave: LeaveOverlay;
   /** True when the day was already signed off. A late event then asks a human rather than voiding it. */
   readonly wasApproved: boolean;
+  /** When it was signed off. Only an event *received* after this is a late event (audit M). */
+  readonly approvedAt?: Date;
+  /** Minutes already worked earlier in the same week, for the weekly limit. */
+  readonly weekWorkedBeforeMinutes?: number;
+  /** False on a date outside the employment: nothing is expected, and a punch there is refused. */
+  readonly employed?: boolean | undefined;
 }
 
 export interface DetectedException {
@@ -68,10 +93,18 @@ export interface CalculationResult {
   readonly firstInAt?: Date;
   readonly lastOutAt?: Date;
   readonly workedMinutes: number;
+  /** Worked minutes before any rounding: the figure a rounding dispute is settled against (F6). */
+  readonly rawWorkedMinutes: number;
+  /** Worked minutes inside the policy's night window. 0 when it sets none. */
+  readonly nightMinutes: number;
   readonly breakMinutesTaken: number;
   readonly paidBreakMinutes: number;
   readonly regularCandidateMinutes: number;
   readonly overtimeCandidateMinutes: number;
+  /**
+   * Unpaid **break** minutes: punched, or scheduled and deducted. Never absence. Payroll reads
+   * `absenceMinutes` for time not worked (audit C-2).
+   */
   readonly unpaidMinutes: number;
   readonly absenceMinutes: number;
   readonly leaveState: LeaveState;
@@ -82,15 +115,20 @@ export interface CalculationResult {
 }
 
 export const calculate = (input: CalculationInput): CalculationResult => {
-  const pairing = pair(input.events);
+  const pairing = pair(input.events, {
+    duplicateWindowSeconds: input.policy.duplicateWindowSeconds,
+    maxIntervalMinutes: input.policy.maxIntervalMinutes,
+  });
   const bounds = expectedBounds(input);
-  const worked = workedMinutesOf(pairing, input.expectation.segments, input.policy);
-  const buckets = bucketsOf(worked, bounds.expectedMinutes, input);
+  const leaveMinutes = leaveMinutesOf(input.leave, bounds.expectedMinutes);
+  const worked = workedMinutesOf(pairing, bounds, input);
+  const buckets = bucketsOf(worked, bounds.expectedMinutes, leaveMinutes, input);
   const exceptions = [
-    ...punctuality(pairing, bounds, input),
+    ...punctuality(pairing, bounds, input, leaveMinutes),
     ...completeness(pairing, input),
-    ...presence(pairing, bounds, input),
-    ...overtime(buckets.overtimeCandidateMinutes, input),
+    ...presence(pairing, bounds, input, leaveMinutes),
+    ...overtimeOf(buckets.overtimeCandidateMinutes, input),
+    ...limits(worked.worked, input),
   ];
 
   return {
@@ -101,22 +139,43 @@ export const calculate = (input: CalculationInput): CalculationResult => {
     ...(pairing.firstIn === undefined ? {} : { firstInAt: pairing.firstIn }),
     ...(pairing.lastOut === undefined ? {} : { lastOutAt: pairing.lastOut }),
     workedMinutes: worked.worked,
+    rawWorkedMinutes: worked.raw,
+    nightMinutes: worked.night,
     breakMinutesTaken: worked.breaks,
     paidBreakMinutes: worked.paidBreaks,
     ...buckets,
     leaveState: input.leave.state,
-    leaveMinutes: input.leave.minutes,
+    leaveMinutes,
     exceptions,
     calculationVersion: CALCULATION_VERSION,
     inputsDigest: digestOf(input),
   };
 };
 
-interface Bounds {
+const leaveMinutesOf = (leave: LeaveOverlay, expected: number): number => {
+  if (leave.state !== 'applied') return 0;
+  return leave.fullDay === true ? expected : Math.min(expected, Math.max(0, leave.minutes));
+};
+
+interface Window {
+  readonly from: Date;
+  readonly to: Date;
+}
+
+export interface Bounds {
   readonly instants: { readonly expectedStartAt?: Date; readonly expectedEndAt?: Date };
   readonly expectedMinutes: number;
   readonly expectedBreakMinutes: number;
+  /** The scheduled unpaid breaks, as instants, for the unpunched-break deduction. */
+  readonly unpaidBreakWindows: readonly Window[];
 }
+
+const NO_BOUNDS: Bounds = {
+  instants: {},
+  expectedMinutes: 0,
+  expectedBreakMinutes: 0,
+  unpaidBreakWindows: [],
+};
 
 /**
  * When the person was expected, as instants.
@@ -128,9 +187,7 @@ interface Bounds {
 const expectedBounds = (input: CalculationInput): Bounds => {
   const shift = input.expectation.shift;
 
-  if (shift === undefined || !expectedToday(input)) {
-    return { instants: {}, expectedMinutes: 0, expectedBreakMinutes: 0 };
-  }
+  if (shift === undefined || !expectedToday(input)) return NO_BOUNDS;
 
   const { startAt, endAt } = shiftBoundsOn(
     input.attendanceDate,
@@ -138,27 +195,39 @@ const expectedBounds = (input: CalculationInput): Bounds => {
     shift.endLocal,
     input.expectation.zone,
   );
-  const unpaidBreak = input.expectation.segments
-    .filter((segment) => segment.kind === 'break' && !segment.paid)
-    .reduce((total, segment) => total + segmentMinutes(segment), 0);
+  const unpaid = input.expectation.segments.filter(
+    (segment) => segment.kind === 'break' && !segment.paid,
+  );
 
   return {
     instants: { expectedStartAt: startAt, expectedEndAt: endAt },
-    // The shift's authored figure, not the interval. A transition day did not change what was
-    // asked of the person, and recomputing it would silently turn an hour of clock into absence.
-    expectedMinutes: shift.expectedMinutes,
-    expectedBreakMinutes: unpaidBreak,
+    // The shift's authored figure where one was authored; otherwise its work less its unpaid
+    // breaks (audit F2). A transition day did not change what was asked of the person.
+    expectedMinutes: expectedMinutesOf(shift, input.expectation.segments),
+    expectedBreakMinutes: unpaid.reduce(
+      (total, segment) => total + spanMinutes(segment.startLocal, segment.endLocal),
+      0,
+    ),
+    unpaidBreakWindows: unpaid.map((segment) => wallWindow(input, shift, segment)),
   };
 };
 
-const segmentMinutes = (segment: SegmentState): number => {
-  const start = Number(segment.startLocal.slice(0, 2)) * 60 + Number(segment.startLocal.slice(3));
-  const end = Number(segment.endLocal.slice(0, 2)) * 60 + Number(segment.endLocal.slice(3));
+const wallWindow = (input: CalculationInput, shift: ShiftState, segment: SegmentState): Window => {
+  const from = instantAt(
+    dateWithinShift(shift, input.attendanceDate, segment.startLocal),
+    segment.startLocal,
+    input.expectation.zone,
+  );
 
-  return end >= start ? end - start : 1440 - start + end;
+  return {
+    from,
+    to: new Date(from.getTime() + spanMinutes(segment.startLocal, segment.endLocal) * 60_000),
+  };
 };
 
 const expectedToday = (input: CalculationInput): boolean => {
+  if (input.employed === false) return false;
+
   const entry = input.expectation.rosterEntry;
 
   if (entry !== undefined) return isExpectedToWork(entry.kind);
@@ -167,9 +236,27 @@ const expectedToday = (input: CalculationInput): boolean => {
 
 interface Worked {
   readonly worked: number;
+  readonly raw: number;
+  readonly night: number;
   readonly breaks: number;
   readonly paidBreaks: number;
+  readonly unpaidBreaks: number;
 }
+
+/** Minutes two windows share. */
+const overlapMinutes = (left: Window, right: Window): number => {
+  const from = Math.max(left.from.getTime(), right.from.getTime());
+  const to = Math.min(left.to.getTime(), right.to.getTime());
+
+  return to > from ? Math.round((to - from) / 60_000) : 0;
+};
+
+const overlapWith = (windows: readonly Window[], intervals: readonly Window[]): number =>
+  windows.reduce(
+    (total, window) =>
+      total + intervals.reduce((sum, interval) => sum + overlapMinutes(window, interval), 0),
+    0,
+  );
 
 /**
  * How long the person actually worked.
@@ -177,29 +264,59 @@ interface Worked {
  * An unpaid break is deducted from the worked total; a paid one is not, which is the whole reason
  * the flag exists. **Which breaks are paid is a property of the shift, not of the punches** — a
  * person cannot make their own break paid by punching it — so the paid allowance comes from the
- * shift's segments and the break actually taken is credited up to that allowance. A day with no
- * shift has nothing declaring a break paid, so its breaks are unpaid.
+ * shift's segments and the break actually taken is credited up to that allowance.
+ *
+ * **A scheduled unpaid break nobody punched is still a break** (audit F2): the time the person was
+ * clocked in across the scheduled break window, less the unpaid break they did punch, is deducted,
+ * unless the policy says the tenant pays through unpunched breaks.
  *
  * Rounding is applied once, at the end, so two ten-minute intervals do not each round up into a
- * quarter of an hour.
+ * quarter of an hour. The unrounded figure is kept beside it (audit F6).
  */
-const workedMinutesOf = (
-  pairing: Pairing,
-  segments: readonly SegmentState[],
-  policy: PolicyState,
-): Worked => {
+const workedMinutesOf = (pairing: Pairing, bounds: Bounds, input: CalculationInput): Worked => {
   const gross = pairing.work.reduce((total, interval) => total + interval.minutes, 0);
   const breaks = pairing.breaks.reduce((total, interval) => total + interval.minutes, 0);
-  const allowance = segments
+  const allowance = input.expectation.segments
     .filter((segment) => segment.kind === 'break' && segment.paid)
-    .reduce((total, segment) => total + segmentMinutes(segment), 0);
+    .reduce((total, segment) => total + spanMinutes(segment.startLocal, segment.endLocal), 0);
   const paidBreaks = Math.min(breaks, allowance);
+  const punchedUnpaid = breaks - paidBreaks;
+  const scheduledUnpaid = input.policy.deductUnpunchedBreaks
+    ? overlapWith(bounds.unpaidBreakWindows, pairing.work)
+    : 0;
+  const unpaidBreaks = punchedUnpaid + Math.max(0, scheduledUnpaid - punchedUnpaid);
+  const raw = Math.max(0, gross - unpaidBreaks);
 
   return {
-    worked: Math.max(0, roundMinutes(gross - (breaks - paidBreaks), policy)),
+    worked: Math.max(0, roundMinutes(raw, input.policy)),
+    raw,
+    night: nightMinutesOf(pairing, input),
     breaks,
     paidBreaks,
+    unpaidBreaks,
   };
+};
+
+/** Worked minutes inside the policy's night window, which may run through midnight. */
+const nightMinutesOf = (pairing: Pairing, input: CalculationInput): number => {
+  const { nightStartLocal, nightEndLocal } = input.policy;
+
+  if (nightStartLocal === undefined || nightEndLocal === undefined) return 0;
+
+  const nights = [-1, 0, 1].map((offset) => {
+    const from = instantAt(
+      addDays(input.attendanceDate, offset),
+      nightStartLocal,
+      input.expectation.zone,
+    );
+
+    return {
+      from,
+      to: new Date(from.getTime() + spanMinutes(nightStartLocal, nightEndLocal) * 60_000),
+    };
+  });
+
+  return Math.max(0, overlapWith(nights, pairing.work) - overlapWith(nights, pairing.breaks));
 };
 
 interface Buckets {
@@ -209,154 +326,47 @@ interface Buckets {
   readonly absenceMinutes: number;
 }
 
+const NO_BUCKETS: Buckets = {
+  regularCandidateMinutes: 0,
+  overtimeCandidateMinutes: 0,
+  unpaidMinutes: 0,
+  absenceMinutes: 0,
+};
+
 /**
  * Worked time, split into the buckets Payroll will read.
  *
  * Overtime begins beyond the expected day *plus* the policy's threshold, so a tenant who has
  * configured nothing gets overtime the moment the day is exceeded and a tenant who has configured
- * fifteen minutes gets a quarter of an hour of tolerance. Neither figure ships.
+ * fifteen minutes gets a quarter of an hour of tolerance. Neither figure ships. Overtime may be
+ * rounded on its own; the regular bucket keeps every minute up to the threshold.
  *
  * Absence is what was expected and not worked, less whatever leave covered — and when Leave cannot
  * be asked, it is still counted as absence *minutes* while the day's exception says plainly that
  * nobody could check (ADR-0056).
  */
-const bucketsOf = (worked: Worked, expected: number, input: CalculationInput): Buckets => {
+const bucketsOf = (
+  worked: Worked,
+  expected: number,
+  leaveMinutes: number,
+  input: CalculationInput,
+): Buckets => {
+  // Outside the employment nothing is payable: the punch stays on the day, flagged, for HR.
+  if (input.employed === false) return NO_BUCKETS;
+
   const overtimeFrom = expected + input.policy.overtimeThresholdMinutes;
-  const overtime = Math.max(0, worked.worked - overtimeFrom);
-  const shortfall = Math.max(0, expected - worked.worked - input.leave.minutes);
+  const beyond = Math.max(0, worked.worked - overtimeFrom);
 
   return {
-    regularCandidateMinutes: worked.worked - overtime,
-    overtimeCandidateMinutes: overtime,
-    // Unpaid break time is already out of `worked`. It is named separately so Payroll does not
-    // have to derive the difference between what somebody was present for and what they are
-    // credited with — a derivation two consumers would do two ways.
-    unpaidMinutes: worked.breaks - worked.paidBreaks,
-    absenceMinutes: shortfall,
+    regularCandidateMinutes: worked.worked - beyond,
+    overtimeCandidateMinutes: roundWith(
+      beyond,
+      input.policy.overtimeRoundingMinutes,
+      input.policy.overtimeRoundingMode,
+    ),
+    unpaidMinutes: worked.unpaidBreaks,
+    absenceMinutes: Math.max(0, expected - worked.worked - leaveMinutes),
   };
-};
-
-const punctuality = (
-  pairing: Pairing,
-  bounds: Bounds,
-  input: CalculationInput,
-): readonly DetectedException[] => {
-  const start = bounds.instants.expectedStartAt;
-  const end = bounds.instants.expectedEndAt;
-  const shift = input.expectation.shift;
-
-  if (shift === undefined || start === undefined || end === undefined) return [];
-
-  const found: DetectedException[] = [];
-  // A flexible shift is measured against its core hours where it has them: arriving at 10:00 on a
-  // shift whose core begins at 10:00 is not lateness, it is the arrangement working.
-  const lateAfter = shift.graceInMinutes + input.policy.lateToleranceMinutes;
-  const earlyBefore = shift.graceOutMinutes + input.policy.earlyDepartureToleranceMinutes;
-
-  if (pairing.firstIn !== undefined) {
-    const late = minutesBetween(coreStart(shift, start), pairing.firstIn);
-
-    if (late > lateAfter) found.push({ kind: 'late_arrival', severity: 'warning', minutes: late });
-  }
-  if (pairing.lastOut !== undefined) {
-    const early = minutesBetween(pairing.lastOut, coreEnd(shift, end));
-
-    if (early > earlyBefore) {
-      found.push({ kind: 'early_departure', severity: 'warning', minutes: early });
-    }
-  }
-  return found;
-};
-
-const coreStart = (shift: ShiftState, expectedStart: Date): Date => {
-  if (shift.kind !== 'flexible' || shift.flexWindowMinutes === undefined) return expectedStart;
-  return new Date(expectedStart.getTime() + shift.flexWindowMinutes * 60_000);
-};
-
-const coreEnd = (shift: ShiftState, expectedEnd: Date): Date => {
-  if (shift.kind !== 'flexible' || shift.flexWindowMinutes === undefined) return expectedEnd;
-  return new Date(expectedEnd.getTime() - shift.flexWindowMinutes * 60_000);
-};
-
-/** Punches that do not pair, and punches that make no sense where they are. */
-const completeness = (pairing: Pairing, input: CalculationInput): readonly DetectedException[] => {
-  const found: DetectedException[] = pairing.unmatched.map((event) => ({
-    kind:
-      event.kind === 'clock_in' || event.kind === 'break_start'
-        ? 'missing_clock_out'
-        : 'missing_clock_in',
-    // Blocking, because a day whose end is unknown has no defensible worked figure and must not be
-    // signed off or frozen into a payable snapshot.
-    severity: 'blocking',
-    detail: event.id,
-  }));
-
-  for (const event of pairing.invalid) {
-    found.push({ kind: 'invalid_punch', severity: 'warning', detail: event.id });
-  }
-  if (input.wasApproved && input.events.length > 0) {
-    found.push({ kind: 'late_event_after_approval', severity: 'warning' });
-  }
-  return found;
-};
-
-/** Whether somebody was where they were expected, and whether they were expected at all. */
-const presence = (
-  pairing: Pairing,
-  bounds: Bounds,
-  input: CalculationInput,
-): readonly DetectedException[] => {
-  const attended = pairing.work.length > 0 || pairing.unmatched.length > 0;
-  const expected = bounds.expectedMinutes > 0;
-
-  if (expected && !attended) return [absenceException(input)];
-  if (!attended) return [];
-
-  const entry = input.expectation.rosterEntry;
-
-  if (entry?.kind === 'rest') return [{ kind: 'rest_day_work', severity: 'information' }];
-  if (entry?.kind === 'holiday') return [{ kind: 'holiday_work', severity: 'information' }];
-  if (!expected) return [{ kind: 'unscheduled_attendance', severity: 'warning' }];
-  return [];
-};
-
-/**
- * The difference between "nobody can tell" and "somebody checked".
- *
- * With Leave unavailable the answer is `absence_pending_explanation`, never `absent_unexplained`.
- * Asserting that an employee was absent without leave when the system has no way to know is a false
- * statement on their record, and it is the one this module refuses to make (ADR-0056).
- */
-const absenceException = (input: CalculationInput): DetectedException => {
-  const blocking = input.policy.absenceBlocksApproval;
-
-  if (input.leave.state === 'unknown') {
-    return {
-      kind: 'absence_pending_explanation',
-      severity: blocking ? 'blocking' : 'warning',
-    };
-  }
-  if (input.leave.state === 'applied') {
-    return { kind: 'undertime', severity: 'information' };
-  }
-  return { kind: 'absent_unexplained', severity: blocking ? 'blocking' : 'warning' };
-};
-
-const overtime = (
-  candidateMinutes: number,
-  input: CalculationInput,
-): readonly DetectedException[] => {
-  if (candidateMinutes === 0) return [];
-  return [
-    {
-      kind: 'overtime_candidate',
-      // Blocking only where the tenant said overtime needs a decision. Attendance never decides
-      // that it does: whether unapproved overtime is payable is a policy and a jurisdiction
-      // question, not a product opinion.
-      severity: input.policy.overtimeRequiresApproval ? 'blocking' : 'information',
-      minutes: candidateMinutes,
-    },
-  ];
 };
 
 /**
@@ -365,9 +375,11 @@ const overtime = (
  * Two things depend on it. **Reproducibility**: the same digest and the same version must give the
  * same result, and a test asserts it. **Staleness**: a day whose digest would differ is a day whose
  * inputs moved, which is how recalculation is found by asking rather than by being told (ADR-0053).
+ * The version is part of it (audit M), so a change to the rules reads as a change to the inputs.
  */
 const digestOf = (input: CalculationInput): string => {
   const parts = [
+    `v${CALCULATION_VERSION}`,
     input.attendanceDate,
     input.expectation.zone,
     input.expectation.dayKind,
@@ -379,8 +391,11 @@ const digestOf = (input: CalculationInput): string => {
     String(input.policy.versionNumber),
     input.leave.state,
     String(input.leave.minutes),
+    input.leave.fullDay === true ? 'full' : 'part',
+    input.employed === false ? 'outside' : 'employed',
+    String(input.weekWorkedBeforeMinutes ?? 0),
     ...live(input.events).map((event) => `${event.id}:${event.occurredAt.toISOString()}`),
   ].join('|');
 
-  return createHash('sha256').update(parts).digest('hex').slice(0, 64);
+  return createHash('sha256').update(parts).digest('hex');
 };

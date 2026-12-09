@@ -12,7 +12,9 @@ import { AttendanceDay, dayException } from '../domain/attendance-day.js';
 import { calculate, type DetectedException, type LeaveOverlay } from '../domain/calculation.js';
 import { definedOnly } from '../domain/attendance-aggregate.js';
 import type { AttendanceDayState } from '../domain/attendance-day-state.js';
-import type { TimeEventState } from '../domain/time-event.js';
+import { wasTimedByServer, type TimeEventState } from '../domain/time-event.js';
+import type { PairableEvent } from '../domain/pairing.js';
+import { addDays } from '../domain/attendance-vocabulary.js';
 
 import {
   currentTenant,
@@ -136,26 +138,15 @@ export const recalculateOne = async (
   const day = AttendanceDay.rehydrate(state);
   const result = calculate({
     attendanceDate: state.attendanceDate,
-    events,
+    events: events.map(pairable),
     expectation: resolved.expectation,
     policy: resolved.policy,
     leave,
     wasApproved: day.wasApproved,
+    ...definedOnly({ approvedAt: state.approvedAt }),
+    employed: await employedOn(dependencies, state),
+    weekWorkedBeforeMinutes: await weekWorkedBefore(transaction, dependencies, state, resolved),
   });
-
-  if (result.inputsDigest === state.inputsDigest && state.calculatedAt !== undefined) {
-    // Nothing moved. The stale mark is cleared so the day leaves the reconciliation queue, and
-    // nothing else about the row changes.
-    day.applyCalculation(
-      result,
-      inputsOf(resolved, state),
-      originOfCurrentRequest(),
-      dependencies.clock.now(),
-    );
-    await dependencies.stores.days.update(transaction, day.snapshot(), state.version);
-    return success(false);
-  }
-
   const now = dependencies.clock.now();
   const applied = day.applyCalculation(
     result,
@@ -164,15 +155,84 @@ export const recalculateOne = async (
     now,
   );
 
-  if (!applied.ok) return refusedBy(applied.error);
+  if (!applied.ok) {
+    if (applied.error.reason !== 'day_locked') return refusedBy(applied.error);
+    // A frozen day whose inputs moved: its figures are already in a payable snapshot, so they stay,
+    // and a human is told rather than the snapshot's basis being rewritten under it (audit H-2).
+    await dependencies.stores.days.update(transaction, day.snapshot(), state.version);
+    await recordExceptions(transaction, dependencies, state, {
+      found: [{ kind: 'late_event_after_approval', severity: 'warning', detail: 'day_locked' }],
+      now,
+    });
+    return success(false);
+  }
 
   await dependencies.stores.days.update(transaction, day.snapshot(), state.version);
+  if (result.inputsDigest === state.inputsDigest && state.calculatedAt !== undefined) {
+    // Nothing moved. The stale mark is cleared so the day leaves the reconciliation queue, and
+    // nothing else about the row changes: not its figures, and not its approval.
+    return success(false);
+  }
+
   transaction.collect(day.pullEvents());
   // Open exceptions from the previous calculation are superseded rather than deleted: what the
   // system thought yesterday is part of why somebody corrected something today.
   await dependencies.stores.exceptions.supersedeOpen(transaction, state.id, now);
   await recordExceptions(transaction, dependencies, state, { found: result.exceptions, now });
   return success(true);
+};
+
+/**
+ * An event, as the calculation reads it: with when it arrived and whether its time was the server's.
+ * The server's receipt stands in for the punch's own time only when the client's clock was
+ * disbelieved, and that is worth a word to a human (audit C-1).
+ */
+const pairable = (event: TimeEventState): PairableEvent => ({
+  id: event.id,
+  kind: event.kind,
+  occurredAt: event.occurredAt,
+  receivedAt: event.receivedAt,
+  source: event.source,
+  timedByServer: wasTimedByServer(event),
+  ...definedOnly({ supersedesEventId: event.supersedesEventId }),
+});
+
+/** Whether the date is inside the employment. Unknown when Employment cannot say. */
+const employedOn = async (
+  dependencies: AttendanceDependencies,
+  state: AttendanceDayState,
+): Promise<boolean | undefined> => {
+  const employment = await dependencies.employment.find(state.employmentId, state.attendanceDate);
+
+  if (employment === undefined) return undefined;
+  if (state.attendanceDate < employment.startDate) return false;
+  return employment.endDate === undefined || state.attendanceDate <= employment.endDate;
+};
+
+/** Worked minutes on the earlier days of the same week, only where a weekly limit is set. */
+const weekWorkedBefore = async (
+  transaction: Transaction,
+  dependencies: AttendanceDependencies,
+  state: AttendanceDayState,
+  resolved: {
+    readonly policy: { readonly weeklyLimitMinutes?: number; readonly weekStartsOn: number };
+  },
+): Promise<number> => {
+  if (resolved.policy.weeklyLimitMinutes === undefined) return 0;
+
+  const weekday = new Date(`${state.attendanceDate}T00:00:00Z`).getUTCDay();
+  const back = (weekday - resolved.policy.weekStartsOn + 7) % 7;
+
+  if (back === 0) return 0;
+
+  const days = await dependencies.stores.days.forPeriod(
+    transaction,
+    state.employmentId,
+    addDays(state.attendanceDate, -back),
+    addDays(state.attendanceDate, -1),
+  );
+
+  return days.reduce((total, day) => total + day.workedMinutes, 0);
 };
 
 /**
@@ -264,9 +324,9 @@ const inputsOf = (
  * `absence_pending_explanation` rather than `absent_unexplained`. Nothing here invents an answer
  * when Leave cannot give one (ADR-0056).
  */
-const leaveOverlayFor = async (
+export const leaveOverlayFor = async (
   dependencies: AttendanceDependencies,
-  state: AttendanceDayState,
+  state: Pick<AttendanceDayState, 'employmentId' | 'attendanceDate'>,
 ): Promise<LeaveOverlay> => {
   const coverage: LeaveCoverage = await dependencies.leave.approvedLeaveFor(
     state.employmentId,
@@ -279,10 +339,11 @@ const leaveOverlayFor = async (
   const day = coverage.days.find((entry) => entry.onDate === state.attendanceDate);
 
   if (day === undefined) return { state: 'none', minutes: 0 };
-  return {
-    state: 'applied',
-    minutes: day.coverage === 'full_day' ? state.expectedMinutes : (day.minutes ?? 0),
-  };
+  // Full-day leave is the day's expected minutes, which the calculation works out itself. Before the
+  // audit this read the *stored* expected minutes, which a day's first calculation does not have
+  // yet, so a full day of leave counted as a full day of absence (audit H-1).
+  if (day.coverage === 'full_day') return { state: 'applied', minutes: 0, fullDay: true };
+  return { state: 'applied', minutes: day.minutes ?? 0 };
 };
 
 const reasonOf = (failure: HandlerFailure): string => {

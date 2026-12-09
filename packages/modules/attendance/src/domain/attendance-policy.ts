@@ -7,12 +7,14 @@ import {
   checkedCode,
   checkedMetadata,
   checkedMinutes,
+  checkedWallClock,
   type BilingualInput,
   type BilingualText,
   type Metadata,
 } from './attendance-aggregate.js';
 import { accept, refuse, type AttendanceResult } from './attendance-rejection.js';
 import {
+  addDays,
   MINUTES_PER_DAY,
   ROUNDING_MODES,
   type DefinitionStatus,
@@ -53,6 +55,27 @@ export interface PolicyState {
   readonly overtimeThresholdMinutes: number;
   readonly overtimeRequiresApproval: boolean;
   readonly absenceBlocksApproval: boolean;
+  /**
+   * A scheduled unpaid break nobody punched is still deducted (audit F2, 9 Dec 2026). The law does
+   * not count meal and rest time as working hours (Jordan Art. 56), so a person who skips the break
+   * punch is not credited with it. A tenant that pays through unpunched breaks turns this off.
+   */
+  readonly deductUnpunchedBreaks: boolean;
+  /** One worked interval longer than this is not counted and blocks the day (impossible duration). */
+  readonly maxIntervalMinutes: number;
+  /** Overtime rounded on its own, after the day's rounding, where a tenant wants that. */
+  readonly overtimeRoundingMinutes: number;
+  readonly overtimeRoundingMode: RoundingMode;
+  /** Working-time limits; absent means none is checked. A country pack supplies the law's values. */
+  readonly dailyLimitMinutes?: number;
+  readonly weeklyLimitMinutes?: number;
+  /** 0 = Sunday … 6 = Saturday: the day a working week begins for the weekly limit. */
+  readonly weekStartsOn: number;
+  /** The night window whose worked minutes are counted separately, where a tenant sets one. */
+  readonly nightStartLocal?: string;
+  readonly nightEndLocal?: string;
+  /** How far back a punch captured offline or imported is still taken at its own time (audit C-1). */
+  readonly offlineBacklogHours: number;
   readonly status: DefinitionStatus;
   readonly effectiveFrom: string;
   readonly effectiveTo?: string;
@@ -78,6 +101,16 @@ export interface DefinePolicy {
   readonly overtimeThresholdMinutes?: number;
   readonly overtimeRequiresApproval?: boolean;
   readonly absenceBlocksApproval?: boolean;
+  readonly deductUnpunchedBreaks?: boolean;
+  readonly maxIntervalMinutes?: number;
+  readonly overtimeRoundingMinutes?: number;
+  readonly overtimeRoundingMode?: RoundingMode;
+  readonly dailyLimitMinutes?: number;
+  readonly weeklyLimitMinutes?: number;
+  readonly weekStartsOn?: number;
+  readonly nightStartLocal?: string;
+  readonly nightEndLocal?: string;
+  readonly offlineBacklogHours?: number;
   readonly versionNumber?: number;
   readonly metadata?: Metadata;
 }
@@ -108,6 +141,12 @@ export const INERT_POLICY = {
   overtimeThresholdMinutes: 0,
   overtimeRequiresApproval: false,
   absenceBlocksApproval: false,
+  deductUnpunchedBreaks: true,
+  maxIntervalMinutes: 960,
+  overtimeRoundingMinutes: 0,
+  overtimeRoundingMode: 'none',
+  weekStartsOn: 6,
+  offlineBacklogHours: 168,
 } as const;
 
 export class AttendancePolicy extends AttendanceAggregate {
@@ -131,6 +170,10 @@ export class AttendancePolicy extends AttendanceAggregate {
 
     if (!numbers.ok) return numbers;
 
+    const rules = checkedRules(request);
+
+    if (!rules.ok) return rules;
+
     return accept(
       new AttendancePolicy({
         id: uuidV7(occurredAt.getTime()),
@@ -138,6 +181,7 @@ export class AttendancePolicy extends AttendanceAggregate {
         ...identity.value,
         ...period.value,
         ...numbers.value,
+        ...rules.value,
         overtimeRequiresApproval:
           request.overtimeRequiresApproval ?? INERT_POLICY.overtimeRequiresApproval,
         absenceBlocksApproval: request.absenceBlocksApproval ?? INERT_POLICY.absenceBlocksApproval,
@@ -165,6 +209,18 @@ export class AttendancePolicy extends AttendanceAggregate {
 
     this.state = { ...this.state, status: 'published', publishedAt: occurredAt, publishedBy };
     return accept(this.state.status);
+  }
+
+  /**
+   * Ends a published policy the day before its successor starts (audit M). The rules it applied to
+   * the days before stay exactly as they were.
+   */
+  public endBefore(successorFrom: string): AttendanceResult<PolicyState> {
+    if (this.state.status !== 'published') return refuse('policy_not_published');
+    if (successorFrom <= this.state.effectiveFrom) return refuse('policy_overlaps');
+
+    this.state = { ...this.state, effectiveTo: addDays(successorFrom, -1) };
+    return accept(this.state);
   }
 
   public supersede(): AttendanceResult<DefinitionStatus> {
@@ -286,17 +342,119 @@ const checkedNumbers = (request: DefinePolicy): AttendanceResult<PolicyNumbers> 
   });
 };
 
+const MAX_BACKLOG_HOURS = 24 * 31;
+
+type PolicyRules = Pick<
+  PolicyState,
+  | 'deductUnpunchedBreaks'
+  | 'maxIntervalMinutes'
+  | 'overtimeRoundingMinutes'
+  | 'overtimeRoundingMode'
+  | 'weekStartsOn'
+  | 'offlineBacklogHours'
+> &
+  Partial<
+    Pick<
+      PolicyState,
+      'dailyLimitMinutes' | 'weeklyLimitMinutes' | 'nightStartLocal' | 'nightEndLocal'
+    >
+  >;
+
+/** The rules added after the 9 Dec 2026 attendance audit, each bounded like the figures above. */
+const checkedRules = (request: DefinePolicy): AttendanceResult<PolicyRules> => {
+  const mode = request.overtimeRoundingMode ?? INERT_POLICY.overtimeRoundingMode;
+
+  if (!ROUNDING_MODES.includes(mode)) return refuse('rounding_mode_unknown');
+
+  const values = checkedBounded(request);
+
+  if (!values.ok) return values;
+
+  const night = checkedNight(request);
+
+  if (!night.ok) return night;
+
+  return accept({
+    deductUnpunchedBreaks: request.deductUnpunchedBreaks ?? INERT_POLICY.deductUnpunchedBreaks,
+    overtimeRoundingMode: mode,
+    ...(values.value as unknown as Omit<
+      PolicyRules,
+      'deductUnpunchedBreaks' | 'overtimeRoundingMode'
+    >),
+    ...night.value,
+  });
+};
+
+/** The audit rules' numbers, each inside its bounds. Absent limits stay absent. */
+const checkedBounded = (request: DefinePolicy): AttendanceResult<Record<string, number>> => {
+  const bounded: readonly [string, number | undefined, number, number][] = [
+    [
+      'maxIntervalMinutes',
+      request.maxIntervalMinutes ?? INERT_POLICY.maxIntervalMinutes,
+      60,
+      MINUTES_PER_DAY,
+    ],
+    ['overtimeRoundingMinutes', request.overtimeRoundingMinutes ?? 0, 0, MAX_ROUNDING_MINUTES],
+    ['weekStartsOn', request.weekStartsOn ?? INERT_POLICY.weekStartsOn, 0, 6],
+    [
+      'offlineBacklogHours',
+      request.offlineBacklogHours ?? INERT_POLICY.offlineBacklogHours,
+      0,
+      MAX_BACKLOG_HOURS,
+    ],
+    ['dailyLimitMinutes', request.dailyLimitMinutes, 1, MINUTES_PER_DAY],
+    ['weeklyLimitMinutes', request.weeklyLimitMinutes, 1, MINUTES_PER_DAY * 7],
+  ];
+  const values: Record<string, number> = {};
+
+  for (const [field, value, min, max] of bounded) {
+    if (value === undefined) continue;
+    const checked = checkedMinutes(value, field, { min, max });
+
+    if (!checked.ok) return checked;
+    values[field] = checked.value;
+  }
+  return accept(values);
+};
+
+/** A night window has both ends or neither. */
+const checkedNight = (
+  request: DefinePolicy,
+): AttendanceResult<Partial<Pick<PolicyState, 'nightStartLocal' | 'nightEndLocal'>>> => {
+  if ((request.nightStartLocal === undefined) !== (request.nightEndLocal === undefined)) {
+    return refuse('night_window_incomplete');
+  }
+  if (request.nightStartLocal === undefined || request.nightEndLocal === undefined) {
+    return accept({});
+  }
+  const start = checkedWallClock(request.nightStartLocal, 'nightStartLocal');
+
+  if (!start.ok) return start;
+
+  const end = checkedWallClock(request.nightEndLocal, 'nightEndLocal');
+
+  if (!end.ok) return end;
+  return accept({ nightStartLocal: start.value, nightEndLocal: end.value });
+};
+
 /** The policy in force on a civil date: published, and covering it. */
 export const policyOn = (
   policies: readonly PolicyState[],
   civilDate: string,
 ): PolicyState | undefined =>
-  policies.find(
-    (policy) =>
-      policy.status === 'published' &&
-      policy.effectiveFrom <= civilDate &&
-      (policy.effectiveTo === undefined || civilDate <= policy.effectiveTo),
-  );
+  // The latest-starting policy wins, so the answer never depends on the order rows came back in.
+  [...policies]
+    .filter(
+      (policy) =>
+        policy.status === 'published' &&
+        policy.effectiveFrom <= civilDate &&
+        (policy.effectiveTo === undefined || civilDate <= policy.effectiveTo),
+    )
+    .sort(
+      (left, right) =>
+        right.effectiveFrom.localeCompare(left.effectiveFrom) ||
+        right.versionNumber - left.versionNumber,
+    )[0];
 
 /**
  * Rounds a duration the way the policy says, and the caller keeps the original.
@@ -305,12 +463,13 @@ export const policyOn = (
  * calculation stores both: this returns the rounded value and the day records the raw worked
  * minutes beside it.
  */
-export const roundMinutes = (minutes: number, policy: PolicyState): number => {
-  if (policy.roundingMode === 'none' || policy.roundingMinutes === 0) return minutes;
+export const roundMinutes = (minutes: number, policy: PolicyState): number =>
+  roundWith(minutes, policy.roundingMinutes, policy.roundingMode);
 
-  const step = policy.roundingMinutes;
-
-  if (policy.roundingMode === 'down') return Math.floor(minutes / step) * step;
-  if (policy.roundingMode === 'up') return Math.ceil(minutes / step) * step;
+/** One rounding rule, used for the day and, where a tenant sets one, for overtime on its own. */
+export const roundWith = (minutes: number, step: number, mode: RoundingMode): number => {
+  if (mode === 'none' || !(step > 0)) return minutes;
+  if (mode === 'down') return Math.floor(minutes / step) * step;
+  if (mode === 'up') return Math.ceil(minutes / step) * step;
   return Math.round(minutes / step) * step;
 };

@@ -37,6 +37,35 @@ describe('Ingestion never trusts a client clock, and deduplicates deterministica
     clockSkewToleranceSeconds: 300,
   };
 
+  it('takes an offline, device or imported punch at its own time, inside the backlog', () => {
+    const reportedAt = new Date('2026-05-04T05:00:00Z');
+    const receivedAt = new Date('2026-05-04T15:00:00Z');
+    const offline = unwrap(
+      recordTimeEvent({ ...base, reportedAt, receivedAt, capturedOffline: true }),
+    );
+    const imported = unwrap(recordTimeEvent({ ...base, source: 'import', reportedAt, receivedAt }));
+    const tooOld = recordTimeEvent({
+      ...base,
+      capturedOffline: true,
+      reportedAt,
+      receivedAt: new Date('2026-05-20T05:00:00Z'),
+    });
+    const future = unwrap(
+      recordTimeEvent({
+        ...base,
+        capturedOffline: true,
+        reportedAt: new Date('2026-05-04T20:00:00Z'),
+        receivedAt,
+      }),
+    );
+
+    // Before the 9 Dec 2026 audit both were re-timed to the moment of sync (audit C-1).
+    expect(offline.occurredAt).toEqual(reportedAt);
+    expect(imported.occurredAt).toEqual(reportedAt);
+    expect(tooOld.ok).toBe(false);
+    expect(future.occurredAt).toEqual(receivedAt);
+  });
+
   it('keeps the reported instant inside tolerance and the received one beyond it', () => {
     const reportedAt = new Date('2026-05-04T05:00:00Z');
     const withinReceived = new Date('2026-05-04T05:01:00Z');
@@ -63,8 +92,25 @@ describe('Ingestion never trusts a client clock, and deduplicates deterministica
     );
     const digested = eventKeyFor({ ...base, reportedAt: at, receivedAt: at }, at);
 
-    expect(keyed).toBe('k:abc');
-    expect(referenced).toBe('s:mobile:dev-9');
+    // Scoped to the employment and the kind (audit H): a key reused by another employee, or for the
+    // clock-out after a clock-in, is a different punch, not a repeat.
+    expect(keyed.startsWith(`k:${base.employmentId}:clock_in:`)).toBe(true);
+    expect(referenced.startsWith(`s:mobile:${base.employmentId}:clock_in:`)).toBe(true);
+    expect(
+      eventKeyFor({ ...base, reportedAt: at, receivedAt: at, idempotencyKey: 'abc' }, at),
+    ).toBe(keyed);
+    expect(
+      eventKeyFor(
+        { ...base, employmentId: uuidV7(), reportedAt: at, receivedAt: at, idempotencyKey: 'abc' },
+        at,
+      ),
+    ).not.toBe(keyed);
+    expect(
+      eventKeyFor(
+        { ...base, kind: 'clock_out', reportedAt: at, receivedAt: at, idempotencyKey: 'abc' },
+        at,
+      ),
+    ).not.toBe(keyed);
     expect(digested.startsWith('d:')).toBe(true);
     expect(digested).toBe(eventKeyFor({ ...base, reportedAt: at, receivedAt: at }, at));
   });

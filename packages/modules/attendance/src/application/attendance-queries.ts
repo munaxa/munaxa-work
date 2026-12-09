@@ -18,7 +18,7 @@ import type {
 } from '../contracts/views.js';
 
 import { notFound } from './attendance-context.js';
-import { DEFAULT_ZONE } from './expectation-resolution.js';
+import { DEFAULT_ZONE, tenantZone } from './expectation-resolution.js';
 import { AttendancePermissions } from './attendance-permissions.js';
 import {
   attendanceDayView,
@@ -295,7 +295,10 @@ export const readDashboardHandler = (
 
   handle: async (query) =>
     dependencies.unitOfWork.execute(async (transaction) => {
-      const onDate = query.onDate ?? civilDateAt(dependencies.clock.now(), DEFAULT_ZONE);
+      const now = dependencies.clock.now();
+      const onDate =
+        query.onDate ??
+        civilDateAt(now, await tenantZone(dependencies, civilDateAt(now, DEFAULT_ZONE)));
       const days = await dependencies.stores.days.search(transaction, {
         limit: MAX_PAGE_SIZE,
         offset: 0,

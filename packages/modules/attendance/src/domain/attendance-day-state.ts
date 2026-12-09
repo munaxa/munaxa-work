@@ -46,6 +46,10 @@ export interface AttendanceDayState {
   readonly firstInAt?: Date;
   readonly lastOutAt?: Date;
   readonly workedMinutes: number;
+  /** Before rounding (audit F6). Days calculated before 9 Dec 2026 read their rounded figure. */
+  readonly rawWorkedMinutes: number;
+  /** Worked inside the policy's night window. */
+  readonly nightMinutes: number;
   readonly breakMinutesTaken: number;
   readonly paidBreakMinutes: number;
   readonly regularCandidateMinutes: number;
