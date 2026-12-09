@@ -1,4 +1,4 @@
-import { jordanCountryRules } from '@work/country-packs';
+import { DEFAULT_PROFILE, jordanCountryRules } from '@work/country-packs';
 import { calculateEmployment, type CountryRulePort, type EmploymentSnapshot } from '@work/payroll';
 import { describe, expect, it } from 'vitest';
 
@@ -68,7 +68,16 @@ const calculate = (port: CountryRulePort, monthly: bigint, countryCode = 'JO') =
   });
 
 describe('Jordan pack in the payroll calculation', () => {
-  const port: CountryRulePort = jordanCountryRules();
+  const port: CountryRulePort = jordanCountryRules({ profileFor: () => DEFAULT_PROFILE });
+
+  it('holds an employee with no recorded Jordan profile as an exception, not a guessed payslip', () => {
+    const outcome = calculate(jordanCountryRules(), 1_000n);
+
+    expect(outcome.ok && outcome.value.results).toEqual([]);
+    expect(outcome.ok && outcome.value.exceptions.map((e) => e.code)).toEqual([
+      'jo_statutory_profile_missing',
+    ]);
+  });
 
   it('deducts Social Security and income tax for a JOD 1,000 salary of a Jordanian entity', () => {
     const outcome = calculate(port, 1_000n);

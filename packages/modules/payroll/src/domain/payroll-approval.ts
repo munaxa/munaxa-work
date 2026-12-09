@@ -34,6 +34,13 @@ export interface ApprovalDecisionState {
   readonly requestedBy: string;
   readonly comment?: string;
   readonly reversesDecisionId?: string;
+  /**
+   * The review list the approver acknowledged: its digest and how many people were on it
+   * (independent audit 9 Dec, finding 11). Absent when the run had nothing to review, and on
+   * decisions recorded before 9 Dec 2026.
+   */
+  readonly reviewDigest?: string;
+  readonly reviewCount?: number;
 }
 
 export interface RecordDecision {
@@ -45,6 +52,8 @@ export interface RecordDecision {
   readonly decidedAt: Date;
   readonly requestedBy: string;
   readonly comment?: string;
+  readonly reviewDigest?: string;
+  readonly reviewCount?: number;
 }
 
 export const recordDecision = (command: RecordDecision): PayrollResult<ApprovalDecisionState> => {
@@ -63,6 +72,8 @@ export const recordDecision = (command: RecordDecision): PayrollResult<ApprovalD
     decidedAt: command.decidedAt,
     requestedBy: command.requestedBy,
     ...(command.comment === undefined ? {} : { comment: command.comment }),
+    ...(command.reviewDigest === undefined ? {} : { reviewDigest: command.reviewDigest }),
+    ...(command.reviewCount === undefined ? {} : { reviewCount: command.reviewCount }),
   });
 };
 

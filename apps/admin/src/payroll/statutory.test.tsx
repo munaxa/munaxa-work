@@ -57,7 +57,13 @@ describe('the form as a profile document', () => {
         dependantsResideInJordan: 'on',
         child1: '300',
         sscCategory: 'small_new_firm_under_28',
-        reportedWage: '650',
+        sscWageRows: '3',
+        sscWageYear1: '2025',
+        sscWage1: '600',
+        sscWageYear2: '2026',
+        sscWage2: '650',
+        carUseSscAmount: '40',
+        insuredBefore20100501: 'on',
       }),
     );
 
@@ -75,7 +81,12 @@ describe('the form as a profile document', () => {
         ssc: {
           category: 'small_new_firm_under_28',
           hazardousOccupation: false,
-          reportedContributionWageMinor: '650000',
+          contributionWages: [
+            { year: 2026, wageMinor: '650000' },
+            { year: 2025, wageMinor: '600000' },
+          ],
+          carUseSscAmountMinor: '40000',
+          insuredBefore20100501: true,
           grandfathered2009Ceiling: false,
         },
       },
@@ -86,8 +97,23 @@ describe('the form as a profile document', () => {
     ['dependantsSharePercent', '120'],
     ['certifiedDisabilityPersons', '2.5'],
     ['spouse', 'lots'],
+    ['carUseSscAmount', 'some'],
   ])('names the field %s when it is not valid', (field, value) => {
     expect(profileFromForm(form({ residency: 'resident', [field]: value }))).toEqual({
+      ok: false,
+      field,
+    });
+  });
+
+  it.each([
+    ['sscWageYear', { sscWageYear1: '26', sscWage1: '650' }],
+    ['sscWage', { sscWageYear1: '2026' }],
+    [
+      'sscWageDuplicate',
+      { sscWageYear1: '2026', sscWage1: '1', sscWageYear2: '2026', sscWage2: '2' },
+    ],
+  ])('refuses a Social Security wage row: %s', (field, rows) => {
+    expect(profileFromForm(form({ residency: 'resident', sscWageRows: '2', ...rows }))).toEqual({
       ok: false,
       field,
     });
@@ -169,6 +195,34 @@ describe('the payroll profile page', () => {
     expect(markup).toContain('name="expectedVersion" value="3"');
     expect(markup).toContain('value="1200.500"');
     expect(markup).toMatch(/<option value="public_sector_civil" selected="">/);
+  });
+
+  it("offers the old undated Social Security wage as this year's row", async () => {
+    serve(
+      ['payroll.manage', 'payroll.read-result'],
+      json({
+        employmentId: EMPLOYMENT,
+        countryCode: 'JO',
+        profileVersion: 2,
+        recordedAt: '2026-11-30T08:00:00.000Z',
+        recordedBy: 'user:x',
+        profile: {
+          residency: 'resident',
+          nationality: 'jordanian',
+          familyStatusCertificateFiled: false,
+          claimsDependantsExemption: false,
+          documentedCosts: {},
+          ssc: { category: 'private_sector', reportedContributionWageMinor: '650000' },
+        },
+      }),
+    );
+
+    const markup = await render();
+
+    expect(markup).toMatch(
+      /name="sscWageYear1"[^>]*value="2026"|value="2026"[^>]*name="sscWageYear1"/,
+    );
+    expect(markup).toContain('value="650.000"');
   });
 
   it('is read-only without payroll.manage', async () => {

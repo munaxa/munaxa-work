@@ -92,6 +92,7 @@ const ANSWERS: readonly (readonly [string, () => unknown])[] = [
   ['/reconciliation', () => ({ items: [aReconciliationRecord()] })],
   ['/accounting-output', () => ({ items: [anAccountingLine()], total: 2796 })],
   ['/payment-instructions', () => ({ items: [aPaymentInstruction()], total: 1398 })],
+  ['/review', () => ({ payrollRunId: RUN, items: [], digest: '811c9dc5' })],
   ['/payslip', aPayslip],
   [`/runs/${RUN}`, aRun],
 ];
@@ -226,9 +227,9 @@ describe('the payroll run route', () => {
     await run();
 
     expect(asked[0]).toBe(`${BASE}/runs/${RUN}`);
-    // The run's seven reads, the signed-in person's grants (for the actions), the names, and the
+    // The run's eight reads (the review list since 9 Dec), the signed-in person's grants (for the actions), the names, and the
     // periods and groups that name the run's period and group (owner test 9 Dec).
-    expect(asked).toHaveLength(12);
+    expect(asked).toHaveLength(13);
   });
 
   it('names the run it was asked for, and opens its results', async () => {

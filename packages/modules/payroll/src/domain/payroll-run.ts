@@ -178,6 +178,7 @@ export const finalizeRun = (
   moment: Date,
   actor: string,
 ): PayrollResult<PayrollRunState> => {
+  if (state.runKind === 'reversal') return refuse('run_is_reversal');
   if (state.exceptionCount > 0) {
     return refuse('run_has_unresolved_exceptions', { count: String(state.exceptionCount) });
   }
@@ -200,6 +201,9 @@ export const reverseRun = (
   moment: Date,
   actor: string,
 ): PayrollResult<PayrollRunState> => {
+  // The record of a reversal is final: undoing an undo would pay the month again with no one
+  // deciding to (independent audit 9 Dec, N-2).
+  if (state.runKind === 'reversal') return refuse('run_is_reversal');
   const moved = moveRunTo(state, 'reversed');
 
   if (!moved.ok) return moved;
@@ -209,3 +213,30 @@ export const reverseRun = (
 /** Whether a run's figures are frozen. The one predicate every write path consults. */
 export const isFinalized = (state: PayrollRunState): boolean =>
   state.status === 'finalized' || state.status === 'reversed';
+
+/**
+ * The run that records a reversal: **written finalized, never a draft.**
+ *
+ * It carries no results and pays nothing. As a draft it held the period's one open slot and the next
+ * "Calculate" filled it with positive lines that finalized into a second payment (independent audit
+ * 9 Dec, N-2). Written terminal, it cannot be calculated, approved or finalized, and the period is
+ * free for a correction run that replaces what was reversed.
+ */
+export const recordReversal = (
+  command: StartPayrollRun & { readonly reversalOfRunId: string },
+  moment: Date,
+  actor: string,
+): PayrollRunState => ({
+  ...createPayrollRun({ ...command, runKind: 'reversal' }),
+  status: 'finalized',
+  finalizedAt: moment,
+  finalizedBy: actor,
+});
+
+/**
+ * A finalized payroll that still stands: not reversed, and not an empty record of a reversal. A
+ * reversal run that carries results was calculated and paid under the old code (audit N-2, before
+ * 9 Dec 2026): it did pay the period, so it counts (security review L-2).
+ */
+export const paysThePeriod = (state: PayrollRunState): boolean =>
+  state.status === 'finalized' && (state.runKind !== 'reversal' || state.resultCount > 0);

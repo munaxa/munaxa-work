@@ -336,6 +336,7 @@ export const aRunDetail = (): RunForDisplay => ({
   reconciliation: [aReconciliationRecord()],
   accounting: listing([anAccountingLine()], 2796),
   payments: listing([aPaymentInstruction()], 1398),
+  review: { payrollRunId: RUN, items: [], digest: '811c9dc5' },
 });
 
 /** The run reads; the figures, the journal and the instructions each stand on another permission. */
@@ -356,4 +357,5 @@ export const anEmptyRunDetail = (): RunForDisplay => ({
   reconciliation: [],
   accounting: listing([], 0),
   payments: listing([], 0),
+  review: { payrollRunId: RUN, items: [], digest: '811c9dc5' },
 });

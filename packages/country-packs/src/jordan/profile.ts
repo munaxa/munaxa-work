@@ -46,17 +46,48 @@ export interface JordanEmployeeProfile {
     readonly category: SscCategory;
     readonly hazardousOccupation?: boolean;
     /**
-     * The wage subject to contributions as reported to SSC for the year (the January wage,
-     * Coverage Bylaw Art. 14). When absent, the engine derives it from the current fixed
-     * components and says so.
+     * The wage subject to contributions as reported to SSC, **per year** (Coverage Bylaw 14/2015
+     * Art. 14): the January wage, or for someone who joined later in the year the wage of the
+     * joining month. Used only for its own year: a 2026 figure is never carried into 2027
+     * (independent audit 9 Dec 2026, N-6). Without one for the year, the engine derives the wage
+     * from the fixed components and asks for review if pay changed after January.
+     */
+    readonly contributionWages?: readonly SscYearWage[];
+    /**
+     * Recorded before 9 Dec 2026 with no year. **Ignored** (it would have carried into every later
+     * year) and flagged for review until the wage is recorded for the year.
      */
     readonly reportedContributionWageMinor?: bigint;
-    /** Insured before 15/10/2009 with a wage above JOD 5,000 (Law Art. 20(C)). */
+    /**
+     * What SSC counts for paying the employee to use a car for work (Bylaw Art. 11(B)): the cash
+     * transport allowance of same-grade peers who do not use a car, or where there are none the
+     * amount SSC set (at most 5% of the wage). Replaces the car payment itself in the SSC wage.
+     */
+    readonly carUseSscAmountMinor?: bigint;
+    /**
+     * Insured before 1/5/2010 with a wage of JOD 5,000 or less then: the ceiling is JOD 5,000
+     * instead of the general one (Bylaw Art. 14(د)(1)).
+     */
+    readonly insuredBefore20100501?: boolean;
+    /**
+     * Insured before 1/5/2010 with a wage **above** JOD 5,000 then: that wage stays frozen as the
+     * contribution wage (Bylaw Art. 14(د)(2)). The frozen amount is not modelled, so payroll for
+     * this person is refused until it is calculated by hand.
+     */
     readonly grandfathered2009Ceiling?: boolean;
   };
 }
 
+/** The SSC contribution wage reported for one calendar year. */
+export interface SscYearWage {
+  readonly year: number;
+  readonly wageMinor: bigint;
+}
+
 /**
+ * A starting profile for tests and worked examples. **Payroll never applies it on its own**: an
+ * employee with no recorded profile is blocked (independent audit 9 Dec 2026, finding 2).
+ *
  * The profile used when an employer has recorded nothing: a resident private-sector employee with
  * no certificate and no claims. It grants only what the law gives without proof — the personal
  * exemption — so the default can only over-withhold, which the annual return refunds.

@@ -26,13 +26,16 @@ import type { Language } from './locale';
 const newestFirst = (periods: readonly PayrollPeriodView[]): PayrollPeriodView[] =>
   [...periods].sort((a, b) => b.periodStart.localeCompare(a.periodStart));
 
-/** A period's live run: the newest that was not reversed. */
+/** A period's live run: the newest that was not reversed and is not the record of a reversal. */
 export const runOf = (
   runs: readonly PayrollRunView[],
   periodId: string,
 ): PayrollRunView | undefined =>
   runs
-    .filter((run) => run.payrollPeriodId === periodId && run.status !== 'reversed')
+    .filter(
+      (run) =>
+        run.payrollPeriodId === periodId && run.status !== 'reversed' && run.runKind !== 'reversal',
+    )
     .sort((a, b) => b.runSequence - a.runSequence)[0];
 
 /**

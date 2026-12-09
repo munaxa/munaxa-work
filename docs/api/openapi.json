@@ -8463,12 +8463,12 @@
         "requestBody": {
           "required": true,
           "content": {
-            "application/json": { "schema": { "$ref": "#/components/schemas/DecisionBody" } }
+            "application/json": { "schema": { "$ref": "#/components/schemas/ApprovalBody" } }
           }
         },
         "responses": {
           "200": {
-            "description": "The approver comes from the authenticated context. Self-approval and a stale run are refused."
+            "description": "The approver comes from the authenticated context. Self-approval, a stale run and an unacknowledged review list are refused."
           },
           "403": { "description": "The caller lacks the permission the operation requires." }
         },
@@ -8613,6 +8613,20 @@
           "403": { "description": "The caller lacks the permission the operation requires." }
         },
         "summary": "Reverse a finalized run into a new run, preserving the original",
+        "tags": ["payroll"]
+      }
+    },
+    "/api/v1/payroll/runs/{payrollRunId}/review": {
+      "get": {
+        "operationId": "PayrollDecisionController_review_v1",
+        "parameters": [
+          { "name": "payrollRunId", "required": true, "in": "path", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "" },
+          "403": { "description": "The caller lacks the permission the operation requires." }
+        },
+        "summary": "What to look at before approving: review codes by person, and the list digest",
         "tags": ["payroll"]
       }
     },
@@ -12498,6 +12512,17 @@
         "type": "object",
         "properties": { "tagCode": { "type": "string", "example": "graduate-intake-2026" } },
         "required": ["tagCode"]
+      },
+      "ApprovalBody": {
+        "type": "object",
+        "properties": {
+          "comment": { "type": "string" },
+          "reviewDigest": {
+            "type": "string",
+            "description": "The digest from GET /payroll/runs/{id}/review. Required when the run lists anything to review.",
+            "example": "1a2b3c4d"
+          }
+        }
       },
       "ApprovalStepsBody": {
         "type": "object",

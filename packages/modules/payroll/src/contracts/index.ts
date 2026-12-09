@@ -21,6 +21,7 @@ export type {
   PaymentInstructionView,
   PayrollAdjustmentView,
   PayrollApprovalChainView,
+  PayrollRunReviewView,
   PayrollApprovalStepView,
   PayrollDashboardView,
   PayrollExceptionView,

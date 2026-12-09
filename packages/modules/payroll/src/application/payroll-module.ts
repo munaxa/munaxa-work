@@ -9,7 +9,8 @@ import { movePeriodHandler, openPayrollPeriodHandler } from './period.use-case.j
 import { calculateRunHandler } from './calculation.use-case.js';
 import { reconcileRunHandler } from './reconciliation.use-case.js';
 import { approveRunHandler, reverseApprovalHandler } from './decision.use-case.js';
-import { finalizeRunHandler, reverseRunHandler } from './finalization.use-case.js';
+import { finalizeRunHandler } from './finalization.use-case.js';
+import { reverseRunHandler } from './reversal.use-case.js';
 import { recordAdjustmentHandler } from './adjustment.use-case.js';
 import {
   readStatutoryProfileHandler,
@@ -38,6 +39,7 @@ import {
   readPayslipHandler,
 } from './result-queries.js';
 import { readMyPayslipHandler, readMyPayslipsHandler } from './self-service-queries.js';
+import { readRunReviewHandler } from './review-items.js';
 import { readAccountingOutputHandler, readPaymentInstructionsHandler } from './output-queries.js';
 import { ALL_PAYROLL_PERMISSIONS, PayrollPermissions } from './payroll-permissions.js';
 import type { PayrollDependencies } from './payroll-dependencies.js';
@@ -133,6 +135,7 @@ const queriesOf = (dependencies: PayrollDependencies): readonly QueryHandler<Que
     readEarningsHandler(dependencies),
     readDeductionsHandler(dependencies),
     listRunDeductionsHandler(dependencies),
+    readRunReviewHandler(dependencies),
     readPayslipHandler(dependencies),
     readPayslipDocumentHandler(dependencies),
     readCompanyLogoHandler(dependencies),

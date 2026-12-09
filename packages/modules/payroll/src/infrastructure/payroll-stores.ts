@@ -26,6 +26,7 @@ import { PostgresStatutoryProfileRepository } from './statutory-profile.reposito
 import { PostgresBankAccountRepository } from './bank-account.repository.js';
 import { PostgresCompanyLogoRepository } from './company-logo.repository.js';
 import { loanRepayments, loansMovedSinceCapture, loansOnRun } from './loan-repayments.query.js';
+import { PostgresReviewItemsQuery } from './review-items.query.js';
 
 /**
  * The production stores, assembled.
@@ -57,4 +58,5 @@ export const postgresPayrollStores = (): PayrollStores => ({
     loansOnRun,
   },
   bankAccounts: new PostgresBankAccountRepository(),
+  reviews: new PostgresReviewItemsQuery(),
 });

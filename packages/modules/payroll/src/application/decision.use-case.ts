@@ -3,6 +3,7 @@ import { success, uuidV7, type Command, type CommandHandler } from '@work/kernel
 import { recordDecision, reverseDecision } from '../domain/payroll-approval.js';
 import { approveRun } from '../domain/payroll-run.js';
 import { conflicted, currentActor, refusedBy } from './payroll-context.js';
+import { reviewDigestOf } from './review-port.js';
 import { PayrollPermissions } from './payroll-permissions.js';
 import type { PayrollDependencies } from './payroll-dependencies.js';
 
@@ -25,6 +26,11 @@ export interface ApproveRunCommand extends Command {
   readonly commandName: 'payroll.approve';
   readonly payrollRunId: string;
   readonly comment?: string;
+  /**
+   * The digest of the review list the approver was shown (`payroll.run-review`). Required when the
+   * run has anything to review; a list that changed since it was shown is refused.
+   */
+  readonly reviewDigest?: string;
 }
 
 export interface RunApproved {
@@ -44,6 +50,18 @@ export const approveRunHandler = (
 
       if (run === undefined) return conflicted<RunApproved>('run_not_found');
 
+      // Nobody approves a run whose review codes they were not shown (independent audit 9 Dec,
+      // finding 11). The digest proves which list they saw: one that changed since is refused.
+      const review = await dependencies.stores.reviews.itemsForRun(transaction, run.payrollRunId);
+      const reviewDigest = review.length === 0 ? undefined : reviewDigestOf(review);
+      if (reviewDigest !== undefined && command.reviewDigest !== reviewDigest) {
+        return refusedBy<RunApproved>({
+          reason: 'review_not_acknowledged',
+          messageKey: 'payroll.rejection.review_not_acknowledged',
+          detail: { count: String(review.length) },
+        });
+      }
+
       const chain = await dependencies.stores.decisions.forRun(transaction, run.payrollRunId);
       const decision = recordDecision({
         approvalDecisionId: uuidV7(),
@@ -56,6 +74,7 @@ export const approveRunHandler = (
         // is the creator rather than a placeholder that would defeat the self-approval check.
         requestedBy: run.calculatedBy ?? run.payrollRunId,
         ...(command.comment === undefined ? {} : { comment: command.comment }),
+        ...(reviewDigest === undefined ? {} : { reviewDigest, reviewCount: review.length }),
       });
 
       if (!decision.ok) return refusedBy<RunApproved>(decision.error);

@@ -3663,6 +3663,8 @@ model PayrollApprovalDecision {
   requested_by         String    @db.VarChar(255)
   comment              String?
   reverses_decision_id String?   @db.Uuid
+  review_digest        String?   @db.VarChar(16)
+  review_count         Int?
   created_at           DateTime  @db.Timestamptz(6)
   created_by           String    @db.VarChar(255)
   updated_at           DateTime  @db.Timestamptz(6)

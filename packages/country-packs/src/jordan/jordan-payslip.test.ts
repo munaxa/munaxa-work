@@ -241,14 +241,23 @@ describe('Payroll port adapter', () => {
     };
   };
 
-  it('ignores other countries and non-dinar blocks', () => {
-    const port = jordanCountryRules();
+  it('ignores other countries', () => {
+    const port = jordanCountryRules({ profileFor: () => DEFAULT_PROFILE });
     expect(port.apply(portInput({ countryCode: 'SA' }))).toBeUndefined();
-    expect(port.apply(portInput({ currencyCode: 'USD' }))).toBeUndefined();
+  });
+
+  it('blocks pay in another currency instead of paying it with no SSC or tax', () => {
+    const port = jordanCountryRules({ profileFor: () => DEFAULT_PROFILE });
+    const output = port.apply(portInput({ currencyCode: 'USD' }));
+    expect(output?.earnings).toEqual([]);
+    expect(output?.deductions).toEqual([]);
+    expect(output?.blockers?.map((b) => [b.code, b.detail?.currencyCode])).toEqual([
+      ['jo_currency_not_supported', 'USD'],
+    ]);
   });
 
   it('produces SSC and income tax lines with the employer share recorded but not deducted', () => {
-    const output = jordanCountryRules().apply(portInput());
+    const output = jordanCountryRules({ profileFor: () => DEFAULT_PROFILE }).apply(portInput());
     expect(output?.deductions.map((line) => [line.code, line.amount.amountMinor])).toEqual([
       ['jo-ssc-employee', JOD(75)],
       ['jo-income-tax', fils(12.5)],

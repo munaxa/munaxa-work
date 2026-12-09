@@ -10,6 +10,7 @@ import { inMemoryStatutoryProfiles } from './in-memory-statutory.js';
 import { inMemoryLoanRepayments } from './in-memory-loans.js';
 import type { CompanyLogoFile, CompanyLogoStore } from './company-logo-port.js';
 import { inMemoryBankAccounts } from './in-memory-bank-accounts.js';
+import { inMemoryReviews } from './in-memory-reviews.js';
 import type { Transaction } from '@work/kernel';
 
 import type { PayrollStores } from './payroll-ports.js';
@@ -42,6 +43,7 @@ export const inMemoryPayrollStores = (): PayrollStores => {
     companyLogo: inMemoryCompanyLogo(),
     loanRepayments: inMemoryLoanRepayments(tables),
     bankAccounts: inMemoryBankAccounts(),
+    reviews: inMemoryReviews(tables),
   };
 };
 
@@ -131,7 +133,9 @@ const periodStores = (tables: Tables): Pick<PayrollStores, 'periods' | 'dashboar
             .length,
           staleRuns: [...runs.values()].filter((run) => run.status === 'stale').length,
           unresolvedExceptions: exceptions.filter((held) => held.resolvedAt === undefined).length,
-          finalizedThisMonth: [...runs.values()].filter((run) => run.status === 'finalized').length,
+          finalizedThisMonth: [...runs.values()].filter(
+            (run) => run.status === 'finalized' && run.runKind !== 'reversal',
+          ).length,
           groupsConfigured: groups.size,
         }),
     },

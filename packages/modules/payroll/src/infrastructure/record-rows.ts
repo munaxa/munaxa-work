@@ -100,6 +100,8 @@ export interface DecisionRow {
   readonly requested_by: string;
   readonly comment: string | null;
   readonly reverses_decision_id: string | null;
+  readonly review_digest?: string | null;
+  readonly review_count?: number | string | null;
 }
 
 export const decisionState = (row: DecisionRow): ApprovalDecisionState => ({
@@ -112,6 +114,10 @@ export const decisionState = (row: DecisionRow): ApprovalDecisionState => ({
   requestedBy: row.requested_by,
   ...present('comment', row.comment),
   ...present('reversesDecisionId', row.reverses_decision_id),
+  ...present('reviewDigest', row.review_digest ?? null),
+  ...(row.review_count === null || row.review_count === undefined
+    ? {}
+    : { reviewCount: asNumber(row.review_count) }),
 });
 
 export const decisionValues = (state: ApprovalDecisionState, tenantId: string): RowValues => ({
@@ -125,6 +131,8 @@ export const decisionValues = (state: ApprovalDecisionState, tenantId: string): 
   requested_by: state.requestedBy,
   comment: orNull(state.comment),
   reverses_decision_id: orNull(state.reversesDecisionId),
+  review_digest: orNull(state.reviewDigest),
+  review_count: orNull(state.reviewCount),
 });
 
 export interface AccountingRow {

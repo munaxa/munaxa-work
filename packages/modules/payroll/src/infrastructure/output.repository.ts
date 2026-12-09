@@ -148,6 +148,7 @@ export class PostgresDashboardRepository implements DashboardStore {
             where tenant_id = $1 and resolved_at is null and deleted_at is null) as exceptions,
          (select count(*) from payroll_run
             where tenant_id = $1 and status = 'finalized' and deleted_at is null
+              and run_kind <> 'reversal'
               and finalized_at >= date_trunc('month', now())) as finalized_this_month,
          (select count(*) from payroll_group
             where tenant_id = $1 and deleted_at is null) as groups`,

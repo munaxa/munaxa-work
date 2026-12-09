@@ -108,7 +108,10 @@ export const WORKED_EXAMPLES: readonly WorkedExample[] = [
       'JOD 1,000 January to June, JOD 1,500 July to December; January wage 1,000 reported to SSC.',
     input: salary(1_500, {
       ...DEFAULT_PROFILE,
-      ssc: { category: 'private_sector', reportedContributionWageMinor: JOD(1_000) },
+      ssc: {
+        category: 'private_sector',
+        contributionWages: [{ year: 2026, wageMinor: JOD(1_000) }],
+      },
     }),
     expected: { incomeTaxMinor: fils('54.2'), sscEmployeeMinor: JOD(75) },
     annual: {

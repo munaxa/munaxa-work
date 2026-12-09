@@ -5,13 +5,12 @@ import type {
   ApproveRunCommand,
   ReverseApprovalCommand,
 } from '../application/decision.use-case.js';
-import type {
-  FinalizeRunCommand,
-  ReverseRunCommand,
-} from '../application/finalization.use-case.js';
+import type { FinalizeRunCommand } from '../application/finalization.use-case.js';
+import type { ReverseRunCommand } from '../application/reversal.use-case.js';
 import type { ReadApprovalChain } from '../application/run-queries.js';
+import type { ReadRunReview } from '../application/review-items.js';
 
-import { DecisionBody, ReversalBody } from './payroll.dto.js';
+import { ApprovalBody, DecisionBody, ReversalBody } from './payroll.dto.js';
 import { PayrollDispatcher } from './payroll-dispatcher.js';
 import { unwrapOrThrow } from './handler-result.js';
 
@@ -44,15 +43,30 @@ export class PayrollDecisionController {
     );
   }
 
+  @Get(':payrollRunId/review')
+  @ApiOperation({
+    summary: 'What to look at before approving: review codes by person, and the list digest',
+  })
+  public async review(
+    @Param('payrollRunId', ParseUUIDPipe) payrollRunId: string,
+  ): Promise<unknown> {
+    return unwrapOrThrow(
+      await this.dispatcher.ask<unknown, ReadRunReview>({
+        queryName: 'payroll.run-review',
+        payrollRunId,
+      }),
+    );
+  }
+
   @Post(':payrollRunId/approval')
   @ApiOperation({ summary: 'Approve a run, as the authenticated human' })
   @ApiOkResponse({
     description:
-      'The approver comes from the authenticated context. Self-approval and a stale run are refused.',
+      'The approver comes from the authenticated context. Self-approval, a stale run and an unacknowledged review list are refused.',
   })
   public async approve(
     @Param('payrollRunId', ParseUUIDPipe) payrollRunId: string,
-    @Body() body: DecisionBody,
+    @Body() body: ApprovalBody,
   ): Promise<unknown> {
     return unwrapOrThrow(
       await this.dispatcher.send<unknown, ApproveRunCommand>({

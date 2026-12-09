@@ -7,6 +7,7 @@ import { minimumWageWarning } from './labour-rules.js';
 import { monthlyWithholding, type WithholdingResult } from './income-tax.js';
 import type { JordanEmployeeProfile } from './profile.js';
 import { socialSecurity, type SscResult } from './social-security.js';
+import { sscWageOf } from './ssc-wage.js';
 
 const fmt = (minor: bigint): string => formatMinor(minor, 3);
 
@@ -22,6 +23,8 @@ export interface MonthlyComponent {
   readonly componentCode: string;
   readonly payrollTreatmentCode: string;
   readonly fullMonthAmountMinor: bigint;
+  /** When this amount took effect: a change after January does not move the SSC wage. */
+  readonly effectiveFrom?: string;
 }
 
 export interface JordanPayslipInput {
@@ -34,6 +37,8 @@ export interface JordanPayslipInput {
   readonly profile: JordanEmployeeProfile;
   /** The pack worked out the tax on any end-of-service pay itself (service dates known). */
   readonly endOfServiceTaxed?: boolean;
+  /** The employment's first day, when known: a joiner's SSC wage is the joining month's. */
+  readonly employmentStart?: string;
 }
 
 export interface JordanPayslip {
@@ -87,8 +92,9 @@ export const calculateJordanPayslip = (input: JordanPayslipInput): JordanPayslip
     monthlyWithholding(taxablePay, exemptions, input.periodEnd),
     warnings,
   );
+  const sscWage = sscWageOf(input, warnings);
   const ssc = settled(
-    socialSecurity(contributionWage(input, warnings), input.profile, input.periodEnd),
+    socialSecurity(sscWage.wageMinor, input.profile, input.periodEnd, sscWage.steps),
     warnings,
   );
   const payslip = assemble({
@@ -198,39 +204,6 @@ const treatmentWarnings = (
       ar: 'بند غير مؤكد المعاملة الضريبية (مثل رد النفقات) أُخضع للضريبة. يرجى التأكيد مع مستشار ضريبي.',
     });
   }
-};
-
-/**
- * The SSC wage: the reported (January) wage if the employer recorded one; otherwise the full-month
- * amounts of recurring components that are part of the wage, with a warning that it was derived.
- */
-const contributionWage = (input: JordanPayslipInput, warnings: Warning[]): bigint => {
-  const reported = input.profile.ssc.reportedContributionWageMinor;
-  if (reported !== undefined) return reported;
-
-  const parts = input.recurring.map((line) => ({
-    cls: classifyComponent(line.payrollTreatmentCode),
-    line,
-  }));
-  if (parts.some((part) => part.cls.ssc === 'unconfirmed')) {
-    warnings.push({
-      code: 'ssc_treatment_unconfirmed',
-      severity: 'review',
-      en: 'A component with an unconfirmed Social Security treatment was included in the contribution wage. Classify it.',
-      ar: 'أُدرج بند غير مؤكد المعاملة في الأجر الخاضع للضمان. يرجى تصنيفه.',
-    });
-  }
-  warnings.push({
-    code: 'ssc_wage_derived',
-    severity: 'info',
-    en: 'Contribution wage derived from this month’s fixed components. SSC uses the wage reported for January for the whole year (Bylaw Art. 14); record the reported wage to follow it exactly.',
-    ar: 'اشتُق الأجر الخاضع للضمان من البنود الثابتة لهذا الشهر. تعتمد المؤسسة أجر شهر كانون الثاني للسنة كاملة (النظام، المادة 14)؛ يُرجى تسجيل الأجر المصرح به.',
-  });
-  return sumOf(
-    parts
-      .filter((part) => part.cls.ssc !== 'excluded')
-      .map((part) => part.line.fullMonthAmountMinor),
-  );
 };
 
 const unclassifiedWarnings = (input: JordanPayslipInput, warnings: Warning[]): void => {

@@ -50,18 +50,41 @@ export const calculatePayroll = async (form: FormData): Promise<void> => {
     if (outcome.value.complete) break;
   }
 
-  // The month already has a run waiting for a decision (owner test 9 Dec): open that run and say
-  // so, rather than a bare refusal. Payroll answers `run_already_open` instead of a second run.
-  if (outcome.kind === 'failed' && outcome.detail === 'run_already_open') {
-    const open = await openRunOf(payrollPeriodId);
-    if (open !== undefined) {
-      return refuse(runPage(open, text(form, 'lang')), 'admin.payrollRun.alreadyOpen');
-    }
-    return refuse(back, 'admin.payrollRun.alreadyOpen');
+  if (outcome.kind === 'failed' && outcome.detail !== undefined) {
+    await refuseByName(outcome.detail, form, back, payrollPeriodId);
   }
 
   const next = payrollRunId === undefined ? undefined : runPage(payrollRunId, text(form, 'lang'));
   return finish(outcome, back, 'admin.result.payrollCalculated', next);
+};
+
+/**
+ * A calculation refusal that has its own sentence. The month already has a run waiting for a
+ * decision (owner test 9 Dec): open that run and say so. The month was already paid, or the run
+ * named is the record of a reversal (independent audit 9 Dec, N-1 and N-2): say what to do instead.
+ * Returns only when the refusal has no sentence of its own.
+ */
+const refuseByName = async (
+  reason: string,
+  form: FormData,
+  back: string,
+  payrollPeriodId: string,
+): Promise<void> => {
+  if (reason === 'run_already_open') {
+    const open = await openRunOf(payrollPeriodId);
+    await refuse(
+      open === undefined ? back : runPage(open, text(form, 'lang')),
+      'admin.payrollRun.alreadyOpen',
+    );
+  }
+  const plain = PLAIN_REFUSALS[reason];
+  if (plain !== undefined) await refuse(back, plain);
+};
+
+/** Calculation refusals that have their own sentence. */
+const PLAIN_REFUSALS: Readonly<Record<string, string>> = {
+  period_already_paid: 'admin.payrollRun.alreadyPaid',
+  run_is_reversal: 'admin.payrollRun.isReversal',
 };
 
 const OPEN_STATUSES = new Set(['draft', 'calculating', 'calculated', 'stale', 'approved']);
@@ -80,14 +103,25 @@ const openRunOf = async (payrollPeriodId: string): Promise<string | undefined> =
   )?.payrollRunId;
 };
 
-export const approvePayrollRun = async (form: FormData): Promise<void> =>
-  finish(
+/**
+ * Approves a run. When the run listed points to review, the form carries that list's digest and a
+ * box the approver ticks to say they checked it (independent audit 9 Dec, finding 11): unticked is
+ * refused here, and Payroll refuses a digest that no longer matches the run.
+ */
+export const approvePayrollRun = async (form: FormData): Promise<void> => {
+  const reviewDigest = optionalText(form, 'reviewDigest');
+  if (reviewDigest !== undefined && optionalText(form, 'reviewed') !== 'on') {
+    return refuse(backOf(form), 'admin.payrollRun.reviewTickRequired');
+  }
+  return finish(
     await apiSend('POST', `/payroll/runs/${segment(form, 'payrollRunId')}/approval`, {
       ...(optionalText(form, 'comment') === undefined ? {} : { comment: text(form, 'comment') }),
+      ...(reviewDigest === undefined ? {} : { reviewDigest }),
     }),
     backOf(form),
     'admin.result.payrollApproved',
   );
+};
 
 export const finalizePayrollRun = async (form: FormData): Promise<void> =>
   finish(

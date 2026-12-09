@@ -4,7 +4,7 @@ import { digestOf } from '../domain/digest.js';
 import { drive } from './calculation-driver.js';
 import type { CalculateRunCommand, RunCalculated, RunContext } from './calculation-contract.js';
 import { CALCULATION_VERSION } from '../domain/payroll-calculation.js';
-import { createPayrollRun } from '../domain/payroll-run.js';
+import { createPayrollRun, paysThePeriod } from '../domain/payroll-run.js';
 import type { PayrollGroupState } from '../domain/payroll-group.js';
 import type { PayrollPeriodState } from '../domain/payroll-period.js';
 import type { PayrollRunState } from '../domain/payroll-run.js';
@@ -107,12 +107,16 @@ const refused = (reason: string): Prepared => ({ ok: false, failure: conflicted(
  * The remedy is a correction run.
  */
 const usableRun = (
-  run: PayrollRunState | typeof ALREADY_OPEN | undefined,
+  run: PayrollRunState | typeof ALREADY_OPEN | typeof ALREADY_PAID | undefined,
 ):
   | { readonly ok: true; readonly run: PayrollRunState }
   | { readonly ok: false; readonly reason: string } => {
   if (run === undefined) return { ok: false, reason: 'run_not_found' };
   if (run === ALREADY_OPEN) return { ok: false, reason: 'run_already_open' };
+  if (run === ALREADY_PAID) return { ok: false, reason: 'period_already_paid' };
+  // A reversal is a record of what was undone, never a payroll to calculate. Calculated, it paid the
+  // month a second time with positive lines (independent audit 9 Dec, N-2).
+  if (run.runKind === 'reversal') return { ok: false, reason: 'run_is_reversal' };
   return run.status === 'finalized' || run.status === 'reversed'
     ? { ok: false, reason: 'run_finalized' }
     : { ok: true, run };
@@ -144,10 +148,17 @@ const OPEN_RUN_STATUSES: ReadonlySet<string> = new Set([
 /** The period already has a run waiting for a decision: recalculate or approve that one. */
 const ALREADY_OPEN = 'already_open' as const;
 
+/**
+ * The period was already paid by a finalized run that nobody reversed. A new run here used to be a
+ * `correction` that recalculated **everyone in full** and paid the month a second time (independent
+ * audit 9 Dec, N-1). The remedy is explicit: reverse the finalized run, then calculate again.
+ */
+const ALREADY_PAID = 'already_paid' as const;
+
 const runFor = async (
   dependencies: PayrollDependencies,
   request: RunRequest,
-): Promise<PayrollRunState | typeof ALREADY_OPEN | undefined> => {
+): Promise<PayrollRunState | typeof ALREADY_OPEN | typeof ALREADY_PAID | undefined> => {
   const { transaction, command, period, group, definitions } = request;
 
   if (command.payrollRunId !== undefined) {
@@ -159,18 +170,22 @@ const runFor = async (
   // "Calculate payroll" again (owner test 9 Dec) used to try to insert a second run and hit that
   // index as a 500. A run that never finished calculating is resumed; one that is calculated,
   // stale or approved is refused by name so the screen can open it instead.
-  const open = existing.find((run) => OPEN_RUN_STATUSES.has(run.status));
+  const open = existing.find(
+    (run) => OPEN_RUN_STATUSES.has(run.status) && run.runKind !== 'reversal',
+  );
 
   if (open !== undefined) {
     return open.status === 'draft' || open.status === 'calculating' ? open : ALREADY_OPEN;
   }
+  if (existing.some(paysThePeriod)) return ALREADY_PAID;
 
   const created = createPayrollRun({
     payrollRunId: uuidV7(),
     payrollPeriodId: period.payrollPeriodId,
     payrollGroupId: group.payrollGroupId,
     runSequence: existing.length + 1,
-    runKind: existing.some((run) => run.status === 'finalized') ? 'correction' : 'regular',
+    // Only reached once every finalized run of the period was reversed: the new run replaces it.
+    runKind: existing.some((run) => run.status === 'reversed') ? 'correction' : 'regular',
     calculationVersion: CALCULATION_VERSION,
     ruleSetDigest: ruleSetDigestOf(group, definitions),
     eligibilityRuleVersion: group.eligibilityRuleVersion,
