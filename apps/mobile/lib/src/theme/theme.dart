@@ -122,8 +122,11 @@ ThemeData buildTheme(String language) {
     ),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
+      // The page's ink as the background and the page colour for the words: dark on light in the
+      // dark theme, light on dark in the light one (owner test, 9 Dec 2026: white on light grey).
       backgroundColor: Palette.ink,
-      contentTextStyle: type.body(color: Palette.onBand),
+      contentTextStyle: type.body(color: Palette.page),
+      actionTextColor: Palette.page,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
     ),
     inputDecorationTheme: InputDecorationTheme(

@@ -402,7 +402,7 @@ class _TwoStepScreenState extends State<TwoStepScreen> {
                         _recovery = !_recovery;
                         _code.clear();
                       }),
-                style: TextButton.styleFrom(foregroundColor: Palette.brand),
+                style: TextButton.styleFrom(foregroundColor: Palette.brandText),
                 child: Text(_recovery ? s.useAuthenticator : s.useRecoveryCode),
               ),
             ],

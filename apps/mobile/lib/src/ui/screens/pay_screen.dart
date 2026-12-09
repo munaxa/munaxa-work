@@ -83,7 +83,9 @@ class _PayScreenState extends State<PayScreen> {
             FilledButton(
               onPressed: () => open(latest),
               style: FilledButton.styleFrom(
-                backgroundColor: Palette.card,
+                // White on the burgundy band in both themes (owner test, 9 Dec 2026: the dark card
+                // colour with burgundy words could not be read).
+                backgroundColor: Palette.onBand,
                 foregroundColor: Palette.band,
                 minimumSize: const Size.fromHeight(48),
                 textStyle: type.strong(color: Palette.band),

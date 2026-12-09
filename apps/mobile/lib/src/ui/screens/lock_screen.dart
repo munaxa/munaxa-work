@@ -52,7 +52,7 @@ class _LockScreenState extends State<LockScreen> {
                 onPressed: app.unlock,
                 icon: const Icon(Icons.fingerprint),
                 style: FilledButton.styleFrom(
-                  backgroundColor: Palette.card,
+                  backgroundColor: Palette.onBand,
                   foregroundColor: Palette.band,
                   textStyle: app.type.button(color: Palette.band),
                 ),

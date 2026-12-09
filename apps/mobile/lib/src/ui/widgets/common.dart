@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../api/work_api.dart';
@@ -263,10 +265,86 @@ String problemText(AppState app, ApiResult<Object?> result) => switch (result) {
   _ => app.s.offline,
 };
 
+/// A short message at the bottom of the screen. From inside an open sheet or dialog it is shown in
+/// front of it (owner test, 9 Dec 2026: a message about a claim's file showed behind the open
+/// claim), because a SnackBar belongs to the page underneath.
 void showToast(BuildContext context, String text) {
+  if (ModalRoute.of(context) is PopupRoute) {
+    _FrontToast.show(context, text);
+    return;
+  }
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(content: Text(text)));
+}
+
+/// The toast in the app's top layer, coloured like the SnackBar (`snackBarTheme`), gone after four
+/// seconds or when the next one comes.
+class _FrontToast extends StatefulWidget {
+  const _FrontToast({required this.text, required this.onDone});
+
+  final String text;
+  final VoidCallback onDone;
+
+  static OverlayEntry? _current;
+
+  static void show(BuildContext context, String text) {
+    final overlay = Overlay.maybeOf(context, rootOverlay: true);
+    if (overlay == null) return;
+    final previous = _current;
+    if (previous != null && previous.mounted) previous.remove();
+    late final OverlayEntry entry;
+    entry = OverlayEntry(
+      builder: (_) => _FrontToast(
+        text: text,
+        onDone: () {
+          if (entry.mounted) entry.remove();
+          if (identical(_current, entry)) _current = null;
+        },
+      ),
+    );
+    _current = entry;
+    overlay.insert(entry);
+  }
+
+  @override
+  State<_FrontToast> createState() => _FrontToastState();
+}
+
+class _FrontToastState extends State<_FrontToast> {
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer(const Duration(seconds: 4), widget.onDone);
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context).snackBarTheme;
+    final media = MediaQuery.of(context);
+    return Positioned(
+      left: 16,
+      right: 16,
+      bottom: 16 + media.padding.bottom + media.viewInsets.bottom,
+      child: Material(
+        color: theme.backgroundColor ?? Palette.ink,
+        elevation: 6,
+        borderRadius: BorderRadius.circular(12),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          child: Text(widget.text, style: theme.contentTextStyle),
+        ),
+      ),
+    );
+  }
 }
 
 /// Loads one API answer for a screen and rebuilds with it. Pull to refresh calls [reload].
