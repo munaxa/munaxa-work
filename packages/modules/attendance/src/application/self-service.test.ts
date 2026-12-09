@@ -373,6 +373,41 @@ describe('My attendance (self-service)', () => {
     });
   });
 
+  it('tells me the next morning that I forgot to clock out, until HR fixes it (owner, 9 Dec 2026)', async () => {
+    const { admin, as } = twoCallers();
+
+    await asTenant(TENANT_A, async () => {
+      const configured = await aConfiguredSchedule(admin);
+      const mine = await anAssignedEmployment(admin, configured);
+      const theirs = await anAssignedEmployment(admin, configured);
+
+      testClock.value = at;
+      for (const [who, key] of [
+        [mine, 'mine-in-0003'],
+        [theirs, 'their-in-003'],
+      ] as const) {
+        await send(as(who), {
+          commandName: 'attendance.record-own-punch',
+          kind: 'clock_in',
+          clientKey: key,
+        });
+      }
+
+      const sameDay = await ask<OwnAttendanceView>(as(mine), {
+        queryName: 'attendance.my-attendance',
+      });
+      expect(sameDay.ok && sameDay.value.missedPunches).toEqual([]);
+
+      testClock.value = new Date('2026-05-05T05:00:00Z');
+      const nextMorning = await ask<OwnAttendanceView>(as(mine), {
+        queryName: 'attendance.my-attendance',
+      });
+      expect(nextMorning.ok && nextMorning.value.missedPunches).toEqual([
+        { attendanceDate: '2026-05-04', kind: 'missing_clock_out' },
+      ]);
+    });
+  });
+
   it('never reads more than 31 days at once', async () => {
     const { admin, as } = twoCallers();
 

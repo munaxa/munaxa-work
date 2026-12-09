@@ -209,6 +209,12 @@ const DayDetail = ({
         value={attendance.absencePendingExplanation}
         tone="warning"
       />
+      <MiniFigure
+        label={t('admin.home.figure.missedPunches')}
+        value={attendance.missedPunches ?? 0}
+        tone="danger"
+        href={`/attendance?view=exceptions&lang=${language}`}
+      />
     </div>
   </div>
 );

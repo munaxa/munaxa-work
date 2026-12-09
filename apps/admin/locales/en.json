@@ -117,7 +117,8 @@
         "present": "At work today",
         "late": "Late today",
         "exceptions": "Attendance to fix",
-        "absent": "Absent, no reason"
+        "absent": "Absent, no reason",
+        "missedPunches": "Missed punches"
       },
       "decisions": "Needs your decision",
       "allApprovals": "All approvals",

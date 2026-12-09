@@ -25,6 +25,8 @@ import { sitesFor, type WorkSiteState } from '../domain/work-site.js';
 import {
   currentPunches,
   MAX_OWN_RANGE_DAYS,
+  MISSED_PUNCH_DAYS,
+  missedPunchesOf,
   OWN_EVENT_KINDS,
   OWN_PUNCH_PURPOSES,
   ownRange,
@@ -162,6 +164,14 @@ const readOwn = async (
 
   const sites = await dependencies.stores.workSites.all(transaction);
   const rule = await dependencies.stores.siteRules.forEmployment(transaction, own);
+  const exceptions = await dependencies.stores.exceptions.search(transaction, {
+    employmentId: own,
+    state: 'open',
+    fromDate: shiftDate(today, -MISSED_PUNCH_DAYS),
+    toDate: yesterday,
+    limit: 100,
+    offset: 0,
+  });
 
   return {
     linked: true,
@@ -171,6 +181,7 @@ const readOwn = async (
     days,
     recentPunches: currentPunches(events, own),
     locationRequired: sitesFor(sites, rule).length > 0,
+    missedPunches: missedPunchesOf(exceptions.items.filter((one) => one.employmentId === own)),
   };
 };
 

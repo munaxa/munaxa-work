@@ -395,6 +395,7 @@ class AppState extends ChangeNotifier {
       'announcements' => 'announcements',
       // A missed punch opens Home with the missed punches on top (owner, 9 Dec 2026).
       'missed-punches' => 'missed-punches',
+      'home' => 'home',
       _ => 'leave',
     };
     foregroundPush.value = null;

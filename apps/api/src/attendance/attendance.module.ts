@@ -15,6 +15,8 @@ import { Dispatcher } from '@work/kernel';
 
 import { DISPATCHER } from '../identity/identity.tokens.js';
 import { IdentityModule } from '../identity/identity.module.js';
+import { DatabaseModule } from '../persistence/database.module.js';
+import { MissedPunchAlerts } from './missed-punch-alerts.js';
 
 /**
  * Attendance's transport, dispatching through the pipeline the identity module assembled.
@@ -30,7 +32,7 @@ import { IdentityModule } from '../identity/identity.module.js';
  * a cycle — the same shape every module before it has.
  */
 @Module({
-  imports: [IdentityModule],
+  imports: [IdentityModule, DatabaseModule],
   // Order matters, and it is load-bearing rather than cosmetic. Every controller here claims the
   // bare `/attendance` prefix, and Nest resolves a route by the order its controllers were
   // declared. The literal segments — `imports`, `roster`, `shifts`, `schedules`, `corrections`,
@@ -56,6 +58,8 @@ import { IdentityModule } from '../identity/identity.module.js';
       useFactory: (dispatcher: Dispatcher): AttendanceDispatcher =>
         new AttendanceDispatcher(dispatcher),
     },
+    // The morning's missed-punch alerts (owner, 9 Dec 2026).
+    MissedPunchAlerts,
   ],
 })
 export class AttendanceModule {}

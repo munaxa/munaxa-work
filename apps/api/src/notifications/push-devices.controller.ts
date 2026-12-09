@@ -30,6 +30,9 @@ import { ForgetPushDeviceBody, RegisterPushDeviceBody } from './push-devices.dto
  * (the employee and organisation administrator roles), because how one wants to be told is a
  * personal preference, not an administrative act.
  */
+/** Who fixes punches, and so gets the morning's missed-punch alert for HR (owner, 9 Dec 2026). */
+const HR_FIXES_PUNCHES = 'attendance.correct.direct';
+
 @ApiTags('self-service')
 @ApiForbiddenResponse({ description: 'The caller lacks identity.preference.manage.' })
 @Controller({ path: 'me/push-device', version: '1' })
@@ -54,6 +57,7 @@ export class PushDevicesController {
           token: body.token,
           platform: body.platform,
           ...(body.language === undefined ? {} : { language: body.language }),
+          hrAttendance: currentGrants().has(HR_FIXES_PUNCHES),
         },
         new Date(),
       ),

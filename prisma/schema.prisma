@@ -6210,6 +6210,7 @@ model PushDevice {
   token         String    @db.VarChar(4096)
   platform      String    @db.VarChar(16)
   language      String?   @db.VarChar(16)
+  hr_attendance Boolean   @default(false)
   created_at    DateTime  @db.Timestamptz(6)
   created_by    String    @db.VarChar(255)
   updated_at    DateTime  @db.Timestamptz(6)
@@ -6221,6 +6222,27 @@ model PushDevice {
   @@unique([tenant_id, token], map: "push_device_tenant_token_key")
   @@index([tenant_id, membership_id], map: "push_device_tenant_membership_idx")
   @@map("push_device")
+}
+
+/// Which missed clock-in or clock-out was alerted the morning after (owner, 9 Dec 2026).
+model AttendanceMissedPunchAlert {
+  id                String    @id @default(dbgenerated("app_uuid_v7()")) @db.Uuid
+  tenant_id         String    @db.Uuid
+  attendance_day_id String    @db.Uuid
+  employment_id     String    @db.Uuid
+  attendance_date   DateTime  @db.Date
+  kind              String    @db.VarChar(40)
+  alerted_at        DateTime  @db.Timestamptz(6)
+  created_at        DateTime  @db.Timestamptz(6)
+  created_by        String    @db.VarChar(255)
+  updated_at        DateTime  @db.Timestamptz(6)
+  updated_by        String    @db.VarChar(255)
+  deleted_at        DateTime? @db.Timestamptz(6)
+  deleted_by        String?   @db.VarChar(255)
+  version           Int
+
+  @@unique([tenant_id, attendance_day_id, kind], map: "attendance_missed_punch_alert_day_key")
+  @@map("attendance_missed_punch_alert")
 }
 
 /// Loans and salary advances HR recorded (8 Dec 2026). Terms only; repayments are payroll lines.
