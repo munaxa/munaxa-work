@@ -7,14 +7,19 @@ import {
   type Transaction,
 } from '@work/kernel';
 
-import { AttendanceDay } from '../domain/attendance-day.js';
-import { recordTimeEvent, type PunchLocation, type RecordTimeEvent } from '../domain/time-event.js';
-import { INERT_POLICY, policyOn } from '../domain/attendance-policy.js';
+import {
+  recordTimeEvent,
+  type PunchLocation,
+  type RecordTimeEvent,
+  type TimeEventState,
+} from '../domain/time-event.js';
 import type { EventKind, EventSource } from '../domain/attendance-vocabulary.js';
 import { civilDateAt } from '../domain/zoned-time.js';
 
 import { conflicted, currentTenant, notFound, refusedBy } from './attendance-context.js';
-import { DEFAULT_ZONE, zoneFor } from './expectation-resolution.js';
+import { attributedDate, policyFor, touchDay } from './ingest-support.js';
+import { DEFAULT_ZONE, tenantZone, zoneFor } from './expectation-resolution.js';
+import { noAttendanceAudience } from './attendance-audience-port.js';
 import { AttendancePermissions } from './attendance-permissions.js';
 import type { AttendanceDependencies } from './attendance-dependencies.js';
 
@@ -76,6 +81,13 @@ export const recordEventHandler = (
   permission: AttendancePermissions.eventRecord,
 
   handle: async (command) => {
+    if (await recordsOwnTimeAfterTheFact(dependencies, command)) {
+      return refusedBy<EventRecorded>({
+        reason: 'own_punch_after_the_fact',
+        messageKey: 'attendance.rejection.own_punch_after_the_fact',
+      });
+    }
+
     const recorded = await dependencies.unitOfWork.execute((transaction) =>
       ingestOnce(transaction, dependencies, command),
     );
@@ -92,32 +104,55 @@ export const recordEventHandler = (
   },
 });
 
-const ingestOnce = async (
+/**
+ * Nobody enters or imports their own punches (security review M-1, 9 Dec 2026). A manual or
+ * imported punch is taken at its own time, days back; for one's own employment that would skip the
+ * correction flow and the rule that nobody approves their own day. One's own punches come through
+ * the self-service punch, which is a live (or briefly offline, then reviewed) one.
+ */
+const recordsOwnTimeAfterTheFact = async (
+  dependencies: AttendanceDependencies,
+  command: RecordEventCommand,
+): Promise<boolean> => {
+  if (command.source !== 'manual' && command.source !== 'import') return false;
+
+  const own = await (dependencies.audience ?? noAttendanceAudience).ownEmployment();
+
+  return own !== undefined && own === command.employmentId;
+};
+
+/** The event as this request would record it, with the zone and the date it belongs to. */
+interface Prepared {
+  readonly event: TimeEventState;
+  readonly zone: string;
+}
+
+const prepare = async (
   transaction: Transaction,
   dependencies: AttendanceDependencies,
   command: RecordEventCommand,
-): Promise<Result<EventRecorded, HandlerFailure>> => {
-  const now = dependencies.clock.now();
+  now: Date,
+): Promise<Result<Prepared, HandlerFailure> | 'employment_missing' | 'employment_ended'> => {
   const reportedAt = command.reportedAt ?? now;
-  const provisionalDate = civilDateAt(reportedAt, DEFAULT_ZONE);
+  const fallbackZone = await tenantZone(dependencies, civilDateAt(reportedAt, DEFAULT_ZONE));
+  const provisionalDate = civilDateAt(reportedAt, fallbackZone);
   const employment = await dependencies.employment.find(command.employmentId, provisionalDate);
 
-  if (employment === undefined) return notFound<EventRecorded>('employment');
+  if (employment === undefined) return 'employment_missing';
   // An employment that had already ended is not somebody at work. Refused by name rather than
   // dropped, because a reader that keeps sending punches for a departed employee is an operational
   // fact somebody should see.
   if (employment.endDate !== undefined && provisionalDate > employment.endDate) {
-    return conflicted('employment_ended');
+    return 'employment_ended';
   }
 
   const zone = await zoneFor(transaction, dependencies, {
     employmentId: command.employmentId,
     onDate: provisionalDate,
-    tenantZone: DEFAULT_ZONE,
+    tenantZone: fallbackZone,
   });
-  const attendanceDate = civilDateAt(reportedAt, zone);
-  const tolerance = await skewToleranceFor(transaction, dependencies, attendanceDate);
-  const request: RecordTimeEvent = {
+  const policy = await policyFor(transaction, dependencies, civilDateAt(reportedAt, zone));
+  const recorded = recordTimeEvent({
     tenantId: currentTenant(),
     employmentId: command.employmentId,
     kind: command.kind,
@@ -126,19 +161,45 @@ const ingestOnce = async (
     reportedAt,
     receivedAt: now,
     zone,
-    attendanceDate,
-    clockSkewToleranceSeconds: tolerance,
-  };
-  const event = recordTimeEvent(request);
+    attendanceDate: provisionalDate,
+    clockSkewToleranceSeconds: policy.clockSkewToleranceSeconds,
+    offlineBacklogHours: policy.offlineBacklogHours,
+  });
 
-  if (!event.ok) return refusedBy(event.error);
+  if (!recorded.ok) return refusedBy(recorded.error);
 
-  const existing = await dependencies.stores.events.byKey(transaction, event.value.eventKey);
+  // The date comes from when the punch *happened*, never from what the client reported when its
+  // clock was disbelieved, and an overnight shift keeps its morning punches (audit C-1, C-4).
+  const attendanceDate = await attributedDate(transaction, dependencies, {
+    employmentId: command.employmentId,
+    kind: command.kind,
+    occurredAt: recorded.value.occurredAt,
+    zone,
+    maxIntervalMinutes: policy.maxIntervalMinutes,
+  });
+
+  return success({ event: { ...recorded.value, attendanceDate }, zone });
+};
+
+const ingestOnce = async (
+  transaction: Transaction,
+  dependencies: AttendanceDependencies,
+  command: RecordEventCommand,
+): Promise<Result<EventRecorded, HandlerFailure>> => {
+  const now = dependencies.clock.now();
+  const prepared = await prepare(transaction, dependencies, command, now);
+
+  if (prepared === 'employment_missing') return notFound<EventRecorded>('employment');
+  if (prepared === 'employment_ended') return conflicted('employment_ended');
+  if (!prepared.ok) return prepared;
+
+  const { event, zone } = prepared.value;
+  const existing = await dependencies.stores.events.byKey(transaction, event.eventKey);
 
   if (existing !== undefined) return success(recordedFrom(existing, true));
 
   try {
-    await dependencies.stores.events.insert(transaction, event.value);
+    await dependencies.stores.events.insert(transaction, event);
   } catch (error: unknown) {
     if (!isUniqueViolation(error)) throw error;
     return conflicted('event_race_lost');
@@ -146,89 +207,10 @@ const ingestOnce = async (
   await touchDay(
     transaction,
     dependencies,
-    { employmentId: event.value.employmentId, attendanceDate, zone },
+    { employmentId: event.employmentId, attendanceDate: event.attendanceDate, zone },
     now,
   );
-  return success(recordedFrom(event.value, false));
-};
-
-const optional = (
-  command: RecordEventCommand,
-): Partial<
-  Pick<
-    RecordTimeEvent,
-    | 'idempotencyKey'
-    | 'sourceReference'
-    | 'deviceReference'
-    | 'capturedOffline'
-    | 'location'
-    | 'workSiteId'
-    | 'note'
-    | 'importBatchId'
-    | 'metadata'
-  >
-> => ({
-  ...(command.idempotencyKey === undefined ? {} : { idempotencyKey: command.idempotencyKey }),
-  ...(command.sourceReference === undefined ? {} : { sourceReference: command.sourceReference }),
-  ...(command.deviceReference === undefined ? {} : { deviceReference: command.deviceReference }),
-  ...(command.capturedOffline === undefined ? {} : { capturedOffline: command.capturedOffline }),
-  ...(command.location === undefined ? {} : { location: command.location }),
-  ...(command.workSiteId === undefined ? {} : { workSiteId: command.workSiteId }),
-  ...(command.note === undefined ? {} : { note: command.note }),
-  ...(command.importBatchId === undefined ? {} : { importBatchId: command.importBatchId }),
-  ...(command.metadata === undefined ? {} : { metadata: command.metadata }),
-});
-
-/**
- * Opens the day if it does not exist, and marks it as needing recalculation either way.
- *
- * **In the same transaction as the event.** A mark written afterwards is the mark that will be
- * missing for exactly the day whose events arrived during a deployment, and the reconciliation
- * query would then never find it (ADR-0053).
- */
-const touchDay = async (
-  transaction: Transaction,
-  dependencies: AttendanceDependencies,
-  day: { readonly employmentId: string; readonly attendanceDate: string; readonly zone: string },
-  now: Date,
-): Promise<void> => {
-  const { employmentId, attendanceDate, zone } = day;
-  const existing = await dependencies.stores.days.byDate(transaction, employmentId, attendanceDate);
-
-  if (existing === undefined) {
-    const opened = AttendanceDay.open(
-      { tenantId: currentTenant(), employmentId, attendanceDate, zone },
-      now,
-    );
-
-    await dependencies.stores.days.insert(transaction, opened.snapshot());
-    return;
-  }
-
-  const opened = AttendanceDay.rehydrate(existing);
-
-  opened.markStale(now);
-  await dependencies.stores.days.update(transaction, opened.snapshot(), existing.version);
-};
-
-/**
- * The tolerance beyond which a client's clock is disbelieved.
- *
- * From the policy in force on the date, so a tenant that tightens it does so from a date rather
- * than retroactively. With no policy configured the inert value applies — zero would make every
- * device with a second of drift produce an event on the server's clock instead of the punch's.
- */
-const skewToleranceFor = async (
-  transaction: Transaction,
-  dependencies: AttendanceDependencies,
-  attendanceDate: string,
-): Promise<number> => {
-  const policies = await dependencies.stores.policies.published(transaction);
-
-  return (
-    policyOn(policies, attendanceDate)?.clockSkewToleranceSeconds ??
-    INERT_POLICY.clockSkewToleranceSeconds
-  );
+  return success(recordedFrom(event, false));
 };
 
 const readExisting = async (
@@ -236,30 +218,16 @@ const readExisting = async (
   dependencies: AttendanceDependencies,
   command: RecordEventCommand,
 ): Promise<Result<EventRecorded, HandlerFailure>> => {
-  const now = dependencies.clock.now();
-  const reportedAt = command.reportedAt ?? now;
-  const zone = await zoneFor(transaction, dependencies, {
-    employmentId: command.employmentId,
-    onDate: civilDateAt(reportedAt, DEFAULT_ZONE),
-    tenantZone: DEFAULT_ZONE,
-  });
-  const attendanceDate = civilDateAt(reportedAt, zone);
-  const event = recordTimeEvent({
-    tenantId: currentTenant(),
-    employmentId: command.employmentId,
-    kind: command.kind,
-    source: command.source,
-    ...optional(command),
-    reportedAt,
-    receivedAt: now,
-    zone,
-    attendanceDate,
-    clockSkewToleranceSeconds: await skewToleranceFor(transaction, dependencies, attendanceDate),
-  });
+  const prepared = await prepare(transaction, dependencies, command, dependencies.clock.now());
 
-  if (!event.ok) return refusedBy(event.error);
+  if (prepared === 'employment_missing') return notFound<EventRecorded>('employment');
+  if (prepared === 'employment_ended') return conflicted('employment_ended');
+  if (!prepared.ok) return prepared;
 
-  const existing = await dependencies.stores.events.byKey(transaction, event.value.eventKey);
+  const existing = await dependencies.stores.events.byKey(
+    transaction,
+    prepared.value.event.eventKey,
+  );
 
   if (existing === undefined) return conflicted('event_race_lost');
   return success(recordedFrom(existing, true));
@@ -297,3 +265,30 @@ export const isUniqueViolation = (error: unknown): boolean =>
   error !== null &&
   'code' in error &&
   (error as { readonly code?: unknown }).code === '23505';
+
+const optional = (
+  command: RecordEventCommand,
+): Partial<
+  Pick<
+    RecordTimeEvent,
+    | 'idempotencyKey'
+    | 'sourceReference'
+    | 'deviceReference'
+    | 'capturedOffline'
+    | 'location'
+    | 'workSiteId'
+    | 'note'
+    | 'importBatchId'
+    | 'metadata'
+  >
+> => ({
+  ...(command.idempotencyKey === undefined ? {} : { idempotencyKey: command.idempotencyKey }),
+  ...(command.sourceReference === undefined ? {} : { sourceReference: command.sourceReference }),
+  ...(command.deviceReference === undefined ? {} : { deviceReference: command.deviceReference }),
+  ...(command.capturedOffline === undefined ? {} : { capturedOffline: command.capturedOffline }),
+  ...(command.location === undefined ? {} : { location: command.location }),
+  ...(command.workSiteId === undefined ? {} : { workSiteId: command.workSiteId }),
+  ...(command.note === undefined ? {} : { note: command.note }),
+  ...(command.importBatchId === undefined ? {} : { importBatchId: command.importBatchId }),
+  ...(command.metadata === undefined ? {} : { metadata: command.metadata }),
+});

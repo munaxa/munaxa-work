@@ -1749,6 +1749,8 @@ model AttendanceDay {
   /// What Leave was able to say. `unknown` is a real answer and is not the same as `none`.
   leave_state        String    @db.VarChar(16)
   leave_minutes      Int
+  raw_worked_minutes Int @default(0)
+  night_minutes      Int @default(0)
   state              String    @db.VarChar(24)
   approved_at        DateTime? @db.Timestamptz(6)
   approved_by        String?   @db.VarChar(255)
@@ -1979,6 +1981,17 @@ model AttendancePolicy {
   overtime_requires_approval Boolean
   /// Whether an absence with no known leave blocks the day from being approved.
   absence_blocks_approval Boolean
+  /// Rules added after the 9 Dec 2026 attendance audit.
+  deduct_unpunched_breaks   Boolean @default(true)
+  max_interval_minutes      Int     @default(960)
+  overtime_rounding_minutes Int     @default(0)
+  overtime_rounding_mode    String  @default("none") @db.VarChar(16)
+  daily_limit_minutes       Int?
+  weekly_limit_minutes      Int?
+  week_starts_on            Int     @default(6) @db.SmallInt
+  night_start_local         String? @db.VarChar(5)
+  night_end_local           String? @db.VarChar(5)
+  offline_backlog_hours     Int     @default(168)
   status         String    @db.VarChar(24)
   version_number Int
   effective_from DateTime  @db.Date
@@ -2098,6 +2111,11 @@ model AttendancePayableSnapshot {
   unpaid_minutes  Int
   absence_minutes Int
   leave_minutes   Int
+  raw_worked_minutes      Int  @default(0)
+  night_minutes           Int  @default(0)
+  rest_day_worked_minutes Int  @default(0)
+  holiday_worked_minutes  Int  @default(0)
+  day_lines               Json @default("[]")
   leave_state     String    @db.VarChar(16)
   days_total      Int
   days_approved   Int

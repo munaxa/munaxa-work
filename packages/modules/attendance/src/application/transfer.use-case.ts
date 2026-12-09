@@ -107,17 +107,9 @@ export const importEventsHandler = (
     for (const [index, row] of command.rows.entries()) {
       // Sequentially, deliberately: the deduplication read is what makes a re-run safe, and two
       // rows for one punch running concurrently would both pass it and race on the index.
-      const result = await sender.send<{ alreadyRecorded: boolean }, RecordEventCommand>({
-        commandName: 'attendance.record-event',
-        employmentId: row.employmentId,
-        kind: row.kind,
-        source: 'import',
-        reportedAt: row.reportedAt,
-        importBatchId: batchId,
-        ...(row.sourceReference === undefined ? {} : { sourceReference: row.sourceReference }),
-        ...(row.deviceReference === undefined ? {} : { deviceReference: row.deviceReference }),
-        ...(row.note === undefined ? {} : { note: row.note }),
-      });
+      const result = await sender.send<{ alreadyRecorded: boolean }, RecordEventCommand>(
+        rowCommand(row, batchId, command.sourceLabel),
+      );
 
       if (!result.ok) {
         failures.push({ row: index + 1, reason: reasonOf(result.error) });
@@ -217,4 +209,30 @@ export const exportAttendanceHandler = (
         })),
       });
     }),
+});
+
+/**
+ * One import row as the ingestion command. The file's own label is part of what makes a row
+ * reference unique (audit H): two systems both numbering rows from 1 must not answer each other
+ * "already recorded".
+ */
+const rowCommand = (
+  row: ImportEventsCommand['rows'][number],
+  batchId: string,
+  sourceLabel: string | undefined,
+): RecordEventCommand => ({
+  commandName: 'attendance.record-event',
+  employmentId: row.employmentId,
+  kind: row.kind,
+  source: 'import',
+  reportedAt: row.reportedAt,
+  importBatchId: batchId,
+  ...(row.sourceReference === undefined
+    ? {}
+    : {
+        sourceReference: row.sourceReference,
+        idempotencyKey: `import:${sourceLabel ?? '-'}:${row.sourceReference}`,
+      }),
+  ...(row.deviceReference === undefined ? {} : { deviceReference: row.deviceReference }),
+  ...(row.note === undefined ? {} : { note: row.note }),
 });

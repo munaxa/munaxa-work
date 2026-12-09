@@ -1,4 +1,4 @@
-import { success, type Command, type CommandHandler } from '@work/kernel';
+import { success, type Command, type CommandHandler, type Transaction } from '@work/kernel';
 
 import { applyCorrection, directCorrection } from '../domain/correction.js';
 import type { EventKind } from '../domain/attendance-vocabulary.js';
@@ -7,11 +7,13 @@ import { currentActor, currentTenant, notFound, refusedBy } from './attendance-c
 import { AttendancePermissions } from './attendance-permissions.js';
 import type { AttendanceDependencies } from './attendance-dependencies.js';
 import { noAttendanceAudience } from './attendance-audience-port.js';
+import { isDayLocked, lockedDay, type CorrectionAffected } from './correction.use-case.js';
 import {
+  correctionTimeFits,
   markDayStale,
+  timeOutsideDay,
   writeCorrectionEvent,
-  type CorrectionAffected,
-} from './correction.use-case.js';
+} from './correction-event.js';
 import { recalculateOwnDay } from './own-day-now.js';
 
 /**
@@ -63,17 +65,14 @@ export const correctDirectlyHandler = (
       );
 
       if (employment === undefined) return notFound<CorrectionAffected>('employment');
-      if (command.targetEventId !== undefined) {
-        const target = await dependencies.stores.events.byId(transaction, command.targetEventId);
-
-        // The punch being moved or taken out must be this person's, on this day.
-        if (
-          target === undefined ||
-          target.employmentId !== command.employmentId ||
-          target.attendanceDate !== command.attendanceDate
-        ) {
-          return notFound<CorrectionAffected>('time event');
-        }
+      if (await isDayLocked(transaction, dependencies, command)) {
+        return refusedBy<CorrectionAffected>(lockedDay);
+      }
+      if (!(await targetBelongs(transaction, dependencies, command))) {
+        return notFound<CorrectionAffected>('time event');
+      }
+      if (!(await correctionTimeFits(transaction, dependencies, command))) {
+        return refusedBy<CorrectionAffected>(timeOutsideDay);
       }
 
       const now = dependencies.clock.now();
@@ -112,3 +111,20 @@ export const correctDirectlyHandler = (
     return outcome;
   },
 });
+
+/** The punch being moved or taken out must be this person's, on this day. */
+const targetBelongs = async (
+  transaction: Transaction,
+  dependencies: AttendanceDependencies,
+  command: CorrectDirectlyCommand,
+): Promise<boolean> => {
+  if (command.targetEventId === undefined) return true;
+
+  const target = await dependencies.stores.events.byId(transaction, command.targetEventId);
+
+  return (
+    target !== undefined &&
+    target.employmentId === command.employmentId &&
+    target.attendanceDate === command.attendanceDate
+  );
+};

@@ -96,8 +96,11 @@ const byPriority = (left: DeductionDefinitionState, right: DeductionDefinitionSt
 /**
  * Unpaid leave, deducted from the **already-prorated** gross.
  *
- * The unpaid quantity comes from the attendance snapshot's `unpaidMinutes` where Attendance is in
- * use, and otherwise from Leave's own lines whose `paidTreatmentCode` is `unpaid`. That is the one
+ * Where Attendance is in use the unpaid quantity is its `absenceMinutes` (time expected and neither
+ * worked nor covered by leave) **plus** the minutes of Leave's own lines whose `paidTreatmentCode`
+ * is `unpaid`; otherwise Leave's lines alone, in days. Before the 9 Dec 2026 attendance audit it read
+ * Attendance's `unpaidMinutes`, which are unpaid *break* minutes: every punched lunch was deducted
+ * from pay, while a day of real absence or unpaid leave was not (audit C-2). That is the one
  * code this module reads by value, and it reads it as a **string Leave published for exactly this
  * purpose** rather than by interpreting a leave type — Payroll never maps a `leaveTypeId` to a
  * meaning (ADR-0060).
@@ -162,16 +165,20 @@ interface UnpaidQuantity {
  * arithmetic mistake this module could make.
  */
 const unpaidQuantity = (inputs: DeductionInputs): UnpaidQuantity | undefined => {
+  const unpaidLines = (inputs.leave?.lines ?? []).filter(
+    (line) => line.paidTreatmentCode === 'unpaid',
+  );
+
   if (inputs.attendance !== undefined) {
-    return { units: inputs.attendance.unpaidMinutes, kind: 'minutes' };
+    // Attendance's absence already excludes every approved leave minute, so adding the unpaid leave
+    // minutes back is not counting the same absence twice: it is the half Attendance left out.
+    const leaveMinutes = unpaidLines.reduce((total, line) => total + line.minutes, 0);
+
+    return { units: inputs.attendance.absenceMinutes + leaveMinutes, kind: 'minutes' };
   }
   if (inputs.leave === undefined) return undefined;
 
-  const days = inputs.leave.lines
-    .filter((line) => line.paidTreatmentCode === 'unpaid')
-    .reduce((total, line) => total + line.days, 0);
-
-  return { units: days, kind: 'days' };
+  return { units: unpaidLines.reduce((total, line) => total + line.days, 0), kind: 'days' };
 };
 
 const denominatorFor = (context: DeductionContext, kind: 'minutes' | 'days'): number => {

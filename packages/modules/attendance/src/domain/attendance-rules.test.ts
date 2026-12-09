@@ -1,17 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import { uuidV7 } from '@work/kernel';
 
+import { INERT_POLICY, roundMinutes, type PolicyState } from './attendance-policy.js';
+import { calculate } from './calculation.js';
 import {
-  AttendancePolicy,
-  INERT_POLICY,
-  roundMinutes,
-  type PolicyState,
-} from './attendance-policy.js';
-import { Shift, shiftSegment, type SegmentState, type ShiftState } from './shift.js';
-import { calculate, type CalculationInput, type Expectation } from './calculation.js';
-import type { PairableEvent } from './pairing.js';
+  inputFor,
+  NOW,
+  policy,
+  punch,
+  RIYADH,
+  segmentsFor,
+  shiftFor,
+  TENANT,
+  unwrap,
+} from './calculation-test-inputs.js';
 import { rosterEntry } from './roster-entry.js';
-import { instantAt } from './zoned-time.js';
 
 /**
  * What a day of punches is worth in minutes.
@@ -25,112 +28,7 @@ import { instantAt } from './zoned-time.js';
  * this module refuses to make (ADR-0054).
  */
 
-const TENANT = uuidV7();
-const NOW = new Date('2026-08-10T09:00:00Z');
-const RIYADH = 'Asia/Riyadh';
-
-const unwrap = <TValue>(result: { ok: boolean; value?: TValue; error?: unknown }): TValue => {
-  if (!result.ok) throw new Error(`Refused: ${JSON.stringify(result.error)}`);
-  return result.value as TValue;
-};
-
 describe('The calculation is deterministic, and it produces candidates rather than pay', () => {
-  const policy = (overrides: Partial<PolicyState> = {}): PolicyState => ({
-    ...unwrap(
-      AttendancePolicy.define(
-        {
-          tenantId: TENANT,
-          code: 'standard',
-          name: { en: 'Standard', ar: 'قياسي' },
-          effectiveFrom: '2026-01-01',
-        },
-        NOW,
-      ),
-    ).snapshot(),
-    ...overrides,
-  });
-
-  const shiftFor = (start: string, end: string, kind: ShiftState['kind'] = 'fixed'): ShiftState =>
-    unwrap(
-      Shift.define(
-        {
-          tenantId: TENANT,
-          code: 'day',
-          name: { en: 'Day', ar: 'يوم' },
-          kind,
-          startLocal: start,
-          endLocal: end,
-          ...(kind === 'flexible' ? { flexWindowMinutes: 60 } : {}),
-        },
-        NOW,
-      ),
-    ).snapshot();
-
-  const segmentsFor = (shiftId: string, paidBreak: boolean): readonly SegmentState[] => [
-    unwrap(
-      shiftSegment(
-        {
-          tenantId: TENANT,
-          shiftId,
-          sequence: 1,
-          kind: 'work',
-          startLocal: '08:00',
-          endLocal: '17:00',
-        },
-        NOW,
-      ),
-    ),
-    unwrap(
-      shiftSegment(
-        {
-          tenantId: TENANT,
-          shiftId,
-          sequence: 2,
-          kind: 'break',
-          startLocal: '12:00',
-          endLocal: '12:30',
-          paid: paidBreak,
-        },
-        NOW,
-      ),
-    ),
-  ];
-
-  const inputFor = (
-    events: readonly PairableEvent[],
-    overrides: Partial<CalculationInput> = {},
-  ): CalculationInput => {
-    const shift = shiftFor('08:00', '17:00');
-    const expectation: Expectation = {
-      dayKind: 'working',
-      zone: RIYADH,
-      shift,
-      segments: segmentsFor(shift.id, false),
-      scheduleId: 'schedule-1',
-      scheduleVersion: 1,
-    };
-
-    return {
-      attendanceDate: '2026-05-04',
-      events,
-      expectation,
-      policy: policy(),
-      leave: { state: 'unknown', minutes: 0 },
-      wasApproved: false,
-      ...overrides,
-    };
-  };
-
-  const punch = (
-    kind: PairableEvent['kind'],
-    time: string,
-    date = '2026-05-04',
-  ): PairableEvent => ({
-    id: `${kind}-${time}`,
-    kind,
-    occurredAt: instantAt(date, time, RIYADH),
-  });
-
   it('produces the same digest and the same buckets for the same inputs', () => {
     const input = inputFor([punch('clock_in', '08:00'), punch('clock_out', '17:00')]);
     const first = calculate(input);
@@ -175,9 +73,13 @@ describe('The calculation is deterministic, and it produces candidates rather th
       inputFor(events, { policy: policy({ overtimeThresholdMinutes: 60 }) }),
     );
 
-    expect(none.workedMinutes).toBe(660);
+    // Eleven hours at the door, less the scheduled half-hour unpaid break nobody punched (audit F2),
+    // against an expected day of nine hours less that same break.
+    expect(none.expectedMinutes).toBe(510);
+    expect(none.workedMinutes).toBe(630);
+    expect(none.rawWorkedMinutes).toBe(630);
     expect(none.overtimeCandidateMinutes).toBe(120);
-    expect(none.regularCandidateMinutes).toBe(540);
+    expect(none.regularCandidateMinutes).toBe(510);
     expect(tolerant.overtimeCandidateMinutes).toBe(60);
   });
 
@@ -273,12 +175,28 @@ describe('The calculation is deterministic, and it produces candidates rather th
     expect(missing?.severity).toBe('blocking');
   });
 
-  it('asks a human when an event lands after the day was signed off', () => {
-    const result = calculate(
-      inputFor([punch('clock_in', '08:00'), punch('clock_out', '17:00')], { wasApproved: true }),
+  it('asks a human when an event lands after the day was signed off, and only then', () => {
+    const approvedAt = new Date('2026-05-04T15:00:00Z');
+    const arrivedLater = {
+      ...punch('clock_out', '17:00'),
+      receivedAt: new Date('2026-05-05T06:00:00Z'),
+    };
+    const late = calculate(
+      inputFor([punch('clock_in', '08:00'), arrivedLater], { wasApproved: true, approvedAt }),
+    );
+    const onTime = calculate(
+      inputFor(
+        [
+          { ...punch('clock_in', '08:00'), receivedAt: new Date('2026-05-04T05:00:00Z') },
+          { ...punch('clock_out', '17:00'), receivedAt: new Date('2026-05-04T14:00:00Z') },
+        ],
+        { wasApproved: true, approvedAt },
+      ),
     );
 
-    expect(result.exceptions.map((one) => one.kind)).toContain('late_event_after_approval');
+    expect(late.exceptions.map((one) => one.kind)).toContain('late_event_after_approval');
+    // Before the 9 Dec 2026 audit every recalculation of an approved day raised it, punches or not.
+    expect(onTime.exceptions.map((one) => one.kind)).not.toContain('late_event_after_approval');
   });
 
   it('rounds once, the way the policy says', () => {

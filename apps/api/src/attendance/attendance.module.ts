@@ -17,6 +17,7 @@ import { DISPATCHER } from '../identity/identity.tokens.js';
 import { IdentityModule } from '../identity/identity.module.js';
 import { DatabaseModule } from '../persistence/database.module.js';
 import { MissedPunchAlerts } from './missed-punch-alerts.js';
+import { AttendanceHousekeeping } from './attendance-housekeeping.js';
 
 /**
  * Attendance's transport, dispatching through the pipeline the identity module assembled.
@@ -60,6 +61,8 @@ import { MissedPunchAlerts } from './missed-punch-alerts.js';
     },
     // The morning's missed-punch alerts (owner, 9 Dec 2026).
     MissedPunchAlerts,
+    // Opens the days nobody punched on and recalculates stale days, hourly (audit, 9 Dec 2026).
+    AttendanceHousekeeping,
   ],
 })
 export class AttendanceModule {}

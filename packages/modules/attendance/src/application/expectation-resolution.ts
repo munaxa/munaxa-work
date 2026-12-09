@@ -8,6 +8,7 @@ import type { RosterEntryState } from '../domain/roster-entry.js';
 import type { SegmentState, ShiftState } from '../domain/shift.js';
 import type { Expectation } from '../domain/calculation.js';
 import type { AttendanceDependencies } from './attendance-dependencies.js';
+import type { AttendanceCalendar, EmploymentForAttendance } from './cross-module-ports.js';
 
 /**
  * What was expected of one employment on one date — and, just as importantly, in which zone.
@@ -34,6 +35,8 @@ export interface Resolved {
   readonly expectation: Expectation;
   readonly policy: PolicyState;
   readonly zone: string;
+  /** The employment as it stood on the date, where Employment could say. */
+  readonly employment?: EmploymentForAttendance;
 }
 
 /**
@@ -69,15 +72,22 @@ export const resolveExpectation = async (
     request.attendanceDate,
   );
   const scheduled = await resolveSchedule(transaction, dependencies, request);
-  const zone = scheduled?.zone ?? DEFAULT_ZONE;
+  const { employment, calendar } = await contextOn(dependencies, request);
+  const zone = scheduled?.zone ?? calendar?.zone ?? DEFAULT_ZONE;
   const running = await runningShift(transaction, dependencies, shiftIdFor(roster, scheduled));
   const { shift, segments } = running;
 
   return {
     zone,
     policy,
+    ...definedOnly({ employment }),
     expectation: {
-      dayKind: dayKindOf(roster?.kind, shift !== undefined),
+      dayKind: dayKindOf({
+        rosterKind: roster?.kind,
+        scheduled: scheduled !== undefined,
+        hasShift: shift !== undefined,
+        holiday: isHoliday(calendar, request.attendanceDate),
+      }),
       zone,
       segments,
       ...definedOnly({
@@ -170,14 +180,77 @@ const positionOn = (anchor: string, length: number, onDate: string): number => {
   return ((elapsed % length) + length) % length;
 };
 
-const dayKindOf = (rosterKind: string | undefined, hasShift: boolean): DayKind => {
+/**
+ * What kind of day it is.
+ *
+ * A roster entry says so outright. Otherwise: **no schedule at all is `unscheduled`, not `rest`**
+ * (audit F4). Before the audit an employee nobody had scheduled read as resting every day, so Leave
+ * refused their leave as falling on rest days and overtime was priced at the rest-day rate. A
+ * schedule with no shift on the date is a rest day; a scheduled working day that the calendar marks
+ * as a public holiday is a holiday, with nothing expected (Jordan Labour Law Art. 59: work on a
+ * holiday is paid at the holiday rate, so it must not read as an ordinary day).
+ */
+const dayKindOf = (facts: {
+  readonly rosterKind: string | undefined;
+  readonly scheduled: boolean;
+  readonly hasShift: boolean;
+  readonly holiday: boolean;
+}): DayKind => {
+  const { rosterKind } = facts;
+
   if (rosterKind === 'holiday') return 'holiday';
   if (rosterKind === 'rest') return 'rest';
   if (rosterKind !== undefined) {
     return isExpectedToWork(rosterKind as 'shift') ? 'working' : 'rest';
   }
-  return hasShift ? 'working' : 'rest';
+  if (!facts.scheduled) return 'unscheduled';
+  if (!facts.hasShift) return 'rest';
+  return facts.holiday ? 'holiday' : 'working';
 };
+
+/** The employment as at the date, and the calendar of its unit. */
+const contextOn = async (
+  dependencies: AttendanceDependencies,
+  request: { readonly employmentId: string; readonly attendanceDate: string },
+): Promise<{
+  readonly employment?: EmploymentForAttendance;
+  readonly calendar?: AttendanceCalendar;
+}> => {
+  const employment = await dependencies.employment.find(
+    request.employmentId,
+    request.attendanceDate,
+  );
+  const calendar = await calendarOn(dependencies, employment?.unitId, request.attendanceDate);
+
+  return definedOnly({ employment, calendar });
+};
+
+const isHoliday = (calendar: AttendanceCalendar | undefined, onDate: string): boolean =>
+  calendar !== undefined && calendar.holidays.includes(onDate);
+
+/** The calendar for one date, or nothing. A calendar outage never fails a calculation. */
+const calendarOn = async (
+  dependencies: AttendanceDependencies,
+  unitId: string | undefined,
+  onDate: string,
+): Promise<AttendanceCalendar | undefined> => {
+  if (dependencies.calendar === undefined) return undefined;
+  try {
+    return await dependencies.calendar.calendarFor(unitId, onDate, onDate);
+  } catch {
+    return undefined;
+  }
+};
+
+/**
+ * The zone for somebody with no schedule: the tenant's calendar zone, and UTC only when the tenant
+ * has configured none (audit H).
+ */
+export const tenantZone = async (
+  dependencies: AttendanceDependencies,
+  onDate: string,
+  unitId?: string,
+): Promise<string> => (await calendarOn(dependencies, unitId, onDate))?.zone ?? DEFAULT_ZONE;
 
 /**
  * The zone an event's attendance date is resolved in, before any day exists.

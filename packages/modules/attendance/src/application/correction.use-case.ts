@@ -1,6 +1,5 @@
 import { success, type Command, type CommandHandler, type Transaction } from '@work/kernel';
 
-import { AttendanceDay } from '../domain/attendance-day.js';
 import {
   applyCorrection,
   decideCorrection,
@@ -8,12 +7,15 @@ import {
   withdrawCorrection,
   type CorrectionRequestState,
 } from '../domain/correction.js';
-import { recordTimeEvent } from '../domain/time-event.js';
 import type { CorrectionKind, EventKind } from '../domain/attendance-vocabulary.js';
-import { civilDateAt } from '../domain/zoned-time.js';
 
 import { currentActor, currentTenant, notFound, refusedBy } from './attendance-context.js';
-import { DEFAULT_ZONE, zoneFor } from './expectation-resolution.js';
+import {
+  correctionTimeFits,
+  markDayStale,
+  timeOutsideDay,
+  writeCorrectionEvent,
+} from './correction-event.js';
 import { AttendancePermissions } from './attendance-permissions.js';
 import type { AttendanceDependencies } from './attendance-dependencies.js';
 
@@ -69,6 +71,9 @@ export const requestCorrectionHandler = (
       );
 
       if (employment === undefined) return notFound<CorrectionAffected>('employment');
+      if (!(await correctionTimeFits(transaction, dependencies, command))) {
+        return refusedBy<CorrectionAffected>(timeOutsideDay);
+      }
 
       const requested = requestCorrection(
         {
@@ -127,6 +132,9 @@ export const decideCorrectionHandler = (
       );
 
       if (!decided.ok) return refusedBy(decided.error);
+      if (command.approve && (await isDayLocked(transaction, dependencies, state))) {
+        return refusedBy<CorrectionAffected>(lockedDay);
+      }
       if (!command.approve) {
         await dependencies.stores.corrections.update(
           transaction,
@@ -138,6 +146,29 @@ export const decideCorrectionHandler = (
       return applyApproved(transaction, dependencies, decided.value, command.expectedVersion, now);
     }),
 });
+
+/**
+ * A frozen day is not corrected (audit H-2): its figures are in a payable snapshot. The correction
+ * belongs to the next period's adjustment, and saying so beats a change payroll never sees.
+ */
+export const lockedDay = {
+  reason: 'day_locked',
+  messageKey: 'attendance.rejection.day_locked',
+} as const;
+
+export const isDayLocked = async (
+  transaction: Transaction,
+  dependencies: AttendanceDependencies,
+  target: { readonly employmentId: string; readonly attendanceDate: string },
+): Promise<boolean> => {
+  const day = await dependencies.stores.days.byDate(
+    transaction,
+    target.employmentId,
+    target.attendanceDate,
+  );
+
+  return day?.state === 'locked';
+};
 
 /**
  * Carries out an approved correction.
@@ -165,93 +196,6 @@ const applyApproved = async (
     state: final.state,
     ...(resultingEventId === undefined ? {} : { resultingEventId }),
   });
-};
-
-/**
- * Writes the event an approved correction calls for — or none, when the correction is a removal.
- *
- * **A removal writes nothing.** The original event is not deleted, not edited, and not shadowed by
- * a tombstone punch that never happened: the *correction record* is the durable statement that it
- * no longer counts, and the calculation reads applied removals and leaves those events out of the
- * arithmetic. Inventing a compensating punch would put a time nobody stood at a door into the
- * event table, which is the one thing this table is for not doing (ADR-0052).
- */
-export const writeCorrectionEvent = async (
-  transaction: Transaction,
-  dependencies: AttendanceDependencies,
-  correction: CorrectionRequestState,
-  now: Date,
-): Promise<string | undefined> => {
-  if (correction.proposedKind === undefined || correction.proposedOccurredAt === undefined) {
-    return undefined;
-  }
-
-  const zone = await zoneFor(transaction, dependencies, {
-    employmentId: correction.employmentId,
-    onDate: correction.attendanceDate,
-    tenantZone: DEFAULT_ZONE,
-  });
-  const event = recordTimeEvent({
-    tenantId: currentTenant(),
-    employmentId: correction.employmentId,
-    kind: correction.proposedKind,
-    source: 'correction',
-    // Keyed on the correction, so applying the same approved correction twice converges on one
-    // event rather than punching somebody in twice.
-    idempotencyKey: `correction:${correction.id}`,
-    reportedAt: correction.proposedOccurredAt,
-    receivedAt: now,
-    zone,
-    attendanceDate: civilDateAt(correction.proposedOccurredAt, zone),
-    // A correction states the time deliberately; there is no client clock here to distrust, and
-    // applying the skew rule would silently move an amended punch to the moment it was approved.
-    clockSkewToleranceSeconds: Number.MAX_SAFE_INTEGER,
-    ...(correction.targetEventId === undefined
-      ? {}
-      : { supersedesEventId: correction.targetEventId }),
-    note: correction.justification,
-  });
-
-  if (!event.ok) return undefined;
-
-  const existing = await dependencies.stores.events.byKey(transaction, event.value.eventKey);
-
-  if (existing !== undefined) return existing.id;
-  await dependencies.stores.events.insert(transaction, event.value);
-  return event.value.id;
-};
-
-export const markDayStale = async (
-  transaction: Transaction,
-  dependencies: AttendanceDependencies,
-  correction: CorrectionRequestState,
-  now: Date,
-): Promise<void> => {
-  const existing = await dependencies.stores.days.byDate(
-    transaction,
-    correction.employmentId,
-    correction.attendanceDate,
-  );
-
-  if (existing === undefined) {
-    const opened = AttendanceDay.open(
-      {
-        tenantId: currentTenant(),
-        employmentId: correction.employmentId,
-        attendanceDate: correction.attendanceDate,
-        zone: DEFAULT_ZONE,
-      },
-      now,
-    );
-
-    await dependencies.stores.days.insert(transaction, opened.snapshot());
-    return;
-  }
-
-  const day = AttendanceDay.rehydrate(existing);
-
-  day.markStale(now);
-  await dependencies.stores.days.update(transaction, day.snapshot(), existing.version);
 };
 
 export interface WithdrawCorrectionCommand extends Command {

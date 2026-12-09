@@ -1,4 +1,6 @@
-import { success, uuidV7, type Command, type CommandHandler } from '@work/kernel';
+import { createHash } from 'node:crypto';
+
+import { success, uuidV7, type Command, type CommandHandler, type Transaction } from '@work/kernel';
 
 import { AttendanceDay } from '../domain/attendance-day.js';
 import type { AttendanceDayState } from '../domain/attendance-day-state.js';
@@ -7,7 +9,9 @@ import { isCivilDate } from '../domain/attendance-vocabulary.js';
 import { conflicted, currentActor, currentTenant } from './attendance-context.js';
 import { AttendancePermissions } from './attendance-permissions.js';
 import type { AttendanceDependencies } from './attendance-dependencies.js';
-import type { SnapshotState } from './attendance-ports.js';
+import type { SnapshotDayLine, SnapshotState } from './attendance-ports.js';
+import { openExpectedDays } from './expected-days.js';
+import { recalculateOne } from './recalculate.use-case.js';
 
 /**
  * Freezing a period into the shape Payroll reads.
@@ -57,21 +61,11 @@ export const freezePeriodHandler = (
       if (command.periodEnd < command.periodStart)
         return conflicted('period_ends_before_it_begins');
 
-      const days = await dependencies.stores.days.forPeriod(
-        transaction,
-        command.employmentId,
-        command.periodStart,
-        command.periodEnd,
-      );
+      const prepared = await payableDays(transaction, dependencies, command);
 
-      // A day whose inputs have moved but which has not been recalculated would freeze a figure the
-      // system already knows is out of date. Refused by name so an operator recalculates first.
-      const stale = days.filter((day) => AttendanceDay.rehydrate(day).isStale);
+      if (typeof prepared === 'string') return conflicted<PeriodFrozen>(prepared);
 
-      if (stale.length > 0) {
-        return conflicted('days_awaiting_recalculation');
-      }
-
+      const days = prepared;
       const now = dependencies.clock.now();
       const previous = await dependencies.stores.snapshots.latest(
         transaction,
@@ -106,6 +100,51 @@ export const freezePeriodHandler = (
     }),
 });
 
+/**
+ * The period's days, made ready to freeze, or why they cannot be.
+ *
+ * Days nobody punched on are opened first (audit C-3): a period whose absences have no day freezes
+ * a month that looks attended. Every day still out of date is then worked out here, in the same
+ * transaction, so what is frozen is what the rules say today. Only signed-off days are payable
+ * (audit H): before the audit a period froze with any number of unapproved days, and the count
+ * travelled to Payroll, which nothing read.
+ */
+const payableDays = async (
+  transaction: Transaction,
+  dependencies: AttendanceDependencies,
+  command: FreezePeriodCommand,
+): Promise<readonly AttendanceDayState[] | 'days_awaiting_recalculation' | 'days_not_approved'> => {
+  const period = {
+    employmentId: command.employmentId,
+    from: command.periodStart,
+    to: command.periodEnd,
+  };
+
+  await openExpectedDays(transaction, dependencies, period);
+  for (const day of await dependencies.stores.days.forPeriod(
+    transaction,
+    period.employmentId,
+    period.from,
+    period.to,
+  )) {
+    if (!AttendanceDay.rehydrate(day).isStale && day.calculatedAt !== undefined) continue;
+    if (!(await recalculateOne(transaction, dependencies, day)).ok) {
+      return 'days_awaiting_recalculation';
+    }
+  }
+
+  const days = await dependencies.stores.days.forPeriod(
+    transaction,
+    period.employmentId,
+    period.from,
+    period.to,
+  );
+
+  return days.every((day) => day.state === 'approved' || day.state === 'locked')
+    ? days
+    : 'days_not_approved';
+};
+
 const snapshotOf = (
   command: FreezePeriodCommand,
   days: readonly AttendanceDayState[],
@@ -119,6 +158,7 @@ const snapshotOf = (
   const total = (pick: (day: AttendanceDayState) => number): number =>
     days.reduce((sum, day) => sum + pick(day), 0);
   const approved = days.filter((day) => day.state === 'approved' || day.state === 'locked').length;
+  const lines = linesOf(days);
 
   return {
     id: uuidV7(meta.frozenAt.getTime()),
@@ -130,6 +170,12 @@ const snapshotOf = (
     frozenAt: meta.frozenAt,
     frozenBy: meta.frozenBy,
     workedMinutes: total((day) => day.workedMinutes),
+    rawWorkedMinutes: total((day) => day.rawWorkedMinutes),
+    nightMinutes: total((day) => day.nightMinutes),
+    // Worked on a rest day or a holiday, apart: Payroll prices it differently (Jordan Labour Law
+    // Art. 59, at least 150%), and a single total could not tell it from an ordinary day.
+    restDayWorkedMinutes: total((day) => (day.dayKind === 'rest' ? day.workedMinutes : 0)),
+    holidayWorkedMinutes: total((day) => (day.dayKind === 'holiday' ? day.workedMinutes : 0)),
     regularCandidateMinutes: total((day) => day.regularCandidateMinutes),
     overtimeCandidateMinutes: total((day) => day.overtimeCandidateMinutes),
     unpaidMinutes: total((day) => day.unpaidMinutes),
@@ -143,7 +189,8 @@ const snapshotOf = (
     daysUnapproved: days.length - approved,
     blockingExceptions: meta.blocking,
     calculationVersion: Math.max(0, ...days.map((day) => day.calculationVersion)),
-    inputsDigest: digestOf(days),
+    inputsDigest: digestOf(lines),
+    days: lines,
     version: 0,
   };
 };
@@ -154,18 +201,38 @@ const weakestLeaveState = (days: readonly AttendanceDayState[]): string => {
   return 'none';
 };
 
+/** One line per day, in date order: what each day contributed, kept beside the totals (audit H). */
+const linesOf = (days: readonly AttendanceDayState[]): readonly SnapshotDayLine[] =>
+  [...days]
+    .sort((left, right) => left.attendanceDate.localeCompare(right.attendanceDate))
+    .map((day) => ({
+      attendanceDate: day.attendanceDate,
+      dayKind: day.dayKind,
+      state: day.state,
+      expectedMinutes: day.expectedMinutes,
+      workedMinutes: day.workedMinutes,
+      rawWorkedMinutes: day.rawWorkedMinutes,
+      nightMinutes: day.nightMinutes,
+      regularCandidateMinutes: day.regularCandidateMinutes,
+      overtimeCandidateMinutes: day.overtimeCandidateMinutes,
+      unpaidBreakMinutes: day.unpaidMinutes,
+      absenceMinutes: day.absenceMinutes,
+      leaveMinutes: day.leaveMinutes,
+      leaveState: day.leaveState,
+      calculationVersion: day.calculationVersion,
+      inputsDigest: day.inputsDigest,
+    }));
+
 /**
  * A fingerprint of the days this snapshot was built from.
  *
  * Payroll can prove which attendance it paid, and a re-freeze after a correction produces a
- * different digest — which is exactly how a dispute is settled rather than argued.
+ * different digest — which is exactly how a dispute is settled rather than argued. A full SHA-256
+ * over every line: before the audit it was the first eight characters of each day's digest, cut at
+ * 64 characters, so it covered the first eight days of a month and nothing after them.
  */
-const digestOf = (days: readonly AttendanceDayState[]): string =>
-  [...days]
-    .sort((left, right) => left.attendanceDate.localeCompare(right.attendanceDate))
-    .map((day) => day.inputsDigest.slice(0, 8))
-    .join('')
-    .slice(0, 64);
+const digestOf = (lines: readonly SnapshotDayLine[]): string =>
+  createHash('sha256').update(JSON.stringify(lines)).digest('hex');
 
 /** Approved days become locked, so a later correction is visibly a change to a frozen period. */
 const lockApproved = async (

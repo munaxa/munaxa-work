@@ -236,6 +236,25 @@ export interface CorrectionStore {
   update(transaction: Transaction, state: CorrectionRequestState, expected: number): Promise<void>;
 }
 
+/** What one day contributed to a frozen period. */
+export interface SnapshotDayLine {
+  readonly attendanceDate: string;
+  readonly dayKind: string;
+  readonly state: string;
+  readonly expectedMinutes: number;
+  readonly workedMinutes: number;
+  readonly rawWorkedMinutes: number;
+  readonly nightMinutes: number;
+  readonly regularCandidateMinutes: number;
+  readonly overtimeCandidateMinutes: number;
+  readonly unpaidBreakMinutes: number;
+  readonly absenceMinutes: number;
+  readonly leaveMinutes: number;
+  readonly leaveState: string;
+  readonly calculationVersion: number;
+  readonly inputsDigest: string;
+}
+
 /** The frozen output Payroll reads. Inserted and read; a correction produces the next sequence. */
 export interface SnapshotState {
   readonly id: string;
@@ -247,8 +266,13 @@ export interface SnapshotState {
   readonly frozenAt: Date;
   readonly frozenBy: string;
   readonly workedMinutes: number;
+  readonly rawWorkedMinutes: number;
+  readonly nightMinutes: number;
+  readonly restDayWorkedMinutes: number;
+  readonly holidayWorkedMinutes: number;
   readonly regularCandidateMinutes: number;
   readonly overtimeCandidateMinutes: number;
+  /** Unpaid *break* minutes. Not absence: Payroll deducts `absenceMinutes` (audit C-2). */
   readonly unpaidMinutes: number;
   readonly absenceMinutes: number;
   readonly leaveMinutes: number;
@@ -259,6 +283,8 @@ export interface SnapshotState {
   readonly blockingExceptions: number;
   readonly calculationVersion: number;
   readonly inputsDigest: string;
+  /** One line per day, in date order. Empty on snapshots frozen before 9 Dec 2026. */
+  readonly days: readonly SnapshotDayLine[];
   readonly version: number;
 }
 

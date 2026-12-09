@@ -108,6 +108,8 @@ export const attendanceDayView = (state: AttendanceDayState): AttendanceDayView 
   state: state.state,
   expectedMinutes: state.expectedMinutes,
   workedMinutes: state.workedMinutes,
+  rawWorkedMinutes: state.rawWorkedMinutes,
+  nightMinutes: state.nightMinutes,
   breakMinutesTaken: state.breakMinutesTaken,
   paidBreakMinutes: state.paidBreakMinutes,
   regularCandidateMinutes: state.regularCandidateMinutes,
@@ -207,6 +209,10 @@ export const snapshotView = (state: SnapshotState): PayableSnapshotView => ({
   frozenAt: state.frozenAt,
   frozenBy: state.frozenBy,
   workedMinutes: state.workedMinutes,
+  rawWorkedMinutes: state.rawWorkedMinutes,
+  nightMinutes: state.nightMinutes,
+  restDayWorkedMinutes: state.restDayWorkedMinutes,
+  holidayWorkedMinutes: state.holidayWorkedMinutes,
   regularCandidateMinutes: state.regularCandidateMinutes,
   overtimeCandidateMinutes: state.overtimeCandidateMinutes,
   unpaidMinutes: state.unpaidMinutes,
@@ -219,6 +225,7 @@ export const snapshotView = (state: SnapshotState): PayableSnapshotView => ({
   blockingExceptions: state.blockingExceptions,
   calculationVersion: state.calculationVersion,
   inputsDigest: state.inputsDigest,
+  days: state.days.map((line) => ({ ...line })),
 });
 
 export const importBatchView = (state: ImportBatchState): ImportBatchView => ({

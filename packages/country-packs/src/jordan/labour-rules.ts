@@ -61,6 +61,79 @@ export const OVERTIME_RATES: readonly Rule<{
   },
 ];
 
+/**
+ * Labour Law Article 56: ordinary working time, and what is not working time (attendance audit,
+ * 9 Dec 2026). Attendance warns past these figures; it never refuses a punch, because Article 57
+ * allows overtime by agreement and Article 59 prices it.
+ */
+export const WORKING_TIME: readonly Rule<{
+  readonly dailyMinutes: number;
+  readonly weeklyMinutes: number;
+  /** Article 56: hours may be redistributed across the week, up to this many a day. */
+  readonly redistributedDailyMaxMinutes: number;
+  /** Article 56: meals and rest are not counted as working time. */
+  readonly breaksAreWorkingTime: boolean;
+  /** Article 60: the weekly rest day (0 = Sunday … 6 = Saturday). Friday unless agreed otherwise. */
+  readonly weeklyRestDay: number;
+}>[] = [
+  {
+    ruleId: 'JO-LL-056',
+    name: 'Working hours',
+    legalCategory: 'labour_law',
+    employeeCategory: 'Workers covered by the Labour Law (Article 58 lists the exceptions)',
+    description:
+      'No more than 8 hours a day and 48 hours a week, meals and rest not counted. Hours may be spread so that no day exceeds 11 hours. Friday is the weekly rest day unless the nature of the work requires another.',
+    formula: 'warn when a day exceeds 8 hours or a week exceeds 48 hours of worked time',
+    effectiveFrom: '1996-05-16',
+    citations: [
+      { sourceId: 'JO-LL', article: 'Article 56' },
+      { sourceId: 'JO-LL', article: 'Article 57 (overtime by agreement)' },
+      { sourceId: 'JO-LL', article: 'Article 60 (weekly rest day)' },
+    ],
+    status: 'verified',
+    confidence: 'high',
+    requiresDocumentation: false,
+    configurable: true,
+    notes:
+      'Article 58 excludes supervisory and managerial staff from these limits. Attendance applies them as warnings ' +
+      '(daily_limit_exceeded, weekly_limit_exceeded) through the attendance policy, never as refusals.',
+    value: {
+      dailyMinutes: 480,
+      weeklyMinutes: 2_880,
+      redistributedDailyMaxMinutes: 660,
+      breaksAreWorkingTime: false,
+      weeklyRestDay: 5,
+    },
+  },
+];
+
+/**
+ * What a Jordanian company's attendance policy should say, from `WORKING_TIME` in force on a date:
+ * the figures to put in `attendance.define-policy`. Nothing applies them automatically; the policy is
+ * the company's, and Article 58 staff may be on another.
+ */
+export const jordanAttendancePolicyFigures = (
+  onDate: string,
+):
+  | {
+      readonly dailyLimitMinutes: number;
+      readonly weeklyLimitMinutes: number;
+      readonly deductUnpunchedBreaks: boolean;
+      readonly weekStartsOn: number;
+    }
+  | undefined => {
+  const rule = ruleInForce(WORKING_TIME, onDate);
+
+  if (rule === undefined) return undefined;
+  return {
+    dailyLimitMinutes: rule.value.dailyMinutes,
+    weeklyLimitMinutes: rule.value.weeklyMinutes,
+    deductUnpunchedBreaks: !rule.value.breaksAreWorkingTime,
+    // The week runs from the day after the rest day.
+    weekStartsOn: (rule.value.weeklyRestDay + 1) % 7,
+  };
+};
+
 /** Labour Law Article 63: annual leave not taken is paid when the job ends. */
 export const UNUSED_LEAVE_ON_LEAVING: readonly Rule<{ readonly daysPerMonth: number }>[] = [
   {

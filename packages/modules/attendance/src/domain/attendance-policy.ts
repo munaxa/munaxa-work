@@ -7,18 +7,22 @@ import {
   checkedCode,
   checkedMetadata,
   checkedMinutes,
-  type BilingualInput,
-  type BilingualText,
-  type Metadata,
 } from './attendance-aggregate.js';
 import { accept, refuse, type AttendanceResult } from './attendance-rejection.js';
+import { checkedRules, MAX_ROUNDING_MINUTES } from './attendance-policy-rules.js';
+import type { DefinePolicy, PolicyState } from './attendance-policy-types.js';
+
+export type { DefinePolicy, PolicyState } from './attendance-policy-types.js';
 import {
+  addDays,
   MINUTES_PER_DAY,
   ROUNDING_MODES,
   type DefinitionStatus,
-  type PolicySource,
   type RoundingMode,
 } from './attendance-vocabulary.js';
+
+const MAX_TOLERANCE_MINUTES = 480;
+const MAX_WINDOW_SECONDS = 86_400;
 
 /**
  * How a tenant wants attendance interpreted.
@@ -37,54 +41,6 @@ import {
  * `overtimeThresholdMinutes` produces a *candidate*, and the word is load-bearing: Attendance says
  * how long somebody worked beyond what was expected, and Payroll decides what that is worth.
  */
-
-export interface PolicyState {
-  readonly id: string;
-  readonly tenantId: string;
-  readonly code: string;
-  readonly name: BilingualText;
-  readonly source: PolicySource;
-  readonly roundingMinutes: number;
-  readonly roundingMode: RoundingMode;
-  readonly lateToleranceMinutes: number;
-  readonly earlyDepartureToleranceMinutes: number;
-  readonly duplicateWindowSeconds: number;
-  readonly clockSkewToleranceSeconds: number;
-  readonly overtimeThresholdMinutes: number;
-  readonly overtimeRequiresApproval: boolean;
-  readonly absenceBlocksApproval: boolean;
-  readonly status: DefinitionStatus;
-  readonly effectiveFrom: string;
-  readonly effectiveTo?: string;
-  readonly versionNumber: number;
-  readonly publishedAt?: Date;
-  readonly publishedBy?: string;
-  readonly metadata: Metadata;
-  readonly version: number;
-}
-
-export interface DefinePolicy {
-  readonly tenantId: string;
-  readonly code: string;
-  readonly name: BilingualInput;
-  readonly effectiveFrom: string;
-  readonly effectiveTo?: string;
-  readonly roundingMinutes?: number;
-  readonly roundingMode?: RoundingMode;
-  readonly lateToleranceMinutes?: number;
-  readonly earlyDepartureToleranceMinutes?: number;
-  readonly duplicateWindowSeconds?: number;
-  readonly clockSkewToleranceSeconds?: number;
-  readonly overtimeThresholdMinutes?: number;
-  readonly overtimeRequiresApproval?: boolean;
-  readonly absenceBlocksApproval?: boolean;
-  readonly versionNumber?: number;
-  readonly metadata?: Metadata;
-}
-
-const MAX_ROUNDING_MINUTES = 60;
-const MAX_TOLERANCE_MINUTES = 480;
-const MAX_WINDOW_SECONDS = 86_400;
 
 /**
  * What a tenant gets by configuring nothing.
@@ -108,6 +64,12 @@ export const INERT_POLICY = {
   overtimeThresholdMinutes: 0,
   overtimeRequiresApproval: false,
   absenceBlocksApproval: false,
+  deductUnpunchedBreaks: true,
+  maxIntervalMinutes: 960,
+  overtimeRoundingMinutes: 0,
+  overtimeRoundingMode: 'none',
+  weekStartsOn: 6,
+  offlineBacklogHours: 168,
 } as const;
 
 export class AttendancePolicy extends AttendanceAggregate {
@@ -131,6 +93,10 @@ export class AttendancePolicy extends AttendanceAggregate {
 
     if (!numbers.ok) return numbers;
 
+    const rules = checkedRules(request, INERT_POLICY);
+
+    if (!rules.ok) return rules;
+
     return accept(
       new AttendancePolicy({
         id: uuidV7(occurredAt.getTime()),
@@ -138,6 +104,7 @@ export class AttendancePolicy extends AttendanceAggregate {
         ...identity.value,
         ...period.value,
         ...numbers.value,
+        ...rules.value,
         overtimeRequiresApproval:
           request.overtimeRequiresApproval ?? INERT_POLICY.overtimeRequiresApproval,
         absenceBlocksApproval: request.absenceBlocksApproval ?? INERT_POLICY.absenceBlocksApproval,
@@ -165,6 +132,18 @@ export class AttendancePolicy extends AttendanceAggregate {
 
     this.state = { ...this.state, status: 'published', publishedAt: occurredAt, publishedBy };
     return accept(this.state.status);
+  }
+
+  /**
+   * Ends a published policy the day before its successor starts (audit M). The rules it applied to
+   * the days before stay exactly as they were.
+   */
+  public endBefore(successorFrom: string): AttendanceResult<PolicyState> {
+    if (this.state.status !== 'published') return refuse('policy_not_published');
+    if (successorFrom <= this.state.effectiveFrom) return refuse('policy_overlaps');
+
+    this.state = { ...this.state, effectiveTo: addDays(successorFrom, -1) };
+    return accept(this.state);
   }
 
   public supersede(): AttendanceResult<DefinitionStatus> {
@@ -291,12 +270,19 @@ export const policyOn = (
   policies: readonly PolicyState[],
   civilDate: string,
 ): PolicyState | undefined =>
-  policies.find(
-    (policy) =>
-      policy.status === 'published' &&
-      policy.effectiveFrom <= civilDate &&
-      (policy.effectiveTo === undefined || civilDate <= policy.effectiveTo),
-  );
+  // The latest-starting policy wins, so the answer never depends on the order rows came back in.
+  [...policies]
+    .filter(
+      (policy) =>
+        policy.status === 'published' &&
+        policy.effectiveFrom <= civilDate &&
+        (policy.effectiveTo === undefined || civilDate <= policy.effectiveTo),
+    )
+    .sort(
+      (left, right) =>
+        right.effectiveFrom.localeCompare(left.effectiveFrom) ||
+        right.versionNumber - left.versionNumber,
+    )[0];
 
 /**
  * Rounds a duration the way the policy says, and the caller keeps the original.
@@ -305,12 +291,13 @@ export const policyOn = (
  * calculation stores both: this returns the rounded value and the day records the raw worked
  * minutes beside it.
  */
-export const roundMinutes = (minutes: number, policy: PolicyState): number => {
-  if (policy.roundingMode === 'none' || policy.roundingMinutes === 0) return minutes;
+export const roundMinutes = (minutes: number, policy: PolicyState): number =>
+  roundWith(minutes, policy.roundingMinutes, policy.roundingMode);
 
-  const step = policy.roundingMinutes;
-
-  if (policy.roundingMode === 'down') return Math.floor(minutes / step) * step;
-  if (policy.roundingMode === 'up') return Math.ceil(minutes / step) * step;
+/** One rounding rule, used for the day and, where a tenant sets one, for overtime on its own. */
+export const roundWith = (minutes: number, step: number, mode: RoundingMode): number => {
+  if (mode === 'none' || !(step > 0)) return minutes;
+  if (mode === 'down') return Math.floor(minutes / step) * step;
+  if (mode === 'up') return Math.ceil(minutes / step) * step;
   return Math.round(minutes / step) * step;
 };

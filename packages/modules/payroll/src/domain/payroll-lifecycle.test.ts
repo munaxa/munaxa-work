@@ -203,7 +203,7 @@ describe('approval', () => {
 describe('accounting output', () => {
   it('balances, per currency, by construction', () => {
     const result = onlyResult(
-      calculateEmployment(aRequest({ attendance: { unpaidMinutes: 1_440 } })),
+      calculateEmployment(aRequest({ attendance: { absenceMinutes: 1_440 } })),
     );
 
     expect(result).toBeDefined();

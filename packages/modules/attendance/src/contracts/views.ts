@@ -73,6 +73,9 @@ export interface AttendanceDayView {
   readonly firstInAt?: Date;
   readonly lastOutAt?: Date;
   readonly workedMinutes: number;
+  /** Before rounding (audit F6). */
+  readonly rawWorkedMinutes: number;
+  readonly nightMinutes: number;
   readonly breakMinutesTaken: number;
   readonly paidBreakMinutes: number;
   readonly regularCandidateMinutes: number;
@@ -193,8 +196,14 @@ export interface PayableSnapshotView {
   readonly frozenAt: Date;
   readonly frozenBy: string;
   readonly workedMinutes: number;
+  /** Before rounding, worked inside the night window, and on rest days and holidays (audit). */
+  readonly rawWorkedMinutes: number;
+  readonly nightMinutes: number;
+  readonly restDayWorkedMinutes: number;
+  readonly holidayWorkedMinutes: number;
   readonly regularCandidateMinutes: number;
   readonly overtimeCandidateMinutes: number;
+  /** Unpaid **break** minutes. Never absence; Payroll deducts `absenceMinutes` (audit C-2). */
   readonly unpaidMinutes: number;
   readonly absenceMinutes: number;
   readonly leaveMinutes: number;
@@ -203,6 +212,26 @@ export interface PayableSnapshotView {
   readonly daysApproved: number;
   readonly daysUnapproved: number;
   readonly blockingExceptions: number;
+  readonly calculationVersion: number;
+  readonly inputsDigest: string;
+  /** What each day contributed, in date order. */
+  readonly days: readonly PayableSnapshotDayView[];
+}
+
+export interface PayableSnapshotDayView {
+  readonly attendanceDate: string;
+  readonly dayKind: string;
+  readonly state: string;
+  readonly expectedMinutes: number;
+  readonly workedMinutes: number;
+  readonly rawWorkedMinutes: number;
+  readonly nightMinutes: number;
+  readonly regularCandidateMinutes: number;
+  readonly overtimeCandidateMinutes: number;
+  readonly unpaidBreakMinutes: number;
+  readonly absenceMinutes: number;
+  readonly leaveMinutes: number;
+  readonly leaveState: string;
   readonly calculationVersion: number;
   readonly inputsDigest: string;
 }

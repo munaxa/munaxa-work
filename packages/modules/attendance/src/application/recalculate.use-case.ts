@@ -9,10 +9,9 @@ import {
 } from '@work/kernel';
 
 import { AttendanceDay, dayException } from '../domain/attendance-day.js';
-import { calculate, type DetectedException, type LeaveOverlay } from '../domain/calculation.js';
+import { calculate, type DetectedException } from '../domain/calculation.js';
 import { definedOnly } from '../domain/attendance-aggregate.js';
 import type { AttendanceDayState } from '../domain/attendance-day-state.js';
-import type { TimeEventState } from '../domain/time-event.js';
 
 import {
   currentTenant,
@@ -23,7 +22,15 @@ import {
 import { resolveExpectation } from './expectation-resolution.js';
 import { AttendancePermissions } from './attendance-permissions.js';
 import type { AttendanceDependencies } from './attendance-dependencies.js';
-import type { LeaveCoverage } from './cross-module-ports.js';
+import {
+  countedEvents,
+  employedOn,
+  leaveOverlayFor,
+  pairable,
+  weekWorkedBefore,
+} from './calculation-inputs.js';
+
+export { leaveOverlayFor } from './calculation-inputs.js';
 
 /**
  * Recalculation, and the reconciliation that makes it reliable.
@@ -136,26 +143,15 @@ export const recalculateOne = async (
   const day = AttendanceDay.rehydrate(state);
   const result = calculate({
     attendanceDate: state.attendanceDate,
-    events,
+    events: events.map((event) => pairable(event, resolved.policy.clockSkewToleranceSeconds)),
     expectation: resolved.expectation,
     policy: resolved.policy,
     leave,
     wasApproved: day.wasApproved,
+    ...definedOnly({ approvedAt: state.approvedAt }),
+    employed: await employedOn(dependencies, state),
+    weekWorkedBeforeMinutes: await weekWorkedBefore(transaction, dependencies, state, resolved),
   });
-
-  if (result.inputsDigest === state.inputsDigest && state.calculatedAt !== undefined) {
-    // Nothing moved. The stale mark is cleared so the day leaves the reconciliation queue, and
-    // nothing else about the row changes.
-    day.applyCalculation(
-      result,
-      inputsOf(resolved, state),
-      originOfCurrentRequest(),
-      dependencies.clock.now(),
-    );
-    await dependencies.stores.days.update(transaction, day.snapshot(), state.version);
-    return success(false);
-  }
-
   const now = dependencies.clock.now();
   const applied = day.applyCalculation(
     result,
@@ -164,44 +160,31 @@ export const recalculateOne = async (
     now,
   );
 
-  if (!applied.ok) return refusedBy(applied.error);
+  if (!applied.ok) {
+    if (applied.error.reason !== 'day_locked') return refusedBy(applied.error);
+    // A frozen day whose inputs moved: its figures are already in a payable snapshot, so they stay,
+    // and a human is told rather than the snapshot's basis being rewritten under it (audit H-2).
+    await dependencies.stores.days.update(transaction, day.snapshot(), state.version);
+    await recordExceptions(transaction, dependencies, state, {
+      found: [{ kind: 'late_event_after_approval', severity: 'warning', detail: 'day_locked' }],
+      now,
+    });
+    return success(false);
+  }
 
   await dependencies.stores.days.update(transaction, day.snapshot(), state.version);
+  if (result.inputsDigest === state.inputsDigest && state.calculatedAt !== undefined) {
+    // Nothing moved. The stale mark is cleared so the day leaves the reconciliation queue, and
+    // nothing else about the row changes: not its figures, and not its approval.
+    return success(false);
+  }
+
   transaction.collect(day.pullEvents());
   // Open exceptions from the previous calculation are superseded rather than deleted: what the
   // system thought yesterday is part of why somebody corrected something today.
   await dependencies.stores.exceptions.supersedeOpen(transaction, state.id, now);
   await recordExceptions(transaction, dependencies, state, { found: result.exceptions, now });
   return success(true);
-};
-
-/**
- * The events that count towards the day's arithmetic.
- *
- * Every event on the date is read, then the ones an approved removal took out are dropped. They
- * stay in the table and stay readable; they simply leave the sum, and the correction record says
- * who removed them and why — which is the difference between a corrected record and a deleted one
- * (ADR-0052).
- */
-const countedEvents = async (
-  transaction: Transaction,
-  dependencies: AttendanceDependencies,
-  state: AttendanceDayState,
-): Promise<readonly TimeEventState[]> => {
-  const stored = await dependencies.stores.events.forDay(
-    transaction,
-    state.employmentId,
-    state.attendanceDate,
-  );
-  const removed = new Set(
-    await dependencies.stores.corrections.appliedRemovals(
-      transaction,
-      state.employmentId,
-      state.attendanceDate,
-    ),
-  );
-
-  return stored.filter((event) => !removed.has(event.id));
 };
 
 /** What the calculation found, written as rows a human can work through. */
@@ -256,34 +239,6 @@ const inputsOf = (
   policyVersion: resolved.policy.versionNumber,
   zone: resolved.zone || state.zone,
 });
-
-/**
- * What Leave could say about the day.
- *
- * `known: false` becomes the `unknown` state, and the calculation turns that into
- * `absence_pending_explanation` rather than `absent_unexplained`. Nothing here invents an answer
- * when Leave cannot give one (ADR-0056).
- */
-const leaveOverlayFor = async (
-  dependencies: AttendanceDependencies,
-  state: AttendanceDayState,
-): Promise<LeaveOverlay> => {
-  const coverage: LeaveCoverage = await dependencies.leave.approvedLeaveFor(
-    state.employmentId,
-    state.attendanceDate,
-    state.attendanceDate,
-  );
-
-  if (!coverage.known) return { state: 'unknown', minutes: 0 };
-
-  const day = coverage.days.find((entry) => entry.onDate === state.attendanceDate);
-
-  if (day === undefined) return { state: 'none', minutes: 0 };
-  return {
-    state: 'applied',
-    minutes: day.coverage === 'full_day' ? state.expectedMinutes : (day.minutes ?? 0),
-  };
-};
 
 const reasonOf = (failure: HandlerFailure): string => {
   if (failure.kind === 'rejected') return failure.reason;

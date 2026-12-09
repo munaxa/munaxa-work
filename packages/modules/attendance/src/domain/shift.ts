@@ -89,7 +89,10 @@ export interface DefineShift {
   readonly coreEndLocal?: string;
   readonly graceInMinutes?: number;
   readonly graceOutMinutes?: number;
-  /** Defaults to the span between start and end, less any unpaid break the segments declare. */
+  /**
+   * Defaults to the span between start and end. Left at the default, the calculation reads it as
+   * the work segments' minutes less any unpaid break (`expectedMinutesOf`).
+   */
   readonly expectedMinutes?: number;
   readonly versionNumber?: number;
   readonly metadata?: Metadata;

@@ -96,6 +96,28 @@ export const leaveUnavailable: LeaveDirectoryPort = {
   remoteWorkOn: () => Promise.resolve(false),
 };
 
+/**
+ * Organization's working calendar, as Attendance needs it: the tenant's zone and its public
+ * holidays (audit H, 9 Dec 2026). Before this the zone fell back to UTC for anybody without a
+ * schedule, which put an Amman punch at 01:30 on the previous day, and a public holiday on a
+ * scheduled working day read as an absence.
+ *
+ * Every failure is "no calendar": the schedule's answer stands and the zone falls back as before.
+ */
+export interface AttendanceCalendar {
+  readonly zone?: string;
+  /** Civil dates in the range that are public holidays or company non-working days. */
+  readonly holidays: readonly string[];
+}
+
+export interface AttendanceCalendarPort {
+  calendarFor(
+    unitId: string | undefined,
+    from: string,
+    to: string,
+  ): Promise<AttendanceCalendar | undefined>;
+}
+
 /** The clock, injected so recorded instants are testable. */
 export interface Clock {
   now(): Date;

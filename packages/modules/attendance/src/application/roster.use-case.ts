@@ -1,6 +1,7 @@
-import { success, type Command, type CommandHandler } from '@work/kernel';
+import { success, type Command, type CommandHandler, type Transaction } from '@work/kernel';
 
-import { AttendancePolicy } from '../domain/attendance-policy.js';
+import { AttendancePolicy, type PolicyState } from '../domain/attendance-policy.js';
+import type { AttendanceRejection } from '../domain/attendance-rejection.js';
 import { rosterEntry } from '../domain/roster-entry.js';
 import type { RosterKind, RoundingMode } from '../domain/attendance-vocabulary.js';
 
@@ -11,7 +12,7 @@ import {
   notFound,
   refusedBy,
 } from './attendance-context.js';
-import { DEFAULT_ZONE, zoneFor } from './expectation-resolution.js';
+import { tenantZone, zoneFor } from './expectation-resolution.js';
 import { FAR_FUTURE, markDay } from './assignment.use-case.js';
 import { isUniqueViolation } from './ingest.use-case.js';
 import { AttendancePermissions } from './attendance-permissions.js';
@@ -94,7 +95,7 @@ export const rosterHandler = (
       const zone = await zoneFor(transaction, dependencies, {
         employmentId: command.employmentId,
         onDate: command.onDate,
-        tenantZone: DEFAULT_ZONE,
+        tenantZone: await tenantZone(dependencies, command.onDate),
       });
 
       await markDay(
@@ -132,6 +133,16 @@ export interface DefinePolicyCommand extends Command {
   readonly overtimeThresholdMinutes?: number;
   readonly overtimeRequiresApproval?: boolean;
   readonly absenceBlocksApproval?: boolean;
+  readonly deductUnpunchedBreaks?: boolean;
+  readonly maxIntervalMinutes?: number;
+  readonly overtimeRoundingMinutes?: number;
+  readonly overtimeRoundingMode?: RoundingMode;
+  readonly dailyLimitMinutes?: number;
+  readonly weeklyLimitMinutes?: number;
+  readonly weekStartsOn?: number;
+  readonly nightStartLocal?: string;
+  readonly nightEndLocal?: string;
+  readonly offlineBacklogHours?: number;
   readonly metadata?: Readonly<Record<string, string>>;
 }
 
@@ -199,6 +210,10 @@ export const publishPolicyHandler = (
       if (state === undefined) return notFound<PolicyAffected>('policy');
 
       const policy = AttendancePolicy.rehydrate(state);
+      const guarded = await guardPublishing(transaction, dependencies, state);
+
+      if (guarded !== undefined) return refusedBy<PolicyAffected>(guarded);
+
       const published = policy.publish(currentActor(), dependencies.clock.now());
 
       if (!published.ok) return refusedBy(published.error);
@@ -216,3 +231,53 @@ export const publishPolicyHandler = (
       return success({ policyId: policy.id, code: state.code, status: policy.status });
     }),
 });
+
+/**
+ * What publishing a policy may not do (audit M, 9 Dec 2026).
+ *
+ * - **Reach into a frozen period.** A day already in a payable snapshot keeps the rules it was paid
+ *   under; a policy starting on or before it is refused by name.
+ * - **Overlap another published policy.** Before the audit two could cover one date and which one
+ *   applied depended on the order rows came back in. A policy starting later now ends the one in
+ *   force the day before it starts; one starting on or before it is refused.
+ */
+const guardPublishing = async (
+  transaction: Transaction,
+  dependencies: AttendanceDependencies,
+  state: PolicyState,
+): Promise<AttendanceRejection | undefined> => {
+  const frozen = await dependencies.stores.days.search(transaction, {
+    state: 'locked',
+    fromDate: state.effectiveFrom,
+    ...(state.effectiveTo === undefined ? {} : { toDate: state.effectiveTo }),
+    limit: 1,
+    offset: 0,
+  });
+
+  if (frozen.total > 0) {
+    return {
+      reason: 'policy_reaches_frozen_days',
+      messageKey: 'attendance.rejection.policy_reaches_frozen_days',
+    };
+  }
+
+  const overlapping = (await dependencies.stores.policies.published(transaction)).filter(
+    (other) =>
+      other.id !== state.id &&
+      other.effectiveFrom <= (state.effectiveTo ?? FAR_FUTURE) &&
+      state.effectiveFrom <= (other.effectiveTo ?? FAR_FUTURE),
+  );
+
+  for (const other of overlapping) {
+    if (state.effectiveTo !== undefined && (other.effectiveTo ?? FAR_FUTURE) > state.effectiveTo) {
+      return { reason: 'policy_overlaps', messageKey: 'attendance.rejection.policy_overlaps' };
+    }
+
+    const ended = AttendancePolicy.rehydrate(other);
+    const outcome = ended.endBefore(state.effectiveFrom);
+
+    if (!outcome.ok) return outcome.error;
+    await dependencies.stores.policies.update(transaction, ended.snapshot(), other.version);
+  }
+  return undefined;
+};

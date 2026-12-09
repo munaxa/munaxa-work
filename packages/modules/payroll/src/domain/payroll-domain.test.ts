@@ -205,7 +205,7 @@ describe('calculation', () => {
   });
 
   it('deducts unpaid absence against the already-prorated gross, as its own line', () => {
-    const outcome = calculateEmployment(aRequest({ attendance: { unpaidMinutes: 2 * 1_440 } }));
+    const outcome = calculateEmployment(aRequest({ attendance: { absenceMinutes: 2 * 1_440 } }));
     const result = onlyResult(outcome);
 
     // Two days of a thirty-day month, from a gross of 1000.000.
@@ -214,6 +214,16 @@ describe('calculation', () => {
     expect(result?.net.amountMinor).toBe(1_000_000n - 66_667n);
     // Presence and absence stay separate lines; neither is blended into the other.
     expect(result?.earnings).toHaveLength(1);
+  });
+
+  it('never deducts unpaid break minutes as absence (attendance audit C-2)', () => {
+    // Twenty-two half-hour lunches: Attendance's `unpaidMinutes` are break minutes, not time away.
+    const result = onlyResult(
+      calculateEmployment(aRequest({ attendance: { unpaidMinutes: 22 * 30, absenceMinutes: 0 } })),
+    );
+
+    expect(result?.deductions.some((line) => line.deductionSource === 'unpaid_leave')).toBe(false);
+    expect(result?.net.amountMinor).toBe(1_000_000n);
   });
 
   it('keeps two currencies apart and produces no total across them', () => {
@@ -262,6 +272,9 @@ describe('calculation', () => {
       'attendance_blocking_exceptions',
     );
     // "Leave unknown" is not "no leave" (ADR-0056): an unknown state blocks rather than pays.
+    expect(snapshotBlockers(aSnapshot({ attendance: { daysUnapproved: 3 } }))).toContain(
+      'attendance_days_unapproved',
+    );
     expect(snapshotBlockers(aSnapshot({ attendance: { leaveState: 'unknown' } }))).toContain(
       'attendance_leave_state_unknown',
     );
@@ -306,7 +319,7 @@ describe('calculation', () => {
 
   it('holds its invariants: gross is its lines, net is gross less deductions', () => {
     const result = onlyResult(
-      calculateEmployment(aRequest({ attendance: { unpaidMinutes: 1_440 } })),
+      calculateEmployment(aRequest({ attendance: { absenceMinutes: 1_440 } })),
     );
 
     expect(result).toBeDefined();

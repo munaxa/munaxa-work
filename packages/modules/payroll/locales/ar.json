@@ -144,6 +144,7 @@
     },
     "exception": {
       "attendance_blocking_exceptions": "لدى الحضور استثناءات غير محلولة",
+      "attendance_days_unapproved": "لدى الحضور أيام لم تتم الموافقة عليها",
       "attendance_leave_state_unknown": "تعذّر على الحضور تأكيد الإجازات",
       "attendance_snapshot_missing": "لا توجد لقطة حضور مجمّدة",
       "compensation_missing": "لا توجد تعويضات لهذه الفترة",

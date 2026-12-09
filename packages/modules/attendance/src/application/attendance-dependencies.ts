@@ -2,7 +2,12 @@ import type { PermissionChecker, UnitOfWork } from '@work/kernel';
 
 import type { AttendanceAudiencePort } from './attendance-audience-port.js';
 import type { AttendanceStores } from './attendance-ports.js';
-import type { Clock, EmploymentDirectoryPort, LeaveDirectoryPort } from './cross-module-ports.js';
+import type {
+  AttendanceCalendarPort,
+  Clock,
+  EmploymentDirectoryPort,
+  LeaveDirectoryPort,
+} from './cross-module-ports.js';
 
 /**
  * Everything this module's use cases need, injected once.
@@ -38,6 +43,8 @@ export interface AttendanceDependencies {
   readonly employment: EmploymentDirectoryPort;
   readonly leave: LeaveDirectoryPort;
   readonly clock: Clock;
+  /** The tenant's zone and holidays. Absent: no holidays, and the zone falls back to UTC. */
+  readonly calendar?: AttendanceCalendarPort;
   /** Who "me" is for self-service (`me/attendance`). Absent: nobody, every own read is empty. */
   readonly audience?: AttendanceAudiencePort;
 

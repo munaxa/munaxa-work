@@ -14,7 +14,8 @@
       "import_too_large": "That batch holds more rows than one request can carry. Split the file.",
       "export_too_large": "That range holds more days than one export can carry. Narrow the dates.",
       "no_own_employment": "Your sign-in is not linked to an employment in this company yet. Ask HR to link it.",
-      "site_rule_changed": "This person’s rule was just changed by someone else. Read it again."
+      "site_rule_changed": "This person’s rule was just changed by someone else. Read it again.",
+      "days_not_approved": "A day in this period has not been approved yet. Approve every day before freezing."
     },
     "correction": {
       "add_event": "Add a punch",
@@ -67,7 +68,7 @@
       "early_departure": "Left early.",
       "absence_pending_explanation": "Absent, and leave cannot yet be checked.",
       "absent_unexplained": "Absent, with no leave approved.",
-      "unscheduled_attendance": "Attended on a day nobody was expected.",
+      "unscheduled_attendance": "Worked on a day with no schedule or rota.",
       "rest_day_work": "Worked on a rest day.",
       "holiday_work": "Worked on a holiday.",
       "duplicate_punch": "Two punches of the same kind, moments apart.",
@@ -75,7 +76,11 @@
       "clock_skew": "The device clock disagreed with the server's.",
       "overtime_candidate": "Worked beyond the expected day.",
       "undertime": "Worked less than the expected day.",
-      "late_event_after_approval": "A punch arrived after this day was signed off."
+      "late_event_after_approval": "A punch arrived after this day was signed off.",
+      "missing_break_end": "A break was started and never ended.",
+      "daily_limit_exceeded": "Worked past the daily working-time limit.",
+      "weekly_limit_exceeded": "Worked past the weekly working-time limit.",
+      "worked_on_leave": "Worked on a day of approved full-day leave."
     },
     "exceptionState": {
       "open": "Open",
@@ -208,7 +213,10 @@
       "unpaid": "Unpaid",
       "version": "Version",
       "workedMinutes": "Worked",
-      "zone": "Time zone"
+      "zone": "Time zone",
+      "rawWorkedMinutes": "Worked before rounding",
+      "nightMinutes": "Worked at night",
+      "unpaidBreak": "Unpaid break"
     },
     "leave": {
       "none": "No leave",
@@ -290,7 +298,16 @@
       "work_site_place_invalid": "Choose the work site’s place on the map.",
       "work_site_radius_invalid": "The area’s radius must be between {min} and {max} metres.",
       "site_rule_for_yourself": "You cannot set your own clock-in rule. Ask another HR colleague.",
-      "correction_own_day": "You cannot correct your own attendance. Ask for a correction instead, and someone else decides it."
+      "correction_own_day": "You cannot correct your own attendance. Ask for a correction instead, and someone else decides it.",
+      "day_locked": "This day is in a frozen payroll period. Correct it in the next period instead.",
+      "event_too_old": "This punch is older than the policy accepts from an offline or imported source.",
+      "night_window_incomplete": "A night window needs both a start and an end.",
+      "policy_overlaps": "Another published policy already covers part of these dates.",
+      "policy_reaches_frozen_days": "This policy would change days already frozen for payroll. Start it after the frozen period.",
+      "approve_own_day": "You cannot approve your own attendance day. Another person must approve it.",
+      "own_punch_after_the_fact": "You cannot enter or import punches for yourself. Use your own clock-in, or ask HR to correct your day.",
+      "correction_time_outside_day": "The corrected time must fall on that attendance day (from 12 hours before it starts to 12 hours after it ends).",
+      "resolve_own_exception": "You cannot resolve or waive an exception on your own day. Another person must do it."
     },
     "roster": {
       "holiday": "Holiday",

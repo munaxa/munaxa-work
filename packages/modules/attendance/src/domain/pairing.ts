@@ -19,6 +19,16 @@ export interface PairableEvent {
   readonly kind: EventKind;
   readonly occurredAt: Date;
   readonly supersedesEventId?: string;
+  /** When the server accepted it. Read to tell a punch that arrived after a sign-off (audit). */
+  readonly receivedAt?: Date;
+  readonly source?: string;
+  /** True when the client's time was disbelieved and the server's receipt used instead. */
+  readonly timedByServer?: boolean;
+  /**
+   * Set when the person's own device said "offline" and its time was believed beyond the tolerance:
+   * how far it was from the server's receipt, in seconds (security review H-1).
+   */
+  readonly selfReportedSkewSeconds?: number;
 }
 
 export interface Interval {
@@ -37,6 +47,15 @@ export interface Pairing {
   readonly unmatched: readonly PairableEvent[];
   /** Events that could not be placed at all — a break outside any shift, for instance. */
   readonly invalid: readonly PairableEvent[];
+  /** Breaks started and never ended. Their own exception, not a missing clock-out (audit M-1). */
+  readonly openBreaks: readonly PairableEvent[];
+  /**
+   * A second punch of the same kind inside the policy's duplicate window: a double press or a
+   * second reader. Kept in the table and named for a human; left out of the arithmetic (audit F5).
+   */
+  readonly duplicates: readonly PairableEvent[];
+  /** Worked intervals longer than any real one can be. Not counted, and the day is blocked (C-1). */
+  readonly tooLong: readonly Interval[];
   readonly firstIn?: Date;
   readonly lastOut?: Date;
 }
@@ -65,20 +84,40 @@ export const live = (events: readonly PairableEvent[]): readonly PairableEvent[]
  * break somebody took, it is a punch that makes no sense, and calling it one would silently deduct
  * time from a day nobody worked.
  */
-export const pair = (events: readonly PairableEvent[]): Pairing => {
-  const result: Accumulated = { work: [], breaks: [], unmatched: [], invalid: [] };
+export interface PairingRules {
+  /** Same-kind punches this close together are one punch twice. 0 turns the check off. */
+  readonly duplicateWindowSeconds?: number;
+  /** A worked interval longer than this is not counted. Absent: no limit. */
+  readonly maxIntervalMinutes?: number;
+}
+
+export const pair = (events: readonly PairableEvent[], rules: PairingRules = {}): Pairing => {
+  const ordered = live(events);
+  const duplicates =
+    rules.duplicateWindowSeconds === undefined || rules.duplicateWindowSeconds <= 0
+      ? []
+      : nearDuplicates(ordered, rules.duplicateWindowSeconds);
+  const repeated = new Set(duplicates.map((event) => event.id));
+  const counted = ordered.filter((event) => !repeated.has(event.id));
+  const result: Accumulated = { work: [], breaks: [], unmatched: [], invalid: [], openBreaks: [] };
   let open: OpenPunches = {};
 
-  for (const event of live(events)) {
+  for (const event of counted) {
     open = absorb(event, open, result);
   }
   // A punch still open at the end of the day is a missing one. Nothing is invented to close it: a
   // day whose end is unknown has no defensible worked figure, and inventing a clock-out at the
   // shift's end would put a number nobody can justify into a payable snapshot.
   if (open.work !== undefined) result.unmatched.push(open.work);
-  if (open.break !== undefined) result.unmatched.push(open.break);
+  if (open.break !== undefined) result.openBreaks.push(open.break);
 
-  return { ...result, ...boundsOf(live(events)) };
+  const limit = rules.maxIntervalMinutes;
+  const tooLong =
+    limit === undefined ? [] : result.work.filter((interval) => interval.minutes > limit);
+  const work =
+    tooLong.length === 0 ? result.work : result.work.filter((one) => !tooLong.includes(one));
+
+  return { ...result, work, duplicates, tooLong, ...boundsOf(counted) };
 };
 
 /** What is still open as the day is walked. Replaced rather than mutated, one punch at a time. */
@@ -92,6 +131,7 @@ interface Accumulated {
   readonly breaks: Interval[];
   readonly unmatched: PairableEvent[];
   readonly invalid: PairableEvent[];
+  readonly openBreaks: PairableEvent[];
 }
 
 /**
@@ -110,7 +150,7 @@ const absorb = (event: PairableEvent, open: OpenPunches, result: Accumulated): O
 const absorbWork = (event: PairableEvent, open: OpenPunches, result: Accumulated): OpenPunches => {
   // A break left open by a clock-in or a clock-out is an unmatched punch either way: nobody
   // recorded coming back, and closing it at the departure would credit the break as worked time.
-  if (open.break !== undefined) result.unmatched.push(open.break);
+  if (open.break !== undefined) result.openBreaks.push(open.break);
 
   if (event.kind === 'clock_in') {
     // A second clock-in without a clock-out leaves the first unmatched rather than silently
@@ -132,7 +172,7 @@ const absorbBreak = (event: PairableEvent, open: OpenPunches, result: Accumulate
       result.invalid.push(event);
       return open;
     }
-    if (open.break !== undefined) result.unmatched.push(open.break);
+    if (open.break !== undefined) result.openBreaks.push(open.break);
     return { work: open.work, break: event };
   }
   if (open.break === undefined) {

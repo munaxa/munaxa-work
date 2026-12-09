@@ -127,6 +127,14 @@ export const EXCEPTION_KINDS = [
   'undertime',
   /** An event arrived after somebody signed the day off. A human decides; nothing is auto-voided. */
   'late_event_after_approval',
+  /** A break was started and never ended. Not a missing clock-out: the day itself may be closed. */
+  'missing_break_end',
+  /** More worked time in one day than the policy's daily limit (Jordan: Labour Law Art. 56). */
+  'daily_limit_exceeded',
+  /** More worked time in one week than the policy's weekly limit (Jordan: Labour Law Art. 56). */
+  'weekly_limit_exceeded',
+  /** Approved full-day leave on a day that also has worked time: leave taken and work done. */
+  'worked_on_leave',
 ] as const;
 export type ExceptionKind = (typeof EXCEPTION_KINDS)[number];
 

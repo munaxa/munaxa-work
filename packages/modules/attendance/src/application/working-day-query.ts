@@ -1,5 +1,6 @@
 import { success, type Query, type QueryHandler } from '@work/kernel';
 
+import { expectedMinutesOf } from '../domain/shift-time.js';
 import { AttendancePermissions } from './attendance-permissions.js';
 import { DEFAULT_ZONE, resolveExpectation } from './expectation-resolution.js';
 import type { AttendanceDependencies } from './attendance-dependencies.js';
@@ -107,7 +108,11 @@ const expectedOn = (
 ): ExpectedWorkingDayView => ({
   onDate,
   expected: resolved.expectation.dayKind === 'working',
-  expectedMinutes: resolved.expectation.shift?.expectedMinutes ?? 0,
+  // The same figure the calculation expects: work less unpaid breaks where nothing was authored.
+  expectedMinutes:
+    resolved.expectation.dayKind === 'working' && resolved.expectation.shift !== undefined
+      ? expectedMinutesOf(resolved.expectation.shift, resolved.expectation.segments)
+      : 0,
   dayKind: resolved.expectation.dayKind,
   zone: resolved.expectation.zone === '' ? DEFAULT_ZONE : resolved.expectation.zone,
 });
