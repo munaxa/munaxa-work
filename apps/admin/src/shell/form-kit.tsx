@@ -241,10 +241,7 @@ const SIGN_IN_AGAIN = new Set([
   'admin.problem.setupCodeReauthenticate',
 ]);
 
-const withCounts = (
-  text: string,
-  counts: Readonly<Record<string, number>> | undefined,
-): string =>
+const withCounts = (text: string, counts: Readonly<Record<string, number>> | undefined): string =>
   counts === undefined
     ? text
     : text.replace(/\{([a-zA-Z]+)\}/g, (whole, name: string) =>

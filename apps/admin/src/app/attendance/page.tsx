@@ -213,7 +213,12 @@ const AttendancePage = async ({ searchParams }: PageProps): Promise<ReactNode> =
               awaiting={register.dashboard?.awaitingRecalculation}
               action={recalculate}
             />
-            <ViewTabs t={t} language={language} current={view} />
+            <ViewTabs
+              t={t}
+              language={language}
+              current={view}
+              workSites={holds(profile, 'attendance.policy.manage')}
+            />
             <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
               <div className="min-w-0">
                 <ViewBody t={t} language={language} view={view} register={register} jobs={jobs} />

@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { browserCookies, signedIn } from '../test/setup';
 import { translator } from '../shell/locale';
-import { DESTINATIONS, hrefIn, labelOf } from '../shell/navigation';
+import { DESTINATIONS, PAGE_BUTTONS, hrefIn, labelOf } from '../shell/navigation';
 
 import homePage from './page';
 
@@ -38,7 +38,9 @@ describe('the home screen', () => {
   it('links to every screen the portal has', async () => {
     const markup = await render();
 
-    for (const destination of DESTINATIONS) {
+    // Attendance's parts are buttons on its own page (owner test 9 Dec), not rail links.
+    const onPage = new Set(PAGE_BUTTONS.map((button) => button.key));
+    for (const destination of DESTINATIONS.filter((entry) => !onPage.has(entry.key))) {
       const href = escaped(hrefIn(destination.href, 'en'));
       expect([destination.key, markup.includes(`href="${href}"`)]).toEqual([destination.key, true]);
       expect([destination.key, markup.includes(escaped(en(labelOf(destination))))]).toEqual([

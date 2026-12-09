@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import type { WorkSitesView } from '@work/attendance/contracts';
 
 import { CheckingNotice, PeopleRules, SiteForm, SitesList } from '../../../attendance/work-sites';
+import { ViewTabs } from '../../../attendance/workspace';
 import { apiRead } from '../../../shell/api-request';
 import { jobPeople } from '../../../shell/choices';
 import { FlashBanner, ReadOnlyNote } from '../../../shell/form-kit';
@@ -54,6 +55,8 @@ const WorkSitesPage = async ({ searchParams }: PageProps): Promise<ReactNode> =>
         <h1 className="text-2xl font-semibold">{t('admin.workSites.title')}</h1>
         <p className="text-sm text-muted-foreground">{t('admin.workSites.lead')}</p>
       </header>
+
+      <ViewTabs t={t} language={language} current="workSites" workSites />
 
       <FlashBanner flash={context.flash} language={language} />
 

@@ -238,12 +238,20 @@ describe('the permission behind each screen', () => {
   });
 
   it('sends a folder to the first screen inside it that the person may open', () => {
-    const menu = navigationFor(['attendance.policy.manage']);
-    const attendance = menu[0]?.destinations[0];
+    const menu = navigationFor(['leave.policy.manage']);
+    const leave = menu[0]?.destinations[0];
 
-    expect(attendance?.key).toBe('attendanceFolder');
-    expect(attendance?.href).toBe('/attendance/work-sites');
-    expect(attendance?.children?.map((entry) => entry.key)).toEqual(['workSites']);
+    expect(leave?.key).toBe('leaveFolder');
+    expect(leave?.href).toBe('/leave/claims');
+    expect(leave?.children?.map((entry) => entry.key)).toEqual(['claims', 'leaveSetup']);
+  });
+
+  it('shows Attendance once: its parts are buttons on the page (owner test 9 Dec)', () => {
+    const time = NAVIGATION.find((section) => section.key === 'time');
+    const attendance = time?.destinations.find((entry) => entry.key === 'attendance');
+
+    expect(attendance?.children).toBeUndefined();
+    expect(attendance?.href).toBe('/attendance');
   });
 
   it('offers a New action only to somebody holding the permission its form needs', () => {
@@ -270,9 +278,9 @@ describe('the current screen', () => {
 
   it('marks the most specific screen: a sub-page over its parent, a view over the default', () => {
     expect(current('/attendance')).toBe('attendance');
-    expect(current('/attendance', 'days')).toBe('attendanceDays');
-    expect(current('/attendance', 'setup')).toBe('attendanceRota');
-    expect(current('/attendance/work-sites')).toBe('workSites');
+    // Attendance's parts are buttons on its page, so the rail keeps Attendance marked in all of them.
+    expect(current('/attendance', 'days')).toBe('attendance');
+    expect(current('/attendance/work-sites')).toBe('attendance');
     expect(current('/attendance/days/0190/2026-12-06')).toBe('attendance');
     expect(current('/organization')).toBe('organization');
     expect(current('/organization/setup')).toBe('organizationSetup');
@@ -284,19 +292,19 @@ describe('the current screen', () => {
   });
 
   it('names the folder a screen sits in', () => {
-    expect(folderOf(NAVIGATION, 'workSites')?.key).toBe('attendanceFolder');
+    expect(folderOf(NAVIGATION, 'claims')?.key).toBe('leaveFolder');
     expect(folderOf(NAVIGATION, 'approvals')).toBeUndefined();
   });
 
   it('keeps a folder current while any screen inside it is', () => {
-    const attendance = NAVIGATION.flatMap((section) => section.destinations).find(
-      (entry) => entry.key === 'attendanceFolder',
+    const leave = NAVIGATION.flatMap((section) => section.destinations).find(
+      (entry) => entry.key === 'leaveFolder',
     );
 
-    expect(attendance).toBeDefined();
-    if (attendance === undefined) return;
-    expect(isCurrent(attendance, '/attendance/work-sites')).toBe(true);
-    expect(isCurrent(attendance, '/leave')).toBe(false);
+    expect(leave).toBeDefined();
+    if (leave === undefined) return;
+    expect(isCurrent(leave, '/leave/claims')).toBe(true);
+    expect(isCurrent(leave, '/attendance')).toBe(false);
   });
 
   it('adds the language to an address without losing its view or its section', () => {

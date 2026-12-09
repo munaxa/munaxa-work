@@ -24,9 +24,11 @@ const TURNS = 10;
 const NO_POLICY = 'attendance.rejection.no_policy_in_force';
 
 interface Tally {
-  done: number;
+  readonly done: number[];
   readonly failed: Map<string, string>;
 }
+
+const doneOf = (tally: Tally): number => tally.done.reduce((sum, value) => sum + value, 0);
 
 const recalculateInTurns = async (tally: Tally): Promise<WriteOutcome<Recalculated>> => {
   let first: WriteOutcome<Recalculated> = { kind: 'failed', status: 0 };
@@ -35,7 +37,7 @@ const recalculateInTurns = async (tally: Tally): Promise<WriteOutcome<Recalculat
     if (turn === 0) first = outcome;
     if (outcome.kind !== 'ok' || outcome.value === undefined) break;
     const value = outcome.value;
-    tally.done += value.recalculated + value.unchanged;
+    tally.done.push(value.recalculated + value.unchanged);
     for (const failure of value.failures) tally.failed.set(failure.attendanceDayId, failure.reason);
     // A turn that cleared nothing new is the last: what is left failed and stays marked.
     if (value.recalculated + value.unchanged === 0 || value.examined < 200) break;
@@ -69,15 +71,16 @@ const onlyNoPolicy = (tally: Tally): boolean =>
 
 export const recalculateAttendance = async (form: FormData): Promise<void> => {
   const back = backOf(form);
-  const tally: Tally = { done: 0, failed: new Map() };
+  const tally: Tally = { done: [], failed: new Map() };
   const first = await recalculateInTurns(tally);
   if (first.kind !== 'ok') return finish(first, back, 'admin.result.attendanceRecalculated');
 
-  if (tally.done === 0 && onlyNoPolicy(tally) && (await publishInertRules())) {
+  if (doneOf(tally) === 0 && onlyNoPolicy(tally) && (await publishInertRules())) {
     tally.failed.clear();
     await recalculateInTurns(tally);
   }
-  const { done, failed } = tally;
+  const done = doneOf(tally);
+  const { failed } = tally;
 
   // Owner test 9 Dec: the button "did nothing" because every day failed (no attendance policy
   // published) and the screen still said "being recalculated". Now it says what happened and why.

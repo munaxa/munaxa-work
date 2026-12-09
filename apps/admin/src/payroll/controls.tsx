@@ -65,9 +65,7 @@ export const RunPayrollSection = ({
 }): ReactNode => {
   if (!holds(profile, CALCULATE)) return null;
   const waiting = (periodId: string): PayrollRunView | undefined =>
-    runs?.items.find(
-      (run) => run.payrollPeriodId === periodId && WAITING_RUN.has(run.status),
-    );
+    runs?.items.find((run) => run.payrollPeriodId === periodId && WAITING_RUN.has(run.status));
   const open = (periods?.items ?? []).filter((period) => period.status === 'open');
   if (open.length === 0) return null;
   const back = `/payroll?lang=${language}`;

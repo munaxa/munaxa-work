@@ -82,11 +82,7 @@ export const PeriodsSection = ({
             <Cell>
               <Isolated>{day(period.paymentDate)}</Isolated>
             </Cell>
-            <GroupName
-              groupId={period.payrollGroupId}
-              groups={groups}
-              language={language}
-            />
+            <GroupName groupId={period.payrollGroupId} groups={groups} language={language} />
           </Row>
         ))}
       </Rows>
