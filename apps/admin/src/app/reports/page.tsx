@@ -2,12 +2,12 @@ import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import type { PayrollPeriodView, PayrollRunView } from '@work/payroll/contracts';
 
-import { reportsFor } from '../../reports/catalogue';
+import { byEmployee, reportsFor } from '../../reports/catalogue';
 import { companyToday } from '../../reports/dates';
 import { ReportsPage } from '../../reports/reports-page';
 import { shortDate } from '../../reports/cells';
 import { apiRead } from '../../shell/api-request';
-import { unitChoices } from '../../shell/choices';
+import { employmentChoices, unitChoices } from '../../shell/choices';
 import type { Choice } from '../../shell/form-kit';
 import { directionOf } from '../../shell/locale';
 import { pageContext, type SearchParameters } from '../../shell/page-context';
@@ -55,9 +55,10 @@ const Reports = async ({ searchParams }: PageProps): Promise<ReactNode> => {
   const { language, t, profile } = context;
   const reports = reportsFor(profile?.grants ?? []);
   const needsRuns = reports.some((report) => report.input === 'run');
-  const [departments, runs] = await Promise.all([
+  const [departments, runs, employees] = await Promise.all([
     reports.length === 0 ? Promise.resolve([]) : unitChoices(language),
     needsRuns ? runChoices(t) : Promise.resolve([]),
+    reports.some(byEmployee) ? employmentChoices(language) : Promise.resolve([]),
   ]);
   const code = context.parameter('problem');
   const report = context.parameter('report');
@@ -73,6 +74,7 @@ const Reports = async ({ searchParams }: PageProps): Promise<ReactNode> => {
         language={language}
         reports={reports}
         departments={departments}
+        employees={employees}
         runs={runs}
         today={companyToday()}
         {...(code === undefined

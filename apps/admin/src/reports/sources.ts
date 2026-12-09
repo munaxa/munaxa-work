@@ -185,6 +185,8 @@ export interface Workforce {
   /** The units of the chosen department and everything under it, or nothing for all. */
   readonly scope?: ReadonlySet<string>;
   readonly departmentName?: string;
+  /** The one employee the reader chose, or nothing for everybody in scope. */
+  readonly only?: string;
 }
 
 const subtreeOf = (nodes: readonly OrganizationTreeNode[], into: Set<string>): void => {
@@ -278,7 +280,11 @@ const namesOf = async (
  */
 export const loadWorkforce = async (
   language: Language,
-  { asOf, unitId }: { readonly asOf?: string; readonly unitId?: string } = {},
+  {
+    asOf,
+    unitId,
+    employmentId,
+  }: { readonly asOf?: string; readonly unitId?: string; readonly employmentId?: string } = {},
 ): Promise<Workforce> => {
   const [jobs, names, scope] = await Promise.all([
     allPages<EmploymentView>(`/employments${asOfQuery(asOf, '?')}`),
@@ -295,13 +301,15 @@ export const loadWorkforce = async (
     cut: jobs?.cut === true,
     ...(scope === undefined ? {} : { scope }),
     ...(unitId === undefined ? {} : { departmentName: names.units.get(unitId) ?? '' }),
+    ...(employmentId === undefined ? {} : { only: employmentId }),
   };
 };
 
 /** Whether an employee is inside the chosen department (always, when none was chosen). */
 export const inScope = (workforce: Workforce, employee: Employee | undefined): boolean =>
-  workforce.scope === undefined ||
-  (employee?.unitId !== undefined && workforce.scope.has(employee.unitId));
+  (workforce.only === undefined || employee?.employmentId === workforce.only) &&
+  (workforce.scope === undefined ||
+    (employee?.unitId !== undefined && workforce.scope.has(employee.unitId)));
 
 /** The employees in scope. */
 export const scoped = (workforce: Workforce): readonly Employee[] =>
@@ -310,7 +318,9 @@ export const scoped = (workforce: Workforce): readonly Employee[] =>
 /** Whether a record about an employment belongs in the report. Unknown jobs only without a filter. */
 export const employmentInScope = (workforce: Workforce, employmentId: string): boolean => {
   const employee = workforce.byEmployment.get(employmentId);
-  return employee === undefined ? workforce.scope === undefined : inScope(workforce, employee);
+  return employee === undefined
+    ? workforce.scope === undefined && workforce.only === undefined
+    : inScope(workforce, employee);
 };
 
 /** Employed on a date: started on or before it and not ended before it. */
@@ -332,10 +342,15 @@ export const listOf = <TItem>(
 
 /** The workforce for a report: on `asOf`, inside the department the reader chose. */
 export const workforceFor = (
-  request: { readonly language: Language; readonly unitId?: string },
+  request: {
+    readonly language: Language;
+    readonly unitId?: string;
+    readonly employmentId?: string;
+  },
   asOf?: string,
 ): Promise<Workforce> =>
   loadWorkforce(request.language, {
     ...(asOf === undefined ? {} : { asOf }),
     ...(request.unitId === undefined ? {} : { unitId: request.unitId }),
+    ...(request.employmentId === undefined ? {} : { employmentId: request.employmentId }),
   });

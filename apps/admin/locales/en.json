@@ -1564,7 +1564,10 @@
         "run": "Pay run",
         "noRuns": "No pay runs yet",
         "chooseRun": "Choose a pay run",
-        "upTo62": "Up to 62 days at a time."
+        "upTo62": "Up to 62 days at a time.",
+        "employee": "Employee",
+        "allEmployees": "All employees",
+        "employeeHint": "Choose one person to get the same report with only their rows."
       },
       "problem": {
         "unauthenticated": "You are signed out. Sign in again, then download the report.",

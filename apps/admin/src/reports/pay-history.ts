@@ -75,7 +75,12 @@ export const loadPayHistory = async (request: ReportRequest): Promise<PayHistory
   return {
     runs: chosen.map((c) => c.run),
     paid: chosen.flatMap((c, i) =>
-      (lists[i]?.items ?? []).map((item) => ({ ...item, period: c.period })),
+      (lists[i]?.items ?? [])
+        .filter(
+          (item) =>
+            request.employmentId === undefined || item.result.employmentId === request.employmentId,
+        )
+        .map((item) => ({ ...item, period: c.period })),
     ),
     workforce,
     cut: [runs, periods, ...lists, workforce].some((read) => read?.cut === true),

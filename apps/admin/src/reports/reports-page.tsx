@@ -4,7 +4,7 @@ import { Alert, Button, Card } from '@munaxa/ui';
 import type { Choice } from '../shell/form-kit';
 import { FieldRow, SelectInput, TextInput } from '../shell/form-kit';
 import type { Language, Translate } from '../shell/locale';
-import { REPORT_GROUPS, type ReportDefinition, type ReportGroup } from './catalogue';
+import { byEmployee, REPORT_GROUPS, type ReportDefinition, type ReportGroup } from './catalogue';
 import { addDays } from './request';
 
 /**
@@ -21,6 +21,8 @@ export interface ReportsPageProps {
   readonly language: Language;
   readonly reports: readonly ReportDefinition[];
   readonly departments: readonly Choice[];
+  /** Every employee, for the one-employee choice (owner ask, 9 Dec 2026). */
+  readonly employees: readonly Choice[];
   readonly runs: readonly Choice[];
   readonly today: string;
   /** A refusal from the last download, and which report it was about. */
@@ -77,6 +79,26 @@ const RunField = ({
     }
   />
 );
+
+/** One employee, or everybody: the same report with only that person's rows. */
+const EmployeeField = ({
+  t,
+  report,
+  employees,
+}: {
+  readonly t: Translate;
+  readonly report: ReportDefinition;
+  readonly employees: readonly Choice[];
+}): ReactNode =>
+  byEmployee(report) && employees.length > 0 ? (
+    <SelectInput
+      name="employee"
+      label={t('admin.reports.field.employee')}
+      choices={employees}
+      placeholder={t('admin.reports.field.allEmployees')}
+      hint={t('admin.reports.field.employeeHint')}
+    />
+  ) : null;
 
 const Fields = ({
   t,
@@ -139,6 +161,7 @@ const ReportCard = ({
   language,
   report,
   departments,
+  employees,
   runs,
   today,
   problem,
@@ -163,6 +186,7 @@ const ReportCard = ({
       <form method="get" action={`/reports/${report.id}`} className="flex flex-col gap-4">
         <input type="hidden" name="lang" value={language} />
         <Fields t={t} report={report} departments={departments} runs={runs} today={today} />
+        <EmployeeField t={t} report={report} employees={employees} />
         <div>
           <Button type="submit" disabled={report.input === 'run' && runs.length === 0}>
             {t('admin.reports.download')}

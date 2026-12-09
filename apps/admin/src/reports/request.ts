@@ -1,5 +1,5 @@
 import type { Language, Translate } from '../shell/locale';
-import type { ReportDefinition } from './catalogue';
+import { byEmployee, type ReportDefinition } from './catalogue';
 
 /**
  * What the reader asked for, checked before anything is read.
@@ -17,6 +17,10 @@ export interface ReportRequest {
   /** The snapshot date again, or the period's last day. */
   readonly to: string;
   readonly unitId?: string;
+  /** One employee the reader chose (owner ask, 9 Dec 2026): only their rows. */
+  readonly employmentId?: string;
+  /** That employee as the heading names them: number and name. */
+  readonly employeeLabel?: string;
   readonly runId?: string;
   /** The company, as the session names it, for the title block. */
   readonly company?: string;
@@ -57,6 +61,7 @@ export interface RawParameters {
   readonly asOf?: string | undefined;
   readonly unit?: string | undefined;
   readonly run?: string | undefined;
+  readonly employee?: string | undefined;
 }
 
 export type Parsed =
@@ -65,6 +70,7 @@ export type Parsed =
       readonly from: string;
       readonly to: string;
       readonly unitId?: string;
+      readonly employmentId?: string;
       readonly runId?: string;
     }
   | { readonly kind: 'problem'; readonly problem: RequestProblem };
@@ -79,13 +85,21 @@ const parsePeriod = (
   return { from, to };
 };
 
+/** The department and the one employee the reader chose, where the report takes them. */
+const whoOf = (
+  report: ReportDefinition,
+  raw: RawParameters,
+): { readonly unitId?: string; readonly employmentId?: string } => ({
+  ...(report.byDepartment && isIdentifier(raw.unit) ? { unitId: raw.unit } : {}),
+  ...(byEmployee(report) && isIdentifier(raw.employee) ? { employmentId: raw.employee } : {}),
+});
+
 export const parseRequest = (
   report: ReportDefinition,
   raw: RawParameters,
   today: string,
 ): Parsed => {
-  const unitId = report.byDepartment && isIdentifier(raw.unit) ? raw.unit : undefined;
-  const unit = unitId === undefined ? {} : { unitId };
+  const unit = whoOf(report, raw);
 
   if (report.input === 'asOf') {
     const asOf = isCivilDate(raw.asOf) ? raw.asOf : today;
@@ -93,7 +107,7 @@ export const parseRequest = (
   }
   if (report.input === 'run') {
     return isIdentifier(raw.run)
-      ? { kind: 'ok', from: today, to: today, runId: raw.run }
+      ? { kind: 'ok', from: today, to: today, runId: raw.run, ...unit }
       : { kind: 'problem', problem: 'run' };
   }
   const period = parsePeriod(report, report.input === 'ahead' ? today : raw.from, raw.to);
