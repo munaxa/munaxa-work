@@ -3,7 +3,7 @@ import { success, uuidV7, type Command, type CommandHandler } from '@work/kernel
 import { recordDecision, reverseDecision } from '../domain/payroll-approval.js';
 import { approveRun } from '../domain/payroll-run.js';
 import { conflicted, currentActor, refusedBy } from './payroll-context.js';
-import { reviewDigestOf } from './review-items.js';
+import { reviewDigestOf } from './review-port.js';
 import { PayrollPermissions } from './payroll-permissions.js';
 import type { PayrollDependencies } from './payroll-dependencies.js';
 

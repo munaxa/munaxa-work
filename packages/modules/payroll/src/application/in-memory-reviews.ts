@@ -1,4 +1,4 @@
-import { reviewCodesOf, type ReviewItem, type ReviewStore } from './review-items.js';
+import { reviewCodesOf, type ReviewItem, type ReviewStore } from './review-port.js';
 import type { Tables } from './in-memory-tables.js';
 
 /** The in-memory twin of `review-items.query.ts`. */

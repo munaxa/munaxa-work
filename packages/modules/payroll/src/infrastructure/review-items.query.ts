@@ -1,6 +1,6 @@
 import type { Transaction } from '@work/kernel';
 
-import type { ReviewItem, ReviewStore } from '../application/review-items.js';
+import type { ReviewItem, ReviewStore } from '../application/review-port.js';
 
 /**
  * The review codes on a run's lines, one row per result (independent payroll audit 9 Dec, finding

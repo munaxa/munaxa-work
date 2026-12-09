@@ -18,7 +18,7 @@ import type { StatutoryProfileFacts, StatutoryProfileRecord } from '../domain/st
 import type { BankAccountStore } from './bank-account-port.js';
 import type { CompanyLogoStore } from './company-logo-port.js';
 import type { LoanRepaymentStore } from './loan-repayment-port.js';
-import type { ReviewStore } from './review-items.js';
+import type { ReviewStore } from './review-port.js';
 
 /**
  * What the application layer needs from persistence, stated as interfaces it owns.
