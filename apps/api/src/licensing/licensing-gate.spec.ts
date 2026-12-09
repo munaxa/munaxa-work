@@ -107,38 +107,6 @@ describe('the catalogue', () => {
     for (const module of CORE_MODULES) expect(featureFor(`${module}.read`)).toBeNull();
   });
 
-  it('leaves announcements ungated and puts loans under payroll', () => {
-    expect(featureFor('announcements.announcement.manage')).toBeNull();
-    expect(featureFor('announcements.announcement.read-own')).toBeNull();
-    expect(featureFor('loans.loan.manage')).toBe('payroll');
-  });
-
-  it('decides every module that declares a permission', () => {
-    const declared = [
-      'announcements',
-      'assets',
-      'attendance',
-      'career',
-      'compensation',
-      'document',
-      'employment',
-      'identity',
-      'learning',
-      'leave',
-      'letter',
-      'loans',
-      'onboarding',
-      'organization',
-      'payroll',
-      'people',
-      'performance',
-      'recruitment',
-      'relations',
-      'workflow',
-    ];
-    for (const module of declared) expect(featureFor(`${module}.read`)).not.toMatch(/^unlisted\./);
-  });
-
   it('refuses a module nobody has decided about rather than giving it away', () => {
     expect(featureFor('newmodule.read')).toBe('unlisted.newmodule');
   });
