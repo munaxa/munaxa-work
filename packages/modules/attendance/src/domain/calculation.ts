@@ -1,15 +1,7 @@
-import { roundMinutes, roundWith, type PolicyState } from './attendance-policy.js';
-import {
-  addDays,
-  isExpectedToWork,
-  type DayKind,
-  type ExceptionKind,
-  type ExceptionSeverity,
-  type LeaveState,
-} from './attendance-vocabulary.js';
-import { pair, type PairableEvent, type Pairing } from './pairing.js';
+import { roundMinutes, roundWith } from './attendance-policy.js';
+import { addDays, isExpectedToWork } from './attendance-vocabulary.js';
+import { pair, type Pairing } from './pairing.js';
 import type { SegmentState, ShiftState } from './shift.js';
-import type { RosterEntryState } from './roster-entry.js';
 import { dateWithinShift, expectedMinutesOf, spanMinutes } from './shift-time.js';
 import {
   completeness,
@@ -19,7 +11,23 @@ import {
   punctuality,
 } from './calculation-exceptions.js';
 import { digestOf } from './calculation-digest.js';
+import type {
+  LeaveOverlay,
+  CalculationInput,
+  CalculationResult,
+  Window,
+  Bounds,
+} from './calculation-types.js';
 import { instantAt, shiftBoundsOn } from './zoned-time.js';
+
+export type {
+  Expectation,
+  LeaveOverlay,
+  CalculationInput,
+  DetectedException,
+  CalculationResult,
+  Bounds,
+} from './calculation-types.js';
 
 /**
  * The calculation. Events plus expectation plus policy plus what Leave could say, in, and one
@@ -39,79 +47,6 @@ import { instantAt, shiftBoundsOn } from './zoned-time.js';
  * mean. Part of the digest, so every day calculated by version 1 reads as stale and is redone.
  */
 export const CALCULATION_VERSION = 2;
-
-export interface Expectation {
-  readonly dayKind: DayKind;
-  readonly zone: string;
-  readonly shift?: ShiftState;
-  readonly segments: readonly SegmentState[];
-  readonly rosterEntry?: RosterEntryState;
-  readonly scheduleId?: string;
-  readonly scheduleVersion?: number;
-}
-
-export interface LeaveOverlay {
-  readonly state: LeaveState;
-  readonly minutes: number;
-  /**
-   * Leave covers the whole day. Its minutes are then the day's *expected* minutes, worked out in
-   * the same calculation, so the first calculation of a day already knows them (audit H-1).
-   */
-  readonly fullDay?: boolean;
-}
-
-export interface CalculationInput {
-  readonly attendanceDate: string;
-  readonly events: readonly PairableEvent[];
-  readonly expectation: Expectation;
-  readonly policy: PolicyState;
-  readonly leave: LeaveOverlay;
-  /** True when the day was already signed off. A late event then asks a human rather than voiding it. */
-  readonly wasApproved: boolean;
-  /** When it was signed off. Only an event *received* after this is a late event (audit M). */
-  readonly approvedAt?: Date;
-  /** Minutes already worked earlier in the same week, for the weekly limit. */
-  readonly weekWorkedBeforeMinutes?: number;
-  /** False on a date outside the employment: nothing is expected, and a punch there is refused. */
-  readonly employed?: boolean | undefined;
-}
-
-export interface DetectedException {
-  readonly kind: ExceptionKind;
-  readonly severity: ExceptionSeverity;
-  readonly minutes?: number;
-  readonly detail?: string;
-}
-
-export interface CalculationResult {
-  readonly dayKind: DayKind;
-  readonly expectedStartAt?: Date;
-  readonly expectedEndAt?: Date;
-  readonly expectedMinutes: number;
-  readonly expectedBreakMinutes: number;
-  readonly firstInAt?: Date;
-  readonly lastOutAt?: Date;
-  readonly workedMinutes: number;
-  /** Worked minutes before any rounding: the figure a rounding dispute is settled against (F6). */
-  readonly rawWorkedMinutes: number;
-  /** Worked minutes inside the policy's night window. 0 when it sets none. */
-  readonly nightMinutes: number;
-  readonly breakMinutesTaken: number;
-  readonly paidBreakMinutes: number;
-  readonly regularCandidateMinutes: number;
-  readonly overtimeCandidateMinutes: number;
-  /**
-   * Unpaid **break** minutes: punched, or scheduled and deducted. Never absence. Payroll reads
-   * `absenceMinutes` for time not worked (audit C-2).
-   */
-  readonly unpaidMinutes: number;
-  readonly absenceMinutes: number;
-  readonly leaveState: LeaveState;
-  readonly leaveMinutes: number;
-  readonly exceptions: readonly DetectedException[];
-  readonly calculationVersion: number;
-  readonly inputsDigest: string;
-}
 
 export const calculate = (input: CalculationInput): CalculationResult => {
   const pairing = pair(input.events, {
@@ -155,19 +90,6 @@ const leaveMinutesOf = (leave: LeaveOverlay, expected: number): number => {
   if (leave.state !== 'applied') return 0;
   return leave.fullDay === true ? expected : Math.min(expected, Math.max(0, leave.minutes));
 };
-
-interface Window {
-  readonly from: Date;
-  readonly to: Date;
-}
-
-export interface Bounds {
-  readonly instants: { readonly expectedStartAt?: Date; readonly expectedEndAt?: Date };
-  readonly expectedMinutes: number;
-  readonly expectedBreakMinutes: number;
-  /** The scheduled unpaid breaks, as instants, for the unpunched-break deduction. */
-  readonly unpaidBreakWindows: readonly Window[];
-}
 
 const NO_BOUNDS: Bounds = {
   instants: {},

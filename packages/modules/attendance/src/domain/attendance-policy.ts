@@ -7,20 +7,22 @@ import {
   checkedCode,
   checkedMetadata,
   checkedMinutes,
-  type BilingualInput,
-  type BilingualText,
-  type Metadata,
 } from './attendance-aggregate.js';
 import { accept, refuse, type AttendanceResult } from './attendance-rejection.js';
 import { checkedRules, MAX_ROUNDING_MINUTES } from './attendance-policy-rules.js';
+import type { DefinePolicy, PolicyState } from './attendance-policy-types.js';
+
+export type { DefinePolicy, PolicyState } from './attendance-policy-types.js';
 import {
   addDays,
   MINUTES_PER_DAY,
   ROUNDING_MODES,
   type DefinitionStatus,
-  type PolicySource,
   type RoundingMode,
 } from './attendance-vocabulary.js';
+
+const MAX_TOLERANCE_MINUTES = 480;
+const MAX_WINDOW_SECONDS = 86_400;
 
 /**
  * How a tenant wants attendance interpreted.
@@ -39,84 +41,6 @@ import {
  * `overtimeThresholdMinutes` produces a *candidate*, and the word is load-bearing: Attendance says
  * how long somebody worked beyond what was expected, and Payroll decides what that is worth.
  */
-
-export interface PolicyState {
-  readonly id: string;
-  readonly tenantId: string;
-  readonly code: string;
-  readonly name: BilingualText;
-  readonly source: PolicySource;
-  readonly roundingMinutes: number;
-  readonly roundingMode: RoundingMode;
-  readonly lateToleranceMinutes: number;
-  readonly earlyDepartureToleranceMinutes: number;
-  readonly duplicateWindowSeconds: number;
-  readonly clockSkewToleranceSeconds: number;
-  readonly overtimeThresholdMinutes: number;
-  readonly overtimeRequiresApproval: boolean;
-  readonly absenceBlocksApproval: boolean;
-  /**
-   * A scheduled unpaid break nobody punched is still deducted (audit F2, 9 Dec 2026). The law does
-   * not count meal and rest time as working hours (Jordan Art. 56), so a person who skips the break
-   * punch is not credited with it. A tenant that pays through unpunched breaks turns this off.
-   */
-  readonly deductUnpunchedBreaks: boolean;
-  /** One worked interval longer than this is not counted and blocks the day (impossible duration). */
-  readonly maxIntervalMinutes: number;
-  /** Overtime rounded on its own, after the day's rounding, where a tenant wants that. */
-  readonly overtimeRoundingMinutes: number;
-  readonly overtimeRoundingMode: RoundingMode;
-  /** Working-time limits; absent means none is checked. A country pack supplies the law's values. */
-  readonly dailyLimitMinutes?: number;
-  readonly weeklyLimitMinutes?: number;
-  /** 0 = Sunday … 6 = Saturday: the day a working week begins for the weekly limit. */
-  readonly weekStartsOn: number;
-  /** The night window whose worked minutes are counted separately, where a tenant sets one. */
-  readonly nightStartLocal?: string;
-  readonly nightEndLocal?: string;
-  /** How far back a punch captured offline or imported is still taken at its own time (audit C-1). */
-  readonly offlineBacklogHours: number;
-  readonly status: DefinitionStatus;
-  readonly effectiveFrom: string;
-  readonly effectiveTo?: string;
-  readonly versionNumber: number;
-  readonly publishedAt?: Date;
-  readonly publishedBy?: string;
-  readonly metadata: Metadata;
-  readonly version: number;
-}
-
-export interface DefinePolicy {
-  readonly tenantId: string;
-  readonly code: string;
-  readonly name: BilingualInput;
-  readonly effectiveFrom: string;
-  readonly effectiveTo?: string;
-  readonly roundingMinutes?: number;
-  readonly roundingMode?: RoundingMode;
-  readonly lateToleranceMinutes?: number;
-  readonly earlyDepartureToleranceMinutes?: number;
-  readonly duplicateWindowSeconds?: number;
-  readonly clockSkewToleranceSeconds?: number;
-  readonly overtimeThresholdMinutes?: number;
-  readonly overtimeRequiresApproval?: boolean;
-  readonly absenceBlocksApproval?: boolean;
-  readonly deductUnpunchedBreaks?: boolean;
-  readonly maxIntervalMinutes?: number;
-  readonly overtimeRoundingMinutes?: number;
-  readonly overtimeRoundingMode?: RoundingMode;
-  readonly dailyLimitMinutes?: number;
-  readonly weeklyLimitMinutes?: number;
-  readonly weekStartsOn?: number;
-  readonly nightStartLocal?: string;
-  readonly nightEndLocal?: string;
-  readonly offlineBacklogHours?: number;
-  readonly versionNumber?: number;
-  readonly metadata?: Metadata;
-}
-
-const MAX_TOLERANCE_MINUTES = 480;
-const MAX_WINDOW_SECONDS = 86_400;
 
 /**
  * What a tenant gets by configuring nothing.

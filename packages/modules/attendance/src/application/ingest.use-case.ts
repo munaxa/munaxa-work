@@ -7,12 +7,17 @@ import {
   type Transaction,
 } from '@work/kernel';
 
-import { recordTimeEvent, type PunchLocation, type TimeEventState } from '../domain/time-event.js';
+import {
+  recordTimeEvent,
+  type PunchLocation,
+  type RecordTimeEvent,
+  type TimeEventState,
+} from '../domain/time-event.js';
 import type { EventKind, EventSource } from '../domain/attendance-vocabulary.js';
 import { civilDateAt } from '../domain/zoned-time.js';
 
 import { conflicted, currentTenant, notFound, refusedBy } from './attendance-context.js';
-import { attributedDate, optional, policyFor, touchDay } from './ingest-support.js';
+import { attributedDate, policyFor, touchDay } from './ingest-support.js';
 import { DEFAULT_ZONE, tenantZone, zoneFor } from './expectation-resolution.js';
 import { noAttendanceAudience } from './attendance-audience-port.js';
 import { AttendancePermissions } from './attendance-permissions.js';
@@ -260,3 +265,30 @@ export const isUniqueViolation = (error: unknown): boolean =>
   error !== null &&
   'code' in error &&
   (error as { readonly code?: unknown }).code === '23505';
+
+const optional = (
+  command: RecordEventCommand,
+): Partial<
+  Pick<
+    RecordTimeEvent,
+    | 'idempotencyKey'
+    | 'sourceReference'
+    | 'deviceReference'
+    | 'capturedOffline'
+    | 'location'
+    | 'workSiteId'
+    | 'note'
+    | 'importBatchId'
+    | 'metadata'
+  >
+> => ({
+  ...(command.idempotencyKey === undefined ? {} : { idempotencyKey: command.idempotencyKey }),
+  ...(command.sourceReference === undefined ? {} : { sourceReference: command.sourceReference }),
+  ...(command.deviceReference === undefined ? {} : { deviceReference: command.deviceReference }),
+  ...(command.capturedOffline === undefined ? {} : { capturedOffline: command.capturedOffline }),
+  ...(command.location === undefined ? {} : { location: command.location }),
+  ...(command.workSiteId === undefined ? {} : { workSiteId: command.workSiteId }),
+  ...(command.note === undefined ? {} : { note: command.note }),
+  ...(command.importBatchId === undefined ? {} : { importBatchId: command.importBatchId }),
+  ...(command.metadata === undefined ? {} : { metadata: command.metadata }),
+});

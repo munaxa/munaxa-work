@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 
-import type { CalculationInput } from './calculation.js';
+import type { CalculationInput } from './calculation-types.js';
 import { live } from './pairing.js';
 
 /**

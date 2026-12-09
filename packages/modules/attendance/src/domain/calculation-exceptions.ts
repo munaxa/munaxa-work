@@ -1,4 +1,4 @@
-import type { Bounds, CalculationInput, DetectedException } from './calculation.js';
+import type { Bounds, CalculationInput, DetectedException } from './calculation-types.js';
 import { live, type Pairing } from './pairing.js';
 import { dateWithinShift } from './shift-time.js';
 import type { ShiftState } from './shift.js';

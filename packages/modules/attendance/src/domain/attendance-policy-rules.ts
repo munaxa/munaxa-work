@@ -1,5 +1,5 @@
 import { checkedMinutes, checkedWallClock } from './attendance-aggregate.js';
-import type { DefinePolicy, PolicyState } from './attendance-policy.js';
+import type { DefinePolicy, PolicyState } from './attendance-policy-types.js';
 import { accept, refuse, type AttendanceResult } from './attendance-rejection.js';
 import { MINUTES_PER_DAY, ROUNDING_MODES } from './attendance-vocabulary.js';
 

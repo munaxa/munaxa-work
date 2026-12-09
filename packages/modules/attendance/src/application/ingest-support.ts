@@ -1,7 +1,6 @@
 import type { Transaction } from '@work/kernel';
 
 import { AttendanceDay } from '../domain/attendance-day.js';
-import type { RecordTimeEvent } from '../domain/time-event.js';
 import { INERT_POLICY, policyOn, type PolicyState } from '../domain/attendance-policy.js';
 import { addDays, isExpectedToWork, type EventKind } from '../domain/attendance-vocabulary.js';
 import { live } from '../domain/pairing.js';
@@ -10,7 +9,6 @@ import { civilDateAt, minutesBetween, shiftBoundsOn } from '../domain/zoned-time
 import { currentTenant } from './attendance-context.js';
 import { resolveExpectation } from './expectation-resolution.js';
 import type { AttendanceDependencies } from './attendance-dependencies.js';
-import type { RecordEventCommand } from './ingest.use-case.js';
 
 /**
  * What recording a punch needs besides the insert: which date it belongs to (an overnight shift
@@ -103,33 +101,6 @@ const continuesOpenClockIn = async (
     minutesBetween(openSince.occurredAt, punch.occurredAt) <= punch.maxIntervalMinutes
   );
 };
-
-export const optional = (
-  command: RecordEventCommand,
-): Partial<
-  Pick<
-    RecordTimeEvent,
-    | 'idempotencyKey'
-    | 'sourceReference'
-    | 'deviceReference'
-    | 'capturedOffline'
-    | 'location'
-    | 'workSiteId'
-    | 'note'
-    | 'importBatchId'
-    | 'metadata'
-  >
-> => ({
-  ...(command.idempotencyKey === undefined ? {} : { idempotencyKey: command.idempotencyKey }),
-  ...(command.sourceReference === undefined ? {} : { sourceReference: command.sourceReference }),
-  ...(command.deviceReference === undefined ? {} : { deviceReference: command.deviceReference }),
-  ...(command.capturedOffline === undefined ? {} : { capturedOffline: command.capturedOffline }),
-  ...(command.location === undefined ? {} : { location: command.location }),
-  ...(command.workSiteId === undefined ? {} : { workSiteId: command.workSiteId }),
-  ...(command.note === undefined ? {} : { note: command.note }),
-  ...(command.importBatchId === undefined ? {} : { importBatchId: command.importBatchId }),
-  ...(command.metadata === undefined ? {} : { metadata: command.metadata }),
-});
 
 /**
  * Opens the day if it does not exist, and marks it as needing recalculation either way.
