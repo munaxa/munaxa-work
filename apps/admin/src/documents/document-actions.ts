@@ -7,7 +7,7 @@ import { apiSend } from '../shell/api-write';
 import { backOf, bilingual, defined, flag, optionalText, text } from '../shell/form-data';
 import { finish, refusalKey, refuse } from '../shell/form-result';
 import { codeFrom } from '../letters/letter-text';
-import { isAcceptedFile, ownerOf } from './document-upload';
+import { isAcceptedFile, isStorageAddress, ownerOf } from './document-upload';
 
 /**
  * HR files company and employee documents (owner, 9 Dec 2026).
@@ -70,7 +70,7 @@ const storeBytes = async (
 
 /** Sends the bytes to the slot the API minted: its fields, then the file, as S3 expects. */
 const sendToSlot = async (slot: Slot, file: File): Promise<boolean> => {
-  if (slot.url === undefined || !slot.url.startsWith('https://')) return false;
+  if (slot.url === undefined || !isStorageAddress(slot.url)) return false;
   const body = new FormData();
   for (const [name, value] of Object.entries(slot.fields ?? {})) body.append(name, value);
   body.append('file', file, file.name);

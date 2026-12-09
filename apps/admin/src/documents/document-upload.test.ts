@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { isAcceptedFile, MAX_BYTES, ownerOf } from './document-upload';
+import { isAcceptedFile, isStorageAddress, MAX_BYTES, ownerOf } from './document-upload';
 
 /** HR's document upload: which files are taken and whose document it is (owner, 9 Dec 2026). */
 const ID = '0b5e1c2a-7d4f-4a51-9a3e-0e6f5b7c9d11';
@@ -20,5 +20,17 @@ describe('a document HR uploads', () => {
     expect(ownerOf(`person:${ID}`)).toBeUndefined();
     expect(ownerOf('employee:../../x')).toBeUndefined();
     expect(ownerOf('company')).toBeUndefined();
+  });
+
+  it('sends files only to Amazon S3 over HTTPS', () => {
+    expect(
+      isStorageAddress('https://munaxa-nonprod-work-files-1.s3.eu-central-1.amazonaws.com/'),
+    ).toBe(true);
+    expect(isStorageAddress('https://s3.eu-central-1.amazonaws.com/bucket')).toBe(true);
+    expect(isStorageAddress('http://s3.eu-central-1.amazonaws.com/bucket')).toBe(false);
+    expect(isStorageAddress('https://evil.example.com/s3.amazonaws.com')).toBe(false);
+    expect(isStorageAddress('https://169.254.169.254/latest')).toBe(false);
+    expect(isStorageAddress('https://s3.amazonaws.com.evil.com/')).toBe(false);
+    expect(isStorageAddress(undefined)).toBe(false);
   });
 });

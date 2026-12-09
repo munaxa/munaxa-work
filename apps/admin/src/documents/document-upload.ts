@@ -25,3 +25,23 @@ export const ownerOf = (
   if (kind === 'employee') return { ownerType: 'employment', ownerId: id };
   return undefined;
 };
+
+/**
+ * Where this server may send a file: Amazon S3 over HTTPS and nowhere else. The address comes from
+ * the Documents API, and this check keeps a wrong answer from turning the admin server into a way
+ * to post files to any other host.
+ */
+export const isStorageAddress = (url: string | undefined): boolean => {
+  if (url === undefined) return false;
+  try {
+    const parsed = new URL(url);
+    return (
+      parsed.protocol === 'https:' &&
+      parsed.username === '' &&
+      parsed.port === '' &&
+      /^([a-z0-9-]+\.)*s3([.-][a-z0-9-]+)*\.amazonaws\.com$/u.test(parsed.hostname)
+    );
+  } catch {
+    return false;
+  }
+};
