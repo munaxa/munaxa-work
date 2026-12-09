@@ -203,6 +203,23 @@ export const PostureSection = ({
 };
 
 /**
+ * An exception's reason in words. Payroll's own codes ship translated. A country pack's codes
+ * (`jo_*`) are not in that catalogue: they carry their own sentence in both languages in `detail`,
+ * which is shown instead of the raw key (independent audit 9 Dec, finding 11).
+ */
+export const exceptionReason = (
+  t: PayrollProps['t'],
+  language: Language,
+  raised: PayrollExceptionView,
+): string => {
+  const key = `payroll.exception.${raised.exceptionCode}`;
+  const translated = t(key);
+  if (translated !== key) return translated;
+  const own = language === 'ar' ? raised.detail?.['messageAr'] : raised.detail?.['message'];
+  return own ?? raised.detail?.['message'] ?? raised.exceptionCode;
+};
+
+/**
  * Every employment the run could not calculate, with the reason in words.
  *
  * The exception codes are Payroll's own closed set and ship translated, so an operator reads "No
@@ -241,7 +258,7 @@ export const ExceptionsSection = ({
         {exceptions.map((raised) => (
           <Row key={raised.payrollExceptionId}>
             <Identifier value={reference(raised.employmentId)} />
-            <Cell>{t(`payroll.exception.${raised.exceptionCode}`)}</Cell>
+            <Cell>{exceptionReason(t, language, raised)}</Cell>
             <Cell>
               <Isolated>{instant(raised.resolvedAt, language)}</Isolated>
             </Cell>

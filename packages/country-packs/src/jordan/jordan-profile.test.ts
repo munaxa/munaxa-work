@@ -96,19 +96,31 @@ describe('Jordan profile document', () => {
 describe('Jordan pack with a recorded profile', () => {
   it('withholds less once the dependants exemption is recorded', () => {
     const pack = jordanCountryRules();
+    const single = {
+      ...MARRIED_WITH_CHILDREN,
+      claimsDependantsExemption: false,
+      documentedCosts: {},
+    };
+    const personalOnly = [{ countryCode: 'JO', profileVersion: 1, profile: single }];
     const recorded = [{ countryCode: 'JO', profileVersion: 3, profile: MARRIED_WITH_CHILDREN }];
 
-    const byDefault = pack.apply(input());
-    const withProfile = pack.apply(input(recorded));
-
-    expect(taxOf(withProfile)).toBeLessThan(taxOf(byDefault));
+    expect(taxOf(pack.apply(input(recorded)))).toBeLessThan(taxOf(pack.apply(input(personalOnly))));
   });
 
-  it('ignores another country’s profile and uses the default', () => {
+  it('blocks an employee with no Jordan profile instead of assuming a resident', () => {
     const pack = jordanCountryRules();
     const elsewhere = [{ countryCode: 'AE', profileVersion: 1, profile: MARRIED_WITH_CHILDREN }];
 
-    expect(taxOf(pack.apply(input(elsewhere)))).toBe(taxOf(pack.apply(input())));
+    for (const output of [pack.apply(input()), pack.apply(input(elsewhere))]) {
+      expect(output?.deductions).toEqual([]);
+      expect(output?.blockers?.[0]?.code).toBe('jo_statutory_profile_missing');
+      expect(output?.blockers?.[0]?.detail?.messageAr).toContain('الضمان الاجتماعي');
+    }
+  });
+
+  it('blocks when the profile lookup has nothing for the employee', () => {
+    const output = jordanCountryRules({ profileFor: () => undefined }).apply(input());
+    expect(output?.blockers?.[0]?.code).toBe('jo_statutory_profile_missing');
   });
 
   it('refuses to calculate from a recorded profile it can no longer read', () => {

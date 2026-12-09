@@ -43,9 +43,15 @@ const COSTS = new Set(['taxpayerMinor', 'spouseMinor', 'childrenMinor']);
 const SSC = new Set([
   'category',
   'hazardousOccupation',
+  'contributionWages',
   'reportedContributionWageMinor',
+  'carUseSscAmountMinor',
+  'insuredBefore20100501',
   'grandfathered2009Ceiling',
 ]);
+const YEAR_WAGE = new Set(['year', 'wageMinor']);
+/** More years than a person's working life would need; bounds the document. */
+const MAX_WAGE_YEARS = 60;
 
 /** Fils as a decimal string, at most JOD 10 million: generous, and well inside a bigint. */
 const FILS = /^(0|[1-9]\d{0,9})$/;
@@ -122,18 +128,39 @@ const costFailures = (costs: Document): string[] => {
 const sscFailures = (ssc: Document): string[] => {
   const failures = unknownKeys(ssc, SSC, 'profile.ssc.');
   if (!SSC_CATEGORIES.includes(ssc.category as SscCategory)) failures.push('profile.ssc.category');
-  for (const field of ['hazardousOccupation', 'grandfathered2009Ceiling']) {
+  for (const field of [
+    'hazardousOccupation',
+    'insuredBefore20100501',
+    'grandfathered2009Ceiling',
+  ]) {
     if (ssc[field] !== undefined && typeof ssc[field] !== 'boolean') {
       failures.push(`profile.ssc.${field}`);
     }
   }
-  if (
-    ssc.reportedContributionWageMinor !== undefined &&
-    !isFils(ssc.reportedContributionWageMinor)
-  ) {
-    failures.push('profile.ssc.reportedContributionWageMinor');
+  for (const field of ['reportedContributionWageMinor', 'carUseSscAmountMinor']) {
+    if (ssc[field] !== undefined && !isFils(ssc[field])) failures.push(`profile.ssc.${field}`);
+  }
+  if (ssc.contributionWages !== undefined && !areYearWages(ssc.contributionWages)) {
+    failures.push('profile.ssc.contributionWages');
   }
   return failures;
+};
+
+/** One entry per calendar year, each `{ year, wageMinor }` with the wage as fils. */
+const areYearWages = (value: unknown): boolean => {
+  if (!Array.isArray(value) || value.length > MAX_WAGE_YEARS) return false;
+  const years = value.map(yearOf);
+  return years.every((year) => year !== undefined) && new Set(years).size === years.length;
+};
+
+/** The entry's year when the entry is a well-formed `{ year, wageMinor }`. */
+const yearOf = (entry: unknown): number | undefined => {
+  if (!isDocument(entry) || unknownKeys(entry, YEAR_WAGE, '').length > 0) return undefined;
+  if (!isFils(entry.wageMinor)) return undefined;
+  const year = entry.year;
+  return typeof year === 'number' && Number.isInteger(year) && year >= 1980 && year <= 2100
+    ? year
+    : undefined;
 };
 
 /** Payroll's validator for `JO`: the document as stored, or every field it gets wrong. */
@@ -187,7 +214,13 @@ export const jordanProfileFromDocument = (document: unknown): JordanEmployeeProf
     ssc: defined({
       category: ssc.category,
       hazardousOccupation: ssc.hazardousOccupation,
+      contributionWages: (ssc.contributionWages as Document[] | undefined)?.map((entry) => ({
+        year: entry.year as number,
+        wageMinor: BigInt(entry.wageMinor as string),
+      })),
       reportedContributionWageMinor: filsOf(ssc.reportedContributionWageMinor),
+      carUseSscAmountMinor: filsOf(ssc.carUseSscAmountMinor),
+      insuredBefore20100501: ssc.insuredBefore20100501,
       grandfathered2009Ceiling: ssc.grandfathered2009Ceiling,
     }),
   });

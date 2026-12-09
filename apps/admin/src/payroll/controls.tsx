@@ -4,6 +4,7 @@ import type {
   PayrollExceptionView,
   PayrollGroupView,
   PayrollPeriodView,
+  PayrollRunReviewView,
   PayrollRunView,
 } from '@work/payroll/contracts';
 
@@ -28,6 +29,7 @@ import { DEDUCTION_SOURCES } from './currency';
 import { PayrollSection } from './frame';
 import { day } from './exact';
 import { actionsFor, withheldBecause } from './lifecycle';
+import { ApproveWithReview } from './review';
 import type { Language, Translate } from './locale';
 import type { Listing } from './api';
 
@@ -136,7 +138,13 @@ interface RunActionsProps {
   readonly run: PayrollRunView;
   readonly exceptions: readonly PayrollExceptionView[];
   readonly profile: SessionProfile | undefined;
+  /** Points to review before approving; with any, approving needs the review form. */
+  readonly review?: PayrollRunReviewView | undefined;
 }
+
+/** Whether approving goes through the review form rather than one button. */
+const needsReview = (review: PayrollRunReviewView | undefined): review is PayrollRunReviewView =>
+  review !== undefined && review.items.length > 0;
 
 interface Offer {
   readonly key: string;
@@ -146,7 +154,7 @@ interface Offer {
 }
 
 /** The buttons this run's state allows and this person holds the permission for, in order. */
-const offersFor = ({ t, run, exceptions, profile }: RunActionsProps): readonly Offer[] => {
+const offersFor = ({ t, run, exceptions, profile, review }: RunActionsProps): readonly Offer[] => {
   const permitted = actionsFor(run, exceptions);
   const offers: Offer[] = [];
   if (permitted.has('calculate') && holds(profile, CALCULATE)) {
@@ -157,7 +165,12 @@ const offersFor = ({ t, run, exceptions, profile }: RunActionsProps): readonly O
       primary: false,
     });
   }
-  if (permitted.has('approve') && run.approvedAt === undefined && holds(profile, APPROVE)) {
+  if (
+    permitted.has('approve') &&
+    run.approvedAt === undefined &&
+    holds(profile, APPROVE) &&
+    !needsReview(review)
+  ) {
     offers.push({
       key: 'approve',
       action: approvePayrollRun,
@@ -205,15 +218,23 @@ const ReverseForm = ({
   </FormCard>
 );
 
+/** Whether this person approves this run now, through the review form. */
+const approvesThroughReview = ({ run, exceptions, profile, review }: RunActionsProps): boolean =>
+  needsReview(review) &&
+  actionsFor(run, exceptions).has('approve') &&
+  run.approvedAt === undefined &&
+  holds(profile, APPROVE);
+
 /** What can be done to this run now, by this person. */
 export const RunActions = (props: RunActionsProps): ReactNode => {
-  const { t, language, run, exceptions, profile } = props;
+  const { t, language, run, exceptions, profile, review } = props;
   const back = `/payroll/runs/${encodeURIComponent(run.payrollRunId)}?lang=${language}`;
   const offers = offersFor(props);
   const reverse = actionsFor(run, exceptions).has('reverse') && holds(profile, REVERSE);
   const withheld = withheldBecause(run, exceptions);
+  const reviewForm = approvesThroughReview(props);
 
-  if (offers.length === 0 && !reverse && withheld === undefined) return null;
+  if (offers.length === 0 && !reverse && !reviewForm && withheld === undefined) return null;
 
   return (
     <PayrollSection title={t('admin.payrollRun.actionsTitle')}>
@@ -236,6 +257,9 @@ export const RunActions = (props: RunActionsProps): ReactNode => {
           />
         ))}
       </Inline>
+      {reviewForm && review !== undefined ? (
+        <ApproveWithReview t={t} language={language} run={run} review={review} back={back} />
+      ) : null}
       {reverse ? <ReverseForm t={t} run={run} back={back} /> : null}
     </PayrollSection>
   );

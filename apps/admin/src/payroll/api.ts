@@ -11,6 +11,7 @@ import type {
   PayrollPeriodView,
   PayrollReconciliationView,
   PayrollResultView,
+  PayrollRunReviewView,
   PayrollRunView,
   PayslipView,
 } from '@work/payroll/contracts';
@@ -150,6 +151,8 @@ export interface RunForDisplay {
   readonly accounting: Listing<AccountingLineView> | undefined;
   /** Absent means `payroll.payment` was refused. */
   readonly payments: Listing<PaymentInstructionView> | undefined;
+  /** What to look at before approving. Absent means `payroll.read-result` was refused. */
+  readonly review: PayrollRunReviewView | undefined;
 }
 
 /**
@@ -165,16 +168,25 @@ export const loadRun = async (payrollRunId: string): Promise<PayrollRunView | un
 /** Everything else about it, in one round. */
 export const loadRunDetail = async (run: PayrollRunView): Promise<RunForDisplay> => {
   const id = run.payrollRunId;
-  const [results, exceptions, adjustments, approvals, reconciliation, accounting, payments] =
-    await Promise.all([
-      read<Paged<PayrollResultView>>(`/runs/${id}/results?${PAGE}`),
-      read<{ readonly items: readonly PayrollExceptionView[] }>(`/runs/${id}/exceptions`),
-      read<{ readonly items: readonly PayrollAdjustmentView[] }>(`/runs/${id}/adjustments`),
-      read<PayrollApprovalChainView>(`/runs/${id}/approval-chain`),
-      read<{ readonly items: readonly PayrollReconciliationView[] }>(`/runs/${id}/reconciliation`),
-      read<Paged<AccountingLineView>>(`/runs/${id}/accounting-output?${PAGE}`),
-      read<Paged<PaymentInstructionView>>(`/runs/${id}/payment-instructions?${PAGE}`),
-    ]);
+  const [
+    results,
+    exceptions,
+    adjustments,
+    approvals,
+    reconciliation,
+    accounting,
+    payments,
+    review,
+  ] = await Promise.all([
+    read<Paged<PayrollResultView>>(`/runs/${id}/results?${PAGE}`),
+    read<{ readonly items: readonly PayrollExceptionView[] }>(`/runs/${id}/exceptions`),
+    read<{ readonly items: readonly PayrollAdjustmentView[] }>(`/runs/${id}/adjustments`),
+    read<PayrollApprovalChainView>(`/runs/${id}/approval-chain`),
+    read<{ readonly items: readonly PayrollReconciliationView[] }>(`/runs/${id}/reconciliation`),
+    read<Paged<AccountingLineView>>(`/runs/${id}/accounting-output?${PAGE}`),
+    read<Paged<PaymentInstructionView>>(`/runs/${id}/payment-instructions?${PAGE}`),
+    read<PayrollRunReviewView>(`/runs/${id}/review`),
+  ]);
 
   return {
     run,
@@ -185,6 +197,7 @@ export const loadRunDetail = async (run: PayrollRunView): Promise<RunForDisplay>
     reconciliation: itemsOf(reconciliation),
     accounting: listing(accounting),
     payments: listing(payments),
+    review,
   };
 };
 

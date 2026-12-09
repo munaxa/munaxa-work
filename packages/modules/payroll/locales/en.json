@@ -183,7 +183,11 @@
       "end_of_service_check": "End-of-service pay (Labour Law Article 32) was worked out from the last fixed monthly pay and the calendar days of service. If pay includes commission, or there were periods without work, correct it.",
       "end_of_service_tax_split_assumed": "The law does not say how end-of-service pay is split between the tax periods (to 2009, 2010-2014, from 2015). It was split by days of service. Check it with the tax adviser.",
       "end_of_service_national_contribution": "The taxable end-of-service pay is above JOD 200,000. The 1% national contribution on it was not worked out; add it by hand.",
-      "overtime_paid_late": "This overtime line pays a claim worked in an earlier month and approved after that month was paid. It is priced on this month's pay. Check it."
+      "overtime_paid_late": "This overtime line pays a claim worked in an earlier month and approved after that month was paid. It is priced on this month's pay. Check it.",
+      "ssc_wage_raised_to_minimum": "The Social Security wage was below the minimum wage, so it was raised to the minimum wage (Coverage Bylaw Art. 14). Check the contract.",
+      "ssc_wage_changed_since_january": "Fixed pay changed after January, but Social Security keeps the January wage for the whole year. This month's pay was used. Record the year's Social Security wage on the payroll profile.",
+      "ssc_reported_wage_no_year": "A Social Security wage was recorded without a year, so it was not used. Record the wage for this year on the payroll profile.",
+      "ssc_pre_2010_ceiling": "Insured before 1/5/2010: the Social Security wage is capped at JOD 5,000 instead of the general ceiling. Confirm with Social Security that this still applies."
     },
     "rejection": {
       "self_approval_not_permitted": "You calculated this payroll, so another person must approve it.",
@@ -198,7 +202,10 @@
       "logo_empty": "The logo file is empty.",
       "logo_content_mismatch": "The logo file is not the picture type it says it is.",
       "period_transition_not_permitted": "This pay period cannot do that in its current state.",
-      "period_ends_before_it_starts": "The period must end after it starts."
+      "period_ends_before_it_starts": "The period must end after it starts.",
+      "run_is_reversal": "A reversal only records what was undone. It cannot be calculated, approved, finalized or reversed.",
+      "period_already_paid": "This month was already paid by a finalized payroll. Reverse that payroll first, then calculate again.",
+      "review_not_acknowledged": "This payroll has points to review. Open the list, check it, tick that you reviewed it, then approve. If the payroll was recalculated, check the new list."
     }
   }
 }

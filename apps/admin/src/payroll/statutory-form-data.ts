@@ -55,7 +55,7 @@ const when = <TKey extends string, TValue>(
 ): Partial<Record<TKey, TValue>> =>
   value === undefined ? {} : ({ [key]: value } as Record<TKey, TValue>);
 
-const AMOUNTS = ['taxpayer', 'spouse', 'child1', 'child2', 'child3', 'reportedWage'] as const;
+const AMOUNTS = ['taxpayer', 'spouse', 'child1', 'child2', 'child3', 'carUseSscAmount'] as const;
 type Amounts = Readonly<Record<(typeof AMOUNTS)[number], string | undefined>>;
 
 /** Every amount in fils, or the first one that is not an amount. */
@@ -84,10 +84,53 @@ const costsOf = (fils: Amounts): JordanProfile['documentedCosts'] => {
   return Object.keys(costs).length === 0 ? undefined : costs;
 };
 
-const sscOf = (form: FormData, fils: Amounts): JordanProfile['ssc'] => ({
+/** The most yearly-wage rows the form reads back: a working life, and a bound on the input. */
+export const MAX_WAGE_ROWS = 60;
+
+type YearWages = NonNullable<JordanProfile['ssc']['contributionWages']>;
+
+/**
+ * The yearly Social Security wages typed in rows `sscWageYear{n}` / `sscWage{n}`. A row with both
+ * blank is skipped; a row with one of them, a year out of range or a year twice is refused.
+ */
+const yearWagesOf = (form: FormData): YearWages | string => {
+  const rows = Math.min(optionalWhole(form, 'sscWageRows') ?? 0, MAX_WAGE_ROWS);
+  const read: { year: number; wageMinor: string }[] = [];
+  for (let row = 1; row <= rows; row += 1) {
+    const entry = yearWageRow(form, row);
+    if (entry === undefined) continue;
+    if (typeof entry === 'string') return entry;
+    if (read.some((seen) => seen.year === entry.year)) return 'sscWageDuplicate';
+    read.push(entry);
+  }
+  return read.sort((a, b) => b.year - a.year);
+};
+
+/** One row: nothing when both are blank, the entry, or the field that is wrong. */
+const yearWageRow = (
+  form: FormData,
+  row: number,
+): { year: number; wageMinor: string } | string | undefined => {
+  const year = optionalText(form, `sscWageYear${row}`);
+  const wage = optionalText(form, `sscWage${row}`);
+  if (year === undefined && wage === undefined) return undefined;
+  const value = Number(year);
+  if (!Number.isInteger(value) || value < 1980 || value > 2100) return 'sscWageYear';
+  const fils = wage === undefined ? null : filsOf(wage);
+  return fils === null ? 'sscWage' : { year: value, wageMinor: fils };
+};
+
+const optionalWhole = (form: FormData, name: string): number | undefined => {
+  const value = Number(optionalText(form, name));
+  return Number.isInteger(value) && value >= 0 ? value : undefined;
+};
+
+const sscOf = (form: FormData, fils: Amounts, wages: YearWages): JordanProfile['ssc'] => ({
   category: choose(text(form, 'sscCategory'), SSC_CATEGORIES, 'private_sector'),
   hazardousOccupation: flag(form, 'hazardousOccupation'),
-  ...when('reportedContributionWageMinor', fils.reportedWage),
+  ...when('contributionWages', wages.length === 0 ? undefined : wages),
+  ...when('carUseSscAmountMinor', fils.carUseSscAmount),
+  insuredBefore20100501: flag(form, 'insuredBefore20100501'),
   grandfathered2009Ceiling: flag(form, 'grandfathered2009Ceiling'),
 });
 
@@ -99,6 +142,8 @@ export const profileFromForm = (form: FormData): ProfileFromForm => {
   if (disability === null) return { ok: false, field: 'certifiedDisabilityPersons' };
   const fils = amountsOf(form);
   if (typeof fils === 'string') return { ok: false, field: fils };
+  const wages = yearWagesOf(form);
+  if (typeof wages === 'string') return { ok: false, field: wages };
 
   return {
     ok: true,
@@ -112,7 +157,7 @@ export const profileFromForm = (form: FormData): ProfileFromForm => {
       ...when('documentedCosts', costsOf(fils)),
       ...when('certifiedDisabilityPersons', disability),
       fullyExemptDisability: flag(form, 'fullyExemptDisability'),
-      ssc: sscOf(form, fils),
+      ssc: sscOf(form, fils, wages),
     },
   };
 };

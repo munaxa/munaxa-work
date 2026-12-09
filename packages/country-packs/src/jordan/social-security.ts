@@ -4,9 +4,11 @@ import type { TraceStep, Warning } from '../core/trace.js';
 
 import type { JordanEmployeeProfile } from './profile.js';
 import {
+  MINIMUM_WAGES,
   SSC_CEILINGS,
   SSC_HAZARDOUS_SURCHARGE,
   SSC_LEGACY_CEILING,
+  SSC_PRE_2010_CEILING,
   SSC_SCHEMES,
   type SscBranchRates,
   type SscScheme,
@@ -49,11 +51,17 @@ const blocked = (code: string, en: string, ar: string): SscBlocked => ({
  * Art. 14; a fraction of a month counts as a month, Law Art. 21(D)), then it is **capped** at the
  * ceiling in force, and only then are the employee and employer rates applied — separately,
  * because the employer's share is a cost and not a deduction.
+ *
+ * Since 9 Dec 2026 (independent audit N-4, N-5) the wage is first **raised to the minimum wage**
+ * when below it (Bylaw Art. 14(ج)(1)), and a person insured before 1/5/2010 is capped at
+ * JOD 5,000 instead of the general ceiling (Bylaw Art. 14(د)(1)). `wageSteps` says where the wage
+ * came from (reported for the year, or derived) and leads the trace.
  */
 export const socialSecurity = (
   wageMinor: bigint,
   profile: JordanEmployeeProfile,
   periodDate: string,
+  wageSteps: readonly TraceStep[] = [],
 ): SscOutcome => {
   const scheme = ruleInForce(
     SSC_SCHEMES.filter((rule) => rule.value.category === profile.ssc.category),
@@ -71,8 +79,8 @@ export const socialSecurity = (
   if (profile.ssc.grandfathered2009Ceiling === true) {
     return blocked(
       'ssc_grandfathered_ceiling_unverified',
-      `${SSC_LEGACY_CEILING.name}: the current amount is not published in any source read; no SSC line produced.`,
-      'سقف الأجر المحفوظ للمؤمن عليهم قبل 15/10/2009: القيمة الحالية غير منشورة في المصادر؛ لم يُحتسب الضمان.',
+      `${SSC_LEGACY_CEILING.name}: the frozen wage is not recorded; no SSC line produced. Calculate it by hand with SSC.`,
+      'الأجر المجمّد للمؤمن عليهم قبل 1/5/2010 بأجر يزيد على 5,000 دينار غير مسجل؛ لم يُحتسب الضمان. يُحتسب يدوياً مع المؤسسة.',
     );
   }
 
@@ -86,13 +94,90 @@ export const socialSecurity = (
     );
   }
 
-  return contributions(
-    wageMinor,
+  return floorAndCap({ wageMinor, profile, periodDate, wageSteps, scheme, ceiling });
+};
+
+interface Capping {
+  readonly wageMinor: bigint;
+  readonly profile: JordanEmployeeProfile;
+  readonly periodDate: string;
+  readonly wageSteps: readonly TraceStep[];
+  readonly scheme: Rule<SscScheme>;
+  readonly ceiling: Rule<bigint>;
+}
+
+/** Minimum-wage floor, then the ceiling (the bylaw's 5,000 for the pre-2010 insured), then rates. */
+const floorAndCap = (capping: Capping): SscResult => {
+  const { wageMinor, profile, periodDate, wageSteps, scheme, ceiling } = capping;
+  const pre2010 = profile.ssc.insuredBefore20100501 === true ? pre2010Ceiling(ceiling) : undefined;
+  const floored = floorAtMinimumWage(wageMinor, periodDate);
+  const result = contributions(
+    floored.wageMinor,
     scheme,
-    ceiling,
+    pre2010 ?? ceiling,
     hazardousSurcharge(profile, periodDate),
     periodDate,
   );
+  return {
+    ...result,
+    wageMinor,
+    trace: [...wageSteps, ...floored.steps, ...result.trace],
+    warnings: [
+      ...floored.warnings,
+      ...(pre2010 === undefined ? [] : [PRE_2010_CHECK]),
+      ...result.warnings,
+    ],
+  };
+};
+
+/** The bylaw's JOD 5,000 ceiling for the pre-1/5/2010 insured, where it is above the general one. */
+const pre2010Ceiling = (general: Rule<bigint>): Rule<bigint> | undefined =>
+  isApplicable(SSC_PRE_2010_CEILING.status) && SSC_PRE_2010_CEILING.value > general.value
+    ? SSC_PRE_2010_CEILING
+    : undefined;
+
+const PRE_2010_CHECK: Warning = {
+  code: 'ssc_pre_2010_ceiling',
+  severity: 'review',
+  en: 'Insured before 1/5/2010: the contribution wage is capped at JOD 5,000 instead of the general ceiling (Coverage Bylaw Art. 14(د)(1)). Confirm with SSC that this still applies to this person.',
+  ar: 'مؤمن عليه قبل 1/5/2010: الحد الأعلى للأجر الخاضع 5,000 دينار بدلاً من السقف العام (نظام الشمول، المادة 14/د/1). تأكد مع المؤسسة من استمرار انطباقه على هذا الشخص.',
+};
+
+interface Floored {
+  readonly wageMinor: bigint;
+  readonly steps: readonly TraceStep[];
+  readonly warnings: readonly Warning[];
+}
+
+/**
+ * The contribution wage may not be below the Labour Law minimum wage (Bylaw Art. 14(ج)(1)). A wage
+ * of zero is left alone: there is no wage to raise, and inventing one would charge SSC on nothing.
+ */
+const floorAtMinimumWage = (wageMinor: bigint, periodDate: string): Floored => {
+  const minimum = ruleInForce(MINIMUM_WAGES, periodDate);
+  if (minimum === undefined || wageMinor === 0n || wageMinor >= minimum.value) {
+    return { wageMinor, steps: [], warnings: [] };
+  }
+  return {
+    wageMinor: minimum.value,
+    steps: [
+      {
+        ruleId: minimum.ruleId,
+        article: 'Coverage Bylaw Art. 14(ج)(1)',
+        en: `Wage JOD ${fmt(wageMinor)} is below the minimum wage; the contribution wage is raised to JOD ${fmt(minimum.value)}`,
+        ar: `الأجر ${fmt(wageMinor)} دينار أقل من الحد الأدنى للأجور؛ يُرفع الأجر الخاضع للاقتطاع إلى ${fmt(minimum.value)} دينار`,
+        amountMinor: minimum.value,
+      },
+    ],
+    warnings: [
+      {
+        code: 'ssc_wage_raised_to_minimum',
+        severity: 'review',
+        en: `The Social Security wage was raised from JOD ${fmt(wageMinor)} to the minimum wage JOD ${fmt(minimum.value)} (Coverage Bylaw Art. 14(ج)(1)). Check the contract; a part-time arrangement agreed with SSC may differ.`,
+        ar: `رُفع الأجر الخاضع للضمان من ${fmt(wageMinor)} دينار إلى الحد الأدنى للأجور ${fmt(minimum.value)} دينار (نظام الشمول، المادة 14/ج/1). راجع العقد؛ قد يختلف العمل الجزئي المتفق عليه مع المؤسسة.`,
+      },
+    ],
+  };
 };
 
 const hazardousSurcharge = (

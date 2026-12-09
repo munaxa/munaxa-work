@@ -852,7 +852,7 @@
       "title": "Jordan payroll profile",
       "link": "Jordan payroll profile (tax and Social Security)",
       "back": "Back to the employee record",
-      "defaultApplies": "Nothing is recorded for this job yet, so payroll applies the default: a resident Jordanian in the private sector with the personal exemption only. The default can only withhold too much, never too little.",
+      "defaultApplies": "Nothing is recorded for this job yet. Payroll will not calculate this employee's pay until a profile is saved here, so tax is never withheld on a guess.",
       "recorded": "Version {version}, saved {when}. The next payroll run uses it. Runs already calculated keep the version they used.",
       "formTitle": "Tax and Social Security details",
       "formLead": "What income tax and Social Security need to know that the contract does not say. Each save is kept as a new version.",
@@ -891,9 +891,7 @@
         "outside_ssc_other": "Outside Social Security for another reason (Article 4(B))"
       },
       "hazardous": "Works in a hazardous occupation",
-      "reportedWage": "Wage reported to Social Security for the year (JOD)",
-      "reportedWageHint": "The January wage reported to Social Security. Leave blank to work it out from the current pay.",
-      "grandfathered": "Keeps the 2009 contribution ceiling",
+      "grandfathered": "Insured before 1 May 2010 with a wage above JOD 5,000 then (frozen wage: payroll holds this person for a manual calculation)",
       "invalid": {
         "dependantsSharePercent": "The share must be a number from 0 to 100.",
         "certifiedDisabilityPersons": "The number of people must be a whole number from 0 to 20.",
@@ -902,8 +900,17 @@
         "child1": "Enter the amount in dinars, for example 1500 or 1,500.250.",
         "child2": "Enter the amount in dinars, for example 1500 or 1,500.250.",
         "child3": "Enter the amount in dinars, for example 1500 or 1,500.250.",
-        "reportedWage": "Enter the amount in dinars, for example 1500 or 1,500.250."
-      }
+        "carUseSscAmount": "Enter the amount in dinars, for example 50 or 50.500.",
+        "sscWageYear": "Enter the year as four digits, for example 2026, next to each wage.",
+        "sscWage": "Enter the wage in dinars next to each year, for example 1500 or 1,500.250.",
+        "sscWageDuplicate": "Each year can have only one Social Security wage."
+      },
+      "yearWagesLead": "Wage reported to Social Security for each year: the January wage, or for someone who joined later the wage of the joining month. Each figure is used only for its own year. Without one, payroll works it out from the current pay and asks for a check if pay changed after January.",
+      "yearWageYear": "Year",
+      "yearWageAmount": "Wage reported to Social Security (JOD)",
+      "carUse": "Car use, as Social Security counts it (JOD a month)",
+      "carUseHint": "Only for an employee paid to use a car for work: the transport allowance paid to colleagues of the same grade who do not use a car, or the amount Social Security set (at most 5% of the wage).",
+      "insuredBefore2010": "Insured with Social Security before 1 May 2010, with a wage of JOD 5,000 or less then (ceiling JOD 5,000)"
     },
     "attendanceView": {
       "views": "Attendance views",
@@ -957,6 +964,15 @@
         "other": "Other"
       },
       "alreadyOpen": "This month already has a payroll waiting. Here it is: recalculate it or send it for approval.",
+      "alreadyPaid": "This month was already paid by a finalized payroll. To change it, reverse that payroll first, then calculate again.",
+      "isReversal": "A reversal only records what was undone. It cannot be calculated, approved or reversed.",
+      "reviewTitle": "To review before approving",
+      "reviewLead": "The Jordan rules could not fully confirm some figures. People to check:",
+      "reviewNone": "Nothing to review: no figure in this payroll was marked for checking.",
+      "reviewPoints": "What to check",
+      "reviewApproveLead": "This payroll has points to review (listed below). Open each person's payslip, check them, then tick the box and approve.",
+      "reviewConfirm": "I checked every point in the review list",
+      "reviewTickRequired": "Tick the box to say you checked the review list, then approve.",
       "openWaiting": "Open the payroll waiting for approval"
     },
     "payrollDeduction": {

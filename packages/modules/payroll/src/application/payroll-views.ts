@@ -231,7 +231,12 @@ export const approvalChainView = (
     decision: step.decision,
     decidedBy: step.decidedBy,
     decidedAt: step.decidedAt,
-    ...definedOnly({ comment: step.comment, reversesDecisionId: step.reversesDecisionId }),
+    ...definedOnly({
+      comment: step.comment,
+      reversesDecisionId: step.reversesDecisionId,
+      reviewDigest: step.reviewDigest,
+    }),
+    ...(step.reviewCount === undefined ? {} : { reviewCount: step.reviewCount }),
   })),
 });
 

@@ -81,6 +81,7 @@ line; the decision that replaced it is a new record.
 | [0095](0095-loans-recorded-by-hr-deducted-by-payroll.md) | Loans and salary advances: HR records them, payroll deducts them | Accepted by implementation |
 | [0096](0096-payroll-keeps-iban-for-the-bank-transfer-list.md) | Payroll keeps each employee's IBAN and writes the bank transfer list | Accepted by implementation |
 | [0097](0097-announcements-without-a-read-count.md) | Company announcements, with no read count | Accepted by implementation |
+| [0098](0098-payroll-pays-a-month-once-and-shows-what-to-review.md) | A month is paid once, review points are acknowledged, and the Jordan SSC wage follows the bylaw | Accepted by implementation |
 
 Every ADR states: decision, reason, consequences, alternatives considered, date, author and
 approval status.

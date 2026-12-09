@@ -18,6 +18,7 @@ import type { StatutoryProfileFacts, StatutoryProfileRecord } from '../domain/st
 import type { BankAccountStore } from './bank-account-port.js';
 import type { CompanyLogoStore } from './company-logo-port.js';
 import type { LoanRepaymentStore } from './loan-repayment-port.js';
+import type { ReviewStore } from './review-port.js';
 
 /**
  * What the application layer needs from persistence, stated as interfaces it owns.
@@ -356,4 +357,6 @@ export interface PayrollStores {
   readonly companyLogo: CompanyLogoStore;
   readonly loanRepayments: LoanRepaymentStore;
   readonly bankAccounts: BankAccountStore;
+  /** Review codes on a run's lines, listed for approval (independent audit 9 Dec, finding 11). */
+  readonly reviews: ReviewStore;
 }

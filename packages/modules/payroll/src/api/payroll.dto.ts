@@ -292,6 +292,18 @@ export class DecisionBody {
   public readonly comment?: string;
 }
 
+/** Approving: the comment, and the digest of the review list the approver was shown. */
+export class ApprovalBody extends DecisionBody {
+  @ApiPropertyOptional({
+    description:
+      'The digest from GET /payroll/runs/{id}/review. Required when the run lists anything to review.',
+    example: '1a2b3c4d',
+  })
+  @IsOptional()
+  @Matches(/^[0-9a-f]{8,16}$/)
+  public readonly reviewDigest?: string;
+}
+
 export class ReversalBody {
   @ApiProperty({ example: 'incorrect-input' })
   @Matches(CODE)

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { jordanCountryRules } from './country-rule-port.js';
 import { overtimeBaseOf, overtimeLines } from './overtime.js';
+import { DEFAULT_PROFILE } from './profile.js';
 
 /** Approved overtime paid on its own lines (owner, 8 Dec 2026), priced by Labour Law Art. 59. */
 
@@ -83,7 +84,7 @@ describe('overtime pricing', () => {
 });
 
 describe('overtime through the Payroll port', () => {
-  const port = jordanCountryRules();
+  const port = jordanCountryRules({ profileFor: () => DEFAULT_PROFILE });
   const money = (amountMinor: bigint) => ({
     amountMinor,
     currencyCode: 'JOD',
@@ -139,7 +140,7 @@ describe('overtime through the Payroll port', () => {
 
 describe('annual leave not taken, paid on leaving (Art. 63)', () => {
   it('pays the untaken days at full monthly pay ÷ 30 on its own line', () => {
-    const port = jordanCountryRules();
+    const port = jordanCountryRules({ profileFor: () => DEFAULT_PROFILE });
     const money = (amountMinor: bigint) => ({
       amountMinor,
       currencyCode: 'JOD',
