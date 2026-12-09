@@ -14,7 +14,7 @@ import type { ReadSnapshots } from '../application/attendance-queries.js';
 import type { ListImports } from '../application/definition-queries.js';
 
 import { FreezePeriodBody } from './attendance.dto.js';
-import { ImportEventsBody } from './definition.dto.js';
+import { ImportEventsBody } from './import.dto.js';
 import { AttendanceDispatcher } from './attendance-dispatcher.js';
 import { unwrapOrThrow } from './handler-result.js';
 

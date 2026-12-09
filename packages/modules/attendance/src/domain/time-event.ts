@@ -160,6 +160,32 @@ const DEFAULT_BACKLOG_HOURS = 168;
 const SECONDS_PER_HOUR = 3600;
 
 /**
+ * Sources where the person punching also says *when* (security review H-1, 9 Dec 2026): a phone, a
+ * browser or an API client. Their offline flag is the client's word, so the time is believed for a
+ * day at most, and the calculation raises a blocking review for HR whenever it was used beyond the
+ * tolerance. A device uploading its own records and a file import are not self-reported.
+ */
+const SELF_REPORTED: readonly EventSource[] = ['web', 'mobile', 'api'];
+const SELF_REPORTED_BACKLOG_HOURS = 24;
+
+/** Whether this event's own time was taken on the client's word beyond the tolerance. */
+export const selfReportedLate = (
+  event: Pick<TimeEventState, 'source' | 'capturedOffline' | 'clockSkewSeconds'>,
+  toleranceSeconds: number,
+): boolean =>
+  event.capturedOffline &&
+  SELF_REPORTED.includes(event.source) &&
+  Math.abs(event.clockSkewSeconds) > toleranceSeconds;
+
+const backlogHoursOf = (request: RecordTimeEvent): number => {
+  const policy = request.offlineBacklogHours ?? DEFAULT_BACKLOG_HOURS;
+
+  return SELF_REPORTED.includes(request.source)
+    ? Math.min(policy, SELF_REPORTED_BACKLOG_HOURS)
+    : policy;
+};
+
+/**
  * Sources whose punches are, by their nature, delivered after the fact. A device is not one of
  * them: a reader online at the door whose clock drifts is the case the tolerance exists for. A device
  * uploading stored records says so with `capturedOffline`.
@@ -190,7 +216,7 @@ const occurredAtOf = (request: RecordTimeEvent, skewSeconds: number): Date | und
 
   if (!deliveredLater || skewSeconds > tolerance) return request.receivedAt;
 
-  const backlogSeconds = (request.offlineBacklogHours ?? DEFAULT_BACKLOG_HOURS) * SECONDS_PER_HOUR;
+  const backlogSeconds = backlogHoursOf(request) * SECONDS_PER_HOUR;
 
   return -skewSeconds <= backlogSeconds ? request.reportedAt : undefined;
 };

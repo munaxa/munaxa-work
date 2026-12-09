@@ -1,5 +1,3 @@
-import { createHash } from 'node:crypto';
-
 import { roundMinutes, roundWith, type PolicyState } from './attendance-policy.js';
 import {
   addDays,
@@ -9,10 +7,10 @@ import {
   type ExceptionSeverity,
   type LeaveState,
 } from './attendance-vocabulary.js';
-import { live, pair, type PairableEvent, type Pairing } from './pairing.js';
+import { pair, type PairableEvent, type Pairing } from './pairing.js';
 import type { SegmentState, ShiftState } from './shift.js';
 import type { RosterEntryState } from './roster-entry.js';
-import { dateWithinShift, expectedMinutesOf, spanMinutes } from './shift.js';
+import { dateWithinShift, expectedMinutesOf, spanMinutes } from './shift-time.js';
 import {
   completeness,
   limits,
@@ -20,6 +18,7 @@ import {
   presence,
   punctuality,
 } from './calculation-exceptions.js';
+import { digestOf } from './calculation-digest.js';
 import { instantAt, shiftBoundsOn } from './zoned-time.js';
 
 /**
@@ -148,7 +147,7 @@ export const calculate = (input: CalculationInput): CalculationResult => {
     leaveMinutes,
     exceptions,
     calculationVersion: CALCULATION_VERSION,
-    inputsDigest: digestOf(input),
+    inputsDigest: digestOf(input, CALCULATION_VERSION),
   };
 };
 
@@ -367,35 +366,4 @@ const bucketsOf = (
     unpaidMinutes: worked.unpaidBreaks,
     absenceMinutes: Math.max(0, expected - worked.worked - leaveMinutes),
   };
-};
-
-/**
- * A fingerprint of everything the calculation read.
- *
- * Two things depend on it. **Reproducibility**: the same digest and the same version must give the
- * same result, and a test asserts it. **Staleness**: a day whose digest would differ is a day whose
- * inputs moved, which is how recalculation is found by asking rather than by being told (ADR-0053).
- * The version is part of it (audit M), so a change to the rules reads as a change to the inputs.
- */
-const digestOf = (input: CalculationInput): string => {
-  const parts = [
-    `v${CALCULATION_VERSION}`,
-    input.attendanceDate,
-    input.expectation.zone,
-    input.expectation.dayKind,
-    input.expectation.shift?.id ?? '-',
-    input.expectation.scheduleId ?? '-',
-    String(input.expectation.scheduleVersion ?? 0),
-    input.expectation.rosterEntry?.id ?? '-',
-    input.policy.id,
-    String(input.policy.versionNumber),
-    input.leave.state,
-    String(input.leave.minutes),
-    input.leave.fullDay === true ? 'full' : 'part',
-    input.employed === false ? 'outside' : 'employed',
-    String(input.weekWorkedBeforeMinutes ?? 0),
-    ...live(input.events).map((event) => `${event.id}:${event.occurredAt.toISOString()}`),
-  ].join('|');
-
-  return createHash('sha256').update(parts).digest('hex');
 };

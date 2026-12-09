@@ -305,6 +305,8 @@
       "policy_overlaps": "Another published policy already covers part of these dates.",
       "policy_reaches_frozen_days": "This policy would change days already frozen for payroll. Start it after the frozen period.",
       "approve_own_day": "You cannot approve your own attendance day. Another person must approve it.",
+      "own_punch_after_the_fact": "You cannot enter or import punches for yourself. Use your own clock-in, or ask HR to correct your day.",
+      "correction_time_outside_day": "The corrected time must fall on that attendance day (from 12 hours before it starts to 12 hours after it ends).",
       "resolve_own_exception": "You cannot resolve or waive an exception on your own day. Another person must do it."
     },
     "roster": {

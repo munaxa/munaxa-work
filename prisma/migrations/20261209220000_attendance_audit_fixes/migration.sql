@@ -90,19 +90,25 @@ begin
       errcode = '55000',
       message = 'attendance_time_event rows are never deleted. Supersede the event instead.';
   end if;
-  if new.tenant_id is distinct from old.tenant_id
-     or new.employment_id is distinct from old.employment_id
-     or new.kind is distinct from old.kind
-     or new.source is distinct from old.source
-     or new.event_key is distinct from old.event_key
-     or new.occurred_at is distinct from old.occurred_at
-     or new.reported_at is distinct from old.reported_at
-     or new.received_at is distinct from old.received_at
-     or new.attendance_date is distinct from old.attendance_date
-     or new.supersedes_event_id is distinct from old.supersedes_event_id then
+  -- Every column is a fact except the row's bookkeeping. Compared as a whole, so a column added
+  -- later is frozen by default (security review L-1: deleted_at, captured_offline, zone and the rest).
+  if (to_jsonb(new) - array['latitude', 'longitude', 'location_accuracy_metres',
+                            'updated_at', 'updated_by', 'version'])
+     is distinct from
+     (to_jsonb(old) - array['latitude', 'longitude', 'location_accuracy_metres',
+                            'updated_at', 'updated_by', 'version']) then
     raise exception using
       errcode = '55000',
       message = 'attendance_time_event facts are immutable. Supersede the event instead.';
+  end if;
+  -- Where a punch was made may be erased (retention), never moved.
+  if (new.latitude is not null and new.latitude is distinct from old.latitude)
+     or (new.longitude is not null and new.longitude is distinct from old.longitude)
+     or (new.location_accuracy_metres is not null
+         and new.location_accuracy_metres is distinct from old.location_accuracy_metres) then
+    raise exception using
+      errcode = '55000',
+      message = 'attendance_time_event location may only be erased, never changed.';
   end if;
   return new;
 end;

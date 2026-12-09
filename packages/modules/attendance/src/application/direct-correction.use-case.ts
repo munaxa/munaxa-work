@@ -7,13 +7,13 @@ import { currentActor, currentTenant, notFound, refusedBy } from './attendance-c
 import { AttendancePermissions } from './attendance-permissions.js';
 import type { AttendanceDependencies } from './attendance-dependencies.js';
 import { noAttendanceAudience } from './attendance-audience-port.js';
+import { isDayLocked, lockedDay, type CorrectionAffected } from './correction.use-case.js';
 import {
-  isDayLocked,
-  lockedDay,
+  correctionTimeFits,
   markDayStale,
+  timeOutsideDay,
   writeCorrectionEvent,
-  type CorrectionAffected,
-} from './correction.use-case.js';
+} from './correction-event.js';
 import { recalculateOwnDay } from './own-day-now.js';
 
 /**
@@ -70,6 +70,9 @@ export const correctDirectlyHandler = (
       }
       if (!(await targetBelongs(transaction, dependencies, command))) {
         return notFound<CorrectionAffected>('time event');
+      }
+      if (!(await correctionTimeFits(transaction, dependencies, command))) {
+        return refusedBy<CorrectionAffected>(timeOutsideDay);
       }
 
       const now = dependencies.clock.now();

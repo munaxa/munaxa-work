@@ -1,6 +1,6 @@
 import type { Bounds, CalculationInput, DetectedException } from './calculation.js';
 import { live, type Pairing } from './pairing.js';
-import { dateWithinShift } from './shift.js';
+import { dateWithinShift } from './shift-time.js';
 import type { ShiftState } from './shift.js';
 import { instantAt, minutesBetween } from './zoned-time.js';
 
@@ -114,6 +114,15 @@ const inputProblems = (input: CalculationInput): readonly DetectedException[] =>
     .map((event): DetectedException => ({
       kind: 'clock_skew',
       severity: 'warning',
+      detail: event.id,
+    })),
+  // The person's own word for when they punched: HR looks before the day can be approved.
+  ...live(input.events)
+    .filter((event) => event.selfReportedSkewSeconds !== undefined)
+    .map((event): DetectedException => ({
+      kind: 'clock_skew',
+      severity: 'blocking',
+      minutes: Math.round(Math.abs(event.selfReportedSkewSeconds ?? 0) / 60),
       detail: event.id,
     })),
   ...(input.employed === false && input.events.length > 0

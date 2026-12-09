@@ -1,6 +1,6 @@
 import { success, type Query, type QueryHandler } from '@work/kernel';
 
-import { expectedMinutesOf } from '../domain/shift.js';
+import { expectedMinutesOf } from '../domain/shift-time.js';
 import { AttendancePermissions } from './attendance-permissions.js';
 import { DEFAULT_ZONE, resolveExpectation } from './expectation-resolution.js';
 import type { AttendanceDependencies } from './attendance-dependencies.js';

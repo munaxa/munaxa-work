@@ -24,6 +24,11 @@ export interface PairableEvent {
   readonly source?: string;
   /** True when the client's time was disbelieved and the server's receipt used instead. */
   readonly timedByServer?: boolean;
+  /**
+   * Set when the person's own device said "offline" and its time was believed beyond the tolerance:
+   * how far it was from the server's receipt, in seconds (security review H-1).
+   */
+  readonly selfReportedSkewSeconds?: number;
 }
 
 export interface Interval {

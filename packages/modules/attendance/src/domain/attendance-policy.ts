@@ -7,12 +7,12 @@ import {
   checkedCode,
   checkedMetadata,
   checkedMinutes,
-  checkedWallClock,
   type BilingualInput,
   type BilingualText,
   type Metadata,
 } from './attendance-aggregate.js';
 import { accept, refuse, type AttendanceResult } from './attendance-rejection.js';
+import { checkedRules, MAX_ROUNDING_MINUTES } from './attendance-policy-rules.js';
 import {
   addDays,
   MINUTES_PER_DAY,
@@ -115,7 +115,6 @@ export interface DefinePolicy {
   readonly metadata?: Metadata;
 }
 
-const MAX_ROUNDING_MINUTES = 60;
 const MAX_TOLERANCE_MINUTES = 480;
 const MAX_WINDOW_SECONDS = 86_400;
 
@@ -170,7 +169,7 @@ export class AttendancePolicy extends AttendanceAggregate {
 
     if (!numbers.ok) return numbers;
 
-    const rules = checkedRules(request);
+    const rules = checkedRules(request, INERT_POLICY);
 
     if (!rules.ok) return rules;
 
@@ -340,101 +339,6 @@ const checkedNumbers = (request: DefinePolicy): AttendanceResult<PolicyNumbers> 
     ...(values as unknown as Omit<PolicyNumbers, 'roundingMode'>),
     roundingMode: mode,
   });
-};
-
-const MAX_BACKLOG_HOURS = 24 * 31;
-
-type PolicyRules = Pick<
-  PolicyState,
-  | 'deductUnpunchedBreaks'
-  | 'maxIntervalMinutes'
-  | 'overtimeRoundingMinutes'
-  | 'overtimeRoundingMode'
-  | 'weekStartsOn'
-  | 'offlineBacklogHours'
-> &
-  Partial<
-    Pick<
-      PolicyState,
-      'dailyLimitMinutes' | 'weeklyLimitMinutes' | 'nightStartLocal' | 'nightEndLocal'
-    >
-  >;
-
-/** The rules added after the 9 Dec 2026 attendance audit, each bounded like the figures above. */
-const checkedRules = (request: DefinePolicy): AttendanceResult<PolicyRules> => {
-  const mode = request.overtimeRoundingMode ?? INERT_POLICY.overtimeRoundingMode;
-
-  if (!ROUNDING_MODES.includes(mode)) return refuse('rounding_mode_unknown');
-
-  const values = checkedBounded(request);
-
-  if (!values.ok) return values;
-
-  const night = checkedNight(request);
-
-  if (!night.ok) return night;
-
-  return accept({
-    deductUnpunchedBreaks: request.deductUnpunchedBreaks ?? INERT_POLICY.deductUnpunchedBreaks,
-    overtimeRoundingMode: mode,
-    ...(values.value as unknown as Omit<
-      PolicyRules,
-      'deductUnpunchedBreaks' | 'overtimeRoundingMode'
-    >),
-    ...night.value,
-  });
-};
-
-/** The audit rules' numbers, each inside its bounds. Absent limits stay absent. */
-const checkedBounded = (request: DefinePolicy): AttendanceResult<Record<string, number>> => {
-  const bounded: readonly [string, number | undefined, number, number][] = [
-    [
-      'maxIntervalMinutes',
-      request.maxIntervalMinutes ?? INERT_POLICY.maxIntervalMinutes,
-      60,
-      MINUTES_PER_DAY,
-    ],
-    ['overtimeRoundingMinutes', request.overtimeRoundingMinutes ?? 0, 0, MAX_ROUNDING_MINUTES],
-    ['weekStartsOn', request.weekStartsOn ?? INERT_POLICY.weekStartsOn, 0, 6],
-    [
-      'offlineBacklogHours',
-      request.offlineBacklogHours ?? INERT_POLICY.offlineBacklogHours,
-      0,
-      MAX_BACKLOG_HOURS,
-    ],
-    ['dailyLimitMinutes', request.dailyLimitMinutes, 1, MINUTES_PER_DAY],
-    ['weeklyLimitMinutes', request.weeklyLimitMinutes, 1, MINUTES_PER_DAY * 7],
-  ];
-  const values: Record<string, number> = {};
-
-  for (const [field, value, min, max] of bounded) {
-    if (value === undefined) continue;
-    const checked = checkedMinutes(value, field, { min, max });
-
-    if (!checked.ok) return checked;
-    values[field] = checked.value;
-  }
-  return accept(values);
-};
-
-/** A night window has both ends or neither. */
-const checkedNight = (
-  request: DefinePolicy,
-): AttendanceResult<Partial<Pick<PolicyState, 'nightStartLocal' | 'nightEndLocal'>>> => {
-  if ((request.nightStartLocal === undefined) !== (request.nightEndLocal === undefined)) {
-    return refuse('night_window_incomplete');
-  }
-  if (request.nightStartLocal === undefined || request.nightEndLocal === undefined) {
-    return accept({});
-  }
-  const start = checkedWallClock(request.nightStartLocal, 'nightStartLocal');
-
-  if (!start.ok) return start;
-
-  const end = checkedWallClock(request.nightEndLocal, 'nightEndLocal');
-
-  if (!end.ok) return end;
-  return accept({ nightStartLocal: start.value, nightEndLocal: end.value });
 };
 
 /** The policy in force on a civil date: published, and covering it. */

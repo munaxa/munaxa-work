@@ -14,20 +14,22 @@ import type {
 
 import {
   CORRECTION_COLUMNS,
-  IMPORT_COLUMNS,
   SNAPSHOT_COLUMNS,
   correctionInsert,
   correctionUpdate,
-  importBatchInsert,
-  importBatchUpdate,
   snapshotInsert,
   toCorrection,
-  toImportBatch,
   toSnapshot,
   type CorrectionRow,
-  type ImportBatchRow,
   type SnapshotRow,
 } from './record-rows.js';
+import {
+  IMPORT_COLUMNS,
+  importBatchInsert,
+  importBatchUpdate,
+  toImportBatch,
+  type ImportBatchRow,
+} from './import-batch-rows.js';
 import { correctionFilters } from './attendance-search.js';
 import { insertRow, pageOf } from './row-writer.js';
 
