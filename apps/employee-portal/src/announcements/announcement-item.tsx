@@ -4,15 +4,23 @@ import { useState, type ReactNode } from 'react';
 
 import { markAnnouncementRead } from './actions';
 
+/** One language of an announcement, as HR wrote it. */
+export interface AnnouncementPart {
+  readonly lang: 'en' | 'ar';
+  readonly title: string;
+  readonly body: string;
+}
+
 /**
  * One announcement on the reader's list: the title with a red dot while unread, opening to the
- * whole message. Clicking it marks it read for this reader only.
+ * whole message in both languages, English above Arabic (owner decision, 9 Dec 2026), whatever the
+ * page's language. Clicking it marks it read for this reader only.
  */
 export const AnnouncementItem = ({
   announcementId,
   title,
   meta,
-  body,
+  parts,
   read,
   open,
   unreadLabel,
@@ -20,7 +28,7 @@ export const AnnouncementItem = ({
   readonly announcementId: string;
   readonly title: string;
   readonly meta: string;
-  readonly body: string;
+  readonly parts: readonly AnnouncementPart[];
   readonly read: boolean;
   readonly open: boolean;
   readonly unreadLabel: string;
@@ -46,7 +54,14 @@ export const AnnouncementItem = ({
             <span className="text-sm text-muted-foreground">{meta}</span>
           </span>
         </summary>
-        <p className="mt-2 whitespace-pre-line ps-5 text-sm">{body}</p>
+        <div className="mt-2 flex flex-col gap-3 ps-5">
+          {parts.map((part, index) => (
+            <div key={part.lang} dir={part.lang === 'ar' ? 'rtl' : 'ltr'} lang={part.lang}>
+              {index === 0 ? null : <p className="font-semibold">{part.title}</p>}
+              <p className="whitespace-pre-line text-sm">{part.body}</p>
+            </div>
+          ))}
+        </div>
       </details>
     </li>
   );

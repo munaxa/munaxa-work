@@ -518,6 +518,22 @@ class Punch {
   final bool offline;
 }
 
+/// A day before today with a punch missing (owner, 9 Dec 2026).
+class MissedPunch {
+  const MissedPunch({required this.date, required this.kind});
+
+  factory MissedPunch.from(Json map) =>
+      MissedPunch(date: _string(map['attendanceDate']), kind: _string(map['kind']));
+
+  /// The civil date, `YYYY-MM-DD`.
+  final String date;
+
+  /// `missing_clock_in` or `missing_clock_out`.
+  final String kind;
+
+  bool get clockOut => kind == 'missing_clock_out';
+}
+
 class MyAttendance {
   const MyAttendance({
     required this.linked,
@@ -526,12 +542,14 @@ class MyAttendance {
     required this.punches,
     this.locationRequired = false,
     this.workFromHomeToday = false,
+    this.missedPunches = const [],
   });
 
   factory MyAttendance.from(Object? json) {
     final map = _map(json);
     final days = map['days'];
     final punches = map['recentPunches'];
+    final missed = map['missedPunches'];
     return MyAttendance(
       linked: map['linked'] == true,
       today: _string(map['today']),
@@ -541,10 +559,17 @@ class MyAttendance {
           : const [],
       locationRequired: map['locationRequired'] == true,
       workFromHomeToday: map['workFromHomeToday'] == true,
+      missedPunches: missed is List
+          ? missed.whereType<Map<String, Object?>>().map(MissedPunch.from).toList()
+          : const [],
     );
   }
 
   final bool linked;
+
+  /// Days before today with a clock-in or clock-out missing and not yet fixed by HR (owner, 9 Dec
+  /// 2026): shown on Home and under the bell until HR fixes them.
+  final List<MissedPunch> missedPunches;
 
   /// Today is an approved day of work from home: clocking in needs no work site.
   final bool workFromHomeToday;

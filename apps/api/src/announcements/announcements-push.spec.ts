@@ -21,13 +21,15 @@ const announcement = (body: { en?: string; ar?: string }): AnnouncementRecord =>
 });
 
 describe('announcementPush', () => {
-  it('uses the phone’s language, or the other one when HR wrote only that', () => {
+  it('shows English above Arabic, whatever the phone’s language (owner, 9 Dec 2026)', () => {
     const both = announcement({ en: 'Closed for maintenance.', ar: 'مغلق للصيانة.' });
-    expect(announcementPush(both, 'ar-JO')).toEqual({
-      title: 'إغلاق المكتب',
-      body: 'مغلق للصيانة.',
+    const expected = {
+      title: 'Office closed · إغلاق المكتب',
+      body: 'Closed for maintenance.\nمغلق للصيانة.',
       screen: 'announcements',
-    });
+    };
+    expect(announcementPush(both, 'ar-JO')).toEqual(expected);
+    expect(announcementPush(both, 'en')).toEqual(expected);
     expect(announcementPush(announcement({ en: 'Closed.' }), 'ar').body).toBe('Closed.');
   });
 
@@ -67,7 +69,7 @@ describe('PushSender.toPhones', () => {
       'corr-1',
     );
     expect(sent).toHaveLength(120);
-    expect(sent.filter((one) => one.body === 'مرحبا')).toHaveLength(60);
+    expect(sent.every((one) => one.body === 'Hi\nمرحبا')).toBe(true);
     expect(sent.every((one) => one.screen === 'announcements')).toBe(true);
   });
 });

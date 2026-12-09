@@ -149,6 +149,9 @@ class FakeBackend {
   /// Announcements meant for me (owner, 8 Dec 2026); none unless a test adds them.
   final List<Map<String, Object?>> announcements = [];
 
+  /// Days before today with a punch missing, as `/me/attendance` lists them (owner, 9 Dec 2026).
+  final List<Map<String, Object?>> missedPunches = [];
+
   /// A setup code from the administrator, for a login with no email address (Identity ADR-0015).
   static const organization = 'nour-bakery';
   static const employeeNumber = 'EMP-2026-000001';
@@ -713,6 +716,7 @@ class FakeBackend {
         if (clockedIn) {'kind': 'clock_in', 'occurredAt': inAt},
       ],
       'locationRequired': locationRequired,
+      'missedPunches': missedPunches,
     };
   }
 

@@ -624,6 +624,35 @@ class S {
   String get announcementUnread => _t('Not opened yet', 'لم يُفتح بعد');
   String get announcementsFailed =>
       _t('Announcements could not be loaded. Pull to try again.', 'تعذّر تحميل الإعلانات. اسحب للمحاولة مجددًا.');
+  // The bell for everyone, and announcements kept (owner, 9 Dec 2026)
+  String get notifications => _t('Notifications', 'الإشعارات');
+  String get allAnnouncements => _t('All announcements', 'كل الإعلانات');
+  String get noNewAnnouncements => _t('No new announcements.', 'لا توجد إعلانات جديدة.');
+  String get nothingNew => _t('Nothing new.', 'لا جديد.');
+  String get viewMore => _t('View more', 'عرض المزيد');
+  String get viewLess => _t('Show less', 'عرض أقل');
+  String get markRead => _t('Mark as read', 'تعليم كمقروء');
+  String ago(DateTime when) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final local = when.toLocal();
+    final days = today.difference(DateTime(local.year, local.month, local.day)).inDays;
+    if (days <= 0) return _t('Today', 'اليوم');
+    if (days == 1) return _t('Yesterday', 'أمس');
+    if (!isArabic) return '$days days ago';
+    if (days == 2) return 'منذ يومين';
+    return days <= 10 ? 'منذ $days أيام' : 'منذ $days يومًا';
+  }
+
+  // Missed punches (owner, 9 Dec 2026: the next morning, the employee and HR are told)
+  String get missedPunches => _t('Missed punches', 'بصمات ناقصة');
+  String get missedPunchTitle => _t('You missed a punch', 'لديك بصمة ناقصة');
+  String missedPunchLine(String day, {required bool clockOut}) => clockOut
+      ? _t('No clock-out on $day', 'لا يوجد تسجيل خروج يوم $day')
+      : _t('No clock-in on $day', 'لا يوجد تسجيل دخول يوم $day');
+  String get missedPunchHint =>
+      _t('Ask HR to add the missing punch for you.', 'اطلب من الموارد البشرية إضافة البصمة الناقصة.');
+  String get noMissedPunches => _t('No missed punches.', 'لا توجد بصمات ناقصة.');
   String get showAmount => _t('Show amount', 'إظهار المبلغ');
   String get hideAmount => _t('Hide amount', 'إخفاء المبلغ');
   String get available => _t('available', 'متاحة');

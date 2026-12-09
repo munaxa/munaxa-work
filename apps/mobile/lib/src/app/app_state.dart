@@ -97,7 +97,24 @@ class AppState extends ChangeNotifier {
     if (listEquals(next, waiting)) return;
     final countChanged = next.length != waiting.length;
     waiting = List.unmodifiable(next);
-    if (countChanged) unawaited(iconBadge.show(next.length));
+    if (countChanged) unawaited(iconBadge.show(bellCount));
+    notifyListeners();
+  }
+
+  /// Announcements this person has not opened yet (owner, 9 Dec 2026: the bell is for everyone).
+  int unreadAnnouncements = 0;
+
+  /// Days with a punch missing that HR has not fixed yet (owner, 9 Dec 2026).
+  int missedPunches = 0;
+
+  /// What the bell counts, and the mark on the app icon: everything unread or waiting.
+  int get bellCount => waiting.length + unreadAnnouncements + missedPunches;
+
+  void setNotices({required int unreadAnnouncements, required int missedPunches}) {
+    if (unreadAnnouncements == this.unreadAnnouncements && missedPunches == this.missedPunches) return;
+    this.unreadAnnouncements = unreadAnnouncements;
+    this.missedPunches = missedPunches;
+    unawaited(iconBadge.show(bellCount));
     notifyListeners();
   }
 
@@ -376,6 +393,8 @@ class AppState extends ChangeNotifier {
       'approvals' => 'team',
       // An announcement opens Home with the announcements list on top (owner, 8 Dec 2026).
       'announcements' => 'announcements',
+      // A missed punch opens Home with the missed punches on top (owner, 9 Dec 2026).
+      'missed-punches' => 'missed-punches',
       _ => 'leave',
     };
     foregroundPush.value = null;
@@ -401,6 +420,8 @@ class AppState extends ChangeNotifier {
     await _forgetPush();
     screenCache.clear();
     waiting = const [];
+    unreadAnnouncements = 0;
+    missedPunches = 0;
     unawaited(iconBadge.show(0));
     await punches.clear();
     lockEnabled = false;
