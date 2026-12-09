@@ -26,7 +26,7 @@ export const QUICK_ACTIONS: readonly QuickAction[] = [
   { key: 'requestLeave', href: '/leave/requests/new', permission: 'leave.request', icon: 'leave' },
   {
     key: 'runPayroll',
-    href: '/payroll#run-payroll',
+    href: '/payroll?view=runs#run-payroll',
     permission: 'payroll.calculate',
     icon: 'payroll',
   },

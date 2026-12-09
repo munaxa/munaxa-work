@@ -17,7 +17,7 @@ import { fill } from './sections';
  * markup (`stroke-dashoffset`), so without the animation (reduced motion, no CSS) it is simply
  * there.
  */
-const Ring = ({
+export const Ring = ({
   share,
   label,
   children,

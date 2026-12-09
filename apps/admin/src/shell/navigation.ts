@@ -76,6 +76,7 @@ export const SCREEN_PERMISSIONS: Readonly<Record<string, string | readonly strin
   claims: ['leave.read', 'leave.policy.manage'],
   leaveSetup: ['leave.policy.manage', 'leave.policy.publish', 'leave.entitlement.manage'],
   payroll: 'payroll.read',
+  payRuns: 'payroll.read',
   payPeriods: 'payroll.read',
   paySetup: 'payroll.manage',
   compensation: 'compensation.read',
@@ -173,15 +174,9 @@ export const NAVIGATION: readonly NavigationSection[] = [
   {
     key: 'pay',
     destinations: [
-      folder(
-        'payrollFolder',
-        [
-          firstOf('payroll', 'payRuns'),
-          screen('payPeriods', '/payroll#pay-periods'),
-          screen('paySetup', '/payroll#pay-setup', { setup: true }),
-        ],
-        { label: 'admin.nav.payroll' },
-      ),
+      // Owner pick 9 Dec 2026: one Payroll entry, like Attendance. Its parts (pay runs, pay periods,
+      // pay setup, loans, reports) are coloured buttons on the page, below its Overview.
+      screen('payroll', '/payroll'),
       screen('compensation'),
       // Owner, 8 Dec 2026: HR records loans and advances; payroll deducts them.
       screen('loans'),
@@ -254,6 +249,9 @@ export const PAGE_BUTTONS: readonly NavigationDestination[] = [
   screen('attendanceCorrections', '/attendance?view=corrections'),
   screen('attendanceRota', '/attendance?view=setup'),
   screen('workSites', '/attendance/work-sites', { setup: true }),
+  screen('payRuns', '/payroll?view=runs'),
+  screen('payPeriods', '/payroll?view=periods'),
+  screen('paySetup', '/payroll?view=setup', { setup: true }),
 ];
 
 /** Every screen a link can open, folders' children included and folders themselves left out. */

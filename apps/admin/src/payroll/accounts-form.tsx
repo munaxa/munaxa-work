@@ -52,7 +52,7 @@ export const AccountsForm = ({
       title={`${t('admin.payrollAccounts.title')} · ${name}`}
       description={t('admin.payrollAccounts.lead')}
       action={saveAccounts}
-      back={`/payroll?lang=${language}`}
+      back={`/payroll?view=setup&lang=${language}`}
       submitLabel={t('admin.payrollAccounts.submit')}
     >
       <input type="hidden" name="payrollGroupId" value={group.payrollGroupId} />

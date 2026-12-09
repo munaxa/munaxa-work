@@ -68,7 +68,7 @@ export const RunPayrollSection = ({
     runs?.items.find((run) => run.payrollPeriodId === periodId && WAITING_RUN.has(run.status));
   const open = (periods?.items ?? []).filter((period) => period.status === 'open');
   if (open.length === 0) return null;
-  const back = `/payroll?lang=${language}`;
+  const back = `/payroll?view=runs&lang=${language}`;
 
   return (
     <PayrollSection
@@ -336,7 +336,7 @@ export const DeductionForm = ({
       title={t('admin.payrollDeduction.title')}
       description={t('admin.payrollDeduction.lead')}
       action={defineDeduction}
-      back={`/payroll?lang=${language}`}
+      back={`/payroll?view=setup&lang=${language}`}
       submitLabel={t('admin.payrollDeduction.save')}
     >
       <input type="hidden" name="payrollGroupId" value={group.payrollGroupId} />

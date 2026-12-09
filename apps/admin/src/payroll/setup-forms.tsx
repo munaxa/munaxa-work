@@ -44,7 +44,7 @@ export const GroupForm = ({
       title={t('admin.payrollGroup.title')}
       description={t('admin.payrollGroup.lead')}
       action={defineGroup}
-      back={`/payroll?lang=${language}`}
+      back={`/payroll?view=setup&lang=${language}`}
       submitLabel={t('admin.payrollGroup.submit')}
     >
       <BilingualInput
@@ -109,7 +109,7 @@ export const PeriodForm = ({
       title={t('admin.payrollPeriod.title')}
       description={t('admin.payrollPeriod.lead')}
       action={openPeriod}
-      back={`/payroll?lang=${language}`}
+      back={`/payroll?view=setup&lang=${language}`}
       submitLabel={t('admin.payrollPeriod.submit')}
     >
       <SelectInput

@@ -74,7 +74,8 @@ describe('the rail', () => {
   it('draws only what the person may open', () => {
     const markup = draw('/', { grants: ['payroll.read'] });
 
-    expect(markup).toContain('Pay runs');
+    // One Payroll entry; its parts are buttons on the page (owner pick 9 Dec 2026).
+    expect(markup).toContain('Payroll');
     expect(markup).not.toContain('Pay setup');
     expect(markup).not.toContain('Clock-in areas');
   });

@@ -908,6 +908,7 @@
     "attendanceView": {
       "views": "Attendance views",
       "view": {
+        "overview": "Overview",
         "exceptions": "Exceptions",
         "days": "Days",
         "corrections": "Corrections",
@@ -2288,6 +2289,86 @@
       "badOwner": "Choose the company or an employee.",
       "noStorage": "File storage is not switched on for this company yet, so the document was not uploaded.",
       "uploadFailed": "The file could not be stored. Nothing was saved; please try again."
+    },
+    "attendanceOverview": {
+      "chooseDay": "Choose a day",
+      "previousDay": "Previous day",
+      "nextDay": "Next day",
+      "expected": "Expected",
+      "atWork": "At work",
+      "late": "Late",
+      "absent": "Absent, no reason",
+      "missedPunches": "Missed punches",
+      "lastTwoWeeks": "Last 2 weeks",
+      "week": "Last 7 days",
+      "weekLead": "Share of the people expected who came in",
+      "off": "Off",
+      "theDay": "The day",
+      "ringLabel": "{present} of {expected} at work",
+      "employee": "Employee",
+      "whatHappened": "What happened",
+      "day": "Day",
+      "howSerious": "How serious",
+      "open": "Open day",
+      "downloadExcel": "Download Excel"
+    },
+    "payrollOverview": {
+      "views": "Payroll views",
+      "view": {
+        "overview": "Overview",
+        "runs": "Pay runs",
+        "periods": "Pay periods",
+        "loans": "Loans",
+        "reports": "Reports",
+        "setup": "Pay setup"
+      },
+      "chooseMonth": "Choose a month",
+      "previousMonth": "Previous month",
+      "nextMonth": "Next month",
+      "netPay": "Net pay, {month}",
+      "onLastMonth": "{change} on the month before",
+      "people": "People in this run",
+      "problems": "Problems to fix",
+      "steps": "Pay steps",
+      "openRun": "Open the run",
+      "step": {
+        "calculate": "Calculate",
+        "fix": "Fix problems",
+        "approve": "Approve",
+        "finalize": "Finalize",
+        "bank": "Pay the bank"
+      },
+      "stepLead": {
+        "calculate": "Work out everyone's pay for the month",
+        "fix": "Check the people the run flagged",
+        "fixCount": "{count} people need a look before approval",
+        "approve": "By someone other than who calculated",
+        "finalize": "Locks the run and publishes payslips",
+        "bank": "Bank transfer list and journal for the accountant"
+      },
+      "recent": "Recent pay runs",
+      "allRuns": "All pay runs",
+      "month": "Month",
+      "peopleShort": "People",
+      "gross": "Gross",
+      "deductions": "Deductions",
+      "net": "Net",
+      "quick": "Quick actions",
+      "action": {
+        "calculate": "Calculate payroll",
+        "bank": "Bank transfer list",
+        "payslips": "Payslips",
+        "reports": "Payroll reports"
+      },
+      "law": "Social security and income tax, {month}",
+      "lawFinal": "From the finalized run.",
+      "lawNotFinal": "From the calculated run. Final once the run is finalized.",
+      "lawRow": {
+        "employerShare": "Social security, company share",
+        "employeeShare": "Social security, employee share",
+        "incomeTax": "Income tax held back",
+        "nationalContribution": "National contribution held back"
+      }
     }
   },
   "identity": {
