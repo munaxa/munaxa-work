@@ -93,37 +93,37 @@ const JobsTable = ({
   readonly language: Language;
   readonly jobs: readonly ManagedJob[];
 }): ReactNode => (
-    <table className="w-full text-sm">
-      <thead className="text-start text-xs text-muted-foreground">
-        <tr>
-          <th className="py-1 text-start font-medium">{t('admin.person.manage.job')}</th>
-          <th className="py-1 text-start font-medium">{t('admin.person.manage.state')}</th>
-          <th className="py-1 text-start font-medium">{t('admin.person.manage.signsIn')}</th>
+  <table className="w-full text-sm">
+    <thead className="text-start text-xs text-muted-foreground">
+      <tr>
+        <th className="py-1 text-start font-medium">{t('admin.person.manage.job')}</th>
+        <th className="py-1 text-start font-medium">{t('admin.person.manage.state')}</th>
+        <th className="py-1 text-start font-medium">{t('admin.person.manage.signsIn')}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {jobs.map(({ job, login }) => (
+        <tr key={job.employmentId} className="border-t border-border">
+          <td className="py-2">
+            <a
+              className="underline underline-offset-4"
+              href={`/employment/${encodeURIComponent(job.employmentId)}?lang=${language}`}
+            >
+              <bdi dir="ltr">{job.employmentNumber}</bdi>
+            </a>
+          </td>
+          <td className="py-2">
+            <Badge tone={TONE[job.status] ?? 'muted'}>
+              {t(`admin.person.manage.jobStatus.${job.status}`)}
+            </Badge>
+          </td>
+          <td className="py-2">
+            <SignIn t={t} language={language} login={login} />
+          </td>
         </tr>
-      </thead>
-      <tbody>
-        {jobs.map(({ job, login }) => (
-          <tr key={job.employmentId} className="border-t border-border">
-            <td className="py-2">
-              <a
-                className="underline underline-offset-4"
-                href={`/employment/${encodeURIComponent(job.employmentId)}?lang=${language}`}
-              >
-                <bdi dir="ltr">{job.employmentNumber}</bdi>
-              </a>
-            </td>
-            <td className="py-2">
-              <Badge tone={TONE[job.status] ?? 'muted'}>
-                {t(`admin.person.manage.jobStatus.${job.status}`)}
-              </Badge>
-            </td>
-            <td className="py-2">
-              <SignIn t={t} language={language} login={login} />
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+      ))}
+    </tbody>
+  </table>
 );
 
 export const ManagePersonSection = ({

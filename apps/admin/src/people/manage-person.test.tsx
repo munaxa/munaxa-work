@@ -45,7 +45,7 @@ const render = (jobs: readonly ManagedJob[] | undefined, grants: readonly string
         language="en"
         personId={PERSON}
         jobs={jobs}
-        reader={{ tenantId: "t", membershipId: "m", grants }}
+        reader={{ tenantId: 't', membershipId: 'm', grants }}
       />,
     ),
   );
