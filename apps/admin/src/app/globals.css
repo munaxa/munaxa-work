@@ -501,3 +501,221 @@
     display: none !important;
   }
 }
+
+/*
+ * The 10 Dec 2026 admin redesign (owner mockups for Home, Approvals and All employees), matching
+ * the employee website of the same day: a maroon banner with the owner's own Petra picture, tinted
+ * number tiles and white panels. Colours are variables with a dark counterpart, so the pages follow
+ * the theme's `.dark` variant.
+ */
+:root {
+  --work-banner-from: #3b0d22;
+  --work-banner-mid: #5e1a37;
+  --work-banner-to: #a2536a;
+  --work-rose: #fbeef2;
+  --work-rose-ink: #7a1f45;
+  --work-amber: #fdf3e6;
+  --work-amber-ink: #a15c07;
+  --work-green: #ecf7ee;
+  --work-green-ink: #1d7a3a;
+  --work-lavender: #f1effa;
+  --work-lavender-ink: #4b3f8f;
+  --work-red: #fdecec;
+  --work-red-ink: #b42323;
+}
+.dark {
+  --work-banner-from: #2a0715;
+  --work-banner-mid: #44122a;
+  --work-banner-to: #7b3a50;
+  --work-rose: #3a1a26;
+  --work-rose-ink: #f3b9cd;
+  --work-amber: #3a2a14;
+  --work-amber-ink: #f5c27a;
+  --work-green: #15301d;
+  --work-green-ink: #8fd8a5;
+  --work-lavender: #24213b;
+  --work-lavender-ink: #c3bbf2;
+  --work-red: #3b1818;
+  --work-red-ink: #f4a3a3;
+}
+
+.work-banner {
+  background: linear-gradient(
+    100deg,
+    var(--work-banner-from) 0%,
+    var(--work-banner-mid) 55%,
+    var(--work-banner-to) 100%
+  );
+  color: #ffffff;
+}
+[dir='rtl'] .work-banner {
+  background: linear-gradient(
+    260deg,
+    var(--work-banner-from) 0%,
+    var(--work-banner-mid) 55%,
+    var(--work-banner-to) 100%
+  );
+}
+.work-banner-picture {
+  object-position: 50% 45%;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 45%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 45%);
+  opacity: 0.95;
+}
+[dir='rtl'] .work-banner-picture {
+  -webkit-mask-image: linear-gradient(270deg, transparent 0%, #000 45%);
+  mask-image: linear-gradient(270deg, transparent 0%, #000 45%);
+}
+.work-banner-badge {
+  background: #ffffff;
+  color: #5e1a37;
+}
+
+.work-tone-rose {
+  background: var(--work-rose);
+  --work-ink: var(--work-rose-ink);
+}
+.work-tone-amber {
+  background: var(--work-amber);
+  --work-ink: var(--work-amber-ink);
+}
+.work-tone-green {
+  background: var(--work-green);
+  --work-ink: var(--work-green-ink);
+}
+.work-tone-lavender {
+  background: var(--work-lavender);
+  --work-ink: var(--work-lavender-ink);
+}
+.work-tone-red {
+  background: var(--work-red);
+  --work-ink: var(--work-red-ink);
+}
+.work-tile {
+  border: 1px solid color-mix(in srgb, var(--work-ink) 14%, transparent);
+}
+.work-tile-icon {
+  background: color-mix(in srgb, var(--work-ink) 12%, transparent);
+  color: var(--work-ink);
+}
+.work-tile-value {
+  color: var(--work-ink);
+}
+.work-panel {
+  box-shadow:
+    0 1px 2px rgb(59 13 34 / 0.04),
+    0 8px 24px rgb(59 13 34 / 0.05);
+}
+.work-empty-mark {
+  background: var(--work-rose);
+  color: var(--work-rose-ink);
+}
+.work-pill-success {
+  background: var(--work-green);
+  color: var(--work-green-ink);
+}
+.work-pill-warning {
+  background: var(--work-amber);
+  color: var(--work-amber-ink);
+}
+.work-pill-danger {
+  background: var(--work-red);
+  color: var(--work-red-ink);
+}
+.work-pill-muted {
+  background: var(--muted);
+  color: var(--muted-foreground);
+}
+.work-dot {
+  background: var(--work-red-ink);
+}
+
+/* The top bar's account button shows the initials and a chevron only, as in the mockups. */
+.work-account > span.leading-tight {
+  display: none;
+}
+.work-account::after {
+  content: '';
+  width: 0.45rem;
+  height: 0.45rem;
+  margin-inline: 0.35rem 0.2rem;
+  border-inline-end: 2px solid currentColor;
+  border-block-end: 2px solid currentColor;
+  transform: translateY(-2px) rotate(45deg);
+  opacity: 0.7;
+}
+.work-menu-link {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  border-radius: 0.6rem;
+  padding: 0.5rem 0.75rem;
+}
+.work-menu-link:hover {
+  background: var(--muted);
+}
+
+/* The rail's groups (10 Dec 2026): a group opens like a folder, its screens listed with a dot. */
+.work-rail .work-rail-group-items {
+  margin-inline-start: 1.15rem;
+  padding-inline-start: 0.6rem;
+}
+.work-rail nav.flex-1 a.work-rail-dot::before {
+  content: '';
+  flex-shrink: 0;
+  width: 0.3rem;
+  height: 0.3rem;
+  border-radius: 9999px;
+  background: currentColor;
+  opacity: 0.75;
+}
+.work-rail nav.flex-1 > div + div {
+  border-top: 0;
+  padding-top: 0;
+}
+.work-rail nav.flex-1 a,
+.work-rail nav.flex-1 button.work-rail-group {
+  font-size: 0.875rem;
+  padding-block: 0.5rem;
+}
+.work-rail nav.flex-1 button.work-rail-group:hover {
+  background-color: rgb(255 255 255 / 0.08);
+  color: #ffffff;
+}
+.work-rail nav.flex-1 button.work-rail-group.work-rail-open {
+  background-color: rgb(255 255 255 / 0.1);
+  color: #ffffff;
+  font-weight: 600;
+}
+.work-rail nav.flex-1 a.work-rail-dot {
+  padding-block: 0.3rem;
+  padding-inline-start: 0.75rem;
+  font-size: 0.8125rem;
+}
+.work-rail nav.flex-1 a[aria-current='page'] {
+  background-color: #8a2a52;
+  color: #ffffff;
+}
+.work-rail nav.flex-1 a[aria-current='page'] svg {
+  color: #ffffff;
+}
+.dark .work-rail nav.flex-1 a[aria-current='page'] {
+  background-color: #6e1e43;
+}
+.work-admin-badge {
+  background: #ffffff;
+  color: #511531;
+}
+
+/* The rail meets the top and bottom of the window, as in the mockups, and is wide enough for "Time and attendance". */
+nav.work-rail {
+  padding: 0;
+}
+nav.work-rail.w-64 {
+  width: 17rem;
+}
+nav.work-rail > div.rounded-2xl {
+  border-radius: 0;
+  border-width: 0;
+  padding: 1rem 0.75rem;
+}

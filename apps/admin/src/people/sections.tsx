@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
-import { Card } from '@munaxa/ui';
 import type { DuplicateCandidateView } from '@work/people/contracts';
+
+import { NoteList, Panel } from '../shell/page-parts';
+import { UiIcon } from '../shell/ui-icons';
 
 import type { Language } from './locale';
 
@@ -44,17 +46,22 @@ export const DuplicatesSection = ({
 }: Pick<SectionProps, 't'> & {
   readonly duplicates: readonly DuplicateCandidateView[];
 }): ReactNode => (
-  <Card className="flex flex-col gap-3 p-6">
-    <h2 className="text-lg font-medium">{t('people.label.duplicates')}</h2>
-    <p className="text-sm opacity-70">{t('people.hint.duplicatesNeedReview')}</p>
+  <Panel icon="layers" title={t('people.label.duplicates')}>
+    <p className="-mt-2 text-sm text-muted-foreground">{t('people.hint.duplicatesNeedReview')}</p>
     {duplicates.length === 0 ? (
-      <p className="text-sm opacity-70">{t('people.empty.duplicates')}</p>
+      <p className="work-pill-success flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-medium">
+        <UiIcon name="circleCheck" size={20} />
+        {t('people.empty.duplicates')}
+      </p>
     ) : (
       <ul className="flex flex-col gap-2">
         {duplicates.map((candidate) => (
-          <li key={candidate.candidateId} className="flex flex-col gap-1 text-sm">
-            <span>{t(`people.duplicate.reason.${candidate.reason}`)}</span>
-            <span className="text-xs opacity-70">
+          <li
+            key={candidate.candidateId}
+            className="flex flex-col gap-1 rounded-xl border border-border px-4 py-3 text-sm"
+          >
+            <span className="font-medium">{t(`people.duplicate.reason.${candidate.reason}`)}</span>
+            <span className="text-xs text-muted-foreground">
               {t('people.label.confidence')}: {String(candidate.confidence)}% ·{' '}
               {t(`people.duplicate.${candidate.status}`)}
             </span>
@@ -62,15 +69,21 @@ export const DuplicatesSection = ({
         ))}
       </ul>
     )}
-  </Card>
+  </Panel>
 );
 
 /** What this register does not hold, stated on the screen rather than only in a document. */
-export const BoundariesSection = ({ t }: Pick<SectionProps, 't'>): ReactNode => (
-  <Card className="flex flex-col gap-2 p-6">
-    <h2 className="text-lg font-medium">{t('people.label.person')}</h2>
-    <p className="text-sm opacity-70">{t('people.hint.identityIsPermanent')}</p>
-    <p className="text-sm opacity-70">{t('people.hint.noEmployment')}</p>
-    <p className="text-sm opacity-70">{t('people.hint.identifierMasked')}</p>
-  </Card>
+export const BoundariesSection = ({
+  t,
+  title,
+}: Pick<SectionProps, 't'> & { readonly title: string }): ReactNode => (
+  <Panel icon="info" title={title}>
+    <NoteList
+      items={[
+        t('people.hint.identityIsPermanent'),
+        t('people.hint.noEmployment'),
+        t('people.hint.identifierMasked'),
+      ]}
+    />
+  </Panel>
 );

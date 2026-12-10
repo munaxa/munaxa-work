@@ -77,7 +77,7 @@ const JumpField = ({
     onClick={onOpen}
     aria-haspopup="dialog"
     aria-keyshortcuts="Control+K Meta+K"
-    className="work-jump group flex h-9 w-full max-w-xs items-center gap-2 rounded-xl border border-border bg-card px-3 text-start text-sm text-muted-foreground shadow-xs transition-[border-color,box-shadow,color] hover:border-primary/40 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    className="work-jump group flex h-11 w-full items-center gap-3 rounded-xl border border-border bg-muted/60 px-4 text-start text-sm text-muted-foreground shadow-xs transition-[border-color,box-shadow,color] hover:border-primary/40 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
   >
     <span className="shrink-0 transition-transform group-hover:scale-110">{navIcon('search')}</span>
     <span className="flex-1 truncate">{label}</span>
@@ -199,60 +199,6 @@ export const JumpTo = ({
         </CommandList>
       </CommandPalette>
     </>
-  );
-};
-
-/**
- * Today's date and the time, in the reader's language, as the demo's top bar shows it.
- *
- * Drawn only after the page is in the browser: the server does not know the reader's time zone, and
- * a server-rendered time would be the wrong one for a moment and then jump. Digits stay Latin, as
- * everywhere else in this portal. Not a live region: a clock that announced itself every minute
- * would be noise.
- */
-export const Clock = ({ language }: { readonly language: string }): ReactNode => {
-  const [now, setNow] = useState<Date | undefined>(undefined);
-
-  useEffect(() => {
-    setNow(new Date());
-    const timer = window.setInterval(() => {
-      setNow(new Date());
-    }, 15_000);
-    return () => {
-      window.clearInterval(timer);
-    };
-  }, []);
-
-  const locale = language === 'ar' ? 'ar' : 'en-GB';
-  const day =
-    now === undefined
-      ? undefined
-      : new Intl.DateTimeFormat(locale, {
-          weekday: 'short',
-          day: 'numeric',
-          month: 'short',
-          numberingSystem: 'latn',
-        }).format(now);
-  const time =
-    now === undefined
-      ? undefined
-      : new Intl.DateTimeFormat(locale, {
-          hour: '2-digit',
-          minute: '2-digit',
-          hour12: false,
-          numberingSystem: 'latn',
-        }).format(now);
-
-  return (
-    <span className="hidden h-9 min-w-[9.5rem] items-center gap-2 rounded-xl border border-border bg-card px-3 text-xs text-muted-foreground shadow-xs md:inline-flex">
-      <span className="shrink-0 [&_svg]:size-3.5">{navIcon('clock')}</span>
-      {now === undefined ? null : (
-        <time dateTime={now.toISOString()} className="work-fade-in flex items-center gap-1.5">
-          <span className="font-semibold tabular-nums text-foreground">{time}</span>
-          <span>{day}</span>
-        </time>
-      )}
-    </span>
   );
 };
 

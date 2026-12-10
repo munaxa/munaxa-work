@@ -4,19 +4,14 @@ import type { PendingApprovalView, WorkflowDecisionView } from '@work/workflow/c
 import type { Language } from '../shell/locale';
 import { count, instant, member, short } from '../workflow/exact';
 
-import { Badge } from '@munaxa/ui';
+import { EmptyState, NoteList, Panel, Tile } from '../shell/page-parts';
 
 import {
-  ApprovalsSection,
   Cell,
-  Clear,
   DASH,
-  Fact,
-  Facts,
   Identifier,
   Isolated,
   Plain,
-  Refused,
   Row,
   Rows,
   Term,
@@ -69,20 +64,6 @@ const DECISION_TONE: Readonly<Record<string, Tone>> = {
 const OverdueOnThisPage = ({ items }: { readonly items: readonly PendingApprovalView[] }): number =>
   items.filter((step) => step.serviceLevel?.state === 'overdue').length;
 
-/**
- * How many of the rows on this page the server has already called overdue.
- *
- * The **figure** is the value and the badge is emphasis on it: a label that reads "Overdue" beside a
- * value that also reads "Overdue" tells a reader nothing they did not have. Absent when the queue
- * was refused, because a count of a queue nobody could read would be a number somebody might act on.
- */
-const Overdue = ({ overdue }: { readonly overdue: number | undefined }): ReactNode => {
-  if (overdue === undefined) return <span>{DASH}</span>;
-  if (overdue === 0) return <span>{count(overdue)}</span>;
-
-  return <Badge tone="danger">{count(overdue)}</Badge>;
-};
-
 const Summary = ({
   t,
   pending,
@@ -94,22 +75,35 @@ const Summary = ({
   const overdue = pending === undefined ? undefined : OverdueOnThisPage({ items: pending.items });
 
   return (
-    <Facts>
-      <Fact
+    <div className="grid gap-4 md:grid-cols-3">
+      <Tile
+        icon="hourglass"
+        tone="rose"
         label={t('admin.approvals.waiting')}
         value={pending === undefined ? DASH : count(pending.total)}
       />
-      <Fact
+      <Tile
+        icon="calendarClock"
+        tone="amber"
         label={t('workflow.vocabulary.serviceLevelState.overdue')}
-        value={<Overdue overdue={overdue} />}
+        value={overdue === undefined ? DASH : count(overdue)}
       />
-      <Fact
+      <Tile
+        icon="circleCheck"
+        tone="lavender"
         label={t('admin.approvals.decidedByYou')}
         value={decided === undefined ? DASH : count(decided.total)}
       />
-    </Facts>
+    </div>
   );
 };
+
+/** The API refused this list: said in a panel, never shown as an empty one. */
+const QueueRefused = ({ t, title }: ApprovalsProps & { readonly title: string }): ReactNode => (
+  <Panel title={title}>
+    <p className="text-sm text-muted-foreground">{t('admin.notice.sectionWithheld')}</p>
+  </Panel>
+);
 
 /**
  * One row of the queue, and the cell that opens it.
@@ -164,18 +158,26 @@ export const WaitingSection = ({
 }): ReactNode => {
   const title = t('admin.approvals.waitingForYou');
 
-  if (pending === undefined) return <Refused t={t} title={title} />;
+  if (pending === undefined) return <QueueRefused t={t} title={title} />;
   if (pending.items.length === 0) {
-    return <Clear t={t} title={title} message="admin.approvals.nothingWaiting" />;
+    return (
+      <Panel>
+        <EmptyState
+          title={t('admin.approvals.nothingWaiting')}
+          lead={t('admin.approvals.nothingWaitingLead')}
+        />
+      </Panel>
+    );
   }
 
   return (
-    <ApprovalsSection
+    <Panel
+      icon="hourglass"
       title={title}
-      description={
-        <>
+      actions={
+        <span className="text-sm text-muted-foreground">
           {count(pending.items.length)} / <Isolated>{count(pending.total)}</Isolated>
-        </>
+        </span>
       }
     >
       <Rows
@@ -195,7 +197,7 @@ export const WaitingSection = ({
       </Rows>
 
       <p className="text-xs text-muted-foreground">{t('workflow.notice.queueIsAmbient')}</p>
-    </ApprovalsSection>
+    </Panel>
   );
 };
 
@@ -242,18 +244,23 @@ export const DecidedSection = ({
 }): ReactNode => {
   const title = t('admin.approvals.decidedByYou');
 
-  if (decided === undefined) return <Refused t={t} title={title} />;
+  if (decided === undefined) return <QueueRefused t={t} title={title} />;
   if (decided.items.length === 0) {
-    return <Clear t={t} title={title} message="admin.approvals.nothingDecided" />;
+    return (
+      <Panel icon="circleCheck" title={title}>
+        <p className="text-sm text-muted-foreground">{t('admin.approvals.nothingDecided')}</p>
+      </Panel>
+    );
   }
 
   return (
-    <ApprovalsSection
+    <Panel
+      icon="circleCheck"
       title={title}
-      description={
-        <>
+      actions={
+        <span className="text-sm text-muted-foreground">
           {count(decided.items.length)} / <Isolated>{count(decided.total)}</Isolated>
-        </>
+        </span>
       }
     >
       <Rows
@@ -272,7 +279,7 @@ export const DecidedSection = ({
       </Rows>
 
       <p className="text-xs text-muted-foreground">{t('workflow.notice.commentOnDecision')}</p>
-    </ApprovalsSection>
+    </Panel>
   );
 };
 
@@ -293,14 +300,7 @@ const BOUNDARIES = [
 ] as const;
 
 export const BoundariesNote = ({ t }: ApprovalsProps): ReactNode => (
-  <footer className="border-t border-border pt-4">
-    <h2 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-      {t('admin.approvals.boundaries')}
-    </h2>
-    <ul className="mt-2 flex list-disc flex-col gap-1 ps-5 text-xs text-muted-foreground">
-      {BOUNDARIES.map((key) => (
-        <li key={key}>{t(key)}</li>
-      ))}
-    </ul>
-  </footer>
+  <Panel icon="info" title={t('admin.approvals.boundaries')}>
+    <NoteList items={BOUNDARIES.map((key) => t(key))} />
+  </Panel>
 );

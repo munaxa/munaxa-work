@@ -1,10 +1,10 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
-import { Page, PageHeader, Stack } from '@munaxa/ui';
 
 import { directionOf, isLanguage, type Language } from '../../../shell/locale';
 import { loadApprovals } from '../../../approvals/api';
 import { approvalsTranslator } from '../../../approvals/locale';
+import { PageBanner } from '../../../shell/page-parts';
 import {
   BoundariesNote,
   DecidedSection,
@@ -51,19 +51,23 @@ const ApprovalsPage = async ({ searchParams }: PageProps): Promise<ReactNode> =>
   const approvals = await loadApprovals();
 
   return (
-    <div dir={directionOf(language)} lang={language}>
-      <Page width="wide">
-        <PageHeader title={t('admin.approvals.title')} description={t('admin.approvals.lead')} />
+    <div
+      dir={directionOf(language)}
+      lang={language}
+      className="mx-auto flex w-full max-w-[96rem] flex-col gap-6 p-6 md:p-8"
+    >
+      <PageBanner
+        icon="clipboardCheck"
+        title={t('admin.approvals.title')}
+        lead={t('admin.approvals.lead')}
+      />
 
-        <QueueSummary t={t} pending={approvals.pending} decided={approvals.decided} />
+      <QueueSummary t={t} pending={approvals.pending} decided={approvals.decided} />
 
-        <Stack gap={8}>
-          <WaitingSection t={t} language={language} pending={approvals.pending} />
-          <DecidedSection t={t} language={language} decided={approvals.decided} />
-        </Stack>
+      <WaitingSection t={t} language={language} pending={approvals.pending} />
+      <DecidedSection t={t} language={language} decided={approvals.decided} />
 
-        <BoundariesNote t={t} />
-      </Page>
+      <BoundariesNote t={t} />
     </div>
   );
 };

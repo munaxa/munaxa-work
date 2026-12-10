@@ -17,7 +17,8 @@ import { directionOf, isLanguage, translator, type Language, type Translate } fr
 import type { RailCounts, ShellSession } from './shell-session';
 import { IdNamer } from './id-namer';
 import { OnThisPage } from './on-this-page';
-import { WorkTopBar, nameIn } from './top-bar';
+import { PageTrail, WorkTopBar, nameIn } from './top-bar';
+import { UiIcon } from './ui-icons';
 import { WorkNav, type RailGroup, type RailItem, type RailLabels } from './work-nav';
 
 /**
@@ -182,13 +183,39 @@ const CompanyCard = ({
 /**
  * The product's own logo, on a light tile so the maroon mark is never set on the maroon rail.
  */
-const Brand = (collapsed: boolean): ReactNode => (
+const brandFor =
+  (badge: string) =>
+  (collapsed: boolean): ReactNode => (
+    <span className="flex items-center gap-2">
+      <a
+        href="/"
+        aria-label="Munaxa Work"
+        className={`work-logo-tile inline-flex items-center rounded-xl shadow-sm ${collapsed ? 'p-1.5' : 'px-3 py-2'}`}
+      >
+        <ProductLogo variant={collapsed ? 'symbol' : 'horizontal'} height={collapsed ? 24 : 22} />
+      </a>
+      {collapsed ? null : (
+        <span className="work-admin-badge rounded-lg px-2 py-1 text-xs font-bold">{badge}</span>
+      )}
+    </span>
+  );
+
+/** The foot of the rail (10 Dec 2026 mockups): the way to another organisation. */
+const RailFooter = ({
+  t,
+  pathname,
+  language,
+}: {
+  readonly t: Translate;
+  readonly pathname: string;
+  readonly language: Language;
+}): ReactNode => (
   <a
-    href="/"
-    aria-label="Munaxa Work"
-    className={`work-logo-tile inline-flex items-center rounded-xl shadow-sm ${collapsed ? 'p-1.5' : 'px-3 py-2'}`}
+    href={`/api/auth/organisations?lang=${language}&returnTo=${encodeURIComponent(pathname)}`}
+    className="mt-2 flex items-center gap-3 border-t border-border px-3 pt-3 pb-1 text-sm text-muted-foreground hover:text-foreground"
   >
-    <ProductLogo variant={collapsed ? 'symbol' : 'horizontal'} height={collapsed ? 24 : 22} />
+    <UiIcon name="switch" size={18} />
+    {t('admin.shell.switchOrganisation')}
   </a>
 );
 
@@ -206,7 +233,11 @@ const Drawer = ({
   readonly language: Language;
   readonly groups: RailGroup[];
 }): ReactNode => (
-  <NavigationDrawer label={t('admin.shell.navigation')} brand={Brand(false)} className={RAIL}>
+  <NavigationDrawer
+    label={t('admin.shell.navigation')}
+    brand={brandFor(t('admin.shell.adminBadge'))(false)}
+    className={RAIL}
+  >
     <CompanyCard t={t} session={session} pathname={pathname} language={language} />
     <WorkNav groups={groups} labels={railLabels(t)} collapsed={false} />
   </NavigationDrawer>
@@ -220,12 +251,15 @@ const Drawer = ({
 const Rail = ({
   t,
   groups,
+  footer,
 }: {
   readonly t: Translate;
   readonly groups: RailGroup[];
+  readonly footer: ReactNode;
 }): ReactNode => (
   <Sidebar
-    brand={Brand}
+    brand={brandFor(t('admin.shell.adminBadge'))}
+    footer={footer}
     collapseLabel={t('admin.shell.collapse')}
     expandLabel={t('admin.shell.expand')}
     railLabel={t('admin.shell.workspace')}
@@ -264,13 +298,16 @@ export const WorkspaceShell = ({
   const hash = useHash(pathname);
   const where: Location = { pathname, view: parameters?.get('view') ?? undefined, hash };
   const groups = railGroupsFor(t, where, language, session);
+  const footer = session.signedIn ? (
+    <RailFooter t={t} pathname={pathname} language={language} />
+  ) : null;
 
   return (
     <div lang={language} dir={directionOf(language)}>
       <AppShellProvider>
         <AppShell
           skipLinkLabel={t('admin.shell.skipToContent')}
-          sidebar={<Rail t={t} groups={groups} />}
+          sidebar={<Rail t={t} groups={groups} footer={footer} />}
           drawer={
             <Drawer
               t={t}
@@ -290,6 +327,7 @@ export const WorkspaceShell = ({
             />
           }
         >
+          <PageTrail t={t} groups={groups} language={language} />
           <div key={pathname} className="work-page">
             {children}
           </div>

@@ -5,6 +5,7 @@ import type { PayrollDashboardView } from '@work/payroll/contracts';
 import type { PendingApprovalView } from '@work/workflow/contracts';
 
 import { apiRead } from '../shell/api-request';
+import { UiIcon } from '../shell/ui-icons';
 import { navIcon } from '../shell/nav-icons';
 import { holds, type SessionProfile } from '../shell/session-profile';
 import type { Translate } from '../shell/locale';
@@ -228,9 +229,12 @@ export const Decisions = ({
 }): ReactNode => {
   if (pending === undefined) return null;
   return (
-    <Card className="flex flex-col gap-2 rounded-2xl p-5">
+    <Card className="work-panel flex flex-col gap-2 rounded-2xl p-5">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="flex items-center gap-2 font-display text-lg font-semibold">
+        <h2 className="flex items-center gap-3 font-display text-lg font-bold">
+          <span aria-hidden="true" className="text-primary">
+            <UiIcon name="clipboardCheck" size={26} />
+          </span>
           {t('admin.home.decisions')}
           {pending.total > 0 ? (
             <span className="rounded-full bg-primary px-2 py-0.5 text-xs font-semibold tabular-nums text-primary-foreground">
@@ -238,12 +242,23 @@ export const Decisions = ({
             </span>
           ) : null}
         </h2>
-        <a href={`/approvals?lang=${language}`} className="text-sm font-medium text-primary">
+        <a
+          href={`/approvals?lang=${language}`}
+          className="shrink-0 whitespace-nowrap text-sm font-medium text-primary"
+        >
           {t('admin.home.allApprovals')}
         </a>
       </div>
       {pending.items.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{t('admin.home.noDecisions')}</p>
+        <div className="flex flex-1 flex-col items-center justify-center gap-3 py-6 text-center">
+          <span
+            aria-hidden="true"
+            className="work-empty-mark inline-flex size-16 items-center justify-center rounded-2xl"
+          >
+            <UiIcon name="clipboardCheck" size={32} />
+          </span>
+          <p className="font-medium">{t('admin.home.noDecisions')}</p>
+        </div>
       ) : (
         <ul className="work-stagger flex flex-col">
           {pending.items.map((step) => (
