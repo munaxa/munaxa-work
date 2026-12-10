@@ -68,9 +68,12 @@ const Summary = ({
   t,
   pending,
   decided,
+  alsoWaiting = 0,
 }: ApprovalsProps & {
   readonly pending: Queue<PendingApprovalView> | undefined;
   readonly decided: Queue<WorkflowDecisionView> | undefined;
+  /** Leave and claims waiting for the reader, which never reach Workflow (owner test 10 Dec). */
+  readonly alsoWaiting?: number;
 }): ReactNode => {
   const overdue = pending === undefined ? undefined : OverdueOnThisPage({ items: pending.items });
 
@@ -80,7 +83,11 @@ const Summary = ({
         icon="hourglass"
         tone="rose"
         label={t('admin.approvals.waiting')}
-        value={pending === undefined ? DASH : count(pending.total)}
+        value={
+          pending === undefined && alsoWaiting === 0
+            ? DASH
+            : count((pending?.total ?? 0) + alsoWaiting)
+        }
       />
       <Tile
         icon="calendarClock"

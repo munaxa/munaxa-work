@@ -1,45 +1,46 @@
 import type { ReactNode } from 'react';
 
+import { FlashBanner } from '../../shell/form-kit';
+import { pageContext } from '../../shell/page-context';
+import { holds } from '../../shell/session-profile';
 import { loadOnboarding } from '../../onboarding/api';
-import { directionOf, isLanguage, translator, type Language } from '../../onboarding/locale';
+import { directionOf, textIn, translator } from '../../onboarding/locale';
+import { jobNames } from '../../onboarding/names';
 import {
   AwaitingSection,
-  BoundariesSection,
   OnboardingsSection,
   OverdueSection,
   PlansSection,
 } from '../../onboarding/sections';
 
 /**
- * The onboarding administration screen.
+ * The onboarding screen: joiners, jobs still waiting for onboarding, late tasks and checklists.
  *
- * Presentation only: it consumes the module's published contracts and the API, and holds no business
- * logic of its own — no rule about when an onboarding may complete, no idea what makes a task
- * overdue. Those live in the domain and the application service, and a screen that reimplemented
- * them would be a second, weaker answer to a question the API already decided.
+ * People are shown by name and employee number, and checklists by name (owner test 10 Dec 2026:
+ * "onboarding lists UUIDs"). HR starts, moves on and finishes onboarding here, and adds checklists
+ * (owner, 10 Dec 2026: "Build hiring"); every rule stays in the API.
  *
- * **`?lang=ar`** switches language *and* direction together. Direction follows language and is never
- * a separate control — separating them is how a page ends up left-aligned in Arabic.
- *
- * **It is read-only**, consistent with the organization, people, employment and recruitment screens.
- * Every mutation goes through the API; the write screens are Phase 18/19's, and building them only
- * here would make Onboarding the one module with them. That includes reconciliation: the awaiting
- * list is shown, and the `POST` that acts on it is an operator's or a scheduler's.
+ * **`?lang=ar`** switches language *and* direction together.
  */
 
 interface PageProps {
   readonly searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
-const single = (value: string | string[] | undefined): string | undefined =>
-  Array.isArray(value) ? value[0] : value;
-
 const OnboardingPage = async ({ searchParams }: PageProps): Promise<ReactNode> => {
-  const parameters = await searchParams;
-  const requested = single(parameters['lang']);
-  const language: Language = isLanguage(requested) ? requested : 'en';
+  const context = await pageContext('/onboarding', searchParams);
+  const { language, back, profile } = context;
   const t = translator(language);
-  const onboarding = await loadOnboarding();
+  const [onboarding, names] = await Promise.all([loadOnboarding(), jobNames(language)]);
+  const planNames = new Map(
+    onboarding.plans.map((plan) => [plan.planId, textIn(plan.name, language)]),
+  );
+  const joinerOf = new Map(
+    onboarding.onboardings.map((each) => [
+      each.onboardingId,
+      names.get(each.employmentId) ?? t('admin.onboarding.unknownJoiner'),
+    ]),
+  );
 
   return (
     <div
@@ -50,17 +51,39 @@ const OnboardingPage = async ({ searchParams }: PageProps): Promise<ReactNode> =
       <header className="flex flex-col gap-1">
         <h1 className="text-2xl font-semibold">{t('onboarding.label.onboarding')}</h1>
       </header>
+      <FlashBanner flash={context.flash} language={language} />
 
       <OnboardingsSection
         t={t}
         language={language}
         onboardings={onboarding.onboardings}
         unavailable={onboarding.unavailable}
+        names={names}
+        planNames={planNames}
+        back={back}
       />
-      <AwaitingSection t={t} language={language} awaiting={onboarding.awaiting} />
-      <OverdueSection t={t} language={language} overdue={onboarding.overdue} />
-      <PlansSection t={t} language={language} plans={onboarding.plans} />
-      <BoundariesSection t={t} language={language} />
+      <AwaitingSection
+        t={t}
+        language={language}
+        awaiting={onboarding.awaiting}
+        names={names}
+        plans={onboarding.plans}
+        back={back}
+      />
+      <OverdueSection
+        t={t}
+        language={language}
+        overdue={onboarding.overdue}
+        joinerOf={joinerOf}
+        back={back}
+      />
+      <PlansSection
+        t={t}
+        language={language}
+        plans={onboarding.plans}
+        back={back}
+        canManage={holds(profile, 'onboarding.plan.manage')}
+      />
     </div>
   );
 };

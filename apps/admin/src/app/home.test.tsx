@@ -120,7 +120,13 @@ describe('the home screen', () => {
                 }),
                 { status: 200, headers: { 'content-type': 'application/json' } },
               )
-            : new Response('', { status: 404 }),
+            : input.includes('/employments?')
+              ? // A new company: no job yet, so the set-up steps are shown (owner test 10 Dec 2026).
+                new Response(JSON.stringify({ items: [], total: 0 }), {
+                  status: 200,
+                  headers: { 'content-type': 'application/json' },
+                })
+              : new Response('', { status: 404 }),
         ),
       );
     };
@@ -192,7 +198,7 @@ describe('the home screen', () => {
 
       expect(markup).toContain(escaped(en('admin.home.decisions')));
       expect(markup).toContain('href="/approvals/i-1?lang=en"');
-      expect(markup).toContain(escaped(en('admin.home.subject.leave.request')));
+      expect(markup).toContain(escaped(en('admin.home.waiting.approval')));
       // The figure is the server's total, not the length of the page shown.
       expect(markup).toContain('>3<');
     });

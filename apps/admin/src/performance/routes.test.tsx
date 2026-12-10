@@ -8,7 +8,7 @@ import reviewPage from '../app/performance/reviews/[reviewId]/page';
 import reviewNotFound from '../app/performance/reviews/[reviewId]/not-found';
 import goalPage from '../app/performance/goals/[goalId]/page';
 import goalNotFound from '../app/performance/goals/[goalId]/not-found';
-import { DESTINATIONS, isCurrent } from '../shell/navigation';
+import { DESTINATIONS } from '../shell/navigation';
 
 import { performanceTranslator } from './locale';
 import { CYCLE, GOAL_A, REVIEW_A, aCycle, aFullRegister, aGoal } from './performance.fixture';
@@ -229,22 +229,11 @@ describe('the goal route', () => {
   });
 });
 
-describe('the shell knows where performance is', () => {
-  it('carries one destination for the register', () => {
-    const performance = DESTINATIONS.filter((destination) => destination.href === '/performance');
-
-    expect(performance).toHaveLength(1);
-  });
-
-  it('marks the register current for its own detail routes', () => {
-    const destination = DESTINATIONS.find((each) => each.href === '/performance');
-
-    expect(destination).toBeDefined();
-    if (destination === undefined) return;
-
-    expect(isCurrent(destination, `/performance/reviews/${REVIEW_A}`)).toBe(true);
-    expect(isCurrent(destination, `/performance/goals/${GOAL_A}`)).toBe(true);
-    expect(isCurrent(destination, '/leave')).toBe(false);
+describe('the menu (owner, 10 Dec 2026: "remove growth")', () => {
+  it('no longer lists performance; the page itself still opens', () => {
+    expect(DESTINATIONS.filter((destination) => destination.href === '/performance')).toHaveLength(
+      0,
+    );
   });
 });
 

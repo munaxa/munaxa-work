@@ -251,15 +251,28 @@ const BalanceRow = ({
   </Row>
 );
 
+const BALANCE_HEADINGS = [
+  'standing',
+  'employment',
+  'leaveType',
+  'leaveYear',
+  'accrued',
+  'consumed',
+  'available',
+  'calculatedAt',
+] as const;
+
 export const BalancesSection = ({
   t,
   language,
   balances,
   names,
   people,
+  controls,
 }: RegisterProps & {
   readonly balances: Listing<LeaveBalanceView> | undefined;
   readonly names: ReadonlyMap<string, string>;
+  readonly controls?: ReactNode;
 }): ReactNode => {
   const title = t('leave.label.balances');
 
@@ -273,6 +286,7 @@ export const BalancesSection = ({
   if (balances.items.length === 0) {
     return (
       <div id="leave-balances">
+        {controls}
         <Clear t={t} title={title} message="leave.label.noBalances" />
       </div>
     );
@@ -281,19 +295,8 @@ export const BalancesSection = ({
   return (
     <div id="leave-balances">
       <LeaveSection title={title} description={shownOf(balances)}>
-        <Rows
-          headings={[
-            t('leave.label.standing'),
-            t('leave.label.employment'),
-            t('leave.label.leaveType'),
-            t('leave.label.leaveYear'),
-            t('leave.label.accrued'),
-            t('leave.label.consumed'),
-            t('leave.label.available'),
-            t('leave.label.calculatedAt'),
-          ]}
-          numeric={[4, 5, 6]}
-        >
+        {controls}
+        <Rows headings={BALANCE_HEADINGS.map((key) => t(`leave.label.${key}`))} numeric={[4, 5, 6]}>
           {balances.items.map((balance) => (
             <BalanceRow
               key={`${balance.employmentId}-${balance.leaveTypeId}-${balance.leaveYearStart}`}

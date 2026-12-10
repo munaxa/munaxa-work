@@ -269,4 +269,13 @@ export class HireCandidateBody extends VersionedBody {
   @IsOptional()
   @Matches(CODE_PATTERN)
   public readonly employmentTypeCode?: string;
+
+  @ApiPropertyOptional({
+    example: 'P-20261210-3F9A1C',
+    description:
+      'The HR record number for a candidate who is not yet a person in People. Ignored when the candidate already is one.',
+  })
+  @IsOptional()
+  @Matches(CODE_PATTERN)
+  public readonly personNumber?: string;
 }

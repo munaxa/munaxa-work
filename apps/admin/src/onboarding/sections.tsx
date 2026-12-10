@@ -2,32 +2,25 @@ import type { ReactNode } from 'react';
 import { Card } from '@munaxa/ui';
 import type { OnboardingView, PlanView, TaskView } from '@work/onboarding/contracts';
 
+import { BilingualInput, FormCard, InlineAction } from '../shell/form-kit';
+
 import { textIn, type Language } from './locale';
 import type { AwaitingEmployment } from './api';
+import { advanceOnboarding, createPlan, finishTask, startOnboarding } from './onboarding-actions';
 
 /**
  * The sections of the onboarding screen, one component each.
  *
- * Split from the page so neither outgrows the size and complexity budgets the standards set — and
- * because each answers a different question, which is exactly the seam a reader wants.
+ * **Names, not identifiers** (owner test 10 Dec 2026: "onboarding lists UUIDs"). A joiner is shown
+ * by name and employee number from Employment's own read, and a checklist by its name; nothing is
+ * stored here, so a corrected name shows at once.
  *
- * Four things this screen does deliberately:
+ * **HR acts here** (owner, 10 Dec 2026: "Build hiring"): start a joiner's onboarding with a
+ * checklist, move it to its next stage, tick a late task off, and add a checklist. Every button is
+ * a write the API checks again.
  *
- * **It shows employment identifiers, not names.** Resolving an employment to a human being is
- * People's read, behind People's permission — and this screen has not asked. Rendering a truncated
- * identifier is honest; caching a name here would be a second answer that goes stale on the first
- * correction.
- *
- * **It shows what is waiting to be reconciled.** The awaiting count is the one number on this page
- * that reveals a *failure*: an employment with no onboarding is usually a hire event that was never
- * delivered. Showing it turns a silent gap into something somebody can act on.
- *
- * **It shows overdue as a list, not a badge.** Overdue is computed from a due date when the question
- * is asked; there is no stored flag and nothing sweeps one.
- *
- * **It says what Onboarding does not hold** — so a customer's administrator learns that no
- * employment fact lives here and that a document task holds a reference rather than a file, instead
- * of concluding a field is missing.
+ * **It shows what is waiting to be reconciled.** An employment with no onboarding is usually a hire
+ * event that was never delivered, so it is listed with a Start button beside it.
  */
 
 export type Translate = (key: string) => string;
@@ -37,16 +30,79 @@ interface SectionProps {
   readonly language: Language;
 }
 
-/** An identifier, shortened for a table cell. Never a name this screen does not own. */
-const short = (id: string | undefined): string => (id === undefined ? '—' : `${id.slice(0, 8)}…`);
+/** Who a job belongs to, by name and employee number, from the jobs list the page read. */
+export type JobNames = ReadonlyMap<string, string>;
+
+const nameOf = (names: JobNames, employmentId: string, t: Translate): string =>
+  names.get(employmentId) ?? t('admin.onboarding.unknownJoiner');
+
+const NEXT: Readonly<Record<string, string>> = {
+  draft: 'admin.onboarding.toPreboarding',
+  preboarding: 'admin.onboarding.toStarted',
+  in_progress: 'admin.onboarding.toCompleted',
+};
+
+const JoinerRow = ({
+  t,
+  language,
+  onboarding,
+  names,
+  planNames,
+  back,
+}: SectionProps & {
+  readonly onboarding: OnboardingView;
+  readonly names: JobNames;
+  readonly planNames: ReadonlyMap<string, string>;
+  readonly back: string;
+}): ReactNode => {
+  const next = NEXT[onboarding.state];
+  return (
+    <li className="flex flex-wrap items-center gap-3">
+      <a
+        className="font-medium underline-offset-4 hover:underline"
+        href={`/onboarding/${onboarding.onboardingId}?lang=${language}`}
+      >
+        {nameOf(names, onboarding.employmentId, t)}
+      </a>
+      <span className="opacity-70">{t(`onboarding.state.${onboarding.state}`)}</span>
+      <span className="opacity-70">
+        {t('onboarding.label.plannedStart')}: {onboarding.plannedStartOn}
+      </span>
+      <span className="opacity-50">
+        {onboarding.planId === undefined
+          ? t('onboarding.label.noPlan')
+          : (planNames.get(onboarding.planId) ?? t('onboarding.label.plan'))}
+      </span>
+      {next === undefined ? null : (
+        <InlineAction
+          action={advanceOnboarding}
+          back={back}
+          fields={{
+            onboardingId: onboarding.onboardingId,
+            state: onboarding.state,
+            expectedVersion: String(onboarding.version),
+          }}
+          label={t(next)}
+        />
+      )}
+    </li>
+  );
+};
 
 export const OnboardingsSection = ({
   t,
+  language,
   onboardings,
   unavailable,
+  names,
+  planNames,
+  back,
 }: SectionProps & {
   readonly onboardings: readonly OnboardingView[];
   readonly unavailable: boolean;
+  readonly names: JobNames;
+  readonly planNames: ReadonlyMap<string, string>;
+  readonly back: string;
 }): ReactNode => (
   <Card className="flex flex-col gap-3 p-6">
     <h2 className="text-lg font-medium">{t('onboarding.label.joiners')}</h2>
@@ -58,36 +114,33 @@ export const OnboardingsSection = ({
     ) : (
       <ul className="flex flex-col gap-2 text-sm">
         {onboardings.map((onboarding) => (
-          <li key={onboarding.onboardingId} className="flex flex-wrap gap-3">
-            <span className="font-medium">{short(onboarding.employmentId)}</span>
-            <span className="opacity-70">{t(`onboarding.state.${onboarding.state}`)}</span>
-            <span className="opacity-70">
-              {t('onboarding.label.plannedStart')}: {onboarding.plannedStartOn}
-            </span>
-            <span className="opacity-50">
-              {onboarding.planVersionId === undefined
-                ? t('onboarding.label.noPlan')
-                : `${t('onboarding.label.version')}: ${short(onboarding.planVersionId)}`}
-            </span>
-          </li>
+          <JoinerRow
+            key={onboarding.onboardingId}
+            t={t}
+            language={language}
+            onboarding={onboarding}
+            names={names}
+            planNames={planNames}
+            back={back}
+          />
         ))}
       </ul>
     )}
   </Card>
 );
 
-/**
- * The plans a tenant has configured — and the empty state that says this product ships none.
- *
- * That sentence is the section's reason to exist. A blank list would read as a page that failed to
- * load; what it actually means is that what a joiner is asked to do is the customer's decision, and
- * in several of this product's markets part of it is statutory and belongs to a country pack (00B).
- */
+/** The checklists HR has made, each opening its own page, and the form for a new one. */
 export const PlansSection = ({
   t,
   language,
   plans,
-}: SectionProps & { readonly plans: readonly PlanView[] }): ReactNode => (
+  back,
+  canManage,
+}: SectionProps & {
+  readonly plans: readonly PlanView[];
+  readonly back: string;
+  readonly canManage: boolean;
+}): ReactNode => (
   <Card className="flex flex-col gap-3 p-6">
     <h2 className="text-lg font-medium">{t('onboarding.label.plans')}</h2>
 
@@ -97,21 +150,45 @@ export const PlansSection = ({
       <ul className="flex flex-col gap-2 text-sm">
         {plans.map((plan) => (
           <li key={plan.planId} className="flex flex-wrap gap-3">
-            <span className="font-medium">{textIn(plan.name, language)}</span>
+            <a
+              className="font-medium underline-offset-4 hover:underline"
+              href={`/onboarding/plans/${plan.planId}?lang=${language}`}
+            >
+              {textIn(plan.name, language)}
+            </a>
             <span className="opacity-70">{t(`onboarding.planStatus.${plan.status}`)}</span>
-            <span className="opacity-50">{plan.code}</span>
           </li>
         ))}
       </ul>
     )}
+    {canManage ? (
+      <FormCard
+        title={t('admin.onboarding.newPlan')}
+        description={t('admin.onboarding.newPlanLead')}
+        action={createPlan}
+        back={back}
+        submitLabel={t('admin.onboarding.savePlan')}
+      >
+        <input type="hidden" name="lang" value={language} />
+        <BilingualInput name="name" label={t('admin.onboarding.planName')} language={language} />
+      </FormCard>
+    ) : null}
   </Card>
 );
 
+/** Late tasks, with who they are for and the two ways to finish one. */
 export const OverdueSection = ({
   t,
   language,
   overdue,
-}: SectionProps & { readonly overdue: readonly TaskView[] }): ReactNode => (
+  joinerOf,
+  back,
+}: SectionProps & {
+  readonly overdue: readonly TaskView[];
+  /** The joiner's name for each onboarding. */
+  readonly joinerOf: ReadonlyMap<string, string>;
+  readonly back: string;
+}): ReactNode => (
   <Card className="flex flex-col gap-3 p-6">
     <h2 className="text-lg font-medium">{t('onboarding.label.overdue')}</h2>
 
@@ -120,57 +197,118 @@ export const OverdueSection = ({
     ) : (
       <ul className="flex flex-col gap-2 text-sm">
         {overdue.map((task) => (
-          <li key={task.taskId} className="flex flex-wrap gap-3">
-            <span className="font-medium">{textIn(task.title, language)}</span>
-            <span className="opacity-70">{t(`onboarding.ownerKind.${task.ownerKind}`)}</span>
-            <span className="opacity-70">
-              {t('onboarding.label.dueOn')}: {task.dueOn ?? '—'}
-            </span>
-            <span className="opacity-50">{t(`onboarding.taskStatus.${task.status}`)}</span>
-          </li>
+          <TaskRow
+            key={task.taskId}
+            t={t}
+            language={language}
+            task={task}
+            back={back}
+            who={joinerOf.get(task.onboardingId)}
+          />
         ))}
       </ul>
     )}
   </Card>
 );
 
-/**
- * Employments with no onboarding, and the sentence that explains why the list can be non-empty.
- *
- * This is the reliability story made visible: an onboarding is never guaranteed by a hire event, and
- * this is where a gap shows up before somebody's first day rather than after it.
- */
+const OPEN_TASK = new Set(['pending', 'blocked', 'in_progress']);
+
+/** One task: what, who does it, when it is due, and Done / Not needed while it is open. */
+export const TaskRow = ({
+  t,
+  language,
+  task,
+  back,
+  who,
+}: SectionProps & {
+  readonly task: TaskView;
+  readonly back: string;
+  readonly who?: string | undefined;
+}): ReactNode => {
+  const fields = { taskId: task.taskId, expectedVersion: String(task.version) };
+  return (
+    <li className="flex flex-wrap items-center gap-3">
+      <span className="font-medium">{textIn(task.title, language)}</span>
+      {who === undefined ? null : <span>{who}</span>}
+      <span className="opacity-70">{t(`onboarding.ownerKind.${task.ownerKind}`)}</span>
+      <span className="opacity-70">
+        {t('onboarding.label.dueOn')}: {task.dueOn ?? '—'}
+      </span>
+      <span className="opacity-50">{t(`onboarding.taskStatus.${task.status}`)}</span>
+      {OPEN_TASK.has(task.status) ? (
+        <>
+          <InlineAction
+            action={finishTask}
+            back={back}
+            fields={fields}
+            label={t('admin.onboarding.done')}
+            variant="default"
+          />
+          <InlineAction
+            action={finishTask}
+            back={back}
+            fields={{ ...fields, waive: 'on' }}
+            label={t('admin.onboarding.notNeeded')}
+          />
+        </>
+      ) : null}
+    </li>
+  );
+};
+
+/** Jobs with no onboarding yet, each with a Start button and a checklist to start it with. */
 export const AwaitingSection = ({
   t,
   awaiting,
-}: SectionProps & { readonly awaiting: readonly AwaitingEmployment[] }): ReactNode => (
+  names,
+  plans,
+  back,
+  language,
+}: SectionProps & {
+  readonly awaiting: readonly AwaitingEmployment[];
+  readonly names: JobNames;
+  readonly plans: readonly PlanView[];
+  readonly back: string;
+}): ReactNode => (
   <Card className="flex flex-col gap-3 p-6">
     <h2 className="text-lg font-medium">{t('onboarding.label.awaiting')}</h2>
-    <p className="text-sm opacity-70">{t('onboarding.label.eventLimitation')}</p>
+    <p className="text-sm opacity-70">{t('admin.onboarding.awaitingLead')}</p>
 
     {awaiting.length === 0 ? (
       <p className="text-sm opacity-70">{t('onboarding.label.empty')}</p>
     ) : (
       <ul className="flex flex-col gap-2 text-sm">
         {awaiting.map((employment) => (
-          <li key={employment.employmentId} className="flex flex-wrap gap-3">
-            <span className="font-medium">{short(employment.employmentId)}</span>
+          <li key={employment.employmentId} className="flex flex-wrap items-center gap-3">
+            <span className="font-medium">{nameOf(names, employment.employmentId, t)}</span>
             <span className="opacity-50">{employment.startDate}</span>
+            <form action={startOnboarding} className="flex flex-wrap items-center gap-2">
+              <input type="hidden" name="back" value={back} />
+              <input type="hidden" name="employmentId" value={employment.employmentId} />
+              <select
+                name="planId"
+                aria-label={t('onboarding.label.plan')}
+                className="h-8 rounded-lg border border-border bg-background px-2 text-sm"
+              >
+                <option value="">{t('admin.onboarding.noChecklist')}</option>
+                {plans
+                  .filter((plan) => plan.status === 'active')
+                  .map((plan) => (
+                    <option key={plan.planId} value={plan.planId}>
+                      {textIn(plan.name, language)}
+                    </option>
+                  ))}
+              </select>
+              <button
+                type="submit"
+                className="h-8 rounded-lg border border-border px-3 text-sm font-medium hover:bg-muted"
+              >
+                {t('admin.onboarding.start')}
+              </button>
+            </form>
           </li>
         ))}
       </ul>
     )}
-  </Card>
-);
-
-export const BoundariesSection = ({ t }: SectionProps): ReactNode => (
-  <Card className="flex flex-col gap-2 p-6">
-    <h2 className="text-lg font-medium">{t('onboarding.label.boundaries')}</h2>
-    <ul className="flex flex-col gap-1 text-sm opacity-80">
-      <li>{t('onboarding.label.boundaryEmployment')}</li>
-      <li>{t('onboarding.label.boundaryIdentity')}</li>
-      <li>{t('onboarding.label.boundaryDocuments')}</li>
-      <li>{t('onboarding.label.boundaryMessaging')}</li>
-    </ul>
   </Card>
 );

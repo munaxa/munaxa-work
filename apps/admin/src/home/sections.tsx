@@ -2,13 +2,14 @@ import type { ReactNode } from 'react';
 import { Card } from '@munaxa/ui';
 import type { AttendanceDashboardView } from '@work/attendance/contracts';
 import type { PayrollDashboardView } from '@work/payroll/contracts';
-import type { PendingApprovalView } from '@work/workflow/contracts';
 
 import { apiRead } from '../shell/api-request';
 import { UiIcon } from '../shell/ui-icons';
-import { navIcon } from '../shell/nav-icons';
 import { holds, type SessionProfile } from '../shell/session-profile';
-import type { Translate } from '../shell/locale';
+import type { Language, Translate } from '../shell/locale';
+
+import { loadWaiting, type Waiting } from './waiting';
+import { WaitingList } from './waiting-list';
 
 /**
  * The admin home: what needs the reader today, before the list of screens.
@@ -29,15 +30,10 @@ import type { Translate } from '../shell/locale';
  */
 
 export interface HomeData {
-  readonly pending:
-    { readonly items: readonly PendingApprovalView[]; readonly total: number } | undefined;
+  /** Everything waiting for the reader: approvals, leave and claims (owner test 10 Dec 2026). */
+  readonly pending: Waiting | undefined;
   readonly attendance: AttendanceDashboardView | undefined;
   readonly payroll: PayrollDashboardView | undefined;
-}
-
-interface Page<TItem> {
-  readonly items: readonly TItem[];
-  readonly total: number;
 }
 
 const DECISIONS_SHOWN = 5;
@@ -45,13 +41,10 @@ const DECISIONS_SHOWN = 5;
 export const loadHome = async (
   profile: SessionProfile | undefined,
   onDate: string,
+  language: Language = 'en',
 ): Promise<HomeData> => {
   const [pending, attendance, payroll] = await Promise.all([
-    holds(profile, 'workflow.approval.read-own')
-      ? apiRead<Page<PendingApprovalView>>(
-          `/workflow/approvals/pending?page=1&size=${String(DECISIONS_SHOWN)}`,
-        )
-      : Promise.resolve(undefined),
+    loadWaiting(profile, language),
     holds(profile, 'attendance.read')
       ? apiRead<AttendanceDashboardView>(`/attendance/dashboard?onDate=${onDate}`)
       : Promise.resolve(undefined),
@@ -59,17 +52,7 @@ export const loadHome = async (
       ? apiRead<PayrollDashboardView>('/payroll/dashboard')
       : Promise.resolve(undefined),
   ]);
-  return {
-    pending: pending === undefined ? undefined : { items: pending.items, total: pending.total },
-    attendance,
-    payroll,
-  };
-};
-
-/** A catalogue entry when there is one, else the value as published. */
-const labelOr = (t: Translate, key: string, fallback: string): string => {
-  const value = t(key);
-  return value === key ? fallback : value;
+  return { pending, attendance, payroll };
 };
 
 export const fill = (template: string, values: Readonly<Record<string, number>>): string =>
@@ -106,64 +89,6 @@ export const Summary = ({
   if (parts.length === 0) return null;
   return <p className="text-sm text-muted-foreground">{parts.join(' · ')}</p>;
 };
-
-/** Which menu icon stands for a kind of request, so the list reads at a glance. */
-const subjectIcon = (subjectType: string): string => {
-  const module = subjectType.split('.')[0] ?? '';
-  const known: Readonly<Record<string, string>> = {
-    leave: 'leave',
-    letter: 'letters',
-    letters: 'letters',
-    recruitment: 'recruitment',
-    compensation: 'compensation',
-    payroll: 'payroll',
-    employment: 'employment',
-    people: 'people',
-    document: 'documents',
-    documents: 'documents',
-    assets: 'assets',
-    attendance: 'attendance',
-  };
-  return known[module] ?? 'approvals';
-};
-
-/** One request waiting for the reader: what it is, since when, and the way to it. */
-const DecisionRow = ({
-  t,
-  language,
-  step,
-}: {
-  readonly t: Translate;
-  readonly language: string;
-  readonly step: PendingApprovalView;
-}): ReactNode => (
-  <li className="border-t border-border first:border-t-0">
-    <a
-      href={`/approvals/${step.instanceId}?lang=${language}`}
-      className="group -mx-2 flex items-center justify-between gap-3 rounded-xl px-2 py-3 transition-colors hover:bg-muted/60"
-    >
-      <span className="flex min-w-0 items-center gap-3">
-        <span
-          aria-hidden="true"
-          className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"
-        >
-          {navIcon(subjectIcon(step.subjectType))}
-        </span>
-        <span className="flex min-w-0 flex-col">
-          <span className="truncate font-medium">
-            {labelOr(t, `admin.home.subject.${step.subjectType}`, step.definitionCode)}
-          </span>
-          <span className="text-sm text-muted-foreground">
-            <bdi>{step.startedOn.slice(0, 10)}</bdi>
-          </span>
-        </span>
-      </span>
-      <span className="inline-flex shrink-0 items-center rounded-lg border border-border px-3 py-1 text-sm font-semibold text-primary transition-colors group-hover:border-primary group-hover:bg-primary group-hover:text-primary-foreground">
-        {t('admin.home.review')}
-      </span>
-    </a>
-  </li>
-);
 
 /** What is waiting for the reader's decision, newest work first, each opening its own page. */
 export const Decisions = ({
@@ -208,11 +133,7 @@ export const Decisions = ({
           <p className="font-medium">{t('admin.home.noDecisions')}</p>
         </div>
       ) : (
-        <ul className="work-stagger flex flex-col">
-          {pending.items.map((step) => (
-            <DecisionRow key={step.stepId} t={t} language={language} step={step} />
-          ))}
-        </ul>
+        <WaitingList t={t} items={pending.items.slice(0, DECISIONS_SHOWN)} />
       )}
     </Card>
   );
