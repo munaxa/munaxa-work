@@ -100,7 +100,7 @@ describe('Manage this person', () => {
 
     const hr = render(ended, ['employment.employment.manage']);
     expect(hr).toContain(en('admin.person.manage.rehire'));
-    expect(hr).toContain(`/employment/new?personId=${PERSON}&lang=en`);
+    expect(hr).toContain(`/employment/new?personId=${PERSON}&amp;lang=en`);
     expect(hr).toContain(en('admin.person.manage.rehireHint'));
 
     expect(render(ended, [])).not.toContain(en('admin.person.manage.rehire'));

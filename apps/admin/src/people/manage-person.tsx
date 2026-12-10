@@ -63,7 +63,8 @@ const SignIn = ({
   readonly login: EmploymentLogin | undefined;
 }): ReactNode => {
   if (login === undefined) return <span className="text-muted-foreground">-</span>;
-  if (!login.hasLogin) return <span className="text-muted-foreground">{t('admin.person.manage.noLogin')}</span>;
+  if (!login.hasLogin)
+    return <span className="text-muted-foreground">{t('admin.person.manage.noLogin')}</span>;
   return (
     <span className="flex flex-wrap items-center gap-2">
       <bdi dir="ltr" className="font-mono">
