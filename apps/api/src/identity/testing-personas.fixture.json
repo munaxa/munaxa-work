@@ -132,6 +132,7 @@
     "grants": [
       "work:attendance:correct:direct",
       "work:attendance:correct:request",
+      "work:attendance:correct:request-own",
       "work:attendance:event:read",
       "work:attendance:event:record",
       "work:attendance:event:record-own",
@@ -381,6 +382,7 @@
     "description": "TESTING ONLY. Self-service: their own attendance, leave, payslips, compensation, documents, learning, career and performance records, their own requests, and their profile and preferences. No grant over anybody else.",
     "grants": [
       "work:announcements:announcement:read-own",
+      "work:attendance:correct:request-own",
       "work:attendance:event:record-own",
       "work:attendance:read-own",
       "work:career:development:read-own",

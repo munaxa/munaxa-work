@@ -74,17 +74,6 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
       _working = true;
       _error = null;
     });
-    // The change signs this phone out, and a sign-out drops punches not yet sent: they go first,
-    // and the change waits while any cannot.
-    if (app.punches.pending.isNotEmpty) await app.punches.flush();
-    if (!mounted) return;
-    if (app.punches.pending.isNotEmpty) {
-      setState(() {
-        _working = false;
-        _error = s.punchesWaitingFirst;
-      });
-      return;
-    }
     if (_needsCode) {
       final confirmed = await _call(
         (identity, token) => identity.confirmAccount(token, password: current, code: code),

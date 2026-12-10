@@ -2437,6 +2437,16 @@
         "incomeTax": "Income tax held back",
         "nationalContribution": "National contribution held back"
       }
+    },
+    "correctionDecision": {
+      "title": "Requests from the employee",
+      "lead": "The employee asks HR to add a missed punch. Check the time and the reason, then approve or reject. Approving adds the punch now and works the day out again; the request keeps who decided.",
+      "note": "Note to the employee (optional)",
+      "approve": "Approve",
+      "reject": "Reject",
+      "approved": "Approved. The punch is added and the day is worked out again.",
+      "rejected": "Rejected. The employee sees your answer.",
+      "invalid": "That request could not be read. Reload the page and try again."
     }
   },
   "identity": {

@@ -22,6 +22,7 @@ import {
 import { CorrectionsSection, EventsSection } from '../../../../../attendance/punches';
 import { DAY_TONE } from '../../../../../attendance/tones';
 import { PunchFix } from '../../../../../attendance/punch-fix';
+import { WaitingRequests } from '../../../../../attendance/correction-decision';
 import { FlashBanner } from '../../../../../shell/form-kit';
 import { readFlash } from '../../../../../shell/form-result';
 import { currentProfile, holds } from '../../../../../shell/session-profile';
@@ -197,6 +198,14 @@ const AttendanceDayPage = async ({ params, searchParams }: PageProps): Promise<R
         />
 
         <FlashBanner flash={flash} language={language} />
+
+        <WaitingRequests
+          corrections={detail.corrections?.items ?? []}
+          language={language}
+          back={back}
+          canDecide={holds(profile, 'attendance.correct.approve')}
+          zone={detail.snapshot.day.zone}
+        />
 
         {holds(profile, 'attendance.correct.direct') ? (
           <FixPunch t={t} detail={detail} back={back} />

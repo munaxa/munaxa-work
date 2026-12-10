@@ -191,6 +191,7 @@ export const correctionView = (state: CorrectionRequestState): CorrectionView =>
   requestedBy: state.requestedBy,
   requestedAt: state.requestedAt,
   ...(state.targetEventId === undefined ? {} : { targetEventId: state.targetEventId }),
+  ...(state.proposedKind === undefined ? {} : { proposedKind: state.proposedKind }),
   ...(state.proposedOccurredAt === undefined
     ? {}
     : { proposedOccurredAt: state.proposedOccurredAt }),

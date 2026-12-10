@@ -19,9 +19,9 @@ import { AttendancePermissions } from './attendance-permissions.js';
 import { DEFAULT_ZONE, tenantZone, zoneFor } from './expectation-resolution.js';
 import { recordEventHandler, type EventRecorded } from './ingest.use-case.js';
 import { ownDaysOf, recalculateOwnDay } from './own-day-now.js';
-import { placeOfOwnPunch } from './punch-place.js';
+import { evidenceOf, placeOfOwnPunch } from './punch-place.js';
 import type { PunchLocation } from '../domain/time-event.js';
-import { sitesFor, type WorkSiteState } from '../domain/work-site.js';
+import { sitesFor } from '../domain/work-site.js';
 import {
   currentPunches,
   MAX_OWN_RANGE_DAYS,
@@ -35,7 +35,7 @@ import {
   type OwnEventKind,
   type OwnPunchPurpose,
 } from './self-service-views.js';
-import { ownMissedPunches, ownRecentFixes } from './own-missed-punches.js';
+import { ownMissedPunches, ownRecentFixes, ownRequestsAndAllowance } from './own-missed-punches.js';
 
 /**
  * An employee's own attendance: their days, today's punches, and clocking in and out (Phase 18,
@@ -46,8 +46,9 @@ import { ownMissedPunches, ownRecentFixes } from './own-missed-punches.js';
  * caller with no linked employment reads nothing and records nothing.
  *
  * The punch goes through the same ingestion as a clock or an administrator's entry, so the
- * domain's rules hold unchanged: the client's clock is never trusted beyond the tenant's skew
- * tolerance, the divergence is stored, and an ended employment is refused. Two things are narrower
+ * domain's rules hold unchanged and an ended employment is refused. The punch takes the server's
+ * own time: the phone's clock is not used, and a punch saved offline and sent later is refused
+ * (owner, 10 Dec 2026). Two things are narrower
  * than `attendance.record-event`:
  *
  * - the source is always `mobile`, and only `clock_in` and `clock_out` are offered;
@@ -79,7 +80,9 @@ export interface RecordMyPunch extends Command {
   readonly purpose?: OwnPunchPurpose;
   /** The app's own key for this tap, so a retry never records it twice. */
   readonly clientKey: string;
+  /** Still read from older apps, never used: the punch takes the server's time (10 Dec 2026). */
   readonly reportedAt?: Date;
+  /** `true` is refused: no punching offline (owner, 10 Dec 2026). */
   readonly capturedOffline?: boolean;
   /**
    * Where the phone was, when the person allowed the app to tell. Kept on the punch as evidence.
@@ -174,6 +177,7 @@ const readOwn = async (
     locationRequired: sitesFor(sites, rule).length > 0,
     missedPunches: await ownMissedPunches(transaction, dependencies, own, today),
     recentFixes: await ownRecentFixes(transaction, dependencies, own, today),
+    ...(await ownRequestsAndAllowance(transaction, dependencies, own, today, zone)),
   };
 };
 
@@ -201,6 +205,12 @@ export const readMyAttendanceHandler = (
   },
 });
 
+/** A punch made with no connection and sent later (owner, 10 Dec 2026: not accepted). */
+export const offlinePunchRefused = {
+  reason: 'offline_punch_not_accepted',
+  messageKey: 'attendance.rejection.offline_punch_not_accepted',
+} as const;
+
 /** What the app is told after a punch: never the employment, never device evidence. */
 export interface OwnPunchRecorded {
   readonly kind: string;
@@ -222,6 +232,10 @@ export const recordMyPunchHandler = (
     validate: validateOwnPunch,
 
     handle: async (command): Promise<Result<OwnPunchRecorded, HandlerFailure>> => {
+      // Owner, 10 Dec 2026: no punching offline. A punch saved on a phone with no connection and
+      // sent later is refused, whatever time it says; a missed punch goes to HR as a request.
+      if (command.capturedOffline === true) return refusedBy(offlinePunchRefused);
+
       const own = await ownEmployment(dependencies);
 
       if (own === undefined) return conflicted('no_own_employment');
@@ -236,10 +250,7 @@ export const recordMyPunchHandler = (
         kind: command.kind,
         source: 'mobile',
         idempotencyKey: `own:${own}:${command.clientKey}`,
-        ...(command.reportedAt === undefined ? {} : { reportedAt: command.reportedAt }),
-        ...(command.capturedOffline === undefined
-          ? {}
-          : { capturedOffline: command.capturedOffline }),
+        // The server's own clock only (owner, 10 Dec 2026): the phone's time is never taken.
         // At home on an approved day: no site, and where the phone was is not kept.
         ...(place.value.remote === true ? {} : evidenceOf(place.value.site, command.location)),
         ...purposeMetadata(command.purpose),
@@ -264,30 +275,3 @@ export const recordMyPunchHandler = (
     },
   };
 };
-
-/**
- * What a punch keeps about where it was made: the site, when the area check matched one, and
- * otherwise the coarsened location, when the phone sent one. Never both.
- */
-const evidenceOf = (
-  site: WorkSiteState | undefined,
-  location: PunchLocation | undefined,
-): { readonly workSiteId: string } | { readonly location: PunchLocation } | object => {
-  if (site !== undefined) return { workSiteId: site.id };
-  return location === undefined ? {} : { location: ownLocation(location) };
-};
-
-/** Only the three fields a punch location has: nothing else the app sent is carried into the row. */
-/**
- * Four decimal places, about 11 metres: enough to show which site a punch was made at, no finer
- * than a phone's own accuracy, and not a trace of exactly where somebody stood. A value that is not
- * a finite number is passed on unchanged, so the domain's own check refuses it.
- */
-const coarse = (degrees: number): number =>
-  Number.isFinite(degrees) ? Math.round(degrees * 10_000) / 10_000 : degrees;
-
-const ownLocation = (location: PunchLocation): PunchLocation => ({
-  latitude: coarse(location.latitude),
-  longitude: coarse(location.longitude),
-  ...(location.accuracyMetres === undefined ? {} : { accuracyMetres: location.accuracyMetres }),
-});

@@ -1,6 +1,6 @@
 import { accept, type AttendanceResult } from '../domain/attendance-rejection.js';
 import type { PunchLocation } from '../domain/time-event.js';
-import { checkPunchPlace, type PunchPlace } from '../domain/work-site.js';
+import { checkPunchPlace, type PunchPlace, type WorkSiteState } from '../domain/work-site.js';
 import { civilDateAt } from '../domain/zoned-time.js';
 
 import type { AttendanceDependencies } from './attendance-dependencies.js';
@@ -47,3 +47,30 @@ export const placeOfOwnPunch = async (
 
   return remote ? accept({ remote: true }) : checked.place;
 };
+
+/**
+ * What a punch keeps about where it was made: the site, when the area check matched one, and
+ * otherwise the coarsened location, when the phone sent one. Never both.
+ */
+export const evidenceOf = (
+  site: WorkSiteState | undefined,
+  location: PunchLocation | undefined,
+): { readonly workSiteId: string } | { readonly location: PunchLocation } | object => {
+  if (site !== undefined) return { workSiteId: site.id };
+  return location === undefined ? {} : { location: ownLocation(location) };
+};
+
+/** Only the three fields a punch location has: nothing else the app sent is carried into the row. */
+/**
+ * Four decimal places, about 11 metres: enough to show which site a punch was made at, no finer
+ * than a phone's own accuracy, and not a trace of exactly where somebody stood. A value that is not
+ * a finite number is passed on unchanged, so the domain's own check refuses it.
+ */
+const coarse = (degrees: number): number =>
+  Number.isFinite(degrees) ? Math.round(degrees * 10_000) / 10_000 : degrees;
+
+const ownLocation = (location: PunchLocation): PunchLocation => ({
+  latitude: coarse(location.latitude),
+  longitude: coarse(location.longitude),
+  ...(location.accuracyMetres === undefined ? {} : { accuracyMetres: location.accuracyMetres }),
+});

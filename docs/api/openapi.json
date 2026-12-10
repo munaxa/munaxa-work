@@ -6111,6 +6111,47 @@
         "tags": ["self-service"]
       }
     },
+    "/api/v1/me/attendance/corrections": {
+      "post": {
+        "operationId": "MyAttendanceController_requestCorrection_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/OwnCorrectionBody" } }
+          }
+        },
+        "responses": {
+          "201": { "description": "The request, waiting for HR. Nothing changes until then." },
+          "403": { "description": "The caller lacks the own-attendance permission." },
+          "422": {
+            "description": "Too old, in the future, already asked, or over the monthly limit."
+          }
+        },
+        "summary": "Ask HR to add a missed clock-in or clock-out on my own day. HR decides it",
+        "tags": ["self-service"]
+      }
+    },
+    "/api/v1/me/attendance/corrections/{correctionId}/withdrawal": {
+      "post": {
+        "operationId": "MyAttendanceController_withdrawCorrection_v1",
+        "parameters": [
+          { "name": "correctionId", "required": true, "in": "path", "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/VersionedBody" } }
+          }
+        },
+        "responses": {
+          "200": { "description": "" },
+          "403": { "description": "The caller lacks the own-attendance permission." }
+        },
+        "summary": "Take back my own request before HR decides it",
+        "tags": ["self-service"]
+      }
+    },
     "/api/v1/me/attendance/events": {
       "post": {
         "operationId": "MyAttendanceController_punch_v1",
@@ -15402,6 +15443,26 @@
         },
         "required": ["claimTypeId", "workDate"]
       },
+      "OwnCorrectionBody": {
+        "type": "object",
+        "properties": {
+          "attendanceDate": {
+            "type": "string",
+            "description": "The day the punch was missed, YYYY-MM-DD."
+          },
+          "punchKind": { "type": "string", "enum": ["clock_in", "clock_out"] },
+          "occurredAt": {
+            "format": "date-time",
+            "type": "string",
+            "description": "The real time of the missed punch, as the employee says it was."
+          },
+          "reason": {
+            "type": "string",
+            "description": "What happened, in the employee’s words (1 to 500 characters)."
+          }
+        },
+        "required": ["attendanceDate", "punchKind", "occurredAt", "reason"]
+      },
       "OwnPunchBody": {
         "type": "object",
         "properties": {
@@ -15421,11 +15482,11 @@
           "reportedAt": {
             "format": "date-time",
             "type": "string",
-            "description": "When the person tapped, by the phone’s clock. Used only within the tenant’s skew tolerance."
+            "description": "When the person tapped, by the phone’s clock. Ignored: the punch takes the server’s time."
           },
           "capturedOffline": {
             "type": "boolean",
-            "description": "Tapped with no connection and sent later."
+            "description": "Tapped with no connection and sent later. `true` is refused (10 Dec 2026)."
           },
           "location": { "$ref": "#/components/schemas/PunchLocationBody" }
         },

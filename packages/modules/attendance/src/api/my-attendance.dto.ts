@@ -1,11 +1,22 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsBoolean, IsDate, IsIn, IsOptional, Matches, ValidateNested } from 'class-validator';
+import {
+  IsBoolean,
+  IsDate,
+  IsIn,
+  IsOptional,
+  IsString,
+  Length,
+  Matches,
+  ValidateNested,
+} from 'class-validator';
 import { Type } from 'class-transformer';
 
 import { CLIENT_KEY_PATTERN } from '../application/self-service.use-case.js';
 import { OWN_EVENT_KINDS, OWN_PUNCH_PURPOSES } from '../application/self-service-views.js';
 
-import { PunchLocationBody } from './attendance.dto.js';
+import { OWN_REQUEST_KINDS } from '../application/own-request-views.js';
+
+import { CIVIL_DATE_PATTERN, PunchLocationBody } from './attendance.dto.js';
 
 /**
  * The wire shape of an employee's own punch. No employment, no source and no device: the server
@@ -34,14 +45,16 @@ export class OwnPunchBody {
 
   @ApiPropertyOptional({
     description:
-      'When the person tapped, by the phone’s clock. Used only within the tenant’s skew tolerance.',
+      'When the person tapped, by the phone’s clock. Ignored: the punch takes the server’s time.',
   })
   @IsOptional()
   @Type(() => Date)
   @IsDate()
   public readonly reportedAt?: Date;
 
-  @ApiPropertyOptional({ description: 'Tapped with no connection and sent later.' })
+  @ApiPropertyOptional({
+    description: 'Tapped with no connection and sent later. `true` is refused (10 Dec 2026).',
+  })
   @IsOptional()
   @IsBoolean()
   public readonly capturedOffline?: boolean;
@@ -52,4 +65,28 @@ export class OwnPunchBody {
   @ValidateNested()
   @Type(() => PunchLocationBody)
   public readonly location?: PunchLocationBody;
+}
+
+/**
+ * An employee asking HR to add a missed clock-in or clock-out on their own day (owner, 10 Dec
+ * 2026). No employment: the server takes the caller's own. Nothing changes until HR approves.
+ */
+export class OwnCorrectionBody {
+  @ApiProperty({ description: 'The day the punch was missed, YYYY-MM-DD.' })
+  @Matches(CIVIL_DATE_PATTERN)
+  public readonly attendanceDate!: string;
+
+  @ApiProperty({ enum: OWN_REQUEST_KINDS })
+  @IsIn(OWN_REQUEST_KINDS)
+  public readonly punchKind!: (typeof OWN_REQUEST_KINDS)[number];
+
+  @ApiProperty({ description: 'The real time of the missed punch, as the employee says it was.' })
+  @Type(() => Date)
+  @IsDate()
+  public readonly occurredAt!: Date;
+
+  @ApiProperty({ description: 'What happened, in the employee’s words (1 to 500 characters).' })
+  @IsString()
+  @Length(1, 500)
+  public readonly reason!: string;
 }
