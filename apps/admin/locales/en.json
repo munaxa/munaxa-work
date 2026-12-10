@@ -374,7 +374,34 @@
         "fixed-term": "Fixed term"
       },
       "weeklyHours": "Weekly hours",
-      "weeklyHoursHint": "Hours in a normal week, for example 40 for eight hours over five days. A day of leave is these hours spread over the working week."
+      "weeklyHoursHint": "Hours in a normal week, for example 40 for eight hours over five days. A day of leave is these hours spread over the working week.",
+      "title": "Employment",
+      "lead": "Employment records for all employees.",
+      "total": "Total",
+      "search": "Search",
+      "searchPlaceholder": "Search by name, employee number, or employment number",
+      "statusFilter": "Status",
+      "allStatuses": "All statuses",
+      "typeFilter": "Type",
+      "allTypes": "All types",
+      "sortBy": "Sort by",
+      "sort": {
+        "name-asc": "Employee name (A–Z)",
+        "name-desc": "Employee name (Z–A)",
+        "number-asc": "Employment # (A–Z)",
+        "number-desc": "Employment # (Z–A)"
+      },
+      "employmentNumber": "Employment #",
+      "employeeNumber": "Employee #",
+      "actions": "Actions",
+      "openJob": "Open job",
+      "openProfile": "Open profile",
+      "showing": "Showing {from}–{to} of {total}",
+      "pages": "Pages",
+      "previous": "Previous page",
+      "next": "Next page",
+      "none": "No jobs yet.",
+      "noMatch": "No jobs match your search."
     },
     "form": {
       "choose": "Choose…",

@@ -155,6 +155,29 @@ const SHAPES = {
       },
     ],
   ],
+  fileUser: [
+    ['path', { d: 'M14 2v4a2 2 0 0 0 2 2h4' }],
+    ['path', { d: 'M15 18a3 3 0 1 0-6 0' }],
+    ['path', { d: 'M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z' }],
+    ['circle', { cx: '12', cy: '13', r: '2' }],
+  ],
+  sort: [
+    ['path', { d: 'm21 16-4 4-4-4' }],
+    ['path', { d: 'M17 20V4' }],
+    ['path', { d: 'm3 8 4-4 4 4' }],
+    ['path', { d: 'M7 4v16' }],
+  ],
+  tag: [
+    [
+      'path',
+      {
+        d: 'M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z',
+      },
+    ],
+    ['circle', { cx: '7.5', cy: '7.5', r: '.5', fill: 'currentColor' }],
+  ],
+  chevronLeft: [['path', { d: 'm15 18-6-6 6-6' }]],
+  chevronRight: [['path', { d: 'm9 18 6-6-6-6' }]],
 } satisfies Readonly<Record<string, Shape>>;
 
 export type UiIconName = keyof typeof SHAPES;

@@ -629,6 +629,12 @@
 .work-dot {
   background: var(--work-red-ink);
 }
+/* The Employment list's number: a tag to read, not a link (owner, 10 Dec 2026). */
+.work-number-tag {
+  border-color: color-mix(in srgb, var(--work-rose-ink) 40%, transparent);
+  color: var(--work-rose-ink);
+  background: var(--card);
+}
 
 /* The top bar's account button shows the initials and a chevron only, as in the mockups. */
 .work-account > span.leading-tight {

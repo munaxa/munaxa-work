@@ -1,82 +1,160 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
-import { translator } from './locale';
-import { WorkforceSection } from './sections';
-import { anEmployment } from './record.fixture';
+import { translator } from '../shell/locale';
+import type { DirectoryRow } from './directory-data';
+import { DirectoryPager } from './directory-pager';
+import { choicesOf, pageHref, pageOf, queryOf, type DirectoryQuery } from './directory-query';
+import { DirectorySearch, DirectoryTable } from './directory-table';
+import { translator as employmentTranslator } from './locale';
 
 /**
- * The workforce directory, and the one thing it could not do until the employee record existed:
- * open a row.
- *
- * A listing of ten thousand people that cannot be opened is a report rather than a directory, and
- * that is what this screen was. The assertions here are about the link — that it exists on both the
- * cells a reader reaches for, that it carries the language, and that it carries the date the list
- * was resolved at, so the record opens showing the same day the list was showing.
+ * The Employment list (owner mockup, 10 Dec 2026): search, Status and Type filters, order, pages,
+ * and the owner's two rules about clicks: the name opens the job as before, the employment number
+ * opens nothing.
  */
 
-const en = translator('en');
-const props = { t: en, language: 'en' } as const;
+const row = (over: Partial<DirectoryRow> & { readonly employmentId: string }): DirectoryRow => ({
+  employmentNumber: `EMP-${over.employmentId}`,
+  personId: `p-${over.employmentId}`,
+  name: 'Layla Haddad',
+  position: 'HR Manager',
+  employeeNumber: `E-${over.employmentId}`,
+  status: 'active',
+  typeCode: 'full-time',
+  startDate: '2021-03-01',
+  ...over,
+});
 
-const html = (asOf?: string): string =>
-  renderToStaticMarkup(
-    <WorkforceSection {...props} employments={[anEmployment()]} unavailable={false} asOf={asOf} />,
+const query = (over: Partial<DirectoryQuery> = {}): DirectoryQuery => ({
+  ...queryOf(() => undefined),
+  ...over,
+});
+
+const translators = {
+  t: translator('en'),
+  employment: employmentTranslator('en'),
+  language: 'en',
+} as const;
+
+const many = Array.from({ length: 23 }, (_, index) =>
+  row({ employmentId: String(index + 1).padStart(3, '0'), name: `Person ${index + 1}` }),
+);
+
+describe('the Employment list query', () => {
+  it('reads the address, falling back to name order and the first page', () => {
+    const parameters: Record<string, string> = { q: ' lay ', sort: 'bogus', page: '-2' };
+    expect(queryOf((name) => parameters[name])).toEqual({
+      q: 'lay',
+      status: undefined,
+      type: undefined,
+      sort: 'name-asc',
+      page: 1,
+    });
+  });
+
+  it('searches the name, the employee number and the employment number', () => {
+    const rows = [
+      row({ employmentId: 'a', name: 'Omar Haddad' }),
+      row({ employmentId: 'b', name: 'Lina Khoury', employeeNumber: 'E-777' }),
+      row({ employmentId: 'c', name: 'Sami Nasser', employmentNumber: 'EMP-2021-000001' }),
+    ];
+    const names = (q: string): readonly (string | undefined)[] =>
+      pageOf(rows, query({ q }), 'en').rows.map((found) => found.name);
+    expect(names('omar')).toEqual(['Omar Haddad']);
+    expect(names('e-777')).toEqual(['Lina Khoury']);
+    expect(names('2021-000001')).toEqual(['Sami Nasser']);
+  });
+
+  it('filters by status and type, and offers only what the list holds', () => {
+    const rows = [
+      row({ employmentId: 'a', status: 'draft' }),
+      row({ employmentId: 'b', status: 'active', typeCode: 'part-time' }),
+    ];
+    expect(choicesOf(rows)).toEqual({ statuses: ['active', 'draft'], types: ['full-time', 'part-time'] });
+    expect(pageOf(rows, query({ status: 'draft' }), 'en').matching).toBe(1);
+    expect(pageOf(rows, query({ type: 'part-time' }), 'en').rows[0]?.employmentId).toBe('b');
+  });
+
+  it('orders by name or employment number, either way', () => {
+    const rows = [
+      row({ employmentId: 'b', name: 'Basel', employmentNumber: 'EMP-10' }),
+      row({ employmentId: 'a', name: 'Amal', employmentNumber: 'EMP-9' }),
+    ];
+    const order = (sort: DirectoryQuery['sort']): string =>
+      pageOf(rows, query({ sort }), 'en').rows.map((found) => found.employmentId).join('');
+    expect(order('name-asc')).toBe('ab');
+    expect(order('name-desc')).toBe('ba');
+    expect(order('number-asc')).toBe('ab');
+    expect(order('number-desc')).toBe('ba');
+  });
+
+  it('shows ten a page and keeps a page past the end on the last one', () => {
+    const third = pageOf(many, query({ page: 9 }), 'en');
+    expect(third).toMatchObject({ page: 3, pages: 3, from: 21, to: 23, matching: 23 });
+    expect(third.rows).toHaveLength(3);
+  });
+
+  it('keeps the search, filters and order when it moves to another page', () => {
+    expect(pageHref('ar', query({ q: 'x', status: 'active', sort: 'name-desc' }), undefined, 2)).toBe(
+      '/employment?lang=ar&q=x&status=active&sort=name-desc&page=2',
+    );
+  });
+});
+
+describe('the Employment list', () => {
+  const markup = renderToStaticMarkup(
+    <DirectoryTable {...translators} rows={[row({ employmentId: 'e1' })]} asOf={undefined} footer={null} />,
   );
 
-describe('the workforce directory', () => {
-  /**
-   * A column of shortened identifiers is not a column.
-   *
-   * The directory used to carry the organizational unit and the manager as `01900000…`: two of five
-   * columns that told a reader nothing and cost the width a real value would have had. Neither has a
-   * bounded lookup by identifier, so the directory carries what `EmploymentView` answers for
-   * directly and the record carries the placement in full.
-   */
-  it('shows no shortened identifier anywhere', () => {
-    expect(html()).not.toContain('01900000…');
+  it('opens the job from the name, as before', () => {
+    expect(markup).toContain('href="/employment/e1?lang=en"');
+    expect(markup.split('href="/employment/e1?lang=en"').length - 1).toBe(2); // the name and the ⋮ menu
   });
 
-  it('states how many employments the answer holds, and the date it was resolved at', () => {
-    const markup = html();
-
-    expect(markup).toContain('1');
-    expect(markup).toContain('2026-08-24');
+  it('shows the employment number as a tag that opens nothing', () => {
+    expect(markup).toMatch(/<bdi class="work-number-tag[^"]*">EMP-e1<\/bdi>/);
+    expect(markup).not.toMatch(/<a [^>]*>EMP-e1/);
   });
 
-  it('opens the record from the employment number and from the name', () => {
-    const markup = html();
-    const href = '/employment/01900000-0000-7000-8000-00000000e001?lang=en';
-
-    expect(markup.split(`href="${href}"`).length - 1).toBe(2);
-    expect(markup).toContain('EMP-000417');
-    expect(markup).toContain('Layla Haddad');
+  it('shows the position, the employee number, the status, the type and the start date', () => {
+    for (const text of ['HR Manager', 'E-e1', 'Active', 'Full time']) expect(markup).toContain(text);
   });
 
-  it('carries the date the list was resolved at into the record', () => {
-    expect(html('2026-03-01')).toContain(
-      'href="/employment/01900000-0000-7000-8000-00000000e001?lang=en&amp;asOf=2026-03-01"',
+  it('carries the date the list was resolved at into the job', () => {
+    const dated = renderToStaticMarkup(
+      <DirectoryTable {...translators} rows={[row({ employmentId: 'e1' })]} asOf="2026-03-01" footer={null} />,
     );
+    expect(dated).toContain('href="/employment/e1?lang=en&amp;asOf=2026-03-01"');
   });
 
-  it('offers no link at all when the API refused, rather than a row that opens nothing', () => {
-    const markup = renderToStaticMarkup(
-      <WorkforceSection {...props} employments={[]} unavailable asOf={undefined} />,
+  it('has no Start date filter (owner, 10 Dec 2026)', () => {
+    const search = renderToStaticMarkup(
+      <DirectorySearch
+        {...translators}
+        query={query()}
+        choices={{ statuses: ['active'], types: ['full-time'] }}
+        asOf={undefined}
+      />,
     );
-
-    expect(markup).not.toContain('href=');
-    expect(markup).toContain(en('employment.label.unavailable'));
+    expect(search).toContain('name="status"');
+    expect(search).toContain('name="type"');
+    expect(search).toContain('name="sort"');
+    expect(search).not.toContain('startDate');
   });
 
-  it('distinguishes a refused listing from an empty one', () => {
-    const refused = renderToStaticMarkup(
-      <WorkforceSection {...props} employments={[]} unavailable asOf={undefined} />,
+  it('says which rows are showing and links the other pages', () => {
+    const pager = renderToStaticMarkup(
+      <DirectoryPager
+        t={translators.t}
+        language="en"
+        query={query()}
+        asOf={undefined}
+        result={pageOf(many, query(), 'en')}
+      />,
     );
-    const empty = renderToStaticMarkup(
-      <WorkforceSection {...props} employments={[]} unavailable={false} asOf={undefined} />,
-    );
-
-    expect(refused).toContain(en('employment.label.unavailable'));
-    expect(empty).toContain(en('employment.label.empty'));
-    expect(empty).not.toContain(en('employment.label.unavailable'));
+    expect(pager).toContain('Showing 1–10 of 23');
+    expect(pager).toContain('href="/employment?lang=en&amp;page=3"');
+    expect(pager).toContain('aria-current="page"');
   });
 });
