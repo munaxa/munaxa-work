@@ -1283,7 +1283,13 @@
       "pickAllShown": "Select all shown",
       "pickClear": "Clear",
       "pickChosen": "{count} chosen",
-      "pickNobody": "Nobody matches."
+      "pickNobody": "Nobody matches.",
+      "tile": {
+        "sites": "Clock-in areas",
+        "on": "Areas switched on",
+        "held": "Held to one area",
+        "remote": "Working remotely"
+      }
     },
     "leaveSteps": {
       "title": "Who approves, in order",
