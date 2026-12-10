@@ -52,6 +52,7 @@ import { LeaveWorkingCalendarDirectory } from './leave-calendar.js';
 /** The permissions the grants permit — two, listed, so a reviewer sees the whole surface at once. */
 const EMPLOYMENT_READ = 'employment.employment.read';
 const ATTENDANCE_READ = 'attendance.read';
+const CALENDAR_READ = 'organization.calendar.read';
 
 /** The page bound an accrual run reads employments at. Bounded, because a run has to finish. */
 const SCAN_PAGE = 200;
@@ -181,7 +182,9 @@ export class LeaveWorkingDayDirectory implements WorkingDayPort {
       {
         module: 'leave',
         operation: 'leave.raise-request',
-        permits: [ATTENDANCE_READ],
+        // Attendance resolves each date against the employment and the company's working
+        // calendar, under this grant (owner test 10 Dec 2026: leave requests answered 500).
+        permits: [ATTENDANCE_READ, EMPLOYMENT_READ, CALENDAR_READ],
         reason: 'reading the working pattern a leave duration is counted against',
       },
       () =>

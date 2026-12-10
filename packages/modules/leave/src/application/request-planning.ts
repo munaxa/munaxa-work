@@ -15,6 +15,7 @@ import { resolvePolicy, ruleSatisfiedBy } from './policy-resolution.js';
 import { noWorkingCalendar, withWorkingCalendar } from './working-calendar-fallback.js';
 import type { LeavePolicyState } from '../domain/leave-policy.js';
 import type { EmploymentForLeave, WorkingDays } from './leave-ports.js';
+import { inForce } from './employment-in-force.js';
 import type { LeaveDependencies } from './leave-dependencies.js';
 
 /**
@@ -66,6 +67,12 @@ export const planRequest = async (
   const employment = await dependencies.employment.find(input.employmentId, input.fromDate);
 
   if (employment === undefined) return refuse('employment_not_found');
+  // Leave is for someone who works here on those dates: not a job still being prepared or waiting
+  // for approval, not one that has ended, and not a day before it starts or after it ends (owner
+  // test 10 Dec 2026).
+  if (!inForce(employment, input.fromDate, input.toDate)) {
+    return refuse('employment_not_in_force');
+  }
 
   const resolved = await resolvePolicy(transaction, dependencies, {
     employment,

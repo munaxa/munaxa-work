@@ -163,7 +163,8 @@ export const NAVIGATION: readonly NavigationSection[] = [
         'leaveFolder',
         [
           firstOf('leave', 'leaveRequests', { badge: 'leave' }),
-          screen('leaveBalances', '/leave#leave-balances'),
+          // Its own page (owner test 10 Dec 2026): a section of /leave seemed to do nothing.
+          screen('leaveBalances', '/leave/balances'),
           screen('claims', '/leave/claims'),
           screen('leaveSetup', '/leave/setup', { setup: true }),
         ],

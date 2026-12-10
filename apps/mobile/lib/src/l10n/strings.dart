@@ -896,6 +896,10 @@ class S {
         'أنت خارج منطقة العمل، لذلك لم يُسجَّل. سجّل حضورك عندما تكون في العمل.',
       ),
       'employment_ended' => _t('Your employment has ended.', 'انتهت علاقتك الوظيفية.'),
+      'employment_not_in_force' => _t(
+        'You do not work here on those dates, so leave cannot be asked for them.',
+        'لا تعمل هنا في هذه التواريخ، لذلك لا يمكن طلب إجازة فيها.',
+      ),
       'insufficient_balance' || 'exceeds_negative_balance_limit' => _t(
         'Not enough leave left for these days. Requests still waiting count too. '
             'To use days from next year, ask HR to open them for you.',

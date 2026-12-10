@@ -24,8 +24,11 @@ import type { PermissionChecker } from '../cqrs/pipeline.js';
  *   the pipeline has already authorized. It cannot be reached before that check.
  * - **It permits an explicit list**, never a wildcard and never a prefix. A permission not named is
  *   refused exactly as it would be without a grant.
- * - **It cannot nest.** Entering a grant inside a grant throws, so authority cannot be accumulated
- *   by composition — which is how a narrow capability becomes a wide one over a few releases.
+ * - **It cannot widen by nesting.** Entering a grant inside a grant throws unless the open grant
+ *   already permits everything the inner one asks for, in which case the work runs under the open
+ *   grant unchanged. Authority is never accumulated by composition — which is how a narrow
+ *   capability becomes a wide one over a few releases — so the outermost grant must name every
+ *   permission the reads it reaches will need.
  * - **It requires a tenant context**, so nothing can run untenanted under it.
  * - **It does not touch the execution context.** The tenant, the actor and the correlation
  *   identifier stay exactly as the request set them, so every audit column and every event still
@@ -69,7 +72,15 @@ export const runWithServiceGrant = <TResult>(grant: ServiceGrant, work: () => TR
   // grant widens what is permitted, never who is acting, and the elevation record below still names
   // the executing identity. What a grant must never do is turn a machine into a person, and it
   // cannot — `originOf` reads the actor the context already has.
-  if (storage.getStore() !== undefined) {
+  const open = storage.getStore();
+
+  if (open !== undefined) {
+    // A read reached through another module's grant (Leave asking Attendance for working days,
+    // Payroll asking Leave for the period) may run under the grant already open, but only when
+    // that grant already names every permission the inner one asks for. Nothing is added: the
+    // outermost caller stated the whole authority up front, and an inner grant that would need
+    // more is refused exactly as before (owner test 10 Dec 2026: leave requests and payroll 500).
+    if (grant.permits.every((permission) => open.permits.includes(permission))) return work();
     throw new Error(
       `A service grant for ${grant.module} was entered inside another. Authority is not composed.`,
     );

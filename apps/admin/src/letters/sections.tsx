@@ -46,7 +46,9 @@ export const dual = (date: DualCalendarView | undefined): string =>
 
 export const instant = (at: Date | string | undefined, language: Language): string => {
   if (at === undefined) return '—';
-  return new Date(at).toLocaleString(language === 'ar' ? 'ar' : 'en-GB', { timeZone: 'UTC' });
+  return new Date(at).toLocaleString(language === 'ar' ? 'ar' : 'en-GB', {
+    timeZone: 'Asia/Amman',
+  });
 };
 
 export const Empty = ({ t }: { readonly t: Translate }): ReactNode => (

@@ -2388,6 +2388,8 @@
     }
   },
   "identity": {
+    "employment_has_another_login": "لهذه الوظيفة تسجيل دخول خاص بها. افتح قسم تسجيل الدخول في الوظيفة لإعطائه رمز إعداد، أو أزله أولاً.",
+    "employment_link_is_caller": "لا يمكنك ربط تسجيل دخولك أنت بوظيفة. اطلب ذلك من مسؤول آخر.",
     "rejection": {
       "workforce_user_not_activatable": "لا يمكن تفعيل هذا الحساب من حالته الراهنة.",
       "workforce_user_not_suspendable": "لا يمكن إيقاف إلا حساب فعّال.",

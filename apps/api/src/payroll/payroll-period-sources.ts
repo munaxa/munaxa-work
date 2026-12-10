@@ -27,6 +27,8 @@ import type { Asking } from './asking.js';
 
 const ATTENDANCE_READ = 'attendance.read';
 const LEAVE_READ = 'leave.read';
+const EMPLOYMENT_READ = 'employment.employment.read';
+const CALENDAR_READ = 'organization.calendar.read';
 const ORGANIZATION_READ = 'organization.legal-entity.read';
 
 interface AttendanceSnapshotQuery extends Query {
@@ -137,7 +139,9 @@ export class PayrollLeaveSource implements LeaveSourcePort {
       {
         module: 'payroll',
         operation: 'payroll.calculate',
-        permits: [LEAVE_READ],
+        // Leave answers with overtime day kinds and leavers' last days, which it reads from
+        // Attendance, Employment and the working calendar under this grant (10 Dec 2026).
+        permits: [LEAVE_READ, ATTENDANCE_READ, EMPLOYMENT_READ, CALENDAR_READ],
         reason: 'reading the approved leave a payroll period is calculated from',
       },
       () =>

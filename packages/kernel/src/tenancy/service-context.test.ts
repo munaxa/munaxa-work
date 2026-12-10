@@ -49,7 +49,19 @@ describe('the service grant', () => {
   it('refuses to nest, so authority cannot be accumulated by composition', () => {
     asUser(() => {
       runWithServiceGrant(grant, () => {
-        expect(() => runWithServiceGrant(grant, () => undefined)).toThrow(/not composed/i);
+        const wider = { ...grant, permits: ['people.person.read', 'employment.employment.read'] };
+        expect(() => runWithServiceGrant(wider, () => undefined)).toThrow(/not composed/i);
+      });
+    });
+  });
+
+  it('runs an inner grant the open one already covers under the open grant, adding nothing', () => {
+    asUser(() => {
+      const outer = { ...grant, permits: ['people.person.read', 'employment.employment.read'] };
+      runWithServiceGrant(outer, () => {
+        const inner = { ...grant, module: 'people', permits: ['employment.employment.read'] };
+        const seen = runWithServiceGrant(inner, () => currentServiceGrant());
+        expect(seen).toBe(outer);
       });
     });
   });

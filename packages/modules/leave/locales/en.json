@@ -218,6 +218,7 @@
       "duration_basis_unknown": "That is not a way of counting leave this product understands.",
       "eligibility_rule_not_satisfied": "This employment does not meet the eligibility rule for this leave.",
       "employment_not_found": "No such employment on that date.",
+      "employment_not_in_force": "This person does not work here on those dates: their job has not started, is not approved yet, or has ended.",
       "entitlement_source_unknown": "That is not a source of entitlement this product understands.",
       "exceeds_maximum_consecutive": "This is longer than the policy permits to be taken at once.",
       "exceeds_maximum_per_year": "This would take more of this leave in the year than the policy permits.",
