@@ -42,6 +42,7 @@ import {
   approvalCoverCandidatesHandler,
   withdrawApprovalCoverHandler,
 } from './approval-cover.use-case.js';
+import { moveLoginToJobHandler } from './move-login.use-case.js';
 
 /**
  * The module's declaration: what it offers, in one place, so the registry can derive everything
@@ -68,6 +69,7 @@ export const identityModule = (dependencies: IdentityDependencies): WorkModule =
     linkEmploymentHandler(dependencies),
     unlinkEmploymentHandler(dependencies),
     makeEmploymentPrimaryHandler(dependencies),
+    moveLoginToJobHandler(dependencies),
     createDelegationHandler(dependencies),
     arrangeApprovalCoverHandler(dependencies),
     withdrawApprovalCoverHandler(dependencies),
