@@ -94,6 +94,20 @@ export const stopEmploymentNumber = async (form: FormData): Promise<void> =>
     'admin.result.employeeNumberRemoved',
   );
 
+/**
+ * Rehire (owner pick 10 Dec 2026): the login of the person's old, ended job moves to their new one.
+ * The API checks both jobs are theirs and the old one ended; Identity moves it in one step.
+ */
+export const moveLoginToJob = async (form: FormData): Promise<void> =>
+  finish(
+    await apiSend(
+      'POST',
+      `/identity/employments/${segment(form, 'employmentId')}/login/move-from/${segment(form, 'fromEmploymentId')}`,
+    ),
+    backOf(form),
+    'admin.result.loginMoved',
+  );
+
 interface TwoStepReset {
   readonly twoStep?: 'reset' | 'approval-needed';
 }

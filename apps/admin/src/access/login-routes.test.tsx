@@ -250,3 +250,47 @@ describe('a login with no email address (ADR-0083)', () => {
     expect(markup).not.toContain(en('admin.login.setupCode.give'));
   });
 });
+
+describe('a rehired person (owner pick 10 Dec 2026)', () => {
+  const OLD = '0190a000-0000-7000-8000-00000000e0ff';
+  const LINKER = [LOGINS, 'identity.membership.read', 'identity.employment-link.manage'];
+
+  const serveRehire = (grants: readonly string[], oldLogin: Record<string, unknown>): void => {
+    serve(grants, { employmentId: EMPLOYMENT, hasLogin: false });
+    const inner = globalThis.fetch as (input: string) => Promise<Response>;
+    vi.stubGlobal('fetch', (input: string) => {
+      const [path, query = ''] = input.slice(BASE.length).split('?');
+      if (path === '/employments' && query.includes('personId='))
+        return Promise.resolve(
+          json({
+            items: [
+              { ...EMPLOYMENT_VIEW, employmentId: OLD, employmentNumber: 'EMP-0', status: 'ended', endDate: '2026-06-30' },
+              EMPLOYMENT_VIEW,
+            ],
+          }),
+        );
+      if (path === `/identity/employments/${OLD}/login`) return Promise.resolve(json(oldLogin));
+      return inner(input);
+    });
+  };
+
+  it('offers to move the old job\'s login here, instead of a new login', async () => {
+    serveRehire(LINKER, { employmentId: OLD, hasLogin: true, ...SIGN_IN, membershipStatus: 'active' });
+
+    const markup = await recordPage();
+
+    expect(markup).toContain(en('admin.login.rehire.move'));
+    expect(markup).toContain(`value="${OLD}"`);
+    expect(markup).not.toContain('name="email"');
+  });
+
+  it('offers the new login form when the old login was ended, or to somebody who cannot link jobs', async () => {
+    serveRehire(LINKER, { employmentId: OLD, hasLogin: true, ...SIGN_IN, membershipStatus: 'ended' });
+    expect(await recordPage()).not.toContain(en('admin.login.rehire.move'));
+
+    serveRehire([LOGINS, 'identity.membership.read'], { employmentId: OLD, hasLogin: true, ...SIGN_IN });
+    const markup = await recordPage();
+    expect(markup).not.toContain(en('admin.login.rehire.move'));
+    expect(markup).toContain('name="email"');
+  });
+});

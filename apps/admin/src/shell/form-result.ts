@@ -159,6 +159,7 @@ const CODE_KEYS: Readonly<Record<string, string>> = {
   'work.employee_number_taken': 'admin.problem.employeeNumberTaken',
   'work.employee_number_required': 'admin.problem.employeeNumberRequired',
   'work.employment_has_no_login': 'admin.problem.employmentHasNoLogin',
+  'work.rehire_not_possible': 'admin.problem.rehireNotPossible',
   'work.setup_code_reauthenticate': 'admin.problem.setupCodeReauthenticate',
   'work.setup_code_has_email': 'admin.problem.setupCodeHasEmail',
   'work.setup_code_privileged': 'admin.problem.setupCodePrivileged',
