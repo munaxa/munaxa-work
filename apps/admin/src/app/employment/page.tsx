@@ -1,8 +1,13 @@
 import type { ReactNode } from 'react';
 
 import { loadDirectory, type DirectoryRow } from '../../employment/directory-data';
-import { DirectoryPager } from '../../employment/directory-pager';
-import { choicesOf, pageOf, queryOf, type DirectoryQuery } from '../../employment/directory-query';
+import {
+  choicesOf,
+  pageHref,
+  pageOf,
+  queryOf,
+  type DirectoryQuery,
+} from '../../employment/directory-query';
 import {
   DirectorySearch,
   DirectoryTable,
@@ -13,6 +18,7 @@ import { AccessState } from '../../shell/access-state';
 import { directionOf, type Language, type Translate } from '../../shell/locale';
 import { pageContext, type SearchParameters } from '../../shell/page-context';
 import { EmptyState, PageHeading } from '../../shell/page-parts';
+import { PageNumbers } from '../../shell/page-numbers';
 import { accessOf } from '../../shell/screen-access';
 import { holds } from '../../shell/session-profile';
 import { UiIcon } from '../../shell/ui-icons';
@@ -99,7 +105,12 @@ const DirectoryBody = ({
           rows={result.rows}
           asOf={asOf}
           footer={
-            <DirectoryPager t={t} language={language} query={query} asOf={asOf} result={result} />
+            <PageNumbers
+              t={t}
+              language={language}
+              position={result}
+              href={(page) => pageHref(language, query, asOf, page)}
+            />
           }
         />
       )}

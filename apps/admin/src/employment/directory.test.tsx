@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { translator } from '../shell/locale';
 import type { DirectoryRow } from './directory-data';
-import { DirectoryPager } from './directory-pager';
+import { PageNumbers } from '../shell/page-numbers';
 import { choicesOf, pageHref, pageOf, queryOf, type DirectoryQuery } from './directory-query';
 import { DirectorySearch, DirectoryTable } from './directory-table';
 import { translator as employmentTranslator } from './locale';
@@ -19,7 +19,7 @@ const row = (over: Partial<DirectoryRow> & { readonly employmentId: string }): D
   personId: `p-${over.employmentId}`,
   name: 'Layla Haddad',
   position: 'HR Manager',
-  employeeNumber: `E-${over.employmentId}`,
+  department: 'Human Resources',
   status: 'active',
   typeCode: 'full-time',
   startDate: '2021-03-01',
@@ -53,16 +53,16 @@ describe('the Employment list query', () => {
     });
   });
 
-  it('searches the name, the employee number and the employment number', () => {
+  it('searches the name, the employment number and the department', () => {
     const rows = [
       row({ employmentId: 'a', name: 'Omar Haddad' }),
-      row({ employmentId: 'b', name: 'Lina Khoury', employeeNumber: 'E-777' }),
+      row({ employmentId: 'b', name: 'Lina Khoury', department: 'Finance' }),
       row({ employmentId: 'c', name: 'Sami Nasser', employmentNumber: 'EMP-2021-000001' }),
     ];
     const names = (q: string): readonly (string | undefined)[] =>
       pageOf(rows, query({ q }), 'en').rows.map((found) => found.name);
     expect(names('omar')).toEqual(['Omar Haddad']);
-    expect(names('e-777')).toEqual(['Lina Khoury']);
+    expect(names('finance')).toEqual(['Lina Khoury']);
     expect(names('2021-000001')).toEqual(['Sami Nasser']);
   });
 
@@ -71,8 +71,11 @@ describe('the Employment list query', () => {
       row({ employmentId: 'a', status: 'draft' }),
       row({ employmentId: 'b', status: 'active', typeCode: 'part-time' }),
     ];
-    expect(choicesOf(rows)).toEqual({ statuses: ['active', 'draft'], types: ['full-time', 'part-time'] });
-    expect(pageOf(rows, query({ status: 'draft' }), 'en').matching).toBe(1);
+    expect(choicesOf(rows)).toEqual({
+      statuses: ['active', 'draft'],
+      types: ['full-time', 'part-time'],
+    });
+    expect(pageOf(rows, query({ status: 'draft' }), 'en').total).toBe(1);
     expect(pageOf(rows, query({ type: 'part-time' }), 'en').rows[0]?.employmentId).toBe('b');
   });
 
@@ -82,7 +85,9 @@ describe('the Employment list query', () => {
       row({ employmentId: 'a', name: 'Amal', employmentNumber: 'EMP-9' }),
     ];
     const order = (sort: DirectoryQuery['sort']): string =>
-      pageOf(rows, query({ sort }), 'en').rows.map((found) => found.employmentId).join('');
+      pageOf(rows, query({ sort }), 'en')
+        .rows.map((found) => found.employmentId)
+        .join('');
     expect(order('name-asc')).toBe('ab');
     expect(order('name-desc')).toBe('ba');
     expect(order('number-asc')).toBe('ab');
@@ -91,20 +96,25 @@ describe('the Employment list query', () => {
 
   it('shows ten a page and keeps a page past the end on the last one', () => {
     const third = pageOf(many, query({ page: 9 }), 'en');
-    expect(third).toMatchObject({ page: 3, pages: 3, from: 21, to: 23, matching: 23 });
+    expect(third).toMatchObject({ page: 3, pages: 3, from: 21, to: 23, total: 23 });
     expect(third.rows).toHaveLength(3);
   });
 
   it('keeps the search, filters and order when it moves to another page', () => {
-    expect(pageHref('ar', query({ q: 'x', status: 'active', sort: 'name-desc' }), undefined, 2)).toBe(
-      '/employment?lang=ar&q=x&status=active&sort=name-desc&page=2',
-    );
+    expect(
+      pageHref('ar', query({ q: 'x', status: 'active', sort: 'name-desc' }), undefined, 2),
+    ).toBe('/employment?lang=ar&q=x&status=active&sort=name-desc&page=2');
   });
 });
 
 describe('the Employment list', () => {
   const markup = renderToStaticMarkup(
-    <DirectoryTable {...translators} rows={[row({ employmentId: 'e1' })]} asOf={undefined} footer={null} />,
+    <DirectoryTable
+      {...translators}
+      rows={[row({ employmentId: 'e1' })]}
+      asOf={undefined}
+      footer={null}
+    />,
   );
 
   it('opens the job from the name, as before', () => {
@@ -117,13 +127,19 @@ describe('the Employment list', () => {
     expect(markup).not.toMatch(/<a [^>]*>EMP-e1/);
   });
 
-  it('shows the position, the employee number, the status, the type and the start date', () => {
-    for (const text of ['HR Manager', 'E-e1', 'Active', 'Full time']) expect(markup).toContain(text);
+  it('shows the position, the department, the status, the type and the start date', () => {
+    for (const text of ['HR Manager', 'Human Resources', 'Active', 'Full time'])
+      expect(markup).toContain(text);
   });
 
   it('carries the date the list was resolved at into the job', () => {
     const dated = renderToStaticMarkup(
-      <DirectoryTable {...translators} rows={[row({ employmentId: 'e1' })]} asOf="2026-03-01" footer={null} />,
+      <DirectoryTable
+        {...translators}
+        rows={[row({ employmentId: 'e1' })]}
+        asOf="2026-03-01"
+        footer={null}
+      />,
     );
     expect(dated).toContain('href="/employment/e1?lang=en&amp;asOf=2026-03-01"');
   });
@@ -145,12 +161,11 @@ describe('the Employment list', () => {
 
   it('says which rows are showing and links the other pages', () => {
     const pager = renderToStaticMarkup(
-      <DirectoryPager
+      <PageNumbers
         t={translators.t}
         language="en"
-        query={query()}
-        asOf={undefined}
-        result={pageOf(many, query(), 'en')}
+        position={pageOf(many, query(), 'en')}
+        href={(page) => pageHref('en', query(), undefined, page)}
       />,
     );
     expect(pager).toContain('Showing 1–10 of 23');

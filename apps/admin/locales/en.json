@@ -379,7 +379,7 @@
       "lead": "Employment records for all employees.",
       "total": "Total",
       "search": "Search",
-      "searchPlaceholder": "Search by name, employee number, or employment number",
+      "searchPlaceholder": "Search by name, employment number or department",
       "statusFilter": "Status",
       "allStatuses": "All statuses",
       "typeFilter": "Type",
@@ -392,16 +392,12 @@
         "number-desc": "Employment # (Z–A)"
       },
       "employmentNumber": "Employment #",
-      "employeeNumber": "Employee #",
       "actions": "Actions",
       "openJob": "Open job",
       "openProfile": "Open profile",
-      "showing": "Showing {from}–{to} of {total}",
-      "pages": "Pages",
-      "previous": "Previous page",
-      "next": "Next page",
       "none": "No jobs yet.",
-      "noMatch": "No jobs match your search."
+      "noMatch": "No jobs match your search.",
+      "department": "Department"
     },
     "form": {
       "choose": "Choose…",
@@ -2464,6 +2460,12 @@
         "incomeTax": "Income tax held back",
         "nationalContribution": "National contribution held back"
       }
+    },
+    "pager": {
+      "pages": "Pages",
+      "previous": "Previous page",
+      "next": "Next page",
+      "showing": "Showing {from}–{to} of {total}"
     }
   },
   "identity": {

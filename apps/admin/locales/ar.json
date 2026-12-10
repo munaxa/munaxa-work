@@ -379,7 +379,7 @@
       "lead": "سجلات التوظيف لجميع الموظفين.",
       "total": "الإجمالي",
       "search": "بحث",
-      "searchPlaceholder": "ابحث بالاسم أو الرقم الوظيفي أو رقم التوظيف",
+      "searchPlaceholder": "ابحث بالاسم أو رقم التوظيف أو القسم",
       "statusFilter": "الحالة",
       "allStatuses": "كل الحالات",
       "typeFilter": "النوع",
@@ -392,16 +392,12 @@
         "number-desc": "رقم التوظيف (تنازلي)"
       },
       "employmentNumber": "رقم التوظيف",
-      "employeeNumber": "الرقم الوظيفي",
       "actions": "الإجراءات",
       "openJob": "فتح الوظيفة",
       "openProfile": "فتح الملف",
-      "showing": "عرض {from}–{to} من {total}",
-      "pages": "الصفحات",
-      "previous": "الصفحة السابقة",
-      "next": "الصفحة التالية",
       "none": "لا توجد وظائف بعد.",
-      "noMatch": "لا توجد وظائف مطابقة لبحثك."
+      "noMatch": "لا توجد وظائف مطابقة لبحثك.",
+      "department": "القسم"
     },
     "form": {
       "choose": "اختر…",
@@ -2464,6 +2460,12 @@
         "incomeTax": "ضريبة الدخل المقتطعة",
         "nationalContribution": "المساهمة الوطنية المقتطعة"
       }
+    },
+    "pager": {
+      "pages": "الصفحات",
+      "previous": "الصفحة السابقة",
+      "next": "الصفحة التالية",
+      "showing": "عرض {from}–{to} من {total}"
     }
   },
   "identity": {

@@ -14,7 +14,7 @@ import { employmentTypeLabel } from './record-summary';
 
 /**
  * The Employment list (owner mockup, 10 Dec 2026): the employment number as a plain tag, the person
- * with their position under it, their employee number, the status, the type, the start date and a
+ * with their position under it, the department, the status, the type, the start date and a
  * ⋮ menu. Owner's words: clicking the name keeps opening the job, as before; clicking the
  * employment number does nothing.
  */
@@ -200,7 +200,7 @@ const DirectoryRowView = ({
         <PersonCell row={row} href={href} />
       </TD>
       <TD>
-        <bdi className="whitespace-nowrap">{row.employeeNumber ?? '—'}</bdi>
+        <span>{row.department ?? '—'}</span>
       </TD>
       <TD>
         <StatusPill tone={STATUS_TONE[row.status] ?? 'muted'}>
@@ -238,7 +238,7 @@ export const DirectoryTable = ({
           <TR>
             <TH>{t('admin.employment.employmentNumber')}</TH>
             <TH>{t('admin.employment.person')}</TH>
-            <TH>{t('admin.employment.employeeNumber')}</TH>
+            <TH>{t('admin.employment.department')}</TH>
             <TH>{t('admin.employment.statusFilter')}</TH>
             <TH>{t('admin.employment.typeFilter')}</TH>
             <TH>{t('admin.employment.startDate')}</TH>

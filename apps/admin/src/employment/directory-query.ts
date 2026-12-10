@@ -1,3 +1,5 @@
+import { positionOf, type PagePosition } from '../shell/page-numbers';
+
 import type { DirectoryRow } from './directory-data';
 
 /**
@@ -60,11 +62,11 @@ export const choicesOf = (rows: readonly DirectoryRow[]): DirectoryChoices => {
   };
 };
 
-/** Search reads the name, the employee number and the employment number. */
+/** Search reads the name, the employment number (the number people sign in with) and the department. */
 const found = (row: DirectoryRow, q: string | undefined): boolean => {
   if (q === undefined) return true;
   const term = q.toLocaleLowerCase();
-  return [row.name, row.employeeNumber, row.employmentNumber].some(
+  return [row.name, row.employmentNumber, row.department].some(
     (text) => text?.toLocaleLowerCase().includes(term) === true,
   );
 };
@@ -85,15 +87,8 @@ const comparer =
     return sort.endsWith('desc') ? -order : order;
   };
 
-export interface DirectoryPage {
+export interface DirectoryPage extends PagePosition {
   readonly rows: readonly DirectoryRow[];
-  /** How many rows pass the search and filters, across every page. */
-  readonly matching: number;
-  readonly page: number;
-  readonly pages: number;
-  /** The first row shown, counted from 1; 0 when none. */
-  readonly from: number;
-  readonly to: number;
 }
 
 export const pageOf = (
@@ -102,17 +97,10 @@ export const pageOf = (
   locale: string,
 ): DirectoryPage => {
   const kept = rows.filter((row) => passes(row, query)).sort(comparer(query.sort, locale));
-  const pages = Math.max(1, Math.ceil(kept.length / PAGE_SIZE));
-  const page = Math.min(query.page, pages);
-  const start = (page - 1) * PAGE_SIZE;
-  const shown = kept.slice(start, start + PAGE_SIZE);
+  const position = positionOf(query.page, PAGE_SIZE, kept.length);
   return {
-    rows: shown,
-    matching: kept.length,
-    page,
-    pages,
-    from: shown.length === 0 ? 0 : start + 1,
-    to: start + shown.length,
+    ...position,
+    rows: kept.slice(position.from === 0 ? 0 : position.from - 1, position.to),
   };
 };
 

@@ -8,6 +8,7 @@ import {
 } from '@work/kernel';
 
 import { civilDateAt } from '../domain/zoned-time.js';
+import type { AttendanceDayState, DayExceptionState } from '../domain/attendance-day-state.js';
 import type {
   AttendanceDashboardView,
   AttendanceDayView,
@@ -281,6 +282,28 @@ const openMissedPunches = async (
 };
 
 /**
+ * Who was expected, who came in and who came in late on one day (owner test, 10 Dec 2026: the
+ * overview showed "Late 4" for one person expected and "At work 0" for somebody who had clocked
+ * in).
+ *
+ * A person is at work once they have clocked in, not only once a whole worked span is counted: a
+ * day still open has no worked minutes yet. Lateness is counted per day, not per exception, and a
+ * recalculation's superseded exceptions are history rather than more late people.
+ */
+export const dayCounts = (
+  days: readonly Pick<AttendanceDayState, 'expectedMinutes' | 'firstInAt' | 'workedMinutes'>[],
+  late: readonly Pick<DayExceptionState, 'attendanceDayId' | 'state'>[],
+): { readonly expected: number; readonly present: number; readonly late: number } => ({
+  expected: days.filter((day) => day.expectedMinutes > 0).length,
+  present: days.filter((day) => day.firstInAt !== undefined || day.workedMinutes > 0).length,
+  late: new Set(
+    late
+      .filter((exception) => exception.state !== 'superseded')
+      .map((exception) => exception.attendanceDayId),
+  ).size,
+});
+
+/**
  * The counts one screen shows.
  *
  * `awaitingRecalculation` is on the dashboard rather than hidden in an operations view, and that is
@@ -322,7 +345,7 @@ export const readDashboardHandler = (
         toDate: onDate,
       });
       const late = await dependencies.stores.exceptions.search(transaction, {
-        limit: 1,
+        limit: MAX_PAGE_SIZE,
         offset: 0,
         kind: 'late_arrival',
         fromDate: onDate,
@@ -334,10 +357,8 @@ export const readDashboardHandler = (
       return success({
         onDate,
         missedPunches: missed,
-        expected: days.items.filter((day) => day.expectedMinutes > 0).length,
-        present: days.items.filter((day) => day.workedMinutes > 0).length,
+        ...dayCounts(days.items, late.items),
         absencePendingExplanation: pending.total,
-        late: late.total,
         openExceptions: exceptions.total,
         awaitingRecalculation: stale.length,
       });
