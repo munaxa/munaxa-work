@@ -682,6 +682,7 @@
       "twoStepResetPending": "Request recorded. This person is an administrator or holds a sensitive role, so a second administrator must also press Reset within 24 hours.",
       "setupCode": "Setup code ready. Give it to the employee.",
       "employeeNumber": "They can now sign in with their employment number too.",
+      "employeeNumberRemoved": "They no longer sign in with their employment number. Their email still works.",
       "payrollCalculated": "Payroll calculated. Check the figures, then ask the approver to approve it.",
       "payrollApproved": "Payroll approved. It can now be finalized.",
       "payrollFinalized": "Payroll finalized. Payslips are ready for employees.",
@@ -858,6 +859,7 @@
       "noEmailHint": "Tick this and leave the address empty. They sign in with your organisation and their employment number, and you give them a one-time setup code to choose their own password.",
       "number": "Employment number for sign-in",
       "useNumber": "Let them sign in with their employment number too",
+      "stopNumber": "Stop signing in with the employment number (undo)",
       "withdrawNumber": "Withdraw this login",
       "setupCode": {
         "title": "Setup code",

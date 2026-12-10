@@ -80,6 +80,20 @@ export const useEmploymentNumber = async (form: FormData): Promise<void> =>
     'admin.result.employeeNumber',
   );
 
+/**
+ * Undo (owner pick 10 Dec 2026): the job's login stops signing in with the employment number and
+ * keeps its email. Identity refuses it for a login with no email, whose number is its only name.
+ */
+export const stopEmploymentNumber = async (form: FormData): Promise<void> =>
+  finish(
+    await apiSend(
+      'DELETE',
+      `/identity/employments/${segment(form, 'employmentId')}/login/employee-number`,
+    ),
+    backOf(form),
+    'admin.result.employeeNumberRemoved',
+  );
+
 interface TwoStepReset {
   readonly twoStep?: 'reset' | 'approval-needed';
 }

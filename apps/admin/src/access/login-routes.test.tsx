@@ -126,6 +126,36 @@ describe('the employee login on the job record', () => {
     expect(markup).not.toContain('name="email"');
   });
 
+  it('offers a member administrator the employment number, then Undo (owner pick 10 Dec 2026)', async () => {
+    const withNumber = {
+      employmentId: EMPLOYMENT,
+      hasLogin: true,
+      ...SIGN_IN,
+      employeeNumber: 'EMP-1',
+    };
+    serve([LOGINS, 'identity.membership.read', 'identity.membership.manage'], withNumber);
+    const numbered = await recordPage();
+    expect(numbered).toContain(en('admin.login.stopNumber'));
+    expect(numbered).not.toContain(en('admin.login.useNumber'));
+
+    serve([LOGINS, 'identity.membership.read', 'identity.membership.manage'], {
+      ...withNumber,
+      employeeNumber: null,
+    });
+    expect(await recordPage()).toContain(en('admin.login.useNumber'));
+
+    // No email: the number is the only sign-in name, so there is nothing to undo.
+    serve([LOGINS, 'identity.membership.read', 'identity.membership.manage'], {
+      ...withNumber,
+      email: null,
+    });
+    expect(await recordPage()).not.toContain(en('admin.login.stopNumber'));
+
+    // An HR officer gives logins but never numbers (review of F5, L-3).
+    serve([LOGINS, 'identity.membership.read'], withNumber);
+    expect(await recordPage()).not.toContain(en('admin.login.stopNumber'));
+  });
+
   it('offers the form when the job has no login yet', async () => {
     serve([LOGINS], { employmentId: EMPLOYMENT, hasLogin: false });
 

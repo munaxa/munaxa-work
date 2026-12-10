@@ -20,9 +20,9 @@ import {
   giveSetupCode,
   resendInvitation,
   resetTwoStep,
-  useEmploymentNumber,
   withdrawInvitation,
 } from './login-actions';
+import { NumberActions } from './login-number';
 import {
   LOGIN_PERMISSION,
   RESET_PERMISSION,
@@ -107,17 +107,7 @@ const SignsInAs = ({
       <Badge tone={TONE[stateOf(login)]}>{t(`admin.login.state.${stateOf(login)}`)}</Badge>
     </p>
     <NumberLine t={t} signIn={login} />
-    {canSetNumber && (login.employeeNumber === undefined || login.employeeNumber === null) ? (
-      <div className="flex flex-wrap gap-2">
-        <InlineAction
-          action={useEmploymentNumber}
-          back={back}
-          fields={{ employmentId: login.employmentId }}
-          label={t('admin.login.useNumber')}
-          variant="outline"
-        />
-      </div>
-    ) : null}
+    {canSetNumber ? <NumberActions t={t} login={login} back={back} /> : null}
     <p className="text-sm">
       <a
         className="underline underline-offset-4"
