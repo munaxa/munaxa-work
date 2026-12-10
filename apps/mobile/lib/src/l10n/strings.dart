@@ -246,13 +246,13 @@ class S {
   String onBreakSince(String time) => _t('On a break since $time', 'في استراحة منذ $time');
   String get clockedInNow => _t('You are clocked in.', 'تم تسجيل حضورك.');
   String get clockedOutNow => _t('You are clocked out.', 'تم تسجيل انصرافك.');
-  String get punchSavedOffline => _t(
-    'No connection. Saved on this phone and sent as soon as you are online. HR sees the time you tapped.',
-    'لا يوجد اتصال. حُفظ على هذا الهاتف ويُرسل فور اتصالك. ترى الموارد البشرية الوقت الذي ضغطت فيه.',
+  String get punchNotRecordedOffline => _t(
+    'No connection to Munaxa Work, so your punch was NOT recorded. Connect to the internet and try again. If you could not punch, ask HR to fix it from Missed punches.',
+    'لا يوجد اتصال بـ Munaxa Work، لذلك لم تُسجَّل البصمة. اتصل بالإنترنت وحاول مجدداً. إذا لم تتمكن من البصمة، اطلب من الموارد البشرية تصحيحها من البصمات الفائتة.',
   );
-  String pendingPunches(int count) => _t(
-    count == 1 ? '1 punch waiting to be sent' : '$count punches waiting to be sent',
-    count == 1 ? 'بصمة واحدة بانتظار الإرسال' : '$count بصمات بانتظار الإرسال',
+  String get punchNotRecordedServer => _t(
+    'Munaxa Work could not be reached just now, so your punch was NOT recorded. Try again in a moment.',
+    'تعذّر الوصول إلى Munaxa Work الآن، لذلك لم تُسجَّل البصمة. حاول مجدداً بعد قليل.',
   );
   String get askForLeave => _t('Ask for leave', 'طلب إجازة');
   String get payslips => _t('Payslips', 'قسائم الراتب');
@@ -650,8 +650,39 @@ class S {
   String missedPunchLine(String day, {required bool clockOut}) => clockOut
       ? _t('No clock-out on $day', 'لا يوجد تسجيل خروج يوم $day')
       : _t('No clock-in on $day', 'لا يوجد تسجيل دخول يوم $day');
-  String get missedPunchHint =>
-      _t('Ask HR to add the missing punch for you.', 'اطلب من الموارد البشرية إضافة البصمة الناقصة.');
+  String get missedPunchHint => _t(
+    'Tell HR the real time and why you missed it. Nothing changes until HR approves.',
+    'أخبر الموارد البشرية بالوقت الصحيح وسبب عدم البصمة. لا يتغير شيء حتى توافق الموارد البشرية.',
+  );
+  String get askHrToFix => _t('Ask HR to fix', 'اطلب التصحيح من الموارد البشرية');
+  String get askHrForPunch => _t('Ask HR to add a punch', 'اطلب إضافة بصمة من الموارد البشرية');
+  String get fixPunchTitle => _t('Ask HR to fix a punch', 'طلب تصحيح بصمة');
+  String get whichPunch => _t('Which punch', 'أي بصمة');
+  String get clockInWord => _t('Clock-in', 'تسجيل دخول');
+  String get clockOutWord => _t('Clock-out', 'تسجيل خروج');
+  String get whichDay => _t('Day', 'اليوم');
+  String get realTime => _t('The real time', 'الوقت الصحيح');
+  String get whatHappened => _t('What happened', 'ماذا حدث');
+  String get whatHappenedHint =>
+      _t('For example: my phone had no internet at the gate.', 'مثال: لم يكن في هاتفي إنترنت عند البوابة.');
+  String get sendToHr => _t('Send to HR', 'إرسال إلى الموارد البشرية');
+  String get fixRequestSent =>
+      _t('Sent to HR. You will see their answer here.', 'أُرسل إلى الموارد البشرية. سترى ردّهم هنا.');
+  String get myFixRequests => _t('My requests to HR', 'طلباتي إلى الموارد البشرية');
+  String get withdrawRequest => _t('Withdraw', 'سحب الطلب');
+  String requestsLeft(int left, int perMonth) =>
+      _t('$left of $perMonth requests left this month', 'متبقٍ $left من $perMonth طلبات هذا الشهر');
+  String fixRequestLine(String day, String time, {required bool clockOut}) => clockOut
+      ? _t('Clock-out at $time on $day', 'تسجيل خروج الساعة $time يوم $day')
+      : _t('Clock-in at $time on $day', 'تسجيل دخول الساعة $time يوم $day');
+  String fixRequestState(String state) => switch (state) {
+    'requested' => _t('Waiting for HR', 'بانتظار الموارد البشرية'),
+    'applied' || 'approved' => _t('Approved by HR', 'وافقت الموارد البشرية'),
+    'rejected' => _t('Rejected by HR', 'رفضت الموارد البشرية'),
+    'withdrawn' => _t('Withdrawn', 'مسحوب'),
+    _ => state,
+  };
+  String hrNote(String note) => _t('HR: $note', 'الموارد البشرية: $note');
   String get noMissedPunches => _t('No missed punches.', 'لا توجد بصمات ناقصة.');
   String get showAmount => _t('Show amount', 'إظهار المبلغ');
   String get hideAmount => _t('Hide amount', 'إخفاء المبلغ');
@@ -690,10 +721,6 @@ class S {
   String get locationNeededServiceOff => _t(
     'Location is off on this phone. Turn it on to clock in at your work site.',
     'خدمة الموقع متوقفة على هذا الهاتف. فعّلها لتسجيل الحضور في موقع عملك.',
-  );
-  String waitingPunchRefused(String why) => _t(
-    'A clock-in saved on this phone was not recorded. $why',
-    'لم يُسجَّل تسجيل حضور محفوظ على هذا الهاتف. $why',
   );
   String get locationNeeded => _t(
     'Your location is needed to clock in. Turn on location and try again.',
@@ -834,10 +861,6 @@ class S {
     'Two-step sign-in is on. Type the 6-digit code from your authenticator app.',
     'التحقق بخطوتين مفعّل. اكتب الرمز المكوّن من 6 أرقام من تطبيق المصادقة.',
   );
-  String get punchesWaitingFirst => _t(
-    'Some clock-ins are still waiting to be sent. Connect to the internet, then change your password.',
-    'هناك تسجيلات حضور لم تُرسل بعد. اتصل بالإنترنت، ثم غيّر كلمة المرور.',
-  );
   String get passwordRules => _t(
     'Use a long password that you do not use anywhere else.',
     'استخدم كلمة مرور طويلة لا تستخدمها في أي مكان آخر.',
@@ -972,6 +995,31 @@ class S {
       'own_letter_daily_limit' => _t(
         'You have asked for several letters today. Try again tomorrow.',
         'طلبت عدة خطابات اليوم. حاول مرة أخرى غدًا.',
+      ),
+      'offline_punch_not_accepted' => punchNotRecordedOffline,
+      'own_request_too_old' => _t(
+        'You can only ask HR to fix a punch from today or the last 7 days.',
+        'يمكنك طلب تصحيح بصمة اليوم أو الأيام السبعة الماضية فقط.',
+      ),
+      'own_request_in_future' => _t(
+        'The time of the missed punch cannot be later than now.',
+        'لا يمكن أن يكون وقت البصمة الفائتة بعد الآن.',
+      ),
+      'own_request_already_open' => _t(
+        'You already asked HR to fix this punch. Wait for HR\'s answer.',
+        'لقد طلبت من الموارد البشرية تصحيح هذه البصمة. انتظر ردّها.',
+      ),
+      'own_request_monthly_limit' => _t(
+        'You have used all your requests to fix a punch for this month. Talk to HR.',
+        'لقد استخدمت كل طلبات تصحيح البصمة لهذا الشهر. تحدّث مع الموارد البشرية.',
+      ),
+      'correction_time_outside_day' => _t(
+        'That time is not on the chosen day.',
+        'هذا الوقت ليس في اليوم المختار.',
+      ),
+      'day_locked' => _t(
+        'That day has already been paid, so it cannot be changed. Talk to HR.',
+        'تم صرف رواتب ذلك اليوم، لذلك لا يمكن تغييره. تحدّث مع الموارد البشرية.',
       ),
       'already_decided' || 'already_decided_by_this_approver' => _t(
         'This request was already decided.',

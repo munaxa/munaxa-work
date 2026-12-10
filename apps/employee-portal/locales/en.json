@@ -80,7 +80,9 @@
       "withdrawn": "Your request was withdrawn.",
       "claimSent": "Your claim was sent for approval.",
       "claimWithdrawn": "Your claim was withdrawn.",
-      "cancelled": "Your leave is cancelled. The days are back in your balance."
+      "cancelled": "Your leave is cancelled. The days are back in your balance.",
+      "fixSent": "Sent to HR. You will see their answer here.",
+      "fixWithdrawn": "Your request was withdrawn."
     },
     "managerComment": "Manager's note:",
     "availableDays": "{days} days available",
@@ -452,7 +454,7 @@
       "requestsTitle": "Attendance requests",
       "requestsLead": "Missed punches on your days, and the ones HR has fixed",
       "missedTitle": "Missed punches",
-      "missedHint": "A clock-in or clock-out is missing on these days. Tell HR the right time: only HR can add or fix a punch. A day leaves this list once HR fixes it.",
+      "missedHint": "A clock-in or clock-out is missing on these days. Ask HR to fix it below with the real time and what happened. A day leaves this list once HR fixes it.",
       "noMissed": "Nothing is missing on your days in the last two weeks.",
       "missed": {
         "missing_clock_in": "Clock-in missing",
@@ -465,6 +467,39 @@
         "add_event": "Added: {punch} at {time}",
         "amend_event": "Changed: {punch} to {time}",
         "remove_event": "Removed a punch"
+      },
+      "askTitle": "Ask HR to fix a punch",
+      "askHint": "For today or the last 7 days. Nothing changes until HR approves.",
+      "requestsLeft": "{left} of {perMonth} requests left this month",
+      "noRequestsLeft": "You have used all your requests for this month. Talk to HR.",
+      "askDay": "Day",
+      "askPunch": "Which punch",
+      "askTime": "The real time",
+      "askReason": "What happened",
+      "askReasonHint": "For example: my phone had no internet at the gate.",
+      "askSend": "Send to HR",
+      "myRequests": "My requests to HR",
+      "noRequests": "You have not asked HR to fix a punch in the last month.",
+      "hrNote": "HR:",
+      "withdraw": "Withdraw",
+      "requestState": {
+        "requested": "Waiting for HR",
+        "approved": "Approved by HR",
+        "applied": "Approved by HR",
+        "rejected": "Rejected by HR",
+        "withdrawn": "Withdrawn"
+      },
+      "refused": {
+        "incomplete": "Choose the day, the punch and the time, and say what happened.",
+        "own_request_too_old": "You can only ask HR to fix a punch from today or the last 7 days.",
+        "own_request_in_future": "The time of the missed punch cannot be later than now.",
+        "own_request_already_open": "You already asked HR to fix this punch. Wait for HR's answer.",
+        "own_request_monthly_limit": "You have used all your requests for this month. Talk to HR.",
+        "correction_time_outside_day": "That time is not on the chosen day.",
+        "day_locked": "That day has already been paid, so it cannot be changed. Talk to HR.",
+        "employment_not_in_force": "You were not employed on that day.",
+        "correction_already_decided": "HR has already answered this request.",
+        "other": "HR could not take this request."
       }
     },
     "balances": {

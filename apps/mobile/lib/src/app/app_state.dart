@@ -14,7 +14,7 @@ import '../l10n/formats.dart';
 import '../l10n/strings.dart';
 import '../theme/theme.dart';
 import 'location.dart';
-import 'punch_queue.dart';
+import 'punch_sender.dart';
 import 'push.dart';
 import 'waiting.dart';
 
@@ -73,7 +73,7 @@ class AppState extends ChangeNotifier {
   final SessionController session;
   final TokenStore store;
   final WorkApi api;
-  final PunchQueue punches;
+  final PunchSender punches;
   final DeviceLock lock;
 
   /// The phone's location, read only at a punch (and for the clock card's map while Home is open).
@@ -197,7 +197,8 @@ class AppState extends ChangeNotifier {
     signInOrganization = await store.preference(_organizationKey) ?? '';
     lockEnabled = await store.preference(_lockKey) == 'on';
     locked = lockEnabled;
-    await punches.load();
+    // Owner, 10 Dec 2026: no punching offline. Punches an older version saved are never sent.
+    await punches.discardSavedPunches();
     // Before anything can start Firebase: the notification that opened the app arrives once.
     push.opened.listen(_openFromPush);
     session.addListener(_onSession);
@@ -212,14 +213,13 @@ class AppState extends ChangeNotifier {
     }
     if (session.phase == SessionPhase.signedOut) {
       // However the session ended (sign out, revoked, expired), nothing of this account may be
-      // left for the next person who signs in on this phone: not its unsent punches, not its lock,
+      // left for the next person who signs in on this phone: not its lock,
       // not its notifications.
       _endPush();
       profile = null;
       me = null;
       noCompany = false;
       screenCache.clear();
-      if (punches.pending.isNotEmpty) punches.clear();
       if (lockEnabled) {
         lockEnabled = false;
         locked = false;
@@ -268,10 +268,6 @@ class AppState extends ChangeNotifier {
     notifyListeners();
     if (profile != null) unawaited(_startPush());
     unawaited(loadOwnPhoto());
-    if (punches.pending.isNotEmpty) {
-      await punches.flush();
-      notifyListeners();
-    }
   }
 
   /// Remembers how this phone signs in: with an email, or with [organization] and a number.
@@ -350,9 +346,6 @@ class AppState extends ChangeNotifier {
     if (lockEnabled && since != null && DateTime.now().difference(since) >= lockAfter) {
       locked = true;
       notifyListeners();
-    }
-    if (session.phase == SessionPhase.signedIn && punches.pending.isNotEmpty) {
-      punches.flush().then((_) => notifyListeners());
     }
     if (session.phase == SessionPhase.signedIn && since != null && DateTime.now().difference(since) >= _refreshAfter) {
       _refreshScreens();
@@ -438,7 +431,6 @@ class AppState extends ChangeNotifier {
     unreadAnnouncements = 0;
     missedPunches = 0;
     unawaited(iconBadge.show(0));
-    await punches.clear();
     lockEnabled = false;
     locked = false;
     await store.setPreference(_lockKey, null);

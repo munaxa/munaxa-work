@@ -118,7 +118,6 @@ describe('My attendance (self-service)', () => {
         kind: 'clock_in',
         clientKey: 'retry-key-0001',
         reportedAt: at,
-        capturedOffline: true,
       };
 
       testClock.value = at;

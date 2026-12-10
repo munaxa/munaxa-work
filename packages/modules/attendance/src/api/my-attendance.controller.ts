@@ -1,18 +1,24 @@
-import { Body, Controller, Get, HttpCode, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
 import {
   ApiConflictResponse,
+  ApiCreatedResponse,
   ApiForbiddenResponse,
   ApiOkResponse,
   ApiOperation,
   ApiTags,
+  ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
 
 import type { ReadMyAttendance, RecordMyPunch } from '../application/self-service.use-case.js';
+import type {
+  RequestOwnCorrection,
+  WithdrawOwnCorrection,
+} from '../application/own-correction.use-case.js';
 
 import { AttendanceDispatcher } from './attendance-dispatcher.js';
-import { CIVIL_DATE_PATTERN } from './attendance.dto.js';
+import { CIVIL_DATE_PATTERN, VersionedBody } from './attendance.dto.js';
 import { unwrapOrThrow } from './handler-result.js';
-import { OwnPunchBody } from './my-attendance.dto.js';
+import { OwnCorrectionBody, OwnPunchBody } from './my-attendance.dto.js';
 
 /**
  * An employee's own attendance, for the Munaxa Work mobile app.
@@ -69,6 +75,42 @@ export class MyAttendanceController {
                   : { accuracyMetres: body.location.accuracyMetres }),
               },
             }),
+      }),
+    );
+  }
+
+  @Post('corrections')
+  @ApiOperation({
+    summary: 'Ask HR to add a missed clock-in or clock-out on my own day. HR decides it',
+  })
+  @ApiCreatedResponse({ description: 'The request, waiting for HR. Nothing changes until then.' })
+  @ApiUnprocessableEntityResponse({
+    description: 'Too old, in the future, already asked, or over the monthly limit.',
+  })
+  public async requestCorrection(@Body() body: OwnCorrectionBody): Promise<unknown> {
+    return unwrapOrThrow(
+      await this.dispatcher.send<unknown, RequestOwnCorrection>({
+        commandName: 'attendance.request-own-correction',
+        attendanceDate: body.attendanceDate,
+        punchKind: body.punchKind,
+        occurredAt: body.occurredAt,
+        reason: body.reason,
+      }),
+    );
+  }
+
+  @Post('corrections/:correctionId/withdrawal')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Take back my own request before HR decides it' })
+  public async withdrawCorrection(
+    @Param('correctionId', ParseUUIDPipe) correctionId: string,
+    @Body() body: VersionedBody,
+  ): Promise<unknown> {
+    return unwrapOrThrow(
+      await this.dispatcher.send<unknown, WithdrawOwnCorrection>({
+        commandName: 'attendance.withdraw-own-correction',
+        correctionId,
+        expectedVersion: body.expectedVersion,
       }),
     );
   }

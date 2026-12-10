@@ -1,4 +1,11 @@
-import { success, type Command, type CommandHandler, type Transaction } from '@work/kernel';
+import {
+  success,
+  type Command,
+  type CommandHandler,
+  type HandlerFailure,
+  type Result,
+  type Transaction,
+} from '@work/kernel';
 
 import {
   applyCorrection,
@@ -17,6 +24,8 @@ import {
   writeCorrectionEvent,
 } from './correction-event.js';
 import { AttendancePermissions } from './attendance-permissions.js';
+import { ownEmploymentForCheck } from './attendance-audience-port.js';
+import { recalculateOwnDay } from './own-day-now.js';
 import type { AttendanceDependencies } from './attendance-dependencies.js';
 
 /**
@@ -114,38 +123,76 @@ export const decideCorrectionHandler = (
   commandName: 'attendance.decide-correction',
   permission: AttendancePermissions.correctionApprove,
 
-  handle: async (command) =>
-    dependencies.unitOfWork.execute(async (transaction) => {
-      const state = await dependencies.stores.corrections.byId(transaction, command.correctionId);
+  handle: async (command) => {
+    // The decider's own employment, read before the transaction like the direct fix does: an HR
+    // officer never decides a correction to their own day, whoever asked for it (owner, 10 Dec).
+    const decidersOwn = await ownEmploymentForCheck(dependencies.audience);
 
-      if (state === undefined) return notFound<CorrectionAffected>('correction');
+    if (decidersOwn === null) return refusedBy<CorrectionAffected>(ownDayUnknown);
 
-      const now = dependencies.clock.now();
-      const decided = decideCorrection(
-        state,
-        {
-          approve: command.approve,
-          decidedBy: currentActor(),
-          ...(command.note === undefined ? {} : { note: command.note }),
-        },
-        now,
-      );
+    let decidedDay: { employmentId: string; attendanceDate: string } | undefined;
+    const outcome = await dependencies.unitOfWork.execute(
+      async (transaction): Promise<Result<CorrectionAffected, HandlerFailure>> => {
+        const state = await dependencies.stores.corrections.byId(transaction, command.correctionId);
 
-      if (!decided.ok) return refusedBy(decided.error);
-      if (command.approve && (await isDayLocked(transaction, dependencies, state))) {
-        return refusedBy<CorrectionAffected>(lockedDay);
-      }
-      if (!command.approve) {
-        await dependencies.stores.corrections.update(
+        if (state === undefined) return notFound<CorrectionAffected>('correction');
+        decidedDay = { employmentId: state.employmentId, attendanceDate: state.attendanceDate };
+        if (decidersOwn !== undefined && decidersOwn === state.employmentId) {
+          return refusedBy<CorrectionAffected>(ownDay);
+        }
+
+        const now = dependencies.clock.now();
+        const decided = decideCorrection(
+          state,
+          {
+            approve: command.approve,
+            decidedBy: currentActor(),
+            ...(command.note === undefined ? {} : { note: command.note }),
+          },
+          now,
+        );
+
+        if (!decided.ok) return refusedBy(decided.error);
+        if (command.approve && (await isDayLocked(transaction, dependencies, state))) {
+          return refusedBy<CorrectionAffected>(lockedDay);
+        }
+        if (!command.approve) {
+          await dependencies.stores.corrections.update(
+            transaction,
+            decided.value,
+            command.expectedVersion,
+          );
+          return success({ correctionId: decided.value.id, state: decided.value.state });
+        }
+        return applyApproved(
           transaction,
+          dependencies,
           decided.value,
           command.expectedVersion,
+          now,
         );
-        return success({ correctionId: decided.value.id, state: decided.value.state });
-      }
-      return applyApproved(transaction, dependencies, decided.value, command.expectedVersion, now);
-    }),
+      },
+    );
+
+    // An approved punch shows in the day straight away, after the decision committed.
+    if (outcome.ok && command.approve && decidedDay !== undefined) {
+      await recalculateOwnDay(dependencies, decidedDay.employmentId, decidedDay.attendanceDate);
+    }
+    return outcome;
+  },
 });
+
+/** Who the decider is could not be read, so their own day cannot be ruled out (review L-2). */
+export const ownDayUnknown = {
+  reason: 'own_employment_unknown',
+  messageKey: 'attendance.rejection.own_employment_unknown',
+} as const;
+
+/** Deciding a correction to one's own day, whoever asked for it. */
+export const ownDay = {
+  reason: 'correction_own_day',
+  messageKey: 'attendance.rejection.correction_own_day',
+} as const;
 
 /**
  * A frozen day is not corrected (audit H-2): its figures are in a payable snapshot. The correction

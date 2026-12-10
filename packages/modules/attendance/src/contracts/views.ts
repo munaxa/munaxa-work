@@ -167,6 +167,8 @@ export interface CorrectionView {
   readonly kind: CorrectionKind;
   readonly state: CorrectionState;
   readonly targetEventId?: string;
+  /** Which punch an added or moved one is (`clock_in`, `clock_out`, ...). */
+  readonly proposedKind?: string;
   readonly proposedOccurredAt?: Date;
   readonly reasonCode: string;
   readonly justification: string;

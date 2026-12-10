@@ -1,6 +1,17 @@
 import type { Transaction } from '@work/kernel';
 
+import { civilDateAt } from '../domain/zoned-time.js';
+
+import { currentActor } from './attendance-context.js';
 import type { AttendanceDependencies } from './attendance-dependencies.js';
+import {
+  OWN_REQUEST_DAYS,
+  OWN_REQUESTS_PER_MONTH,
+  isOwnRequest,
+  ownRequestsOf,
+  type OwnRequestAllowance,
+  type OwnRequestView,
+} from './own-request-views.js';
 import {
   MISSED_PUNCH_DAYS,
   OWN_FIX_DAYS,
@@ -50,4 +61,45 @@ export const ownRecentFixes = async (
     offset: 0,
   });
   return ownFixesOf(applied.items, own, shiftDate(today, -OWN_FIX_DAYS)).slice(0, 30);
+};
+
+/**
+ * The caller's own requests to HR of the last month, and how many this month still allows (owner,
+ * 10 Dec 2026). Only requests this signed-in person made about their own employment.
+ */
+export const ownRequestsAndAllowance = async (
+  transaction: Transaction,
+  dependencies: AttendanceDependencies,
+  own: string,
+  today: string,
+  zone: string,
+): Promise<{
+  readonly ownRequests: readonly OwnRequestView[];
+  readonly requestAllowance: OwnRequestAllowance;
+}> => {
+  const actor = currentActor();
+  const found = await dependencies.stores.corrections.search(transaction, {
+    employmentId: own,
+    limit: 200,
+    offset: 0,
+  });
+  const month = today.slice(0, 7);
+  const usedThisMonth = found.items.filter(
+    (one) =>
+      one.employmentId === own &&
+      isOwnRequest(one, actor) &&
+      civilDateAt(one.requestedAt, zone).slice(0, 7) === month,
+  ).length;
+
+  return {
+    ownRequests: ownRequestsOf(found.items, own, actor, shiftDate(today, -OWN_FIX_DAYS)).slice(
+      0,
+      30,
+    ),
+    requestAllowance: {
+      days: OWN_REQUEST_DAYS,
+      perMonth: OWN_REQUESTS_PER_MONTH,
+      usedThisMonth,
+    },
+  };
 };

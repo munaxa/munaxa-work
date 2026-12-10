@@ -42,6 +42,11 @@ export const AttendancePermissions = {
   approve: 'attendance.approve',
 
   correctionRequest: 'attendance.correct.request',
+  /**
+   * An employee asking HR to add a missed clock-in or clock-out on their *own* day (owner, 10 Dec
+   * 2026). Never anybody else's, never applied until HR approves.
+   */
+  correctionRequestOwn: 'attendance.correct.request-own',
   /** Deciding one. Never the same permission as requesting it. */
   correctionApprove: 'attendance.correct.approve',
   /**
