@@ -155,19 +155,17 @@ export const ownFixesOf = (
         FIX_KINDS.has(one.kind) &&
         one.attendanceDate >= fromDate,
     )
-    .map(
-      (one): OwnFixView => ({
-        attendanceDate: one.attendanceDate,
-        kind: one.kind as OwnFixView['kind'],
-        ...(one.kind !== 'remove_event' && one.proposedKind !== undefined
-          ? { punchKind: one.proposedKind }
-          : {}),
-        ...(one.kind !== 'remove_event' && one.proposedOccurredAt !== undefined
-          ? { occurredAt: one.proposedOccurredAt.toISOString() }
-          : {}),
-        fixedAt: (one.decidedAt ?? one.requestedAt).toISOString(),
-      }),
-    )
+    .map((one): OwnFixView => ({
+      attendanceDate: one.attendanceDate,
+      kind: one.kind as OwnFixView['kind'],
+      ...(one.kind !== 'remove_event' && one.proposedKind !== undefined
+        ? { punchKind: one.proposedKind }
+        : {}),
+      ...(one.kind !== 'remove_event' && one.proposedOccurredAt !== undefined
+        ? { occurredAt: one.proposedOccurredAt.toISOString() }
+        : {}),
+      fixedAt: (one.decidedAt ?? one.requestedAt).toISOString(),
+    }))
     .sort(
       (left, right) =>
         right.attendanceDate.localeCompare(left.attendanceDate) ||

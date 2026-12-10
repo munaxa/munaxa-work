@@ -1,16 +1,8 @@
 import type { ReactNode } from 'react';
 
 import type { ClaimView } from '../../claims/views';
-import {
-  FilterBar,
-  RequestList,
-  StatusTabs,
-  countsOf,
-  filtersOf,
-  inRange,
-  rowsOf,
-  shownRows,
-} from '../../leave/all-requests';
+import { FilterBar, RequestList, StatusTabs } from '../../leave/all-requests';
+import { countsOf, filtersOf, inRange, rowsOf, shownRows } from '../../leave/request-rows';
 import type { LeaveRequestView, LeaveTypeView, Paged } from '../../leave/views';
 import { apiGet } from '../../shell/api';
 import { Icon, type IconName } from '../../shell/icons';
