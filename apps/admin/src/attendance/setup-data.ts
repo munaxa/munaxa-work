@@ -43,6 +43,8 @@ export interface SetupRights {
   readonly manage: boolean;
   readonly roster: boolean;
   readonly import: boolean;
+  /** `attendance.correct.approve`: decides employees' missed-punch requests. */
+  readonly decideCorrections: boolean;
 }
 
 export const setupHref = (

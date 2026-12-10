@@ -7,7 +7,7 @@ import '../../api/models.dart';
 import '../../api/work_api.dart';
 import '../../app/app_state.dart';
 import '../../app/location.dart';
-import '../../app/punch_queue.dart';
+import '../../app/punch_sender.dart';
 import '../../theme/theme.dart';
 import '../widgets/brand.dart';
 import '../widgets/clock_map.dart';
@@ -159,8 +159,6 @@ class _HomeScreenState extends State<HomeScreen> {
       _stale = offline;
       if (!offline) _data = data;
     });
-    final refused = app.punches.takeRefusal();
-    if (refused != null) showToast(context, app.s.waitingPunchRefused(app.s.refusal(refused)));
   }
 
   /// Reads the phone's position. With [ask], the phone's own prompt appears when the person has
@@ -453,7 +451,7 @@ class _HomeScreenState extends State<HomeScreen> {
     if (!mounted) return;
     final s = app.s;
     // Where the company checks the work site, a punch without a location would be refused by the
-    // server (or, saved offline, refused later), so it is not sent and the person is told why.
+    // server, so it is not sent and the person is told why.
     if (location == null && (_data?.attendance?.locationRequired ?? false)) {
       setState(() => _punching = false);
       showToast(context, s.locationNeeded);
@@ -466,9 +464,10 @@ class _HomeScreenState extends State<HomeScreen> {
       case PunchOutcome.recorded:
         HapticFeedback.mediumImpact();
         showToast(context, s.punchRecorded(choice.label(s), app.formats.time(DateTime.now())));
-      case PunchOutcome.savedOffline:
-        HapticFeedback.mediumImpact();
-        showToast(context, s.punchSavedOffline);
+      case PunchOutcome.noConnection:
+        showToast(context, s.punchNotRecordedOffline);
+      case PunchOutcome.serverError:
+        showToast(context, s.punchNotRecordedServer);
       case PunchOutcome.refused:
         showToast(context, s.refusal(result.reason));
     }
@@ -563,24 +562,12 @@ class _ClockCard extends StatelessWidget {
     if (!attendance.linked) {
       return CardBox(radius: 18, shadow: true, child: Text(s.notLinked, style: type.body()));
     }
-    final pending = app.punches.pending;
     final today = attendance.todayRecord;
-    final serverIn = attendance.inSince;
-    // Where the person is now: the last punch, this phone's unsent ones first.
-    final lastKind = pending.isNotEmpty
-        ? pending.last.kind
-        : (attendance.punches.isEmpty ? null : attendance.punches.last.kind);
-    final lastPurpose = pending.isNotEmpty
-        ? pending.last.purpose
-        : (attendance.punches.isEmpty ? null : attendance.punches.last.purpose);
-    final DateTime? inSince = pending.isEmpty
-        ? serverIn
-        : (pending.last.kind == 'clock_out'
-              ? null
-              : (pending.lastWhere((p) => p.kind == 'clock_in', orElse: () => pending.last).tappedAt));
-    final DateTime? breakSince = pending.isEmpty
-        ? attendance.onBreakSince
-        : (pending.last.kind == 'break_start' ? pending.last.tappedAt : null);
+    // Where the person is now: the last punch the server recorded (no punch waits on the phone).
+    final lastKind = attendance.punches.isEmpty ? null : attendance.punches.last.kind;
+    final lastPurpose = attendance.punches.isEmpty ? null : attendance.punches.last.purpose;
+    final DateTime? inSince = attendance.inSince;
+    final DateTime? breakSince = attendance.onBreakSince;
     final clockedIn = inSince != null;
     final suggested = suggestedPunch(lastKind, lastPurpose);
     final worked = attendance.workedTodayMinutes(DateTime.now());
@@ -627,21 +614,6 @@ class _ClockCard extends StatelessWidget {
                 _Line(icon: Icons.schedule, text: s.workedSoFar(f.duration(worked))),
                 const SizedBox(height: 6),
                 _locationLine(app),
-                if (pending.isNotEmpty) ...[
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      Icon(Icons.cloud_upload_outlined, size: 16, color: Palette.waitInk),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          s.pendingPunches(pending.length),
-                          style: type.small(color: Palette.waitInk, weight: FontWeight.w600),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
               ],
             ),
           ),

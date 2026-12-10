@@ -307,7 +307,14 @@
       "approve_own_day": "You cannot approve your own attendance day. Another person must approve it.",
       "own_punch_after_the_fact": "You cannot enter or import punches for yourself. Use your own clock-in, or ask HR to correct your day.",
       "correction_time_outside_day": "The corrected time must fall on that attendance day (from 12 hours before it starts to 12 hours after it ends).",
-      "resolve_own_exception": "You cannot resolve or waive an exception on your own day. Another person must do it."
+      "resolve_own_exception": "You cannot resolve or waive an exception on your own day. Another person must do it.",
+      "offline_punch_not_accepted": "Punches are only recorded while the phone is connected. This punch was not recorded; ask HR to fix the missed punch.",
+      "own_request_too_old": "You can only ask HR to fix a punch from today or the last 7 days.",
+      "own_request_in_future": "The time of the missed punch cannot be in the future.",
+      "own_request_already_open": "You have already asked HR to fix this punch. Wait for HR's answer.",
+      "own_request_monthly_limit": "You have used all your requests to fix a punch for this month.",
+      "employment_not_in_force": "You were not employed on that day.",
+      "own_employment_unknown": "Your own employment could not be checked just now, so this was not decided. Try again in a moment."
     },
     "roster": {
       "holiday": "Holiday",

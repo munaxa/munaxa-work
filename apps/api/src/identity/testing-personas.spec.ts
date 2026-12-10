@@ -217,13 +217,15 @@ const SCOPES: Readonly<Record<string, Scope>> = {
       ['identity.revise-preference', 'identity.preference.manage'],
       ['performance.give-feedback', 'performance.feedback.give'],
       ['workflow.pending-approvals', 'workflow.approval.read-own'],
+      // Owner, 10 Dec 2026: an employee asks HR to fix a missed punch on their own day.
+      ['attendance.request-own-correction', 'attendance.correct.request-own'],
     ],
     refused: [
       ['people.create-person', 'people.person.manage'],
       ['leave.decide-request', 'leave.approve'],
       ['payroll.define-group', 'payroll.manage'],
       ['attendance.decide-correction', 'attendance.correct.approve'],
-      // Owner, 9 Dec 2026: only HR corrects; employees no longer ask for corrections.
+      // Never for somebody else's day: the open request names an employment, so it stays HR's.
       ['attendance.request-correction', 'attendance.correct.request'],
       ['identity.invite-member', 'identity.invitation.manage'],
     ],

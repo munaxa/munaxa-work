@@ -95,7 +95,13 @@ const OneView = ({
     case 'days':
       return <DaysView t={t} language={language} jobs={jobs} list={data.list} />;
     case 'corrections':
-      return <CorrectionsView t={t} language={language} jobs={jobs} list={data.list} />;
+      return (
+        <CorrectionsView
+          {...{ t, language, jobs }}
+          list={data.list}
+          canDecide={rights.decideCorrections}
+        />
+      );
     case 'overtime':
       return (
         <ClaimsPanel

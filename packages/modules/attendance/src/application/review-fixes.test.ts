@@ -10,7 +10,7 @@ import {
   testClock,
   TENANT_A,
 } from './attendance-test-harness.js';
-import { punchAt, readDay } from './attendance-day-helpers.js';
+import { punchAt } from './attendance-day-helpers.js';
 import { inMemoryAttendanceStores } from './in-memory-definitions.js';
 
 /**
@@ -45,12 +45,12 @@ describe('Punch times nobody can set for themselves', () => {
     return { own, employmentId };
   };
 
-  it('reviews an own offline punch taken at its own time, and refuses one older than a day', async () => {
-    const { own, employmentId } = await ownHarness();
+  it('refuses an own punch saved offline, whatever time it says (owner, 10 Dec 2026)', async () => {
+    const { own } = await ownHarness();
 
     await asActor(TENANT_A, 'user:employee', async () => {
       testClock.value = new Date('2026-05-04T08:00:00Z');
-      const early = await send(own, {
+      const offline = await send(own, {
         commandName: 'attendance.record-own-punch',
         kind: 'clock_in',
         clientKey: 'key-in-0001',
@@ -58,26 +58,7 @@ describe('Punch times nobody can set for themselves', () => {
         reportedAt: punchAt('08:00'),
       });
 
-      expect(early.ok).toBe(true);
-      await send(own, { commandName: 'attendance.recalculate' });
-
-      const day = await readDay(own, employmentId);
-      const review = day.exceptions.find(
-        (one) => one.kind === 'clock_skew' && one.severity === 'blocking',
-      );
-
-      expect(review?.minutes).toBe(180);
-
-      testClock.value = new Date('2026-05-06T08:00:00Z');
-      const tooOld = await send(own, {
-        commandName: 'attendance.record-own-punch',
-        kind: 'clock_out',
-        clientKey: 'key-out-0001',
-        capturedOffline: true,
-        reportedAt: punchAt('17:00'),
-      });
-
-      expect(JSON.stringify(tooOld)).toContain('event_too_old');
+      expect(JSON.stringify(offline)).toContain('offline_punch_not_accepted');
     });
   });
 

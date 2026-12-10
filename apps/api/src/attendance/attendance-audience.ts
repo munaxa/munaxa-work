@@ -37,6 +37,13 @@ export class AttendanceAudienceDirectory implements AttendanceAudiencePort {
   public constructor(private readonly dispatcher: Asking) {}
 
   public async ownEmployment(): Promise<string | undefined> {
+    const checked = await this.ownEmploymentChecked();
+
+    return checked ?? undefined;
+  }
+
+  /** `undefined` when the caller has no employment; `null` when Identity could not say. */
+  public async ownEmploymentChecked(): Promise<string | null | undefined> {
     const membershipId = currentMembershipId();
 
     if (membershipId === undefined) return undefined;
@@ -58,9 +65,9 @@ export class AttendanceAudienceDirectory implements AttendanceAudiencePort {
           () => this.dispatcher.ask<EmploymentLinkView | undefined>(query),
         );
 
-      return result.ok ? result.value?.employmentId : undefined;
+      return result.ok ? result.value?.employmentId : null;
     } catch {
-      return undefined;
+      return null;
     }
   }
 }

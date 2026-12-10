@@ -50,7 +50,44 @@ void main() {
     await settle(tester);
     await tester.pumpAndSettle();
     expect(find.byType(MissedPunchesScreen), findsOneWidget);
-    expect(find.text('Ask HR to add the missing punch for you.'), findsOneWidget);
+    expect(find.text('Tell HR the real time and why you missed it. Nothing changes until HR approves.'), findsOneWidget);
+    expect(find.text('5 of 5 requests left this month'), findsOneWidget);
+  });
+
+  testWidgets('asks HR to fix the missed punch with the real time and a reason (owner, 10 Dec 2026)', (
+    tester,
+  ) async {
+    // Two days ago, so the day is always within the last seven days the request allows.
+    final day = DateTime.now().subtract(const Duration(days: 2));
+    final date = '${day.year}-${day.month.toString().padLeft(2, '0')}-${day.day.toString().padLeft(2, '0')}';
+    final backend = FakeBackend()..missedPunches.add({'attendanceDate': date, 'kind': 'missing_clock_out'});
+    await pump(tester, backend);
+    await tester.tap(find.byType(WaitingBell));
+    await tester.pumpAndSettle();
+    await tester.tap(find.descendant(of: find.byType(NotificationsSheet), matching: find.text('Missed punches')));
+    await settle(tester);
+    await tester.pumpAndSettle();
+    expect(find.byType(MissedPunchesScreen), findsOneWidget);
+
+    await tester.tap(find.text('Ask HR to fix'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('fix-time')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('fix-reason')), 'My phone had no internet at the gate.');
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('fix-send')));
+    await settle(tester);
+    await tester.pumpAndSettle();
+
+    final sent = backend.fixRequests.single;
+    expect(sent['attendanceDate'], date);
+    expect(sent['punchKind'], 'clock_out');
+    expect(sent['reason'], 'My phone had no internet at the gate.');
+    expect(DateTime.parse(sent['occurredAt']! as String).toLocal().hour, 17);
+    expect(find.text('My requests to HR'), findsOneWidget);
+    expect(find.text('Waiting for HR'), findsWidgets);
   });
 
   testWidgets('no card when nothing was missed', (tester) async {

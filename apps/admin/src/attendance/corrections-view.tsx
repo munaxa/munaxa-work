@@ -7,6 +7,7 @@ import type { JobPerson } from '../shell/choices';
 import { positionOf, type PagePosition } from '../shell/page-numbers';
 
 import { reference } from './exact';
+import { CorrectionDecision } from './correction-decision';
 import { Isolated, type AttendanceProps } from './frame';
 import type { Language } from './locale';
 import { loadFixPage, type FixPage } from './overview-data';
@@ -181,21 +182,65 @@ const ReasonCell = ({ correction }: { readonly correction: CorrectionView }): Re
   </td>
 );
 
+/** Approve or reject in the row for an employee's waiting request; Review or View otherwise. */
+const CorrectionActions = ({
+  t,
+  language,
+  correction,
+  canDecide,
+  open,
+  label,
+}: AttendanceProps & {
+  readonly language: Language;
+  readonly correction: CorrectionView;
+  readonly canDecide: boolean;
+  readonly open: string;
+  readonly label: string;
+}): ReactNode => {
+  const requested = correction.state === 'requested';
+  return requested && canDecide ? (
+    // An employee's own request (owner, 10 Dec 2026): HR approves or rejects it in the row.
+    <td className="px-3 py-3">
+      <CorrectionDecision
+        correction={correction}
+        language={language}
+        back={viewHref('corrections', language, {}, 1)}
+        canDecide
+      />
+    </td>
+  ) : (
+    <RowActions
+      href={open}
+      label={t(requested ? 'admin.attendanceList.review' : 'admin.attendanceList.view')}
+      strong={requested}
+      menuLabel={`${t('admin.attendanceList.actions')}: ${label}`}
+      links={[
+        { href: open, label: t('admin.attendanceOverview.open') },
+        {
+          href: viewHref('corrections', language, { employmentId: correction.employmentId }, 1),
+          label: t('admin.attendanceList.onlyThisPerson'),
+        },
+      ]}
+    />
+  );
+};
+
 const CorrectionRow = ({
   t,
   language,
   jobs,
   actors,
   correction,
+  canDecide,
 }: AttendanceProps & {
   readonly language: Language;
   readonly jobs: ReadonlyMap<string, JobPerson>;
   readonly actors: ReadonlyMap<string, JobPerson>;
   readonly correction: CorrectionView;
+  readonly canDecide: boolean;
 }): ReactNode => {
   const job = jobs.get(correction.employmentId);
   const open = dayHref(correction.employmentId, correction.attendanceDate, language);
-  const requested = correction.state === 'requested';
   return (
     <tr className="border-t border-border align-middle">
       <td className="px-3 py-3">
@@ -221,18 +266,9 @@ const CorrectionRow = ({
       <td className="px-3 py-3">
         <Actor actor={correction.decidedBy} actors={actors} />
       </td>
-      <RowActions
-        href={open}
-        label={t(requested ? 'admin.attendanceList.review' : 'admin.attendanceList.view')}
-        strong={requested}
-        menuLabel={`${t('admin.attendanceList.actions')}: ${job?.name ?? job?.number ?? ''}`}
-        links={[
-          { href: open, label: t('admin.attendanceOverview.open') },
-          {
-            href: viewHref('corrections', language, { employmentId: correction.employmentId }, 1),
-            label: t('admin.attendanceList.onlyThisPerson'),
-          },
-        ]}
+      <CorrectionActions
+        {...{ t, language, correction, canDecide, open }}
+        label={job?.name ?? job?.number ?? ''}
       />
     </tr>
   );
@@ -253,10 +289,13 @@ export const CorrectionsView = ({
   language,
   jobs,
   list,
+  canDecide,
 }: AttendanceProps & {
   readonly language: Language;
   readonly jobs: ReadonlyMap<string, JobPerson>;
   readonly list: CorrectionsList;
+  /** Whether the reader holds `attendance.correct.approve`. */
+  readonly canDecide: boolean;
 }): ReactNode => (
   <>
     <CorrectionFilters t={t} language={language} jobs={jobs} filters={list.filters} />
@@ -286,6 +325,7 @@ export const CorrectionsView = ({
               jobs={jobs}
               actors={list.actors}
               correction={correction}
+              canDecide={canDecide}
             />
           ))}
         </tbody>

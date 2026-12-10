@@ -5,7 +5,7 @@ import 'package:http/testing.dart';
 import 'package:munaxa_work/src/api/work_api.dart';
 import 'package:munaxa_work/src/app/app_state.dart';
 import 'package:munaxa_work/src/app/location.dart';
-import 'package:munaxa_work/src/app/punch_queue.dart';
+import 'package:munaxa_work/src/app/punch_sender.dart';
 import 'package:munaxa_work/src/app/push.dart';
 import 'package:munaxa_work/src/app/waiting.dart';
 import 'package:munaxa_work/src/auth/identity_client.dart';
@@ -151,6 +151,9 @@ class FakeBackend {
 
   /// Days before today with a punch missing, as `/me/attendance` lists them (owner, 9 Dec 2026).
   final List<Map<String, Object?>> missedPunches = [];
+
+  /// Requests to HR to fix a missed punch, as the app sent them (owner, 10 Dec 2026).
+  final List<Map<String, Object?>> fixRequests = [];
 
   /// A setup code from the administrator, for a login with no email address (Identity ADR-0015).
   static const organization = 'nour-bakery';
@@ -307,6 +310,7 @@ class FakeBackend {
       ('PUT', '/me/push-device') => _pushDevice(request),
       ('POST', '/me/push-device/forget') => _forgetPushDevice(request),
       ('POST', '/me/attendance/events') => _punch(request),
+      ('POST', '/me/attendance/corrections') => _askFix(request),
       ('GET', '/me/leave/balances') when usualLeaveTypes => _json({
         'items': [
           {
@@ -717,7 +721,26 @@ class FakeBackend {
       ],
       'locationRequired': locationRequired,
       'missedPunches': missedPunches,
+      'ownRequests': [
+        for (final (i, sent) in fixRequests.indexed)
+          {
+            'correctionId': 'fix-$i',
+            'attendanceDate': sent['attendanceDate'],
+            'punchKind': sent['punchKind'],
+            'occurredAt': sent['occurredAt'],
+            'reason': sent['reason'],
+            'state': 'requested',
+            'requestedAt': sent['occurredAt'],
+            'version': 1,
+          },
+      ],
+      'requestAllowance': {'days': 7, 'perMonth': 5, 'usedThisMonth': fixRequests.length},
     };
+  }
+
+  http.Response _askFix(http.Request request) {
+    fixRequests.add(jsonDecode(request.body) as Map<String, Object?>);
+    return _json({'correctionId': 'fix-${fixRequests.length - 1}', 'state': 'requested'}, 201);
   }
 
   http.Response _punch(http.Request request) {
@@ -728,7 +751,11 @@ class FakeBackend {
     }
     punches.add(body);
     clockedIn = body['kind'] == 'clock_in';
-    return _json({'kind': body['kind'], 'occurredAt': body['reportedAt'], 'alreadyRecorded': false});
+    return _json({
+      'kind': body['kind'],
+      'occurredAt': DateTime.now().toUtc().toIso8601String(),
+      'alreadyRecorded': false,
+    });
   }
 
   http.Response _decide(http.Request request) {
@@ -830,7 +857,7 @@ class FakeBackend {
       session: session,
       store: store,
       api: api,
-      punches: PunchQueue(store: store, api: api),
+      punches: PunchSender(store: store, api: api),
       lock: lock ?? FakeLock(),
       location: location,
       push: push,

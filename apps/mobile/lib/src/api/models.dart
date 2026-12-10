@@ -534,6 +534,47 @@ class MissedPunch {
   bool get clockOut => kind == 'missing_clock_out';
 }
 
+/// The employee's own request to HR to add a missed punch (owner, 10 Dec 2026).
+class FixRequest {
+  const FixRequest({
+    required this.id,
+    required this.date,
+    required this.punchKind,
+    required this.at,
+    required this.reason,
+    required this.state,
+    required this.version,
+    this.decisionNote,
+  });
+
+  factory FixRequest.from(Json map) => FixRequest(
+    id: _string(map['correctionId']),
+    date: _string(map['attendanceDate']),
+    punchKind: _string(map['punchKind']),
+    at: _instant(map['occurredAt']) ?? DateTime.now(),
+    reason: _string(map['reason']),
+    state: _string(map['state']),
+    version: _int(map['version']),
+    decisionNote: map['decisionNote'] is String ? map['decisionNote'] as String : null,
+  );
+
+  final String id;
+  final String date;
+
+  /// `clock_in` or `clock_out`.
+  final String punchKind;
+  final DateTime at;
+  final String reason;
+
+  /// `requested` (waiting for HR), `applied` (approved), `rejected` or `withdrawn`.
+  final String state;
+  final int version;
+  final String? decisionNote;
+
+  bool get clockOut => punchKind == 'clock_out';
+  bool get waiting => state == 'requested';
+}
+
 class MyAttendance {
   const MyAttendance({
     required this.linked,
@@ -543,6 +584,10 @@ class MyAttendance {
     this.locationRequired = false,
     this.workFromHomeToday = false,
     this.missedPunches = const [],
+    this.fixRequests = const [],
+    this.requestDays = 7,
+    this.requestsPerMonth = 5,
+    this.requestsUsed = 0,
   });
 
   factory MyAttendance.from(Object? json) {
@@ -550,6 +595,8 @@ class MyAttendance {
     final days = map['days'];
     final punches = map['recentPunches'];
     final missed = map['missedPunches'];
+    final requests = map['ownRequests'];
+    final allowance = _map(map['requestAllowance']);
     return MyAttendance(
       linked: map['linked'] == true,
       today: _string(map['today']),
@@ -562,8 +609,28 @@ class MyAttendance {
       missedPunches: missed is List
           ? missed.whereType<Map<String, Object?>>().map(MissedPunch.from).toList()
           : const [],
+      fixRequests: requests is List
+          ? requests.whereType<Map<String, Object?>>().map(FixRequest.from).toList()
+          : const [],
+      requestDays: allowance['days'] is num ? _int(allowance['days']) : 7,
+      requestsPerMonth: allowance['perMonth'] is num ? _int(allowance['perMonth']) : 5,
+      requestsUsed: _int(allowance['usedThisMonth']),
     );
   }
+
+  /// The person's own requests to HR to fix a missed punch, newest first (owner, 10 Dec 2026).
+  final List<FixRequest> fixRequests;
+
+  /// How far back a request may go, and how many a month allows.
+  final int requestDays;
+  final int requestsPerMonth;
+  final int requestsUsed;
+
+  int get requestsLeft => (requestsPerMonth - requestsUsed).clamp(0, requestsPerMonth);
+
+  /// Whether HR already has an open request for this day and punch.
+  bool asked(String date, {required bool clockOut}) =>
+      fixRequests.any((r) => r.waiting && r.date == date && r.clockOut == clockOut);
 
   final bool linked;
 

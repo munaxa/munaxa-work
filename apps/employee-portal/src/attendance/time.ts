@@ -75,3 +75,46 @@ export const monthOf = (
     next: shift(1),
   };
 };
+
+/**
+ * The instant a wall-clock time on a civil date is in a zone ("2026-12-08", "17:05",
+ * "Asia/Amman"), as ISO. Worked out from the zone's own offset at that moment, so a date across a
+ * daylight-saving change is still right. `undefined` for a malformed date or time.
+ */
+export const instantIn = (civil: string, time: string, zone: string): string | undefined => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(civil) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) {
+    return undefined;
+  }
+  const asUtc = new Date(`${civil}T${time}:00Z`);
+
+  if (Number.isNaN(asUtc.getTime())) return undefined;
+  const offsetAt = (at: Date): number => {
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone: zone,
+      hourCycle: 'h23',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    }).formatToParts(at);
+    const part = (type: string): number => Number(parts.find((one) => one.type === type)?.value);
+    const wall = Date.UTC(
+      part('year'),
+      part('month') - 1,
+      part('day'),
+      part('hour'),
+      part('minute'),
+      part('second'),
+    );
+    return wall - at.getTime();
+  };
+  try {
+    const first = asUtc.getTime() - offsetAt(asUtc);
+    const settled = asUtc.getTime() - offsetAt(new Date(first));
+    return new Date(settled).toISOString();
+  } catch {
+    return undefined;
+  }
+};

@@ -163,6 +163,7 @@ const AttendancePage = async ({ searchParams }: PageProps): Promise<ReactNode> =
             manage: holds(profile, 'attendance.schedule.manage'),
             roster: holds(profile, 'attendance.roster.manage'),
             import: holds(profile, 'attendance.import'),
+            decideCorrections: holds(profile, 'attendance.correct.approve'),
           }}
         />
       )}

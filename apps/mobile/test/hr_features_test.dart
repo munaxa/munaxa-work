@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:munaxa_work/src/app/location.dart';
-import 'package:munaxa_work/src/app/punch_queue.dart';
 import 'package:munaxa_work/src/ui/munaxa_work_app.dart';
 import 'package:munaxa_work/src/ui/widgets/clock_map.dart';
 
@@ -261,29 +260,18 @@ void main() {
       expect(find.text('Work email'), findsOneWidget);
     });
 
-    testWidgets('change password waits while a clock-in is not yet sent', (tester) async {
+    testWidgets('with no connection a punch is not recorded, and the person is told (owner, 10 Dec 2026)', (
+      tester,
+    ) async {
       final backend = await pump(tester);
       backend.online = false;
       await punchFor(tester, 'End work');
       await settle(tester);
-      // The "saved on this phone" note covers the bar for a few seconds.
+      expect(find.textContaining('was NOT recorded'), findsOneWidget);
+      backend.online = true;
       await tester.pump(const Duration(seconds: 6));
       await settle(tester);
-      await openFromMe(tester, 'Change password');
-      final fields = find.byType(TextField);
-      await tester.enterText(fields.at(0), FakeBackend.password);
-      await tester.enterText(fields.at(1), 'A-much-longer-pass-2');
-      await tester.enterText(fields.at(2), 'A-much-longer-pass-2');
-      await tester.tap(find.widgetWithText(FilledButton, 'Change password'));
-      await settle(tester);
-      expect(find.textContaining('still waiting to be sent'), findsOneWidget);
-      expect(backend.changedPassword, isNull);
-
-      backend.online = true;
-      await tester.tap(find.widgetWithText(FilledButton, 'Change password'));
-      await settle(tester);
-      expect(backend.punches.single['kind'], 'clock_out');
-      expect(backend.changedPassword, 'A-much-longer-pass-2');
+      expect(backend.punches, isEmpty);
     });
 
     testWidgets('a company without letters or profile grants shows neither', (tester) async {
@@ -298,28 +286,6 @@ void main() {
   });
 
   group('location evidence', () {
-    test('an unsent punch keeps its location until it is sent, and drops an impossible one', () {
-      const at = PunchLocation(latitude: 31.95, longitude: 35.91, accuracyMetres: 8);
-      final punch = PendingPunch(
-        kind: 'clock_in',
-        clientKey: 'k',
-        tappedAt: DateTime.utc(2026, 12, 2),
-        location: at,
-      );
-      final again = PendingPunch.fromJson(punch.toJson());
-      expect(again.location?.toJson(), at.toJson());
-      final broken = PendingPunch.fromJson({
-        ...punch.toJson(),
-        'location': {'latitude': 91, 'longitude': 35.91},
-      });
-      expect(broken.location, isNull);
-      final missing = PendingPunch.fromJson({
-        ...punch.toJson(),
-        'location': <String, Object?>{'accuracyMetres': 5},
-      });
-      expect(missing.location, isNull);
-    });
-
     test('the place name is the nearest label the map drew, in the reader\'s language', () {
       const at = PunchLocation(latitude: 31.9665, longitude: 35.8936);
       final features = [

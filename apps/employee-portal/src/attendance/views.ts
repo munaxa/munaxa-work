@@ -34,6 +34,9 @@ export interface OwnAttendance {
   readonly missedPunches?: readonly OwnMissedPunch[];
   /** Punches HR fixed on the reader's days in the last month. */
   readonly recentFixes?: readonly OwnFix[];
+  /** The reader's own requests to HR to fix a missed punch, newest first. */
+  readonly ownRequests?: readonly OwnRequest[];
+  readonly requestAllowance?: OwnRequestAllowance;
 }
 
 export interface OwnMissedPunch {
@@ -47,4 +50,24 @@ export interface OwnFix {
   readonly punchKind?: string;
   readonly occurredAt?: string;
   readonly fixedAt: string;
+}
+
+/** The reader's own request to HR to add a missed punch (owner, 10 Dec 2026). */
+export interface OwnRequest {
+  readonly correctionId: string;
+  readonly attendanceDate: string;
+  readonly punchKind: 'clock_in' | 'clock_out';
+  readonly occurredAt: string;
+  readonly reason: string;
+  readonly state: string;
+  readonly requestedAt: string;
+  readonly decidedAt?: string;
+  readonly decisionNote?: string;
+  readonly version: number;
+}
+
+export interface OwnRequestAllowance {
+  readonly days: number;
+  readonly perMonth: number;
+  readonly usedThisMonth: number;
 }

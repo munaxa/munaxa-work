@@ -1,6 +1,8 @@
 import type { AttendanceDayState } from '../domain/attendance-day-state.js';
 import type { TimeEventState } from '../domain/time-event.js';
 
+import type { OwnRequestAllowance, OwnRequestView } from './own-request-views.js';
+
 /**
  * What an employee sees of their own attendance (`attendance.my-attendance`), and the small
  * helpers that shape it. Device evidence and coordinates are never part of it.
@@ -114,6 +116,13 @@ export interface OwnAttendanceView {
    * the reason HR wrote, or any event identifier.
    */
   readonly recentFixes?: readonly OwnFixView[];
+  /**
+   * The employee's own requests to HR to fix a missed punch, of the last month, newest first
+   * (owner, 10 Dec 2026). What was asked and what HR decided, with HR's note; never who in HR.
+   */
+  readonly ownRequests?: readonly OwnRequestView[];
+  /** How many more requests this month allows, and how far back a request may go. */
+  readonly requestAllowance?: OwnRequestAllowance;
 }
 
 export interface OwnFixView {
