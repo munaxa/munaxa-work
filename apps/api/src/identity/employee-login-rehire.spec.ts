@@ -30,7 +30,9 @@ const stage = (
           err({ kind: 'forbidden', permission: 'employment.employment.read' }),
         );
       return Promise.resolve(
-        job === undefined ? err({ kind: 'not_found', resource: 'employment' }) : success({ employment: job }),
+        job === undefined
+          ? err({ kind: 'not_found', resource: 'employment' })
+          : success({ employment: job }),
       );
     },
     send: (command: unknown) => {
@@ -67,9 +69,9 @@ describe('moving a login to a rehired person’s new job', () => {
   });
 
   it('is not found for an unknown job, and forbidden to a reader who cannot see jobs', async () => {
-    await expect(stage().service.move('01930000-0000-7000-8000-0000000000ff', OLD)).rejects.toBeInstanceOf(
-      NotFoundException,
-    );
+    await expect(
+      stage().service.move('01930000-0000-7000-8000-0000000000ff', OLD),
+    ).rejects.toBeInstanceOf(NotFoundException);
     await expect(stage({ [OLD]: 'forbidden' }).service.move(NEW, OLD)).rejects.toBeInstanceOf(
       ForbiddenException,
     );

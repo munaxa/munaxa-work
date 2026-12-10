@@ -105,7 +105,11 @@ export const moveLoginToJobHandler = (
         await employmentLinks.insert(transaction, link.snapshot());
         transaction.collect(link.pullEvents());
 
-        return success({ membershipId: holder.id, linkId: link.id, membershipStatus: holder.status });
+        return success({
+          membershipId: holder.id,
+          linkId: link.id,
+          membershipStatus: holder.status,
+        });
       }),
     ),
 });

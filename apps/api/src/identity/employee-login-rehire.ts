@@ -11,7 +11,12 @@ import {
   Post,
 } from '@nestjs/common';
 import { ApiForbiddenResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { IdentityDispatcher, unwrapOrThrow, type LoginMoved, type MoveLoginToJob } from '@work/identity';
+import {
+  IdentityDispatcher,
+  unwrapOrThrow,
+  type LoginMoved,
+  type MoveLoginToJob,
+} from '@work/identity';
 
 import { recordLogin } from './employee-logins.accounts.js';
 import { forbidden } from './employee-logins.refusals.js';
