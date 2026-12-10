@@ -110,8 +110,10 @@ describe('the attendance register route', () => {
     expect(markup).toContain(en('admin.attendanceOverview.week'));
     expect(markup).toContain(en('admin.attendanceOverview.theDay'));
     expect(markup).toContain(en('admin.attendanceOverview.whatHappened'));
-    // Seven days, each one the dashboard's own answer for that date.
-    expect(markup.match(/<li class="flex h-full flex-1/g)?.length).toBe(7);
+    // Seven days on the line, each one the dashboard's own answer for that date.
+    expect(markup.match(/class="work-chart-dot"/g)?.length).toBe(7);
+    // Every tile opens its people (owner, 10 Dec 2026).
+    expect(markup).toContain('show=late');
     expect(markup).toContain('aria-label="Choose a day"');
     expect(markup).toContain('/attendance?view=exceptions&amp;lang=en');
   });

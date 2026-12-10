@@ -629,6 +629,36 @@
 .work-dot {
   background: var(--work-red-ink);
 }
+/* A sixth tile tone for Attendance's "Not in yet" (owner mockup, 10 Dec 2026). */
+:root {
+  --work-sky: #eaf3fb;
+  --work-sky-ink: #1f5f8b;
+}
+.dark {
+  --work-sky: #14283a;
+  --work-sky-ink: #9ccbef;
+}
+.work-tone-sky {
+  background: var(--work-sky);
+  --work-ink: var(--work-sky-ink);
+}
+/* Attendance's "The day" panel and its legend rows. */
+.work-day-panel {
+  background: color-mix(in srgb, var(--work-rose) 70%, var(--card));
+  border-color: color-mix(in srgb, var(--work-rose-ink) 25%, transparent);
+}
+.work-legend-row {
+  background: var(--card);
+}
+.work-chart-line {
+  stroke: var(--work-rose-ink);
+}
+.work-chart-area {
+  fill: color-mix(in srgb, var(--work-rose-ink) 12%, transparent);
+}
+.work-chart-dot {
+  fill: var(--work-rose-ink);
+}
 /* The Employment list's number: a tag to read, not a link (owner, 10 Dec 2026). */
 .work-number-tag {
   border-color: color-mix(in srgb, var(--work-rose-ink) 40%, transparent);

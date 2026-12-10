@@ -1,21 +1,17 @@
 import type { ReactNode } from 'react';
-import { Card, KpiGrid, StatCard } from '@munaxa/ui';
-import type { AttendanceDashboardView, AttendanceExceptionView } from '@work/attendance/contracts';
+import type { AttendanceDashboardView } from '@work/attendance/contracts';
 
-import { CardHeading, Ring } from '../home/today';
-import { JobName } from '../shell/job-name';
-import type { Listing } from './api';
-import { DASH, minutes } from './exact';
-import { Isolated, Term, Verdict, type AttendanceProps } from './frame';
+import { Ring } from '../home/today';
+import { UiIcon } from '../shell/ui-icons';
+import { Isolated, type AttendanceProps } from './frame';
 import type { Language } from './locale';
-import { dayHref } from './register';
-import { SEVERITY_TONE } from './tones';
 
 /**
- * Attendance's Overview (owner pick 9 Dec 2026, "Build all except department filter"): one day's
- * counts as tiles, the last seven days as bars, the day as a ring, and the open exceptions as a
- * table. Every figure is Attendance's own dashboard, read once per day shown; the only arithmetic
- * here is shares of the expected count and the "not in yet" remainder the home card already uses.
+ * Attendance's Overview (owner pick 9 Dec 2026; restyled from the owner's mockup 10 Dec 2026): the
+ * day stepper, the last seven days as a line, and the day as a ring. The tiles are in
+ * `overview-tiles.tsx`, the lists in `overview-people.tsx` and "Fix these" in `overview-fix.tsx`.
+ * Every figure is Attendance's own dashboard, read once per day shown; the only arithmetic here is
+ * shares of the expected count and the "not in yet" remainder the home card already uses.
  */
 
 /** A civil date `days` before or after `date` (`YYYY-MM-DD`). */
@@ -62,7 +58,10 @@ const fill = (text: string, values: Readonly<Record<string, string | number>>): 
     text,
   );
 
-/** The previous and next day around the chosen one; no "next" past today. */
+const ARROW =
+  'inline-flex size-10 items-center justify-center rounded-xl text-muted-foreground hover:bg-muted hover:text-foreground';
+
+/** The previous and next day around the chosen one, with the day between; no "next" past today. */
 export const DayStepper = ({
   t,
   language,
@@ -74,82 +73,36 @@ export const DayStepper = ({
   readonly today: string;
 }): ReactNode => {
   const href = (to: string) => `/attendance?view=overview&date=${to}&lang=${language}`;
-  const arrow = 'inline-flex size-10 items-center justify-center rounded-xl text-lg';
   return (
     <nav
       aria-label={t('admin.attendanceOverview.chooseDay')}
-      className="inline-flex items-center rounded-2xl border border-border bg-card"
+      className="inline-flex h-11 items-center rounded-xl border border-border bg-card"
     >
       <a
         href={href(shiftDate(date, -1))}
-        className={`${arrow} text-muted-foreground hover:bg-muted hover:text-foreground`}
+        className={ARROW}
         aria-label={t('admin.attendanceOverview.previousDay')}
       >
-        <span aria-hidden="true" className="rtl:-scale-x-100">
-          ‹
-        </span>
+        <UiIcon name="chevronLeft" size={18} className="rtl:-scale-x-100" />
       </a>
-      <span className="px-2 text-sm font-semibold">
+      <span className="flex items-center gap-2 px-1 text-sm font-semibold">
+        <UiIcon name="calendar" size={18} className="text-primary" />
         <Isolated>{longDay(date, language)}</Isolated>
       </span>
       {date < today ? (
         <a
           href={href(shiftDate(date, 1))}
-          className={`${arrow} text-muted-foreground hover:bg-muted hover:text-foreground`}
+          className={ARROW}
           aria-label={t('admin.attendanceOverview.nextDay')}
         >
-          <span aria-hidden="true" className="rtl:-scale-x-100">
-            ›
-          </span>
+          <UiIcon name="chevronRight" size={18} className="rtl:-scale-x-100" />
         </a>
       ) : (
-        <span className={`${arrow} text-muted-foreground/40`} aria-hidden="true">
-          <span className="rtl:-scale-x-100">›</span>
+        <span className={`${ARROW} opacity-40`} aria-hidden="true">
+          <UiIcon name="chevronRight" size={18} className="rtl:-scale-x-100" />
         </span>
       )}
     </nav>
-  );
-};
-
-/** The day's counts as tiles, with each share of the people expected. */
-export const OverviewTiles = ({
-  t,
-  dashboard,
-}: AttendanceProps & { readonly dashboard: AttendanceDashboardView | undefined }): ReactNode => {
-  if (dashboard === undefined) return null;
-  const { expected, present, late, absencePendingExplanation } = dashboard;
-  const notYet = Math.max(0, expected - present - absencePendingExplanation);
-  const share = (part: number): string | undefined => {
-    const percent = percentOf(part, expected);
-    return percent === undefined ? undefined : `${String(percent)}%`;
-  };
-  return (
-    <KpiGrid cols={{ base: 2, md: 3, lg: 6 }}>
-      <StatCard label={t('admin.attendanceOverview.expected')} value={expected} />
-      <StatCard
-        label={t('admin.attendanceOverview.atWork')}
-        value={present}
-        hint={share(present)}
-      />
-      <StatCard
-        label={t('admin.attendanceOverview.late')}
-        value={late}
-        hint={share(late)}
-        tone={late > 0 ? 'warning' : 'default'}
-      />
-      <StatCard
-        label={t('admin.attendanceOverview.absent')}
-        value={absencePendingExplanation}
-        tone={absencePendingExplanation > 0 ? 'danger' : 'default'}
-      />
-      <StatCard label={t('admin.home.day.notYet')} value={notYet} />
-      <StatCard
-        label={t('admin.attendanceOverview.missedPunches')}
-        value={dashboard.missedPunches ?? DASH}
-        hint={t('admin.attendanceOverview.lastTwoWeeks')}
-        tone={(dashboard.missedPunches ?? 0) > 0 ? 'danger' : 'default'}
-      />
-    </KpiGrid>
   );
 };
 
@@ -158,50 +111,78 @@ export interface DayOfWeek {
   readonly dashboard: AttendanceDashboardView | undefined;
 }
 
-/** One day's bar: its share, or "Off" when nobody was expected, or a dash when unread. */
-const Bar = ({
-  t,
-  language,
-  one,
-  chosen,
-}: AttendanceProps & {
-  readonly language: Language;
-  readonly one: DayOfWeek;
-  readonly chosen: boolean;
-}): ReactNode => {
-  const percent =
-    one.dashboard === undefined
-      ? undefined
-      : percentOf(one.dashboard.present, one.dashboard.expected);
-  const label =
-    one.dashboard === undefined
-      ? DASH
-      : percent === undefined
-        ? t('admin.attendanceOverview.off')
-        : `${String(percent)}%`;
+/** One day's share in words: its percent, "Off" when nobody was expected, "—" when unread. */
+const shareText = (t: (key: string) => string, one: DayOfWeek): string => {
+  if (one.dashboard === undefined) return '—';
+  const percent = percentOf(one.dashboard.present, one.dashboard.expected);
+  return percent === undefined ? t('admin.attendanceOverview.off') : `${String(percent)}%`;
+};
+
+const CHART = { width: 560, height: 180, left: 44, right: 16, top: 10, bottom: 10 } as const;
+const GRID = [100, 75, 50, 25, 0] as const;
+
+/** The points of the line: x across the week, y the share (0 for a day off or unread). */
+export const linePoints = (week: readonly DayOfWeek[]): readonly (readonly [number, number])[] => {
+  const span = CHART.width - CHART.left - CHART.right;
+  const step = week.length > 1 ? span / (week.length - 1) : 0;
+  const tall = CHART.height - CHART.top - CHART.bottom;
+  return week.map((one, index) => {
+    const percent =
+      one.dashboard === undefined
+        ? 0
+        : (percentOf(one.dashboard.present, one.dashboard.expected) ?? 0);
+    const y = CHART.top + tall * (1 - Math.min(100, percent) / 100);
+    return [CHART.left + index * step, y] as const;
+  });
+};
+
+const yOf = (percent: number): number =>
+  CHART.top + (CHART.height - CHART.top - CHART.bottom) * (1 - percent / 100);
+
+/** The line, the shaded area under it, and the grid it sits on. */
+const WeekLine = ({ week }: { readonly week: readonly DayOfWeek[] }): ReactNode => {
+  const points = linePoints(week);
+  const line = points.map(([x, y]) => `${String(x)},${String(y)}`).join(' ');
+  const first = points[0];
+  const last = points[points.length - 1];
+  const floor = yOf(0);
+  const area =
+    first === undefined || last === undefined
+      ? ''
+      : `${String(first[0])},${String(floor)} ${line} ${String(last[0])},${String(floor)}`;
   return (
-    <li
-      className="flex h-full flex-1 flex-col items-center justify-end gap-1"
-      aria-label={`${longDay(one.date, language)}: ${label}`}
+    <svg
+      viewBox={`0 0 ${String(CHART.width)} ${String(CHART.height)}`}
+      className="h-auto w-full overflow-visible"
+      aria-hidden="true"
     >
-      <span
-        className={`text-xs tabular-nums ${chosen ? 'font-semibold text-foreground' : 'text-muted-foreground'}`}
-        aria-hidden="true"
-      >
-        {label}
-      </span>
-      <span
-        aria-hidden="true"
-        className={`work-grow w-full rounded-t-md ${chosen ? 'bg-primary' : 'bg-primary/35'}`}
-        style={{ height: `${String(Math.max(2, ((percent ?? 0) / 100) * 150))}px` }}
-      />
-    </li>
+      {GRID.map((percent) => (
+        <g key={percent}>
+          <line
+            x1={CHART.left}
+            x2={CHART.width - CHART.right}
+            y1={yOf(percent)}
+            y2={yOf(percent)}
+            className="stroke-border"
+            strokeDasharray={percent === 0 ? undefined : '3 4'}
+          />
+          <text x={0} y={yOf(percent) + 4} className="fill-muted-foreground text-[11px]">
+            {`${String(percent)}%`}
+          </text>
+        </g>
+      ))}
+      <polygon points={area} className="work-chart-area" />
+      <polyline points={line} fill="none" strokeWidth={2.5} className="work-chart-line" />
+      {points.map(([x, y], index) => (
+        <circle key={week[index]?.date ?? index} cx={x} cy={y} r={5} className="work-chart-dot" />
+      ))}
+    </svg>
   );
 };
 
 /**
  * The share of the people expected who came in, for each of the seven days ending on the chosen
- * one. A day nobody was expected (a day off) reads "Off"; a day that could not be read reads "—".
+ * one, as a line (owner mockup, 10 Dec 2026). The figures are also listed for screen readers.
  */
 export const WeekChart = ({
   t,
@@ -210,32 +191,31 @@ export const WeekChart = ({
 }: AttendanceProps & {
   readonly language: Language;
   readonly week: readonly DayOfWeek[];
-}): ReactNode => {
-  const last = week.length - 1;
-  return (
-    <Card className="flex flex-col gap-4 rounded-2xl p-5">
-      <div>
-        <h2 className="font-display text-lg font-semibold">{t('admin.attendanceOverview.week')}</h2>
-        <p className="text-sm text-muted-foreground">{t('admin.attendanceOverview.weekLead')}</p>
-      </div>
-      <ol className="flex h-48 items-end gap-2 border-b border-border">
-        {week.map((one, index) => (
-          <Bar key={one.date} t={t} language={language} one={one} chosen={index === last} />
-        ))}
-      </ol>
-      <ol className="-mt-2 flex gap-2 text-xs text-muted-foreground" aria-hidden="true">
-        {week.map((one, index) => (
-          <li
-            key={one.date}
-            className={`flex-1 text-center ${index === last ? 'font-semibold text-foreground' : ''}`}
-          >
-            {weekday(one.date, language)}
-          </li>
-        ))}
-      </ol>
-    </Card>
-  );
-};
+}): ReactNode => (
+  <section className="work-panel flex flex-col gap-4 rounded-2xl border border-border bg-card p-5">
+    <div>
+      <h2 className="font-display text-lg font-bold">{t('admin.attendanceOverview.week')}</h2>
+      <p className="text-sm text-muted-foreground">{t('admin.attendanceOverview.weekLead')}</p>
+    </div>
+    <div dir="ltr" className={language === 'ar' ? '-scale-x-100' : ''}>
+      <WeekLine week={week} />
+    </div>
+    <ol
+      className="flex justify-between gap-1 ps-10 pe-2 text-xs text-muted-foreground"
+      aria-label={t('admin.attendanceOverview.week')}
+    >
+      {week.map((one, index) => (
+        <li
+          key={one.date}
+          className={`flex-1 text-center ${index === week.length - 1 ? 'font-semibold text-foreground' : ''}`}
+        >
+          <span aria-hidden="true">{weekday(one.date, language)}</span>
+          <span className="sr-only">{`${longDay(one.date, language)}: ${shareText(t, one)}`}</span>
+        </li>
+      ))}
+    </ol>
+  </section>
+);
 
 /** The chosen day as a ring of the people in, and how the day splits. */
 export const DayRing = ({
@@ -245,18 +225,31 @@ export const DayRing = ({
   if (dashboard === undefined) return null;
   const { expected, present, late, absencePendingExplanation } = dashboard;
   const parts = [
-    { key: 'onTime', value: Math.max(0, present - late), dot: 'bg-primary' },
-    { key: 'late', value: late, dot: 'bg-warning' },
-    { key: 'absent', value: absencePendingExplanation, dot: 'bg-destructive' },
+    { key: 'onTime', value: Math.max(0, present - late), dot: 'bg-[var(--work-green-ink)]' },
+    { key: 'late', value: Math.min(late, present), dot: 'bg-[var(--work-amber-ink)]' },
+    { key: 'absent', value: absencePendingExplanation, dot: 'bg-[var(--work-red-ink)]' },
     {
       key: 'notYet',
       value: Math.max(0, expected - present - absencePendingExplanation),
-      dot: 'bg-muted-foreground/30',
+      dot: 'bg-muted-foreground/40',
     },
   ];
   return (
-    <Card className="flex flex-col gap-4 rounded-2xl p-5">
-      <CardHeading title={t('admin.attendanceOverview.theDay')} />
+    <section className="work-panel work-day-panel flex flex-col gap-4 rounded-2xl border p-5">
+      <div className="flex items-center gap-3">
+        <span
+          aria-hidden="true"
+          className="work-tone-rose inline-flex size-11 items-center justify-center rounded-xl text-[var(--work-ink)]"
+        >
+          <UiIcon name="calendar" size={22} />
+        </span>
+        <div>
+          <h2 className="font-display text-lg font-bold">{t('admin.attendanceOverview.theDay')}</h2>
+          <p className="text-sm text-muted-foreground">
+            {t('admin.attendanceOverview.theDayLead')}
+          </p>
+        </div>
+      </div>
       <div className="flex flex-1 flex-col items-center gap-6 sm:flex-row">
         <Ring
           share={expected > 0 ? present / expected : 0}
@@ -267,9 +260,12 @@ export const DayRing = ({
             {fill(t('admin.home.ofExpected'), { expected })}
           </span>
         </Ring>
-        <ul className="flex w-full flex-1 flex-col gap-2.5 text-sm">
+        <ul className="flex w-full flex-1 flex-col gap-2 text-sm sm:border-s sm:border-border sm:ps-6">
           {parts.map((part) => (
-            <li key={part.key} className="flex items-center gap-2">
+            <li
+              key={part.key}
+              className="work-legend-row flex items-center gap-3 rounded-xl px-4 py-2.5"
+            >
               <span aria-hidden="true" className={`size-2.5 rounded-full ${part.dot}`} />
               <span className="flex-1">{t(`admin.home.day.${part.key}`)}</span>
               <span className="font-semibold tabular-nums">{part.value}</span>
@@ -277,114 +273,6 @@ export const DayRing = ({
           ))}
         </ul>
       </div>
-    </Card>
-  );
-};
-
-const SHOWN = 6;
-const HEAD = 'px-3 py-2 text-start text-xs font-semibold text-muted-foreground';
-const COLUMNS = ['employee', 'whatHappened', 'day', 'howSerious'] as const;
-
-const ExceptionRow = ({
-  t,
-  language,
-  jobs,
-  exception,
-}: AttendanceProps & {
-  readonly language: Language;
-  readonly exception: AttendanceExceptionView;
-}): ReactNode => (
-  <tr className="border-t border-border">
-    <td className="px-3 py-2.5">
-      <JobName job={jobs?.get(exception.employmentId)} employmentId={exception.employmentId} />
-    </td>
-    <td className="px-3 py-2.5">
-      <span className="flex flex-col">
-        <Verdict t={t} kind={exception.kind} />
-        {exception.minutes === undefined || exception.minutes === 0 ? null : (
-          <span className="text-xs text-muted-foreground">{minutes(t, exception.minutes)}</span>
-        )}
-      </span>
-    </td>
-    <td className="whitespace-nowrap px-3 py-2.5">
-      <Isolated>{longDay(exception.attendanceDate, language)}</Isolated>
-    </td>
-    <td className="px-3 py-2.5">
-      <Term
-        t={t}
-        group="severity"
-        value={exception.severity}
-        tone={SEVERITY_TONE[exception.severity]}
-      />
-    </td>
-    <td className="px-3 py-2.5 text-end">
-      <a
-        href={dayHref(exception.employmentId, exception.attendanceDate, language)}
-        className="font-medium text-primary hover:underline"
-      >
-        {t('admin.attendanceOverview.open')}
-      </a>
-    </td>
-  </tr>
-);
-
-/** The open exceptions, newest first, each opening its day. */
-export const ExceptionsTable = ({
-  t,
-  language,
-  jobs,
-  exceptions,
-}: AttendanceProps & {
-  readonly language: Language;
-  readonly exceptions: Listing<AttendanceExceptionView> | undefined;
-}): ReactNode => {
-  if (exceptions === undefined) return null;
-  const all =
-    exceptions.total > SHOWN
-      ? {
-          action: {
-            href: `/attendance?view=exceptions&lang=${language}`,
-            label: t('admin.attendanceView.allExceptions').replace(
-              '{count}',
-              String(exceptions.total),
-            ),
-          },
-        }
-      : {};
-  return (
-    <Card className="flex flex-col gap-3 rounded-2xl p-5">
-      <CardHeading title={t('admin.attendanceView.fixThese')} {...all} />
-      {exceptions.items.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{t('attendance.label.noExceptions')}</p>
-      ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[36rem] border-collapse text-sm">
-            <thead>
-              <tr>
-                {COLUMNS.map((column) => (
-                  <th key={column} className={HEAD}>
-                    {t(`admin.attendanceOverview.${column}`)}
-                  </th>
-                ))}
-                <th className={HEAD}>
-                  <span className="sr-only">{t('admin.attendanceOverview.open')}</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {exceptions.items.slice(0, SHOWN).map((exception) => (
-                <ExceptionRow
-                  key={exception.exceptionId}
-                  t={t}
-                  language={language}
-                  jobs={jobs}
-                  exception={exception}
-                />
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </Card>
+    </section>
   );
 };

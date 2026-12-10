@@ -2401,7 +2401,19 @@
       "day": "اليوم",
       "howSerious": "مدى الأهمية",
       "open": "افتح اليوم",
-      "downloadExcel": "تنزيل Excel"
+      "downloadExcel": "تنزيل Excel",
+      "theDayLead": "حالة الحضور لهذا اليوم.",
+      "closeList": "إغلاق",
+      "listUnavailable": "تعذرت قراءة هذه القائمة. حاول مرة أخرى بعد قليل.",
+      "listEmpty": "لا يوجد أحد في هذه القائمة.",
+      "list": {
+        "expected": "المتوقع حضورهم يوم {day}",
+        "atWork": "في العمل يوم {day}",
+        "late": "المتأخرون يوم {day}",
+        "absent": "الغائبون دون سبب بعد يوم {day}",
+        "notYet": "لم يحضروا بعد يوم {day}",
+        "missed": "البصمات الفائتة في الأسبوعين قبل {day}"
+      }
     },
     "payrollOverview": {
       "views": "أقسام الرواتب",

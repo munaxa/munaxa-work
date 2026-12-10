@@ -32,36 +32,14 @@ const viewHref = (view: View, language: Language): string =>
  * page itself offers every part of attendance, Clock-in areas included. Each part keeps its own
  * colour; the open one is filled, the others tinted.
  */
-const VIEW_COLOURS: Record<View | 'workSites', { readonly on: string; readonly off: string }> = {
-  // The page's own first view (owner pick 9 Dec 2026) wears Work's maroon.
-  overview: {
-    on: 'bg-primary text-primary-foreground',
-    off: 'bg-primary/10 text-primary hover:bg-primary/15',
-  },
-  exceptions: {
-    on: 'bg-amber-600 text-white',
-    off: 'bg-amber-50 text-amber-900 hover:bg-amber-100 dark:bg-amber-950 dark:text-amber-100',
-  },
-  days: {
-    on: 'bg-teal-700 text-white',
-    off: 'bg-teal-50 text-teal-900 hover:bg-teal-100 dark:bg-teal-950 dark:text-teal-100',
-  },
-  corrections: {
-    on: 'bg-violet-700 text-white',
-    off: 'bg-violet-50 text-violet-900 hover:bg-violet-100 dark:bg-violet-950 dark:text-violet-100',
-  },
-  setup: {
-    on: 'bg-sky-700 text-white',
-    off: 'bg-sky-50 text-sky-900 hover:bg-sky-100 dark:bg-sky-950 dark:text-sky-100',
-  },
-  workSites: {
-    on: 'bg-emerald-700 text-white',
-    off: 'bg-emerald-50 text-emerald-900 hover:bg-emerald-100 dark:bg-emerald-950 dark:text-emerald-100',
-  },
-};
+/*
+ * The views as pills (owner mockup, 10 Dec 2026): the open one in Work's maroon, the others soft
+ * rose, the same in every view.
+ */
+const ON = 'bg-primary text-primary-foreground shadow-sm';
+const OFF = 'work-tone-rose text-[var(--work-ink)] hover:brightness-95';
 
-const BUTTON =
-  'inline-flex items-center rounded-xl px-4 py-2 text-sm font-semibold shadow-sm transition-colors';
+const BUTTON = 'inline-flex items-center rounded-full px-5 py-2.5 text-sm font-semibold transition';
 
 export const ViewTabs = ({
   t,
@@ -81,7 +59,7 @@ export const ViewTabs = ({
           <a
             href={viewHref(view, language)}
             aria-current={view === current ? 'page' : undefined}
-            className={`${BUTTON} ${view === current ? VIEW_COLOURS[view].on : VIEW_COLOURS[view].off}`}
+            className={`${BUTTON} ${view === current ? ON : OFF}`}
           >
             {t(`admin.attendanceView.view.${view}`)}
           </a>
@@ -92,9 +70,7 @@ export const ViewTabs = ({
           <a
             href={`/attendance/work-sites?lang=${language}`}
             aria-current={current === 'workSites' ? 'page' : undefined}
-            className={`${BUTTON} ${
-              current === 'workSites' ? VIEW_COLOURS.workSites.on : VIEW_COLOURS.workSites.off
-            }`}
+            className={`${BUTTON} ${current === 'workSites' ? ON : OFF}`}
           >
             {t('admin.nav.workSites')}
           </a>

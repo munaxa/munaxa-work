@@ -970,7 +970,7 @@
         "exceptions": "Exceptions",
         "days": "Days",
         "corrections": "Corrections",
-        "setup": "Shifts and rota"
+        "setup": "Shifts and rosters"
       },
       "awaiting": "{count} days changed after they were calculated and need recalculating.",
       "recalculate": "Recalculate now",
@@ -2401,7 +2401,19 @@
       "day": "Day",
       "howSerious": "How serious",
       "open": "Open day",
-      "downloadExcel": "Download Excel"
+      "downloadExcel": "Download Excel",
+      "theDayLead": "Attendance status for the day.",
+      "closeList": "Close",
+      "listUnavailable": "This list could not be read. Try again in a moment.",
+      "listEmpty": "Nobody on this list.",
+      "list": {
+        "expected": "Expected on {day}",
+        "atWork": "At work on {day}",
+        "late": "Late on {day}",
+        "absent": "Absent with no reason yet on {day}",
+        "notYet": "Not in yet on {day}",
+        "missed": "Missed punches in the 2 weeks before {day}"
+      }
     },
     "payrollOverview": {
       "views": "Payroll views",
