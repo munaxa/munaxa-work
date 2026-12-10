@@ -351,3 +351,14 @@ export const hrefIn = (href: string, language: string): string => {
   const base = beforeHash ?? '';
   return `${base}${base.includes('?') ? '&' : '?'}lang=${language}${hash === undefined ? '' : `#${hash}`}`;
 };
+
+/** The icon a menu group wears (10 Dec 2026 menu): the menu icon of the screen it stands for. */
+export const GROUP_ICON: Readonly<Record<string, string>> = {
+  start: 'approvals',
+  people: 'people',
+  time: 'attendance',
+  pay: 'payroll',
+  growth: 'performance',
+  company: 'documents',
+  settings: 'settings',
+};

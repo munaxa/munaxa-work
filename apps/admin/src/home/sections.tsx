@@ -5,6 +5,7 @@ import type { PayrollDashboardView } from '@work/payroll/contracts';
 import type { PendingApprovalView } from '@work/workflow/contracts';
 
 import { apiRead } from '../shell/api-request';
+import { UiIcon } from '../shell/ui-icons';
 import { navIcon } from '../shell/nav-icons';
 import { holds, type SessionProfile } from '../shell/session-profile';
 import type { Translate } from '../shell/locale';
@@ -76,58 +77,6 @@ export const fill = (template: string, values: Readonly<Record<string, number>>)
     (text, [name, value]) => text.replaceAll(`{${name}}`, String(value)),
     template,
   );
-
-const LinkButton = ({
-  href,
-  primary,
-  children,
-}: {
-  readonly href: string;
-  readonly primary?: boolean;
-  readonly children: ReactNode;
-}): ReactNode => (
-  <a
-    href={href}
-    className={
-      primary === true
-        ? 'inline-flex h-10 items-center rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-sm hover:bg-primary/90'
-        : 'inline-flex h-10 items-center rounded-xl border border-border bg-card px-4 text-sm font-medium text-foreground shadow-xs hover:bg-accent'
-    }
-  >
-    {children}
-  </a>
-);
-
-/** The few things an HR administrator starts most days with, each only for a role that can. */
-export const QuickActions = ({
-  t,
-  language,
-  profile,
-}: {
-  readonly t: Translate;
-  readonly language: string;
-  readonly profile: SessionProfile | undefined;
-}): ReactNode => {
-  const actions = [
-    { key: 'addEmployee', href: '/people/hire', permission: 'people.person.manage' },
-    { key: 'newJob', href: '/employment/new', permission: 'employment.employment.manage' },
-    { key: 'payroll', href: '/payroll', permission: 'payroll.read' },
-  ].filter((action) => holds(profile, action.permission));
-  if (actions.length === 0) return null;
-  return (
-    <div className="flex flex-wrap gap-2">
-      {actions.map((action, index) => (
-        <LinkButton
-          key={action.key}
-          href={`${action.href}?lang=${language}`}
-          primary={index === actions.length - 1}
-        >
-          {t(`admin.home.action.${action.key}`)}
-        </LinkButton>
-      ))}
-    </div>
-  );
-};
 
 /**
  * The day in one sentence under the greeting, as the reference puts it ("11 people on the floor
@@ -228,9 +177,12 @@ export const Decisions = ({
 }): ReactNode => {
   if (pending === undefined) return null;
   return (
-    <Card className="flex flex-col gap-2 rounded-2xl p-5">
+    <Card className="work-panel flex flex-col gap-2 rounded-2xl p-5">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="flex items-center gap-2 font-display text-lg font-semibold">
+        <h2 className="flex items-center gap-3 font-display text-lg font-bold">
+          <span aria-hidden="true" className="text-primary">
+            <UiIcon name="clipboardCheck" size={26} />
+          </span>
           {t('admin.home.decisions')}
           {pending.total > 0 ? (
             <span className="rounded-full bg-primary px-2 py-0.5 text-xs font-semibold tabular-nums text-primary-foreground">
@@ -238,12 +190,23 @@ export const Decisions = ({
             </span>
           ) : null}
         </h2>
-        <a href={`/approvals?lang=${language}`} className="text-sm font-medium text-primary">
+        <a
+          href={`/approvals?lang=${language}`}
+          className="shrink-0 whitespace-nowrap text-sm font-medium text-primary"
+        >
           {t('admin.home.allApprovals')}
         </a>
       </div>
       {pending.items.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{t('admin.home.noDecisions')}</p>
+        <div className="flex flex-1 flex-col items-center justify-center gap-3 py-6 text-center">
+          <span
+            aria-hidden="true"
+            className="work-empty-mark inline-flex size-16 items-center justify-center rounded-2xl"
+          >
+            <UiIcon name="clipboardCheck" size={32} />
+          </span>
+          <p className="font-medium">{t('admin.home.noDecisions')}</p>
+        </div>
       ) : (
         <ul className="work-stagger flex flex-col">
           {pending.items.map((step) => (
