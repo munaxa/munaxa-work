@@ -54,11 +54,12 @@ describe('moving a login to a rehired person’s new job', () => {
   });
 
   it('refuses jobs of two different people, an old job still running, or a new job already ended', async () => {
-    for (const overrides of [
+    const cases: Record<string, { personId: string; status: string }>[] = [
       { [NEW]: { personId: 'person-omar', status: 'active' } },
       { [OLD]: { personId: 'person-reem', status: 'active' } },
       { [NEW]: { personId: 'person-reem', status: 'ended' } },
-    ]) {
+    ];
+    for (const overrides of cases) {
       const { service, sent } = stage(overrides);
       await expect(service.move(NEW, OLD)).rejects.toBeInstanceOf(ConflictException);
       expect(sent).toEqual([]);
