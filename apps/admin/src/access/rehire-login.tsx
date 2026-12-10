@@ -30,14 +30,37 @@ interface Paged {
   readonly items?: readonly EmploymentView[];
 }
 
+/** Whether this job could take a login from an older one, and the reader may move it. */
+const couldTake = (
+  employment: EmploymentView,
+  profile: SessionProfile | undefined,
+  login: EmploymentLogin | undefined,
+): boolean =>
+  login?.hasLogin === false &&
+  employment.status !== 'ended' &&
+  holds(profile, LINK_PERMISSION) &&
+  holds(profile, LOGIN_PERMISSION);
+
+/** The login of one ended job, when it still belongs to a sign-in that has not ended. */
+const movableLogin = async (job: EmploymentView): Promise<RehireSource | undefined> => {
+  const held = await apiRead<EmploymentLogin>(
+    `/identity/employments/${encodeURIComponent(job.employmentId)}/login`,
+  );
+  if (held?.hasLogin !== true || held.membershipStatus === 'ended') return undefined;
+  return {
+    employmentId: job.employmentId,
+    employmentNumber: job.employmentNumber,
+    signsInAs: held.email ?? held.employeeNumber ?? job.employmentNumber,
+  };
+};
+
 /** The person's most recent ended job that still has a login, when this job could take it. */
 export const loadRehireSource = async (
   employment: EmploymentView,
   profile: SessionProfile | undefined,
   login: EmploymentLogin | undefined,
 ): Promise<RehireSource | undefined> => {
-  if (login?.hasLogin !== false || employment.status === 'ended') return undefined;
-  if (!holds(profile, LINK_PERMISSION) || !holds(profile, LOGIN_PERMISSION)) return undefined;
+  if (!couldTake(employment, profile, login)) return undefined;
   const jobs = await apiRead<Paged>(
     `/employments?personId=${encodeURIComponent(employment.personId)}&page=1&size=100`,
   );
@@ -45,16 +68,8 @@ export const loadRehireSource = async (
     .filter((job) => job.status === 'ended' && job.employmentId !== employment.employmentId)
     .sort((left, right) => (right.endDate ?? '').localeCompare(left.endDate ?? ''));
   for (const job of ended.slice(0, 5)) {
-    const held = await apiRead<EmploymentLogin>(
-      `/identity/employments/${encodeURIComponent(job.employmentId)}/login`,
-    );
-    if (held?.hasLogin === true && held.membershipStatus !== 'ended') {
-      return {
-        employmentId: job.employmentId,
-        employmentNumber: job.employmentNumber,
-        signsInAs: held.email ?? held.employeeNumber ?? job.employmentNumber,
-      };
-    }
+    const source = await movableLogin(job);
+    if (source !== undefined) return source;
   }
   return undefined;
 };
