@@ -4,7 +4,16 @@ import { useId, useState, type ReactNode } from 'react';
 import { useAppShell } from '@munaxa/ui';
 
 import { navIcon } from './nav-icons';
-import { CURRENT, Chevron, IDLE, ROW, useOpenFolders } from './rail-parts';
+import {
+  CURRENT,
+  Chevron,
+  IDLE,
+  ROW,
+  useOpenFolders,
+  type RailGroup,
+  type RailItem,
+  type RailLabels,
+} from './rail-parts';
 import { RailGroupView } from './rail-group';
 
 /**
@@ -24,27 +33,7 @@ import { RailGroupView } from './rail-group';
  * - **Every count is the server's**, passed in; the rail only draws it.
  */
 
-export interface RailItem {
-  readonly key: string;
-  readonly href: string;
-  readonly label: string;
-  readonly current: boolean;
-  readonly setup?: boolean;
-  readonly badge?: number;
-  readonly children?: readonly RailItem[];
-}
-
-export interface RailGroup {
-  readonly key: string;
-  readonly title?: string;
-  readonly items: readonly RailItem[];
-}
-
-export interface RailLabels {
-  readonly navigation: string;
-  readonly open: string;
-  readonly setup: string;
-}
+export type { RailGroup, RailItem, RailLabels } from './rail-parts';
 
 const Count = ({ value, tone }: { readonly value: number; readonly tone?: string }): ReactNode =>
   value > 0 ? (

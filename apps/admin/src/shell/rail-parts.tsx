@@ -7,6 +7,28 @@ import { useEffect, useState, type ReactNode } from 'react';
  * the folders a person opened, remembered in this browser.
  */
 
+export interface RailItem {
+  readonly key: string;
+  readonly href: string;
+  readonly label: string;
+  readonly current: boolean;
+  readonly setup?: boolean;
+  readonly badge?: number;
+  readonly children?: readonly RailItem[];
+}
+
+export interface RailGroup {
+  readonly key: string;
+  readonly title?: string;
+  readonly items: readonly RailItem[];
+}
+
+export interface RailLabels {
+  readonly navigation: string;
+  readonly open: string;
+  readonly setup: string;
+}
+
 export const ROW =
   'group flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 export const IDLE = 'text-muted-foreground hover:bg-muted hover:text-foreground';
