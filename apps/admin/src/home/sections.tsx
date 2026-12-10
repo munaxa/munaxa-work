@@ -78,58 +78,6 @@ export const fill = (template: string, values: Readonly<Record<string, number>>)
     template,
   );
 
-const LinkButton = ({
-  href,
-  primary,
-  children,
-}: {
-  readonly href: string;
-  readonly primary?: boolean;
-  readonly children: ReactNode;
-}): ReactNode => (
-  <a
-    href={href}
-    className={
-      primary === true
-        ? 'inline-flex h-10 items-center rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-sm hover:bg-primary/90'
-        : 'inline-flex h-10 items-center rounded-xl border border-border bg-card px-4 text-sm font-medium text-foreground shadow-xs hover:bg-accent'
-    }
-  >
-    {children}
-  </a>
-);
-
-/** The few things an HR administrator starts most days with, each only for a role that can. */
-export const QuickActions = ({
-  t,
-  language,
-  profile,
-}: {
-  readonly t: Translate;
-  readonly language: string;
-  readonly profile: SessionProfile | undefined;
-}): ReactNode => {
-  const actions = [
-    { key: 'addEmployee', href: '/people/hire', permission: 'people.person.manage' },
-    { key: 'newJob', href: '/employment/new', permission: 'employment.employment.manage' },
-    { key: 'payroll', href: '/payroll', permission: 'payroll.read' },
-  ].filter((action) => holds(profile, action.permission));
-  if (actions.length === 0) return null;
-  return (
-    <div className="flex flex-wrap gap-2">
-      {actions.map((action, index) => (
-        <LinkButton
-          key={action.key}
-          href={`${action.href}?lang=${language}`}
-          primary={index === actions.length - 1}
-        >
-          {t(`admin.home.action.${action.key}`)}
-        </LinkButton>
-      ))}
-    </div>
-  );
-};
-
 /**
  * The day in one sentence under the greeting, as the reference puts it ("11 people on the floor
  * right now · …"). Built only from what was read: a figure that was not answered is left out of the
