@@ -313,7 +313,8 @@
       "own_request_in_future": "The time of the missed punch cannot be in the future.",
       "own_request_already_open": "You have already asked HR to fix this punch. Wait for HR's answer.",
       "own_request_monthly_limit": "You have used all your requests to fix a punch for this month.",
-      "employment_not_in_force": "You were not employed on that day."
+      "employment_not_in_force": "You were not employed on that day.",
+      "own_employment_unknown": "Your own employment could not be checked just now, so this was not decided. Try again in a moment."
     },
     "roster": {
       "holiday": "Holiday",

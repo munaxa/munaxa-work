@@ -24,7 +24,7 @@ import {
   writeCorrectionEvent,
 } from './correction-event.js';
 import { AttendancePermissions } from './attendance-permissions.js';
-import { noAttendanceAudience } from './attendance-audience-port.js';
+import { ownEmploymentForCheck } from './attendance-audience-port.js';
 import { recalculateOwnDay } from './own-day-now.js';
 import type { AttendanceDependencies } from './attendance-dependencies.js';
 
@@ -126,7 +126,9 @@ export const decideCorrectionHandler = (
   handle: async (command) => {
     // The decider's own employment, read before the transaction like the direct fix does: an HR
     // officer never decides a correction to their own day, whoever asked for it (owner, 10 Dec).
-    const decidersOwn = await (dependencies.audience ?? noAttendanceAudience).ownEmployment();
+    const decidersOwn = await ownEmploymentForCheck(dependencies.audience);
+
+    if (decidersOwn === null) return refusedBy<CorrectionAffected>(ownDayUnknown);
 
     let decidedDay: { employmentId: string; attendanceDate: string } | undefined;
     const outcome = await dependencies.unitOfWork.execute(
@@ -179,6 +181,12 @@ export const decideCorrectionHandler = (
     return outcome;
   },
 });
+
+/** Who the decider is could not be read, so their own day cannot be ruled out (review L-2). */
+export const ownDayUnknown = {
+  reason: 'own_employment_unknown',
+  messageKey: 'attendance.rejection.own_employment_unknown',
+} as const;
 
 /** Deciding a correction to one's own day, whoever asked for it. */
 export const ownDay = {

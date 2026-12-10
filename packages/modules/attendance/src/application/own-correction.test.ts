@@ -162,6 +162,35 @@ describe('Asking HR to fix a missed punch (self-service)', () => {
     expect(failureOf(ownDay)).toContain('correction_own_day');
   });
 
+  it('refuses a decision when who the decider is cannot be read (review L-2)', async () => {
+    const { admin, as, stores } = setUp();
+
+    const mine = await asActor(TENANT_A, EMPLOYEE, async () =>
+      anAssignedEmployment(admin, await aConfiguredSchedule(admin)),
+    );
+    testClock.value = tuesdayMorning;
+    const asked = await asActor(TENANT_A, EMPLOYEE, () =>
+      send<CorrectionAffected>(as(mine), askCommand()),
+    );
+    const outage = harnessWithStores(TENANT_A, stores, ALL, {
+      employment: new FakeEmployment(),
+      leave: new FakeLeave(),
+      audience: {
+        ownEmployment: () => Promise.resolve(undefined),
+        ownEmploymentChecked: () => Promise.resolve(null),
+      },
+    });
+    const decided = await asActor(TENANT_A, HR, () =>
+      send(outage, {
+        commandName: 'attendance.decide-correction',
+        correctionId: idOf(asked),
+        approve: true,
+        expectedVersion: 1,
+      }),
+    );
+    expect(failureOf(decided)).toContain('own_employment_unknown');
+  });
+
   it('allows only the last seven days, past times, one open request per punch and five a month', async () => {
     const { admin, as } = setUp();
 

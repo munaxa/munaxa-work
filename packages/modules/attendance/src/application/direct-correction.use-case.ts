@@ -6,8 +6,13 @@ import type { EventKind } from '../domain/attendance-vocabulary.js';
 import { currentActor, currentTenant, notFound, refusedBy } from './attendance-context.js';
 import { AttendancePermissions } from './attendance-permissions.js';
 import type { AttendanceDependencies } from './attendance-dependencies.js';
-import { noAttendanceAudience } from './attendance-audience-port.js';
-import { isDayLocked, lockedDay, type CorrectionAffected } from './correction.use-case.js';
+import { ownEmploymentForCheck } from './attendance-audience-port.js';
+import {
+  isDayLocked,
+  lockedDay,
+  ownDayUnknown,
+  type CorrectionAffected,
+} from './correction.use-case.js';
 import {
   correctionTimeFits,
   markDayStale,
@@ -49,8 +54,9 @@ export const correctDirectlyHandler = (
   permission: AttendancePermissions.correctionDirect,
 
   handle: async (command) => {
-    const own = await (dependencies.audience ?? noAttendanceAudience).ownEmployment();
+    const own = await ownEmploymentForCheck(dependencies.audience);
 
+    if (own === null) return refusedBy<CorrectionAffected>(ownDayUnknown);
     if (own !== undefined && own === command.employmentId) {
       return refusedBy<CorrectionAffected>({
         reason: 'correction_own_day',
