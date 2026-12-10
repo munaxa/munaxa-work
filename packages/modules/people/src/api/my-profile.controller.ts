@@ -1,7 +1,9 @@
-import { Controller, Get } from '@nestjs/common';
+import { Controller, Get, StreamableFile } from '@nestjs/common';
 import { ApiForbiddenResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 
+import type { ReadMyPhoto } from '../application/my-photo.query.js';
 import type { ReadMyProfile } from '../application/my-profile.query.js';
+import type { PersonPhotoFile } from '../application/photo.use-case.js';
 
 import { PeopleDispatcher } from './people-dispatcher.js';
 import { unwrapOrThrow } from './handler-result.js';
@@ -29,5 +31,19 @@ export class MyProfileController {
     return unwrapOrThrow(
       await this.dispatcher.ask<unknown, ReadMyProfile>({ queryName: 'people.my-profile' }),
     );
+  }
+
+  @Get('photo')
+  @ApiOperation({ summary: 'My own photo, as an image (owner pick 10 Dec 2026)' })
+  @ApiOkResponse({ description: 'image/jpeg or image/png. 404 when HR has added none.' })
+  public async photo(): Promise<StreamableFile> {
+    const photo = unwrapOrThrow(
+      await this.dispatcher.ask<PersonPhotoFile, ReadMyPhoto>({ queryName: 'people.my-photo' }),
+    );
+    return new StreamableFile(Buffer.from(photo.content), {
+      type: photo.mediaType,
+      length: photo.content.byteLength,
+      disposition: 'inline; filename="photo"',
+    });
   }
 }

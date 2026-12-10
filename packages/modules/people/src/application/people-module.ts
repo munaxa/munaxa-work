@@ -17,6 +17,7 @@ import {
   withdrawCapabilityHandler,
 } from './profile.use-case.js';
 import { readPersonProfileHandler } from './profile.query.js';
+import { readMyPhotoHandler } from './my-photo.query.js';
 import { readMyProfileHandler } from './my-profile.query.js';
 import { readPersonPhotoHandler, uploadPersonPhotoHandler } from './photo.use-case.js';
 import {
@@ -134,6 +135,7 @@ const queriesOf = (dependencies: PeopleDependencies): readonly QueryHandler<Quer
     // A person's own record (the Work app's "My profile"), behind `people.read-own`, resolved on
     // the server.
     readMyProfileHandler(dependencies),
+    readMyPhotoHandler(dependencies),
     listDuplicatesHandler(dependencies),
     exportPeopleHandler(dependencies),
   ] as readonly QueryHandler<Query, unknown>[];

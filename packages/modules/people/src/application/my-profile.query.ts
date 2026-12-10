@@ -6,6 +6,8 @@ import type { PersonContactState } from '../domain/person-contact.js';
 import type { PersonEmergencyContactState } from '../domain/person-emergency-contact.js';
 import type { PersonHistoryState } from '../domain/person-history.js';
 
+import { photoIdOf } from '../domain/person-photo.js';
+
 import { noPeopleAudience } from './people-audience-port.js';
 import { PeoplePermissions } from './people-permissions.js';
 import { personView } from './people-views.js';
@@ -76,6 +78,8 @@ export interface MyProfileView {
   /** False when this sign-in is not linked to an employment: the app says so instead of an empty page. */
   readonly linked: boolean;
   readonly personNumber?: string;
+  /** Whether HR put a photo on the record; the app then reads it from `/me/profile/photo`. */
+  readonly hasPhoto?: boolean;
   readonly legalName?: LocalizedName;
   readonly preferredName?: LocalizedName;
   readonly contacts: readonly OwnContactView[];
@@ -105,7 +109,7 @@ const inForce = (
   (row.effectiveTo === undefined || row.effectiveTo.getTime() > now.getTime());
 
 /** Whose profile this is, from the audience port only. Any failure is nobody. */
-const ownPerson = async (dependencies: PeopleDependencies): Promise<string | undefined> => {
+export const ownPerson = async (dependencies: PeopleDependencies): Promise<string | undefined> => {
   try {
     return await (dependencies.audience ?? noPeopleAudience).ownPerson();
   } catch {
@@ -156,6 +160,7 @@ export const readMyProfileHandler = (
       return success({
         linked: true,
         personNumber: view.personNumber,
+        hasPhoto: photoIdOf(person.photoDocumentId) !== undefined,
         legalName: view.legalName,
         ...(view.preferredName === undefined ? {} : { preferredName: view.preferredName }),
         contacts: contacts.map(ownContact),

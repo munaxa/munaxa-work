@@ -86,8 +86,43 @@ export const useEmploymentNumber = async (
   employmentId: string,
 ): Promise<Record<string, unknown>> => {
   const employeeNumber = await employmentNumberOf(calls.dispatcher, employmentId);
+  const holder = await holderOf(calls.dispatcher, employmentId);
+  const set = await calls.identity.setEmployeeNumber(
+    calls.call,
+    holder.platformUserId,
+    employeeNumber,
+  );
+  calls.record('employee-number', employmentId, set.changed ? 'set' : 'unchanged');
+  return { employmentId, membershipId: holder.membershipId, employeeNumber, changed: set.changed };
+};
+
+/**
+ * Undo: the job's login stops signing in with an employee number (owner pick 10 Dec 2026, "Undo
+ * employee number"). Only a login that also has an email address: Identity refuses
+ * `work.employee_number_required` for one without, whose number is its only sign-in name.
+ */
+export const stopEmploymentNumber = async (
+  calls: NumberCalls,
+  employmentId: string,
+): Promise<Record<string, unknown>> => {
+  const holder = await holderOf(calls.dispatcher, employmentId);
+  const set = await calls.identity.setEmployeeNumber(calls.call, holder.platformUserId, null);
+  calls.record('employee-number', employmentId, set.changed ? 'removed' : 'unchanged');
+  return {
+    employmentId,
+    membershipId: holder.membershipId,
+    employeeNumber: null,
+    changed: set.changed,
+  };
+};
+
+/** Who holds this job's login; 404 `work.employment_has_no_login` when nobody does. */
+const holderOf = async (
+  dispatcher: IdentityDispatcher,
+  employmentId: string,
+): Promise<EmploymentLoginEntry> => {
   const holder = unwrapOrThrow(
-    await calls.dispatcher.ask<EmploymentLoginEntry | null, EmploymentLogin>({
+    await dispatcher.ask<EmploymentLoginEntry | null, EmploymentLogin>({
       queryName: 'identity.employment-login',
       employmentId,
     }),
@@ -98,13 +133,7 @@ export const useEmploymentNumber = async (
       code: 'work.employment_has_no_login',
     });
   }
-  const set = await calls.identity.setEmployeeNumber(
-    calls.call,
-    holder.platformUserId,
-    employeeNumber,
-  );
-  calls.record('employee-number', employmentId, set.changed ? 'set' : 'unchanged');
-  return { employmentId, membershipId: holder.membershipId, employeeNumber, changed: set.changed };
+  return holder;
 };
 
 /**
@@ -164,6 +193,14 @@ export class EmployeeNumberLoginsService {
   ): Promise<Record<string, unknown>> {
     // Member administrators only (review of F5, L-3): a number is one more sign-in name.
     return useEmploymentNumber(await this.calls(request, MANAGE), employmentId);
+  }
+
+  public async stopEmploymentNumber(
+    request: Request,
+    employmentId: string,
+  ): Promise<Record<string, unknown>> {
+    // The same administrators who give one (review of F5, L-3).
+    return stopEmploymentNumber(await this.calls(request, MANAGE), employmentId);
   }
 
   private async calls(request: Request, permission: string): Promise<NumberCalls> {

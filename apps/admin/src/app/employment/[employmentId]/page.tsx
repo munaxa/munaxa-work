@@ -31,6 +31,7 @@ import { Isolated, Status } from '../../../employment/record-frame';
 import { ManageEmployment, manageChoices } from '../../../employment/manage';
 import { AddLoginCard } from '../../../access/login-sections';
 import { loadEmploymentLogin } from '../../../access/sign-ins';
+import { RehireLoginCard, loadRehireSource } from '../../../access/rehire-login';
 import { StatutoryLink } from '../../../payroll/statutory-form';
 import { AccessState } from '../../../shell/access-state';
 import { FlashBanner } from '../../../shell/form-kit';
@@ -235,12 +236,14 @@ const OverviewActions = ({
   employment,
   choices,
   login,
+  rehire,
 }: {
   readonly context: Awaited<ReturnType<typeof pageContext>>;
   readonly language: Language;
   readonly employment: EmploymentView;
   readonly choices: Awaited<ReturnType<typeof manageChoices>>;
   readonly login: Awaited<ReturnType<typeof loadEmploymentLogin>>;
+  readonly rehire: Awaited<ReturnType<typeof loadRehireSource>>;
 }): ReactNode => (
   <>
     <ManageEmployment
@@ -250,15 +253,25 @@ const OverviewActions = ({
       back={context.back}
       choices={choices}
     />
-    {/* C-1: the employee's own sign-in, from the job it belongs to (munaxa-work#73). */}
-    <AddLoginCard
-      t={context.t}
-      language={language}
-      employment={employment}
-      profile={context.profile}
-      login={login}
-      back={context.back}
-    />
+    {/* C-1: the employee's own sign-in, from the job it belongs to (munaxa-work#73); a rehired
+        person's login from their old job moves here instead (owner pick 10 Dec 2026). */}
+    {rehire === undefined ? (
+      <AddLoginCard
+        t={context.t}
+        language={language}
+        employment={employment}
+        profile={context.profile}
+        login={login}
+        back={context.back}
+      />
+    ) : (
+      <RehireLoginCard
+        t={context.t}
+        employmentId={employment.employmentId}
+        source={rehire}
+        back={context.back}
+      />
+    )}
     <StatutoryLink
       t={context.t}
       language={language}
@@ -290,6 +303,8 @@ const EmployeeRecordPage = async ({ params, searchParams }: PageProps): Promise<
     manageChoices(context.profile, language),
     loadEmploymentLogin(employment.employmentId, context.profile),
   ]);
+  const rehire =
+    tab === 'overview' ? await loadRehireSource(employment, context.profile, login) : undefined;
   const access: ApiState = answeredNothing(record)
     ? await accessOf(`/employments/${encodeURIComponent(employmentId)}/history`)
     : 'ok';
@@ -322,6 +337,7 @@ const EmployeeRecordPage = async ({ params, searchParams }: PageProps): Promise<
             employment={employment}
             choices={choices}
             login={login}
+            rehire={rehire}
           />
         )}
 

@@ -229,6 +229,19 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// The photo HR put on this person's record (owner pick, 10 Dec 2026), or null: initials then.
+  Uint8List? ownPhoto;
+
+  /// Read again with the profile, so a photo HR changed shows after a pull to refresh.
+  Future<void> loadOwnPhoto() async {
+    if (!canSeeOwnProfile) return;
+    final result = await api.bytes('/me/profile/photo');
+    final next = result is ApiOk<Uint8List> && result.value.isNotEmpty ? result.value : null;
+    if (next == null && ownPhoto == null) return;
+    ownPhoto = next;
+    notifyListeners();
+  }
+
   Future<void> loadProfile() async {
     profileFailed = false;
     final result = await api.get('/session/me', SessionProfile.from);
@@ -254,6 +267,7 @@ class AppState extends ChangeNotifier {
     }
     notifyListeners();
     if (profile != null) unawaited(_startPush());
+    unawaited(loadOwnPhoto());
     if (punches.pending.isNotEmpty) {
       await punches.flush();
       notifyListeners();
@@ -430,6 +444,7 @@ class AppState extends ChangeNotifier {
     await store.setPreference(_lockKey, null);
     profile = null;
     me = null;
+    ownPhoto = null;
     noCompany = false;
     await session.signOut();
     notifyListeners();

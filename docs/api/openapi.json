@@ -3326,6 +3326,45 @@
         },
         "summary": "Let this job's login sign in with the job's employment number too (ADR-0083)",
         "tags": ["identity"]
+      },
+      "delete": {
+        "operationId": "EmployeeNumberLoginsController_stopEmploymentNumber_v1",
+        "parameters": [
+          { "name": "employmentId", "required": true, "in": "path", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "`{ employmentId, membershipId, employeeNumber: null, changed }`"
+          },
+          "403": { "description": "Requires the permission named, or `work.mfa_required`." }
+        },
+        "summary": "Undo: this job's login stops signing in with an employee number; it keeps its email (owner pick 10 Dec 2026)",
+        "tags": ["identity"]
+      }
+    },
+    "/api/v1/identity/employments/{employmentId}/login/move-from/{fromEmploymentId}": {
+      "post": {
+        "operationId": "EmployeeLoginRehireController_move_v1",
+        "parameters": [
+          {
+            "name": "employmentId",
+            "required": true,
+            "in": "path",
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "fromEmploymentId",
+            "required": true,
+            "in": "path",
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": { "description": "`{ membershipId, linkId, membershipStatus }`" },
+          "403": { "description": "Requires `identity.employment-link.manage`." }
+        },
+        "summary": "Rehire: move the login of the person's ended job to their new job (owner pick 10 Dec 2026)",
+        "tags": ["identity"]
       }
     },
     "/api/v1/identity/employments/{linkId}": {
@@ -6523,6 +6562,18 @@
           "403": { "description": "The caller lacks people.read-own." }
         },
         "summary": "My name, contact details, addresses, emergency contacts and history",
+        "tags": ["self-service"]
+      }
+    },
+    "/api/v1/me/profile/photo": {
+      "get": {
+        "operationId": "MyProfileController_photo_v1",
+        "parameters": [],
+        "responses": {
+          "200": { "description": "image/jpeg or image/png. 404 when HR has added none." },
+          "403": { "description": "The caller lacks people.read-own." }
+        },
+        "summary": "My own photo, as an image (owner pick 10 Dec 2026)",
         "tags": ["self-service"]
       }
     },
