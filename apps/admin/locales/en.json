@@ -1035,6 +1035,30 @@
       "approveAll": "Approve all {count}"
     },
     "person": {
+      "manage": {
+        "title": "Manage this person",
+        "lead": "Their jobs and how each one signs in. Open a job to give or change its login, a setup code or the employment number; open Roles and access to change what they can do.",
+        "noJobs": "No job yet.",
+        "job": "Job",
+        "state": "State",
+        "signsIn": "Signs in as",
+        "noLogin": "No login",
+        "roles": "Roles and access",
+        "anotherJob": "Give another job",
+        "rehire": "Hire again (give a new job)",
+        "rehireHint": "Then open the new job: their old login moves to it with one button.",
+        "jobStatus": {
+          "draft": "Draft",
+          "pending_approval": "Waiting for approval",
+          "active": "Active",
+          "suspended": "Suspended",
+          "ended": "Ended"
+        },
+        "signIn": {
+          "suspended": "Sign-in suspended",
+          "ended": "Sign-in ended"
+        }
+      },
       "photo": "Photo",
       "photoLead": "A JPEG or PNG of at most 1 MB. It shows on their profile and in the employee list.",
       "photoSave": "Save photo",
