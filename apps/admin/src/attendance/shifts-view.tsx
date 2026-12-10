@@ -21,7 +21,7 @@ import {
   STATUS_TONE,
 } from './setup-data';
 import { RotasPanel } from './rotas-panel';
-import { Choose, FilterRow, Head, ListPanel, Pill, type PillTone } from './view-frame';
+import { Choose, FilterRow, Head, ListPanel, NewButton, Pill, type PillTone } from './view-frame';
 
 /**
  * Attendance > Shifts and rota (owner mockup, 10 Dec 2026), in the look every Attendance view
@@ -119,23 +119,6 @@ const PartSwitch = ({
       </a>
     ))}
   </nav>
-);
-
-/** A filled button that opens a form. */
-export const NewButton = ({
-  href,
-  label,
-}: {
-  readonly href: string;
-  readonly label: string;
-}): ReactNode => (
-  <a
-    href={href}
-    className="inline-flex h-12 items-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold whitespace-nowrap text-primary-foreground hover:bg-primary/90"
-  >
-    <UiIcon name="plus" size={18} />
-    {label}
-  </a>
 );
 
 const SearchBox = ({ t, q }: AttendanceProps & { readonly q: string | undefined }): ReactNode => (

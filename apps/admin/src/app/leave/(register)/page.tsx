@@ -10,7 +10,7 @@ import { namesOf } from '../../../leave/frame';
 import { LeaveShell, LeaveTop, loadLeaveTiles, type LeaveTab } from '../../../leave/leave-frame';
 import { leaveTranslator, type Language } from '../../../leave/locale';
 import { loadRequestsList, RequestsView, type RequestsList } from '../../../leave/requests-view';
-import { NewButton } from '../../../attendance/shifts-view';
+import { NewButton } from '../../../attendance/view-frame';
 import { apiRead } from '../../../shell/api-request';
 import { jobLookup, jobPeople, type JobPerson } from '../../../shell/choices';
 import { InlineAction } from '../../../shell/form-kit';

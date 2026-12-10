@@ -11,7 +11,6 @@ import {
   type Language,
 } from '../../attendance/locale';
 import { chosenDate, DayStepper } from '../../attendance/overview';
-import { RegisterBoundaries } from '../../attendance/register';
 import { AttendanceBody, loadView } from '../../attendance/view-body';
 import { viewOf, type View } from '../../attendance/workspace';
 import { AccessState } from '../../shell/access-state';
@@ -167,7 +166,6 @@ const AttendancePage = async ({ searchParams }: PageProps): Promise<ReactNode> =
           }}
         />
       )}
-      {view === 'setup' ? <RegisterBoundaries t={t} /> : null}
     </div>
   );
 };

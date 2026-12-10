@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { writeXlsx } from '../reports/xlsx';
 
-import { codeOf } from './definition-actions';
+import { codeOf } from './definition-codes';
 import { punchRowsOf, rotaRowsOf } from './import-rows';
 import { templateOf } from './import-template';
 import { excelDate, excelTime, readSheet } from './sheet-read';

@@ -1002,7 +1002,7 @@
         "exceptions": "Exceptions",
         "days": "Days",
         "corrections": "Corrections",
-        "setup": "Shifts and rosters",
+        "setup": "Shifts and rota",
         "overtime": "Overtime and work from home"
       },
       "awaiting": "{count} days changed after they were calculated and need recalculating.",

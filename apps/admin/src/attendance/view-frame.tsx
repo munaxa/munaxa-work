@@ -391,3 +391,20 @@ export const RowActions = ({
     </span>
   </td>
 );
+
+/** A filled button that opens a form. */
+export const NewButton = ({
+  href,
+  label,
+}: {
+  readonly href: string;
+  readonly label: string;
+}): ReactNode => (
+  <a
+    href={href}
+    className="inline-flex h-12 items-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold whitespace-nowrap text-primary-foreground hover:bg-primary/90"
+  >
+    <UiIcon name="plus" size={18} />
+    {label}
+  </a>
+);

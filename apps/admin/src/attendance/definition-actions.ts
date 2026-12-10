@@ -7,6 +7,7 @@ import { apiSend, type WriteOutcome } from '../shell/api-write';
 import { backOf, bilingual, many, optionalNumber, text } from '../shell/form-data';
 import { finish, refuse } from '../shell/form-result';
 
+import { codeOf } from './definition-codes';
 import { COMPANY_ZONE } from './exact';
 
 /**
@@ -22,16 +23,6 @@ import { COMPANY_ZONE } from './exact';
 
 const CLOCK = /^([01]\d|2[0-3]):[0-5]\d$/u;
 const KINDS = new Set(['fixed', 'flexible', 'night']);
-
-/** A code Attendance accepts (`a-z`, `0-9` and dashes), from a name. */
-export const codeOf = (name: string, suffix: string): string => {
-  const base = name
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/gu, '-')
-    .replace(/^-+|-+$/gu, '')
-    .slice(0, 40);
-  return `${base === '' ? 'item' : base}-${suffix}`;
-};
 
 const suffix = (): string => crypto.randomUUID().slice(0, 6);
 
