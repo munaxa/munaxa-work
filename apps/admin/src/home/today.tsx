@@ -4,6 +4,7 @@ import type { AttendanceDashboardView } from '@work/attendance/contracts';
 
 import { navIcon } from '../shell/nav-icons';
 import type { Translate } from '../shell/locale';
+import { UiIcon, type UiIconName } from '../shell/ui-icons';
 import { fill } from './sections';
 
 /**
@@ -111,7 +112,7 @@ const DayBar = ({
   </div>
 );
 
-/** A small labelled count that counts up into place. */
+/** A tinted count that counts up into place, as the mockup's four tiles under the bar. */
 const MiniFigure = ({
   label,
   value,
@@ -120,29 +121,22 @@ const MiniFigure = ({
 }: {
   readonly label: string;
   readonly value: number;
-  readonly tone?: 'warning' | 'danger';
+  readonly tone: 'rose' | 'amber' | 'red' | 'muted';
   readonly href?: string;
 }): ReactNode => {
   const body = (
     <>
-      <span className="text-xs text-muted-foreground">{label}</span>
-      <span
-        className={[
-          'font-display text-2xl font-semibold tabular-nums',
-          tone === 'warning' && value > 0 ? 'text-warning-strong' : '',
-          tone === 'danger' && value > 0 ? 'text-destructive-strong' : '',
-        ].join(' ')}
-      >
+      <span className="font-display text-2xl font-bold tabular-nums text-[var(--work-ink,var(--foreground))]">
         <CountUp value={value} durationMs={900} />
       </span>
+      <span className="text-xs font-medium text-foreground/80">{label}</span>
     </>
   );
-  const frame =
-    'flex flex-col gap-0.5 rounded-xl border border-border bg-background/60 px-3 py-2.5';
+  const frame = `flex flex-col items-center gap-0.5 rounded-xl px-2 py-3 text-center ${tone === 'muted' ? 'bg-muted' : `work-tone-${tone}`}`;
   return href === undefined ? (
     <div className={frame}>{body}</div>
   ) : (
-    <a href={href} className={`${frame} work-lift hover:border-primary/40`}>
+    <a href={href} className={`${frame} work-lift`}>
       {body}
     </a>
   );
@@ -151,13 +145,22 @@ const MiniFigure = ({
 /** A card's heading with an optional "open" link at the end. */
 export const CardHeading = ({
   title,
+  icon,
   action,
 }: {
   readonly title: string;
+  readonly icon?: UiIconName;
   readonly action?: { readonly href: string; readonly label: string };
 }): ReactNode => (
   <div className="flex items-center justify-between gap-2">
-    <h2 className="font-display text-lg font-semibold">{title}</h2>
+    <h2 className="flex items-center gap-3 font-display text-lg font-bold">
+      {icon === undefined ? null : (
+        <span aria-hidden="true" className="text-primary">
+          <UiIcon name={icon} size={26} />
+        </span>
+      )}
+      {title}
+    </h2>
     {action === undefined ? null : (
       <a
         href={action.href}
@@ -196,24 +199,24 @@ const DayDetail = ({
     {attendance.expected > 0 ? (
       <DayBar t={t} segments={segments} total={attendance.expected} />
     ) : null}
-    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-      <MiniFigure label={t('admin.home.figure.late')} value={attendance.late} tone="warning" />
+    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4">
+      <MiniFigure
+        label={t('admin.home.figure.missedPunches')}
+        value={attendance.missedPunches ?? 0}
+        tone="rose"
+        href={`/attendance?view=exceptions&lang=${language}`}
+      />
+      <MiniFigure label={t('admin.home.figure.late')} value={attendance.late} tone="amber" />
       <MiniFigure
         label={t('admin.home.figure.exceptions')}
         value={attendance.openExceptions}
-        tone="danger"
+        tone="red"
         href={`/attendance?view=exceptions&lang=${language}`}
       />
       <MiniFigure
         label={t('admin.home.figure.absent')}
         value={attendance.absencePendingExplanation}
-        tone="warning"
-      />
-      <MiniFigure
-        label={t('admin.home.figure.missedPunches')}
-        value={attendance.missedPunches ?? 0}
-        tone="danger"
-        href={`/attendance?view=exceptions&lang=${language}`}
+        tone="muted"
       />
     </div>
   </div>
@@ -246,9 +249,10 @@ export const TodayCard = ({
     { key: 'notYet', value: notYet, className: 'bg-muted-foreground/30' },
   ];
   return (
-    <Card className="flex flex-col gap-5 rounded-2xl p-5">
+    <Card className="work-panel flex flex-col gap-4 rounded-2xl p-5">
       <CardHeading
         title={t('admin.home.todayAtWork')}
+        icon="clock"
         action={{ href: `/attendance?lang=${language}`, label: t('admin.home.openAttendance') }}
       />
       <div className="flex flex-1 flex-col items-center gap-6 sm:flex-row sm:items-center">

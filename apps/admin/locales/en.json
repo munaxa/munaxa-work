@@ -25,7 +25,15 @@
       "account": "Account",
       "openFolder": "Show or hide",
       "setupScreen": "Setup",
-      "onThisPage": "On this page"
+      "onThisPage": "On this page",
+      "adminBadge": "Admin",
+      "alerts": "Alerts",
+      "alertsNone": "Nothing is waiting for you.",
+      "alert": {
+        "approvals": "Waiting for your decision",
+        "attendance": "Attendance to fix",
+        "leave": "Leave requests waiting"
+      }
     },
     "group": {
       "start": "Your work",
@@ -155,7 +163,10 @@
         "stale": "Runs to recalculate",
         "finalized": "Finished this month",
         "open": "Open payroll"
-      }
+      },
+      "bannerTitle": "Admin Home",
+      "bannerLead": "Manage people, requests and company settings.",
+      "quickAccess": "Quick access"
     },
     "record": {
       "title": "Employee record",
@@ -218,7 +229,8 @@
       "onlyRecruitmentRaises": "Job openings come here for approval. Leave requests are approved on the Leave screen.",
       "nothingExpires": "Approvals don't expire and no reminders are sent automatically.",
       "portVocabulary": "The same approval, as the requesting screen shows it.",
-      "decisions": "Decisions"
+      "decisions": "Decisions",
+      "nothingWaitingLead": "When requests need your approval, they will appear here."
     },
     "access": {
       "signIn": "Sign in",
@@ -565,7 +577,14 @@
       "started": "Started",
       "status": "Status",
       "actions": "Actions",
-      "jobEnded": "Left"
+      "jobEnded": "Left",
+      "title": "Employees",
+      "job": "Job",
+      "allDepartments": "All departments",
+      "allStatuses": "All statuses",
+      "openProfile": "Open profile",
+      "openJob": "Open job",
+      "aboutRecords": "About person records"
     },
     "problem": {
       "signedOut": "Your session has ended. Sign in again and try once more.",

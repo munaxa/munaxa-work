@@ -31,8 +31,8 @@ export const PayrollCard = ({
     { key: 'finalized', value: payroll.finalizedThisMonth },
   ];
   return (
-    <Card className="flex flex-col gap-4 rounded-2xl p-5">
-      <CardHeading title={t('admin.home.payroll.title')} />
+    <Card className="work-panel flex flex-col gap-4 rounded-2xl p-5">
+      <CardHeading title={t('admin.home.payroll.title')} icon="layers" />
       <div className="flex items-end gap-3">
         <span className="font-display text-5xl font-semibold leading-none tabular-nums text-primary">
           <CountUp value={payroll.runsAwaitingApproval} durationMs={900} />

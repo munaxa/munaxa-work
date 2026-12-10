@@ -2,15 +2,17 @@ import type { ReactNode } from 'react';
 import { redirect } from 'next/navigation';
 import { Card } from '@munaxa/ui';
 
-import { hrefIn, labelOf, navigationFor, type NavigationDestination } from '../shell/navigation';
+import { navigationFor } from '../shell/navigation';
 import { AccessState } from '../shell/access-state';
 import { pageContext, type SearchParameters } from '../shell/page-context';
 import { isSignedIn } from '../shell/platform-session';
 import { holds, nameIn, type SessionProfile } from '../shell/session-profile';
 import type { Translate } from '../shell/locale';
 import { todayIn } from '../attendance/exact';
-import { navIcon } from '../shell/nav-icons';
-import { Decisions, QuickActions, Summary, loadHome } from '../home/sections';
+import { Decisions, Summary, loadHome } from '../home/sections';
+import { QuickAccess, WelcomeCard } from '../home/overview';
+import { PageBanner } from '../shell/page-parts';
+import { UiIcon } from '../shell/ui-icons';
 import { PayrollCard } from '../home/payroll-card';
 import { TodayCard } from '../home/today';
 
@@ -52,8 +54,13 @@ const GetStarted = ({
   const steps = START.filter((step) => holds(profile, step.permission));
   if (steps.length === 0) return null;
   return (
-    <Card className="flex flex-col gap-4 rounded-2xl p-5">
-      <h2 className="font-display text-lg font-semibold">{t('admin.home.getStarted')}</h2>
+    <Card className="work-panel flex flex-col gap-4 rounded-2xl p-5">
+      <h2 className="flex items-center gap-3 font-display text-lg font-bold">
+        <span aria-hidden="true" className="text-primary">
+          <UiIcon name="rocket" size={26} />
+        </span>
+        {t('admin.home.getStarted')}
+      </h2>
       <ol className="work-stagger flex flex-col">
         {steps.map((step, index) => (
           <li key={step.key} className="relative flex gap-3 pb-4 last:pb-0">
@@ -87,70 +94,6 @@ const GetStarted = ({
     </Card>
   );
 };
-
-/** One screen, or a folder's first screen under the folder's name. */
-const ScreenLink = ({
-  t,
-  language,
-  entry,
-}: {
-  readonly t: Translate;
-  readonly language: string;
-  readonly entry: NavigationDestination;
-}): ReactNode => (
-  <a
-    href={hrefIn(entry.href, language)}
-    className="work-lift flex items-center gap-2.5 rounded-xl border border-border bg-background/60 px-3 py-2 text-sm font-medium hover:border-primary/40 hover:text-primary"
-  >
-    <span
-      aria-hidden="true"
-      className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary [&_svg]:size-3.5"
-    >
-      {navIcon(entry.key)}
-    </span>
-    <span className="truncate">{t(labelOf(entry))}</span>
-  </a>
-);
-
-/** Every screen the reader can open, grouped as the rail groups them. */
-const ScreenLinks = ({
-  t,
-  language,
-  profile,
-}: {
-  readonly t: Translate;
-  readonly language: string;
-  readonly profile: SessionProfile | undefined;
-}): ReactNode => (
-  <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-    {navigationFor(profile?.grants).map((section) => (
-      <Card key={section.key} className="flex flex-col gap-3 rounded-2xl p-5">
-        <h2 className="font-display text-base font-semibold">{t(`admin.group.${section.key}`)}</h2>
-        <ul className="grid gap-2 sm:grid-cols-2">
-          {section.destinations.map((entry) => (
-            <li key={entry.key} className={entry.children === undefined ? '' : 'sm:col-span-2'}>
-              <ScreenLink t={t} language={language} entry={entry} />
-              {entry.children === undefined ? null : (
-                <ul className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 ps-12 text-xs">
-                  {entry.children.map((child) => (
-                    <li key={child.key}>
-                      <a
-                        href={hrefIn(child.href, language)}
-                        className="text-muted-foreground underline-offset-4 hover:text-primary hover:underline"
-                      >
-                        {t(labelOf(child))}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </li>
-          ))}
-        </ul>
-      </Card>
-    ))}
-  </div>
-);
 
 interface SelfService {
   readonly key: 'myTeam' | 'myApp';
@@ -187,33 +130,6 @@ const sendToOwnApp = (
   }
 };
 
-const ForYou = ({
-  t,
-  language,
-  links,
-}: {
-  readonly t: Translate;
-  readonly language: string;
-  readonly links: readonly SelfService[];
-}): ReactNode =>
-  links.length === 0 ? null : (
-    <Card className="flex flex-col gap-3 rounded-2xl p-5">
-      <h2 className="font-display text-base font-semibold">{t('admin.home.forYou')}</h2>
-      <ul className="flex flex-wrap gap-4">
-        {links.map((link) => (
-          <li key={link.key}>
-            <a
-              href={`${link.href}/?lang=${language}`}
-              className="text-sm underline underline-offset-4"
-            >
-              {t(`admin.home.${link.key}`)}
-            </a>
-          </li>
-        ))}
-      </ul>
-    </Card>
-  );
-
 const HomePage = async ({
   searchParams,
 }: {
@@ -228,39 +144,37 @@ const HomePage = async ({
 
   const name = nameIn(profile?.displayName, language);
   const company = nameIn(profile?.organizationName, language);
-  const data = await loadHome(profile, todayIn(new Date()));
+  const today = todayIn(new Date());
+  const data = await loadHome(profile, today);
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-6 md:p-8">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div className="flex flex-col gap-1">
-          <p className="text-sm font-medium text-primary">
-            {company === undefined ? t('admin.home.lead') : company}
-          </p>
-          <h1 className="font-display text-3xl font-semibold tracking-tight">
-            {name === undefined
-              ? t('admin.home.title')
-              : t('admin.home.greeting').replace('{name}', name)}
-          </h1>
-          <Summary t={t} data={data} />
-        </div>
-        <QuickActions t={t} language={language} profile={profile} />
-      </header>
+    <div className="mx-auto flex w-full max-w-[96rem] flex-col gap-6 p-6 md:p-8">
+      <PageBanner
+        icon="grid"
+        title={t('admin.home.bannerTitle')}
+        lead={t('admin.home.bannerLead')}
+      />
 
-      {data.attendance === undefined && data.payroll === undefined ? null : (
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
+      <div className="grid gap-6 lg:grid-cols-2 2xl:grid-cols-[minmax(0,1fr)_minmax(0,1.7fr)_minmax(0,1.1fr)]">
+        <WelcomeCard
+          t={t}
+          name={name}
+          company={company}
+          today={today}
+          language={language}
+          summary={<Summary t={t} data={data} />}
+        />
+        {data.attendance === undefined ? null : (
           <TodayCard t={t} language={language} attendance={data.attendance} />
-          <PayrollCard t={t} language={language} payroll={data.payroll} />
-        </div>
-      )}
-
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
+        )}
         <Decisions t={t} language={language} pending={data.pending} />
-        <GetStarted t={t} language={language} profile={profile} />
       </div>
 
-      <ForYou t={t} language={language} links={own} />
-      <ScreenLinks t={t} language={language} profile={profile} />
+      <div className="grid gap-6 lg:grid-cols-2 2xl:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)_minmax(0,1.5fr)]">
+        <PayrollCard t={t} language={language} payroll={data.payroll} />
+        <GetStarted t={t} language={language} profile={profile} />
+        <QuickAccess t={t} language={language} profile={profile} own={own} />
+      </div>
     </div>
   );
 };
