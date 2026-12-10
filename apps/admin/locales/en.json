@@ -2444,7 +2444,9 @@
         "absent": "Absent with no reason yet on {day}",
         "notYet": "Not in yet on {day}",
         "missed": "Missed punches in the 2 weeks before {day}"
-      }
+      },
+      "openExceptions": "Open exceptions",
+      "awaitingRecalculation": "Awaiting recalculation"
     },
     "payrollOverview": {
       "views": "Payroll views",
@@ -2654,6 +2656,47 @@
       "advanced": "Onboarding moved on.",
       "taskDone": "Task done.",
       "taskWaived": "Task marked as not needed."
+    },
+    "attendanceList": {
+      "apply": "Apply",
+      "from": "From",
+      "to": "To",
+      "employee": "Employee",
+      "openState": "State: Open",
+      "exceptionType": "Exception type",
+      "dayKind": "Kind of day",
+      "review": "Review",
+      "view": "View",
+      "actions": "Actions",
+      "onlyThisPerson": "Only this person",
+      "onlyThisKind": "Only this kind",
+      "theirExceptions": "Their exceptions",
+      "needsAttention": "Needs attention",
+      "needsAttentionLead": "The most serious issues still open.",
+      "lead": {
+        "overview": "What happened today, what is wrong with it, and what people are measured against.",
+        "exceptions": "Review attendance issues, open the day behind each one, and resolve it.",
+        "days": "Each person's calculated day: expected, worked, overtime and leave.",
+        "corrections": "Changes asked for or made to the attendance record, and who decided them.",
+        "setup": "The rota, the shifts and the schedules people are measured against."
+      },
+      "column": {
+        "employee": "Employee",
+        "date": "Date",
+        "found": "What was found",
+        "severity": "Severity",
+        "state": "State",
+        "minutes": "Minutes",
+        "weekday": "Day",
+        "expected": "Expected",
+        "worked": "Worked",
+        "overtime": "Overtime",
+        "leave": "Leave",
+        "kind": "Kind",
+        "reason": "Reason",
+        "requestedBy": "Requested by",
+        "decidedBy": "Decided by"
+      }
     }
   },
   "identity": {

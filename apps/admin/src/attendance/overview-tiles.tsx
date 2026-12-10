@@ -18,8 +18,8 @@ import type { TileKey } from './overview-data';
  * person expected was one late day counted four times, fixed in the dashboard's own count.
  */
 
-interface TileSpec {
-  readonly key: TileKey;
+export interface TileSpec {
+  readonly key: string;
   readonly icon: UiIconName;
   readonly tone: 'rose' | 'green' | 'amber' | 'lavender' | 'sky' | 'red';
   readonly label: string;
@@ -77,7 +77,7 @@ export const overviewHref = (
     tile === undefined ? '' : `&show=${tile}`
   }&lang=${language}${tile === undefined ? '' : '#tile-list'}`;
 
-const TileLink = ({
+export const TileLink = ({
   spec,
   href,
   open,
@@ -135,7 +135,12 @@ export const OverviewTiles = ({
           <TileLink
             spec={spec}
             open={open === spec.key}
-            href={overviewHref(language, date, today, open === spec.key ? undefined : spec.key)}
+            href={overviewHref(
+              language,
+              date,
+              today,
+              open === spec.key ? undefined : (spec.key as TileKey),
+            )}
           />
         </li>
       ))}

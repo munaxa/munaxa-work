@@ -19,7 +19,7 @@ import type { Language, Translate } from './locale';
 
 const ORDERS = ['newest', 'oldest', 'severity'] as const;
 
-const KINDS = [
+export const KINDS = [
   'missing_clock_in',
   'missing_clock_out',
   'late_arrival',
