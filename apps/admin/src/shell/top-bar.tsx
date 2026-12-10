@@ -8,7 +8,9 @@ import { otherThan, translator, type Language, type Translate } from './locale';
 import { NewMenu, type NewMenuEntry } from './new-menu';
 import { quickActionsFor } from './quick-actions';
 import { SignOutButton } from './sign-out-button';
-import { AccountMenu, Clock, JumpTo, type JumpGroup } from './top-bar-tools';
+import { AccountMenu, JumpTo, type JumpGroup } from './top-bar-tools';
+import { AlertsBell } from './alerts-bell';
+import { UiIcon } from './ui-icons';
 import type { ShellSession } from './shell-session';
 import type { RailGroup, RailItem } from './work-nav';
 
@@ -59,9 +61,10 @@ const LanguageSwitch = ({
     hrefLang={otherThan(language)}
     lang={otherThan(language)}
     aria-label={`${label}: ${target}`}
-    className="rounded-md px-2 py-1 text-sm text-muted-foreground hover:bg-muted hover:text-foreground"
+    className="flex h-10 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-foreground hover:bg-muted"
   >
-    {target}
+    <UiIcon name="globe" size={22} className="text-muted-foreground" />
+    <span className="hidden sm:inline">{target}</span>
   </a>
 );
 
@@ -81,28 +84,44 @@ const trailOf = (groups: readonly RailGroup[]): readonly string[] => {
   return [];
 };
 
-const Trail = ({
+/**
+ * Where the reader is, at the top of the page (10 Dec 2026 mockups: "⌂ › People / Employees / All
+ * employees"), read from the rail itself so the two always agree. Absent on a screen that is not
+ * inside a group, such as Home and Approvals, where the banner already says it.
+ */
+export const PageTrail = ({
   t,
   groups,
+  language,
 }: {
   readonly t: Translate;
   readonly groups: readonly RailGroup[];
+  readonly language: Language;
 }): ReactNode => {
-  const crumbs = trailOf(groups);
-  if (crumbs.length === 0) return null;
+  // A folder named like its group ("الموظفون / الموظفون" in Arabic) is said once.
+  const crumbs = trailOf(groups).filter((crumb, index, all) => crumb !== all[index - 1]);
+  if (crumbs.length < 2) return null;
   return (
-    <nav aria-label={t('admin.shell.trail')} className="hidden min-w-0 xl:block">
-      <ol className="flex items-center gap-1.5 text-sm text-muted-foreground">
+    <nav
+      aria-label={t('admin.shell.trail')}
+      className="mx-auto w-full max-w-[96rem] px-6 pt-5 md:px-8"
+    >
+      <ol className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+        <li className="flex items-center gap-2">
+          <a href={hrefIn('/', language)} className="hover:text-primary">
+            <UiIcon name="home" size={18} />
+            <span className="sr-only">{t('admin.nav.home')}</span>
+          </a>
+          <span aria-hidden="true" className="rtl:-scale-x-100">
+            ›
+          </span>
+        </li>
         {crumbs.map((crumb, index) => (
-          <li key={`${String(index)}-${crumb}`} className="flex min-w-0 items-center gap-1.5">
-            {index === 0 ? null : (
-              <span aria-hidden="true" className="text-border">
-                /
-              </span>
-            )}
+          <li key={`${String(index)}-${crumb}`} className="flex min-w-0 items-center gap-2">
+            {index === 0 ? null : <span aria-hidden="true">/</span>}
             <span
               className={
-                index === crumbs.length - 1 ? 'truncate font-medium text-foreground' : 'truncate'
+                index === crumbs.length - 1 ? 'truncate font-semibold text-primary' : 'truncate'
               }
               {...(index === crumbs.length - 1 ? { 'aria-current': 'page' as const } : {})}
             >
@@ -208,14 +227,14 @@ const HeaderActions = ({
   const company = nameIn(session.organizationName, language);
   const back = encodeURIComponent(pathname);
   return (
-    <div className="flex items-center gap-2">
-      <Clock language={language} />
+    <div className="flex items-center gap-1.5">
       <LanguageSwitch
         pathname={pathname}
         language={language}
         label={t('admin.shell.language')}
         target={t(otherThan(language) === 'ar' ? 'admin.shell.arabic' : 'admin.shell.english')}
       />
+      {session.signedIn ? <AlertsBell t={t} language={language} counts={session.counts} /> : null}
       {!session.signedIn ? null : person === undefined ? (
         <SignOutButton label={t('admin.shell.signOut')} destination={session.signOutDestination} />
       ) : (
@@ -265,9 +284,8 @@ export const WorkTopBar = ({
       }
     >
       <SidebarTrigger label={t('admin.shell.openNavigation')} />
-      <Trail t={t} groups={groups} />
       {session.signedIn ? (
-        <div className="min-w-0 flex-1 xl:ms-4">
+        <div className="work-search min-w-0 max-w-2xl flex-1">
           <JumpTo
             groups={jumpGroups(groups, actions, t('admin.new.title'), language)}
             label={t('admin.shell.jumpTo')}

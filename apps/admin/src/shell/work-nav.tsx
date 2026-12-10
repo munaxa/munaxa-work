@@ -1,9 +1,20 @@
 'use client';
 
-import { useEffect, useId, useState, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { useAppShell } from '@munaxa/ui';
 
 import { navIcon } from './nav-icons';
+import {
+  CURRENT,
+  Chevron,
+  IDLE,
+  ROW,
+  useOpenFolders,
+  type RailGroup,
+  type RailItem,
+  type RailLabels,
+} from './rail-parts';
+import { RailGroupView } from './rail-group';
 
 /**
  * The rail's menu (6 Dec 2026, owner-approved): groups of screens, and folders that open to show
@@ -22,62 +33,7 @@ import { navIcon } from './nav-icons';
  * - **Every count is the server's**, passed in; the rail only draws it.
  */
 
-export interface RailItem {
-  readonly key: string;
-  readonly href: string;
-  readonly label: string;
-  readonly current: boolean;
-  readonly setup?: boolean;
-  readonly badge?: number;
-  readonly children?: readonly RailItem[];
-}
-
-export interface RailGroup {
-  readonly key: string;
-  readonly title?: string;
-  readonly items: readonly RailItem[];
-}
-
-export interface RailLabels {
-  readonly navigation: string;
-  readonly open: string;
-  readonly setup: string;
-}
-
-const REMEMBERED = 'munaxa-work.rail.open';
-
-const readRemembered = (): readonly string[] => {
-  try {
-    const value: unknown = JSON.parse(window.localStorage.getItem(REMEMBERED) ?? '[]');
-    return Array.isArray(value)
-      ? value.filter((key): key is string => typeof key === 'string')
-      : [];
-  } catch {
-    return [];
-  }
-};
-
-/** The folders a person has opened, kept in this browser so the rail looks the same next page. */
-const useOpenFolders = (): readonly [ReadonlySet<string>, (key: string, open: boolean) => void] => {
-  const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
-  useEffect(() => {
-    setOpen(new Set(readRemembered()));
-  }, []);
-  const toggle = (key: string, next: boolean): void => {
-    setOpen((was) => {
-      const now = new Set(was);
-      if (next) now.add(key);
-      else now.delete(key);
-      try {
-        window.localStorage.setItem(REMEMBERED, JSON.stringify([...now]));
-      } catch {
-        // A private window may refuse storage; the rail still works, it only forgets.
-      }
-      return now;
-    });
-  };
-  return [open, toggle];
-};
+export type { RailGroup, RailItem, RailLabels } from './rail-parts';
 
 const Count = ({ value, tone }: { readonly value: number; readonly tone?: string }): ReactNode =>
   value > 0 ? (
@@ -85,11 +41,6 @@ const Count = ({ value, tone }: { readonly value: number; readonly tone?: string
       {value > 99 ? '99+' : value}
     </span>
   ) : null;
-
-const ROW =
-  'group flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
-const IDLE = 'text-muted-foreground hover:bg-muted hover:text-foreground';
-const CURRENT = 'bg-primary font-medium text-primary-foreground';
 
 /** A screen inside a folder: no icon, a gear when it is set-up, its own count. */
 const ChildLink = ({ item, labels }: { readonly item: RailItem; readonly labels: RailLabels }) => (
@@ -109,32 +60,20 @@ const ChildLink = ({ item, labels }: { readonly item: RailItem; readonly labels:
   </a>
 );
 
-const Chevron = ({ open }: { readonly open: boolean }): ReactNode => (
-  <svg
-    viewBox="0 0 24 24"
-    aria-hidden="true"
-    className={`size-3.5 transition-transform ${open ? 'rotate-90' : 'rtl:rotate-180'}`}
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-  >
-    <path d="m9 18 6-6-6-6" />
-  </svg>
-);
-
 /** A folder, open: its link, its toggle, and the screens inside it. */
-const Folder = ({
+export const Folder = ({
   item,
   labels,
   open,
   onToggle,
+  dot = false,
 }: {
   readonly item: RailItem;
   readonly labels: RailLabels;
   readonly open: boolean;
   readonly onToggle: (open: boolean) => void;
+  /** Inside a menu group: a dot instead of the icon, as the group's screens are drawn. */
+  readonly dot?: boolean;
 }): ReactNode => {
   const list = useId();
   const children = item.children ?? [];
@@ -144,11 +83,13 @@ const Folder = ({
       <div className="relative flex items-center">
         <a
           href={item.href}
-          className={`${ROW} w-full pe-9 ${holdsCurrent ? 'work-rail-open text-foreground' : IDLE}`}
+          className={`${ROW} w-full pe-9 ${dot ? 'work-rail-dot work-rail-child' : ''} ${holdsCurrent ? 'work-rail-open text-foreground' : IDLE}`}
         >
-          <span className="shrink-0" aria-hidden="true">
-            {navIcon(item.key)}
-          </span>
+          {dot ? null : (
+            <span className="shrink-0" aria-hidden="true">
+              {navIcon(item.key)}
+            </span>
+          )}
           <span className="truncate">{item.label}</span>
           {open || item.badge === undefined ? null : <Count value={item.badge} />}
         </a>
@@ -176,23 +117,31 @@ const Folder = ({
   );
 };
 
-/** A screen of its own at the top level. */
-const Leaf = ({ item }: { readonly item: RailItem }): ReactNode => (
+/** A screen of its own at the top level, or (with a dot) one of a menu group's screens. */
+export const Leaf = ({
+  item,
+  dot = false,
+}: {
+  readonly item: RailItem;
+  readonly dot?: boolean;
+}): ReactNode => (
   <a
     href={item.href}
     aria-current={item.current ? 'page' : undefined}
-    className={`${ROW} ${item.current ? CURRENT : IDLE}`}
+    className={`${ROW} ${dot ? 'work-rail-dot work-rail-child' : ''} ${item.current ? CURRENT : IDLE}`}
   >
-    <span className="shrink-0" aria-hidden="true">
-      {navIcon(item.key)}
-    </span>
+    {dot ? null : (
+      <span className="shrink-0" aria-hidden="true">
+        {navIcon(item.key)}
+      </span>
+    )}
     <span className="truncate">{item.label}</span>
     {item.badge === undefined ? null : <Count value={item.badge} />}
   </a>
 );
 
 /** Collapsed: the icon, and its screens beside the rail while it is pointed at or focused. */
-const IconItem = ({ item }: { readonly item: RailItem }): ReactNode => {
+export const IconItem = ({ item }: { readonly item: RailItem }): ReactNode => {
   const [top, setTop] = useState<number | undefined>(undefined);
   const current = item.current || (item.children ?? []).some((child) => child.current);
   const show = (target: HTMLElement): void => {
@@ -237,26 +186,29 @@ const IconItem = ({ item }: { readonly item: RailItem }): ReactNode => {
   );
 };
 
-const Item = ({
+export const Item = ({
   item,
   labels,
   collapsed,
   open,
   onToggle,
+  dot = false,
 }: {
   readonly item: RailItem;
   readonly labels: RailLabels;
   readonly collapsed: boolean;
   readonly open: ReadonlySet<string>;
   readonly onToggle: (key: string, open: boolean) => void;
+  readonly dot?: boolean;
 }): ReactNode => {
   if (collapsed) return <IconItem item={item} />;
-  if (item.children === undefined) return <Leaf item={item} />;
+  if (item.children === undefined) return <Leaf item={item} dot={dot} />;
   const holdsCurrent = item.children.some((child) => child.current);
   return (
     <Folder
       item={item}
       labels={labels}
+      dot={dot}
       open={holdsCurrent || open.has(item.key)}
       onToggle={(next) => {
         onToggle(item.key, next);
@@ -281,32 +233,44 @@ export const WorkNav = ({
   return (
     <nav
       aria-label={labels.navigation}
-      className={`work-nav flex flex-1 flex-col ${collapsed ? 'gap-2' : 'gap-5'}`}
+      className={`work-nav flex flex-1 flex-col ${collapsed ? 'gap-2' : 'gap-1'}`}
     >
-      {groups.map((group) => (
-        <div
-          key={group.key}
-          className={`flex flex-col gap-1 ${group.key === 'settings' ? 'work-rail-settings' : ''}`}
-        >
-          {group.title === undefined ? null : collapsed ? (
-            <div className="mx-auto my-1 h-px w-6 bg-border" aria-hidden="true" />
-          ) : (
-            <p className="px-3 pb-1 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
-              {group.title}
-            </p>
-          )}
-          {group.items.map((item) => (
-            <Item
-              key={item.key}
-              item={item}
-              labels={labels}
-              collapsed={collapsed}
-              open={open}
-              onToggle={toggle}
-            />
-          ))}
-        </div>
-      ))}
+      {groups.map((group) =>
+        group.title === undefined ? (
+          <div key={group.key} className="flex flex-col gap-1">
+            {group.items.map((item) => (
+              <Item
+                key={item.key}
+                item={item}
+                labels={labels}
+                collapsed={collapsed}
+                open={open}
+                onToggle={toggle}
+              />
+            ))}
+          </div>
+        ) : (
+          <RailGroupView
+            key={group.key}
+            group={group}
+            labels={labels}
+            collapsed={collapsed}
+            open={open}
+            onToggle={toggle}
+            renderItem={(item) => (
+              <Item
+                item={item}
+                labels={labels}
+                collapsed={false}
+                open={open}
+                onToggle={toggle}
+                dot
+              />
+            )}
+            renderIcon={(item) => <IconItem item={item} />}
+          />
+        ),
+      )}
     </nav>
   );
 };

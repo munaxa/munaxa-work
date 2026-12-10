@@ -6,6 +6,7 @@ import type { PersonView } from '@work/people/contracts';
 import { translator as adminTranslator } from '../shell/locale';
 
 import { matches, type EmployeeJob } from './employee-jobs';
+import { filterChoices, passes, rowStatus } from './employee-filters';
 import { EmployeeTable } from './employee-table';
 import { translator } from './locale';
 
@@ -43,16 +44,16 @@ const table = (rows: readonly { person: PersonView; job: EmployeeJob | undefined
       people={translator('en')}
       language="en"
       rows={rows}
-      total={rows.length}
       actionsFor={() => null}
     />,
   );
 
 describe('the Employees list', () => {
-  it('shows "Name, employee number", the position, the department, and opens the profile', () => {
+  it('shows the name with the employee number under it, the job, and opens the profile', () => {
     const markup = table([{ person: person(), job }]);
 
-    expect(markup).toContain('Yousef Haddad, <bdi>EMP-2026-000007</bdi>');
+    expect(markup).toContain('Yousef Haddad</a>');
+    expect(markup).toContain('EMP-2026-000007</bdi>');
     expect(markup).toContain('Accountant');
     expect(markup).toContain('Finance');
     expect(markup).toContain(`href="/people/${PERSON}?lang=en"`);
@@ -73,7 +74,8 @@ describe('the Employees list', () => {
   it('opens the person for somebody with no job yet, under their person number', () => {
     const markup = table([{ person: person(), job: undefined }]);
 
-    expect(markup).toContain('Yousef Haddad, <bdi>P-0001</bdi>');
+    expect(markup).toContain('P-0001</bdi>');
+    expect(markup).not.toContain('EMP-');
     expect(markup).toContain(`/people/${PERSON}?lang=en`);
   });
 
@@ -82,5 +84,30 @@ describe('the Employees list', () => {
       expect([term, matches(person(), job, term)]).toEqual([term, true]);
     }
     expect(matches(person(), job, 'lina')).toBe(false);
+  });
+
+  it('says "Left" for an ended job and keeps the department under the position (10 Dec 2026)', () => {
+    const markup = table([{ person: person(), job: { ...job, ended: true } }]);
+
+    expect(markup).toContain('>Left<');
+    expect(markup).toMatch(/Accountant<\/span><span[^>]*>Finance</);
+    expect(rowStatus({ person: person(), job: { ...job, ended: true } })).toBe('left');
+  });
+
+  it('offers the departments and statuses the list holds, and filters by them', () => {
+    const it2 = { ...job, department: 'Human Resources' };
+    const rows = [
+      { person: person(), job },
+      { person: person({ personId: 'p2', status: 'draft' }), job: it2 },
+      { person: person({ personId: 'p3' }), job: undefined },
+    ];
+
+    expect(filterChoices(rows, 'en')).toEqual({
+      departments: ['Finance', 'Human Resources'],
+      statuses: ['active', 'draft'],
+    });
+    expect(rows.filter((row) => passes(row, 'Finance', undefined))).toHaveLength(1);
+    expect(rows.filter((row) => passes(row, undefined, 'draft'))).toHaveLength(1);
+    expect(rows.filter((row) => passes(row, '', ''))).toHaveLength(3);
   });
 });
