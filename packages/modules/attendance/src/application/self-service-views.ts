@@ -108,7 +108,71 @@ export interface OwnAttendanceView {
    * and which punch only.
    */
   readonly missedPunches?: readonly OwnMissedPunchView[];
+  /**
+   * Punches HR fixed on this person's days in the last month, newest first (employee website,
+   * 10 Dec 2026: "missed punches and HR's fixes"). What changed and when only: never who fixed it,
+   * the reason HR wrote, or any event identifier.
+   */
+  readonly recentFixes?: readonly OwnFixView[];
 }
+
+export interface OwnFixView {
+  readonly attendanceDate: string;
+  /** Added, moved or removed a punch. */
+  readonly kind: 'add_event' | 'amend_event' | 'remove_event';
+  /** Which punch it is now, for an added or moved one. */
+  readonly punchKind?: string;
+  /** The time it now says, for an added or moved one. */
+  readonly occurredAt?: string;
+  readonly fixedAt: string;
+}
+
+/** How far back the employee sees HR's fixes to their days. */
+export const OWN_FIX_DAYS = 31;
+
+const FIX_KINDS = new Set(['add_event', 'amend_event', 'remove_event']);
+
+/** Applied corrections as the employee is shown them, newest day first. */
+export const ownFixesOf = (
+  corrections: readonly {
+    readonly employmentId: string;
+    readonly attendanceDate: string;
+    readonly kind: string;
+    readonly state: string;
+    readonly proposedKind?: string;
+    readonly proposedOccurredAt?: Date;
+    readonly decidedAt?: Date;
+    readonly requestedAt: Date;
+  }[],
+  own: string,
+  fromDate: string,
+): readonly OwnFixView[] =>
+  corrections
+    .filter(
+      (one) =>
+        one.employmentId === own &&
+        one.state === 'applied' &&
+        FIX_KINDS.has(one.kind) &&
+        one.attendanceDate >= fromDate,
+    )
+    .map(
+      (one): OwnFixView => ({
+        attendanceDate: one.attendanceDate,
+        kind: one.kind as OwnFixView['kind'],
+        ...(one.kind !== 'remove_event' && one.proposedKind !== undefined
+          ? { punchKind: one.proposedKind }
+          : {}),
+        ...(one.kind !== 'remove_event' && one.proposedOccurredAt !== undefined
+          ? { occurredAt: one.proposedOccurredAt.toISOString() }
+          : {}),
+        fixedAt: (one.decidedAt ?? one.requestedAt).toISOString(),
+      }),
+    )
+    .sort(
+      (left, right) =>
+        right.attendanceDate.localeCompare(left.attendanceDate) ||
+        right.fixedAt.localeCompare(left.fixedAt),
+    );
 
 export interface OwnMissedPunchView {
   readonly attendanceDate: string;

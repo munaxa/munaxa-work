@@ -34,46 +34,338 @@
   --shadow-card: 0 1px 2px rgb(59 13 34 / 0.04), 0 0 0 1px var(--border) inset;
 }
 
-/* The header band is the theme's dark variant on burgundy: white text at 16.6:1. */
-.work-band.dark {
-  --card: #3b0d22;
-  --card-foreground: #ffffff;
-  --background: #3b0d22;
-  --foreground: #ffffff;
-  --muted: rgb(255 255 255 / 0.1);
-  --muted-foreground: #e8cfdb;
-  --primary: #ffffff;
-  --primary-foreground: #3b0d22;
-  --accent: rgb(255 255 255 / 0.12);
-  --accent-foreground: #ffffff;
-  --border: rgb(255 255 255 / 0.12);
-  --ring: #ffffff;
-  background-color: var(--card);
-  color: var(--foreground);
+/*
+ * The redesign after the owner's mockups (10 Dec 2026): a dark maroon menu, a white top bar, a
+ * maroon banner on every page and tinted number tiles. Colours are set as variables with a dark
+ * counterpart, so the pages follow the theme's `.dark` variant when it is on.
+ */
+:root {
+  --me-rail-from: #4a1029;
+  --me-rail-to: #2e0817;
+  --me-rail-text: #f6e9ee;
+  --me-rail-current: #8a2a52;
+  --me-rail-hover: rgb(255 255 255 / 0.08);
+  --me-banner-from: #3b0d22;
+  --me-banner-mid: #5e1a37;
+  --me-banner-to: #a2536a;
+  --me-rose: #fbeef2;
+  --me-rose-ink: #7a1f45;
+  --me-amber: #fdf3e6;
+  --me-amber-ink: #a15c07;
+  --me-green: #ecf7ee;
+  --me-green-ink: #1d7a3a;
+  --me-lavender: #f1effa;
+  --me-lavender-ink: #4b3f8f;
+  --me-red: #fdecec;
+  --me-red-ink: #b42323;
+  --me-topbar: rgb(255 255 255 / 0.92);
 }
 
-/*
- * The bell in the header band (owner, 8 Dec 2026). The number is white on red at 5.6:1, ringed in
- * the band's burgundy; the list opens on a light card of its own, whatever the band's colours.
- */
-.waiting-bell > summary::-webkit-details-marker {
+.dark {
+  --me-rail-from: #2a0715;
+  --me-rail-to: #19040c;
+  --me-rail-current: #6e1e43;
+  --me-banner-from: #2a0715;
+  --me-banner-mid: #44122a;
+  --me-banner-to: #7b3a50;
+  --me-rose: #3a1a26;
+  --me-rose-ink: #f3b9cd;
+  --me-amber: #3a2a14;
+  --me-amber-ink: #f5c27a;
+  --me-green: #15301d;
+  --me-green-ink: #8fd8a5;
+  --me-lavender: #24213b;
+  --me-lavender-ink: #c3bbf2;
+  --me-red: #3b1818;
+  --me-red-ink: #f4a3a3;
+  --me-topbar: rgb(20 10 15 / 0.92);
+}
+
+.me-rail {
+  background: linear-gradient(180deg, var(--me-rail-from), var(--me-rail-to));
+  color: var(--me-rail-text);
+}
+
+/* The menu inside the side column takes the column's colour, so it runs unbroken to the foot. */
+aside.me-rail .me-rail {
+  background: none;
+}
+
+.me-rail-link {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  border-radius: 0.75rem;
+  padding: 0.65rem 0.85rem;
+  font-weight: 600;
+  font-size: 0.95rem;
+  color: var(--me-rail-text);
+}
+.me-rail-link:hover {
+  background: var(--me-rail-hover);
+}
+.me-rail-link[aria-current='page'],
+.me-rail-link[data-current='true'] {
+  background: var(--me-rail-current);
+  color: #ffffff;
+  box-shadow: 0 6px 16px rgb(0 0 0 / 0.18);
+}
+.me-rail-link::-webkit-details-marker {
   display: none;
 }
-
-.waiting-count {
-  background-color: #c62828;
+.me-rail-sub {
+  margin-inline-start: 1.6rem;
+  border-inline-start: 1px solid rgb(255 255 255 / 0.18);
+  padding-inline-start: 0.6rem;
+}
+.me-rail-sublink {
+  display: block;
+  border-radius: 0.6rem;
+  padding: 0.45rem 0.75rem;
+  font-size: 0.9rem;
+  color: var(--me-rail-text);
+}
+.me-rail-sublink:hover {
+  background: var(--me-rail-hover);
+}
+.me-rail-sublink[aria-current='page'] {
+  background: var(--me-rail-current);
   color: #ffffff;
-  box-shadow: 0 0 0 2px #3b0d22;
+  font-weight: 600;
+}
+.me-rail-dot {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 9999px;
+  background: #f0587e;
+}
+.me-bell-count {
+  height: 1.25rem;
+  background: #d6204e;
+  color: #ffffff;
+}
+.me-bell[open] > summary,
+.me-account[open] > summary {
+  background: var(--color-muted);
+}
+.me-rail a:focus-visible,
+.me-rail summary:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
 }
 
-.waiting-dot {
-  background-color: #c62828;
+.me-topbar {
+  background: var(--me-topbar);
+  backdrop-filter: blur(8px);
+}
+.me-avatar {
+  background: var(--me-rose);
+  color: var(--me-rose-ink);
+}
+.me-menu-link {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  border-radius: 0.6rem;
+  padding: 0.5rem 0.75rem;
+}
+.me-menu-link:hover {
+  background: var(--muted);
+}
+.me-drawer[open] > summary::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  background: rgb(0 0 0 / 0.4);
 }
 
-.waiting-panel {
-  --card: #ffffff;
-  --card-foreground: #1a1a1f;
-  --muted: #f6f4f5;
-  --muted-foreground: #5f5a63;
-  --border: #f0ecee;
+.me-banner {
+  background: linear-gradient(
+    100deg,
+    var(--me-banner-from) 0%,
+    var(--me-banner-mid) 55%,
+    var(--me-banner-to) 100%
+  );
+  color: #ffffff;
+}
+[dir='rtl'] .me-banner {
+  background: linear-gradient(
+    260deg,
+    var(--me-banner-from) 0%,
+    var(--me-banner-mid) 55%,
+    var(--me-banner-to) 100%
+  );
+}
+.me-banner-picture {
+  object-position: 50% 45%;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 45%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 45%);
+  opacity: 0.95;
+}
+[dir='rtl'] .me-banner-picture {
+  -webkit-mask-image: linear-gradient(270deg, transparent 0%, #000 45%);
+  mask-image: linear-gradient(270deg, transparent 0%, #000 45%);
+}
+.me-banner-badge {
+  background: #ffffff;
+  color: #5e1a37;
+  font-size: 1.6rem;
+  font-weight: 700;
+}
+.me-banner .me-banner-action {
+  background: #ffffff;
+  color: #3b0d22;
+}
+
+.me-tone-rose {
+  background: var(--me-rose);
+  --me-ink: var(--me-rose-ink);
+}
+.me-tone-amber {
+  background: var(--me-amber);
+  --me-ink: var(--me-amber-ink);
+}
+.me-tone-green {
+  background: var(--me-green);
+  --me-ink: var(--me-green-ink);
+}
+.me-tone-lavender {
+  background: var(--me-lavender);
+  --me-ink: var(--me-lavender-ink);
+}
+.me-tone-red {
+  background: var(--me-red);
+  --me-ink: var(--me-red-ink);
+}
+.me-tile {
+  border: 1px solid color-mix(in srgb, var(--me-ink) 14%, transparent);
+}
+.me-tile-icon {
+  background: color-mix(in srgb, var(--me-ink) 12%, transparent);
+  color: var(--me-ink);
+}
+.me-tile-value {
+  color: var(--me-ink);
+}
+.me-panel {
+  box-shadow:
+    0 1px 2px rgb(59 13 34 / 0.04),
+    0 8px 24px rgb(59 13 34 / 0.05);
+}
+.me-empty {
+  background: var(--me-lavender);
+  color: var(--me-lavender-ink);
+}
+
+.me-pill-success {
+  background: var(--me-green);
+  color: var(--me-green-ink);
+}
+.me-pill-warning {
+  background: var(--me-amber);
+  color: var(--me-amber-ink);
+}
+.me-pill-danger {
+  background: var(--me-red);
+  color: var(--me-red-ink);
+}
+.me-pill-muted {
+  background: var(--muted);
+  color: var(--muted-foreground);
+}
+.me-pill-info {
+  background: var(--me-lavender);
+  color: var(--me-lavender-ink);
+}
+
+.me-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: 9999px;
+  padding: 0.5rem 1rem;
+  font-weight: 600;
+  font-size: 0.9rem;
+  background: var(--muted);
+}
+.me-chip[aria-current='page'] {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.me-chip-count {
+  border-radius: 9999px;
+  padding: 0 0.5rem;
+  font-size: 0.8rem;
+  background: color-mix(in srgb, currentColor 15%, transparent);
+}
+
+.me-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 0.75rem;
+  padding: 0.6rem 1rem;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+.me-button-primary {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.me-button-outline {
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--primary);
+}
+.me-button:hover {
+  opacity: 0.92;
+}
+
+.me-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.9rem;
+}
+.me-table th {
+  background: var(--me-rose);
+  padding: 0.7rem 0.9rem;
+  text-align: start;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.me-table th:first-child {
+  border-start-start-radius: 0.75rem;
+  border-end-start-radius: 0.75rem;
+}
+.me-table th:last-child {
+  border-start-end-radius: 0.75rem;
+  border-end-end-radius: 0.75rem;
+}
+.me-table td {
+  border-bottom: 1px solid var(--border);
+  padding: 0.75rem 0.9rem;
+  vertical-align: middle;
+}
+.me-table tr:last-child td {
+  border-bottom: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .me-tile,
+  .me-panel {
+    animation: me-rise 0.35s ease-out both;
+  }
+}
+@keyframes me-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }

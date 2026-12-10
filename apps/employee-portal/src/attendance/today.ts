@@ -1,0 +1,157 @@
+import type { OwnDay, OwnPunch } from './views';
+
+/**
+ * Today's activity and the honest name of each day (redesign, 10 Dec 2026).
+ *
+ * The owner's mockup marked a day "Absent" although it had a clock-in. A day is only absent when
+ * nobody clocked in; a clock-in without a clock-out is "at work" today and "no clock-out" on a
+ * day that is over, so the employee is told what is missing rather than that they were not there.
+ */
+
+export interface TodayActivity {
+  readonly firstIn?: OwnPunch;
+  readonly breakStart?: OwnPunch;
+  readonly breakEnd?: OwnPunch;
+  readonly lastOut?: OwnPunch;
+  /** In, on a break, out, or not yet in. */
+  readonly state: 'in' | 'break' | 'out' | 'none';
+  /** Minutes worked so far today, breaks left out, counted to `nowMs` while still in. */
+  readonly workedMinutes: number;
+  readonly punches: readonly OwnPunch[];
+}
+
+const at = (punch: OwnPunch): number => new Date(punch.occurredAt).getTime();
+
+export const todayActivity = (
+  punches: readonly OwnPunch[],
+  today: string,
+  nowMs: number,
+): TodayActivity => {
+  const mine = punches
+    .filter((punch) => punch.attendanceDate === today && !Number.isNaN(at(punch)))
+    .sort((a, b) => at(a) - at(b));
+  let workedMs = 0;
+  let since: number | undefined;
+
+  for (const punch of mine) {
+    if (punch.kind === 'clock_in' || punch.kind === 'break_end') {
+      since ??= at(punch);
+    } else if (since !== undefined) {
+      workedMs += Math.max(0, at(punch) - since);
+      since = undefined;
+    }
+  }
+  if (since !== undefined) workedMs += Math.max(0, nowMs - since);
+
+  const last = mine.at(-1);
+  const state =
+    last === undefined
+      ? 'none'
+      : last.kind === 'break_start'
+        ? 'break'
+        : last.kind === 'clock_out'
+          ? 'out'
+          : 'in';
+  const find = (kind: string, from: 'first' | 'last'): OwnPunch | undefined =>
+    from === 'first'
+      ? mine.find((punch) => punch.kind === kind)
+      : mine.filter((punch) => punch.kind === kind).at(-1);
+
+  return {
+    ...optional('firstIn', find('clock_in', 'first')),
+    ...optional('breakStart', find('break_start', 'last')),
+    ...optional('breakEnd', find('break_end', 'last')),
+    ...optional('lastOut', find('clock_out', 'last')),
+    state,
+    workedMinutes: Math.floor(workedMs / 60_000),
+    punches: mine,
+  };
+};
+
+const optional = <TKey extends string>(
+  key: TKey,
+  punch: OwnPunch | undefined,
+): Partial<Record<TKey, OwnPunch>> =>
+  punch === undefined ? {} : ({ [key]: punch } as Record<TKey, OwnPunch>);
+
+export type DayStatusKey =
+  | 'dayOff'
+  | 'holiday'
+  | 'leave'
+  | 'atWork'
+  | 'noClockOut'
+  | 'absent'
+  | 'short'
+  | 'worked'
+  | 'noRecord'
+  | 'upcoming';
+
+export type DayTone = 'success' | 'warning' | 'danger' | 'muted' | 'info';
+
+const TONE: Readonly<Record<DayStatusKey, DayTone>> = {
+  dayOff: 'muted',
+  holiday: 'muted',
+  leave: 'info',
+  upcoming: 'muted',
+  atWork: 'info',
+  noClockOut: 'warning',
+  noRecord: 'muted',
+  absent: 'danger',
+  short: 'warning',
+  worked: 'success',
+};
+
+/** A day that is not a day of work to judge: off, a holiday, on leave, still to come, or today. */
+const notJudged = (day: OwnDay, today: string): DayStatusKey | undefined => {
+  if (day.dayKind === 'rest') return 'dayOff';
+  if (day.dayKind === 'holiday') return 'holiday';
+  if (day.leaveMinutes > 0 && day.workedMinutes === 0) return 'leave';
+  return day.attendanceDate > today ? 'upcoming' : openDay(day, today);
+};
+
+/** A day with a clock-in and no clock-out yet, or today with no clock-in yet. */
+const openDay = (day: OwnDay, today: string): DayStatusKey | undefined => {
+  if (day.firstInAt !== undefined && day.lastOutAt === undefined) {
+    return day.attendanceDate === today ? 'atWork' : 'noClockOut';
+  }
+  return day.attendanceDate === today && day.firstInAt === undefined ? 'noRecord' : undefined;
+};
+
+/** A past day of work, by the time worked and missed. */
+const judged = (day: OwnDay): DayStatusKey => {
+  if (day.absenceMinutes > 0) return day.workedMinutes === 0 ? 'absent' : 'short';
+  return day.workedMinutes > 0 ? 'worked' : 'noRecord';
+};
+
+/** What a day was for the reader, in words and colour, never "absent" when they clocked in. */
+export const dayStatusOf = (
+  day: OwnDay,
+  today: string,
+): { readonly key: DayStatusKey; readonly tone: DayTone } => {
+  const key = notJudged(day, today) ?? judged(day);
+
+  return { key, tone: TONE[key] };
+};
+
+/** The month's figures for the tiles: days worked, time worked, days absent, short days. */
+export const monthFigures = (
+  days: readonly OwnDay[],
+  today: string,
+): {
+  readonly workedDays: number;
+  readonly workedMinutes: number;
+  readonly absentDays: number;
+  readonly shortDays: number;
+  readonly workingDays: number;
+} => {
+  const statuses = days.map((day) => ({ day, status: dayStatusOf(day, today).key }));
+
+  return {
+    workedDays: statuses.filter(({ status }) => status === 'worked' || status === 'short').length,
+    workedMinutes: days.reduce((sum, day) => sum + day.workedMinutes, 0),
+    absentDays: statuses.filter(({ status }) => status === 'absent').length,
+    shortDays: statuses.filter(({ status }) => status === 'short').length,
+    workingDays: days.filter((day) => day.dayKind === 'working' && day.attendanceDate <= today)
+      .length,
+  };
+};

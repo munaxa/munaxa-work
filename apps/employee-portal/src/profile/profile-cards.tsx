@@ -1,5 +1,7 @@
-import { Card, EmptyState } from '@munaxa/ui';
 import type { ReactNode } from 'react';
+
+import type { IconName } from '../shell/icons';
+import { Empty, Panel } from '../shell/page-parts';
 
 import { named, type Language, type Translate } from '../shell/locale';
 import type { MyProfile } from '../leave/views';
@@ -14,8 +16,8 @@ const Row = ({
   readonly value: string | undefined;
 }): ReactNode =>
   value === undefined || value === '' ? null : (
-    <div className="flex flex-col gap-0.5 border-b border-border py-2 last:border-b-0 sm:flex-row sm:gap-4">
-      <dt className="text-sm text-muted-foreground sm:w-48">{term}</dt>
+    <div className="flex flex-col gap-0.5 rounded-lg px-4 py-2.5 odd:bg-muted/60 sm:flex-row sm:gap-4">
+      <dt className="sm:w-48">{term}</dt>
       <dd className="font-semibold">{value}</dd>
     </div>
   );
@@ -41,20 +43,21 @@ export const ProfileCards = (props: Props): ReactNode => (
 );
 
 const Titled = ({
+  icon,
   title,
   children,
 }: {
+  readonly icon: IconName;
   readonly title: string;
   readonly children: ReactNode;
 }): ReactNode => (
-  <Card className="p-5">
-    <h2 className="mb-2 font-semibold text-primary">{title}</h2>
+  <Panel icon={icon} title={title}>
     {children}
-  </Card>
+  </Panel>
 );
 
 const WorkCard = ({ profile, own, t, language }: Props): ReactNode => (
-  <Titled title={t('profile.work')}>
+  <Titled icon="briefcase" title={t('profile.work')}>
     <dl>
       <Row term={t('profile.name')} value={named(profile.employment?.name, language)} />
       <Row term={t('home.employeeNumber')} value={profile.employment?.employmentNumber} />
@@ -66,9 +69,9 @@ const WorkCard = ({ profile, own, t, language }: Props): ReactNode => (
 );
 
 const ContactsCard = ({ own, t }: Props): ReactNode => (
-  <Titled title={t('profile.contacts')}>
+  <Titled icon="mail" title={t('profile.contacts')}>
     {own === undefined || own.contacts.length === 0 ? (
-      <EmptyState title={t('profile.none')} />
+      <Empty>{t('profile.none')}</Empty>
     ) : (
       <dl>
         {own.contacts.map((contact) => (
@@ -86,13 +89,16 @@ const ContactsCard = ({ own, t }: Props): ReactNode => (
 );
 
 const AddressCard = ({ own, t, language }: Props): ReactNode => (
-  <Titled title={t('profile.addresses')}>
+  <Titled icon="mapPin" title={t('profile.addresses')}>
     {own === undefined || own.addresses.length === 0 ? (
-      <EmptyState title={t('profile.none')} />
+      <Empty>{t('profile.none')}</Empty>
     ) : (
       <ul className="flex flex-col gap-2">
         {own.addresses.map((address, index) => (
-          <li key={`${address.kind}-${String(index)}`} className="text-sm">
+          <li
+            key={`${address.kind}-${String(index)}`}
+            className="rounded-lg bg-muted/60 px-4 py-2.5"
+          >
             {[
               ...address.lines.map((line) => named(line, language)),
               named(address.city, language),
@@ -110,9 +116,9 @@ const AddressCard = ({ own, t, language }: Props): ReactNode => (
 );
 
 const EmergencyCard = ({ own, t, language }: Props): ReactNode => (
-  <Titled title={t('profile.emergency')}>
+  <Titled icon="phone" title={t('profile.emergency')}>
     {own === undefined || own.emergencyContacts.length === 0 ? (
-      <EmptyState title={t('profile.none')} />
+      <Empty>{t('profile.none')}</Empty>
     ) : (
       <dl>
         {own.emergencyContacts.map((contact) => (

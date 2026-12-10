@@ -1,25 +1,33 @@
-import { Card, EmptyState, StatCard } from '@munaxa/ui';
 import type { ReactNode } from 'react';
 
 import type { ClaimView } from '../claims/views';
-import { daysOf, hoursOf, named, type Language, type Translate } from '../shell/locale';
+import { amountIn, givenOf } from '../home/figures';
+import { Icon } from '../shell/icons';
+import { hoursOf, named, type Language, type Translate } from '../shell/locale';
+import { Empty, Panel, Tile, type TileTone } from '../shell/page-parts';
+import { tabHref } from '../shell/portal-tabs';
 import type { LeaveBalanceView, LeaveTypeView } from './views';
 
-/** What the year gave: opening, earned, carried in and adjusted, less what expired or moved on. */
-const givenOf = (balance: LeaveBalanceView): number =>
-  balance.openingMinutes +
-  balance.accruedMinutes +
-  balance.carriedInMinutes +
-  balance.adjustedMinutes -
-  balance.expiredMinutes -
-  balance.carriedOutMinutes;
+/** The leave years the reader has balances in, newest first. */
+export const yearsOf = (balances: readonly LeaveBalanceView[]): readonly string[] =>
+  [...new Set(balances.map((balance) => balance.leaveYearStart.slice(0, 4)))].sort().reverse();
+
+/** Of what the year gave, the share taken, as a whole percentage between 0 and 100. */
+export const usedShare = (balance: LeaveBalanceView): number => {
+  const given = givenOf(balance);
+
+  return given > 0
+    ? Math.round(Math.min(100, Math.max(0, (balance.consumedMinutes / given) * 100)))
+    : 0;
+};
+
+const TONES: readonly TileTone[] = ['rose', 'amber', 'lavender', 'green'];
 
 /**
- * The reader's balances, one card per leave type and year: what is left in large type, what the
- * year gave and what was taken, and a bar between them. In days of eight hours, as HR wrote the
- * policy, or in hours for a type counted in hours.
+ * One tile per leave type of the chosen year (owner mockup "Balances", 10 Dec 2026): what is left
+ * in large type, given and taken under it, and a bar of what is left.
  */
-export const Balances = ({
+export const BalanceTiles = ({
   balances,
   types,
   t,
@@ -29,31 +37,53 @@ export const Balances = ({
   readonly types: readonly LeaveTypeView[];
   readonly t: Translate;
   readonly language: Language;
-}): ReactNode => {
-  if (balances.length === 0) {
-    return (
-      <Card className="p-4">
-        <EmptyState title={t('mine.noBalances')} />
-      </Card>
-    );
-  }
-  return (
-    <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-      {balances.map((balance) => (
-        <li key={`${balance.leaveTypeId}-${balance.leaveYearStart}`}>
-          <BalanceCard
-            balance={balance}
-            type={types.find((candidate) => candidate.leaveTypeId === balance.leaveTypeId)}
-            t={t}
-            language={language}
-          />
-        </li>
-      ))}
-    </ul>
-  );
-};
+}): ReactNode =>
+  balances.map((balance, index) => {
+    const type = types.find((candidate) => candidate.leaveTypeId === balance.leaveTypeId);
+    const given = givenOf(balance);
+    const left =
+      given > 0
+        ? Math.round(Math.min(100, Math.max(0, (balance.availableMinutes / given) * 100)))
+        : 0;
 
-const BalanceCard = ({
+    return (
+      <Tile
+        key={`${balance.leaveTypeId}-${balance.leaveYearStart}`}
+        icon={index === 0 ? 'calendar' : 'calendarPlus'}
+        tone={TONES[index % TONES.length] ?? 'rose'}
+        label={named(type?.name, language) ?? t('mine.type')}
+        value={amountIn(type, balance.availableMinutes, t)}
+      >
+        <p className="text-xs text-muted-foreground">
+          {t('balances.givenTaken', {
+            given: amountIn(type, given, t),
+            taken: amountIn(type, balance.consumedMinutes, t),
+          })}
+        </p>
+        <div className="flex items-center gap-2">
+          <div
+            className="h-2.5 flex-1 overflow-hidden rounded-full bg-white/70 dark:bg-black/30"
+            role="img"
+            aria-label={t('balances.leftOf', {
+              left: amountIn(type, balance.availableMinutes, t),
+              given: amountIn(type, given, t),
+            })}
+          >
+            <div className="h-full rounded-full bg-primary" style={{ width: `${left}%` }} />
+          </div>
+          <span className="text-sm font-semibold">{left}%</span>
+        </div>
+        {balance.notYetEarnedMinutes === undefined ? null : (
+          <p className="text-xs text-muted-foreground">
+            {t('balances.toEarn', { days: amountIn(type, balance.notYetEarnedMinutes, t) })}
+          </p>
+        )}
+      </Tile>
+    );
+  });
+
+/** One leave type's row: given, taken, remaining, and the share used as a bar. */
+const DetailRow = ({
   balance,
   type,
   t,
@@ -64,47 +94,148 @@ const BalanceCard = ({
   readonly t: Translate;
   readonly language: Language;
 }): ReactNode => {
-  const amount = (minutes: number): string =>
-    type?.unit === 'hours'
-      ? t('balances.hours', { hours: hoursOf(minutes) })
-      : t('balances.days', { days: daysOf(minutes) });
-  const given = givenOf(balance);
-  const share =
-    given > 0 ? Math.min(100, Math.max(0, (balance.availableMinutes / given) * 100)) : 0;
+  const share = usedShare(balance);
 
   return (
-    <Card className="flex h-full flex-col gap-2 p-4">
-      <div className="flex items-center justify-between gap-2">
-        <p className="font-semibold">{named(type?.name, language) ?? t('mine.type')}</p>
-        <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
-          {balance.leaveYearStart.slice(0, 4)}
+    <tr>
+      <td>
+        <span className="flex items-center gap-2 font-semibold">
+          <span className="text-primary">
+            <Icon name="calendar" size={18} />
+          </span>
+          {named(type?.name, language) ?? t('mine.type')}
         </span>
-      </div>
-      <p className="text-2xl font-bold text-primary">{amount(balance.availableMinutes)}</p>
-      <div
-        className="h-2 overflow-hidden rounded-full bg-muted"
-        role="img"
-        aria-label={t('balances.leftOf', {
-          left: amount(balance.availableMinutes),
-          given: amount(given),
-        })}
-      >
-        <div className="h-full rounded-full bg-primary" style={{ width: `${share}%` }} />
-      </div>
-      <p className="text-xs text-muted-foreground">
-        {t('balances.givenTaken', { given: amount(given), taken: amount(balance.consumedMinutes) })}
-      </p>
-      {balance.notYetEarnedMinutes === undefined ? null : (
-        <p className="text-xs text-muted-foreground">
-          {t('balances.toEarn', { days: amount(balance.notYetEarnedMinutes) })}
-        </p>
-      )}
-    </Card>
+      </td>
+      <td>{amountIn(type, givenOf(balance), t)}</td>
+      <td>{amountIn(type, balance.consumedMinutes, t)}</td>
+      <td>{amountIn(type, balance.availableMinutes, t)}</td>
+      <td>
+        <span className="flex items-center gap-2">
+          <span className="w-10 text-sm font-semibold">{share}%</span>
+          <span aria-hidden="true" className="h-2 w-24 overflow-hidden rounded-full bg-muted">
+            <span className="block h-full rounded-full bg-primary" style={{ width: `${share}%` }} />
+          </span>
+        </span>
+      </td>
+    </tr>
   );
 };
 
+/** Every leave type of the year in a table: given, taken, remaining, and the share used. */
+export const LeaveDetails = ({
+  balances,
+  types,
+  year,
+  t,
+  language,
+}: {
+  readonly balances: readonly LeaveBalanceView[];
+  readonly types: readonly LeaveTypeView[];
+  readonly year: string;
+  readonly t: Translate;
+  readonly language: Language;
+}): ReactNode => (
+  <Panel icon="chart" title={t('ui.balances.details', { year })}>
+    {balances.length === 0 ? (
+      <Empty icon="layers">{t('mine.noBalances')}</Empty>
+    ) : (
+      <div className="overflow-x-auto">
+        <table className="me-table">
+          <thead>
+            <tr>
+              <th scope="col">{t('mine.type')}</th>
+              <th scope="col">{t('ui.balances.given')}</th>
+              <th scope="col">{t('ui.balances.taken')}</th>
+              <th scope="col">{t('ui.balances.remaining')}</th>
+              <th scope="col">{t('ui.balances.used')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {balances.map((balance) => (
+              <DetailRow
+                key={`${balance.leaveTypeId}-${balance.leaveYearStart}`}
+                balance={balance}
+                type={types.find((one) => one.leaveTypeId === balance.leaveTypeId)}
+                t={t}
+                language={language}
+              />
+            ))}
+          </tbody>
+        </table>
+      </div>
+    )}
+  </Panel>
+);
+
+/** The year to show, from the years the reader has: a plain GET form. */
+export const LeaveYear = ({
+  years,
+  year,
+  t,
+  language,
+}: {
+  readonly years: readonly string[];
+  readonly year: string;
+  readonly t: Translate;
+  readonly language: Language;
+}): ReactNode => (
+  <Panel
+    icon="calendar"
+    title={t('ui.balances.leaveYear')}
+    actions={
+      years.length > 1 ? (
+        <form
+          method="get"
+          action={tabHref('balances', language).split('?')[0]}
+          className="flex gap-2"
+        >
+          <input type="hidden" name="lang" value={language} />
+          <label className="sr-only" htmlFor="leave-year">
+            {t('ui.balances.leaveYear')}
+          </label>
+          <select
+            id="leave-year"
+            name="year"
+            defaultValue={year}
+            className="h-10 rounded-xl border border-border bg-card px-3"
+          >
+            {years.map((one) => (
+              <option key={one} value={one}>
+                {one}
+              </option>
+            ))}
+          </select>
+          <button type="submit" className="me-button me-button-outline h-10">
+            {t('attendance.show')}
+          </button>
+        </form>
+      ) : (
+        <span className="rounded-xl border border-border px-3 py-2 font-semibold">{year}</span>
+      )
+    }
+  >
+    <p className="me-empty flex items-start gap-3 rounded-xl px-4 py-3 text-start text-sm">
+      <Icon name="info" />
+      {t('ui.balances.yearHint')}
+    </p>
+  </Panel>
+);
+
+/** Overtime minutes of one state in the year. */
+export const overtimeMinutes = (
+  claims: readonly ClaimView[],
+  year: string,
+  state: string,
+): number =>
+  claims
+    .filter(
+      (claim) =>
+        claim.kind === 'overtime' && claim.workDate.startsWith(year) && claim.state === state,
+    )
+    .reduce((sum, claim) => sum + (claim.minutes ?? 0), 0);
+
 /** Overtime this year (owner ask 7 Dec 2026, "extra hours"): approved, and still waiting. */
-export const ExtraHours = ({
+export const OvertimeSummary = ({
   claims,
   year,
   t,
@@ -112,27 +243,23 @@ export const ExtraHours = ({
   readonly claims: readonly ClaimView[];
   readonly year: string;
   readonly t: Translate;
-}): ReactNode => {
-  const overtime = claims.filter(
-    (claim) => claim.kind === 'overtime' && claim.workDate.startsWith(year),
-  );
-  const minutesIn = (state: string): number =>
-    overtime
-      .filter((claim) => claim.state === state)
-      .reduce((sum, claim) => sum + (claim.minutes ?? 0), 0);
-
-  return (
+}): ReactNode => (
+  <Panel icon="clock" title={t('ui.balances.overtimeSummary', { year })}>
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-      <StatCard
-        label={t('balances.overtimeApproved', { year })}
-        value={t('balances.hours', { hours: hoursOf(minutesIn('approved')) })}
-        tone="success"
+      <Tile
+        icon="check"
+        tone="green"
+        label={t('ui.balances.approvedOvertime')}
+        value={t('balances.hours', { hours: hoursOf(overtimeMinutes(claims, year, 'approved')) })}
       />
-      <StatCard
-        label={t('balances.overtimeWaiting')}
-        value={t('balances.hours', { hours: hoursOf(minutesIn('pending_approval')) })}
-        tone="warning"
+      <Tile
+        icon="hourglass"
+        tone="amber"
+        label={t('ui.balances.waitingOvertime')}
+        value={t('balances.hours', {
+          hours: hoursOf(overtimeMinutes(claims, year, 'pending_approval')),
+        })}
       />
     </div>
-  );
-};
+  </Panel>
+);

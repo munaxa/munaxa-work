@@ -354,5 +354,176 @@
     "notOffered": "Announcements are not offered to your role.",
     "from": "HR",
     "unread": "Not opened yet"
+  },
+  "ui": {
+    "account": "My account",
+    "viewDetails": "View details",
+    "seeAll": "See all",
+    "home": {
+      "welcome": "Welcome back,",
+      "available": "available",
+      "working": "Working ({time})",
+      "quickActions": "Quick actions",
+      "leaveBalance": "Leave balance",
+      "used": "Used",
+      "entitlement": "Total entitlement",
+      "daysLeft": "days available",
+      "hoursLeft": "hours available",
+      "myAttendance": "My attendance",
+      "attendanceToday": "Attendance today",
+      "checkIn": "Check-in",
+      "break": "Break",
+      "checkOut": "Check-out",
+      "workingDuration": "Working duration",
+      "leaveCalendar": "My leave calendar",
+      "onLeave": "On leave",
+      "leaveWaiting": "Leave waiting for approval",
+      "person": "Person {number}",
+      "manager": "Manager: {name}",
+      "availableLabel": "Available"
+    },
+    "requests": {
+      "lead": "Track and manage all your requests in one place",
+      "total": "Total requests",
+      "byStatus": "Requests by status",
+      "status": {
+        "all": "All requests",
+        "pending": "Pending approval",
+        "approved": "Approved",
+        "rejected": "Rejected"
+      },
+      "type": "Request type",
+      "allTypes": "All types",
+      "kind": {
+        "leave": "Leave",
+        "overtime": "Overtime",
+        "expense": "Expense",
+        "remote_work": "Work from home"
+      },
+      "range": "Date range",
+      "ranges": {
+        "3m": "Last 3 months",
+        "6m": "Last 6 months",
+        "12m": "Last 12 months",
+        "all": "All time"
+      },
+      "apply": "Show",
+      "reset": "Reset",
+      "details": "Details",
+      "fromTo": "From – to",
+      "submitted": "Submitted",
+      "view": "Open the request",
+      "none": "No requests match these filters.",
+      "showing": "Showing {from} – {to} of {total} requests",
+      "pages": "Pages",
+      "tipsTitle": "Request tips",
+      "tips": {
+        "one": "Follow every request's approval steps here.",
+        "two": "You can cancel a request until its last approval.",
+        "three": "Add a clear note and the document HR needs."
+      }
+    },
+    "oneDay": "1 day",
+    "attendance": {
+      "title": "My clock-ins",
+      "lead": "Your daily attendance and working hours",
+      "thisMonth": "{month}",
+      "workedDays": "Worked days",
+      "totalWorked": "Total worked",
+      "absentDays": "Absent days",
+      "shortDays": "Short days",
+      "requestsLink": "Attendance requests",
+      "today": "Today",
+      "todayActivity": "Today's activity",
+      "monthlySummary": "Monthly summary ({month})",
+      "workedOf": "{worked} of {working} working days worked",
+      "status": {
+        "dayOff": "Day off",
+        "holiday": "Holiday",
+        "leave": "On leave",
+        "atWork": "At work",
+        "noClockOut": "No clock-out",
+        "absent": "Absent",
+        "short": "Short",
+        "worked": "Worked",
+        "noRecord": "No record",
+        "upcoming": "Coming"
+      },
+      "requestsTitle": "Attendance requests",
+      "requestsLead": "Missed punches on your days, and the ones HR has fixed",
+      "missedTitle": "Missed punches",
+      "missedHint": "A clock-in or clock-out is missing on these days. Tell HR the right time: only HR can add or fix a punch. A day leaves this list once HR fixes it.",
+      "noMissed": "Nothing is missing on your days in the last two weeks.",
+      "missed": {
+        "missing_clock_in": "Clock-in missing",
+        "missing_clock_out": "Clock-out missing"
+      },
+      "fixesTitle": "Fixed by HR",
+      "fixesHint": "Punches HR added, moved or removed on your days in the last month.",
+      "noFixes": "HR has not changed any of your punches in the last month.",
+      "fix": {
+        "add_event": "Added: {punch} at {time}",
+        "amend_event": "Changed: {punch} to {time}",
+        "remove_event": "Removed a punch"
+      }
+    },
+    "balances": {
+      "lead": "Your leave, overtime and extra hours balance",
+      "details": "Leave details – {year}",
+      "given": "Given",
+      "taken": "Taken",
+      "remaining": "Remaining",
+      "used": "Used",
+      "leaveYear": "Leave year",
+      "yearHint": "Balances follow your entitlement for the chosen leave year. Annual days are earned a part each month.",
+      "overtimeSummary": "Overtime summary – {year}",
+      "approvedOvertime": "Approved overtime",
+      "waitingOvertime": "Waiting for approval",
+      "waitingOvertimeShort": "Overtime (waiting for approval)",
+      "extraHint": "Extra hours are the overtime hours your company approved this year. Overtime still waiting is not counted until it is approved."
+    },
+    "claims": {
+      "lead": "Claim overtime, ask to be paid back for an expense, and see your claims",
+      "overtime": "Overtime claim",
+      "expense": "Expense claim (reimbursement)"
+    },
+    "pay": {
+      "lead": "View and download your payslips",
+      "lastGross": "Last gross pay",
+      "totalDeductions": "Total deductions",
+      "periods": "Pay periods",
+      "actions": "Actions",
+      "open": "Open payslip {period}",
+      "download": "Download payslip {period} as PDF",
+      "earning": "Earning",
+      "deduction": "Deduction",
+      "totalEarnings": "Total earnings",
+      "back": "Back to my payslips",
+      "breadcrumb": "Where you are"
+    },
+    "announcements": {
+      "lead": "Company news, updates and important notices",
+      "all": "All",
+      "order": "Order",
+      "newest": "Newest first",
+      "oldest": "Oldest first",
+      "sender": "HR department"
+    },
+    "newRequest": {
+      "lead": "Days off from date to date, or hours off on one day"
+    },
+    "search": {
+      "label": "Search",
+      "placeholder": "Search pages and announcements",
+      "noResults": "Nothing found"
+    },
+    "alerts": {
+      "title": "Alerts",
+      "titleCount": "Alerts, {count} new",
+      "empty": "You're all caught up.",
+      "missedOne": "1 day is missing a clock-in or clock-out",
+      "missedMany": "{count} days are missing a clock-in or clock-out",
+      "newAnnouncement": "New announcement"
+    }
   }
 }

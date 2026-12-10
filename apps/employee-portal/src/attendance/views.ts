@@ -30,4 +30,21 @@ export interface OwnAttendance {
   readonly toDate: string;
   readonly days: readonly OwnDay[];
   readonly recentPunches: readonly OwnPunch[];
+  /** Days of the last two weeks with a clock-in or clock-out missing that HR has not fixed yet. */
+  readonly missedPunches?: readonly OwnMissedPunch[];
+  /** Punches HR fixed on the reader's days in the last month. */
+  readonly recentFixes?: readonly OwnFix[];
+}
+
+export interface OwnMissedPunch {
+  readonly attendanceDate: string;
+  readonly kind: 'missing_clock_in' | 'missing_clock_out';
+}
+
+export interface OwnFix {
+  readonly attendanceDate: string;
+  readonly kind: 'add_event' | 'amend_event' | 'remove_event';
+  readonly punchKind?: string;
+  readonly occurredAt?: string;
+  readonly fixedAt: string;
 }

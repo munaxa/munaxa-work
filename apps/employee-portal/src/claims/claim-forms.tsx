@@ -1,8 +1,9 @@
-import { Button, Card, EmptyState, Field, Input, Select, Textarea } from '@munaxa/ui';
+import { Button, Field, Input, Select, Textarea } from '@munaxa/ui';
 import type { ReactNode } from 'react';
 
 import { raiseClaim } from '../app/claim-actions';
 import { named, type Language, type Translate } from '../shell/locale';
+import { Empty } from '../shell/page-parts';
 import type { ClaimTypeView } from './views';
 
 /** The three kinds of claim the forms offer (work from home since 8 Dec 2026). */
@@ -28,39 +29,35 @@ export const ClaimForm = ({
 
   if (offered.length === 0) {
     return (
-      <Card className="p-4">
-        <EmptyState title={t('claims.noTypes')} />
-      </Card>
+      <Empty icon={kind === 'remote_work' ? 'laptop' : 'fileText'}>{t('claims.noTypes')}</Empty>
     );
   }
   return (
-    <Card className="p-4">
-      <form action={raiseClaim} className="flex flex-col gap-4">
-        <input type="hidden" name="lang" value={language} />
-        <input type="hidden" name="kind" value={kind} />
-        <TypeAndDate kind={kind} offered={offered} t={t} language={language} />
-        <KindFields kind={kind} t={t} currency={offered[0]?.currency ?? 'JOD'} />
-        <Field
-          label={t('claims.document')}
-          htmlFor={`${kind}-document`}
-          description={t('claims.documentHint')}
-        >
-          <Input
-            id={`${kind}-document`}
-            name="document"
-            type="file"
-            multiple
-            accept="application/pdf,image/jpeg,image/png"
-          />
-        </Field>
-        <Field label={t(`claims.${kind}.note`)} htmlFor={`${kind}-note`}>
-          <Textarea id={`${kind}-note`} name="note" maxLength={1024} rows={2} />
-        </Field>
-        <div>
-          <Button type="submit">{t(`claims.${kind}.submit`)}</Button>
-        </div>
-      </form>
-    </Card>
+    <form action={raiseClaim} className="flex flex-col gap-4">
+      <input type="hidden" name="lang" value={language} />
+      <input type="hidden" name="kind" value={kind} />
+      <TypeAndDate kind={kind} offered={offered} t={t} language={language} />
+      <KindFields kind={kind} t={t} currency={offered[0]?.currency ?? 'JOD'} />
+      <Field
+        label={t('claims.document')}
+        htmlFor={`${kind}-document`}
+        description={t('claims.documentHint')}
+      >
+        <Input
+          id={`${kind}-document`}
+          name="document"
+          type="file"
+          multiple
+          accept="application/pdf,image/jpeg,image/png"
+        />
+      </Field>
+      <Field label={t(`claims.${kind}.note`)} htmlFor={`${kind}-note`}>
+        <Textarea id={`${kind}-note`} name="note" maxLength={1024} rows={2} />
+      </Field>
+      <div className="flex justify-end">
+        <Button type="submit">{t(`claims.${kind}.submit`)}</Button>
+      </div>
+    </form>
   );
 };
 

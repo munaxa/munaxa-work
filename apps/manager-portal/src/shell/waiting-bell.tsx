@@ -1,18 +1,22 @@
 import type { ReactNode } from 'react';
 
 import type { WaitingItem } from '../team/waiting';
+import { Icon } from './icons';
 import type { Translate } from './locale';
 
 /**
- * The bell in the top bar (owner, 8 Dec 2026): a red number while requests or claims wait for the
+ * The bell in the top bar (owner, 8 Dec 2026; restyled with the website, 10 Dec 2026): a red number while requests or claims wait for the
  * manager's answer; a click lists them, and each one goes to its own card on the page, where it is
  * answered. A native disclosure: it opens with the keyboard and works without script.
  */
 export const WaitingBell = ({
   items,
   t,
+  pageHref,
 }: {
   readonly items: readonly WaitingItem[];
+  /** The whole team's page, where every waiting item has its card. */
+  readonly pageHref: string;
   readonly t: Translate;
 }): ReactNode => {
   const count = items.length;
@@ -20,22 +24,23 @@ export const WaitingBell = ({
     count === 0 ? t('portal.waiting.none') : t('portal.waiting.count', { count: String(count) });
 
   return (
-    <details className="waiting-bell relative">
+    <details className="me-bell relative">
       <summary
         aria-label={label}
         title={label}
-        className="relative flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded-full bg-white/15"
+        className="relative flex size-10 cursor-pointer list-none items-center justify-center rounded-xl hover:bg-muted"
       >
-        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
-          <path d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22zm7-6v-5a7 7 0 0 0-5.5-6.84V3.5a1.5 1.5 0 0 0-3 0v.66A7 7 0 0 0 5 11v5l-2 2v1h18v-1z" />
-        </svg>
+        <Icon name="bell" />
         {count > 0 ? (
-          <span className="waiting-count absolute -end-1 -top-1 min-w-5 rounded-full px-1 text-center text-xs leading-5 font-bold">
+          <span
+            aria-hidden="true"
+            className="me-bell-count absolute -end-0.5 -top-0.5 inline-flex min-w-5 items-center justify-center rounded-full px-1 text-[0.7rem] font-bold"
+          >
             {count > 99 ? '99+' : count}
           </span>
         ) : null}
       </summary>
-      <div className="waiting-panel absolute end-0 top-12 z-10 w-80 max-w-[calc(100vw-2rem)] rounded-xl bg-card p-3 text-card-foreground shadow-xl">
+      <div className="absolute end-0 top-12 z-30 w-80 max-w-[calc(100vw-2rem)] rounded-2xl border border-border bg-card p-3 text-card-foreground shadow-xl">
         <p className="px-1 pb-2 font-semibold">
           {t('portal.waiting.title', { count: String(count) })}
         </p>
@@ -46,7 +51,7 @@ export const WaitingBell = ({
             {items.map((item) => (
               <li key={item.anchor} className="border-t border-border">
                 <a
-                  href={`#${item.anchor}`}
+                  href={`${pageHref}#${item.anchor}`}
                   className="flex items-start gap-3 rounded-md px-1 py-2 hover:bg-muted"
                 >
                   <span

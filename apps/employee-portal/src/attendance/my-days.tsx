@@ -1,24 +1,23 @@
-import { Badge, Card, EmptyState, TBody, TD, TH, THead, TR, Table } from '@munaxa/ui';
 import type { ReactNode } from 'react';
 
 import type { Language, Translate } from '../shell/locale';
+import { Icon, type IconName } from '../shell/icons';
+import { Empty, Panel, StatusPill } from '../shell/page-parts';
 import { clockTime, dayLabel, duration } from './time';
-import type { OwnAttendance, OwnDay, OwnPunch } from './views';
+import { dayStatusOf, todayActivity } from './today';
+import type { OwnAttendance, OwnFix, OwnMissedPunch, OwnPunch } from './views';
 
-type Tone = 'default' | 'success' | 'warning' | 'danger' | 'muted';
-
-/** What the day was for the reader, in words and colour, from its kind and its minutes. */
-export const dayStatus = (day: OwnDay): { readonly key: string; readonly tone: Tone } => {
-  if (day.dayKind === 'rest') return { key: 'dayOff', tone: 'muted' };
-  if (day.dayKind === 'holiday') return { key: 'holiday', tone: 'muted' };
-  if (day.leaveMinutes > 0 && day.workedMinutes === 0) return { key: 'leave', tone: 'default' };
-  if (day.absenceMinutes > 0 && day.workedMinutes === 0) return { key: 'absent', tone: 'danger' };
-  if (day.absenceMinutes > 0) return { key: 'short', tone: 'warning' };
-  if (day.workedMinutes > 0) return { key: 'worked', tone: 'success' };
-  return { key: 'noRecord', tone: 'muted' };
+/** A state the catalogue has no words for is shown as the system wrote it, never as a key. */
+const translated = (t: Translate, key: string, fallback: string): string => {
+  const text = t(key);
+  return text === key ? fallback.replace(/_/g, ' ') : text;
 };
 
-/** The reader's own days in a month: first clock-in, last clock-out, hours worked, leave. */
+/**
+ * The reader's own days in a month (owner mockup "My Clock-ins", 10 Dec 2026): first clock-in,
+ * last clock-out, time worked and what the day was, newest first. A day with a clock-in is never
+ * called absent: today it is "at work", on a day that is over "no clock-out".
+ */
 export const MyDays = ({
   attendance,
   t,
@@ -28,108 +27,289 @@ export const MyDays = ({
   readonly t: Translate;
   readonly language: Language;
 }): ReactNode => {
-  if (attendance.days.length === 0) {
-    return (
-      <Card className="p-4">
-        <EmptyState title={t('attendance.noDays')} />
-      </Card>
-    );
-  }
-  const days = [...attendance.days].reverse();
+  const days = [...attendance.days]
+    .filter((day) => day.attendanceDate <= attendance.today)
+    .reverse();
 
+  if (days.length === 0) return <Empty icon="calendar">{t('attendance.noDays')}</Empty>;
   return (
-    <Card className="overflow-x-auto p-0">
-      <Table>
-        <THead>
-          <TR>
-            <TH>{t('attendance.date')}</TH>
-            <TH>{t('attendance.in')}</TH>
-            <TH>{t('attendance.out')}</TH>
-            <TH>{t('attendance.worked')}</TH>
-            <TH>{t('attendance.state')}</TH>
-          </TR>
-        </THead>
-        <TBody>
-          {days.map((day) => (
-            <TR key={day.attendanceDate}>
-              <TD>
-                <time dateTime={day.attendanceDate} className="font-semibold">
-                  {dayLabel(day.attendanceDate, language)}
-                </time>
-              </TD>
-              <TD dir="ltr">{clockTime(day.firstInAt, attendance.zone, language)}</TD>
-              <TD dir="ltr">{clockTime(day.lastOutAt, attendance.zone, language)}</TD>
-              <TD dir="ltr">{day.workedMinutes > 0 ? duration(day.workedMinutes) : '—'}</TD>
-              <TD>
-                <Badge tone={dayStatus(day).tone}>
-                  {t(`attendance.status.${dayStatus(day).key}`)}
-                </Badge>
-                {day.leaveMinutes > 0 ? (
-                  <span className="ms-2 text-xs text-muted-foreground">
-                    {t('attendance.onLeave', { time: duration(day.leaveMinutes) })}
-                  </span>
-                ) : null}
-              </TD>
-            </TR>
-          ))}
-        </TBody>
-      </Table>
-    </Card>
+    <div className="overflow-x-auto">
+      <table className="me-table">
+        <thead>
+          <tr>
+            <th scope="col">{t('attendance.date')}</th>
+            <th scope="col">{t('attendance.in')}</th>
+            <th scope="col">{t('attendance.out')}</th>
+            <th scope="col">{t('attendance.worked')}</th>
+            <th scope="col">{t('attendance.state')}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {days.map((day) => {
+            const status = dayStatusOf(day, attendance.today);
+
+            return (
+              <tr key={day.attendanceDate}>
+                <td>
+                  <time dateTime={day.attendanceDate} className="font-semibold">
+                    {dayLabel(day.attendanceDate, language)}
+                  </time>
+                </td>
+                <td dir="ltr">{clockTime(day.firstInAt, attendance.zone, language)}</td>
+                <td dir="ltr">{clockTime(day.lastOutAt, attendance.zone, language)}</td>
+                <td dir="ltr">{day.workedMinutes > 0 ? duration(day.workedMinutes) : '—'}</td>
+                <td>
+                  <StatusPill status={status.tone}>
+                    {t(`ui.attendance.status.${status.key}`)}
+                  </StatusPill>
+                  {day.leaveMinutes > 0 && status.key !== 'leave' ? (
+                    <span className="ms-2 text-xs text-muted-foreground">
+                      {t('attendance.onLeave', { time: duration(day.leaveMinutes) })}
+                    </span>
+                  ) : null}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
   );
 };
 
-/** A state the catalogue has no words for is shown as the system wrote it, never as a key. */
-const translated = (t: Translate, key: string, fallback: string): string => {
-  const text = t(key);
-  return text === key ? fallback.replace(/_/g, ' ') : text;
+const PUNCH_ICON: Readonly<Record<string, IconName>> = {
+  clock_in: 'logIn',
+  clock_out: 'logOut',
+  break_start: 'coffee',
+  break_end: 'coffee',
 };
 
-/** Yesterday's and today's clock-ins and outs, newest first, with what each was for. */
-export const RecentPunches = ({
-  punches,
+/** One punch on today's timeline: its time, what it was, and the line to the next one. */
+const PunchStep = ({
+  punch,
+  last,
   zone,
   t,
   language,
 }: {
-  readonly punches: readonly OwnPunch[];
+  readonly punch: OwnPunch;
+  readonly last: boolean;
   readonly zone: string;
   readonly t: Translate;
   readonly language: Language;
+}): ReactNode => (
+  <li className="flex items-stretch gap-3">
+    <span aria-hidden="true" className="flex w-4 flex-col items-center">
+      <span
+        className={`mt-4 size-3.5 shrink-0 rounded-full ${
+          punch.kind === 'clock_in'
+            ? 'bg-emerald-500'
+            : punch.kind === 'clock_out'
+              ? 'bg-primary'
+              : 'bg-muted-foreground/40'
+        }`}
+      />
+      {last ? null : <span className="w-px flex-1 bg-border" />}
+    </span>
+    <span
+      className={`flex flex-1 items-center gap-3 rounded-xl px-4 py-3 ${
+        punch.kind === 'clock_in' ? 'me-tone-green' : 'bg-muted/60'
+      }`}
+    >
+      <span className="font-semibold" dir="ltr">
+        {clockTime(punch.occurredAt, zone, language)}
+      </span>
+      <Icon name={PUNCH_ICON[punch.kind] ?? 'clock'} size={18} />
+      <span className={punch.kind === 'clock_in' ? 'me-tile-value font-semibold' : ''}>
+        {translated(t, `attendance.kinds.${punch.kind}`, punch.kind)}
+        {punch.purpose === undefined || punch.purpose === 'work'
+          ? ''
+          : ` · ${translated(t, `attendance.purposes.${punch.purpose}`, punch.purpose)}`}
+      </span>
+    </span>
+  </li>
+);
+
+/** Today's punches as a timeline, earliest first, with what each was for. */
+export const TodayTimeline = ({
+  attendance,
+  nowMs,
+  t,
+  language,
+}: {
+  readonly attendance: OwnAttendance;
+  readonly nowMs: number;
+  readonly t: Translate;
+  readonly language: Language;
 }): ReactNode => {
-  if (punches.length === 0) {
-    return <p className="text-sm text-muted-foreground">{t('attendance.noPunches')}</p>;
-  }
+  const activity = todayActivity(attendance.recentPunches, attendance.today, nowMs);
+
   return (
-    <ol className="flex flex-col gap-2">
-      {[...punches].reverse().map((punch) => (
-        <li
-          key={`${punch.occurredAt}-${punch.kind}`}
-          className="flex items-center gap-3 rounded-xl border border-border bg-card px-4 py-2.5"
-        >
-          <span
-            aria-hidden="true"
-            className={`size-2.5 rounded-full ${
-              punch.kind === 'clock_in' || punch.kind === 'break_end'
-                ? 'bg-emerald-500'
-                : punch.kind === 'break_start'
-                  ? 'bg-amber-500'
-                  : 'bg-primary'
-            }`}
-          />
-          <span className="font-semibold" dir="ltr">
-            {clockTime(punch.occurredAt, zone, language)}
-          </span>
-          <span className="text-sm">
-            {translated(t, `attendance.kinds.${punch.kind}`, punch.kind)}
-            {punch.purpose === undefined || punch.purpose === 'work'
-              ? ''
-              : ` · ${translated(t, `attendance.purposes.${punch.purpose}`, punch.purpose)}`}
-          </span>
-          <span className="ms-auto text-xs text-muted-foreground">
-            {dayLabel(punch.attendanceDate, language)}
-          </span>
-        </li>
-      ))}
-    </ol>
+    <Panel
+      icon="clock"
+      title={t('ui.attendance.todayActivity')}
+      actions={
+        <span className="text-sm text-muted-foreground">
+          {dayLabel(attendance.today, language)}
+        </span>
+      }
+    >
+      {activity.punches.length === 0 ? (
+        <Empty icon="clock">{t('home.today.none')}</Empty>
+      ) : (
+        <ol className="flex flex-col gap-2">
+          {activity.punches.map((punch: OwnPunch, index) => (
+            <PunchStep
+              key={`${punch.occurredAt}-${punch.kind}`}
+              punch={punch}
+              last={index === activity.punches.length - 1}
+              zone={attendance.zone}
+              t={t}
+              language={language}
+            />
+          ))}
+        </ol>
+      )}
+    </Panel>
   );
 };
+
+/** Days worked out of the working days so far this month, as a bar. */
+export const MonthlySummary = ({
+  worked,
+  working,
+  monthName,
+  t,
+}: {
+  readonly worked: number;
+  readonly working: number;
+  readonly monthName: string;
+  readonly t: Translate;
+}): ReactNode => {
+  const share = working > 0 ? Math.min(100, (worked / working) * 100) : 0;
+
+  return (
+    <Panel icon="chart" title={t('ui.attendance.monthlySummary', { month: monthName })}>
+      <div className="flex items-center gap-4">
+        <div
+          className="h-3 flex-1 overflow-hidden rounded-full bg-muted"
+          role="img"
+          aria-label={t('ui.attendance.workedOf', {
+            worked: String(worked),
+            working: String(working),
+          })}
+        >
+          <div className="h-full rounded-full bg-emerald-500" style={{ width: `${share}%` }} />
+        </div>
+        <div className="text-end">
+          <p className="text-2xl font-bold" dir="ltr">
+            {worked} / {working}
+          </p>
+          <p className="text-sm text-muted-foreground">{t('ui.attendance.workedDays')}</p>
+        </div>
+      </div>
+    </Panel>
+  );
+};
+
+/**
+ * Attendance requests (owner, 10 Dec 2026): the reader's missed punches still open, and the
+ * punches HR fixed for them. Only HR corrects punches (owner, 9 Dec 2026), so this asks the
+ * reader to tell HR; it sends nothing itself.
+ */
+const MissedPanel = ({
+  missed,
+  t,
+  language,
+}: {
+  readonly missed: readonly OwnMissedPunch[];
+  readonly t: Translate;
+  readonly language: Language;
+}): ReactNode => (
+  <Panel icon="hourglass" title={t('ui.attendance.missedTitle')}>
+    <p className="text-sm text-muted-foreground">{t('ui.attendance.missedHint')}</p>
+    {missed.length === 0 ? (
+      <Empty icon="check">{t('ui.attendance.noMissed')}</Empty>
+    ) : (
+      <ul className="flex flex-col gap-2">
+        {missed.map((one) => (
+          <li
+            key={`${one.attendanceDate}-${one.kind}`}
+            className="me-tone-amber flex items-center gap-3 rounded-xl px-4 py-3"
+          >
+            <span className="me-tile-value">
+              <Icon name={one.kind === 'missing_clock_in' ? 'logIn' : 'logOut'} />
+            </span>
+            <span className="flex-1 font-semibold">{t(`ui.attendance.missed.${one.kind}`)}</span>
+            <time dateTime={one.attendanceDate} className="text-sm">
+              {dayLabel(one.attendanceDate, language)}
+            </time>
+          </li>
+        ))}
+      </ul>
+    )}
+  </Panel>
+);
+
+const FixesPanel = ({
+  fixes,
+  zone,
+  t,
+  language,
+}: {
+  readonly fixes: readonly OwnFix[];
+  readonly zone: string;
+  readonly t: Translate;
+  readonly language: Language;
+}): ReactNode => (
+  <Panel icon="check" title={t('ui.attendance.fixesTitle')}>
+    <p className="text-sm text-muted-foreground">{t('ui.attendance.fixesHint')}</p>
+    {fixes.length === 0 ? (
+      <Empty icon="info">{t('ui.attendance.noFixes')}</Empty>
+    ) : (
+      <ul className="flex flex-col gap-2">
+        {fixes.map((fix) => (
+          <li
+            key={`${fix.attendanceDate}-${fix.fixedAt}-${fix.kind}`}
+            className="me-tone-green flex flex-wrap items-center gap-3 rounded-xl px-4 py-3"
+          >
+            <span className="me-tile-value">
+              <Icon name="check" />
+            </span>
+            <span className="flex-1 font-semibold">
+              {t(`ui.attendance.fix.${fix.kind}`, {
+                punch:
+                  fix.punchKind === undefined
+                    ? ''
+                    : translated(t, `attendance.kinds.${fix.punchKind}`, fix.punchKind),
+                time: fix.occurredAt === undefined ? '' : clockTime(fix.occurredAt, zone, language),
+              })}
+            </span>
+            <time dateTime={fix.attendanceDate} className="text-sm">
+              {dayLabel(fix.attendanceDate, language)}
+            </time>
+          </li>
+        ))}
+      </ul>
+    )}
+  </Panel>
+);
+
+export const MissedAndFixed = ({
+  missed,
+  fixes,
+  zone,
+  t,
+  language,
+}: {
+  readonly missed: readonly OwnMissedPunch[];
+  readonly fixes: readonly OwnFix[];
+  readonly zone: string;
+  readonly t: Translate;
+  readonly language: Language;
+}): ReactNode => (
+  <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+    <MissedPanel missed={missed} t={t} language={language} />
+    <FixesPanel fixes={fixes} zone={zone} t={t} language={language} />
+  </div>
+);

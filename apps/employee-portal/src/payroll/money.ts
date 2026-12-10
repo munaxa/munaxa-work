@@ -18,3 +18,19 @@ export const fromMinor = (minor: string, exponent: number): string | undefined =
 /** Basis points as a percentage: 750 is "7.5". */
 export const percentOf = (basisPoints: number): string =>
   (Math.round(basisPoints) / 100).toString();
+
+/**
+ * An amount as people read it: thousands grouped with commas and the currency after it,
+ * "1,313.500 JOD". Works on the decimal string, never a JavaScript number, so no fils is lost; an
+ * amount that is not a plain decimal is shown as it came.
+ */
+export const moneyText = (amount: string | undefined, currency: string | undefined): string => {
+  if (amount === undefined || amount === '') return '—';
+  const match = /^(-?)(\d+)(\.\d+)?$/.exec(amount.trim());
+  const grouped =
+    match === null
+      ? amount
+      : `${match[1] ?? ''}${(match[2] ?? '').replace(/\B(?=(\d{3})+(?!\d))/g, ',')}${match[3] ?? ''}`;
+
+  return currency === undefined || currency === '' ? grouped : `${grouped} ${currency}`;
+};

@@ -6,7 +6,7 @@ import { tabHref } from '../shell/portal-tabs';
 /** How many years back the year list goes. */
 const YEARS_BACK = 5;
 
-const selectClass = 'rounded-lg border border-border bg-background px-3 py-1.5';
+const selectClass = 'h-10 rounded-xl border border-border bg-card px-3';
 
 /**
  * A month and a year to choose, instead of stepping back one month at a time (owner, 8 Dec 2026).
@@ -60,10 +60,7 @@ export const MonthPicker = ({
           </option>
         ))}
       </select>
-      <button
-        type="submit"
-        className="rounded-lg border border-border px-3 py-1.5 font-semibold hover:text-primary"
-      >
+      <button type="submit" className="me-button me-button-outline h-10">
         {t('attendance.show')}
       </button>
     </form>

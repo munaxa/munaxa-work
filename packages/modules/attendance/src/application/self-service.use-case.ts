@@ -35,7 +35,7 @@ import {
   type OwnEventKind,
   type OwnPunchPurpose,
 } from './self-service-views.js';
-import { ownMissedPunches } from './own-missed-punches.js';
+import { ownMissedPunches, ownRecentFixes } from './own-missed-punches.js';
 
 /**
  * An employee's own attendance: their days, today's punches, and clocking in and out (Phase 18,
@@ -173,6 +173,7 @@ const readOwn = async (
     recentPunches: currentPunches(events, own),
     locationRequired: sitesFor(sites, rule).length > 0,
     missedPunches: await ownMissedPunches(transaction, dependencies, own, today),
+    recentFixes: await ownRecentFixes(transaction, dependencies, own, today),
   };
 };
 

@@ -81,5 +81,49 @@
     "remote_work": {
       "heading": "Work from home"
     }
+  },
+  "ui": {
+    "account": "My account",
+    "search": {
+      "label": "Search",
+      "placeholder": "Search your team and pages",
+      "noResults": "Nothing found"
+    },
+    "menu": {
+      "home": "Home",
+      "requests": "Requests",
+      "myRequests": "My requests",
+      "requestLeave": "Request leave",
+      "claimOvertime": "Claim overtime",
+      "claimExpense": "Claim an expense",
+      "attendance": "Attendance",
+      "clockIns": "My clock-ins",
+      "attendanceRequests": "Attendance requests",
+      "balances": "Balances",
+      "claims": "Overtime and expenses",
+      "pay": "Pay",
+      "payslips": "My payslips",
+      "announcements": "Announcements",
+      "profile": "My profile",
+      "label": "Pages"
+    },
+    "team": {
+      "details": "Details",
+      "member": "Team member",
+      "everybody": "Everybody ({count})",
+      "show": "Show",
+      "peopleTitle": "My team",
+      "peopleCount": "{count} people",
+      "employeeNumber": "Employee number",
+      "lead": "Your team, their requests, and what waits for your decision",
+      "waitingCount": "{count} waiting for your decision",
+      "waitingLead": "Requests and claims from this employee that need your approval or rejection.",
+      "waitingLeadTeam": "Requests and claims from your team that need your approval or rejection.",
+      "claimsLead": "Overtime and expense claims this employee sent.",
+      "claimsLeadTeam": "Overtime and expense claims your team sent.",
+      "leaveTitle": "Leave requests",
+      "days": "{count} days",
+      "oneDay": "1 day"
+    }
   }
 }
