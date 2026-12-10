@@ -1,5 +1,7 @@
 import ar from '@work/onboarding/locales/ar.json';
 import en from '@work/onboarding/locales/en.json';
+import adminAr from '../../locales/ar.json';
+import adminEn from '../../locales/en.json';
 
 /**
  * The onboarding screens' text, in both first-class languages.
@@ -24,7 +26,17 @@ export const isLanguage = (value: string | undefined): value is Language =>
 export const directionOf = (language: Language): 'ltr' | 'rtl' =>
   language === 'ar' ? 'rtl' : 'ltr';
 
-const CATALOGUES: Record<Language, unknown> = { en, ar };
+/** Onboarding's own words first, then the portal's (`admin.onboarding.*`) for the forms. */
+const CATALOGUES: Record<Language, readonly unknown[]> = { en: [en, adminEn], ar: [ar, adminAr] };
+
+const lookup = (catalogue: unknown, path: readonly string[]): string | undefined => {
+  let value: unknown = catalogue;
+  for (const segment of path) {
+    if (typeof value !== 'object' || value === null) return undefined;
+    value = (value as Record<string, unknown>)[segment];
+  }
+  return typeof value === 'string' ? value : undefined;
+};
 
 /**
  * Looks a catalogue key up, returning the key itself if it is missing.
@@ -37,13 +49,11 @@ export const translator =
   (language: Language) =>
   (key: string): string => {
     const path = key.split('.');
-    let value: unknown = CATALOGUES[language];
-
-    for (const segment of path) {
-      if (typeof value !== 'object' || value === null) return key;
-      value = (value as Record<string, unknown>)[segment];
+    for (const catalogue of CATALOGUES[language]) {
+      const found = lookup(catalogue, path);
+      if (found !== undefined) return found;
     }
-    return typeof value === 'string' ? value : key;
+    return key;
   };
 
 /**

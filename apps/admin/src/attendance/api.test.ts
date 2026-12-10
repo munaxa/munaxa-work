@@ -51,7 +51,7 @@ describe('what the attendance screens are allowed to ask for', () => {
   it('constructs the requests this slice was authorized to make, and no others', () => {
     expect(REQUESTS).toEqual([
       '/attendance/dashboard?onDate=${onDate}',
-      '/attendance/exceptions?state=open&${PAGE}',
+      '/attendance/exceptions?state=open&${exceptionQuery}',
       '/attendance/days?${dates}&${PAGE}',
       '/attendance/corrections?${PAGE}',
       '/attendance/reconciliation',

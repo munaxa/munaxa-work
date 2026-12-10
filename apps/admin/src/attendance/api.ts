@@ -136,7 +136,11 @@ export const windowEnding = (onDate: string, days: number): { from: string; to: 
  * The exception queue is asked for first among the lists because it is the work — an attendance
  * administrator's day is the queue, not the register behind it.
  */
-export const loadAttendanceRegister = async (onDate: string): Promise<AttendanceRegister> => {
+export const loadAttendanceRegister = async (
+  onDate: string,
+  /** The exception list's page, size, order and filters (owner test 10 Dec 2026). */
+  exceptionQuery = PAGE,
+): Promise<AttendanceRegister> => {
   const range = windowEnding(onDate, 30);
   const dates = `fromDate=${range.from}&toDate=${range.to}`;
 
@@ -152,7 +156,7 @@ export const loadAttendanceRegister = async (onDate: string): Promise<Attendance
     imports,
   ] = await Promise.all([
     read<AttendanceDashboardView>(`/attendance/dashboard?onDate=${onDate}`),
-    read<Paged<AttendanceExceptionView>>(`/attendance/exceptions?state=open&${PAGE}`),
+    read<Paged<AttendanceExceptionView>>(`/attendance/exceptions?state=open&${exceptionQuery}`),
     read<Paged<AttendanceDayView>>(`/attendance/days?${dates}&${PAGE}`),
     read<Paged<CorrectionView>>(`/attendance/corrections?${PAGE}`),
     read<Reconciliation>('/attendance/reconciliation'),

@@ -19,6 +19,7 @@ import type {
 } from '../contracts/views.js';
 
 import { notFound } from './attendance-context.js';
+import { EXCEPTION_ORDERS, type ExceptionOrder } from './attendance-ports.js';
 import { DEFAULT_ZONE, tenantZone } from './expectation-resolution.js';
 import { AttendancePermissions } from './attendance-permissions.js';
 import {
@@ -188,6 +189,8 @@ export const searchEventsHandler = (
 
 export interface SearchExceptions extends Query {
   readonly queryName: 'attendance.search-exceptions';
+  /** `newest` (default), `oldest` or `severity`; anything else is the default. */
+  readonly order?: string;
   readonly employmentId?: string;
   readonly kind?: string;
   readonly severity?: string;
@@ -197,6 +200,9 @@ export interface SearchExceptions extends Query {
   readonly page?: number;
   readonly size?: number;
 }
+
+const orderOf = (order: string | undefined): { readonly order?: ExceptionOrder } =>
+  EXCEPTION_ORDERS.includes(order as ExceptionOrder) ? { order: order as ExceptionOrder } : {};
 
 /** The queue an HR administrator lives in. Indexed on exactly the filters it offers. */
 export const searchExceptionsHandler = (
@@ -211,6 +217,7 @@ export const searchExceptionsHandler = (
       const found = await dependencies.stores.exceptions.search(transaction, {
         limit: bounds.limit,
         offset: bounds.offset,
+        ...orderOf(query.order),
         ...(query.employmentId === undefined ? {} : { employmentId: query.employmentId }),
         ...(query.kind === undefined ? {} : { kind: query.kind }),
         ...(query.severity === undefined ? {} : { severity: query.severity }),

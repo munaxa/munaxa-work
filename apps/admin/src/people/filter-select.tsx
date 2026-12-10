@@ -1,11 +1,13 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Combobox } from '@munaxa/ui';
 
 /**
- * One filter of the Employees list: a plain select in the list's GET form, which sends the form as
- * soon as a choice is made. Without script the form's own button sends it, so the filter still
- * works.
+ * One filter of the Employees list. The list that opens is the platform's own styled panel, with a
+ * search box, in both colour schemes (owner, 10 Dec 2026: the browser's plain dropdown list looked
+ * out of place when it opened). The choice travels with the list's GET form through a hidden input
+ * under the same name, and choosing sends the form at once.
  */
 export const FilterSelect = ({
   name,
@@ -14,6 +16,8 @@ export const FilterSelect = ({
   value,
   options,
   icon,
+  searchLabel,
+  emptyLabel,
 }: {
   readonly name: string;
   readonly label: string;
@@ -21,38 +25,33 @@ export const FilterSelect = ({
   readonly value: string | undefined;
   readonly options: readonly { readonly value: string; readonly label: string }[];
   readonly icon: ReactNode;
-}): ReactNode => (
-  <label className="relative flex h-12 min-w-48 flex-1 items-center gap-2 rounded-xl border border-border bg-card px-3 shadow-xs focus-within:ring-2 focus-within:ring-ring sm:flex-none">
-    <span aria-hidden="true" className="shrink-0 text-muted-foreground">
-      {icon}
-    </span>
-    <span className="sr-only">{label}</span>
-    <select
-      name={name}
-      defaultValue={value ?? ''}
-      onChange={(event) => {
-        event.currentTarget.form?.requestSubmit();
-      }}
-      className="h-full w-full cursor-pointer appearance-none bg-transparent pe-6 text-sm font-medium focus:outline-none"
-    >
-      <option value="">{allLabel}</option>
-      {options.map((option) => (
-        <option key={option.value} value={option.value}>
-          {option.label}
-        </option>
-      ))}
-    </select>
-    <svg
-      viewBox="0 0 24 24"
-      aria-hidden="true"
-      className="pointer-events-none absolute end-3 size-4 text-muted-foreground"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="m6 9 6 6 6-6" />
-    </svg>
-  </label>
-);
+  readonly searchLabel: string;
+  readonly emptyLabel: string;
+}): ReactNode => {
+  const [chosen, setChosen] = useState(value ?? '');
+  const [sent, setSent] = useState(value ?? '');
+  const input = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (chosen === sent) return;
+    setSent(chosen);
+    input.current?.form?.requestSubmit();
+  }, [chosen, sent]);
+
+  return (
+    <div className="work-filter flex h-12 min-w-56 flex-1 items-center gap-2 rounded-xl border border-border bg-card ps-3 shadow-xs sm:flex-none">
+      <span aria-hidden="true" className="shrink-0 text-muted-foreground">
+        {icon}
+      </span>
+      <Combobox
+        aria-label={label}
+        className="min-w-0 flex-1"
+        options={[{ value: '', label: allLabel }, ...options]}
+        value={chosen}
+        onChange={setChosen}
+        labels={{ placeholder: allLabel, searchPlaceholder: searchLabel, empty: emptyLabel }}
+      />
+      <input ref={input} type="hidden" name={name} value={chosen} />
+    </div>
+  );
+};

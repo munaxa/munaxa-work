@@ -83,7 +83,6 @@ describe('the navigation map', () => {
       'people',
       'time',
       'pay',
-      'growth',
       'company',
       'settings',
     ]);
@@ -282,7 +281,8 @@ describe('the current screen', () => {
     expect(current('/attendance', 'days')).toBe('attendance');
     expect(current('/attendance/work-sites')).toBe('attendance');
     expect(current('/attendance/days/0190/2026-12-06')).toBe('attendance');
-    expect(current('/organization')).toBe('organization');
+    // Organisation is a button on Company structure now (owner test 10 Dec 2026), not a menu line.
+    expect(current('/organization')).toBeUndefined();
     expect(current('/organization/setup')).toBe('organizationSetup');
     expect(current('/leave/claims')).toBe('claims');
     expect(current('/leave/requests/0190')).toBe('leave');

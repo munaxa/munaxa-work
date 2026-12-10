@@ -2,7 +2,17 @@ import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { Page, PageHeader, Stack } from '@munaxa/ui';
 
-import { loadHiring } from '../../recruitment/api';
+import {
+  AddCandidateForm,
+  NewRequisitionForm,
+  type HiringChoices,
+} from '../../hiring/hiring-forms';
+import { loadHiring, type HiringForDisplay } from '../../recruitment/api';
+import { employmentChoices, positionChoices, unitChoices } from '../../shell/choices';
+import { FlashBanner } from '../../shell/form-kit';
+import { readFlash } from '../../shell/form-result';
+import { FLASH_PARAMETER } from '../../shell/form-result-names';
+import { currentProfile, holds } from '../../shell/session-profile';
 import { directionOf, hiringTranslator, isLanguage, type Language } from '../../recruitment/locale';
 import {
   HiringOverview,
@@ -38,8 +48,9 @@ import {
  * **`?lang=ar`** switches language *and* direction together. Direction follows language and is never
  * a separate control — separating them is how a page ends up left-aligned in Arabic.
  *
- * **It offers no control.** Every movement through the pipeline is a write, and a request from this
- * portal carries no principal, so a button here would post unauthenticated and answer 401.
+ * **HR adds here** (owner test 10 Dec 2026: "nothing can be added under Hiring"): a new job opening
+ * and a new candidate, each in a fold above the lists. Moving an opening or an application along is
+ * on its own page.
  */
 
 export const metadata: Metadata = { title: 'Hiring' };
@@ -51,12 +62,30 @@ interface PageProps {
 const single = (value: string | string[] | undefined): string | undefined =>
   Array.isArray(value) ? value[0] : value;
 
+/** Published job adverts a new candidate can apply to. */
+const advertsOf = (hiring: HiringForDisplay, language: Language) =>
+  (hiring.vacancies?.items ?? [])
+    .filter((vacancy) => vacancy.status === 'published')
+    .map((vacancy) => ({
+      value: vacancy.vacancyId,
+      label: (language === 'ar' ? vacancy.title.ar : vacancy.title.en) || vacancy.title.en,
+    }));
+
 const RecruitmentPage = async ({ searchParams }: PageProps): Promise<ReactNode> => {
   const parameters = await searchParams;
   const requested = single(parameters['lang']);
   const language: Language = isLanguage(requested) ? requested : 'en';
   const t = hiringTranslator(language);
-  const hiring = await loadHiring();
+  const [hiring, profile, flash, positions, units, people] = await Promise.all([
+    loadHiring(),
+    currentProfile(),
+    readFlash(single(parameters[FLASH_PARAMETER])),
+    positionChoices(language),
+    unitChoices(language),
+    employmentChoices(language, { inForceOnly: true }),
+  ]);
+  const back = `/recruitment?lang=${language}`;
+  const choices: HiringChoices = { positions, units, people, adverts: advertsOf(hiring, language) };
 
   return (
     <div dir={directionOf(language)} lang={language}>
@@ -65,6 +94,14 @@ const RecruitmentPage = async ({ searchParams }: PageProps): Promise<ReactNode> 
           title={t('recruitment.label.hiring')}
           description={t('recruitment.label.hiringLead')}
         />
+
+        <FlashBanner flash={flash} language={language} />
+        {holds(profile, 'recruitment.requisition.manage') ? (
+          <NewRequisitionForm t={t} language={language} back={back} choices={choices} />
+        ) : null}
+        {holds(profile, 'recruitment.candidate.manage') ? (
+          <AddCandidateForm t={t} language={language} back={back} choices={choices} />
+        ) : null}
 
         {answeredNothing(hiring) ? (
           <NothingReadable t={t} />

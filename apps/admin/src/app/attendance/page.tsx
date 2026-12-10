@@ -5,10 +5,7 @@ import { AccessState } from '../../shell/access-state';
 import { translator as adminTranslator } from '../../shell/locale';
 import { accessOf } from '../../shell/screen-access';
 
-import {
-  loadAttendanceRegister,
-  registerAnsweredNothing,
-} from '../../attendance/api';
+import { loadAttendanceRegister, registerAnsweredNothing } from '../../attendance/api';
 import {
   attendanceTranslator,
   directionOf,
@@ -39,6 +36,12 @@ import {
 import { PageHeading } from '../../shell/page-parts';
 import { UiIcon } from '../../shell/ui-icons';
 import { recalculateAttendance } from '../../attendance/actions';
+import {
+  ExceptionControls,
+  exceptionApiQuery,
+  exceptionListOf,
+} from '../../attendance/exception-controls';
+import type { ListQuery } from '../../shell/list-controls';
 import {
   FixThese,
   RecalculationNotice,
@@ -120,12 +123,14 @@ const ViewBody = ({
   view,
   register,
   jobs,
+  controls,
 }: {
   readonly t: Translate;
   readonly language: Language;
   readonly jobs: ReadonlyMap<string, JobPerson>;
   readonly view: View;
   readonly register: AttendanceRegister;
+  readonly controls?: ReactNode;
 }): ReactNode => {
   switch (view) {
     case 'overview':
@@ -155,7 +160,13 @@ const ViewBody = ({
       return <SetupView t={t} language={language} register={register} jobs={jobs} />;
     default:
       return (
-        <ExceptionsSection t={t} language={language} jobs={jobs} exceptions={register.exceptions} />
+        <ExceptionsSection
+          t={t}
+          language={language}
+          jobs={jobs}
+          exceptions={register.exceptions}
+          controls={controls}
+        />
       );
   }
 };
@@ -227,18 +238,39 @@ const RegisterView = ({
   view,
   register,
   jobs,
+  listed,
 }: {
   readonly t: Translate;
   readonly language: Language;
   readonly view: View;
   readonly register: AttendanceRegister;
   readonly jobs: ReadonlyMap<string, JobPerson>;
+  /** The exceptions list's page, order and filters, on the Exceptions view only. */
+  readonly listed: ListQuery | undefined;
 }): ReactNode => (
   <>
     <AttendanceOverview t={t} dashboard={register.dashboard} />
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
       <div className="min-w-0">
-        <ViewBody t={t} language={language} view={view} register={register} jobs={jobs} />
+        <ViewBody
+          t={t}
+          language={language}
+          view={view}
+          register={register}
+          jobs={jobs}
+          controls={
+            listed === undefined ? undefined : (
+              <ExceptionControls
+                t={t}
+                list={adminTranslator(language)}
+                language={language}
+                query={listed}
+                total={register.exceptions?.total ?? 0}
+                jobs={jobs}
+              />
+            )
+          }
+        />
       </div>
       <FixThese t={t} language={language} jobs={jobs} exceptions={register.exceptions} />
     </div>
@@ -256,6 +288,7 @@ const AttendanceBody = ({
   date,
   today,
   workSites,
+  listed,
 }: {
   readonly t: Translate;
   readonly language: Language;
@@ -266,6 +299,7 @@ const AttendanceBody = ({
   readonly date: string;
   readonly today: string;
   readonly workSites: boolean;
+  readonly listed: ListQuery | undefined;
 }): ReactNode => (
   <>
     <ViewTabs t={t} language={language} current={view} workSites={workSites} />
@@ -273,7 +307,7 @@ const AttendanceBody = ({
     {extras !== undefined ? (
       <OverviewView {...{ t, language, register, jobs, extras, date, today }} />
     ) : (
-      <RegisterView {...{ t, language, view, register, jobs }} />
+      <RegisterView {...{ t, language, view, register, jobs, listed }} />
     )}
   </>
 );
@@ -288,8 +322,9 @@ const AttendancePage = async ({ searchParams }: PageProps): Promise<ReactNode> =
   // The Overview can look back at another day (owner pick 9 Dec 2026); the other views stay on today.
   const date = view === 'overview' ? chosenDate(single(parameters['date']), today) : today;
   const back = `/attendance?view=${view}${date === today ? '' : `&date=${date}`}&lang=${language}`;
+  const listed = exceptionListOf(view, parameters);
   const [register, profile, flash, people, extras] = await Promise.all([
-    loadAttendanceRegister(date),
+    loadAttendanceRegister(date, exceptionApiQuery(listed)),
     currentProfile(),
     readFlash(single(parameters[FLASH_PARAMETER])),
     jobPeople(language),
@@ -322,7 +357,7 @@ const AttendancePage = async ({ searchParams }: PageProps): Promise<ReactNode> =
         <AccessState state={access} language={language} screen={screen} />
       ) : (
         <AttendanceBody
-          {...{ t, language, view, register, jobs, extras, date, today }}
+          {...{ t, language, view, register, jobs, extras, date, today, listed }}
           workSites={holds(profile, 'attendance.policy.manage')}
         />
       )}

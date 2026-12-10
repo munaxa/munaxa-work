@@ -93,6 +93,8 @@ export const DirectorySearch = ({
         value: status,
         label: employment(`employment.status.${status}`),
       }))}
+      searchLabel={t('admin.people.filterSearch')}
+      emptyLabel={t('admin.people.filterEmpty')}
       icon={<UiIcon name="users" />}
     />
     <FilterSelect
@@ -101,6 +103,8 @@ export const DirectorySearch = ({
       allLabel={t('admin.employment.allTypes')}
       value={query.type}
       options={choices.types.map((code) => ({ value: code, label: employmentTypeLabel(t, code) }))}
+      searchLabel={t('admin.people.filterSearch')}
+      emptyLabel={t('admin.people.filterEmpty')}
       icon={<UiIcon name="tag" />}
     />
     <FilterSelect
@@ -112,6 +116,8 @@ export const DirectorySearch = ({
         value: sort,
         label: t(`admin.employment.sort.${sort}`),
       }))}
+      searchLabel={t('admin.people.filterSearch')}
+      emptyLabel={t('admin.people.filterEmpty')}
       icon={<UiIcon name="sort" />}
     />
     <button type="submit" className="sr-only">
