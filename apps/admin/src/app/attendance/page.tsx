@@ -159,6 +159,11 @@ const AttendancePage = async ({ searchParams }: PageProps): Promise<ReactNode> =
         <AttendanceBody
           {...{ t, language, data, register, jobs, date, today }}
           workSites={holds(profile, 'attendance.policy.manage')}
+          rights={{
+            manage: holds(profile, 'attendance.schedule.manage'),
+            roster: holds(profile, 'attendance.roster.manage'),
+            import: holds(profile, 'attendance.import'),
+          }}
         />
       )}
       {view === 'setup' ? <RegisterBoundaries t={t} /> : null}

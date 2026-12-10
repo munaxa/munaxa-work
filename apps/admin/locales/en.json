@@ -2697,6 +2697,120 @@
         "requestedBy": "Requested by",
         "decidedBy": "Decided by"
       }
+    },
+    "attendanceSetup": {
+      "parts": "Shifts and rota",
+      "part": {
+        "shifts": "Shifts",
+        "rota": "Rota"
+      },
+      "tile": {
+        "shifts": "Shifts in use",
+        "rotas": "Rotas in use",
+        "rotaDays": "Rota days (last 30 days)",
+        "people": "People on the rota"
+      },
+      "search": "Search shifts by name or code",
+      "type": "Type",
+      "column": {
+        "shift": "Shift"
+      },
+      "unavailable": "This list could not be read just now.",
+      "noMatch": "Nothing matches these filters.",
+      "rotas": "Rotas",
+      "newRota": "+ New rota",
+      "newShift": "New shift",
+      "cycleDays": "Repeats every {days} days"
+    },
+    "attendanceImport": {
+      "import": "Import",
+      "downloadTemplate": "Download the Excel template",
+      "file": "Filled-in template (.xlsx or .csv)",
+      "recent": "Latest imports",
+      "batchCounts": "{created} saved · {skipped} already there · {failed} not saved",
+      "punches": {
+        "title": "Import clock-ins",
+        "lead": "Clock-ins and clock-outs from a turnstile or a paper sheet, one row each."
+      },
+      "rota": {
+        "title": "Import rota days",
+        "lead": "Who works which shift on which day, or who is resting, on holiday or off site."
+      },
+      "unreadable": "That file could not be read. Download the template, fill it in and save it as Excel (.xlsx).",
+      "notTemplate": "That file is not the Munaxa template: the Employee number column is missing.",
+      "tooMany": "That file has more than 500 rota days. Split it into smaller files and import each one.",
+      "notAllowed": "You are not allowed to import this.",
+      "punchesDone": "Clock-ins imported: {saved} saved, {skipped} already there, {failed} not saved.",
+      "punchesDoneFixRow": "Clock-ins imported: {saved} saved, {skipped} already there, {failed} not saved. Check row {firstRow} of the file first.",
+      "rotaDone": "Rota imported: {saved} days saved, {skipped} already set, {failed} not saved.",
+      "rotaDoneFixRow": "Rota imported: {saved} days saved, {skipped} already set, {failed} not saved. Check row {firstRow} of the file first.",
+      "template": {
+        "punches": {
+          "sheet": "Clock-ins",
+          "title": "Munaxa Work: clock-ins to import",
+          "how": "One row for each clock-in or clock-out. Date as 2026-12-10, time as 08:05 (Amman time), and In or Out.",
+          "example": "Example: EMP-2026-000001 | 2026-12-10 | 08:05 | In"
+        },
+        "rota": {
+          "sheet": "Rota",
+          "title": "Munaxa Work: rota days to import",
+          "how": "One row for each person and day. In the last column write the shift's name or code, or Rest, Holiday or Off site.",
+          "example": "Example: EMP-2026-000001 | 2026-12-13 | Morning shift"
+        }
+      },
+      "column": {
+        "employeeNumber": "Employee number",
+        "date": "Date",
+        "time": "Time",
+        "inOrOut": "In or Out",
+        "shiftOrDay": "Shift or day"
+      }
+    },
+    "shiftForm": {
+      "back": "Back to Shifts and rota",
+      "title": "New shift",
+      "lead": "The hours people are expected to work, and how many minutes of grace before they count as late or leaving early.",
+      "details": "Shift details",
+      "submit": "Save and publish shift",
+      "name": "Shift name",
+      "kind": "Type",
+      "kindHint": "Fixed: set hours. Flexible: the hours can move. Night: ends the next morning.",
+      "kinds": {
+        "fixed": "Fixed",
+        "flexible": "Flexible",
+        "night": "Night"
+      },
+      "start": "Starts at",
+      "end": "Ends at",
+      "breakStart": "Unpaid break from",
+      "breakEnd": "Unpaid break until",
+      "breakHint": "Leave both empty if the shift has no unpaid break.",
+      "graceIn": "Grace on arrival (minutes)",
+      "graceInHint": "Arriving within this is not late.",
+      "graceOut": "Grace on leaving (minutes)",
+      "graceOutHint": "Leaving within this before the end is not early.",
+      "incomplete": "Fill in the name in both languages, the type, and a start and end time.",
+      "saved": "Shift saved and published."
+    },
+    "rotaForm": {
+      "title": "New rota",
+      "lead": "Which shift each day of the week runs, and who works it. The rota repeats after its last day.",
+      "details": "Rota details",
+      "submit": "Save and publish rota",
+      "name": "Rota name",
+      "cycle": "Repeats every",
+      "weeks": "{weeks} wk",
+      "days": "Shift on each day",
+      "daysHint": "Day 1 is the start date. Leave a day empty for a rest day.",
+      "day": "Day {day}",
+      "rest": "Rest day",
+      "people": "Who works this rota",
+      "peopleHint": "They are put on the rota from its start date.",
+      "start": "Starts on",
+      "startHint": "Day 1 of the rota.",
+      "incomplete": "Fill in the name in both languages, the start date, and at least one day's shift.",
+      "saved": "Rota saved and published.",
+      "someNotAssigned": "The rota was saved, but not everyone could be put on it. Check that nobody chosen is already on another rota from that date."
     }
   },
   "identity": {

@@ -1,15 +1,15 @@
 import type { ReactNode } from 'react';
-import { Stack } from '@munaxa/ui';
 
 import type { JobPerson } from '../shell/choices';
 
 import type { AttendanceRegister } from './api';
-import { ImportsSection, RosterSection, SchedulesSection, ShiftsSection } from './configuration';
 import { CorrectionsView, loadCorrectionsList, type CorrectionsList } from './corrections-view';
 import { DaysView, loadDaysList, type DaysList } from './days-view';
 import { ExceptionsView, loadExceptionsList, type ExceptionsList } from './exceptions-view';
 import type { Language, Translate } from './locale';
 import { loadOverviewExtras, OverviewView, type OverviewExtras } from './overview-view';
+import { loadSetupList, type SetupList, type SetupRights } from './setup-data';
+import { ShiftsView } from './shifts-view';
 import { SummaryTiles, type Parameter } from './view-frame';
 import { RecalculationNotice, ViewTabs, type View } from './workspace';
 
@@ -25,7 +25,7 @@ export type ViewData =
   | { readonly view: 'exceptions'; readonly list: ExceptionsList }
   | { readonly view: 'days'; readonly list: DaysList }
   | { readonly view: 'corrections'; readonly list: CorrectionsList }
-  | { readonly view: 'setup' };
+  | { readonly view: 'setup'; readonly list: SetupList };
 
 export const loadView = async (
   view: View,
@@ -53,35 +53,9 @@ export const loadView = async (
     case 'corrections':
       return { view, list: await loadCorrectionsList(parameter, jobs, language) };
     default:
-      return { view: 'setup' };
+      return { view: 'setup', list: loadSetupList(parameter) };
   }
 };
-
-/** Shifts and rosters: the rota and the definitions people are measured against. */
-const SetupView = ({
-  t,
-  language,
-  register,
-  jobs,
-}: {
-  readonly t: Translate;
-  readonly language: Language;
-  readonly register: AttendanceRegister;
-  readonly jobs: ReadonlyMap<string, JobPerson>;
-}): ReactNode => (
-  <Stack gap={8}>
-    <RosterSection
-      t={t}
-      language={language}
-      jobs={jobs}
-      roster={register.roster}
-      shifts={register.shifts}
-    />
-    <ShiftsSection t={t} language={language} shifts={register.shifts} />
-    <SchedulesSection t={t} language={language} schedules={register.schedules} />
-    <ImportsSection t={t} language={language} imports={register.imports} />
-  </Stack>
-);
 
 const OneView = ({
   t,
@@ -91,6 +65,7 @@ const OneView = ({
   jobs,
   date,
   today,
+  rights,
 }: {
   readonly t: Translate;
   readonly language: Language;
@@ -99,6 +74,7 @@ const OneView = ({
   readonly jobs: ReadonlyMap<string, JobPerson>;
   readonly date: string;
   readonly today: string;
+  readonly rights: SetupRights;
 }): ReactNode => {
   switch (data.view) {
     case 'overview':
@@ -112,7 +88,7 @@ const OneView = ({
     case 'corrections':
       return <CorrectionsView t={t} language={language} jobs={jobs} list={data.list} />;
     default:
-      return <SetupView t={t} language={language} register={register} jobs={jobs} />;
+      return <ShiftsView {...{ t, language, register, jobs, rights }} list={data.list} />;
   }
 };
 
@@ -126,6 +102,7 @@ export const AttendanceBody = ({
   date,
   today,
   workSites,
+  rights,
 }: {
   readonly t: Translate;
   readonly language: Language;
@@ -135,13 +112,14 @@ export const AttendanceBody = ({
   readonly date: string;
   readonly today: string;
   readonly workSites: boolean;
+  readonly rights: SetupRights;
 }): ReactNode => (
   <>
     <ViewTabs t={t} language={language} current={data.view} workSites={workSites} />
     <RecalculationNotice t={t} awaiting={register.dashboard?.awaitingRecalculation} action={null} />
-    {data.view === 'overview' ? null : (
+    {data.view === 'overview' || data.view === 'setup' ? null : (
       <SummaryTiles t={t} language={language} dashboard={register.dashboard} today={today} />
     )}
-    <OneView {...{ t, language, data, register, jobs, date, today }} />
+    <OneView {...{ t, language, data, register, jobs, date, today, rights }} />
   </>
 );

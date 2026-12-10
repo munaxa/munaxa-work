@@ -80,7 +80,7 @@ export const TextInput = ({
   readonly name: string;
   readonly label: string;
   readonly required?: boolean;
-  readonly type?: 'text' | 'date' | 'month' | 'email' | 'number' | 'tel';
+  readonly type?: 'text' | 'date' | 'month' | 'email' | 'number' | 'tel' | 'time';
   readonly hint?: string;
   readonly defaultValue?: string;
   readonly dir?: 'ltr' | 'rtl';
