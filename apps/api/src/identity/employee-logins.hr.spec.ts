@@ -127,6 +127,10 @@ describe('an HR officer giving an employee login (F5)', () => {
       .post(`/api/v1/identity/employments/${OMAR.employmentId}/login/employee-number`)
       .set(TOKEN);
     expect(number.status).toBe(403);
+    const undo = await request(staged.server)
+      .delete(`/api/v1/identity/employments/${OMAR.employmentId}/login/employee-number`)
+      .set(TOKEN);
+    expect(undo.status).toBe(403);
     expect(staged.asked.some((asked) => asked.path.includes('employee-number'))).toBe(false);
   });
 

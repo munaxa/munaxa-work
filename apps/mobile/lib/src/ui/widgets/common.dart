@@ -88,7 +88,6 @@ class Pill extends StatelessWidget {
   }
 }
 
-/// Initials on a soft circle.
 /// The signed-in person's own photo when HR added one (owner pick, 10 Dec 2026), else initials.
 class OwnAvatar extends StatelessWidget {
   const OwnAvatar(this.name, {super.key, this.size = 40});
@@ -115,6 +114,7 @@ class OwnAvatar extends StatelessWidget {
   }
 }
 
+/// Initials on a soft circle.
 class Initials extends StatelessWidget {
   const Initials(this.name, {super.key, this.size = 40});
 

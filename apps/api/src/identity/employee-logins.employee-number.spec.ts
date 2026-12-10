@@ -244,3 +244,55 @@ describe('an existing login signs in with the employment number too', () => {
     expect(codeOf(answer)).toEqual([404, 'work.employment_has_no_login']);
   });
 });
+
+describe('undo: a login stops signing in with the employee number (owner pick 10 Dec 2026)', () => {
+  it('asks Identity to take the number away from the job’s holder', async () => {
+    const removed: Route = (asked) =>
+      asked.method === 'PUT' && asked.path === 'accounts/acct-omar/employee-number'
+        ? { status: 200, body: { accountId: 'acct-omar', employeeNumber: null, changed: true } }
+        : undefined;
+    const staged = await stage(
+      [invited, directoryOf({ 'acct-omar': login('acct-omar', OMAR.email) }), removed],
+      ADMIN,
+    );
+    await request(staged.server).post('/api/v1/identity/employee-logins').set(TOKEN).send(OMAR);
+    const answer = await request(staged.server)
+      .delete(`/api/v1/identity/employments/${EMPLOYMENT}/login/employee-number`)
+      .set(TOKEN);
+    expect(answer.status).toBe(200);
+    expect(answer.body).toMatchObject({
+      employmentId: EMPLOYMENT,
+      employeeNumber: null,
+      changed: true,
+    });
+    expect(staged.asked.at(-1)).toEqual({
+      method: 'PUT',
+      path: 'accounts/acct-omar/employee-number',
+      body: { employeeNumber: null },
+    });
+  });
+
+  it('passes Identity’s refusal for a login whose number is its only sign-in name', async () => {
+    const required: Route = (asked) =>
+      asked.method === 'PUT' && asked.path === 'accounts/acct-omar/employee-number'
+        ? { status: 409, body: { code: 'EMPLOYEE_NUMBER_REQUIRED' } }
+        : undefined;
+    const staged = await stage(
+      [invited, directoryOf({ 'acct-omar': login('acct-omar', OMAR.email) }), required],
+      ADMIN,
+    );
+    await request(staged.server).post('/api/v1/identity/employee-logins').set(TOKEN).send(OMAR);
+    const answer = await request(staged.server)
+      .delete(`/api/v1/identity/employments/${EMPLOYMENT}/login/employee-number`)
+      .set(TOKEN);
+    expect(codeOf(answer)).toEqual([409, 'work.employee_number_required']);
+  });
+
+  it('is not found for a job with no login', async () => {
+    const staged = await stage([], ADMIN);
+    const answer = await request(staged.server)
+      .delete(`/api/v1/identity/employments/${EMPLOYMENT}/login/employee-number`)
+      .set(TOKEN);
+    expect(codeOf(answer)).toEqual([404, 'work.employment_has_no_login']);
+  });
+});

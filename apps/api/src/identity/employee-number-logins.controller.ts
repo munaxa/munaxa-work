@@ -1,4 +1,4 @@
-import { Controller, HttpCode, Inject, Param, ParseUUIDPipe, Post, Req, Res } from '@nestjs/common';
+import { Controller, Delete, HttpCode, Inject, Param, ParseUUIDPipe, Post, Req, Res } from '@nestjs/common';
 import { ApiForbiddenResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
 
@@ -10,8 +10,9 @@ import { EmployeeNumberLoginsService } from './employee-logins.numbers.js';
  *
  *     POST /api/v1/identity/members/:membershipId/setup-code                one-time setup code
  *     POST /api/v1/identity/employments/:employmentId/login/employee-number  number for a login
+ *   DELETE /api/v1/identity/employments/:employmentId/login/employee-number  undo it (10 Dec 2026)
  *
- * Both need `identity.membership.manage` (sensitive: a second factor); an HR officer adds logins but
+ * All need `identity.membership.manage` (sensitive: a second factor); an HR officer adds logins but
  * an administrator gives the code (security review of walkthrough F5). Identity decides again as
  * the administrator, in their organisation, and audits.
  */
@@ -53,5 +54,19 @@ export class EmployeeNumberLoginsController {
     @Req() request: Request,
   ): Promise<unknown> {
     return this.numbers.useEmploymentNumber(request, employmentId);
+  }
+
+  @Delete('employments/:employmentId/login/employee-number')
+  @HttpCode(200)
+  @ApiOperation({
+    summary:
+      "Undo: this job's login stops signing in with an employee number; it keeps its email (owner pick 10 Dec 2026)",
+  })
+  @ApiOkResponse({ description: '`{ employmentId, membershipId, employeeNumber: null, changed }`' })
+  public async stopEmploymentNumber(
+    @Param('employmentId', ParseUUIDPipe) employmentId: string,
+    @Req() request: Request,
+  ): Promise<unknown> {
+    return this.numbers.stopEmploymentNumber(request, employmentId);
   }
 }
