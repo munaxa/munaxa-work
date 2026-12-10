@@ -10,6 +10,7 @@ import { IdentityModule } from './identity.module.js';
 import { DatabaseModule } from '../persistence/database.module.js';
 
 import { ColleagueInvitationsController } from './colleague-invitations.controller.js';
+import { EmployeeLoginRehireController, EmployeeLoginRehireService } from './employee-login-rehire.js';
 import { EmployeeLoginsController } from './employee-logins.controller.js';
 import { EmployeeNumberLoginsController } from './employee-number-logins.controller.js';
 import { EmployeeNumberLoginsService } from './employee-logins.numbers.js';
@@ -38,6 +39,7 @@ import { WorkRolesController } from './work-roles.controller.js';
     ColleagueInvitationsController,
     EmployeeLoginsController,
     EmployeeNumberLoginsController,
+    EmployeeLoginRehireController,
     MemberAdmissionController,
     InvitationAcceptanceController,
   ],
@@ -45,6 +47,7 @@ import { WorkRolesController } from './work-roles.controller.js';
     environmentProvider,
     EmployeeLoginsService,
     EmployeeNumberLoginsService,
+    EmployeeLoginRehireService,
     {
       provide: IdentityDispatcher,
       inject: [DISPATCHER],
