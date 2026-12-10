@@ -35,11 +35,11 @@ const locale = (language: Language): string => (language === 'ar' ? 'ar' : 'en-G
 /** A civil date, exactly as the module stored it. */
 export const day = (value: string | undefined): string => value ?? DASH;
 
-/** An instant, in the reader's language and pinned to UTC. */
+/** An instant, in the reader's language, as the clock read in the company's zone (Amman). */
 export const instant = (value: string | undefined, language: Language): string =>
   value === undefined
     ? DASH
-    : new Date(value).toLocaleString(locale(language), { timeZone: 'UTC' });
+    : new Date(value).toLocaleString(locale(language), { timeZone: 'Asia/Amman' });
 
 /** A whole count, version or band the API reported, as text. */
 export const count = (value: number | undefined): string =>

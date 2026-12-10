@@ -286,7 +286,8 @@ describe('the current screen', () => {
     expect(current('/organization/setup')).toBe('organizationSetup');
     expect(current('/leave/claims')).toBe('claims');
     expect(current('/leave/requests/0190')).toBe('leave');
-    expect(current('/leave', undefined, 'leave-balances')).toBe('leaveBalances');
+    expect(current('/leave/balances')).toBe('leaveBalances');
+    expect(current('/leave/balances/0190')).toBe('leaveBalances');
     // Payroll's parts are buttons on its page too (owner pick 9 Dec 2026).
     expect(current('/payroll', 'setup')).toBe('payroll');
     expect(current('/payroll')).toBe('payroll');

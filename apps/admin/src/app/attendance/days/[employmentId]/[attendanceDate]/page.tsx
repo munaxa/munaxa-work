@@ -86,10 +86,16 @@ const DaySections = ({
   <Stack gap={8}>
     <DayFigures t={t} language={language} attendanceDay={detail.snapshot.day} />
     <ExceptionsSection t={t} exceptions={detail.snapshot.exceptions} />
-    <EventsSection t={t} language={language} events={detail.snapshot.events} />
+    <EventsSection
+      t={t}
+      language={language}
+      zone={detail.snapshot.day.zone}
+      events={detail.snapshot.events}
+    />
     <CorrectionsSection
       t={t}
       language={language}
+      zone={detail.snapshot.day.zone}
       corrections={detail.corrections}
       scopedToEmployment
     />

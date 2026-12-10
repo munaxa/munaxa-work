@@ -64,6 +64,7 @@ const EVENT_HEADINGS = [
 const EventRow = ({
   t,
   language,
+  zone,
   event,
   replacedBy,
 }: DayProps & {
@@ -72,7 +73,7 @@ const EventRow = ({
 }): ReactNode => (
   <Row>
     <When>
-      <Isolated>{instant(event.occurredAt, language)}</Isolated>
+      <Isolated>{instant(event.occurredAt, language, zone)}</Isolated>
     </When>
     <Cell>
       <span className="flex flex-wrap gap-1">
@@ -103,7 +104,7 @@ const EventRow = ({
       )}
     </Cell>
     <When>
-      <Isolated>{instant(event.receivedAt, language)}</Isolated>
+      <Isolated>{instant(event.receivedAt, language, zone)}</Isolated>
     </When>
     <Cell numeric>
       <Duration>
@@ -132,6 +133,7 @@ const EventRow = ({
 export const EventsSection = ({
   t,
   language,
+  zone,
   events,
 }: DayProps & { readonly events: readonly TimeEventView[] }): ReactNode => {
   const title = t('attendance.label.punches');
@@ -149,6 +151,7 @@ export const EventsSection = ({
             key={event.eventId}
             t={t}
             language={language}
+            zone={zone}
             event={event}
             replacedBy={replaced.get(event.eventId)}
           />
@@ -179,6 +182,7 @@ const PersonText = ({ value }: { readonly value: string | undefined }): ReactNod
 const CorrectionRow = ({
   t,
   language,
+  zone,
   jobs,
   correction,
 }: DayProps & { readonly correction: CorrectionView }): ReactNode => (
@@ -194,7 +198,7 @@ const CorrectionRow = ({
       <span className="flex flex-col gap-1">
         <Term t={t} group="correction" value={correction.kind} tone="muted" />
         <span className="text-xs text-muted-foreground">
-          <Isolated>{instant(correction.proposedOccurredAt, language)}</Isolated>
+          <Isolated>{instant(correction.proposedOccurredAt, language, zone)}</Isolated>
         </span>
       </span>
     </Top>
@@ -256,6 +260,7 @@ const CORRECTION_HEADINGS = [
 export const CorrectionsSection = ({
   t,
   language,
+  zone,
   jobs,
   corrections,
   scopedToEmployment = false,
@@ -278,6 +283,7 @@ export const CorrectionsSection = ({
             key={correction.correctionId}
             t={t}
             language={language}
+            zone={zone}
             jobs={jobs}
             correction={correction}
           />

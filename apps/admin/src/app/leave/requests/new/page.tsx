@@ -87,7 +87,10 @@ const NewLeaveRequestPage = async ({ searchParams }: PageProps): Promise<ReactNo
   const { language, t, profile, back } = context;
   const canRaise = holds(profile, 'leave.request');
   const [jobs, types] = canRaise
-    ? await Promise.all([employmentChoices(language), leaveTypeChoices(language, 'published')])
+    ? await Promise.all([
+        employmentChoices(language, { inForceOnly: true }),
+        leaveTypeChoices(language, 'published'),
+      ])
     : [[], []];
 
   return (

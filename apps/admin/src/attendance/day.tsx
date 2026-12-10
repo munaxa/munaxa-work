@@ -44,6 +44,8 @@ import { EXCEPTION_STATE_TONE, LEAVE_TONE, SEVERITY_TONE } from './tones';
 
 export interface DayProps extends AttendanceProps {
   readonly language: Language;
+  /** The day's own zone, which its clock times are shown in. The company's when absent. */
+  readonly zone?: string | undefined;
 }
 
 /** What the day says about itself and who it belongs to. */
@@ -116,11 +118,17 @@ export const DayFigures = ({
     <Facts>
       <Fact
         label={t('attendance.label.expectedStart')}
-        value={<Isolated>{instant(attendanceDay.expectedStartAt, language)}</Isolated>}
+        value={
+          <Isolated>
+            {instant(attendanceDay.expectedStartAt, language, attendanceDay.zone)}
+          </Isolated>
+        }
       />
       <Fact
         label={t('attendance.label.expectedEnd')}
-        value={<Isolated>{instant(attendanceDay.expectedEndAt, language)}</Isolated>}
+        value={
+          <Isolated>{instant(attendanceDay.expectedEndAt, language, attendanceDay.zone)}</Isolated>
+        }
       />
       <Fact
         label={t('attendance.label.expectedMinutes')}
@@ -128,11 +136,15 @@ export const DayFigures = ({
       />
       <Fact
         label={t('attendance.label.firstIn')}
-        value={<Isolated>{instant(attendanceDay.firstInAt, language)}</Isolated>}
+        value={
+          <Isolated>{instant(attendanceDay.firstInAt, language, attendanceDay.zone)}</Isolated>
+        }
       />
       <Fact
         label={t('attendance.label.lastOut')}
-        value={<Isolated>{instant(attendanceDay.lastOutAt, language)}</Isolated>}
+        value={
+          <Isolated>{instant(attendanceDay.lastOutAt, language, attendanceDay.zone)}</Isolated>
+        }
       />
       {RECORDED_DURATIONS.map(([label, field]) => (
         <Fact
@@ -156,11 +168,17 @@ export const DayProvenance = ({
     <Facts>
       <Fact
         label={t('attendance.label.calculatedAt')}
-        value={<Isolated>{instant(attendanceDay.calculatedAt, language)}</Isolated>}
+        value={
+          <Isolated>{instant(attendanceDay.calculatedAt, language, attendanceDay.zone)}</Isolated>
+        }
       />
       <Fact
         label={t('attendance.label.changedAt')}
-        value={<Isolated>{instant(attendanceDay.inputsChangedAt, language)}</Isolated>}
+        value={
+          <Isolated>
+            {instant(attendanceDay.inputsChangedAt, language, attendanceDay.zone)}
+          </Isolated>
+        }
       />
       <Fact
         label={t('attendance.label.calculationVersion')}
@@ -172,7 +190,9 @@ export const DayProvenance = ({
       />
       <Fact
         label={t('attendance.label.approvedAt')}
-        value={<Isolated>{instant(attendanceDay.approvedAt, language)}</Isolated>}
+        value={
+          <Isolated>{instant(attendanceDay.approvedAt, language, attendanceDay.zone)}</Isolated>
+        }
       />
       <Fact
         label={t('attendance.label.approvedBy')}
@@ -180,7 +200,7 @@ export const DayProvenance = ({
       />
       <Fact
         label={t('attendance.label.lockedAt')}
-        value={<Isolated>{instant(attendanceDay.lockedAt, language)}</Isolated>}
+        value={<Isolated>{instant(attendanceDay.lockedAt, language, attendanceDay.zone)}</Isolated>}
       />
       <Fact
         label={t('attendance.label.version')}

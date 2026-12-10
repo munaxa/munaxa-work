@@ -2407,6 +2407,8 @@
     }
   },
   "identity": {
+    "employment_has_another_login": "This job already has its own login. Open the job's Login section to give that login a setup code, or take it off first.",
+    "employment_link_is_caller": "You cannot link your own sign-in to a job. Ask another administrator to do it.",
     "rejection": {
       "workforce_user_not_activatable": "This account cannot be activated from its current state.",
       "workforce_user_not_suspendable": "Only an active account can be suspended.",

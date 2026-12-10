@@ -75,9 +75,18 @@ export const personChoices = async (language: Language): Promise<Choice[]> =>
     }));
 
 /** Jobs, named by the person when the reader may read people, else by the employment number. */
-export const employmentChoices = async (language: Language): Promise<Choice[]> =>
+export const employmentChoices = async (
+  language: Language,
+  { inForceOnly = false }: { readonly inForceOnly?: boolean } = {},
+): Promise<Choice[]> =>
   itemsOf(await apiRead<Paged<EmploymentView>>(`/employments?${PAGE}`))
-    .filter((employment) => employment.status !== 'ended')
+    // Leave is only for jobs in force (owner test 10 Dec 2026): not a draft, not one waiting for
+    // approval, not one that ended. Other screens also offer jobs still being prepared.
+    .filter((employment) =>
+      inForceOnly
+        ? employment.status === 'active' || employment.status === 'suspended'
+        : employment.status !== 'ended',
+    )
     .map((employment) => ({
       value: employment.employmentId,
       label: labelled(nameIn(employment.personName, language), employment.employmentNumber),

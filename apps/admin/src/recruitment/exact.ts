@@ -51,7 +51,7 @@ export const day = (value: string | undefined): string => value ?? DASH;
 export const instant = (value: Date | string | undefined, language: Language): string =>
   value === undefined
     ? DASH
-    : new Date(value).toLocaleString(locale(language), { timeZone: 'UTC' });
+    : new Date(value).toLocaleString(locale(language), { timeZone: 'Asia/Amman' });
 
 /**
  * A whole count, version, round or score the API reported, as text.
