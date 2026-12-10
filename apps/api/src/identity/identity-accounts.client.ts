@@ -265,11 +265,11 @@ export class IdentityAccountsClient extends IdentityWorkRolesClient {
     }
   }
 
-  /** Give a login its employee number, or change it (ADR-0083). */
+  /** Give a login its employee number, change it, or (`null`) take it away (ADR-0083). */
   public async setEmployeeNumber(
     call: WorkRoleCall,
     accountId: string,
-    employeeNumber: string,
+    employeeNumber: string | null,
   ): Promise<{ readonly employeeNumber: string | null; readonly changed: boolean }> {
     return this.call(
       'PUT',

@@ -630,6 +630,7 @@
       "invalidEmployeeNumber": "That employment number cannot be used to sign in.",
       "employeeNumberTaken": "Another sign-in in this company already uses this employment number.",
       "employeeNumberRequired": "This person has no email address, so they always sign in with their employment number.",
+      "rehireNotPossible": "This login cannot move here: both jobs must be the same person's, and the old one must have ended.",
       "employmentHasNoLogin": "This job has no login yet. Add one first.",
       "setupCodeReauthenticate": "Giving a setup code needs you to confirm it is you. Sign in again, then try within five minutes.",
       "setupCodeHasEmail": "This person has an email address. They reset their password with \"Forgot your password?\" instead.",
@@ -682,6 +683,8 @@
       "twoStepResetPending": "Request recorded. This person is an administrator or holds a sensitive role, so a second administrator must also press Reset within 24 hours.",
       "setupCode": "Setup code ready. Give it to the employee.",
       "employeeNumber": "They can now sign in with their employment number too.",
+      "employeeNumberRemoved": "They no longer sign in with their employment number. Their email still works.",
+      "loginMoved": "Their login now belongs to this job. They sign in as before.",
       "payrollCalculated": "Payroll calculated. Check the figures, then ask the approver to approve it.",
       "payrollApproved": "Payroll approved. It can now be finalized.",
       "payrollFinalized": "Payroll finalized. Payslips are ready for employees.",
@@ -858,6 +861,12 @@
       "noEmailHint": "Tick this and leave the address empty. They sign in with your organisation and their employment number, and you give them a one-time setup code to choose their own password.",
       "number": "Employment number for sign-in",
       "useNumber": "Let them sign in with their employment number too",
+      "stopNumber": "Stop signing in with the employment number (undo)",
+      "rehire": {
+        "title": "Their login from before",
+        "lead": "This person had a login on their old job. Move it to this job so they sign in as before:",
+        "move": "Move their login to this job"
+      },
       "withdrawNumber": "Withdraw this login",
       "setupCode": {
         "title": "Setup code",
@@ -1026,6 +1035,30 @@
       "approveAll": "Approve all {count}"
     },
     "person": {
+      "manage": {
+        "title": "Manage this person",
+        "lead": "Their jobs and how each one signs in. Open a job to give or change its login, a setup code or the employment number; open Roles and access to change what they can do.",
+        "noJobs": "No job yet.",
+        "job": "Job",
+        "state": "State",
+        "signsIn": "Signs in as",
+        "noLogin": "No login",
+        "roles": "Roles and access",
+        "anotherJob": "Give another job",
+        "rehire": "Hire again (give a new job)",
+        "rehireHint": "Then open the new job: their old login moves to it with one button.",
+        "jobStatus": {
+          "draft": "Draft",
+          "pending_approval": "Waiting for approval",
+          "active": "Active",
+          "suspended": "Suspended",
+          "ended": "Ended"
+        },
+        "signIn": {
+          "suspended": "Sign-in suspended",
+          "ended": "Sign-in ended"
+        }
+      },
       "photo": "Photo",
       "photoLead": "A JPEG or PNG of at most 1 MB. It shows on their profile and in the employee list.",
       "photoSave": "Save photo",
@@ -2409,6 +2442,7 @@
   "identity": {
     "employment_has_another_login": "This job already has its own login. Open the job's Login section to give that login a setup code, or take it off first.",
     "employment_link_is_caller": "You cannot link your own sign-in to a job. Ask another administrator to do it.",
+    "membership_ended": "This sign-in was ended. Add a new employee login instead.",
     "rejection": {
       "workforce_user_not_activatable": "This account cannot be activated from its current state.",
       "workforce_user_not_suspendable": "Only an active account can be suspended.",

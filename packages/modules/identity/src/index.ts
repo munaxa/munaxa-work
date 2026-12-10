@@ -43,6 +43,11 @@ export type {
 export type { AcceptInvitation } from './application/accept-invitation.use-case.js';
 export type { AdmitMember } from './application/membership-lifecycle.use-case.js';
 export { EMPLOYMENT_LINK_IS_CALLER } from './application/employment-linking.use-case.js';
+export {
+  MEMBERSHIP_ENDED,
+  type LoginMoved,
+  type MoveLoginToJob,
+} from './application/move-login.use-case.js';
 export { unwrapOrThrow } from './api/handler-result.js';
 export { AdmitMemberBody } from './api/identity.dto.js';
 export { postgresIdentityStores } from './infrastructure/identity-stores.js';

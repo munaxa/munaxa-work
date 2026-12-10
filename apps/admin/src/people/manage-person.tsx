@@ -1,0 +1,168 @@
+import type { ReactNode } from 'react';
+import { Badge, Section } from '@munaxa/ui';
+import type { EmploymentView } from '@work/employment/contracts';
+
+import { loadEmploymentLogin, type EmploymentLogin } from '../access/sign-ins';
+import { apiRead } from '../shell/api-request';
+import type { Language, Translate } from '../shell/locale';
+import { holds, type SessionProfile } from '../shell/session-profile';
+
+/**
+ * "Manage this person" (owner pick 10 Dec 2026): on the person's page, every job they have had,
+ * how each one signs in, and the way to each thing HR does next. Nothing here changes anything by
+ * itself: each link opens the screen that already does it and decides who may (the job's Login
+ * section for a login, setup code, employment number or Undo; Roles and access for what they can
+ * do; "Give a new job" to hire them again, after which their old login moves on the new job).
+ */
+
+export interface ManagedJob {
+  readonly job: EmploymentView;
+  /** Undefined when the reader may not see logins, or the read failed. */
+  readonly login: EmploymentLogin | undefined;
+}
+
+interface Paged {
+  readonly items?: readonly EmploymentView[];
+}
+
+/** At most this many jobs are shown, newest first; nobody has had more in one company. */
+const MOST = 10;
+
+export const loadManagedJobs = async (
+  personId: string,
+  reader: SessionProfile | undefined,
+): Promise<readonly ManagedJob[] | undefined> => {
+  const jobs = await apiRead<Paged>(
+    `/employments?personId=${encodeURIComponent(personId)}&page=1&size=100`,
+  );
+  if (jobs?.items === undefined) return undefined;
+  const newest = [...jobs.items]
+    .filter((job) => job.personId === personId)
+    .sort((left, right) => right.startDate.localeCompare(left.startDate))
+    .slice(0, MOST);
+  return Promise.all(
+    newest.map(async (job) => ({
+      job,
+      login: await loadEmploymentLogin(job.employmentId, reader),
+    })),
+  );
+};
+
+const TONE: Readonly<Record<string, 'success' | 'warning' | 'muted'>> = {
+  active: 'success',
+  suspended: 'warning',
+};
+
+const SignIn = ({
+  t,
+  language,
+  login,
+}: {
+  readonly t: Translate;
+  readonly language: Language;
+  readonly login: EmploymentLogin | undefined;
+}): ReactNode => {
+  if (login === undefined) return <span className="text-muted-foreground">-</span>;
+  if (!login.hasLogin)
+    return <span className="text-muted-foreground">{t('admin.person.manage.noLogin')}</span>;
+  return (
+    <span className="flex flex-wrap items-center gap-2">
+      <bdi dir="ltr" className="font-mono">
+        {login.email ?? login.employeeNumber ?? ''}
+      </bdi>
+      {login.membershipStatus === undefined || login.membershipStatus === 'active' ? null : (
+        <Badge tone="warning">{t(`admin.person.manage.signIn.${login.membershipStatus}`)}</Badge>
+      )}
+      <a
+        className="underline underline-offset-4"
+        href={`/access/${encodeURIComponent(login.membershipId)}?lang=${language}`}
+      >
+        {t('admin.person.manage.roles')}
+      </a>
+    </span>
+  );
+};
+
+/** One row per job: its number, its state, and how it signs in. */
+const JobsTable = ({
+  t,
+  language,
+  jobs,
+}: {
+  readonly t: Translate;
+  readonly language: Language;
+  readonly jobs: readonly ManagedJob[];
+}): ReactNode => (
+  <table className="w-full text-sm">
+    <thead className="text-start text-xs text-muted-foreground">
+      <tr>
+        <th className="py-1 text-start font-medium">{t('admin.person.manage.job')}</th>
+        <th className="py-1 text-start font-medium">{t('admin.person.manage.state')}</th>
+        <th className="py-1 text-start font-medium">{t('admin.person.manage.signsIn')}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {jobs.map(({ job, login }) => (
+        <tr key={job.employmentId} className="border-t border-border">
+          <td className="py-2">
+            <a
+              className="underline underline-offset-4"
+              href={`/employment/${encodeURIComponent(job.employmentId)}?lang=${language}`}
+            >
+              <bdi dir="ltr">{job.employmentNumber}</bdi>
+            </a>
+          </td>
+          <td className="py-2">
+            <Badge tone={TONE[job.status] ?? 'muted'}>
+              {t(`admin.person.manage.jobStatus.${job.status}`)}
+            </Badge>
+          </td>
+          <td className="py-2">
+            <SignIn t={t} language={language} login={login} />
+          </td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+);
+
+export const ManagePersonSection = ({
+  t,
+  language,
+  personId,
+  jobs,
+  reader,
+}: {
+  readonly t: Translate;
+  readonly language: Language;
+  readonly personId: string;
+  readonly jobs: readonly ManagedJob[] | undefined;
+  readonly reader: SessionProfile | undefined;
+}): ReactNode => {
+  if (jobs === undefined) return null;
+  const working = jobs.some(({ job }) => job.status !== 'ended');
+  const canHire = holds(reader, 'employment.employment.manage');
+  return (
+    <Section title={t('admin.person.manage.title')}>
+      <p className="text-sm text-muted-foreground">{t('admin.person.manage.lead')}</p>
+      {jobs.length === 0 ? (
+        <p className="text-sm">{t('admin.person.manage.noJobs')}</p>
+      ) : (
+        <JobsTable t={t} language={language} jobs={jobs} />
+      )}
+      {canHire ? (
+        <p className="flex flex-wrap items-center gap-3 text-sm">
+          <a
+            className="underline underline-offset-4"
+            href={`/employment/new?personId=${encodeURIComponent(personId)}&lang=${language}`}
+          >
+            {t(working ? 'admin.person.manage.anotherJob' : 'admin.person.manage.rehire')}
+          </a>
+          {working || jobs.length === 0 ? null : (
+            <span className="text-muted-foreground">{t('admin.person.manage.rehireHint')}</span>
+          )}
+        </p>
+      ) : null}
+    </Section>
+  );
+};

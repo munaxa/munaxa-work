@@ -40,7 +40,7 @@ class MeScreen extends StatelessWidget {
         CardBox(
           child: Row(
             children: [
-              Initials(name, size: 56),
+              OwnAvatar(name, size: 56),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(

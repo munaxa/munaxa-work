@@ -501,7 +501,7 @@ class _Band extends StatelessWidget {
               // what waits for their answer too.
               WaitingBell(onOpenTeam: onOpenTeam),
               const SizedBox(width: 10),
-              if (name.isNotEmpty) Initials(name),
+              if (name.isNotEmpty) OwnAvatar(name),
             ],
           ),
           const SizedBox(height: 18),

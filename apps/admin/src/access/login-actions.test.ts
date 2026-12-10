@@ -39,7 +39,7 @@ vi.mock('@work/config', () => ({
   }),
 }));
 
-const { addLogin, resendInvitation, resetTwoStep, withdrawInvitation } =
+const { addLogin, resendInvitation, resetTwoStep, stopEmploymentNumber, withdrawInvitation } =
   await import('./login-actions.js');
 const { FLASH_COOKIE } = await import('../shell/form-result.js');
 const { PLATFORM_SESSION_COOKIE } = await import('../shell/session-continuity.js');
@@ -195,6 +195,30 @@ describe('an invitation nobody has used', () => {
 
     expect(sent[0]?.method).toBe('DELETE');
     expect(flash().message).toBe('admin.result.invitationWithdrawn');
+  });
+
+  it('undoes the employment number of a job login (owner pick 10 Dec 2026)', async () => {
+    answer(200, { employmentId: EMPLOYMENT, employeeNumber: null, changed: true });
+
+    await run(
+      stopEmploymentNumber,
+      form({ back: `/employment/${EMPLOYMENT}`, employmentId: EMPLOYMENT }),
+    );
+
+    expect(sent[0]?.method).toBe('DELETE');
+    expect(sent[0]?.url).toContain(`/identity/employments/${EMPLOYMENT}/login/employee-number`);
+    expect(flash().message).toBe('admin.result.employeeNumberRemoved');
+  });
+
+  it('says why a login with no email keeps its number', async () => {
+    answer(409, { status: 409, code: 'work.employee_number_required' });
+
+    await run(
+      stopEmploymentNumber,
+      form({ back: `/employment/${EMPLOYMENT}`, employmentId: EMPLOYMENT }),
+    );
+
+    expect(flash().message).toBe('admin.problem.employeeNumberRequired');
   });
 
   it('cannot be changed once the person chose a password', async () => {

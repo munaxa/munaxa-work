@@ -198,7 +198,7 @@ export const makeEmploymentPrimaryHandler = (
 });
 
 /** Steps the current primary down, if there is one, so the partial unique index stays satisfiable. */
-const demoteIncumbent = async (
+export const demoteIncumbent = async (
   dependencies: IdentityDependencies,
   transaction: Transaction,
   membershipId: string,

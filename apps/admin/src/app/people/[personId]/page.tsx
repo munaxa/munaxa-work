@@ -5,6 +5,7 @@ import type { PersonProfileView } from '@work/people/contracts';
 import { changePersonStatus } from '../../../people/actions';
 import { uploadPersonPhoto } from '../../../people/person-actions';
 import { textIn } from '../../../people/locale';
+import { ManagePersonSection, loadManagedJobs } from '../../../people/manage-person';
 import {
   AddressesSection,
   ContactsSection,
@@ -111,9 +112,10 @@ const PersonPage = async ({ params, searchParams }: PageProps): Promise<ReactNod
   const { personId } = await params;
   const context = await pageContext(`/people/${personId}`, searchParams);
   const { language, t, profile: reader } = context;
-  const [answer, jobs] = await Promise.all([
+  const [answer, jobs, managed] = await Promise.all([
     apiOutcome<PersonProfileView>(`/people/${encodeURIComponent(personId)}/profile`),
     currentJobs(),
+    loadManagedJobs(personId, reader),
   ]);
 
   if (answer.kind === 'missing') notFound();
@@ -135,6 +137,13 @@ const PersonPage = async ({ params, searchParams }: PageProps): Promise<ReactNod
 
       <FlashBanner flash={context.flash} language={language} />
 
+      <ManagePersonSection
+        t={t}
+        language={language}
+        personId={personId}
+        jobs={managed}
+        reader={reader}
+      />
       <PhotoSection {...props} />
       <ContactsSection {...props} />
       <AddressesSection {...props} />
