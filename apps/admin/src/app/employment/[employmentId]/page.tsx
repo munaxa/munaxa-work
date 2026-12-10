@@ -303,7 +303,8 @@ const EmployeeRecordPage = async ({ params, searchParams }: PageProps): Promise<
     manageChoices(context.profile, language),
     loadEmploymentLogin(employment.employmentId, context.profile),
   ]);
-  const rehire = tab === 'overview' ? await loadRehireSource(employment, context.profile, login) : undefined;
+  const rehire =
+    tab === 'overview' ? await loadRehireSource(employment, context.profile, login) : undefined;
   const access: ApiState = answeredNothing(record)
     ? await accessOf(`/employments/${encodeURIComponent(employmentId)}/history`)
     : 'ok';

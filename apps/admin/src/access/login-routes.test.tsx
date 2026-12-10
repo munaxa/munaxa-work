@@ -264,7 +264,13 @@ describe('a rehired person (owner pick 10 Dec 2026)', () => {
         return Promise.resolve(
           json({
             items: [
-              { ...EMPLOYMENT_VIEW, employmentId: OLD, employmentNumber: 'EMP-0', status: 'ended', endDate: '2026-06-30' },
+              {
+                ...EMPLOYMENT_VIEW,
+                employmentId: OLD,
+                employmentNumber: 'EMP-0',
+                status: 'ended',
+                endDate: '2026-06-30',
+              },
               EMPLOYMENT_VIEW,
             ],
           }),
@@ -274,8 +280,13 @@ describe('a rehired person (owner pick 10 Dec 2026)', () => {
     });
   };
 
-  it('offers to move the old job\'s login here, instead of a new login', async () => {
-    serveRehire(LINKER, { employmentId: OLD, hasLogin: true, ...SIGN_IN, membershipStatus: 'active' });
+  it("offers to move the old job's login here, instead of a new login", async () => {
+    serveRehire(LINKER, {
+      employmentId: OLD,
+      hasLogin: true,
+      ...SIGN_IN,
+      membershipStatus: 'active',
+    });
 
     const markup = await recordPage();
 
@@ -285,10 +296,19 @@ describe('a rehired person (owner pick 10 Dec 2026)', () => {
   });
 
   it('offers the new login form when the old login was ended, or to somebody who cannot link jobs', async () => {
-    serveRehire(LINKER, { employmentId: OLD, hasLogin: true, ...SIGN_IN, membershipStatus: 'ended' });
+    serveRehire(LINKER, {
+      employmentId: OLD,
+      hasLogin: true,
+      ...SIGN_IN,
+      membershipStatus: 'ended',
+    });
     expect(await recordPage()).not.toContain(en('admin.login.rehire.move'));
 
-    serveRehire([LOGINS, 'identity.membership.read'], { employmentId: OLD, hasLogin: true, ...SIGN_IN });
+    serveRehire([LOGINS, 'identity.membership.read'], {
+      employmentId: OLD,
+      hasLogin: true,
+      ...SIGN_IN,
+    });
     const markup = await recordPage();
     expect(markup).not.toContain(en('admin.login.rehire.move'));
     expect(markup).toContain('name="email"');
