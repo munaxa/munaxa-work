@@ -90,7 +90,12 @@ const claimItems = (
       title: textIn(claim.typeName, language),
       who: names.get(claim.employmentId),
       date: claim.workDate,
-      href: kind === 'hrClaim' ? `/leave/claims?lang=${language}` : `/team/?lang=${language}`,
+      href:
+        kind === 'teamClaim'
+          ? `/team/?lang=${language}`
+          : claim.kind === 'expense'
+            ? `/payroll/expenses?lang=${language}`
+            : `/attendance?view=overtime&lang=${language}`,
     }));
 
 /** A request on the manager's own step (an older request with no named steps is theirs too). */

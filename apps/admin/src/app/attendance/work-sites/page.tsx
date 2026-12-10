@@ -2,12 +2,15 @@ import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import type { WorkSitesView } from '@work/attendance/contracts';
 
+import { pageNumberOf } from '../../../attendance/view-frame';
 import { CheckingNotice, PeopleRules, SiteForm, SitesList } from '../../../attendance/work-sites';
+import { SiteTiles } from '../../../attendance/work-site-tiles';
 import { ViewTabs } from '../../../attendance/workspace';
 import { apiRead } from '../../../shell/api-request';
 import { jobPeople } from '../../../shell/choices';
 import { FlashBanner, ReadOnlyNote } from '../../../shell/form-kit';
 import { directionOf } from '../../../shell/locale';
+import { PageHeading } from '../../../shell/page-parts';
 import { pageContext, single, type SearchParameters } from '../../../shell/page-context';
 import { holds } from '../../../shell/session-profile';
 
@@ -43,31 +46,32 @@ const WorkSitesPage = async ({ searchParams }: PageProps): Promise<ReactNode> =>
     <div
       dir={directionOf(language)}
       lang={language}
-      className="mx-auto flex max-w-4xl flex-col gap-6 p-8"
+      className="mx-auto flex w-full max-w-[96rem] flex-col gap-6 p-6 md:p-8"
     >
-      <header className="flex flex-col gap-1">
-        <a
-          className="text-sm font-medium text-primary underline-offset-4 hover:underline"
-          href={`/attendance?view=setup&lang=${language}`}
-        >
-          {t('admin.workSites.back')}
-        </a>
-        <h1 className="text-2xl font-semibold">{t('admin.workSites.title')}</h1>
-        <p className="text-sm text-muted-foreground">{t('admin.workSites.lead')}</p>
-      </header>
-
+      <PageHeading
+        icon="building"
+        title={t('admin.workSites.title')}
+        lead={t('admin.workSites.lead')}
+      />
       <ViewTabs t={t} language={language} current="workSites" workSites />
-
       <FlashBanner flash={context.flash} language={language} />
-
       {!can ? (
         <ReadOnlyNote language={language} />
       ) : (
         <>
+          <SiteTiles t={t} view={shown} />
           <CheckingNotice {...props} view={shown} />
-          <SitesList {...props} sites={shown.sites} />
-          <SiteForm {...props} sites={shown.sites} editing={editing} />
-          <PeopleRules {...props} sites={shown.sites} rules={shown.rules} people={people} />
+          <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+            <SitesList {...props} sites={shown.sites} />
+            <SiteForm {...props} sites={shown.sites} editing={editing} />
+          </div>
+          <PeopleRules
+            {...props}
+            sites={shown.sites}
+            rules={shown.rules}
+            people={people}
+            page={pageNumberOf(single((await searchParams)['rulesPage']))}
+          />
         </>
       )}
     </div>

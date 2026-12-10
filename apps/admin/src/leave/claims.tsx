@@ -275,7 +275,14 @@ export const ClaimTypes = ({
   </Card>
 );
 
-export const ClaimTypeForm = ({ t, language, back }: Shared): ReactNode => (
+const ALL_KINDS = ['overtime', 'expense', 'remote_work'] as const;
+
+export const ClaimTypeForm = ({
+  t,
+  language,
+  back,
+  kinds = ALL_KINDS,
+}: Shared & { readonly kinds?: readonly string[] }): ReactNode => (
   <FormCard
     title={t('admin.claims.newType')}
     description={t('admin.claims.newTypeLead')}
@@ -287,7 +294,8 @@ export const ClaimTypeForm = ({ t, language, back }: Shared): ReactNode => (
       name="kind"
       label={t('admin.claims.kindLabel')}
       required
-      choices={['overtime', 'expense', 'remote_work'].map((kind) => ({
+      {...(kinds.length === 1 && kinds[0] !== undefined ? { defaultValue: kinds[0] } : {})}
+      choices={kinds.map((kind) => ({
         value: kind,
         label: t(`admin.claims.kind.${kind}`),
       }))}

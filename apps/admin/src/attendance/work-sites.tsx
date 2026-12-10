@@ -1,15 +1,18 @@
 import type { ReactNode } from 'react';
-import { Badge, Button, Card, TBody, TD, TH, THead, TR, Table } from '@munaxa/ui';
+import { Button } from '@munaxa/ui';
 import type { SiteRuleView, WorkSitesView, WorkSiteView } from '@work/attendance/contracts';
 
 import { FormCard, SelectInput, TextInput, type Choice } from '../shell/form-kit';
 import type { Language, Translate } from '../shell/locale';
 
 import { jobLookup, type JobPerson } from '../shell/choices';
-import { JobName } from '../shell/job-name';
+import { positionOf } from '../shell/page-numbers';
+import { UiIcon } from '../shell/ui-icons';
 
+import { PersonCell } from './overview-people';
 import { PeoplePicker, type PeoplePickerLabels } from './people-picker';
 import { SiteAreaPicker, type SiteMapLabels } from './site-map';
+import { Head, ListPanel, Pill, RowButton } from './view-frame';
 import { addWorkSite, changeWorkSite, removeWorkSite, setSiteRule } from './work-site-actions';
 
 /**
@@ -39,10 +42,6 @@ const mapLabels = (t: Translate): SiteMapLabels => ({
  * the main action filled, the row actions outlined in the brand colour.
  */
 const WORK_OUTLINE = 'border-primary/50 text-primary hover:bg-primary/10 hover:text-primary';
-const WORK_BUTTON =
-  'inline-flex h-8 items-center justify-center rounded-md bg-primary px-3 text-sm font-medium ' +
-  'text-primary-foreground hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 ' +
-  'focus-visible:ring-ring/50';
 
 const pickerLabels = (t: Translate): PeoplePickerLabels => ({
   search: t('admin.workSites.pickSearch'),
@@ -76,61 +75,85 @@ export const CheckingNotice = ({
   </div>
 );
 
+const SiteRow = ({
+  t,
+  language,
+  back,
+  site,
+}: Props & { readonly site: WorkSiteView }): ReactNode => (
+  <tr className="border-b border-border last:border-0">
+    <td className="px-3 py-3">
+      <span className="flex items-center gap-3">
+        <span
+          aria-hidden="true"
+          className="work-tone-rose grid size-10 shrink-0 place-items-center rounded-xl text-[var(--work-ink)]"
+        >
+          <UiIcon name="building" size={20} />
+        </span>
+        <span className="font-semibold">{site.name}</span>
+      </span>
+    </td>
+    <td className="px-3 py-3 whitespace-nowrap tabular-nums">
+      <bdi>{site.radiusMetres}</bdi> {t('admin.workSites.metres')}
+    </td>
+    <td className="px-3 py-3">
+      <Pill tone={site.active ? 'green' : 'muted'}>
+        {t(site.active ? 'admin.workSites.on' : 'admin.workSites.off')}
+      </Pill>
+    </td>
+    <td className="px-3 py-3">
+      <span className="flex items-center justify-end gap-2">
+        <RowButton
+          href={editHref(language, site.id)}
+          label={t('admin.workSites.change')}
+          strong={false}
+        />
+        <form action={removeWorkSite}>
+          <input type="hidden" name="back" value={back} />
+          <input type="hidden" name="siteId" value={site.id} />
+          <input type="hidden" name="expectedVersion" value={site.version} />
+          <Button type="submit" variant="outline" size="sm" className={WORK_OUTLINE}>
+            {t('admin.workSites.remove')}
+          </Button>
+        </form>
+      </span>
+    </td>
+  </tr>
+);
+
+/** The work sites in the table every Attendance list uses. */
 export const SitesList = ({
   t,
   language,
   back,
   sites,
 }: Props & { readonly sites: readonly WorkSiteView[] }): ReactNode => (
-  <Card className="flex flex-col gap-4 p-6">
-    <h2 className="text-lg font-medium">{t('admin.workSites.sites')}</h2>
-    {sites.length === 0 ? (
-      <p className="text-sm text-muted-foreground">{t('admin.workSites.noSites')}</p>
-    ) : (
-      <Table>
-        <THead>
-          <TR>
-            <TH>{t('admin.workSites.name')}</TH>
-            <TH>{t('admin.workSites.radius')}</TH>
-            <TH>{t('admin.workSites.state')}</TH>
-            <TH>
-              <span className="sr-only">{t('admin.workSites.actions')}</span>
-            </TH>
-          </TR>
-        </THead>
-        <TBody>
+  <section id="areas" className="flex min-w-0 flex-col gap-3">
+    <h2 className="font-display text-lg font-semibold">{t('admin.workSites.sites')}</h2>
+    <ListPanel
+      t={t}
+      language={language}
+      position={undefined}
+      href={() => back}
+      empty={sites.length === 0 ? t('admin.workSites.noSites') : undefined}
+    >
+      <table className="w-full text-sm">
+        <Head
+          labels={[
+            t('admin.workSites.name'),
+            t('admin.workSites.radius'),
+            t('admin.workSites.state'),
+            '',
+          ]}
+        />
+        <tbody>
           {sites.map((site) => (
-            <TR key={site.id}>
-              <TD>{site.name}</TD>
-              <TD>
-                <bdi>{site.radiusMetres}</bdi> {t('admin.workSites.metres')}
-              </TD>
-              <TD>
-                <Badge tone={site.active ? 'success' : 'muted'}>
-                  {t(site.active ? 'admin.workSites.on' : 'admin.workSites.off')}
-                </Badge>
-              </TD>
-              <TD>
-                <div className="flex flex-wrap items-center gap-2">
-                  <a className={WORK_BUTTON} href={editHref(language, site.id)}>
-                    {t('admin.workSites.change')}
-                  </a>
-                  <form action={removeWorkSite}>
-                    <input type="hidden" name="back" value={back} />
-                    <input type="hidden" name="siteId" value={site.id} />
-                    <input type="hidden" name="expectedVersion" value={site.version} />
-                    <Button type="submit" variant="outline" size="sm" className={WORK_OUTLINE}>
-                      {t('admin.workSites.remove')}
-                    </Button>
-                  </form>
-                </div>
-              </TD>
-            </TR>
+            <SiteRow key={site.id} t={t} language={language} back={back} site={site} />
           ))}
-        </TBody>
-      </Table>
-    )}
-  </Card>
+        </tbody>
+      </table>
+    </ListPanel>
+  </section>
 );
 
 /** Adds a site, or changes `editing` when one was chosen. */
@@ -188,64 +211,87 @@ const ruleText = (t: Translate, rule: SiteRuleView, sites: readonly WorkSiteView
         sites.find((site) => site.id === rule.siteId)?.name ?? '—',
       );
 
-/** Who is held to one site or not checked. Everybody else may use any active site. */
+const RULES_SIZE = 10;
+
+const RuleRow = ({
+  t,
+  back,
+  rule,
+  sites,
+  jobs,
+}: Omit<Props, 'language'> & {
+  readonly rule: SiteRuleView;
+  readonly sites: readonly WorkSiteView[];
+  readonly jobs: ReadonlyMap<string, JobPerson>;
+}): ReactNode => (
+  <tr className="border-b border-border last:border-0">
+    <td className="px-3 py-3">
+      {jobs.get(rule.employmentId) === undefined ? (
+        <span className="text-muted-foreground">{t('admin.workSites.unnamed')}</span>
+      ) : (
+        <PersonCell job={jobs.get(rule.employmentId)} employmentId={rule.employmentId} />
+      )}
+    </td>
+    <td className="px-3 py-3">
+      <Pill tone={rule.mode === 'remote' ? 'sky' : 'lavender'}>{ruleText(t, rule, sites)}</Pill>
+    </td>
+    <td className="px-3 py-3">
+      <form action={setSiteRule} className="flex justify-end">
+        <input type="hidden" name="back" value={back} />
+        <input type="hidden" name="employmentId" value={rule.employmentId} />
+        <input type="hidden" name="choice" value="any" />
+        <Button type="submit" variant="outline" size="sm" className={WORK_OUTLINE}>
+          {t('admin.workSites.clearRule')}
+        </Button>
+      </form>
+    </td>
+  </tr>
+);
+
+/** Who is held to one site or not checked, ten a page. Everybody else may use any active site. */
 const RulesTable = ({
   t,
+  language,
   back,
   sites,
   rules,
   jobs,
+  page,
 }: Props & {
   readonly sites: readonly WorkSiteView[];
   readonly rules: readonly SiteRuleView[];
   readonly jobs: ReadonlyMap<string, JobPerson>;
-}): ReactNode => (
-  <Card className="flex flex-col gap-4 p-6">
-    <div className="flex flex-col gap-1">
-      <h2 className="text-lg font-medium">{t('admin.workSites.people')}</h2>
-      <p className="text-sm text-muted-foreground">{t('admin.workSites.peopleLead')}</p>
-    </div>
-    {rules.length === 0 ? (
-      <p className="text-sm text-muted-foreground">{t('admin.workSites.noRules')}</p>
-    ) : (
-      <Table>
-        <THead>
-          <TR>
-            <TH>{t('admin.workSites.person')}</TH>
-            <TH>{t('admin.workSites.rule')}</TH>
-            <TH>
-              <span className="sr-only">{t('admin.workSites.actions')}</span>
-            </TH>
-          </TR>
-        </THead>
-        <TBody>
-          {rules.map((rule) => (
-            <TR key={rule.employmentId}>
-              <TD>
-                {jobs.get(rule.employmentId) === undefined ? (
-                  t('admin.workSites.unnamed')
-                ) : (
-                  <JobName job={jobs.get(rule.employmentId)} employmentId={rule.employmentId} />
-                )}
-              </TD>
-              <TD>{ruleText(t, rule, sites)}</TD>
-              <TD>
-                <form action={setSiteRule}>
-                  <input type="hidden" name="back" value={back} />
-                  <input type="hidden" name="employmentId" value={rule.employmentId} />
-                  <input type="hidden" name="choice" value="any" />
-                  <Button type="submit" variant="outline" size="sm" className={WORK_OUTLINE}>
-                    {t('admin.workSites.clearRule')}
-                  </Button>
-                </form>
-              </TD>
-            </TR>
-          ))}
-        </TBody>
-      </Table>
-    )}
-  </Card>
-);
+  readonly page: number;
+}): ReactNode => {
+  const position = positionOf(page, RULES_SIZE, rules.length);
+  const first = (position.page - 1) * RULES_SIZE;
+  return (
+    <section id="people" className="flex flex-col gap-3">
+      <div className="flex flex-col gap-1">
+        <h2 className="font-display text-lg font-semibold">{t('admin.workSites.people')}</h2>
+        <p className="text-sm text-muted-foreground">{t('admin.workSites.peopleLead')}</p>
+      </div>
+      <ListPanel
+        t={t}
+        language={language}
+        position={position}
+        href={(number) =>
+          `/attendance/work-sites?lang=${language}&rulesPage=${String(number)}#people`
+        }
+        empty={rules.length === 0 ? t('admin.workSites.noRules') : undefined}
+      >
+        <table className="w-full text-sm">
+          <Head labels={[t('admin.workSites.person'), t('admin.workSites.rule'), '']} />
+          <tbody>
+            {rules.slice(first, first + RULES_SIZE).map((rule) => (
+              <RuleRow key={rule.employmentId} {...{ t, back, rule, sites, jobs }} />
+            ))}
+          </tbody>
+        </table>
+      </ListPanel>
+    </section>
+  );
+};
 
 const ruleChoices = (t: Translate, sites: readonly WorkSiteView[]): Choice[] => [
   { value: 'any', label: t('admin.workSites.choiceAny') },
@@ -264,10 +310,12 @@ export const PeopleRules = ({
   sites,
   rules,
   people,
+  page,
 }: Props & {
   readonly sites: readonly WorkSiteView[];
   readonly rules: readonly SiteRuleView[];
   readonly people: readonly JobPerson[];
+  readonly page: number;
 }): ReactNode => (
   <>
     <RulesTable
@@ -277,6 +325,7 @@ export const PeopleRules = ({
       sites={sites}
       rules={rules}
       jobs={jobLookup(people)}
+      page={page}
     />
     <FormCard
       title={t('admin.workSites.setRule')}

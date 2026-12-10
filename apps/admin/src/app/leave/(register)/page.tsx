@@ -1,74 +1,23 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
-import { Page, PageHeader, Stack } from '@munaxa/ui';
-import { AccessState } from '../../../shell/access-state';
-import { translator as adminTranslator } from '../../../shell/locale';
-import { accessOf } from '../../../shell/screen-access';
-import { jobLookup, jobPeople, type JobPerson } from '../../../shell/choices';
-import { FlashBanner, InlineAction } from '../../../shell/form-kit';
+import type { LeavePolicyView, LeaveTypeView } from '@work/leave/contracts';
+
 import { recalculateLeaveBalances } from '../../../leave/actions';
-import { HeaderLinks } from '../../../shell/header-links';
-import { pageContext } from '../../../shell/page-context';
-import { holds, type SessionProfile } from '../../../shell/session-profile';
-
-import { loadLeaveRegister, registerAnsweredNothing } from '../../../leave/api';
-import { directionOf, leaveTranslator, type Language } from '../../../leave/locale';
-import {
-  BalancesSection,
-  LeaveOverview,
-  ReconciliationSection,
-  RegisterBoundaries,
-  RequestsSection,
-} from '../../../leave/register';
-import { namesOf } from '../../../leave/frame';
-import { AccrualRunsSection, PoliciesSection, TypesSection } from '../../../leave/configuration';
 import { StepQueue, type StepQueueItem } from '../../../leave/approval-steps';
+import { PoliciesView, TypesView } from '../../../leave/definitions-view';
+import { todayIn } from '../../../leave/exact';
+import { namesOf } from '../../../leave/frame';
+import { LeaveShell, LeaveTop, loadLeaveTiles, type LeaveTab } from '../../../leave/leave-frame';
+import { leaveTranslator, type Language } from '../../../leave/locale';
+import { loadRequestsList, RequestsView, type RequestsList } from '../../../leave/requests-view';
+import { NewButton } from '../../../attendance/view-frame';
 import { apiRead } from '../../../shell/api-request';
-
-type Queue = { readonly items: readonly StepQueueItem[] } | undefined;
-
-/** What waits on the company doctor's step and on HR's, for whoever holds that door. */
-const loadQueues = async (
-  profile: Parameters<typeof holds>[0],
-): Promise<{ readonly doctor: Queue; readonly hr: Queue }> => {
-  const [doctor, hr] = await Promise.all([
-    holds(profile, 'leave.approve-medical')
-      ? apiRead<{ readonly items: readonly StepQueueItem[] }>(
-          '/leave/approval-steps/company-doctor/requests',
-        )
-      : Promise.resolve(undefined),
-    holds(profile, 'leave.approve')
-      ? apiRead<{ readonly items: readonly StepQueueItem[] }>('/leave/approval-steps/hr/requests')
-      : Promise.resolve(undefined),
-  ]);
-  return { doctor, hr };
-};
-
-/**
- * Leave, as work rather than as eleven cards.
- *
- * The screen this replaced stacked eleven `Card`s down one column in the order the reads happened
- * to be issued, showed five rows of two hundred and sixty-eight requests with nothing saying so,
- * rendered every employment as the same eight truncated characters, and opened nothing at all. The
- * order here is an administrator's own: what leave is doing, what has been asked for, what the
- * balances behind it are, what is quietly not being recalculated, and only then the configuration
- * those balances are produced from.
- *
- * **Every figure is the server's.** The five overview figures are the dashboard's own counts, the
- * totals beside each section are `PagedResult.total`, and every duration is the minutes Leave
- * published.
- *
- * **Refused, empty and populated are three answers, and two permissions make the distinction
- * real.** The requests answer to `leave.read` and the balances to `leave.balance.read`, so a caller
- * holding one and not the other gets a page that says which half was withheld — and when not one
- * read answered, the page says so once rather than seven times.
- *
- * **`?lang=ar`** switches language *and* direction together.
- *
- * **It offers no control.** Raising, submitting, withdrawing, amending, approving, rejecting,
- * adjusting and recalculating are writes, and a request from this portal carries no principal, so a
- * button here would post unauthenticated and answer 401.
- */
+import { jobLookup, jobPeople, type JobPerson } from '../../../shell/choices';
+import { InlineAction } from '../../../shell/form-kit';
+import { pageContext } from '../../../shell/page-context';
+import { AccessState } from '../../../shell/access-state';
+import { accessOf } from '../../../shell/screen-access';
+import { holds, type SessionProfile } from '../../../shell/session-profile';
 
 export const metadata: Metadata = { title: 'Leave' };
 
@@ -76,199 +25,212 @@ interface PageProps {
   readonly searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
-const RegisterBody = ({
+type Translate = ReturnType<typeof leaveTranslator>;
+type Queue = { readonly items: readonly StepQueueItem[] } | undefined;
+
+const VIEWS = ['requests', 'waiting', 'types', 'policies'] as const;
+type LeaveView = (typeof VIEWS)[number];
+
+const viewOf = (value: string | undefined): LeaveView =>
+  VIEWS.find((view) => view === value) ?? 'requests';
+
+/** What waits on the company doctor's step and on HR's, for whoever holds that door. */
+const loadQueues = async (
+  profile: SessionProfile | undefined,
+): Promise<{ readonly doctor: Queue; readonly hr: Queue }> => {
+  const read = (path: string): Promise<Queue> =>
+    apiRead<{ readonly items: readonly StepQueueItem[] }>(path);
+  const [doctor, hr] = await Promise.all([
+    holds(profile, 'leave.approve-medical')
+      ? read('/leave/approval-steps/company-doctor/requests')
+      : Promise.resolve(undefined),
+    holds(profile, 'leave.approve')
+      ? read('/leave/approval-steps/hr/requests')
+      : Promise.resolve(undefined),
+  ]);
+  return { doctor, hr };
+};
+
+/** Leave > Waiting list: what waits on HR's step and on the company doctor's. */
+const WaitingView = ({
   t,
   language,
-  register,
-  names,
-  people,
-}: {
-  readonly t: ReturnType<typeof leaveTranslator>;
-  readonly language: Language;
-  readonly register: Awaited<ReturnType<typeof loadLeaveRegister>>;
-  readonly names: ReadonlyMap<string, string>;
-  readonly people: ReadonlyMap<string, JobPerson>;
-}): ReactNode => (
-  <Stack gap={8}>
-    <RequestsSection
-      t={t}
-      language={language}
-      requests={register.requests}
-      people={people}
-      typeNames={names}
-    />
-    <BalancesSection
-      t={t}
-      language={language}
-      balances={register.balances}
-      names={names}
-      people={people}
-    />
-    <ReconciliationSection
-      t={t}
-      language={language}
-      people={people}
-      typeNames={namesOf(register.types, language)}
-      reconciliation={register.reconciliation}
-    />
-    <TypesSection t={t} language={language} types={register.types} />
-    <PoliciesSection t={t} language={language} policies={register.policies} />
-    <AccrualRunsSection
-      t={t}
-      language={language}
-      runs={register.accrualRuns}
-      typeNames={namesOf(register.types, language)}
-    />
-  </Stack>
-);
-
-/**
- * Nothing else runs Leave's recalculation: without this button every balance stays at its last
- * calculation (0 for a new company) after days are given or taken. Shown only when some wait.
- */
-const Recalculate = ({
-  t,
-  language,
-}: {
-  readonly t: ReturnType<typeof leaveTranslator>;
-  readonly language: Language;
-}): ReactNode => (
-  <div>
-    <InlineAction
-      action={recalculateLeaveBalances}
-      back={`/leave?lang=${language}`}
-      fields={{}}
-      label={t('admin.leaveSetup.recalculateBalances')}
-      variant="default"
-    />
-  </div>
-);
-
-/** The register itself, or why it answered nothing. Not shown to the company doctor. */
-const Main = ({
-  t,
-  language,
-  register,
-  people,
-  access,
-  screen,
-  recalculate,
-}: {
-  readonly t: ReturnType<typeof leaveTranslator>;
-  readonly language: Language;
-  readonly register: Awaited<ReturnType<typeof loadLeaveRegister>>;
-  readonly people: ReadonlyMap<string, JobPerson>;
-  readonly access: Parameters<typeof AccessState>[0]['state'];
-  readonly screen: string;
-  readonly recalculate: boolean;
-}): ReactNode => (
-  <>
-    {registerAnsweredNothing(register) ? (
-      <AccessState state={access} language={language} screen={screen} />
-    ) : (
-      <>
-        <LeaveOverview t={t} dashboard={register.dashboard} />
-        {recalculate ? <Recalculate t={t} language={language} /> : null}
-        <RegisterBody
-          t={t}
-          language={language}
-          register={register}
-          names={namesOf(register.types, language)}
-          people={people}
-        />
-      </>
-    )}
-    <RegisterBoundaries t={t} />
-  </>
-);
-
-const Queues = ({
+  back,
   queues,
-  ...rest
 }: {
-  readonly t: ReturnType<typeof leaveTranslator>;
+  readonly t: Translate;
   readonly language: Language;
   readonly back: string;
   readonly queues: { readonly doctor: Queue; readonly hr: Queue };
+}): ReactNode =>
+  queues.doctor === undefined && queues.hr === undefined ? (
+    <p className="rounded-2xl border border-border bg-card px-5 py-8 text-center text-sm text-muted-foreground">
+      {t('admin.leaveFrame.noQueues')}
+    </p>
+  ) : (
+    <div className="grid gap-6 xl:grid-cols-2">
+      {queues.hr === undefined ? null : (
+        <StepQueue t={t} language={language} back={back} items={queues.hr.items} step="hr" />
+      )}
+      {queues.doctor === undefined ? null : (
+        <StepQueue
+          t={t}
+          language={language}
+          back={back}
+          items={queues.doctor.items}
+          step="company_doctor"
+        />
+      )}
+    </div>
+  );
+
+/** New request, and Recalculate balances when some wait (nothing else runs it). */
+const HeaderActions = ({
+  t,
+  language,
+  profile,
+  stale,
+}: {
+  readonly t: Translate;
+  readonly language: Language;
+  readonly profile: SessionProfile | undefined;
+  readonly stale: number | undefined;
 }): ReactNode => (
   <>
-    {queues.doctor === undefined ? null : (
-      <StepQueue {...rest} items={queues.doctor.items} step="company_doctor" />
-    )}
-    {queues.hr === undefined || queues.hr.items.length === 0 ? null : (
-      <StepQueue {...rest} items={queues.hr.items} step="hr" />
-    )}
+    {holds(profile, 'leave.manage') && (stale ?? 0) > 0 ? (
+      <InlineAction
+        action={recalculateLeaveBalances}
+        back={`/leave?lang=${language}`}
+        fields={{}}
+        label={t('admin.leaveSetup.recalculateBalances')}
+      />
+    ) : null}
+    {holds(profile, 'leave.request') ? (
+      <NewButton
+        href={`/leave/requests/new?lang=${language}`}
+        label={t('admin.leaveFrame.newRequest')}
+      />
+    ) : null}
   </>
 );
 
-/** Asking for leave, setting it up, and the overtime and reimbursement claims (ADR-0087). */
-const headerLinks = (
-  profile: SessionProfile | undefined,
-  language: Language,
-  t: ReturnType<typeof leaveTranslator>,
-): Parameters<typeof HeaderLinks>[0]['links'] => {
-  const can = (permission: string): boolean => holds(profile, permission);
-  return [
-    can('leave.request') && {
-      href: `/leave/requests/new?lang=${language}`,
-      label: t('admin.leaveRequest.title'),
-      primary: true,
-    },
-    ['leave.policy.manage', 'leave.policy.publish', 'leave.entitlement.manage'].some(can) && {
-      href: `/leave/setup?lang=${language}`,
-      label: t('admin.leaveSetup.title'),
-    },
-    (can('leave.read') || can('leave.policy.manage')) && {
-      href: `/leave/claims?lang=${language}`,
-      label: t('admin.claims.title'),
-    },
-  ];
+const loadDefinitions = async (): Promise<{
+  readonly types: readonly LeaveTypeView[] | undefined;
+  readonly policies: readonly LeavePolicyView[] | undefined;
+}> => {
+  const [types, policies] = await Promise.all([
+    apiRead<{ readonly items: readonly LeaveTypeView[] }>('/leave/types'),
+    apiRead<{ readonly items: readonly LeavePolicyView[] }>('/leave/policies'),
+  ]);
+  return { types: types?.items, policies: policies?.items };
 };
 
+/** H-3: when nothing answered, why (signed out, not permitted, unavailable), said once. */
+const accessWhenNothing = async (
+  counts: { readonly dashboard: unknown },
+  definitions: { readonly types: unknown },
+): Promise<Awaited<ReturnType<typeof accessOf>> | undefined> =>
+  counts.dashboard === undefined && definitions.types === undefined
+    ? accessOf('/leave/dashboard')
+    : undefined;
+
+/** The open tab's content. */
+const LeaveBody = ({
+  t,
+  language,
+  back,
+  current,
+  queues,
+  definitions,
+  typeNames,
+  profile,
+  people,
+  list,
+}: {
+  readonly t: Translate;
+  readonly language: Language;
+  readonly back: string;
+  readonly current: LeaveTab;
+  readonly queues: { readonly doctor: Queue; readonly hr: Queue };
+  readonly definitions: Awaited<ReturnType<typeof loadDefinitions>>;
+  readonly typeNames: ReadonlyMap<string, string>;
+  readonly profile: SessionProfile | undefined;
+  readonly people: ReadonlyMap<string, JobPerson>;
+  readonly list: RequestsList | undefined;
+}): ReactNode => {
+  switch (current) {
+    case 'waiting':
+      return <WaitingView t={t} language={language} back={back} queues={queues} />;
+    case 'types':
+      return <TypesView t={t} language={language} types={definitions.types} profile={profile} />;
+    case 'policies':
+      return (
+        <PoliciesView
+          t={t}
+          language={language}
+          policies={definitions.policies}
+          typeNames={typeNames}
+          profile={profile}
+        />
+      );
+    default:
+      return list === undefined ? null : (
+        <RequestsView t={t} language={language} jobs={people} typeNames={typeNames} list={list} />
+      );
+  }
+};
+
+/**
+ * Leave (owner mockup, 10 Dec 2026): one section with tabs, Requests first. The tiles open the
+ * requests behind them; Waiting list, Leave types and Policies are views of this page, and
+ * Balances, Leave setup and Overtime and reimbursement are their own pages under the same top.
+ * The company doctor, who holds only their own step, sees only what waits on it.
+ */
 const LeavePage = async ({ searchParams }: PageProps): Promise<ReactNode> => {
   const context = await pageContext('/leave', searchParams);
-  const { language, profile } = context;
+  const { language, profile, parameter } = context;
   const t = leaveTranslator(language);
-  const [register, people, queues] = await Promise.all([
-    loadLeaveRegister(),
+  const view = viewOf(parameter('view'));
+  const today = todayIn(new Date());
+  const back = `/leave?${view === 'requests' ? '' : `view=${view}&`}lang=${language}`;
+  const [counts, people, queues, definitions, list] = await Promise.all([
+    loadLeaveTiles(today),
     jobPeople(language).then(jobLookup),
     loadQueues(profile),
+    loadDefinitions(),
+    view === 'requests' ? loadRequestsList(parameter, today) : Promise.resolve(undefined),
   ]);
-  // The company doctor holds only their own step: the register is not theirs to see.
   const doctorOnly = queues.doctor !== undefined && !holds(profile, 'leave.read');
-  const back = `/leave?lang=${language}`;
-  const stale = register.dashboard?.balancesAwaitingRecalculation ?? 0;
-  // H-3: when nothing answered, say why — signed out, not permitted, or unavailable — rather than
-  // always "not signed in".
-  const access = registerAnsweredNothing(register) ? await accessOf('/leave/dashboard') : 'ok';
-  const screen = adminTranslator(language)('admin.nav.leave');
+  const typeNames = namesOf(definitions.types, language);
+  const current: LeaveTab = doctorOnly ? 'waiting' : view;
+  const access = doctorOnly ? undefined : await accessWhenNothing(counts, definitions);
+  const nothing = access !== undefined;
 
   return (
-    <div dir={directionOf(language)} lang={language}>
-      <Page width="wide">
-        <PageHeader
-          title={t('leave.label.leave')}
-          description={t('leave.label.leaveLead')}
-          actions={<HeaderLinks links={headerLinks(profile, language, t)} />}
-        />
-
-        <FlashBanner flash={context.flash} language={language} />
-
-        <Queues t={t} language={language} back={back} queues={queues} />
-
-        {doctorOnly ? null : (
-          <Main
+    <LeaveShell language={language}>
+      <LeaveTop
+        {...{ language, current, profile, today, counts }}
+        flash={context.flash}
+        bare={doctorOnly || nothing}
+        actions={
+          <HeaderActions
             t={t}
             language={language}
-            register={register}
-            people={people}
-            access={access}
-            screen={screen}
-            recalculate={holds(profile, 'leave.manage') && stale > 0}
+            profile={profile}
+            stale={counts.dashboard?.balancesAwaitingRecalculation}
           />
-        )}
-      </Page>
-    </div>
+        }
+      />
+      {nothing ? (
+        <AccessState state={access ?? 'ok'} language={language} screen={t('leave.label.leave')} />
+      ) : (
+        <LeaveBody
+          {...{ t, language, back, queues, definitions, typeNames, profile, list }}
+          current={current}
+          people={people}
+        />
+      )}
+    </LeaveShell>
   );
 };
 

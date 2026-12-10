@@ -1,15 +1,17 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
-import { Page, PageHeader } from '@munaxa/ui';
 
 import { recalculateLeaveBalances } from '../../../leave/actions';
 import { loadLeaveRegister } from '../../../leave/api';
 import { BalanceControls, balanceApiQuery, balanceQueryOf } from '../../../leave/balance-controls';
 import { namesOf } from '../../../leave/frame';
-import { directionOf, leaveTranslator } from '../../../leave/locale';
-import { BalancesSection } from '../../../leave/register';
+import { leaveTranslator } from '../../../leave/locale';
+import { AccrualRunsSection } from '../../../leave/configuration';
+import { todayIn } from '../../../leave/exact';
+import { LeaveShell, LeaveTop, loadLeaveTiles } from '../../../leave/leave-frame';
+import { BalancesSection, ReconciliationSection } from '../../../leave/register';
 import { jobLookup, jobPeople } from '../../../shell/choices';
-import { FlashBanner, InlineAction } from '../../../shell/form-kit';
+import { InlineAction } from '../../../shell/form-kit';
 import { pageContext } from '../../../shell/page-context';
 import { holds } from '../../../shell/session-profile';
 
@@ -26,6 +28,23 @@ interface PageProps {
  * the click seemed to do nothing (owner test 10 Dec 2026). The same section, the same reads and the
  * same recalculate button the Leave page offers, here alone.
  */
+/** Nothing else runs Leave's recalculation; offered only when some balances wait for it. */
+const Recalculate = ({
+  label,
+  language,
+}: {
+  readonly label: string;
+  readonly language: string;
+}): ReactNode => (
+  <InlineAction
+    action={recalculateLeaveBalances}
+    back={`/leave/balances?lang=${language}`}
+    fields={{}}
+    label={label}
+    variant="default"
+  />
+);
+
 const LeaveBalancesPage = async ({ searchParams }: PageProps): Promise<ReactNode> => {
   const parameters = await searchParams;
   const context = await pageContext('/leave/balances', searchParams);
@@ -37,48 +56,53 @@ const LeaveBalancesPage = async ({ searchParams }: PageProps): Promise<ReactNode
     jobPeople(language).then(jobLookup),
   ]);
   const stale = register.dashboard?.balancesAwaitingRecalculation ?? 0;
+  const today = todayIn(new Date());
+  const counts = await loadLeaveTiles(today);
   const names = namesOf(register.types, language);
 
   return (
-    <div dir={directionOf(language)} lang={language}>
-      <Page width="wide">
-        <p className="text-sm">
-          <a className="underline underline-offset-4" href={`/leave?lang=${language}`}>
-            {t('leave.label.leave')}
-          </a>
-        </p>
-        <PageHeader title={t('leave.label.balances')} />
-        <FlashBanner flash={context.flash} language={language} />
-        {holds(profile, 'leave.manage') && stale > 0 ? (
-          <div>
-            <InlineAction
-              action={recalculateLeaveBalances}
-              back={`/leave/balances?lang=${language}`}
-              fields={{}}
-              label={t('admin.leaveSetup.recalculateBalances')}
-              variant="default"
-            />
-          </div>
-        ) : null}
-        <BalancesSection
-          t={t}
-          language={language}
-          balances={register.balances}
-          names={names}
-          people={people}
-          controls={
-            <BalanceControls
-              t={t}
-              language={language}
-              query={query}
-              total={register.balances?.total ?? 0}
-              types={names}
-              jobs={people}
-            />
-          }
-        />
-      </Page>
-    </div>
+    <LeaveShell language={language}>
+      <LeaveTop
+        {...{ language, profile, counts, today }}
+        current="balances"
+        flash={context.flash}
+        {...(holds(profile, 'leave.manage') && stale > 0
+          ? {
+              actions: (
+                <Recalculate
+                  label={t('admin.leaveSetup.recalculateBalances')}
+                  language={language}
+                />
+              ),
+            }
+          : {})}
+      />
+      <BalancesSection
+        t={t}
+        language={language}
+        balances={register.balances}
+        names={names}
+        people={people}
+        controls={
+          <BalanceControls
+            t={t}
+            language={language}
+            query={query}
+            total={register.balances?.total ?? 0}
+            types={names}
+            jobs={people}
+          />
+        }
+      />
+      <ReconciliationSection
+        t={t}
+        language={language}
+        people={people}
+        typeNames={names}
+        reconciliation={register.reconciliation}
+      />
+      <AccrualRunsSection t={t} language={language} runs={register.accrualRuns} typeNames={names} />
+    </LeaveShell>
   );
 };
 

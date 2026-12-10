@@ -104,7 +104,8 @@
       "approverStandIns": "Approver stand-ins",
       "reports": "Reports",
       "loans": "Loans and advances",
-      "announcements": "Announcements"
+      "announcements": "Announcements",
+      "expenseClaims": "Expense claims"
     },
     "home": {
       "title": "Munaxa Work",
@@ -403,7 +404,30 @@
         "fixed-term": "Fixed term"
       },
       "weeklyHours": "Weekly hours",
-      "weeklyHoursHint": "Hours in a normal week, for example 40 for eight hours over five days. A day of leave is these hours spread over the working week."
+      "weeklyHoursHint": "Hours in a normal week, for example 40 for eight hours over five days. A day of leave is these hours spread over the working week.",
+      "title": "Employment",
+      "lead": "Employment records for all employees.",
+      "total": "Total",
+      "search": "Search",
+      "searchPlaceholder": "Search by name, employment number or department",
+      "statusFilter": "Status",
+      "allStatuses": "All statuses",
+      "typeFilter": "Type",
+      "allTypes": "All types",
+      "sortBy": "Sort by",
+      "sort": {
+        "name-asc": "Employee name (A–Z)",
+        "name-desc": "Employee name (Z–A)",
+        "number-asc": "Employment # (A–Z)",
+        "number-desc": "Employment # (Z–A)"
+      },
+      "employmentNumber": "Employment #",
+      "actions": "Actions",
+      "openJob": "Open job",
+      "openProfile": "Open profile",
+      "none": "No jobs yet.",
+      "noMatch": "No jobs match your search.",
+      "department": "Department"
     },
     "form": {
       "choose": "Choose…",
@@ -978,7 +1002,8 @@
         "exceptions": "Exceptions",
         "days": "Days",
         "corrections": "Corrections",
-        "setup": "Shifts and rota"
+        "setup": "Shifts and rota",
+        "overtime": "Overtime and work from home"
       },
       "awaiting": "{count} days changed after they were calculated and need recalculating.",
       "recalculate": "Recalculate now",
@@ -1260,7 +1285,13 @@
       "pickAllShown": "Select all shown",
       "pickClear": "Clear",
       "pickChosen": "{count} chosen",
-      "pickNobody": "Nobody matches."
+      "pickNobody": "Nobody matches.",
+      "tile": {
+        "sites": "Clock-in areas",
+        "on": "Areas switched on",
+        "held": "Held to one area",
+        "remote": "Working remotely"
+      }
     },
     "leaveSteps": {
       "title": "Who approves, in order",
@@ -1343,7 +1374,9 @@
         "rejected": "Rejected",
         "overtimeHours": "Overtime hours approved",
         "expenses": "Expense claims"
-      }
+      },
+      "expensesTitle": "Expense claims",
+      "expensesLead": "Reimbursement claims people send, HR's decisions on them, and the kinds of expense. Overtime and work from home are under Attendance."
     },
     "hire": {
       "title": "New employee",
@@ -2409,7 +2442,21 @@
       "day": "Day",
       "howSerious": "How serious",
       "open": "Open day",
-      "downloadExcel": "Download Excel"
+      "downloadExcel": "Download Excel",
+      "theDayLead": "Attendance status for the day.",
+      "closeList": "Close",
+      "listUnavailable": "This list could not be read. Try again in a moment.",
+      "listEmpty": "Nobody on this list.",
+      "list": {
+        "expected": "Expected on {day}",
+        "atWork": "At work on {day}",
+        "late": "Late on {day}",
+        "absent": "Absent with no reason yet on {day}",
+        "notYet": "Not in yet on {day}",
+        "missed": "Missed punches in the 2 weeks before {day}"
+      },
+      "openExceptions": "Open exceptions",
+      "awaitingRecalculation": "Awaiting recalculation"
     },
     "payrollOverview": {
       "views": "Payroll views",
@@ -2469,15 +2516,11 @@
         "nationalContribution": "National contribution held back"
       }
     },
-    "correctionDecision": {
-      "title": "Requests from the employee",
-      "lead": "The employee asks HR to add a missed punch. Check the time and the reason, then approve or reject. Approving adds the punch now and works the day out again; the request keeps who decided.",
-      "note": "Note to the employee (optional)",
-      "approve": "Approve",
-      "reject": "Reject",
-      "approved": "Approved. The punch is added and the day is worked out again.",
-      "rejected": "Rejected. The employee sees your answer.",
-      "invalid": "That request could not be read. Reload the page and try again."
+    "pager": {
+      "pages": "Pages",
+      "previous": "Previous page",
+      "next": "Next page",
+      "showing": "Showing {from}–{to} of {total}"
     },
     "hiring": {
       "newOpening": "New job opening",
@@ -2623,6 +2666,208 @@
       "advanced": "Onboarding moved on.",
       "taskDone": "Task done.",
       "taskWaived": "Task marked as not needed."
+    },
+    "attendanceList": {
+      "apply": "Apply",
+      "from": "From",
+      "to": "To",
+      "employee": "Employee",
+      "openState": "State: Open",
+      "exceptionType": "Exception type",
+      "dayKind": "Kind of day",
+      "review": "Review",
+      "view": "View",
+      "actions": "Actions",
+      "onlyThisPerson": "Only this person",
+      "onlyThisKind": "Only this kind",
+      "theirExceptions": "Their exceptions",
+      "needsAttention": "Needs attention",
+      "needsAttentionLead": "The most serious issues still open.",
+      "lead": {
+        "overview": "What happened today, what is wrong with it, and what people are measured against.",
+        "exceptions": "Review attendance issues, open the day behind each one, and resolve it.",
+        "days": "Each person's calculated day: expected, worked, overtime and leave.",
+        "corrections": "Changes asked for or made to the attendance record, and who decided them.",
+        "setup": "The rota, the shifts and the schedules people are measured against.",
+        "overtime": "Overtime and work-from-home claims, their decisions and their kinds. Expense claims are under Pay."
+      },
+      "column": {
+        "employee": "Employee",
+        "date": "Date",
+        "found": "What was found",
+        "severity": "Severity",
+        "state": "State",
+        "minutes": "Minutes",
+        "weekday": "Day",
+        "expected": "Expected",
+        "worked": "Worked",
+        "overtime": "Overtime",
+        "leave": "Leave",
+        "kind": "Kind",
+        "reason": "Reason",
+        "requestedBy": "Requested by",
+        "decidedBy": "Decided by"
+      }
+    },
+    "attendanceSetup": {
+      "parts": "Shifts and rota",
+      "part": {
+        "shifts": "Shifts",
+        "rota": "Rota"
+      },
+      "tile": {
+        "shifts": "Shifts in use",
+        "rotas": "Rotas in use",
+        "rotaDays": "Rota days (last 30 days)",
+        "people": "People on the rota"
+      },
+      "search": "Search shifts by name or code",
+      "type": "Type",
+      "column": {
+        "shift": "Shift"
+      },
+      "unavailable": "This list could not be read just now.",
+      "noMatch": "Nothing matches these filters.",
+      "rotas": "Rotas",
+      "newRota": "+ New rota",
+      "newShift": "New shift",
+      "cycleDays": "Repeats every {days} days"
+    },
+    "attendanceImport": {
+      "import": "Import",
+      "downloadTemplate": "Download the Excel template",
+      "file": "Filled-in template (.xlsx or .csv)",
+      "recent": "Latest imports",
+      "batchCounts": "{created} saved · {skipped} already there · {failed} not saved",
+      "punches": {
+        "title": "Import clock-ins",
+        "lead": "Clock-ins and clock-outs from a turnstile or a paper sheet, one row each."
+      },
+      "rota": {
+        "title": "Import rota days",
+        "lead": "Who works which shift on which day, or who is resting, on holiday or off site."
+      },
+      "unreadable": "That file could not be read. Download the template, fill it in and save it as Excel (.xlsx).",
+      "notTemplate": "That file is not the Munaxa template: the Employee number column is missing.",
+      "tooMany": "That file has more than 500 rota days. Split it into smaller files and import each one.",
+      "notAllowed": "You are not allowed to import this.",
+      "punchesDone": "Clock-ins imported: {saved} saved, {skipped} already there, {failed} not saved.",
+      "punchesDoneFixRow": "Clock-ins imported: {saved} saved, {skipped} already there, {failed} not saved. Check row {firstRow} of the file first.",
+      "rotaDone": "Rota imported: {saved} days saved, {skipped} already set, {failed} not saved.",
+      "rotaDoneFixRow": "Rota imported: {saved} days saved, {skipped} already set, {failed} not saved. Check row {firstRow} of the file first.",
+      "template": {
+        "punches": {
+          "sheet": "Clock-ins",
+          "title": "Munaxa Work: clock-ins to import",
+          "how": "One row for each clock-in or clock-out. Date as 2026-12-10, time as 08:05 (Amman time), and In or Out.",
+          "example": "Example: EMP-2026-000001 | 2026-12-10 | 08:05 | In"
+        },
+        "rota": {
+          "sheet": "Rota",
+          "title": "Munaxa Work: rota days to import",
+          "how": "One row for each person and day. In the last column write the shift's name or code, or Rest, Holiday or Off site.",
+          "example": "Example: EMP-2026-000001 | 2026-12-13 | Morning shift"
+        }
+      },
+      "column": {
+        "employeeNumber": "Employee number",
+        "date": "Date",
+        "time": "Time",
+        "inOrOut": "In or Out",
+        "shiftOrDay": "Shift or day"
+      }
+    },
+    "shiftForm": {
+      "back": "Back to Shifts and rota",
+      "title": "New shift",
+      "lead": "The hours people are expected to work, and how many minutes of grace before they count as late or leaving early.",
+      "details": "Shift details",
+      "submit": "Save and publish shift",
+      "name": "Shift name",
+      "kind": "Type",
+      "kindHint": "Fixed: set hours. Flexible: the hours can move. Night: ends the next morning.",
+      "kinds": {
+        "fixed": "Fixed",
+        "flexible": "Flexible",
+        "night": "Night"
+      },
+      "start": "Starts at",
+      "end": "Ends at",
+      "breakStart": "Unpaid break from",
+      "breakEnd": "Unpaid break until",
+      "breakHint": "Leave both empty if the shift has no unpaid break.",
+      "graceIn": "Grace on arrival (minutes)",
+      "graceInHint": "Arriving within this is not late.",
+      "graceOut": "Grace on leaving (minutes)",
+      "graceOutHint": "Leaving within this before the end is not early.",
+      "incomplete": "Fill in the name in both languages, the type, and a start and end time.",
+      "saved": "Shift saved and published."
+    },
+    "rotaForm": {
+      "title": "New rota",
+      "lead": "Which shift each day of the week runs, and who works it. The rota repeats after its last day.",
+      "details": "Rota details",
+      "submit": "Save and publish rota",
+      "name": "Rota name",
+      "cycle": "Repeats every",
+      "weeks": "{weeks} wk",
+      "days": "Shift on each day",
+      "daysHint": "Day 1 is the start date. Leave a day empty for a rest day.",
+      "day": "Day {day}",
+      "rest": "Rest day",
+      "people": "Who works this rota",
+      "peopleHint": "They are put on the rota from its start date.",
+      "start": "Starts on",
+      "startHint": "Day 1 of the rota.",
+      "incomplete": "Fill in the name in both languages, the start date, and at least one day's shift.",
+      "saved": "Rota saved and published.",
+      "someNotAssigned": "The rota was saved, but not everyone could be put on it. Check that nobody chosen is already on another rota from that date."
+    },
+    "leaveFrame": {
+      "tabs": "Leave sections",
+      "lead": "Manage leave requests, balances, rules and leave setup in one place.",
+      "tab": {
+        "requests": "Requests",
+        "balances": "Balances",
+        "waiting": "Waiting list",
+        "types": "Leave types",
+        "policies": "Policies",
+        "setup": "Leave setup",
+        "claims": "Overtime and reimbursement"
+      },
+      "tile": {
+        "awaiting": "Awaiting decision",
+        "away": "On leave today",
+        "approved": "Approved this month",
+        "rejected": "Rejected this month",
+        "policies": "Published policies"
+      },
+      "newRequest": "New request",
+      "unavailable": "This list could not be read just now.",
+      "openRequest": "Open request",
+      "theirBalance": "Their balance",
+      "theirRequests": "All their requests",
+      "period": "Period",
+      "days": "Days",
+      "requestedOn": "Requested on",
+      "noQueues": "Nothing here is yours to decide: the waiting list shows what waits on HR's step or the company doctor's.",
+      "yes": "Yes",
+      "no": "No",
+      "accrues": "Builds up over time",
+      "needsDocument": "Needs a document",
+      "inForceFrom": "In force from",
+      "whoApproves": "Who approves",
+      "changeOnSetup": "Change on Leave setup"
+    },
+    "correctionDecision": {
+      "title": "Requests from the employee",
+      "lead": "The employee asks HR to add a missed punch. Check the time and the reason, then approve or reject. Approving adds the punch now and works the day out again; the request keeps who decided.",
+      "note": "Note to the employee (optional)",
+      "approve": "Approve",
+      "reject": "Reject",
+      "approved": "Approved. The punch is added and the day is worked out again.",
+      "rejected": "Rejected. The employee sees your answer.",
+      "invalid": "That request could not be read. Reload the page and try again."
     }
   },
   "identity": {

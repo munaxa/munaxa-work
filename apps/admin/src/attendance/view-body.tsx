@@ -1,0 +1,151 @@
+import type { ReactNode } from 'react';
+
+import { ClaimsPanel, loadClaims, TIME_CLAIMS, type ClaimsData } from '../leave/claims-panel';
+import type { JobPerson } from '../shell/choices';
+import type { SessionProfile } from '../shell/session-profile';
+
+import type { AttendanceRegister } from './api';
+import { CorrectionsView, loadCorrectionsList, type CorrectionsList } from './corrections-view';
+import { DaysView, loadDaysList, type DaysList } from './days-view';
+import { ExceptionsView, loadExceptionsList, type ExceptionsList } from './exceptions-view';
+import type { Language, Translate } from './locale';
+import { loadOverviewExtras, OverviewView, type OverviewExtras } from './overview-view';
+import { loadSetupList, type SetupList, type SetupRights } from './setup-data';
+import { ShiftsView } from './shifts-view';
+import { SummaryTiles, type Parameter } from './view-frame';
+import { RecalculationNotice, ViewTabs, type View } from './workspace';
+
+/**
+ * What each Attendance view reads and shows, under the one header and the one row of tabs every
+ * view shares (owner, 10 Dec 2026: "all button pages under attendance should be unified"). Every
+ * view but the Overview opens with the same tiles; each list has the same filter row, table and
+ * page numbers.
+ */
+
+export type ViewData =
+  | { readonly view: 'overview'; readonly extras: OverviewExtras }
+  | { readonly view: 'exceptions'; readonly list: ExceptionsList }
+  | { readonly view: 'days'; readonly list: DaysList }
+  | { readonly view: 'corrections'; readonly list: CorrectionsList }
+  | { readonly view: 'setup'; readonly list: SetupList }
+  | { readonly view: 'overtime'; readonly claims: ClaimsData };
+
+export const loadView = async (
+  view: View,
+  {
+    date,
+    today,
+    parameter,
+    jobs,
+    language,
+    profile,
+  }: {
+    readonly profile: SessionProfile | undefined;
+    readonly date: string;
+    readonly today: string;
+    readonly parameter: Parameter;
+    readonly jobs: ReadonlyMap<string, JobPerson>;
+    readonly language: Language;
+  },
+): Promise<ViewData> => {
+  switch (view) {
+    case 'overview':
+      return { view, extras: await loadOverviewExtras(date, parameter) };
+    case 'exceptions':
+      return { view, list: await loadExceptionsList(parameter) };
+    case 'days':
+      return { view, list: await loadDaysList(parameter, today) };
+    case 'corrections':
+      return { view, list: await loadCorrectionsList(parameter, jobs, language) };
+    case 'overtime':
+      return { view, claims: await loadClaims(profile, language) };
+    default:
+      return { view: 'setup', list: loadSetupList(parameter) };
+  }
+};
+
+const OneView = ({
+  t,
+  language,
+  data,
+  register,
+  jobs,
+  date,
+  today,
+  rights,
+  profile,
+}: {
+  readonly t: Translate;
+  readonly language: Language;
+  readonly data: ViewData;
+  readonly register: AttendanceRegister;
+  readonly jobs: ReadonlyMap<string, JobPerson>;
+  readonly date: string;
+  readonly today: string;
+  readonly rights: SetupRights;
+  readonly profile: SessionProfile | undefined;
+}): ReactNode => {
+  switch (data.view) {
+    case 'overview':
+      return (
+        <OverviewView {...{ t, language, register, jobs, date, today }} extras={data.extras} />
+      );
+    case 'exceptions':
+      return <ExceptionsView t={t} language={language} jobs={jobs} list={data.list} />;
+    case 'days':
+      return <DaysView t={t} language={language} jobs={jobs} list={data.list} />;
+    case 'corrections':
+      return (
+        <CorrectionsView
+          {...{ t, language, jobs }}
+          list={data.list}
+          canDecide={rights.decideCorrections}
+        />
+      );
+    case 'overtime':
+      return (
+        <ClaimsPanel
+          {...{ t, language, profile }}
+          back={`/attendance?view=overtime&lang=${language}`}
+          kinds={TIME_CLAIMS}
+          data={data.claims}
+        />
+      );
+    default:
+      return <ShiftsView {...{ t, language, register, jobs, rights }} list={data.list} />;
+  }
+};
+
+/** The tabs, the recalculation notice, the tiles and the open view. */
+export const AttendanceBody = ({
+  t,
+  language,
+  data,
+  register,
+  jobs,
+  date,
+  today,
+  workSites,
+  rights,
+  profile,
+}: {
+  readonly t: Translate;
+  readonly language: Language;
+  readonly data: ViewData;
+  readonly register: AttendanceRegister;
+  readonly jobs: ReadonlyMap<string, JobPerson>;
+  readonly date: string;
+  readonly today: string;
+  readonly workSites: boolean;
+  readonly rights: SetupRights;
+  readonly profile: SessionProfile | undefined;
+}): ReactNode => (
+  <>
+    <ViewTabs t={t} language={language} current={data.view} workSites={workSites} />
+    <RecalculationNotice t={t} awaiting={register.dashboard?.awaitingRecalculation} action={null} />
+    {data.view === 'overview' || data.view === 'setup' ? null : (
+      <SummaryTiles t={t} language={language} dashboard={register.dashboard} today={today} />
+    )}
+    <OneView {...{ t, language, data, register, jobs, date, today, rights, profile }} />
+  </>
+);

@@ -36,9 +36,9 @@ const draw = (
 
 describe('the rail', () => {
   it('opens the folder holding the current screen and marks that screen', () => {
-    const markup = draw('/leave/claims');
+    const markup = draw('/leave/balances');
 
-    expect(markup).toContain('href="/leave/claims?lang=en" aria-current="page"');
+    expect(markup).toContain('href="/leave/balances?lang=en" aria-current="page"');
     expect(markup).toContain('aria-expanded="true"');
     expect(markup).toContain('Leave types');
   });

@@ -89,6 +89,7 @@ describe('Clock-in areas screen', () => {
         back={back}
         sites={view.sites}
         rules={view.rules}
+        page={1}
         people={[
           {
             employmentId: 'job-held',
@@ -103,7 +104,7 @@ describe('Clock-in areas screen', () => {
 
     expect(markup).toContain('Lina Haddad');
     // The employee number is shown beside the name (owner ask 6 Dec 2026).
-    expect(markup).toContain('<bdi>EMP-2026-000001</bdi>');
+    expect(markup).toContain('EMP-2026-000001</bdi>');
     // People who left are not offered for a new rule.
     expect(markup).not.toContain('Old Leaver');
     // Several people can be chosen at once, with search and sort.
@@ -114,7 +115,8 @@ describe('Clock-in areas screen', () => {
     expect(markup).toContain('value="site:01920000-0000-7000-8000-0000000051e1"');
     expect(markup).not.toContain('value="site:01920000-0000-7000-8000-0000000051e2"');
     // A job whose person the reader cannot see is described, never shown as an identifier.
-    expect(markup).toContain('<td class="px-3 py-2">A job with no name shown</td>');
+    expect(markup).toContain('A job with no name shown</span>');
+    expect(markup).not.toContain('job-remote</bdi>');
   });
 
   it('changing a site keeps its identifier and version in the form', () => {

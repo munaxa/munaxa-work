@@ -99,7 +99,7 @@ describe('the navigation map', () => {
       '/attendance?view=setup',
       '/attendance/work-sites',
       '/leave/setup',
-      '/leave/claims',
+      '/payroll/expenses',
       '/organization/setup',
     ])
       expect([href, hrefs.includes(href)]).toEqual([href, true]);
@@ -225,15 +225,16 @@ describe('the permission behind each screen', () => {
   it('hides what the person cannot open, and drops a section or folder left empty', () => {
     const menu = navigationFor(['leave.read', 'workflow.approval.read-own']);
 
-    expect(menu.map((section) => section.key)).toEqual(['start', 'time', 'settings']);
+    expect(menu.map((section) => section.key)).toEqual(['start', 'time', 'pay', 'settings']);
     expect(menu[0]?.destinations.map((entry) => entry.key)).toEqual(['approvals']);
     expect(menu[1]?.destinations.map((entry) => entry.key)).toEqual(['leaveFolder']);
     expect(menu[1]?.destinations[0]?.children?.map((entry) => entry.key)).toEqual([
       'leave',
       'leaveBalances',
-      'claims',
     ]);
-    expect(menu[2]?.destinations.map((entry) => entry.key)).toEqual(['audit']);
+    // Expense claims moved under Pay (owner, 10 Dec 2026).
+    expect(menu[2]?.destinations.map((entry) => entry.key)).toEqual(['expenseClaims']);
+    expect(menu[3]?.destinations.map((entry) => entry.key)).toEqual(['audit']);
   });
 
   it('sends a folder to the first screen inside it that the person may open', () => {
@@ -241,8 +242,8 @@ describe('the permission behind each screen', () => {
     const leave = menu[0]?.destinations[0];
 
     expect(leave?.key).toBe('leaveFolder');
-    expect(leave?.href).toBe('/leave/claims');
-    expect(leave?.children?.map((entry) => entry.key)).toEqual(['claims', 'leaveSetup']);
+    expect(leave?.href).toBe('/leave/setup');
+    expect(leave?.children?.map((entry) => entry.key)).toEqual(['leaveSetup']);
   });
 
   it('shows Attendance once: its parts are buttons on the page (owner test 9 Dec)', () => {
@@ -284,7 +285,7 @@ describe('the current screen', () => {
     // Organisation is a button on Company structure now (owner test 10 Dec 2026), not a menu line.
     expect(current('/organization')).toBeUndefined();
     expect(current('/organization/setup')).toBe('organizationSetup');
-    expect(current('/leave/claims')).toBe('claims');
+    expect(current('/payroll/expenses')).toBe('expenseClaims');
     expect(current('/leave/requests/0190')).toBe('leave');
     expect(current('/leave/balances')).toBe('leaveBalances');
     expect(current('/leave/balances/0190')).toBe('leaveBalances');
@@ -295,7 +296,7 @@ describe('the current screen', () => {
   });
 
   it('names the folder a screen sits in', () => {
-    expect(folderOf(NAVIGATION, 'claims')?.key).toBe('leaveFolder');
+    expect(folderOf(NAVIGATION, 'leaveSetup')?.key).toBe('leaveFolder');
     expect(folderOf(NAVIGATION, 'approvals')).toBeUndefined();
   });
 
@@ -306,7 +307,7 @@ describe('the current screen', () => {
 
     expect(leave).toBeDefined();
     if (leave === undefined) return;
-    expect(isCurrent(leave, '/leave/claims')).toBe(true);
+    expect(isCurrent(leave, '/leave/setup')).toBe(true);
     expect(isCurrent(leave, '/attendance')).toBe(false);
   });
 

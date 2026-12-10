@@ -1,85 +1,150 @@
 import type { ReactNode } from 'react';
-import { Page, PageHeader } from '@munaxa/ui';
 
-import { loadWorkforce } from '../../employment/api';
-import { directionOf, isLanguage, translator, type Language } from '../../employment/locale';
-import { BoundariesSection, WorkforceSection } from '../../employment/sections';
+import { loadDirectory, type DirectoryRow } from '../../employment/directory-data';
+import {
+  choicesOf,
+  pageHref,
+  pageOf,
+  queryOf,
+  type DirectoryQuery,
+} from '../../employment/directory-query';
+import {
+  DirectorySearch,
+  DirectoryTable,
+  type Translators,
+} from '../../employment/directory-table';
+import { translator as employmentTranslator } from '../../employment/locale';
 import { AccessState } from '../../shell/access-state';
-import { translator as adminTranslator } from '../../shell/locale';
+import { directionOf, type Language, type Translate } from '../../shell/locale';
+import { pageContext, type SearchParameters } from '../../shell/page-context';
+import { EmptyState, PageHeading } from '../../shell/page-parts';
+import { PageNumbers } from '../../shell/page-numbers';
 import { accessOf } from '../../shell/screen-access';
-import { currentProfile, holds } from '../../shell/session-profile';
+import { holds } from '../../shell/session-profile';
+import { UiIcon } from '../../shell/ui-icons';
 
 /**
- * The employment administration screen.
+ * People > Employment: every job in the company (owner mockup, 10 Dec 2026).
  *
- * Presentation only: it consumes the module's published contracts and the API, and holds no
- * business logic of its own — no rule about which transitions are permitted, no idea what makes an
- * assignment primary. Those live in the domain and the application service, and a screen that
- * reimplemented them would be a second, weaker answer to a question the API already decided.
+ * Presentation only: it reads the API and holds no rule about which status changes are allowed.
+ * The heading carries the total and "Give someone a job"; under it the search, the Status and Type
+ * filters and the order (the mockup's Start date filter is left out at the owner's word), then the
+ * list ten jobs a page.
  *
- * Three things on this page are the phase's claims made visible:
- *
- * **`?asOf=`** renders the workforce as at a date — each employment's department and manager as
- * they stood then, not as they stand now. That is the whole of effective dating, on a screen.
- *
- * **`?lang=ar`** switches language *and* direction together. Direction follows language and is
- * never a separate control — separating them is how a page ends up left-aligned in Arabic.
- *
- * **It is read-only**, consistent with the organization and people screens. Every mutation goes
- * through the API; the write screens are Phase 18/19's, and building them only here would make
- * Employment the one module with them.
+ * **`?asOf=`** still renders the jobs as at a date, and the name still opens the job on that date.
+ * **`?lang=ar`** switches language and direction together.
  */
 
 interface PageProps {
-  readonly searchParams: Promise<Record<string, string | string[] | undefined>>;
+  readonly searchParams: Promise<SearchParameters>;
 }
 
-const single = (value: string | string[] | undefined): string | undefined =>
-  Array.isArray(value) ? value[0] : value;
+const Heading = ({
+  t,
+  language,
+  total,
+  canCreate,
+}: {
+  readonly t: Translate;
+  readonly language: Language;
+  readonly total: number | undefined;
+  readonly canCreate: boolean;
+}): ReactNode => (
+  <PageHeading
+    icon="fileUser"
+    title={t('admin.employment.title')}
+    lead={t('admin.employment.lead')}
+    actions={
+      <>
+        {total === undefined ? null : (
+          <span className="work-tone-rose flex h-11 items-center gap-2 rounded-xl px-4 text-sm font-semibold">
+            <UiIcon name="users" size={18} />
+            {t('admin.employment.total')}: <bdi>{total}</bdi>
+          </span>
+        )}
+        {canCreate ? (
+          <a
+            href={`/employment/new?lang=${language}`}
+            className="flex h-11 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90"
+          >
+            <UiIcon name="plus" size={18} />
+            {t('admin.employment.add')}
+          </a>
+        ) : null}
+      </>
+    }
+  />
+);
 
-const EmploymentPage = async ({ searchParams }: PageProps): Promise<ReactNode> => {
-  const parameters = await searchParams;
-  const requested = single(parameters['lang']);
-  const language: Language = isLanguage(requested) ? requested : 'en';
-  const asOf = single(parameters['asOf']);
-  const t = translator(language);
-  const workforce = await loadWorkforce(asOf);
-  const admin = adminTranslator(language);
-  // H-3: an empty directory says why — not permitted, signed out, or unavailable.
-  const access = workforce.unavailable ? await accessOf('/employments?page=1&size=1') : 'ok';
-  const canCreate = holds(await currentProfile(), 'employment.employment.manage');
-
+/** The search, filters and order, then the list and its pages, or why there is nothing to list. */
+const DirectoryBody = ({
+  rows,
+  query,
+  asOf,
+  ...translators
+}: Translators & {
+  readonly rows: readonly DirectoryRow[];
+  readonly query: DirectoryQuery;
+  readonly asOf: string | undefined;
+}): ReactNode => {
+  const { t, language } = translators;
+  const result = pageOf(rows, query, language);
   return (
-    <div dir={directionOf(language)} lang={language}>
-      <Page width="wide">
-        <PageHeader
-          title={t('employment.label.workforce')}
-          description={t('employment.hint.everyRowOpens')}
-          actions={
-            canCreate ? (
-              <a
-                href={`/employment/new?lang=${language}`}
-                className="rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground"
-              >
-                {admin('admin.employment.add')}
-              </a>
-            ) : undefined
+    <>
+      <DirectorySearch {...translators} query={query} choices={choicesOf(rows)} asOf={asOf} />
+      {result.rows.length === 0 ? (
+        <div className="work-panel rounded-2xl border border-border bg-card">
+          <EmptyState
+            icon="fileUser"
+            title={rows.length === 0 ? t('admin.employment.none') : t('admin.employment.noMatch')}
+          />
+        </div>
+      ) : (
+        <DirectoryTable
+          {...translators}
+          rows={result.rows}
+          asOf={asOf}
+          footer={
+            <PageNumbers
+              t={t}
+              language={language}
+              position={result}
+              href={(page) => pageHref(language, query, asOf, page)}
+            />
           }
         />
+      )}
+    </>
+  );
+};
 
-        {access !== 'ok' ? (
-          <AccessState state={access} language={language} screen={admin('admin.nav.employment')} />
-        ) : null}
+const EmploymentPage = async ({ searchParams }: PageProps): Promise<ReactNode> => {
+  const { language, t, profile, parameter } = await pageContext('/employment', searchParams);
+  const asOf = parameter('asOf');
+  const employment = employmentTranslator(language);
+  const directory = await loadDirectory(language, asOf);
+  // H-3: an empty list says why: not permitted, signed out, or unavailable.
+  const access = directory.unavailable ? await accessOf('/employments?page=1&size=1') : 'ok';
+  const query = queryOf(parameter);
+  const translators = { t, employment, language };
 
-        <WorkforceSection
-          t={t}
-          language={language}
-          employments={workforce.employments}
-          unavailable={workforce.unavailable}
-          asOf={asOf}
-        />
-        <BoundariesSection t={t} language={language} />
-      </Page>
+  return (
+    <div
+      dir={directionOf(language)}
+      lang={language}
+      className="mx-auto flex w-full max-w-[96rem] flex-col gap-6 p-6 md:p-8"
+    >
+      <Heading
+        t={t}
+        language={language}
+        total={directory.unavailable ? undefined : directory.rows.length}
+        canCreate={holds(profile, 'employment.employment.manage')}
+      />
+      {access !== 'ok' ? (
+        <AccessState state={access} language={language} screen={t('admin.nav.employment')} />
+      ) : (
+        <DirectoryBody {...translators} rows={directory.rows} query={query} asOf={asOf} />
+      )}
     </div>
   );
 };

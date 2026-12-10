@@ -73,7 +73,8 @@ export const SCREEN_PERMISSIONS: Readonly<Record<string, string | readonly strin
   // The company doctor opens Leave for their own queue and nothing else (2 Dec 2026).
   leave: ['leave.read', 'leave.approve-medical'],
   leaveBalances: 'leave.read',
-  claims: ['leave.read', 'leave.policy.manage'],
+  // Owner, 10 Dec 2026: expense claims under Pay; overtime and work from home under Attendance.
+  expenseClaims: ['leave.read', 'leave.policy.manage'],
   leaveSetup: ['leave.policy.manage', 'leave.policy.publish', 'leave.entitlement.manage'],
   payroll: 'payroll.read',
   payRuns: 'payroll.read',
@@ -163,7 +164,6 @@ export const NAVIGATION: readonly NavigationSection[] = [
           firstOf('leave', 'leaveRequests', { badge: 'leave' }),
           // Its own page (owner test 10 Dec 2026): a section of /leave seemed to do nothing.
           screen('leaveBalances', '/leave/balances'),
-          screen('claims', '/leave/claims'),
           screen('leaveSetup', '/leave/setup', { setup: true }),
         ],
         { badge: 'leave', label: 'admin.nav.leave' },
@@ -179,6 +179,7 @@ export const NAVIGATION: readonly NavigationSection[] = [
       screen('compensation'),
       // Owner, 8 Dec 2026: HR records loans and advances; payroll deducts them.
       screen('loans'),
+      screen('expenseClaims', '/payroll/expenses'),
     ],
   },
   // Growth (performance, career, learning) left the menu (owner, 10 Dec 2026: "remove growth"):
