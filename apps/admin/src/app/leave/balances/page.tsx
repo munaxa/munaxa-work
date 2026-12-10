@@ -4,6 +4,7 @@ import { Page, PageHeader } from '@munaxa/ui';
 
 import { recalculateLeaveBalances } from '../../../leave/actions';
 import { loadLeaveRegister } from '../../../leave/api';
+import { BalanceControls, balanceApiQuery, balanceQueryOf } from '../../../leave/balance-controls';
 import { namesOf } from '../../../leave/frame';
 import { directionOf, leaveTranslator } from '../../../leave/locale';
 import { BalancesSection } from '../../../leave/register';
@@ -26,14 +27,17 @@ interface PageProps {
  * same recalculate button the Leave page offers, here alone.
  */
 const LeaveBalancesPage = async ({ searchParams }: PageProps): Promise<ReactNode> => {
+  const parameters = await searchParams;
   const context = await pageContext('/leave/balances', searchParams);
+  const query = balanceQueryOf(parameters);
   const { language, profile } = context;
   const t = leaveTranslator(language);
   const [register, people] = await Promise.all([
-    loadLeaveRegister(),
+    loadLeaveRegister(balanceApiQuery(query)),
     jobPeople(language).then(jobLookup),
   ]);
   const stale = register.dashboard?.balancesAwaitingRecalculation ?? 0;
+  const names = namesOf(register.types, language);
 
   return (
     <div dir={directionOf(language)} lang={language}>
@@ -60,8 +64,18 @@ const LeaveBalancesPage = async ({ searchParams }: PageProps): Promise<ReactNode
           t={t}
           language={language}
           balances={register.balances}
-          names={namesOf(register.types, language)}
+          names={names}
           people={people}
+          controls={
+            <BalanceControls
+              t={t}
+              language={language}
+              query={query}
+              total={register.balances?.total ?? 0}
+              types={names}
+              jobs={people}
+            />
+          }
         />
       </Page>
     </div>

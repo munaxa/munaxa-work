@@ -242,8 +242,17 @@ export class InMemoryExceptionStore extends InMemoryStore<DayExceptionState> {
         equalWhereGiven(row.state, query.state) &&
         withinDates(row.attendanceDate, query.fromDate, query.toDate),
     );
+    const order = query.order ?? 'newest';
+    const sorted = [...matched].sort((left, right) => {
+      const byDate = left.attendanceDate.localeCompare(right.attendanceDate);
+      const rank = (severity: string): number =>
+        severity === 'blocking' ? 0 : severity === 'warning' ? 1 : 2;
+      if (order === 'oldest') return byDate;
+      if (order === 'severity') return rank(left.severity) - rank(right.severity) || -byDate;
+      return -byDate;
+    });
 
-    return Promise.resolve(paged(matched, query));
+    return Promise.resolve(paged(sorted, query));
   }
 
   public countBlocking(

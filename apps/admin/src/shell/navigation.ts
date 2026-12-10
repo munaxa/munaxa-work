@@ -80,9 +80,6 @@ export const SCREEN_PERMISSIONS: Readonly<Record<string, string | readonly strin
   payPeriods: 'payroll.read',
   paySetup: 'payroll.manage',
   compensation: 'compensation.read',
-  performance: 'performance.cycle.read',
-  career: 'career.path.read',
-  learning: 'learning.catalogue.read',
   documents: 'document.read',
   letters: 'letter.read',
   assets: 'assets.asset.read',
@@ -149,7 +146,8 @@ export const NAVIGATION: readonly NavigationSection[] = [
     key: 'people',
     destinations: [
       folder('employees', [firstOf('people', 'peopleAll'), screen('employment')]),
-      screen('organization'),
+      // Owner test 10 Dec 2026: "Organization" here repeated Settings > Company structure. The
+      // chart is opened from that page (and still found by search).
       folder('hiring', [screen('recruitment'), screen('onboarding')]),
     ],
   },
@@ -183,10 +181,8 @@ export const NAVIGATION: readonly NavigationSection[] = [
       screen('loans'),
     ],
   },
-  {
-    key: 'growth',
-    destinations: [screen('performance'), screen('career'), screen('learning')],
-  },
+  // Growth (performance, career, learning) left the menu (owner, 10 Dec 2026: "remove growth"):
+  // its pages and data stay, and nothing links to them from the menu.
   {
     key: 'company',
     destinations: [
@@ -246,6 +242,7 @@ export const navigationFor = (grants: readonly string[] | undefined): Navigation
  * search and still marked as where the reader is (Attendance's parts, owner test 9 Dec).
  */
 export const PAGE_BUTTONS: readonly NavigationDestination[] = [
+  screen('organization'),
   screen('attendanceDays', '/attendance?view=days'),
   screen('attendanceCorrections', '/attendance?view=corrections'),
   screen('attendanceRota', '/attendance?view=setup'),
@@ -358,7 +355,6 @@ export const GROUP_ICON: Readonly<Record<string, string>> = {
   people: 'people',
   time: 'attendance',
   pay: 'payroll',
-  growth: 'performance',
   company: 'documents',
   settings: 'settings',
 };

@@ -18,6 +18,10 @@ import {
   applicationTone,
 } from '../../../../recruitment/application';
 import { InterviewsSection, OffersSection, PanelSection } from '../../../../recruitment/panel';
+import { ApplicationPanel } from '../../../../hiring/application-panel';
+import { FlashBanner } from '../../../../shell/form-kit';
+import { readFlash } from '../../../../shell/form-result';
+import { FLASH_PARAMETER } from '../../../../shell/form-result-names';
 
 /**
  * One application, opened.
@@ -56,6 +60,7 @@ const ApplicationPage = async ({ params, searchParams }: PageProps): Promise<Rea
   const requested = single(parameters['lang']);
   const language: Language = isLanguage(requested) ? requested : 'en';
   const t = hiringTranslator(language);
+  const flash = await readFlash(single(parameters[FLASH_PARAMETER]));
 
   const snapshot = await loadApplication(applicationId);
 
@@ -87,6 +92,13 @@ const ApplicationPage = async ({ params, searchParams }: PageProps): Promise<Rea
               tone={applicationTone(application.status)}
             />
           }
+        />
+
+        <FlashBanner flash={flash} language={language} />
+        <ApplicationPanel
+          t={t}
+          back={`/recruitment/applications/${application.applicationId}?lang=${language}`}
+          snapshot={snapshot}
         />
 
         <ApplicationSummary t={t} language={language} detail={detail} />

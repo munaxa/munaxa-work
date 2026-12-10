@@ -3,6 +3,9 @@ import type { ReactNode } from 'react';
 
 import { directionOf, isLanguage, type Language } from '../../../shell/locale';
 import { loadApprovals } from '../../../approvals/api';
+import { currentProfile } from '../../../shell/session-profile';
+import { loadWaiting } from '../../../home/waiting';
+import { LeaveWaitingSection } from '../../../approvals/leave-waiting';
 import { approvalsTranslator } from '../../../approvals/locale';
 import { PageBanner } from '../../../shell/page-parts';
 import {
@@ -49,6 +52,9 @@ const ApprovalsPage = async ({ searchParams }: PageProps): Promise<ReactNode> =>
   const language: Language = isLanguage(requested) ? requested : 'en';
   const t = approvalsTranslator(language);
   const approvals = await loadApprovals();
+  // Leave and claims wait on their own steps, never in Workflow (owner test 10 Dec 2026).
+  const waiting = await loadWaiting(await currentProfile(), language);
+  const leave = (waiting?.items ?? []).filter((item) => item.kind !== 'approval');
 
   return (
     <div
@@ -62,8 +68,14 @@ const ApprovalsPage = async ({ searchParams }: PageProps): Promise<ReactNode> =>
         lead={t('admin.approvals.lead')}
       />
 
-      <QueueSummary t={t} pending={approvals.pending} decided={approvals.decided} />
+      <QueueSummary
+        t={t}
+        pending={approvals.pending}
+        decided={approvals.decided}
+        alsoWaiting={leave.length}
+      />
 
+      <LeaveWaitingSection t={t} items={leave} />
       <WaitingSection t={t} language={language} pending={approvals.pending} />
       <DecidedSection t={t} language={language} decided={approvals.decided} />
 

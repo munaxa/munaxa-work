@@ -136,12 +136,12 @@ export interface LeaveRegister {
  * but never acted on from here — it is the one number on the screen that reveals a *failure*, and
  * running the recalculation is a `POST` an operator or a scheduler makes.
  */
-export const loadLeaveRegister = async (): Promise<LeaveRegister> => {
+export const loadLeaveRegister = async (balanceQuery: string = PAGE): Promise<LeaveRegister> => {
   const [dashboard, requests, balances, reconciliation, types, policies, accrualRuns] =
     await Promise.all([
       read<LeaveDashboardView>('/leave/dashboard'),
       read<Paged<LeaveRequestView>>(`/leave/requests?${PAGE}`),
-      read<Paged<LeaveBalanceView>>(`/leave/balances?${PAGE}`),
+      read<Paged<LeaveBalanceView>>(`/leave/balances?${balanceQuery}`),
       read<Reconciliation>('/leave/balances/reconciliation'),
       read<{ readonly items: readonly LeaveTypeView[] }>('/leave/types'),
       read<{ readonly items: readonly LeavePolicyView[] }>('/leave/policies'),

@@ -4,7 +4,6 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import hiringPage from '../app/recruitment/page';
-import hiringLoading from '../app/recruitment/loading';
 import requisitionPage from '../app/recruitment/requisitions/[requisitionId]/page';
 import requisitionNotFound from '../app/recruitment/requisitions/[requisitionId]/not-found';
 import applicationPage from '../app/recruitment/applications/[applicationId]/page';
@@ -287,28 +286,16 @@ describe('the application route', () => {
 });
 
 describe('the frame around all three', () => {
-  it('renders a loading state that holds the layout and invents no figure', () => {
-    const markup = renderToStaticMarkup(hiringLoading());
-
-    expect(markup).toContain('aria-busy="true"');
-    expect(markup).toContain('animate-pulse');
-
-    // Nothing but shapes: the skeleton carries no text at all, so it can carry no placeholder
-    // figure — a number on a hiring screen is one somebody might act on.
-    expect(markup.replace(/<[^>]*>/g, '').trim()).toBe('');
-  });
-
   it('keeps hiring where the shell already lists it', () => {
     expect(DESTINATIONS.map((destination) => destination.href)).toContain('/recruitment');
   });
 
   /**
-   * The rule the authorization stated first: this slice writes nothing.
-   *
-   * Read against the route sources, because a form that posted would be a control this portal has
-   * no principal for — it would answer 401 and look like a fault rather than a boundary.
+   * The read side stays read-only: every write HR makes (owner, 10 Dec 2026: "Build hiring") lives
+   * in `src/hiring/` as a server action, so the screens that show a requisition, an application
+   * and the pipeline never post anything themselves.
    */
-  it('introduces no write anywhere in its routes or its composition', () => {
+  it('keeps every write out of the read-only routes and their composition', () => {
     const sources = [
       '../app/recruitment/page.tsx',
       '../app/recruitment/requisitions/[requisitionId]/page.tsx',

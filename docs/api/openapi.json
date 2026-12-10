@@ -14780,6 +14780,11 @@
             "type": "string",
             "example": "full-time",
             "description": "Required when the accepted offer named no employment type."
+          },
+          "personNumber": {
+            "type": "string",
+            "example": "P-20261210-3F9A1C",
+            "description": "The HR record number for a candidate who is not yet a person in People. Ignored when the candidate already is one."
           }
         },
         "required": ["expectedVersion"]
