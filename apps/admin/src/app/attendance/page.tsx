@@ -129,7 +129,7 @@ const AttendancePage = async ({ searchParams }: PageProps): Promise<ReactNode> =
   ]);
   const jobs = jobLookup(people);
   const parameter = (name: string): string | undefined => single(parameters[name]);
-  const data = await loadView(view, { date, today, parameter, jobs, language });
+  const data = await loadView(view, { date, today, parameter, jobs, language, profile });
   const nothing = registerAnsweredNothing(register);
   // H-3: when nothing answered, say why — signed out, not permitted, or unavailable — rather than
   // always "not signed in".
@@ -158,6 +158,7 @@ const AttendancePage = async ({ searchParams }: PageProps): Promise<ReactNode> =
       ) : (
         <AttendanceBody
           {...{ t, language, data, register, jobs, date, today }}
+          profile={profile}
           workSites={holds(profile, 'attendance.policy.manage')}
           rights={{
             manage: holds(profile, 'attendance.schedule.manage'),

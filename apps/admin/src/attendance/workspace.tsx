@@ -18,7 +18,14 @@ import type { Listing } from './api';
  * the back button returns to the view the reader left.
  */
 
-export const VIEWS = ['overview', 'exceptions', 'days', 'corrections', 'setup'] as const;
+export const VIEWS = [
+  'overview',
+  'exceptions',
+  'days',
+  'corrections',
+  'setup',
+  'overtime',
+] as const;
 export type View = (typeof VIEWS)[number];
 
 export const viewOf = (requested: string | undefined): View =>

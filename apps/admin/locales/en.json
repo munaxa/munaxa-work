@@ -104,7 +104,8 @@
       "approverStandIns": "Approver stand-ins",
       "reports": "Reports",
       "loans": "Loans and advances",
-      "announcements": "Announcements"
+      "announcements": "Announcements",
+      "expenseClaims": "Expense claims"
     },
     "home": {
       "title": "Munaxa Work",
@@ -1001,7 +1002,8 @@
         "exceptions": "Exceptions",
         "days": "Days",
         "corrections": "Corrections",
-        "setup": "Shifts and rosters"
+        "setup": "Shifts and rosters",
+        "overtime": "Overtime and work from home"
       },
       "awaiting": "{count} days changed after they were calculated and need recalculating.",
       "recalculate": "Recalculate now",
@@ -1372,7 +1374,9 @@
         "rejected": "Rejected",
         "overtimeHours": "Overtime hours approved",
         "expenses": "Expense claims"
-      }
+      },
+      "expensesTitle": "Expense claims",
+      "expensesLead": "Reimbursement claims people send, HR's decisions on them, and the kinds of expense. Overtime and work from home are under Attendance."
     },
     "hire": {
       "title": "New employee",
@@ -2684,7 +2688,8 @@
         "exceptions": "Review attendance issues, open the day behind each one, and resolve it.",
         "days": "Each person's calculated day: expected, worked, overtime and leave.",
         "corrections": "Changes asked for or made to the attendance record, and who decided them.",
-        "setup": "The rota, the shifts and the schedules people are measured against."
+        "setup": "The rota, the shifts and the schedules people are measured against.",
+        "overtime": "Overtime and work-from-home claims, their decisions and their kinds. Expense claims are under Pay."
       },
       "column": {
         "employee": "Employee",
@@ -2817,6 +2822,42 @@
       "incomplete": "Fill in the name in both languages, the start date, and at least one day's shift.",
       "saved": "Rota saved and published.",
       "someNotAssigned": "The rota was saved, but not everyone could be put on it. Check that nobody chosen is already on another rota from that date."
+    },
+    "leaveFrame": {
+      "tabs": "Leave sections",
+      "lead": "Manage leave requests, balances, rules and leave setup in one place.",
+      "tab": {
+        "requests": "Requests",
+        "balances": "Balances",
+        "waiting": "Waiting list",
+        "types": "Leave types",
+        "policies": "Policies",
+        "setup": "Leave setup",
+        "claims": "Overtime and reimbursement"
+      },
+      "tile": {
+        "awaiting": "Awaiting decision",
+        "away": "On leave today",
+        "approved": "Approved this month",
+        "rejected": "Rejected this month",
+        "policies": "Published policies"
+      },
+      "newRequest": "New request",
+      "unavailable": "This list could not be read just now.",
+      "openRequest": "Open request",
+      "theirBalance": "Their balance",
+      "theirRequests": "All their requests",
+      "period": "Period",
+      "days": "Days",
+      "requestedOn": "Requested on",
+      "noQueues": "Nothing here is yours to decide: the waiting list shows what waits on HR's step or the company doctor's.",
+      "yes": "Yes",
+      "no": "No",
+      "accrues": "Builds up over time",
+      "needsDocument": "Needs a document",
+      "inForceFrom": "In force from",
+      "whoApproves": "Who approves",
+      "changeOnSetup": "Change on Leave setup"
     }
   },
   "identity": {

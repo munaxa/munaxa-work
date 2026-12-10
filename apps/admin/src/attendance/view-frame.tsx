@@ -153,20 +153,18 @@ export const FilterRow = ({
   view,
   language,
   excel,
+  action = '/attendance',
   children,
 }: AttendanceProps & {
+  /** The page the filters reload; Attendance unless another section uses the row. */
+  readonly action?: string;
   readonly view: string;
   readonly language: Language;
   /** The Excel download for what the view lists, where one exists. */
   readonly excel?: string | undefined;
   readonly children: ReactNode;
 }): ReactNode => (
-  <form
-    method="get"
-    action="/attendance"
-    role="search"
-    className="flex flex-wrap items-center gap-3"
-  >
+  <form method="get" action={action} role="search" className="flex flex-wrap items-center gap-3">
     <input type="hidden" name="view" value={view} />
     <input type="hidden" name="lang" value={language} />
     {children}

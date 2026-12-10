@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 
+import { ClaimsPanel, loadClaims, TIME_CLAIMS, type ClaimsData } from '../leave/claims-panel';
 import type { JobPerson } from '../shell/choices';
+import type { SessionProfile } from '../shell/session-profile';
 
 import type { AttendanceRegister } from './api';
 import { CorrectionsView, loadCorrectionsList, type CorrectionsList } from './corrections-view';
@@ -25,7 +27,8 @@ export type ViewData =
   | { readonly view: 'exceptions'; readonly list: ExceptionsList }
   | { readonly view: 'days'; readonly list: DaysList }
   | { readonly view: 'corrections'; readonly list: CorrectionsList }
-  | { readonly view: 'setup'; readonly list: SetupList };
+  | { readonly view: 'setup'; readonly list: SetupList }
+  | { readonly view: 'overtime'; readonly claims: ClaimsData };
 
 export const loadView = async (
   view: View,
@@ -35,7 +38,9 @@ export const loadView = async (
     parameter,
     jobs,
     language,
+    profile,
   }: {
+    readonly profile: SessionProfile | undefined;
     readonly date: string;
     readonly today: string;
     readonly parameter: Parameter;
@@ -52,6 +57,8 @@ export const loadView = async (
       return { view, list: await loadDaysList(parameter, today) };
     case 'corrections':
       return { view, list: await loadCorrectionsList(parameter, jobs, language) };
+    case 'overtime':
+      return { view, claims: await loadClaims(profile, language) };
     default:
       return { view: 'setup', list: loadSetupList(parameter) };
   }
@@ -66,6 +73,7 @@ const OneView = ({
   date,
   today,
   rights,
+  profile,
 }: {
   readonly t: Translate;
   readonly language: Language;
@@ -75,6 +83,7 @@ const OneView = ({
   readonly date: string;
   readonly today: string;
   readonly rights: SetupRights;
+  readonly profile: SessionProfile | undefined;
 }): ReactNode => {
   switch (data.view) {
     case 'overview':
@@ -87,6 +96,15 @@ const OneView = ({
       return <DaysView t={t} language={language} jobs={jobs} list={data.list} />;
     case 'corrections':
       return <CorrectionsView t={t} language={language} jobs={jobs} list={data.list} />;
+    case 'overtime':
+      return (
+        <ClaimsPanel
+          {...{ t, language, profile }}
+          back={`/attendance?view=overtime&lang=${language}`}
+          kinds={TIME_CLAIMS}
+          data={data.claims}
+        />
+      );
     default:
       return <ShiftsView {...{ t, language, register, jobs, rights }} list={data.list} />;
   }
@@ -103,6 +121,7 @@ export const AttendanceBody = ({
   today,
   workSites,
   rights,
+  profile,
 }: {
   readonly t: Translate;
   readonly language: Language;
@@ -113,6 +132,7 @@ export const AttendanceBody = ({
   readonly today: string;
   readonly workSites: boolean;
   readonly rights: SetupRights;
+  readonly profile: SessionProfile | undefined;
 }): ReactNode => (
   <>
     <ViewTabs t={t} language={language} current={data.view} workSites={workSites} />
@@ -120,6 +140,6 @@ export const AttendanceBody = ({
     {data.view === 'overview' || data.view === 'setup' ? null : (
       <SummaryTiles t={t} language={language} dashboard={register.dashboard} today={today} />
     )}
-    <OneView {...{ t, language, data, register, jobs, date, today, rights }} />
+    <OneView {...{ t, language, data, register, jobs, date, today, rights, profile }} />
   </>
 );
