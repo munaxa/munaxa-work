@@ -114,7 +114,13 @@ export interface DayStore {
   update(transaction: Transaction, state: AttendanceDayState, expected: number): Promise<void>;
 }
 
+/** How the exception queue is ordered (owner test 10 Dec 2026: "sort by"). Newest is the default. */
+export type ExceptionOrder = 'newest' | 'oldest' | 'severity';
+
+export const EXCEPTION_ORDERS: readonly ExceptionOrder[] = ['newest', 'oldest', 'severity'];
+
 export interface ExceptionQuery extends Paged {
+  readonly order?: ExceptionOrder;
   readonly employmentId?: string;
   readonly kind?: string;
   readonly severity?: string;

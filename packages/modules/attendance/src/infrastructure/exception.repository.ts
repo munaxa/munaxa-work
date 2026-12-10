@@ -2,7 +2,12 @@ import { Repository } from '@work/persistence';
 import type { Transaction } from '@work/kernel';
 
 import type { DayExceptionState } from '../domain/attendance-day-state.js';
-import type { ExceptionQuery, ExceptionStore, Page } from '../application/attendance-ports.js';
+import type {
+  ExceptionOrder,
+  ExceptionQuery,
+  ExceptionStore,
+  Page,
+} from '../application/attendance-ports.js';
 
 import {
   EXCEPTION_COLUMNS,
@@ -13,6 +18,14 @@ import {
 } from './day-rows.js';
 import { exceptionFilters } from './attendance-search.js';
 import { insertRow, pageOf } from './row-writer.js';
+
+const EXCEPTION_ORDER_BY: Readonly<Record<ExceptionOrder, string>> = {
+  newest: 'x.attendance_date desc, x.severity desc, x.id',
+  oldest: 'x.attendance_date asc, x.severity desc, x.id',
+  // Most serious first: blocking, then warning, then information.
+  severity:
+    "case x.severity when 'blocking' then 0 when 'warning' then 1 else 2 end, x.attendance_date desc, x.id",
+};
 
 /**
  * Exceptions on a day, in PostgreSQL.
@@ -74,6 +87,7 @@ export class ExceptionRepository
   }
 
   public search(transaction: Transaction, query: ExceptionQuery): Promise<Page<DayExceptionState>> {
+    // A fixed clause per order, never text from the request.
     const { where, parameters } = exceptionFilters(transaction.tenantId, query);
     const limit = `$${String(parameters.length + 1)}`;
     const offset = `$${String(parameters.length + 2)}`;
@@ -82,7 +96,7 @@ export class ExceptionRepository
       transaction,
       {
         select: `select ${EXCEPTION_COLUMNS} from attendance_day_exception x where ${where}
-                 order by x.attendance_date desc, x.severity desc, x.id
+                 order by ${EXCEPTION_ORDER_BY[query.order ?? 'newest']}
                  limit ${limit} offset ${offset}`,
         count: `select count(*)::text as total from attendance_day_exception x where ${where}`,
         parameters,

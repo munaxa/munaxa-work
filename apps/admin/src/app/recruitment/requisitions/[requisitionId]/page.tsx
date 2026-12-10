@@ -19,6 +19,10 @@ import {
   requisitionTone,
 } from '../../../../recruitment/requisition';
 import { PipelineSection } from '../../../../recruitment/pipeline';
+import { RequisitionPanel } from '../../../../hiring/requisition-panel';
+import { FlashBanner } from '../../../../shell/form-kit';
+import { readFlash } from '../../../../shell/form-result';
+import { FLASH_PARAMETER } from '../../../../shell/form-result-names';
 
 /**
  * One requisition, opened.
@@ -54,6 +58,7 @@ const RequisitionPage = async ({ params, searchParams }: PageProps): Promise<Rea
   const requested = single(parameters['lang']);
   const language: Language = isLanguage(requested) ? requested : 'en';
   const t = hiringTranslator(language);
+  const flash = await readFlash(single(parameters[FLASH_PARAMETER]));
 
   const snapshot = await loadRequisition(requisitionId);
 
@@ -86,6 +91,14 @@ const RequisitionPage = async ({ params, searchParams }: PageProps): Promise<Rea
               tone={requisitionTone(requisition.status)}
             />
           }
+        />
+
+        <FlashBanner flash={flash} language={language} />
+        <RequisitionPanel
+          t={t}
+          language={language}
+          back={`/recruitment/requisitions/${requisition.requisitionId}?lang=${language}`}
+          snapshot={snapshot}
         />
 
         <Headcount t={t} requisition={requisition} />

@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { Card } from '@munaxa/ui';
 
 import { navigationFor } from '../shell/navigation';
+import { apiRead } from '../shell/api-request';
 import { AccessState } from '../shell/access-state';
 import { pageContext, type SearchParameters } from '../shell/page-context';
 import { isSignedIn } from '../shell/platform-session';
@@ -41,6 +42,19 @@ const START: readonly Step[] = [
   { key: 'employment', href: '/employment/new', permission: 'employment.employment.manage' },
   { key: 'leave', href: '/leave/setup', permission: 'leave.policy.manage' },
 ];
+
+/**
+ * Whether the company is already set up: it has at least one job. "Get started" is for a new
+ * company only (owner test 10 Dec 2026: setting up the company is done rarely, so a card that asks
+ * for it every day was not reasonable). Unknown (the read did not answer) counts as set up.
+ */
+const isSetUp = async (profile: SessionProfile | undefined): Promise<boolean> => {
+  if (!START.some((step) => holds(profile, step.permission))) return true;
+  const jobs = await apiRead<{ readonly total?: number; readonly items?: readonly unknown[] }>(
+    '/employments?page=1&size=1',
+  );
+  return jobs === undefined || (jobs.total ?? jobs.items?.length ?? 0) > 0;
+};
 
 const GetStarted = ({
   t,
@@ -145,7 +159,7 @@ const HomePage = async ({
   const name = nameIn(profile?.displayName, language);
   const company = nameIn(profile?.organizationName, language);
   const today = todayIn(new Date());
-  const data = await loadHome(profile, today);
+  const [data, setUp] = await Promise.all([loadHome(profile, today, language), isSetUp(profile)]);
 
   return (
     <div className="mx-auto flex w-full max-w-[96rem] flex-col gap-6 p-6 md:p-8">
@@ -172,7 +186,7 @@ const HomePage = async ({
 
       <div className="grid gap-6 lg:grid-cols-2 2xl:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)_minmax(0,1.5fr)]">
         <PayrollCard t={t} language={language} payroll={data.payroll} />
-        <GetStarted t={t} language={language} profile={profile} />
+        {setUp ? null : <GetStarted t={t} language={language} profile={profile} />}
         <QuickAccess t={t} language={language} profile={profile} own={own} />
       </div>
     </div>

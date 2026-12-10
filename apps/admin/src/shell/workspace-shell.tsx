@@ -181,7 +181,7 @@ const CompanyCard = ({
 };
 
 /**
- * The product's own logo, on a light tile so the maroon mark is never set on the maroon rail.
+ * The product's own logo, in white on the maroon rail (owner, 10 Dec 2026).
  */
 const brandFor =
   (badge: string) =>
@@ -190,7 +190,7 @@ const brandFor =
       <a
         href="/"
         aria-label="Munaxa Work"
-        className={`work-logo-tile inline-flex items-center rounded-xl shadow-sm ${collapsed ? 'p-1.5' : 'px-3 py-2'}`}
+        className={`work-logo-tile inline-flex items-center rounded-xl ${collapsed ? 'p-1.5' : 'px-3 py-2'}`}
       >
         <ProductLogo variant={collapsed ? 'symbol' : 'horizontal'} height={collapsed ? 24 : 22} />
       </a>

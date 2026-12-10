@@ -215,18 +215,20 @@
 }
 
 /*
- * The logo's light tile. The light lockup is shown whatever the page's colour scheme, because the
- * tile is light in both: the platform picks the lockup by the page's scheme, so this undoes that
- * choice inside the tile only.
+ * The logo on the maroon rail, in white (owner, 10 Dec 2026: "remove the white background, use
+ * the logo in white on the same background"), as the approved primary-on-brand logo is: the
+ * on-dark lockup is drawn in one colour, white, with no tile behind it.
  */
 .work-logo-tile {
-  background-color: #ffffff;
+  background-color: transparent;
+  box-shadow: none;
 }
 .work-logo-tile img.dark\:hidden {
-  display: block;
+  display: none;
 }
 .work-logo-tile img.dark\:block {
-  display: none;
+  display: block;
+  filter: brightness(0) invert(1);
 }
 
 /*
@@ -718,4 +720,16 @@ nav.work-rail > div.rounded-2xl {
   border-radius: 0;
   border-width: 0;
   padding: 1rem 0.75rem;
+}
+
+/*
+ * The Employees list's filters (owner, 10 Dec 2026): the platform's styled list opens under each,
+ * and its trigger sits inside the filter's own rounded box, so it carries no second border.
+ */
+.work-filter > [role='combobox'],
+.work-filter button[role='combobox'] {
+  border-color: transparent;
+  background-color: transparent;
+  box-shadow: none;
+  height: 100%;
 }

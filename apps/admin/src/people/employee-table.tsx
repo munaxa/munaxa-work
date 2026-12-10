@@ -73,6 +73,8 @@ export const EmployeeSearch = ({
       value={query.department}
       options={choices.departments.map((name) => ({ value: name, label: name }))}
       icon={<UiIcon name="building" />}
+      searchLabel={t('admin.people.filterSearch')}
+      emptyLabel={t('admin.people.filterEmpty')}
     />
     <FilterSelect
       name="status"
@@ -84,6 +86,8 @@ export const EmployeeSearch = ({
         label: statusLabel(t, people, status),
       }))}
       icon={<UiIcon name="layers" />}
+      searchLabel={t('admin.people.filterSearch')}
+      emptyLabel={t('admin.people.filterEmpty')}
     />
     <button type="submit" className="sr-only">
       {t('admin.people.search')}

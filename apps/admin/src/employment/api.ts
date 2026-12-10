@@ -1,4 +1,4 @@
-import type { EmploymentHistoryView, EmploymentView } from '@work/employment/contracts';
+import type { EmploymentView } from '@work/employment/contracts';
 import { apiRead } from '../shell/api-request';
 
 /**
@@ -17,8 +17,6 @@ import { apiRead } from '../shell/api-request';
 
 export interface WorkforceForDisplay {
   readonly employments: readonly EmploymentView[];
-  /** The first employment's history, so the screen can show what a timeline looks like. */
-  readonly history?: EmploymentHistoryView;
   /** True when the API could not be reached or refused the caller — the ordinary state today. */
   readonly unavailable: boolean;
 }
@@ -43,17 +41,10 @@ export const loadWorkforce = async (asOf?: string): Promise<WorkforceForDisplay>
 
   if (page === undefined) return { employments: [], unavailable: true };
 
-  const first = page.items[0];
-  // Fetched only when there is something to fetch it for. A second round trip on an empty
-  // workforce is latency spent to render nothing.
-  const history =
-    first === undefined
-      ? undefined
-      : await read<EmploymentHistoryView>(`/${first.employmentId}/history`);
-
+  // No history here (owner test 10 Dec 2026): the list showed the first job's history, with its
+  // identifiers, as if it were the company's. A job's history belongs on that job.
   return {
     employments: page.items,
-    ...(history === undefined ? {} : { history }),
     unavailable: false,
   };
 };

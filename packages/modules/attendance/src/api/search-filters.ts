@@ -21,7 +21,7 @@ export const eventFilters = (query: Record<string, string>): Record<string, stri
   filtersOf(query, ['employmentId', 'source', 'kind', 'fromDate', 'toDate']);
 
 export const exceptionFilters = (query: Record<string, string>): Record<string, string> =>
-  filtersOf(query, ['employmentId', 'kind', 'severity', 'state', 'fromDate', 'toDate']);
+  filtersOf(query, ['employmentId', 'kind', 'severity', 'state', 'fromDate', 'toDate', 'order']);
 
 export const correctionFilters = (query: Record<string, string>): Record<string, string> =>
   filtersOf(query, ['employmentId', 'state', 'kind']);

@@ -154,18 +154,22 @@ export const ExceptionsSection = ({
   language,
   jobs,
   exceptions,
+  controls,
 }: RegisterProps & {
   readonly exceptions: Listing<AttendanceExceptionView> | undefined;
+  /** Paging, order and filters, on the exceptions view (owner test 10 Dec 2026). */
+  readonly controls?: ReactNode;
 }): ReactNode => {
   const title = t('attendance.label.exceptions');
 
   if (exceptions === undefined) return <Refused t={t} title={title} />;
-  if (exceptions.items.length === 0) {
+  if (exceptions.items.length === 0 && controls === undefined) {
     return <Clear t={t} title={title} message="attendance.label.noExceptions" />;
   }
 
   return (
     <AttendanceSection title={title} description={shownOf(exceptions)}>
+      {controls}
       <Rows headings={EXCEPTION_HEADINGS.map(t)} numeric={[6]}>
         {exceptions.items.map((exception) => (
           <ExceptionRow

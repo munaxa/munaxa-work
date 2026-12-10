@@ -61,7 +61,7 @@ describe('what the leave screens are allowed to ask for', () => {
     expect(REQUESTS).toEqual([
       '/leave/dashboard',
       '/leave/requests?${PAGE}',
-      '/leave/balances?${PAGE}',
+      '/leave/balances?${balanceQuery}',
       '/leave/balances/reconciliation',
       '/leave/types',
       '/leave/policies',
