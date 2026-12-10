@@ -1,20 +1,14 @@
-import { Badge, Button, Card, EmptyState, TBody, TD, TH, THead, TR, Table } from '@munaxa/ui';
+import { Button, TBody, TD, TH, THead, TR, Table } from '@munaxa/ui';
 import type { ReactNode } from 'react';
 
 import { withdrawClaim } from '../app/claim-actions';
 import { BASE_PATH } from '../shell/base-path';
 import { FileLinks } from '../shell/file-links';
 import { named, type Language, type Translate } from '../shell/locale';
+import { statusOf } from '../home/figures';
+import { moneyText } from '../payroll/money';
+import { Empty, StatusPill } from '../shell/page-parts';
 import type { ClaimView } from './views';
-
-type Tone = 'default' | 'success' | 'warning' | 'danger' | 'muted';
-
-const TONES: Readonly<Record<string, Tone>> = {
-  approved: 'success',
-  pending_approval: 'warning',
-  rejected: 'danger',
-  withdrawn: 'muted',
-};
 
 /** What was claimed: the hours of overtime, or the amount of an expense. */
 export const claimed = (claim: ClaimView, t: Translate): string => {
@@ -26,7 +20,7 @@ export const claimed = (claim: ClaimView, t: Translate): string => {
         to: claim.endTime ?? '',
         hours: ((claim.minutes ?? 0) / 60).toFixed(2).replace(/\.?0+$/, ''),
       })
-    : `${claim.amount ?? ''} ${claim.currency ?? ''}`;
+    : moneyText(claim.amount, claim.currency);
 };
 
 /** The reader's own claims, with the one action open to them: taking back an undecided one. */
@@ -43,14 +37,10 @@ export const Claims = ({
   const shown = claims.filter((claim) => claim.state !== 'withdrawn');
 
   if (shown.length === 0) {
-    return (
-      <Card className="p-4">
-        <EmptyState title={t('claims.none')} />
-      </Card>
-    );
+    return <Empty icon="fileText">{t('claims.none')}</Empty>;
   }
   return (
-    <Card className="overflow-x-auto p-0">
+    <div className="overflow-x-auto">
       <Table>
         <THead>
           <TR>
@@ -69,7 +59,7 @@ export const Claims = ({
           ))}
         </TBody>
       </Table>
-    </Card>
+    </div>
   );
 };
 
@@ -94,7 +84,7 @@ const ClaimRow = ({
     </TD>
     <TD>{claimed(claim, t)}</TD>
     <TD>
-      <Badge tone={TONES[claim.state] ?? 'default'}>{t(`claims.state.${claim.state}`)}</Badge>
+      <StatusPill status={statusOf(claim.state)}>{t(`claims.state.${claim.state}`)}</StatusPill>
       {claim.awaiting === undefined ? null : (
         <p className="mt-1 text-xs text-muted-foreground">
           {t(`claims.awaiting.${claim.awaiting}`)}
@@ -131,4 +121,58 @@ const ClaimRow = ({
       ) : null}
     </TD>
   </TR>
+);
+
+/** A claim's steps, notes, files and the way to take it back, for the requests list. */
+export const ClaimDetails = ({
+  claim,
+  t,
+  language,
+}: {
+  readonly claim: ClaimView;
+  readonly t: Translate;
+  readonly language: Language;
+}): ReactNode => (
+  <div className="flex flex-col gap-2 text-sm">
+    {claim.project === undefined ? null : (
+      <p>
+        <span className="font-semibold">{t('claims.project')}:</span> {claim.project}
+      </p>
+    )}
+    {claim.note === undefined || claim.note === '' ? null : (
+      <p className="rounded-lg bg-muted px-3 py-2">
+        <span className="font-semibold">{t('requests.yourNote')}</span> {claim.note}
+      </p>
+    )}
+    {claim.awaiting === undefined ? null : (
+      <p className="text-muted-foreground">{t(`claims.awaiting.${claim.awaiting}`)}</p>
+    )}
+    {claim.decisions
+      .filter((one) => one.comment !== undefined)
+      .map((one) => (
+        <p key={one.decidedAt} className="rounded-lg bg-primary/5 px-3 py-2">
+          <span className="font-semibold">{t(`claims.comment.${one.step}`)}</span> {one.comment}
+        </p>
+      ))}
+    <div className="flex flex-wrap items-center gap-3">
+      {claim.hasDocument ? (
+        <FileLinks
+          className="underline underline-offset-4"
+          href={`${BASE_PATH}/claims/${encodeURIComponent(claim.claimId)}/document`}
+          files={claim.documents}
+          label={t('mine.openDocument')}
+        />
+      ) : null}
+      {claim.state === 'pending_approval' ? (
+        <form action={withdrawClaim} className="ms-auto">
+          <input type="hidden" name="lang" value={language} />
+          <input type="hidden" name="claimId" value={claim.claimId} />
+          <input type="hidden" name="version" value={claim.version} />
+          <Button type="submit" variant="outline" size="sm">
+            {t('mine.withdraw')}
+          </Button>
+        </form>
+      ) : null}
+    </div>
+  </div>
 );

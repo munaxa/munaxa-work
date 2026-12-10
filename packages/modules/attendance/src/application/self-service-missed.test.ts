@@ -85,4 +85,53 @@ describe('My missed punches (self-service)', () => {
       ]);
     });
   });
+
+  it("shows me HR's fixes on my own days, without who fixed them or why (owner, 10 Dec 2026)", async () => {
+    const { admin, as } = twoCallers();
+
+    await asTenant(TENANT_A, async () => {
+      const configured = await aConfiguredSchedule(admin);
+      const mine = await anAssignedEmployment(admin, configured);
+      const theirs = await anAssignedEmployment(admin, configured);
+
+      testClock.value = at;
+      await send(as(mine), {
+        commandName: 'attendance.record-own-punch',
+        kind: 'clock_in',
+        clientKey: 'mine-in-0004',
+      });
+      testClock.value = new Date('2026-05-05T05:00:00Z');
+      const fixed = await send(admin, {
+        commandName: 'attendance.correct-directly',
+        employmentId: mine,
+        attendanceDate: '2026-05-04',
+        kind: 'add_event',
+        proposedKind: 'clock_out',
+        proposedOccurredAt: new Date('2026-05-04T14:00:00.000Z'),
+        reasonCode: 'forgot',
+        justification: 'Supervisor confirmed 17:00.',
+      });
+      expect(fixed.ok).toBe(true);
+
+      const own = await ask<OwnAttendanceView>(as(mine), {
+        queryName: 'attendance.my-attendance',
+      });
+      expect(own.ok && own.value.recentFixes).toEqual([
+        {
+          attendanceDate: '2026-05-04',
+          kind: 'add_event',
+          punchKind: 'clock_out',
+          occurredAt: '2026-05-04T14:00:00.000Z',
+          fixedAt: '2026-05-05T05:00:00.000Z',
+        },
+      ]);
+      expect(JSON.stringify(own)).not.toContain('Supervisor confirmed');
+      expect(own.ok && own.value.missedPunches).toEqual([]);
+
+      const other = await ask<OwnAttendanceView>(as(theirs), {
+        queryName: 'attendance.my-attendance',
+      });
+      expect(other.ok && other.value.recentFixes).toEqual([]);
+    });
+  });
 });

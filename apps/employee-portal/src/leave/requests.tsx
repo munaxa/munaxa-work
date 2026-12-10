@@ -147,7 +147,7 @@ const RequestCard = ({
 );
 
 /** The reader's own note and the approver's answer, where there is one. */
-const Notes = ({
+export const Notes = ({
   request,
   t,
 }: {
@@ -170,7 +170,7 @@ const Notes = ({
 );
 
 /** Opening the document, and cancelling a request that is not yet fully approved. */
-const Actions = ({
+export const Actions = ({
   request,
   t,
   language,
@@ -215,7 +215,7 @@ const Actions = ({
   );
 
 /** Each approval step in order: done, waiting now, or still to come. */
-const Steps = ({
+export const Steps = ({
   request,
   t,
 }: {

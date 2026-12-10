@@ -81,5 +81,49 @@
     "remote_work": {
       "heading": "العمل من المنزل"
     }
+  },
+  "ui": {
+    "account": "حسابي",
+    "search": {
+      "label": "بحث",
+      "placeholder": "ابحث في فريقك والصفحات",
+      "noResults": "لا توجد نتائج"
+    },
+    "menu": {
+      "home": "الرئيسية",
+      "requests": "الطلبات",
+      "myRequests": "طلباتي",
+      "requestLeave": "طلب إجازة",
+      "claimOvertime": "مطالبة بعمل إضافي",
+      "claimExpense": "مطالبة بمصروف",
+      "attendance": "الحضور",
+      "clockIns": "سجل حضوري",
+      "attendanceRequests": "طلبات الحضور",
+      "balances": "الأرصدة",
+      "claims": "العمل الإضافي والمصاريف",
+      "pay": "الرواتب",
+      "payslips": "قسائم راتبي",
+      "announcements": "الإعلانات",
+      "profile": "ملفي",
+      "label": "الصفحات"
+    },
+    "team": {
+      "details": "التفاصيل",
+      "member": "عضو الفريق",
+      "everybody": "الجميع ({count})",
+      "show": "عرض",
+      "peopleTitle": "فريقي",
+      "peopleCount": "{count} أشخاص",
+      "employeeNumber": "الرقم الوظيفي",
+      "lead": "فريقك وطلباتهم وما ينتظر قرارك",
+      "waitingCount": "{count} بانتظار قرارك",
+      "waitingLead": "طلبات ومطالبات هذا الموظف التي تحتاج موافقتك أو رفضك.",
+      "waitingLeadTeam": "طلبات ومطالبات فريقك التي تحتاج موافقتك أو رفضك.",
+      "claimsLead": "مطالبات العمل الإضافي والمصاريف التي أرسلها هذا الموظف.",
+      "claimsLeadTeam": "مطالبات العمل الإضافي والمصاريف التي أرسلها فريقك.",
+      "leaveTitle": "طلبات الإجازة",
+      "days": "{count} أيام",
+      "oneDay": "يوم واحد"
+    }
   }
 }

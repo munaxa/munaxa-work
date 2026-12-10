@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { fromMinor, percentOf } from './money';
+import { fromMinor, moneyText, percentOf } from './money';
 
 describe('payslip money', () => {
   it.each([
@@ -21,5 +21,19 @@ describe('payslip money', () => {
   it('shows basis points as a percentage', () => {
     expect(percentOf(750)).toBe('7.5');
     expect(percentOf(1425)).toBe('14.25');
+  });
+});
+
+describe('moneyText', () => {
+  it('groups thousands and keeps every decimal place', () => {
+    expect(moneyText('1313.500', 'JOD')).toBe('1,313.500 JOD');
+    expect(moneyText('900.000', 'JOD')).toBe('900.000 JOD');
+    expect(moneyText('1234567.125', 'JOD')).toBe('1,234,567.125 JOD');
+    expect(moneyText('-2500', undefined)).toBe('-2,500');
+  });
+
+  it('shows a dash for nothing and leaves odd text as it came', () => {
+    expect(moneyText(undefined, 'JOD')).toBe('—');
+    expect(moneyText('n/a', 'JOD')).toBe('n/a JOD');
   });
 });

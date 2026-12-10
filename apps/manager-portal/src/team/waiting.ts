@@ -36,7 +36,8 @@ const personName = (sources: WaitingSources, employmentId: string): string =>
 
 const leaveItem = (sources: WaitingSources, request: LeaveRequestView): WaitingItem => {
   const type = sources.types.find((one) => one.leaveTypeId === request.leaveTypeId);
-  const days = `${requestDays(request.days, request.totalMinutes)} ${sources.t('team.daysHeading')}`;
+  const count = requestDays(request.days, request.totalMinutes);
+  const days = count === '1' ? sources.t('ui.team.oneDay') : sources.t('ui.team.days', { count });
   const dates =
     request.fromDate === request.toDate
       ? request.fromDate
