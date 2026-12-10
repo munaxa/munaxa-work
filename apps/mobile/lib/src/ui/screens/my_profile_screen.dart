@@ -65,7 +65,7 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
       CardBox(
         child: Row(
           children: [
-            Initials(name, size: 52),
+            OwnAvatar(name, size: 52),
             const SizedBox(width: 14),
             Expanded(
               child: Column(

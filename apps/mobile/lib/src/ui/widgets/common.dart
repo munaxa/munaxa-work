@@ -89,6 +89,32 @@ class Pill extends StatelessWidget {
 }
 
 /// Initials on a soft circle.
+/// The signed-in person's own photo when HR added one (owner pick, 10 Dec 2026), else initials.
+class OwnAvatar extends StatelessWidget {
+  const OwnAvatar(this.name, {super.key, this.size = 40});
+
+  final String name;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final photo = AppScope.of(context).ownPhoto;
+    if (photo == null) return Initials(name, size: size);
+    return ExcludeSemantics(
+      child: ClipOval(
+        child: Image.memory(
+          photo,
+          width: size,
+          height: size,
+          fit: BoxFit.cover,
+          gaplessPlayback: true,
+          errorBuilder: (context, error, stack) => Initials(name, size: size),
+        ),
+      ),
+    );
+  }
+}
+
 class Initials extends StatelessWidget {
   const Initials(this.name, {super.key, this.size = 40});
 
