@@ -117,11 +117,20 @@ Firebase Cloud Messaging. A build gets its Firebase settings from `--dart-define
 (`PUT /api/v1/me/push-device`); sign-out forgets it. A push that arrives while the app is open is
 shown at the top; a tapped one opens Team (an approval) or Leave (one's own request).
 
+## iPhone (ADR-0099)
+
+`ios/` is the Xcode host project (bundle ID `com.munaxa.work`). Every push to main that changes this
+app also runs `mobile-testing-iphone.yml`, which builds an **unsigned** `.ipa` on a macOS runner and
+publishes a pre-release `work-mobile-iphone-testing-1.0.<run>`. Until the Apple Developer account
+exists, a tester installs it on their own iPhone with Sideloadly and a free Apple ID (7 days, then
+install again). Push notifications and Microsoft or Google sign-in wait for that account (Apple push
+key, Associated Domains with an `apple-app-site-association` file); everything else matches Android.
+
+```bash
+flutter build ios --release --no-codesign   # on a Mac
+```
+
 ## Not yet
 
-- iPhone: the Dart code is shared and ready. The iOS host project (`flutter create --platforms
-  ios`), an Associated Domains entitlement and an `apple-app-site-association` route beside
-  `assetlinks.json` are added with TestFlight, which needs an Apple Developer account. Its Xcode
-  file names need a naming rule of their own (an ADR, like ADR-0031 for Android).
 - Hijri dates, and switching company inside the app. Push on iPhone needs an Apple push key in
   Firebase, added with TestFlight.

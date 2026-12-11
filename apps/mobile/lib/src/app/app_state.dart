@@ -443,7 +443,8 @@ class AppState extends ChangeNotifier {
   }
 }
 
-/// Keeps a screen out of screenshots and the app switcher while it is shown (Android FLAG_SECURE).
+/// Keeps a screen out of screenshots and the app switcher while it is shown (Android FLAG_SECURE;
+/// on iPhone the app switcher and screen recording only, ADR-0099).
 abstract final class SecureScreen {
   static const _channel = MethodChannel('munaxa/secure_screen');
 
@@ -451,7 +452,7 @@ abstract final class SecureScreen {
     try {
       await _channel.invokeMethod<void>('secure', secure);
     } on Object {
-      // Not on Android, or in a test: nothing to do.
+      // In a test: nothing to do.
     }
   }
 }
