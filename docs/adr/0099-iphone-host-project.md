@@ -32,7 +32,7 @@ Xcode chooses the host project's names (`Runner.xcodeproj`, `Assets.xcassets`, `
 - What the Android app does, the iPhone app does: same screens, sign-in (Identity native routes,
   client `work-mobile`), biometric lock (Face ID, `NSFaceIDUsageDescription`), location only while
   open (`NSLocationWhenInUseUsageDescription`, no background mode), camera and photos for documents,
-  refresh token in the Keychain (`first_unlock_this_device`, not backed up to another phone), English
+  refresh token in the Keychain (`first_unlock_this_device`, not backed up to another phone), iOS 15.5 or later (the map needs it), English
   and Arabic permission texts, "Munaxa" in Latin letters in both, the brand icon.
 - The pay screen's `munaxa/secure_screen` channel is answered on iPhone too: the app covers itself
   in the brand colour in the app switcher and while the screen is recorded or mirrored. iOS lets no
