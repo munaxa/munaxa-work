@@ -27,9 +27,10 @@ permissions:
 jobs:
   build:
     name: Build the Testing iPhone app
-    # Xcode 26: firebase-ios-sdk 13 (firebase_messaging 17) needs Swift tools 6.2, which Xcode 16
-    # on macos-15 cannot read.
-    runs-on: macos-26
+    # macos-15 has the largest pool (macos-26 jobs were not picked up, 11 Dec 2026); its newest
+    # Xcode 26 is selected below, because firebase-ios-sdk 13 (firebase_messaging 17) needs Swift
+    # tools 6.2, which Xcode 16 cannot read.
+    runs-on: macos-15
     timeout-minutes: 45
     permissions:
       contents: read
@@ -43,8 +44,13 @@ jobs:
           flutter-version: 3.50.1
           channel: stable
 
-      - name: Xcode
-        run: xcodebuild -version
+      - name: Xcode 26
+        run: |
+          ls -d /Applications/Xcode*.app
+          xcode="$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
+          if [ -z "$xcode" ]; then echo "::error::No Xcode 26 on this runner." && exit 1; fi
+          sudo xcode-select -s "$xcode/Contents/Developer"
+          xcodebuild -version
 
       - name: Resolve dependencies
         working-directory: apps/mobile
