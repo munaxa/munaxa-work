@@ -1,0 +1,7 @@
+/* The app's name under its icon, and why it asks for each permission (English). */
+"CFBundleDisplayName" = "Munaxa Work";
+"CFBundleName" = "Munaxa Work";
+"NSLocationWhenInUseUsageDescription" = "Munaxa Work checks where you are when you clock in or out, only while the app is open.";
+"NSFaceIDUsageDescription" = "Use your face to open Munaxa Work.";
+"NSCameraUsageDescription" = "Take a photo of a document, such as a sick note, to add to your request.";
+"NSPhotoLibraryUsageDescription" = "Choose a photo of a document, such as a sick note, to add to your request.";

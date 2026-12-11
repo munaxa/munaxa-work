@@ -91,6 +91,16 @@ const ANDROID_CLASS_FILE = /^[A-Z][A-Za-z0-9]*\.(kt|java)$/;
 const ANDROID_FIXED_NAMES = new Set(['AndroidManifest.xml']);
 
 /**
+ * The iPhone host project (ADR-0099). Xcode names it: `Runner.xcodeproj`, `Assets.xcassets`,
+ * `Base.lproj`, `AppDelegate.swift`, `Icon-App-20x20@2x.png`. Folders and files are `PascalCase`
+ * or lowercase words, joined by `.`, `-` or `@` where Xcode's own names use them; never a space or
+ * an underscore. Checked against that rule rather than left unchecked.
+ */
+const IOS_HOST = /^apps\/mobile\/ios\//;
+const IOS_FOLDER = /^[A-Za-z][A-Za-z0-9]*(\.[a-z]+)?$/;
+const IOS_FILE = /^[A-Za-z][A-Za-z0-9]*([-@.][A-Za-z0-9]+)*$/;
+
+/**
  * A Next.js App Router directory, whose dynamic segments the router names (ADR-0075).
  *
  * `[employmentId]`, `[...slug]`, `[[...slug]]`, `(group)` and `@slot` are routing syntax rather
@@ -155,8 +165,19 @@ const checkAndroidNaming = (file) => {
   if (!ANDROID_FILE.test(name)) fail(file, `File "${name}" is not an Android name.`);
 };
 
+const checkIosNaming = (file) => {
+  const segments = file.split('/');
+  const name = segments.pop();
+  for (const folder of segments) {
+    if (!IOS_FOLDER.test(folder)) fail(file, `Folder "${folder}" is not an Xcode name.`);
+  }
+  if (DOTFILE.test(name)) return;
+  if (!IOS_FILE.test(name)) fail(file, `File "${name}" is not an Xcode name.`);
+};
+
 const checkNaming = (file) => {
   if (ANDROID_HOST.test(file)) return checkAndroidNaming(file);
+  if (IOS_HOST.test(file)) return checkIosNaming(file);
 
   const snake = isSnakeCaseEcosystem(file);
   const [filePattern, folderPattern, convention] = snake

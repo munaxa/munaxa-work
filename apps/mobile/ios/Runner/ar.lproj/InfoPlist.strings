@@ -1,0 +1,7 @@
+/* The app's name under its icon, and why it asks for each permission (Arabic). "Munaxa" stays in Latin letters. */
+"CFBundleDisplayName" = "Munaxa Work";
+"CFBundleName" = "Munaxa Work";
+"NSLocationWhenInUseUsageDescription" = "يتحقق تطبيق Munaxa Work من موقعك عند تسجيل الحضور أو الانصراف، فقط أثناء فتح التطبيق.";
+"NSFaceIDUsageDescription" = "استخدم وجهك لفتح Munaxa Work.";
+"NSCameraUsageDescription" = "التقط صورة لمستند، مثل الإجازة المرضية، لإضافتها إلى طلبك.";
+"NSPhotoLibraryUsageDescription" = "اختر صورة لمستند، مثل الإجازة المرضية، لإضافتها إلى طلبك.";
