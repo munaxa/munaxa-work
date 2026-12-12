@@ -38,7 +38,14 @@ export interface ProvidentFundStore {
     transaction: Transaction,
     employmentIds: readonly string[],
   ): Promise<ReadonlyMap<string, ProvidentMemberRecord>>;
+  /** Every membership version of each of these employments, newest first (security review L-3). */
+  membershipHistory(
+    transaction: Transaction,
+    employmentIds: readonly string[],
+  ): Promise<ReadonlyMap<string, readonly ProvidentMemberRecord[]>>;
   /** Every current membership (latest version per employment), at most `limit`. */
   members(transaction: Transaction, limit: number): Promise<readonly ProvidentMemberRecord[]>;
+  /** Every membership version recorded, newest first, at most `limit` (the pay audit). */
+  memberChanges(transaction: Transaction, limit: number): Promise<readonly ProvidentMemberRecord[]>;
   appendMember(transaction: Transaction, record: ProvidentMemberRecord): Promise<boolean>;
 }

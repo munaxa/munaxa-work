@@ -244,6 +244,28 @@ describe('payroll cost by department', () => {
   });
 });
 
+describe('the company provident fund share (security review of work#154, L-1)', () => {
+  it('counts the company share of the provident fund as cost', async () => {
+    const provident = {
+      deductionCode: 'provident-fund',
+      amount: money('10000'),
+      detail: { provident: { employerContributionMinor: '10000' } },
+    };
+    answers.set('/payroll/results/n2/deductions', { items: [ssc('37500', '71250'), provident] });
+    bundle(NOV);
+    const [byMonth] = await payrollCost(request());
+    expect(byMonth?.rows[0]).toEqual([
+      'Operations',
+      '2026-11',
+      'JOD',
+      1,
+      '500.000',
+      '81.250',
+      '581.250',
+    ]);
+  });
+});
+
 describe('more than one currency (security review L-1)', () => {
   it('never adds currencies together, and counts a month once', async () => {
     const usd = {

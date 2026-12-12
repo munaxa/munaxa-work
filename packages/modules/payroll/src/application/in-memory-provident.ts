@@ -34,7 +34,27 @@ export const inMemoryProvidentFunds = (): ProvidentFundStore => {
           }),
         ),
       ),
+    membershipHistory: (_transaction, employmentIds) =>
+      Promise.resolve(
+        new Map(
+          employmentIds.map(
+            (id) =>
+              [
+                id,
+                members
+                  .filter((held) => held.employmentId === id)
+                  .sort((a, b) => b.memberVersion - a.memberVersion),
+              ] as const,
+          ),
+        ),
+      ),
     members: (_transaction, limit) => Promise.resolve(latestAll().slice(0, limit)),
+    memberChanges: (_transaction, limit) =>
+      Promise.resolve(
+        [...members]
+          .sort((a, b) => b.recordedAt.getTime() - a.recordedAt.getTime())
+          .slice(0, limit),
+      ),
     appendMember: (_transaction, record) => {
       const taken = members.some(
         (held) =>

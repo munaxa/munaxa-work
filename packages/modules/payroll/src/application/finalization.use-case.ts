@@ -15,6 +15,7 @@ import type { PayrollRunState } from '../domain/payroll-run.js';
 import { PayrollEvents, payrollEvent } from '../domain/payroll-events.js';
 import { conflicted, currentActor, originOfCurrentRequest, refusedBy } from './payroll-context.js';
 import { finalizeRechecks } from './overtime-paid-check.js';
+import { providentFundChanged } from './provident-recheck.js';
 import { withPayees } from './payee-accounts.js';
 import { PayrollPermissions } from './payroll-permissions.js';
 import type { PayrollDependencies } from './payroll-dependencies.js';
@@ -64,11 +65,14 @@ export const finalizeRunHandler = (
       const finalized = finalizeRun(context.run, dependencies.clock.now(), currentActor());
       if (!finalized.ok) return refusedBy<RunFinalized>(finalized.error);
 
-      const paidElsewhere = await finalizeRechecks(
-        dependencies,
-        transaction,
-        context.run.payrollRunId,
-      );
+      const paidElsewhere =
+        (await finalizeRechecks(dependencies, transaction, context.run.payrollRunId)) ??
+        (await providentFundChanged(
+          dependencies,
+          transaction,
+          context.run.payrollRunId,
+          context.period,
+        ));
       if (paidElsewhere !== undefined) return refusedBy<RunFinalized>(paidElsewhere);
 
       // Under the same lock: a period another finalized run already paid is never paid twice, even

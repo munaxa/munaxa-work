@@ -120,5 +120,13 @@ export const employerShareOf = (lines: readonly DeductionLineView[]): bigint =>
       .map((line) => line.detail.statutory?.employerContributionMinor),
   );
 
+/** The company's provident fund share recorded on the lines (ADR-0100). */
+export const employerProvidentOf = (lines: readonly DeductionLineView[]): bigint =>
+  sumMinor(lines.map((line) => line.detail.provident?.employerContributionMinor));
+
+/** Everything the company pays on top of gross: its social security and provident fund shares. */
+export const employerCostOf = (lines: readonly DeductionLineView[]): bigint =>
+  employerShareOf(lines) + employerProvidentOf(lines);
+
 /** The month a pay period belongs to: the month its last day falls in (`2026-11`). */
 export const monthOf = (period: PayrollPeriodView): string => period.periodEnd.slice(0, 7);

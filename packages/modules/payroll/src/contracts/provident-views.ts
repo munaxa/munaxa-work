@@ -28,6 +28,8 @@ export interface ProvidentFundView {
   readonly terms: readonly ProvidentFundTermsView[];
   /** The latest membership of everybody who is or was in the fund. */
   readonly members: readonly ProvidentMemberView[];
+  /** Every recorded membership version, newest first, for the pay audit (security review L-4). */
+  readonly memberChanges: readonly ProvidentMemberView[];
 }
 
 /** What a provident fund payslip line records: the base, both percentages, the company's share. */

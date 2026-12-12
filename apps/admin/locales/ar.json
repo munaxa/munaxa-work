@@ -1771,7 +1771,8 @@
         "byMonth": "حسب الشهر",
         "monthsSideBySide": "الأشهر جنبا إلى جنب",
         "transfers": "التحويلات",
-        "toCheck": "للتحقق"
+        "toCheck": "للتحقق",
+        "providentFund": "صندوق الادخار"
       },
       "column": {
         "number": "الرقم الوظيفي",
@@ -1895,7 +1896,8 @@
         "paymentReference": "المرجع",
         "accountCheck": "التحقق من الحساب",
         "accountRecordedBy": "سجّل الحساب",
-        "accountRecordedOn": "تاريخ تسجيل الحساب"
+        "accountRecordedOn": "تاريخ تسجيل الحساب",
+        "recordedBy": "سجّله"
       },
       "measure": {
         "total": "إجمالي الموظفين",
@@ -1936,7 +1938,10 @@
         "salaryFor": "راتب {period}",
         "noAccount": "لا يوجد حساب بنكي مسجّل: غير مدرج في كشف التحويل",
         "accountChanged": "تغيّر الحساب منذ آخر مسيّر مدفوع: تحقّقوا من الموظف قبل الدفع",
-        "accountFirst": "أول دفعة إلى هذا الحساب"
+        "accountFirst": "أول دفعة إلى هذا الحساب",
+        "providentTerms": "شروط الصندوق",
+        "providentJoined": "انضم إلى الصندوق",
+        "providentLeft": "ترك الصندوق"
       },
       "codes": {
         "employmentType": {
@@ -2521,7 +2526,8 @@
         "employerShare": "الضمان الاجتماعي، حصة الشركة",
         "employeeShare": "الضمان الاجتماعي، حصة الموظف",
         "incomeTax": "ضريبة الدخل المقتطعة",
-        "nationalContribution": "المساهمة الوطنية المقتطعة"
+        "nationalContribution": "المساهمة الوطنية المقتطعة",
+        "employerProvident": "صندوق الادخار، حصة الشركة"
       }
     },
     "pager": {

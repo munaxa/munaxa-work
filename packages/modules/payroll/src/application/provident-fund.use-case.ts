@@ -8,7 +8,6 @@ import {
 } from '@work/kernel';
 
 import type { ProvidentFundView, ProvidentMemberView } from '../contracts/provident-views.js';
-import type { ProvidentFacts } from '../domain/payroll-snapshot.js';
 import {
   isIsoDate,
   isProvidentFundBase,
@@ -192,42 +191,15 @@ export const readProvidentFundHandler = (
   handle: () =>
     dependencies.unitOfWork.execute(async (transaction) => {
       const store = dependencies.stores.providentFunds;
-      const [terms, members] = await Promise.all([
+      const [terms, members, changes] = await Promise.all([
         store.fundHistory(transaction),
         store.members(transaction, MEMBERS_SHOWN),
+        store.memberChanges(transaction, MEMBERS_SHOWN),
       ]);
-      return success({ terms: terms.map(fundView), members: members.map(memberView) });
+      return success({
+        terms: terms.map(fundView),
+        members: members.map(memberView),
+        memberChanges: changes.map(memberView),
+      });
     }),
 });
-
-/**
- * The terms and membership a run uses for each employment: the latest membership, when it overlaps
- * the period, and the latest terms in force on the period's last day. A member with no terms in
- * force yet pays nothing into the fund. Joining or leaving during a month counts the whole month,
- * as a fund's monthly contribution usually does.
- */
-export const providentFactsFor = (
-  terms: readonly ProvidentFundRecord[],
-  members: ReadonlyMap<string, ProvidentMemberRecord>,
-  period: { readonly periodStart: string; readonly periodEnd: string },
-): ReadonlyMap<string, ProvidentFacts> => {
-  const inForce = terms
-    .filter((record) => record.effectiveFrom <= period.periodEnd)
-    .sort((a, b) => b.fundVersion - a.fundVersion)[0];
-  const out = new Map<string, ProvidentFacts>();
-  if (inForce === undefined) return out;
-  for (const [employmentId, member] of members) {
-    if (member.joinedOn > period.periodEnd) continue;
-    if (member.leftOn !== undefined && member.leftOn < period.periodStart) continue;
-    out.set(employmentId, {
-      fundVersion: inForce.fundVersion,
-      employeeBasisPoints: inForce.employeeBasisPoints,
-      employerBasisPoints: inForce.employerBasisPoints,
-      base: inForce.base,
-      memberVersion: member.memberVersion,
-      joinedOn: member.joinedOn,
-      ...(member.leftOn === undefined ? {} : { leftOn: member.leftOn }),
-    });
-  }
-  return out;
-};

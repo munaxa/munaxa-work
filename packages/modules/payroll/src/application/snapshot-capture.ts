@@ -11,7 +11,7 @@ import type { PayrollDependencies } from './payroll-dependencies.js';
 import type { PeriodWindow, SourceAnswer } from './cross-module-ports.js';
 import { noLoans } from './loan-source-port.js';
 import { loansFor, owedLoans } from './loan-capture.js';
-import { providentFactsFor } from './provident-fund.use-case.js';
+import { providentFactsFor } from './provident-facts.js';
 
 /**
  * Capturing a batch of snapshots: **four source reads, one per contract, for a page of
@@ -102,7 +102,7 @@ const providentOf = async (
   const store = dependencies.stores.providentFunds;
   const [terms, members] = await Promise.all([
     store.fundHistory(transaction),
-    store.membersFor(transaction, request.employmentIds),
+    store.membershipHistory(transaction, request.employmentIds),
   ]);
   return providentFactsFor(terms, members, request.period);
 };

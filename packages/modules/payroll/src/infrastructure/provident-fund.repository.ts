@@ -112,6 +112,26 @@ export class PostgresProvidentFundRepository implements ProvidentFundStore {
     return new Map(rows.map((row) => [row.employment_id, memberOf(row)]));
   }
 
+  public async membershipHistory(
+    transaction: Transaction,
+    employmentIds: readonly string[],
+  ): Promise<ReadonlyMap<string, readonly ProvidentMemberRecord[]>> {
+    if (employmentIds.length === 0) return new Map();
+    const rows = await transaction.execute<MemberRow>(
+      `select ${MEMBER_COLUMNS} from payroll_provident_member
+        where tenant_id = $1 and employment_id = any($2::uuid[]) and deleted_at is null
+        order by employment_id, member_version desc`,
+      [transaction.tenantId, [...employmentIds]],
+    );
+    const out = new Map<string, ProvidentMemberRecord[]>();
+    for (const row of rows) {
+      const list = out.get(row.employment_id) ?? [];
+      list.push(memberOf(row));
+      out.set(row.employment_id, list);
+    }
+    return out;
+  }
+
   public async members(
     transaction: Transaction,
     limit: number,
@@ -122,6 +142,19 @@ export class PostgresProvidentFundRepository implements ProvidentFundStore {
           where tenant_id = $1 and deleted_at is null
           order by employment_id, member_version desc
        ) latest order by joined_on desc, employment_id limit $2`,
+      [transaction.tenantId, limit],
+    );
+    return rows.map(memberOf);
+  }
+
+  public async memberChanges(
+    transaction: Transaction,
+    limit: number,
+  ): Promise<readonly ProvidentMemberRecord[]> {
+    const rows = await transaction.execute<MemberRow>(
+      `select ${MEMBER_COLUMNS} from payroll_provident_member
+        where tenant_id = $1 and deleted_at is null
+        order by recorded_at desc, employment_id, member_version desc limit $2`,
       [transaction.tenantId, limit],
     );
     return rows.map(memberOf);

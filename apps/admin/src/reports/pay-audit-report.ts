@@ -25,6 +25,7 @@ import type { ReportRequest } from './request';
 import { apiOutcome } from '../shell/api-request';
 import { allPages, employmentInScope, inBatches, workforceFor } from './sources';
 import type { CellValue, Column, Sheet } from './xlsx';
+import { providentChanges, providentColumns, providentRow } from './provident-audit';
 
 /**
  * The pay audit trail (payroll item B9, 8 Dec 2026): who changed which pay and who decided it, and
@@ -187,6 +188,7 @@ const loadParts = async (request: ReportRequest) => {
       ),
     ),
   ]);
+  const provident = await providentChanges(request, workforce);
   const cut = [workforce, adjustments, runs, periods].some((read) => read?.cut === true);
   const unread = [...changeChains, ...runChains].some((chain) => chain === 'failed');
   return {
@@ -197,13 +199,15 @@ const loadParts = async (request: ReportRequest) => {
     chosen,
     runChains,
     cut,
+    provident,
     readable: { adjustments, runs },
   };
 };
 
-export const payAudit = async (request: ReportRequest): Promise<Sheet[]> => {
-  const { t, language } = request;
-  const parts = await loadParts(request);
+type Parts = Awaited<ReturnType<typeof loadParts>>;
+
+/** Everybody the report names: who asked, decided, calculated, finalized or recorded. */
+const namesFor = async (parts: Parts, language: ReportRequest['language']): Promise<Names> => {
   const jobs = new Map(
     parts.workforce.all.map((e) => [
       e.employmentId,
@@ -215,16 +219,23 @@ export const payAudit = async (request: ReportRequest): Promise<Sheet[]> => {
       },
     ]),
   );
-  const names = await actorJobs(
+  return actorJobs(
     [
       ...parts.changes.map((a) => a.requestedBy),
       ...parts.changeChains.flatMap((c) => readChain(c)?.steps.map((s) => s.decidedBy) ?? []),
       ...parts.chosen.flatMap((c) => [c.run.calculatedBy, c.run.finalizedBy]),
       ...parts.runChains.flatMap((c) => readChain(c)?.steps.map((s) => s.decidedBy) ?? []),
+      ...(parts.provident ?? []).map((change) => change.recordedBy),
     ],
     jobs,
     language,
   );
+};
+
+export const payAudit = async (request: ReportRequest): Promise<Sheet[]> => {
+  const { t, language } = request;
+  const parts = await loadParts(request);
+  const names = await namesFor(parts, language);
   const notes = (part: unknown): string[] => [
     ...(part === undefined ? [t('admin.reports.heading.notReadable')] : []),
     ...(parts.cut ? [t('admin.reports.heading.cut')] : []),
@@ -256,6 +267,17 @@ export const payAudit = async (request: ReportRequest): Promise<Sheet[]> => {
       }),
       columns: runColumns(t),
       rows: parts.chosen.map((c, i) => runRow(t, names, c, parts.runChains[i])),
+    },
+    {
+      name: sheetTitle(t, 'providentFund'),
+      heading: headingOf(request, subTitle(t, 'pay-audit', 'providentFund'), {
+        workforce: parts.workforce,
+        notes: notes(parts.provident),
+      }),
+      columns: providentColumns(t),
+      rows: (parts.provident ?? []).map((change) =>
+        providentRow(parts.workforce, change, nameOf(names, change.recordedBy)),
+      ),
     },
   ];
 };

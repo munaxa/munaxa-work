@@ -145,3 +145,69 @@ describe('the pay audit trail', () => {
     expect(changes?.heading.join(' ')).toContain('cannot read');
   });
 });
+
+describe('the provident fund in the pay audit (security review of work#154, L-4)', () => {
+  it('lists fund term and membership changes in the dates, with who recorded them', async () => {
+    answers.set('/payroll/provident-fund', {
+      terms: [
+        {
+          fundVersion: 1,
+          employeeBasisPoints: 200,
+          employerBasisPoints: 250,
+          base: 'basic',
+          effectiveFrom: '2026-11-01',
+          recordedAt: '2026-11-02T08:00:00Z',
+          recordedBy: PREPARER,
+        },
+      ],
+      members: [],
+      memberChanges: [
+        {
+          employmentId: 'e1',
+          memberVersion: 2,
+          joinedOn: '2026-11-01',
+          leftOn: '2026-11-20',
+          recordedAt: '2026-11-21T08:00:00Z',
+          recordedBy: PREPARER,
+        },
+        {
+          employmentId: 'e1',
+          memberVersion: 1,
+          joinedOn: '2026-11-01',
+          recordedAt: '2026-10-30T08:00:00Z',
+          recordedBy: PREPARER,
+        },
+      ],
+    });
+    const [, , fund] = await payAudit(request);
+    expect(fund?.rows).toEqual([
+      [
+        '',
+        '',
+        '',
+        'Fund terms',
+        expect.stringContaining('employee 2%, company 2.5%'),
+        '2026-11-01',
+        'Payroll admin',
+        '2026-11-02',
+      ],
+      [
+        'EMP-1',
+        expect.any(String),
+        expect.any(String),
+        'Left the fund',
+        'Member 2026-11-01 to 2026-11-20',
+        '2026-11-20',
+        'Payroll admin',
+        '2026-11-21',
+      ],
+    ]);
+  });
+
+  it('leaves the sheet empty with a note when the fund cannot be read', async () => {
+    refused.add('/payroll/provident-fund');
+    const [, , fund] = await payAudit(request);
+    expect(fund?.rows).toEqual([]);
+    expect(fund?.heading.join(' ')).toContain('cannot read');
+  });
+});

@@ -2,6 +2,7 @@ import type { PayrollPeriodView, PayrollRunView } from '@work/payroll/contracts'
 
 import { sumMinor } from '../reports/cells';
 import {
+  employerProvidentOf,
   employerShareOf,
   isEmployeeSocialSecurity,
   isIncomeTax,
@@ -78,6 +79,7 @@ export interface RunMoney {
   readonly deductions: bigint;
   readonly net: bigint;
   readonly employerSocialSecurity: bigint;
+  readonly employerProvident: bigint;
   readonly employeeSocialSecurity: bigint;
   readonly incomeTax: bigint;
   readonly nationalContribution: bigint;
@@ -102,6 +104,7 @@ export const moneyOf = (items: readonly ResultWithDeductions[]): RunMoney[] => {
         deductions: sumMinor(mine.map((item) => item.result.totalDeductions.amountMinor)),
         net: sumMinor(mine.map((item) => item.result.net.amountMinor)),
         employerSocialSecurity: employerShareOf(lines),
+        employerProvident: employerProvidentOf(lines),
         employeeSocialSecurity: sumLines(lines, isEmployeeSocialSecurity),
         incomeTax: sumLines(lines, isIncomeTax),
         nationalContribution: sumLines(lines, isNationalContribution),

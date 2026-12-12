@@ -1771,7 +1771,8 @@
         "byMonth": "By month",
         "monthsSideBySide": "Months side by side",
         "transfers": "Transfers",
-        "toCheck": "To check"
+        "toCheck": "To check",
+        "providentFund": "Provident fund"
       },
       "column": {
         "number": "Employee number",
@@ -1895,7 +1896,8 @@
         "paymentReference": "Reference",
         "accountCheck": "Account check",
         "accountRecordedBy": "Account recorded by",
-        "accountRecordedOn": "Account recorded on"
+        "accountRecordedOn": "Account recorded on",
+        "recordedBy": "Recorded by"
       },
       "measure": {
         "total": "Total employed",
@@ -1936,7 +1938,10 @@
         "salaryFor": "Salary {period}",
         "noAccount": "No bank account recorded: not in the transfer list",
         "accountChanged": "Account changed since the last paid run: confirm with the employee before paying",
-        "accountFirst": "First payment to this account"
+        "accountFirst": "First payment to this account",
+        "providentTerms": "Fund terms",
+        "providentJoined": "Joined the fund",
+        "providentLeft": "Left the fund"
       },
       "codes": {
         "employmentType": {
@@ -2521,7 +2526,8 @@
         "employerShare": "Social security, company share",
         "employeeShare": "Social security, employee share",
         "incomeTax": "Income tax held back",
-        "nationalContribution": "National contribution held back"
+        "nationalContribution": "National contribution held back",
+        "employerProvident": "Provident fund, company share"
       }
     },
     "pager": {
