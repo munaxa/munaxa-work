@@ -48,6 +48,8 @@ export interface PayrollGroupView {
   };
   /** Which pay an overtime hour is priced from: `fixed_pay` (the default) or `basic`. */
   readonly overtimeBase: string;
+  /** Extra monthly salaries a year (1 = a 13th salary); 0 for none. */
+  readonly extraSalariesPerYear: number;
   /** The day payroll began paying this group's overtime; work before it was settled by hand. */
   readonly overtimePaidFrom?: string;
   readonly active: boolean;

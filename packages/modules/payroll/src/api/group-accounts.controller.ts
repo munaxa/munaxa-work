@@ -3,7 +3,11 @@ import { ApiForbiddenResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 
 import type { AmendPayrollGroupCommand } from '../application/group.use-case.js';
 
-import { AmendGroupAccountsBody, AmendGroupOvertimeBody } from './group-accounts.dto.js';
+import {
+  AmendGroupAccountsBody,
+  AmendGroupExtraSalariesBody,
+  AmendGroupOvertimeBody,
+} from './group-accounts.dto.js';
 import { PayrollDispatcher } from './payroll-dispatcher.js';
 import { unwrapOrThrow } from './handler-result.js';
 
@@ -47,6 +51,24 @@ export class PayrollGroupAccountsController {
         payrollGroupId,
         expectedVersion: body.expectedVersion,
         overtimeBase: body.overtimeBase,
+      }),
+    );
+  }
+
+  @Patch('groups/:payrollGroupId/extra-salaries')
+  @ApiOperation({
+    summary: 'Set how many extra monthly salaries (13th, 14th) the company pays a year',
+  })
+  public async amendGroupExtraSalaries(
+    @Param('payrollGroupId', ParseUUIDPipe) payrollGroupId: string,
+    @Body() body: AmendGroupExtraSalariesBody,
+  ): Promise<unknown> {
+    return unwrapOrThrow(
+      await this.dispatcher.send<unknown, AmendPayrollGroupCommand>({
+        commandName: 'payroll.amend-group',
+        payrollGroupId,
+        expectedVersion: body.expectedVersion,
+        extraSalariesPerYear: body.extraSalariesPerYear,
       }),
     );
   }

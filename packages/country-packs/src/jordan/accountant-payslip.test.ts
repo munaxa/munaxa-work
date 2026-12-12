@@ -71,3 +71,81 @@ describe("the accountant's payslip, 12 Dec 2026", () => {
     expect(result.netMinor).toBe(fils('1882.714'));
   });
 });
+
+/** The owner's second and third slips from the same accountant (12 Dec 2026). */
+const slip = (
+  basic: number,
+  otherIncomeMinor: bigint,
+  sscWageMinor: bigint,
+): JordanPayslipInput => {
+  const base = accountantsEmployee(sscWageMinor);
+  const recurring = [
+    { componentCode: 'BASIC', payrollTreatmentCode: 'jo.basic', fullMonthAmountMinor: JOD(basic) },
+    base.recurring[1]!,
+  ];
+  return {
+    ...base,
+    paid: [
+      { componentCode: 'BASIC', payrollTreatmentCode: 'jo.basic', amountMinor: JOD(basic) },
+      base.paid[1]!,
+      ...(otherIncomeMinor === 0n
+        ? []
+        : [
+            {
+              componentCode: 'OTHER',
+              payrollTreatmentCode: 'jo.variable_bonus',
+              amountMinor: otherIncomeMinor,
+            },
+          ]),
+    ],
+    recurring,
+  };
+};
+
+describe("the accountant's second and third payslips", () => {
+  it('basic 1,701 + site 200: Social Security 138.206 (basic × 13/12), tax 20.050', () => {
+    const result = calculateJordanPayslip(slip(1_701, 0n, fils('1842.75')));
+
+    expect(result.ssc?.employeeMinor).toBe(fils('138.206'));
+    expect(result.withholding?.incomeTax.taxMinor).toBe(fils('20.05'));
+    // 1,901 − 138.206 − 20.050; the slip's provident fund 34.020 and other 1.000 give 1,707.724.
+    expect(result.netMinor).toBe(fils('1742.744'));
+  });
+
+  it('other income of 4,187.349 is taxed on the whole month × 12, to the fils: 981.254', () => {
+    const result = calculateJordanPayslip(slip(1_871, fils('4187.349'), fils('2026.917')));
+
+    expect(result.taxablePayMinor).toBe(fils('6258.349'));
+    expect(result.withholding?.annualTaxableMinor).toBe(fils('57100.188'));
+    expect(result.withholding?.incomeTax.taxMinor).toBe(fils('981.254'));
+    expect(result.ssc?.employeeMinor).toBe(fils('152.019'));
+    // 6,258.349 − 152.019 − 981.254; provident 37.420 and other 1.000 give the slip's 5,086.656.
+    expect(result.netMinor).toBe(fils('5125.076'));
+  });
+});
+
+describe('a company that pays a 13th salary (owner, 12 Dec 2026)', () => {
+  const noWageRecorded = (basic: number): JordanPayslipInput => {
+    const input = slip(basic, 0n, 0n);
+    return {
+      ...input,
+      profile: family({ ssc: { ...DEFAULT_PROFILE.ssc } }),
+      extraSalariesPerYear: 1,
+    };
+  };
+
+  it('works the Social Security wage out as basic × 13/12 when HR recorded none', () => {
+    expect(calculateJordanPayslip(noWageRecorded(1_871)).ssc?.employeeMinor).toBe(fils('152.019'));
+    expect(calculateJordanPayslip(noWageRecorded(1_701)).ssc?.employeeMinor).toBe(fils('138.206'));
+  });
+
+  it('takes basic × 14/12 for a 13th and a 14th salary', () => {
+    const result = calculateJordanPayslip({ ...noWageRecorded(1_200), extraSalariesPerYear: 2 });
+    expect(result.ssc?.contributionWageMinor).toBe(JOD(1_400));
+  });
+
+  it('adds nothing for a company without extra salaries', () => {
+    const result = calculateJordanPayslip({ ...noWageRecorded(1_871), extraSalariesPerYear: 0 });
+    expect(result.ssc?.contributionWageMinor).toBe(JOD(1_871));
+  });
+});

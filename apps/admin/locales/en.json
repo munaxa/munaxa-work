@@ -800,7 +800,8 @@
       "announcementWithdrawn": "The announcement is withdrawn.",
       "providentFundSaved": "Provident fund terms saved.",
       "providentMemberSaved": "Provident fund membership saved.",
-      "allowanceDefined": "Allowance added."
+      "allowanceDefined": "Allowance added.",
+      "payrollExtraSalariesSaved": "Extra salaries setting saved."
     },
     "unit": {
       "day": {
@@ -2933,6 +2934,19 @@
         "code": "Use 2 to 40 lower-case letters, digits, - or _, starting with a letter.",
         "name": "Enter the name in English and in Arabic.",
         "treatment": "Choose how tax and Social Security treat it."
+      }
+    },
+    "payrollExtraSalaries": {
+      "title": "Extra salaries a year",
+      "lead": "Does the company pay a 13th salary or more? With one, Social Security is taken on basic × 13 ÷ 12 for each employee whose yearly Social Security wage is not recorded on their payroll profile. A recorded wage still wins.",
+      "submit": "Save",
+      "count": "Extra salaries paid each year",
+      "choice": {
+        "0": "None",
+        "1": "A 13th salary",
+        "2": "13th and 14th salaries",
+        "3": "3 extra salaries",
+        "4": "4 extra salaries"
       }
     }
   },

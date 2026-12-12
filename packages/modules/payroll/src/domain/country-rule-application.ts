@@ -35,6 +35,7 @@ export interface CountryRuleApplication {
   readonly gross: MoneyAmount;
   readonly identifier: (kind: string, sequence: number) => string;
   readonly overtimeBase?: string;
+  readonly extraSalariesPerYear?: number;
 }
 
 export interface AppliedLines {
@@ -62,6 +63,9 @@ export const applyCountryRules = (
     deductions: application.deductions,
     gross: application.gross,
     ...(application.overtimeBase === undefined ? {} : { overtimeBase: application.overtimeBase }),
+    ...(application.extraSalariesPerYear === undefined
+      ? {}
+      : { extraSalariesPerYear: application.extraSalariesPerYear }),
   });
 
   if (output === undefined) {

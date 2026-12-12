@@ -37,6 +37,8 @@ export interface CalculationPolicy extends ProrationPolicy {
   readonly countryCode?: string;
   /** The pay group's overtime base, for the country pack (8 Dec 2026). */
   readonly overtimeBase?: string;
+  /** Extra monthly salaries a year the pay group pays (13th, 14th), for the country pack. */
+  readonly extraSalariesPerYear?: number;
 }
 
 export interface CalculationRequest {
@@ -242,6 +244,9 @@ const withCountryRules = (
     ...(request.policy.overtimeBase === undefined
       ? {}
       : { overtimeBase: request.policy.overtimeBase }),
+    ...(request.policy.extraSalariesPerYear === undefined
+      ? {}
+      : { extraSalariesPerYear: request.policy.extraSalariesPerYear }),
   });
 
   if (!applied.ok) return applied;

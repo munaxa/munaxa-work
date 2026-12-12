@@ -74,7 +74,7 @@ export interface WithholdingResult {
   readonly monthlyExemptionMinor: bigint;
   /** Pay above one twelfth of the exemptions (never below zero). */
   readonly excessMinor: bigint;
-  /** This month's pay × 12 − the year's exemptions, rounded down to the dinar (Law Art. 11). */
+  /** This month's pay × 12 − the year's exemptions, to the fils (Law Art. 11). */
   readonly annualTaxableMinor: bigint;
   /** The Article 11 brackets over `annualTaxableMinor`: the year's tax before it is split by 12. */
   readonly annualIncomeTax: ProgressiveResult;
@@ -126,7 +126,8 @@ export const monthlyWithholding = (
   const monthlyExemption = exemptions.fullyExempt
     ? monthlyTaxablePayMinor
     : dividedRounded(exemptions.totalMinor, 12n);
-  const annualTaxable = floorTo(annualPay - annualExemption, DINAR);
+  // Not rounded to the dinar: the accountant's payslips keep the fils (12 Dec 2026, ADR-0100).
+  const annualTaxable = maxOf(0n, annualPay - annualExemption);
   const annualTax = progressive(annualTaxable, bands.value);
   const monthlyTax = dividedRounded(annualTax.taxMinor, 12n);
   const ncAmount = dividedRounded(threshold(annualTaxable, nc.value), 12n);
@@ -191,9 +192,9 @@ const withholdingTrace = (f: WithholdingFigures): TraceStep[] => {
     },
     {
       ruleId: f.bandsRuleId,
-      article: 'Law Art. 11 (rounded down to the dinar)',
-      en: `Taxable for the year = JOD ${fmt(f.pay)} × 12 − ${fmt(f.annualExemption)}, rounded down = JOD ${fmt(f.annualTaxable)}`,
-      ar: `الخاضع للضريبة للسنة = ${fmt(f.pay)} × 12 − ${fmt(f.annualExemption)}، مقرباً لأدنى دينار = ${fmt(f.annualTaxable)} دينار`,
+      article: 'Law Art. 11',
+      en: `Taxable for the year = JOD ${fmt(f.pay)} × 12 − ${fmt(f.annualExemption)} = JOD ${fmt(f.annualTaxable)}`,
+      ar: `الخاضع للضريبة للسنة = ${fmt(f.pay)} × 12 − ${fmt(f.annualExemption)} = ${fmt(f.annualTaxable)} دينار`,
       amountMinor: f.annualTaxable,
     },
     ...sliceSteps(f.annualTax, f.bandsRuleId, 'Law Art. 11'),

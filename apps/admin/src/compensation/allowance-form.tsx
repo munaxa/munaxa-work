@@ -4,7 +4,8 @@ import type { CompensationComponentView, CompensationPlanView } from '@work/comp
 import { FieldRow, FormCard, SelectInput, TextInput } from '../shell/form-kit';
 import { holds, type SessionProfile } from '../shell/session-profile';
 
-import { ALLOWANCE_TREATMENTS, defineAllowance } from './setup-actions';
+import { ALLOWANCE_TREATMENTS } from './allowance-treatments';
+import { defineAllowance } from './setup-actions';
 
 type Translate = (key: string) => string;
 

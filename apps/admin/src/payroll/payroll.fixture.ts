@@ -132,6 +132,7 @@ export const aGroup = (): PayrollGroupView => ({
   paysSuspended: false,
   eligibilityRuleVersion: 2,
   overtimeBase: 'fixed_pay',
+  extraSalariesPerYear: 0,
   accounts: {
     expenseAccount: '6110',
     deductionAccount: '2390',

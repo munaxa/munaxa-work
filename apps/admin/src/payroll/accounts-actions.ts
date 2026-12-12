@@ -34,3 +34,14 @@ export const saveOvertimeBase = async (form: FormData): Promise<void> =>
     backOf(form),
     'admin.result.payrollOvertimeSaved',
   );
+
+/** Extra monthly salaries a year, 13th and on (12 Dec 2026). Payroll checks the value and version. */
+export const saveExtraSalaries = async (form: FormData): Promise<void> =>
+  finish(
+    await apiSend('PATCH', `/payroll/groups/${segment(form, 'payrollGroupId')}/extra-salaries`, {
+      expectedVersion: optionalNumber(form, 'version') ?? 0,
+      extraSalariesPerYear: optionalNumber(form, 'extraSalariesPerYear') ?? 0,
+    }),
+    backOf(form),
+    'admin.result.payrollExtraSalariesSaved',
+  );

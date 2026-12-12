@@ -8336,6 +8336,33 @@
         "tags": ["payroll"]
       }
     },
+    "/api/v1/payroll/groups/{payrollGroupId}/extra-salaries": {
+      "patch": {
+        "operationId": "PayrollGroupAccountsController_amendGroupExtraSalaries_v1",
+        "parameters": [
+          {
+            "name": "payrollGroupId",
+            "required": true,
+            "in": "path",
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/AmendGroupExtraSalariesBody" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "" },
+          "403": { "description": "The caller lacks the permission the operation requires." }
+        },
+        "summary": "Set how many extra monthly salaries (13th, 14th) the company pays a year",
+        "tags": ["payroll"]
+      }
+    },
     "/api/v1/payroll/groups/{payrollGroupId}/overtime": {
       "patch": {
         "operationId": "PayrollGroupAccountsController_amendGroupOvertime_v1",
@@ -12517,6 +12544,14 @@
           "taxPayableAccount": { "type": "string", "example": "2320" }
         },
         "required": ["expectedVersion"]
+      },
+      "AmendGroupExtraSalariesBody": {
+        "type": "object",
+        "properties": {
+          "expectedVersion": { "type": "number" },
+          "extraSalariesPerYear": { "type": "number", "minimum": 0, "maximum": 12, "example": 1 }
+        },
+        "required": ["expectedVersion", "extraSalariesPerYear"]
       },
       "AmendGroupOvertimeBody": {
         "type": "object",

@@ -6,13 +6,13 @@ vi.mock('./provident-actions', () => ({
   saveProvidentFund: vi.fn(),
   saveProvidentMember: vi.fn(),
 }));
-vi.mock('../compensation/setup-actions', () => ({
-  ALLOWANCE_TREATMENTS: ['jo.fixed_allowance', 'jo.site_allowance'],
-  defineAllowance: vi.fn(),
-}));
+vi.mock('../compensation/setup-actions', () => ({ defineAllowance: vi.fn() }));
+vi.mock('./accounts-actions', () => ({ saveExtraSalaries: vi.fn() }));
 
 import { AllowanceForm } from '../compensation/allowance-form';
+import { ExtraSalariesForm } from './extra-salaries-form';
 import { payrollTranslator } from './locale';
+import { aGroup } from './payroll.fixture';
 import { basisPointsOfPercent, percentOf } from './provident';
 import { ProvidentFundSetup, type ProvidentSetupData } from './provident-form';
 
@@ -86,5 +86,23 @@ describe('Add an allowance', () => {
     const reader = { ...holder, grants: ['compensation.read'] };
     expect(html(<AllowanceForm t={en} language="en" plans={plans} profile={reader} />)).toBe('');
     expect(html(<AllowanceForm t={en} language="en" plans={[]} profile={holder} />)).toBe('');
+  });
+});
+
+describe('extra salaries a year', () => {
+  const manager = { tenantId: 't', membershipId: 'm', grants: ['payroll.manage'] };
+
+  it('offers a 13th salary or more, showing what the group has now', () => {
+    const group = { ...aGroup(), extraSalariesPerYear: 1 };
+    const markup = html(<ExtraSalariesForm t={en} language="en" group={group} profile={manager} />);
+    expect(markup).toContain('A 13th salary');
+    expect(markup).toMatch(/<option value="1" selected/u);
+  });
+
+  it('is not offered without payroll.manage', () => {
+    const reader = { ...manager, grants: ['payroll.read'] };
+    expect(html(<ExtraSalariesForm t={en} language="en" group={aGroup()} profile={reader} />)).toBe(
+      '',
+    );
   });
 });

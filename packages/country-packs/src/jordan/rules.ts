@@ -7,4 +7,5 @@
 export * from './income-tax-rules.js';
 export * from './ssc-rules.js';
 export * from './ssc-history-rules.js';
+export * from './ssc-company-rules.js';
 export * from './labour-rules.js';

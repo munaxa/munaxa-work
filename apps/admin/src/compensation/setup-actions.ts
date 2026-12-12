@@ -5,6 +5,8 @@ import { backOf, text } from '../shell/form-data';
 import { finish, refuse } from '../shell/form-result';
 import { exponentOf, isCurrencyCode, minorUnits } from '../payroll/currency';
 
+import { ALLOWANCE_TREATMENTS } from './allowance-treatments';
+
 /**
  * Pay setup for a new company (new-customer walkthrough E16, 2 Dec 2026). Before these, Compensation
  * had no way in the app to add a plan, a component or a salary, so no payroll could ever be
@@ -97,9 +99,6 @@ export const assignSalary = async (form: FormData): Promise<void> => {
     'admin.result.salaryAssigned',
   );
 };
-
-/** The payroll treatments an allowance may take on this screen (Jordan pack classes, ADR-0100). */
-export const ALLOWANCE_TREATMENTS = ['jo.fixed_allowance', 'jo.site_allowance'] as const;
 
 const ALLOWANCE_CODE = /^[a-z][a-z0-9_-]{1,39}$/;
 

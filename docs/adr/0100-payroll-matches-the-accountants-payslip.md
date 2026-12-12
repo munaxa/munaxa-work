@@ -29,7 +29,8 @@ differed:
 ## Decision
 
 - **Tax from the yearly brackets.** `monthlyWithholding` computes yearly taxable = (monthly taxable ×
-  12 − exemptions), floored to the dinar; yearly tax from `JO-IT-001`; monthly = yearly / 12 rounded
+  12 − exemptions), kept to the fils (the accountant's third slip, with 4,187.349 other income, gives
+  981.254 only without rounding down to the dinar); yearly tax from `JO-IT-001`; monthly = yearly / 12 rounded
   half-up to the fils. The national contribution likewise from its yearly threshold (`JO-NC-001`) /
   12. The monthly rules `JO-IT-002` and `JO-NC-002` stay in the pack as reference and are no longer
   applied. Pack version `2026.12.12-1`.
@@ -50,6 +51,13 @@ differed:
   `payroll.record-provident-member`, query `payroll.provident-fund`, all behind `payroll.manage`;
   `GET/PUT /payroll/provident-fund`, `PUT /payroll/employments/{id}/provident-fund`. Admin: Pay setup
   shows the terms, the members and "Add an employee to the fund".
+
+- **Extra salaries a year** (owner, 12 Dec 2026: "we pay 13th salary or more"). Pay group setting
+  `extra_salaries_per_year` (0 to 12, migration `20261212210000_payroll_extra_salaries`,
+  `PATCH /payroll/groups/{id}/extra-salaries`, admin Pay setup "Extra salaries a year"). When HR has
+  not recorded the year's SSC wage, the Jordan pack adds basic × extra / 12 to the wage it works out
+  (rule `JO-SSC-034`, status unverified: the accountant's practice, two slips, to be confirmed with
+  Social Security). A recorded wage still wins.
 
 ## Consequences
 

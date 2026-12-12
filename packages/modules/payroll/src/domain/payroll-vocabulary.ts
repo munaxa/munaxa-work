@@ -306,3 +306,7 @@ export const isDeductionSource = (value: string): value is DeductionSource =>
 
 export const isAdjustmentKind = (value: string): value is AdjustmentKind =>
   (ADJUSTMENT_KINDS as readonly string[]).includes(value);
+
+/** 0 to 12 extra monthly salaries a year (13th, 14th...; ADR-0100). */
+export const isExtraSalaries = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 12;

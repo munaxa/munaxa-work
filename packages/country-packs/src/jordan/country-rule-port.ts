@@ -86,6 +86,9 @@ export const jordanCountryRules = (
       ...(input.snapshot.employment === undefined
         ? {}
         : { employmentStart: input.snapshot.employment.startDate }),
+      ...(input.extraSalariesPerYear === undefined
+        ? {}
+        : { extraSalariesPerYear: input.extraSalariesPerYear }),
     });
 
     return (

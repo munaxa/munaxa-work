@@ -68,6 +68,7 @@ export const groupView = (state: PayrollGroupState): PayrollGroupView => ({
     }),
   },
   overtimeBase: state.overtimeBase ?? 'fixed_pay',
+  extraSalariesPerYear: state.extraSalariesPerYear ?? 0,
   active: state.active,
   version: state.version,
   ...definedOnly({
