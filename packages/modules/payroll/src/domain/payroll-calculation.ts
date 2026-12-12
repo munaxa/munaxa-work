@@ -4,6 +4,7 @@ import { deductionsFor, totalOf, type DeductionDefinitionState } from './deducti
 import { earningsFor, grossOf } from './earnings.js';
 import { minus, type MoneyAmount } from './money-amount.js';
 import { loanLines, withinNetPay } from './loan-deductions.js';
+import { providentLine } from './provident-fund.js';
 import type { DeductionLine, EarningLine, PayrollResultState } from './payroll-lines.js';
 import { accept, refuse, type PayrollResult } from './payroll-rejection.js';
 import {
@@ -165,11 +166,27 @@ const calculateBlock = (
 
   if (!deductions.ok) return deductions;
 
+  const provident = providentLine(
+    {
+      employmentId: request.snapshot.employmentId,
+      identifier: (sequence) => request.identifier(`deduction:${block.currencyCode}`, sequence),
+    },
+    { block, earnings: earnings.value, gross, provident: request.snapshot.provident },
+    deductions.value.length,
+  );
+
+  if (!provident.ok) return provident;
+
+  const configured = [
+    ...deductions.value,
+    ...(provident.value === undefined ? [] : [provident.value]),
+  ];
+
   return withCountryRules(
     request,
     block,
     earnings.value,
-    [...deductions.value, ...loansFor(request, gross, deductions.value.length)],
+    [...configured, ...loansFor(request, gross, configured.length)],
     gross,
   );
 };

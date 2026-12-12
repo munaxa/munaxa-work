@@ -23,6 +23,11 @@ import {
 import { DefinitionsSection, GroupsSection, PeriodsSection } from '../../payroll/configuration';
 import { DeductionForm, RunPayrollSection } from '../../payroll/controls';
 import { PayrollSetup, legalEntityChoices } from '../../payroll/setup-forms';
+import {
+  ProvidentFundSetup,
+  loadProvidentSetup,
+  type ProvidentSetupData,
+} from '../../payroll/provident-form';
 import { FlashBanner } from '../../shell/form-kit';
 import { readFlash } from '../../shell/form-result';
 import { currentProfile, holds, type SessionProfile } from '../../shell/session-profile';
@@ -69,10 +74,18 @@ const single = (value: string | string[] | undefined): string | undefined =>
 
 type SetupProps = Omit<Parameters<typeof PayrollSetup>[0], 'workspace'> & {
   readonly workspace: PayrollWorkspace;
+  readonly provident?: ProvidentSetupData | undefined;
 };
 
 /** Pay setup: the month, the groups and the deductions the runs are calculated from. */
-const SetupView = ({ t, language, legalEntities, profile, workspace }: SetupProps): ReactNode => (
+const SetupView = ({
+  t,
+  language,
+  legalEntities,
+  profile,
+  workspace,
+  provident,
+}: SetupProps): ReactNode => (
   <div id="pay-setup" className="flex scroll-mt-24 flex-col gap-8">
     <PayrollSetup {...{ t, language, legalEntities, profile, workspace }} />
     <GroupsSection t={t} language={language} groups={workspace.groups} />
@@ -83,6 +96,7 @@ const SetupView = ({ t, language, legalEntities, profile, workspace }: SetupProp
       group={workspace.definitionsGroup}
     />
     <DeductionForm t={t} language={language} group={workspace.definitionsGroup} profile={profile} />
+    <ProvidentFundSetup t={t} language={language} setup={provident} />
   </div>
 );
 
@@ -93,6 +107,7 @@ const PayrollBody = ({
   legalEntities,
   profile,
   workspace,
+  provident,
   view,
 }: SetupProps & { readonly view: Exclude<PayView, 'overview'> }): ReactNode => {
   switch (view) {
@@ -108,7 +123,7 @@ const PayrollBody = ({
         </div>
       );
     case 'setup':
-      return <SetupView {...{ t, language, legalEntities, profile, workspace }} />;
+      return <SetupView {...{ t, language, legalEntities, profile, workspace, provident }} />;
     default:
       return (
         <Stack gap={8}>
@@ -263,6 +278,7 @@ const PayrollPage = async ({ searchParams }: PageProps): Promise<ReactNode> => {
   ]);
   const { chosen, recent } = await overviewFacts(view, workspace, single(parameters['period']));
   const nothing = answeredNothing(workspace);
+  const provident = view === 'setup' ? await loadProvidentSetup(language, profile) : undefined;
   // H-3: when nothing answered, say why — signed out, not permitted, or unavailable — rather than
   // always "not signed in".
   const access = nothing ? await accessOf('/payroll/dashboard') : 'ok';
@@ -290,7 +306,9 @@ const PayrollPage = async ({ searchParams }: PageProps): Promise<ReactNode> => {
             ) : (
               <>
                 <PayrollOverview t={t} dashboard={workspace.dashboard} />
-                <PayrollBody {...{ t, language, legalEntities, profile, workspace, view }} />
+                <PayrollBody
+                  {...{ t, language, legalEntities, profile, workspace, provident, view }}
+                />
               </>
             )}
           </>

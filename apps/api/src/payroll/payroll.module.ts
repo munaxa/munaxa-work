@@ -13,6 +13,7 @@ import {
   PayrollRunController,
   PayrollStatutoryProfileController,
   PayrollBankAccountController,
+  PayrollProvidentFundController,
 } from '@work/payroll';
 import { Dispatcher } from '@work/kernel';
 
@@ -52,6 +53,7 @@ import { IdentityModule } from '../identity/identity.module.js';
     PayrollAdjustmentController,
     PayrollStatutoryProfileController,
     PayrollBankAccountController,
+    PayrollProvidentFundController,
     PayrollRunController,
     // `/me/payroll/*`: a prefix of its own, so it cannot shadow or be shadowed by the above.
     MyPayslipsController,

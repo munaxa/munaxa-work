@@ -75,6 +75,11 @@ export type {
 } from './application/company-logo.use-case.js';
 export { LOGO_MAX_BYTES, LOGO_MEDIA_TYPES } from './domain/company-logo.js';
 export type { ReadBankAccount, RecordBankAccount } from './application/bank-account.use-case.js';
+export type {
+  ReadProvidentFund,
+  RecordProvidentFund,
+  RecordProvidentMember,
+} from './application/provident-fund.use-case.js';
 export { checkedIban, ibanInGroups } from './domain/iban.js';
 export type { LoanSourcePort, LoanTerms } from './application/loan-source-port.js';
 export { noLoans } from './application/loan-source-port.js';
@@ -151,3 +156,4 @@ export {
 } from './api/payslip-document.controller.js';
 export { PayrollStatutoryProfileController } from './api/statutory-profile.controller.js';
 export { PayrollBankAccountController } from './api/bank-account.controller.js';
+export { PayrollProvidentFundController } from './api/provident-fund.controller.js';

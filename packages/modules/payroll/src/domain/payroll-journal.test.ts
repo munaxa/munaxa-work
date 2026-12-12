@@ -235,3 +235,44 @@ describe('overtime base (8 Dec 2026)', () => {
     expect(amendPayrollGroup(group, { overtimeBase: 'gross', expectedVersion: 1 }).ok).toBe(false);
   });
 });
+
+describe('payroll journal with a provident fund (ADR-0100)', () => {
+  it('books the company share as a cost and both shares to the provident fund payable', () => {
+    const provident: DeductionLine = {
+      ...deduction('provident-fund', 20),
+      deductionSource: 'benefit',
+      detail: {
+        provident: {
+          fundVersion: 1,
+          base: 'basic',
+          baseAmountMinor: '1000000',
+          employeeBasisPoints: 200,
+          employerBasisPoints: 300,
+          employerContributionMinor: '30000',
+        },
+      },
+    };
+    const lines = accountingFor({
+      result: {
+        ...result,
+        totalDeductions: jod(120),
+        net: jod(880),
+        deductions: [...result.deductions, provident],
+      },
+      allocations: wholeTo('centre-1'),
+      expenseAccount: '6110',
+      deductionAccount: '2390',
+      payableAccount: '2300',
+      journalReference: 'j-1',
+      identifier: (sequence) => `line-${sequence}`,
+    });
+    if (!lines.ok) throw new Error('refused');
+
+    expect(accountingBalances(lines.value)).toBe(true);
+    const of = (purpose: string) =>
+      lines.value.filter((line) => line.purpose === purpose).map((line) => line.amount.amountMinor);
+    expect(of('employer_provident_fund')).toEqual([30_000n]);
+    expect(of('provident_fund_payable')).toEqual([50_000n]);
+    expect(of('other_deductions')).toEqual([5_000n]);
+  });
+});

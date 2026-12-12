@@ -5,11 +5,13 @@ import type {
   EmploymentFacts,
   EmploymentSnapshot,
   LeaveFacts,
+  ProvidentFacts,
 } from '../domain/payroll-snapshot.js';
 import type { PayrollDependencies } from './payroll-dependencies.js';
 import type { PeriodWindow, SourceAnswer } from './cross-module-ports.js';
 import { noLoans } from './loan-source-port.js';
 import { loansFor, owedLoans } from './loan-capture.js';
+import { providentFactsFor } from './provident-fund.use-case.js';
 
 /**
  * Capturing a batch of snapshots: **four source reads, one per contract, for a page of
@@ -65,6 +67,7 @@ export const captureSnapshots = async (
     (dependencies.loans ?? noLoans).termsFor(request.employmentIds, request.period),
   ]);
   const loans = await owedLoans(dependencies, loanTerms, transaction);
+  const provident = await providentOf(dependencies, request, transaction);
 
   return request.employmentIds.map((employmentId) => ({
     employmentId,
@@ -81,8 +84,27 @@ export const captureSnapshots = async (
     ),
     ...present('statutoryProfiles', profiles.get(employmentId)),
     ...loansFor(loans, employmentId),
+    ...present('provident', provident.get(employmentId)),
     capturedAt: request.capturedAt,
   }));
+};
+
+/**
+ * The provident fund terms and membership each employment pays into this period (ADR-0100), read
+ * in the run's transaction like the statutory profiles. A read-only preview reads none.
+ */
+const providentOf = async (
+  dependencies: PayrollDependencies,
+  request: CaptureRequest,
+  transaction: Transaction | undefined,
+): Promise<ReadonlyMap<string, ProvidentFacts>> => {
+  if (transaction === undefined) return new Map();
+  const store = dependencies.stores.providentFunds;
+  const [terms, members] = await Promise.all([
+    store.fundHistory(transaction),
+    store.membersFor(transaction, request.employmentIds),
+  ]);
+  return providentFactsFor(terms, members, request.period);
 };
 
 /**

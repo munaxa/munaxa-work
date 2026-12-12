@@ -1,4 +1,5 @@
 import type { MoneyAmountView } from '../domain/money-amount.js';
+import type { ProvidentLineDetailView } from './provident-views.js';
 
 /**
  * The views Payroll publishes.
@@ -122,6 +123,8 @@ export interface PayrollRunView {
 
 /** What produced a figure: the basis, the fraction, the rounding, and a pack's own source code. */
 export interface CalculationDetailView {
+  /** A provident fund share (ADR-0100). */
+  readonly provident?: ProvidentLineDetailView;
   /** A loan or advance repayment: which loan, and what was owed when the run was captured. */
   readonly loan?: {
     readonly loanId: string;

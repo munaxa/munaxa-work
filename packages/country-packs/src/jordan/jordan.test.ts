@@ -226,8 +226,8 @@ describe('exemptions (Law Arts. 4 and 9)', () => {
   });
 });
 
-describe('monthly withholding (Instructions No. 2 of 2019)', () => {
-  it('withholds on pay above one twelfth of the exemptions with the 416-dinar table', () => {
+describe('monthly withholding (annual brackets ÷ 12, ADR-0100)', () => {
+  it('treats the month as a year, takes the exemptions and the Article 11 brackets, and withholds a twelfth', () => {
     const result = monthlyWithholding(
       JOD(2_000),
       exemptionsFor(DEFAULT_PROFILE, 2026),
@@ -236,25 +236,28 @@ describe('monthly withholding (Instructions No. 2 of 2019)', () => {
     if ('blocked' in result) throw new Error('blocked');
     expect(result.monthlyExemptionMinor).toBe(JOD(750));
     expect(result.excessMinor).toBe(JOD(1_250));
-    expect(result.incomeTax.taxMinor).toBe(fils(125.2));
+    expect(result.annualTaxableMinor).toBe(JOD(15_000));
+    expect(result.annualIncomeTax.taxMinor).toBe(JOD(1_500));
+    expect(result.incomeTax.taxMinor).toBe(JOD(125));
   });
 
   it('withholds nothing below the monthly exemption', () => {
     expect(payslip(700).withholding?.incomeTax.taxMinor).toBe(0n);
   });
 
-  it('adds the monthly national contribution above JOD 16,666', () => {
+  it('adds a twelfth of the annual national contribution above JOD 200,000', () => {
     const result = payslip(20_000);
     expect(result.withholding?.excessMinor).toBe(JOD(19_250));
-    expect(result.withholding?.nationalContributionMinor).toBe(fils(25.84));
-    expect(result.withholding?.incomeTax.taxMinor).toBe(fils(4_604.5));
+    expect(result.withholding?.annualTaxableMinor).toBe(JOD(231_000));
+    expect(result.withholding?.nationalContributionMinor).toBe(fils(25.833));
+    expect(result.withholding?.incomeTax.taxMinor).toBe(fils(4_604.167));
   });
 
-  it('documents the gap between twelve months of withholding and the annual liability', () => {
+  it('withholds the annual liability over twelve equal months, give or take the fils rounding', () => {
     const monthly = payslip(1_500).withholding?.incomeTax.taxMinor ?? 0n;
     const annual =
       annualLiability(JOD(18_000), exemptionsFor(DEFAULT_PROFILE, 2026), 2026)?.totalMinor ?? 0n;
-    expect(monthly * 12n - annual).toBe(fils(0.4));
+    expect(monthly * 12n - annual).toBe(fils(0.004));
   });
 });
 

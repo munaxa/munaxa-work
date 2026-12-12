@@ -54,6 +54,7 @@ class _Words {
     'jo-end-of-service' => _t('End of service pay', 'مكافأة نهاية الخدمة'),
     'loan' => _t('Loan instalment', 'قسط قرض'),
     'salary-advance' => _t('Salary advance instalment', 'قسط سلفة على الراتب'),
+    'provident-fund' => _t('Provident fund', 'صندوق الادخار'),
     _ => null,
   };
 }

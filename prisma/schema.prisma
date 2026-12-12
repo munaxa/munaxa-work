@@ -3340,6 +3340,51 @@ model PayrollBankAccount {
   @@map("payroll_bank_account")
 }
 
+/// The company provident fund's terms (ADR-0100): one row per version, never changed.
+model PayrollProvidentFund {
+  id                    String    @id @default(dbgenerated("app_uuid_v7()")) @db.Uuid
+  tenant_id             String    @db.Uuid
+  fund_version          Int
+  employee_basis_points Int
+  employer_basis_points Int
+  base                  String    @db.VarChar(16)
+  effective_from        DateTime  @db.Date
+  recorded_at           DateTime  @db.Timestamptz(6)
+  recorded_by           String    @db.VarChar(255)
+  created_at            DateTime  @db.Timestamptz(6)
+  created_by            String    @db.VarChar(255)
+  updated_at            DateTime  @db.Timestamptz(6)
+  updated_by            String    @db.VarChar(255)
+  deleted_at            DateTime? @db.Timestamptz(6)
+  deleted_by            String?   @db.VarChar(255)
+  version               Int
+
+  @@unique([tenant_id, fund_version], map: "payroll_provident_fund_version_idx")
+  @@map("payroll_provident_fund")
+}
+
+/// Who is in the company provident fund (ADR-0100): one row per version, never changed.
+model PayrollProvidentMember {
+  id             String    @id @default(dbgenerated("app_uuid_v7()")) @db.Uuid
+  tenant_id      String    @db.Uuid
+  employment_id  String    @db.Uuid
+  member_version Int
+  joined_on      DateTime  @db.Date
+  left_on        DateTime? @db.Date
+  recorded_at    DateTime  @db.Timestamptz(6)
+  recorded_by    String    @db.VarChar(255)
+  created_at     DateTime  @db.Timestamptz(6)
+  created_by     String    @db.VarChar(255)
+  updated_at     DateTime  @db.Timestamptz(6)
+  updated_by     String    @db.VarChar(255)
+  deleted_at     DateTime? @db.Timestamptz(6)
+  deleted_by     String?   @db.VarChar(255)
+  version        Int
+
+  @@unique([tenant_id, employment_id, member_version], map: "payroll_provident_member_version_idx")
+  @@map("payroll_provident_member")
+}
+
 /// The company logo on payslips (8 Dec 2026): one per tenant, PNG or JPEG, at most 512 KB.
 model PayrollCompanyLogo {
   id         String    @id @default(dbgenerated("app_uuid_v7()")) @db.Uuid
@@ -3478,6 +3523,7 @@ model PayrollInputSnapshot {
   leave_facts              Json?
   statutory_facts          Json?
   loan_facts               Json?
+  provident_facts          Json?
   employment_version       Int?
   compensation_digest      String?   @db.VarChar(16)
   compensation_version     Int?

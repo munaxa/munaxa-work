@@ -7,6 +7,7 @@ import type {
   EmploymentSnapshot,
   LeaveFacts,
   LoanFacts,
+  ProvidentFacts,
 } from '../domain/payroll-snapshot.js';
 import type { StatutoryProfileFacts } from '../domain/statutory-profile.js';
 import type { StoredDigests } from '../application/payroll-ports.js';
@@ -137,6 +138,8 @@ export interface SnapshotRow {
   readonly statutory_facts?: readonly StatutoryProfileFacts[] | null;
   /** Loans being repaid, or `{ unknown: true }` when Loans could not be asked (8 Dec 2026). */
   readonly loan_facts?: readonly LoanFacts[] | { readonly unknown: true } | null;
+  /** The provident fund terms and membership (12 Dec 2026, ADR-0100). */
+  readonly provident_facts?: ProvidentFacts | null;
   readonly employment_version: number | null;
   readonly compensation_digest: string | null;
   readonly compensation_version: number | null;
@@ -203,6 +206,9 @@ export const snapshotState = (row: SnapshotRow): EmploymentSnapshot => ({
     ? {}
     : { statutoryProfiles: row.statutory_facts }),
   ...loansOf(row.loan_facts),
+  ...(row.provident_facts === null || row.provident_facts === undefined
+    ? {}
+    : { provident: row.provident_facts }),
   capturedAt: row.captured_at,
 });
 

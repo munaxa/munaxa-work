@@ -16,6 +16,7 @@ import type { PayrollRunState } from '../domain/payroll-run.js';
 import type { EmploymentSnapshot } from '../domain/payroll-snapshot.js';
 import type { StatutoryProfileFacts, StatutoryProfileRecord } from '../domain/statutory-profile.js';
 import type { BankAccountStore } from './bank-account-port.js';
+import type { ProvidentFundStore } from './provident-fund-port.js';
 import type { CompanyLogoStore } from './company-logo-port.js';
 import type { LoanRepaymentStore } from './loan-repayment-port.js';
 import type { ReviewStore } from './review-port.js';
@@ -357,6 +358,8 @@ export interface PayrollStores {
   readonly companyLogo: CompanyLogoStore;
   readonly loanRepayments: LoanRepaymentStore;
   readonly bankAccounts: BankAccountStore;
+  /** The company provident fund's terms and members (ADR-0100). */
+  readonly providentFunds: ProvidentFundStore;
   /** Review codes on a run's lines, listed for approval (independent audit 9 Dec, finding 11). */
   readonly reviews: ReviewStore;
 }
