@@ -327,7 +327,8 @@
       "jo-leave-payout": "بدل إجازات غير مستخدمة",
       "jo-end-of-service": "مكافأة نهاية الخدمة",
       "loan": "قسط قرض",
-      "salary-advance": "قسط سلفة على الراتب"
+      "salary-advance": "قسط سلفة على الراتب",
+      "provident-fund": "صندوق الادخار"
     }
   },
   "loans": {

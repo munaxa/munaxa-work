@@ -50,6 +50,8 @@ export interface PortInput {
   };
   /** Which pay an overtime hour is priced from; the pay group's setting. Default `fixed_pay`. */
   readonly overtimeBase?: string;
+  /** Extra monthly salaries a year the pay group pays (13th, 14th); 0 or absent for none. */
+  readonly extraSalariesPerYear?: number;
   readonly earnings: readonly {
     readonly componentCode: string;
     readonly payrollTreatmentCode: string;

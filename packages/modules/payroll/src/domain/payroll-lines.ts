@@ -4,6 +4,7 @@ import type {
   EarningSource,
   ProrationBasis,
   ProrationCause,
+  ProvidentFundBase,
   RoundingMode,
 } from './payroll-vocabulary.js';
 
@@ -74,6 +75,19 @@ export interface CalculationDetail {
   readonly statutory?: StatutoryLineDetail;
   /** A loan or advance repayment: which loan, and what was owed when the run was captured. */
   readonly loan?: LoanLineDetail;
+  /** A provident fund share: the base, both percentages and the company's share (ADR-0100). */
+  readonly provident?: ProvidentLineDetail;
+}
+
+/** What a provident fund line records, so the payslip explains itself (ADR-0100). */
+export interface ProvidentLineDetail {
+  readonly fundVersion: number;
+  readonly base: ProvidentFundBase;
+  readonly baseAmountMinor: string;
+  readonly employeeBasisPoints: number;
+  readonly employerBasisPoints: number;
+  /** Paid by the company on top of the salary. Never part of the line's amount or of net pay. */
+  readonly employerContributionMinor: string;
 }
 
 export interface LoanLineDetail {

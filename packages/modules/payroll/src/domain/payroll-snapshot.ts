@@ -1,5 +1,6 @@
 import { digestOf, digestOfSet } from './digest.js';
 import type { MoneyAmount } from './money-amount.js';
+import type { ProvidentFundBase } from './payroll-vocabulary.js';
 import type { StatutoryProfileFacts } from './statutory-profile.js';
 
 /**
@@ -149,6 +150,17 @@ export interface LoanFacts {
   readonly remainingMinor: string;
 }
 
+/** The company provident fund's terms and the employee's membership, as captured (ADR-0100). */
+export interface ProvidentFacts {
+  readonly fundVersion: number;
+  readonly employeeBasisPoints: number;
+  readonly employerBasisPoints: number;
+  readonly base: ProvidentFundBase;
+  readonly memberVersion: number;
+  readonly joinedOn: string;
+  readonly leftOn?: string;
+}
+
 /**
  * One employment's snapshot: four source records, their versions, their digests.
  *
@@ -172,6 +184,8 @@ export interface EmploymentSnapshot {
   readonly loans?: readonly LoanFacts[];
   /** Loans could not be asked: the run must not pay as if nothing were owed. */
   readonly loansUnknown?: true;
+  /** In the company provident fund this period: the fund's terms and the membership (ADR-0100). */
+  readonly provident?: ProvidentFacts;
   readonly capturedAt: Date;
 }
 
@@ -196,7 +210,14 @@ export const snapshotDigest = (snapshot: EmploymentSnapshot): string =>
     ...profileParts(snapshot.statutoryProfiles),
     ...loanParts(snapshot.loans),
     ...unknownLoans(snapshot),
+    ...providentParts(snapshot.provident),
   ]);
+
+/** Appended only when present, as loans are, so older snapshots digest as they did. */
+const providentParts = (provident: ProvidentFacts | undefined): readonly string[] =>
+  provident === undefined
+    ? []
+    : [`provident:${String(provident.fundVersion)}:${String(provident.memberVersion)}`];
 
 /** Appended only when present, as profiles are, so older snapshots digest as they did. */
 const loanParts = (loans: readonly LoanFacts[] | undefined): readonly string[] =>

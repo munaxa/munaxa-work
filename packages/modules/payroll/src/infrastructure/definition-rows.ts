@@ -39,6 +39,7 @@ export interface PayrollGroupRow {
   readonly tax_payable_account: string | null;
   readonly payment_method_code: string;
   readonly overtime_base?: string | null;
+  readonly extra_salaries_per_year?: number | null;
   readonly overtime_paid_from?: Date | string | null;
   readonly active: boolean;
   readonly version: number;
@@ -74,6 +75,9 @@ export const groupState = (row: PayrollGroupRow): PayrollGroupState => ({
   paymentMethodCode: row.payment_method_code,
   ...(isOvertimeBase(row.overtime_base) ? { overtimeBase: row.overtime_base } : {}),
   ...paidFromOf(row.overtime_paid_from),
+  ...(row.extra_salaries_per_year === null || row.extra_salaries_per_year === undefined
+    ? {}
+    : { extraSalariesPerYear: asNumber(row.extra_salaries_per_year) }),
   active: row.active,
   version: asNumber(row.version),
 });
@@ -120,6 +124,7 @@ export const groupValues = (state: PayrollGroupState, tenantId: string): RowValu
   tax_payable_account: orNull(state.taxPayableAccount),
   payment_method_code: state.paymentMethodCode,
   overtime_base: orNull(state.overtimeBase),
+  extra_salaries_per_year: state.extraSalariesPerYear ?? 0,
   active: state.active,
 });
 

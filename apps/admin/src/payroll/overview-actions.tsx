@@ -56,6 +56,9 @@ const lawRows = (main: RunMoney): readonly { readonly key: string; readonly valu
   ...(main.nationalContribution > 0n
     ? [{ key: 'nationalContribution', value: main.nationalContribution }]
     : []),
+  ...(main.employerProvident > 0n
+    ? [{ key: 'employerProvident', value: main.employerProvident }]
+    : []),
 ];
 
 /**

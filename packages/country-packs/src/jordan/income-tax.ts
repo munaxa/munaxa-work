@@ -15,9 +15,7 @@ import type { ExemptionResult } from './exemptions.js';
 import {
   ANNUAL_BRACKETS,
   JOD,
-  MONTHLY_WITHHOLDING_BRACKETS,
   NATIONAL_CONTRIBUTION_ANNUAL,
-  NATIONAL_CONTRIBUTION_MONTHLY,
   type Band,
   type Threshold,
 } from './rules.js';
@@ -74,8 +72,13 @@ const threshold = (baseMinor: bigint, rule: Threshold): bigint =>
 
 export interface WithholdingResult {
   readonly monthlyExemptionMinor: bigint;
-  /** Pay above one twelfth of the exemptions, floored to the dinar. */
+  /** Pay above one twelfth of the exemptions (never below zero). */
   readonly excessMinor: bigint;
+  /** This month's pay × 12 − the year's exemptions, to the fils (Law Art. 11). */
+  readonly annualTaxableMinor: bigint;
+  /** The Article 11 brackets over `annualTaxableMinor`: the year's tax before it is split by 12. */
+  readonly annualIncomeTax: ProgressiveResult;
+  /** This month's withholding: `taxMinor` is one twelfth of the year's tax, rounded to the fils. */
   readonly incomeTax: ProgressiveResult;
   readonly nationalContributionMinor: bigint;
   readonly trace: readonly TraceStep[];
@@ -84,20 +87,24 @@ export interface WithholdingResult {
 }
 
 /**
- * Monthly employer withholding under Instructions No. 2 of 2019, Article 3(أ).
+ * Monthly employer withholding, the way Jordanian payroll accountants work it out (owner decision
+ * 12 Dec 2026, ADR-0100): this month's taxable pay is treated as the pay for a whole year, the
+ * year's exemptions come off, the Article 11 annual brackets apply, and one twelfth is withheld.
  *
- * Not annualised and not cumulative: the instruction withholds on **what is paid this month** above
- * one twelfth of the annual exemptions, using its own monthly table. A bonus paid in a month is
- * added to that month. Over- or under-withholding across the year is settled on the employee's
- * annual return, which is a different calculation (`annualLiability`).
+ * It is still a month's calculation (Instructions No. 2 of 2019, Article 3(أ): what is paid this
+ * month, a bonus added to its month), so it is not cumulative. The only change from the
+ * instruction's own monthly table (`MONTHLY_WITHHOLDING_BRACKETS`, JOD 416 steps) is that the bands
+ * are the law's exact twelfths (5,000 ÷ 12 = 416.667), so twelve equal months withhold exactly the
+ * annual liability instead of a few fils more. The national contribution is the annual 1% above
+ * JOD 200,000, also split by 12.
  */
 export const monthlyWithholding = (
   monthlyTaxablePayMinor: bigint,
   exemptions: ExemptionResult,
   periodDate: string,
 ): WithholdingResult | { readonly blocked: readonly Warning[] } => {
-  const bands = applicable(MONTHLY_WITHHOLDING_BRACKETS, periodDate);
-  const nc = applicable(NATIONAL_CONTRIBUTION_MONTHLY, periodDate);
+  const bands = applicable(ANNUAL_BRACKETS, periodDate);
+  const nc = applicable(NATIONAL_CONTRIBUTION_ANNUAL, periodDate);
 
   if (bands === undefined || nc === undefined) {
     return {
@@ -105,8 +112,8 @@ export const monthlyWithholding = (
         {
           code: 'withholding_rule_missing',
           severity: 'blocking',
-          en: `No verified withholding table in force on ${periodDate}; income tax not withheld.`,
-          ar: `لا يوجد جدول اقتطاع موثق نافذ بتاريخ ${periodDate}؛ لم تُقتطع ضريبة الدخل.`,
+          en: `No verified income tax brackets in force on ${periodDate}; income tax not withheld.`,
+          ar: `لا توجد شرائح ضريبة دخل موثقة نافذة بتاريخ ${periodDate}؛ لم تُقتطع ضريبة الدخل.`,
         },
       ],
     };
@@ -114,19 +121,26 @@ export const monthlyWithholding = (
   if (exemptions.warnings.some((w) => w.severity === 'blocking'))
     return { blocked: exemptions.warnings };
 
+  const annualPay = monthlyTaxablePayMinor * 12n;
+  const annualExemption = exemptions.fullyExempt ? annualPay : exemptions.totalMinor;
   const monthlyExemption = exemptions.fullyExempt
     ? monthlyTaxablePayMinor
     : dividedRounded(exemptions.totalMinor, 12n);
-  const excess = floorTo(monthlyTaxablePayMinor - monthlyExemption, DINAR);
-  const tax = progressive(excess, bands.value);
-  const ncAmount = threshold(excess, nc.value);
+  // Not rounded to the dinar: the accountant's payslips keep the fils (12 Dec 2026, ADR-0100).
+  const annualTaxable = maxOf(0n, annualPay - annualExemption);
+  const annualTax = progressive(annualTaxable, bands.value);
+  const monthlyTax = dividedRounded(annualTax.taxMinor, 12n);
+  const ncAmount = dividedRounded(threshold(annualTaxable, nc.value), 12n);
+  const excess = maxOf(0n, monthlyTaxablePayMinor - monthlyExemption);
 
   const trace = withholdingTrace({
     pay: monthlyTaxablePayMinor,
     exemptions,
+    annualExemption,
     monthlyExemption,
-    excess,
-    tax,
+    annualTaxable,
+    annualTax,
+    monthlyTax,
     ncAmount,
     bandsRuleId: bands.ruleId,
     nc,
@@ -135,7 +149,9 @@ export const monthlyWithholding = (
   return {
     monthlyExemptionMinor: monthlyExemption,
     excessMinor: excess,
-    incomeTax: tax,
+    annualTaxableMinor: annualTaxable,
+    annualIncomeTax: annualTax,
+    incomeTax: { baseMinor: excess, slices: [], taxMinor: monthlyTax },
     nationalContributionMinor: ncAmount,
     trace,
     warnings: exemptions.warnings,
@@ -150,9 +166,11 @@ export const monthlyWithholding = (
 interface WithholdingFigures {
   readonly pay: bigint;
   readonly exemptions: ExemptionResult;
+  readonly annualExemption: bigint;
   readonly monthlyExemption: bigint;
-  readonly excess: bigint;
-  readonly tax: ProgressiveResult;
+  readonly annualTaxable: bigint;
+  readonly annualTax: ProgressiveResult;
+  readonly monthlyTax: bigint;
   readonly ncAmount: bigint;
   readonly bandsRuleId: string;
   readonly nc: Rule<Threshold>;
@@ -163,30 +181,37 @@ const withholdingTrace = (f: WithholdingFigures): TraceStep[] => {
   const trace: TraceStep[] = [
     {
       ruleId: f.exemptions.ruleId ?? f.bandsRuleId,
-      article: 'Instructions Art. 3(أ)',
+      article: 'Law Art. 9; Instructions Art. 3(أ)',
       en: exempt
         ? 'Income fully exempt (Law Art. 4)'
-        : `Monthly exemption = JOD ${fmt(f.exemptions.totalMinor)} ÷ 12 = JOD ${fmt(f.monthlyExemption)}`,
+        : `Exemptions for the year = JOD ${fmt(f.exemptions.totalMinor)} (JOD ${fmt(f.monthlyExemption)} a month)`,
       ar: exempt
         ? 'الدخل معفى بالكامل (المادة 4)'
-        : `الإعفاء الشهري = ${fmt(f.exemptions.totalMinor)} ÷ 12 = ${fmt(f.monthlyExemption)} دينار`,
+        : `إعفاءات السنة = ${fmt(f.exemptions.totalMinor)} دينار (${fmt(f.monthlyExemption)} دينار شهرياً)`,
       amountMinor: f.monthlyExemption,
     },
     {
       ruleId: f.bandsRuleId,
-      article: 'Instructions Art. 3(أ); Law Art. 11 (rounded down to the dinar)',
-      en: `Taxable this month = JOD ${fmt(f.pay)} − ${fmt(f.monthlyExemption)}, rounded down = JOD ${fmt(f.excess)}`,
-      ar: `الخاضع للضريبة هذا الشهر = ${fmt(f.pay)} − ${fmt(f.monthlyExemption)}، مقرباً لأدنى دينار = ${fmt(f.excess)} دينار`,
-      amountMinor: f.excess,
+      article: 'Law Art. 11',
+      en: `Taxable for the year = JOD ${fmt(f.pay)} × 12 − ${fmt(f.annualExemption)} = JOD ${fmt(f.annualTaxable)}`,
+      ar: `الخاضع للضريبة للسنة = ${fmt(f.pay)} × 12 − ${fmt(f.annualExemption)} = ${fmt(f.annualTaxable)} دينار`,
+      amountMinor: f.annualTaxable,
     },
-    ...sliceSteps(f.tax, f.bandsRuleId, 'Instructions Art. 3(أ)'),
+    ...sliceSteps(f.annualTax, f.bandsRuleId, 'Law Art. 11'),
+    {
+      ruleId: f.bandsRuleId,
+      article: 'Instructions Art. 3(أ)',
+      en: `Income tax this month = JOD ${fmt(f.annualTax.taxMinor)} ÷ 12 = JOD ${fmt(f.monthlyTax)}`,
+      ar: `ضريبة الدخل لهذا الشهر = ${fmt(f.annualTax.taxMinor)} ÷ 12 = ${fmt(f.monthlyTax)} دينار`,
+      amountMinor: f.monthlyTax,
+    },
   ];
   if (f.ncAmount > 0n) {
     trace.push({
       ruleId: f.nc.ruleId,
-      article: 'Instructions Art. 3(أ); Law Art. 11',
-      en: `National contribution = 1% × (JOD ${fmt(f.excess)} − ${fmt(f.nc.value.aboveMinor)}) = JOD ${fmt(f.ncAmount)}`,
-      ar: `المساهمة الوطنية = 1% × (${fmt(f.excess)} − ${fmt(f.nc.value.aboveMinor)}) = ${fmt(f.ncAmount)} دينار`,
+      article: 'Law Art. 11',
+      en: `National contribution = 1% × (JOD ${fmt(f.annualTaxable)} − ${fmt(f.nc.value.aboveMinor)}) ÷ 12 = JOD ${fmt(f.ncAmount)}`,
+      ar: `المساهمة الوطنية = 1% × (${fmt(f.annualTaxable)} − ${fmt(f.nc.value.aboveMinor)}) ÷ 12 = ${fmt(f.ncAmount)} دينار`,
       amountMinor: f.ncAmount,
     });
   }

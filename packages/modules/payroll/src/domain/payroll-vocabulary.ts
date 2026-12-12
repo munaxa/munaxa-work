@@ -153,6 +153,16 @@ export const DEDUCTION_SOURCES = [
 ] as const;
 export type DeductionSource = (typeof DEDUCTION_SOURCES)[number];
 
+/**
+ * What the company provident fund's percentage is taken from (ADR-0100): the basic salary only, or
+ * all fixed monthly pay.
+ */
+export const PROVIDENT_FUND_BASES = ['basic', 'fixed_pay'] as const;
+export type ProvidentFundBase = (typeof PROVIDENT_FUND_BASES)[number];
+
+export const isProvidentFundBase = (value: unknown): value is ProvidentFundBase =>
+  typeof value === 'string' && (PROVIDENT_FUND_BASES as readonly string[]).includes(value);
+
 /** How a configured deduction arrives at its amount. Exact integer arithmetic in both cases. */
 export const DEDUCTION_BASES = ['fixed_amount', 'basis_points_of_gross'] as const;
 export type DeductionBasis = (typeof DEDUCTION_BASES)[number];
@@ -296,3 +306,7 @@ export const isDeductionSource = (value: string): value is DeductionSource =>
 
 export const isAdjustmentKind = (value: string): value is AdjustmentKind =>
   (ADJUSTMENT_KINDS as readonly string[]).includes(value);
+
+/** 0 to 12 extra monthly salaries a year (13th, 14th...; ADR-0100). */
+export const isExtraSalaries = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 12;

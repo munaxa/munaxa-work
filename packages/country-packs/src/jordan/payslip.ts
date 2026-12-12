@@ -39,6 +39,8 @@ export interface JordanPayslipInput {
   readonly endOfServiceTaxed?: boolean;
   /** The employment's first day, when known: a joiner's SSC wage is the joining month's. */
   readonly employmentStart?: string;
+  /** Extra monthly salaries a year (13th, 14th): spread over 12 months into a derived SSC wage. */
+  readonly extraSalariesPerYear?: number;
 }
 
 export interface JordanPayslip {

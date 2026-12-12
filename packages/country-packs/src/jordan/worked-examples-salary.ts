@@ -73,16 +73,16 @@ export const SALARY_AND_FAMILY_EXAMPLES: readonly WorkedExample[] = [
     expected: {
       sscEmployeeMinor: fils('112.5'),
       sscEmployerMinor: fils('213.75'),
-      incomeTaxMinor: fils('54.2'),
-      netMinor: fils('1333.3'),
+      incomeTaxMinor: fils('54.167'),
+      netMinor: fils('1333.333'),
     },
     annual: {
       incomeMinor: JOD(18_000),
       liabilityMinor: JOD(650),
-      note: '5,000 × 5% + 4,000 × 10% = 650; twelve months withhold 650.400 because the monthly bands are 416, not 416.667.',
+      note: '5,000 × 5% + 4,000 × 10% = 650; twelve months withhold 650.004 (54.167 × 12, the fils rounding).',
     },
-    en: 'Taxable 750: 416 at 5% (20.800) + 334 at 10% (33.400) = 54.200.',
-    ar: 'الخاضع 750: 416 بنسبة 5% (20.800) + 334 بنسبة 10% (33.400) = 54.200.',
+    en: 'Taxable for the year 1,500 × 12 − 9,000 = 9,000: 5,000 at 5% (250) + 4,000 at 10% (400) = 650; ÷ 12 = 54.167.',
+    ar: 'الخاضع للسنة 1,500 × 12 − 9,000 = 9,000: 5,000 بنسبة 5% (250) + 4,000 بنسبة 10% (400) = 650؛ ÷ 12 = 54.167.',
     authoritative: true,
   },
   {
@@ -93,16 +93,16 @@ export const SALARY_AND_FAMILY_EXAMPLES: readonly WorkedExample[] = [
     expected: {
       sscEmployeeMinor: JOD(150),
       sscEmployerMinor: JOD(285),
-      incomeTaxMinor: fils('125.2'),
-      netMinor: fils('1724.8'),
+      incomeTaxMinor: JOD(125),
+      netMinor: JOD(1_725),
     },
     annual: {
       incomeMinor: JOD(24_000),
       liabilityMinor: JOD(1_500),
-      note: '250 + 500 + 750 = 1,500 vs 1,502.400 withheld.',
+      note: '250 + 500 + 750 = 1,500, exactly what twelve months withhold.',
     },
-    en: 'Taxable 1,250: 20.800 + 41.600 + 62.400 + 2 × 20% (0.400) = 125.200.',
-    ar: 'الخاضع 1,250: 20.800 + 41.600 + 62.400 + 2 × 20% (0.400) = 125.200.',
+    en: 'Taxable for the year 24,000 − 9,000 = 15,000: 250 + 500 + 750 = 1,500; ÷ 12 = 125.000.',
+    ar: 'الخاضع للسنة 24,000 − 9,000 = 15,000: 250 + 500 + 750 = 1,500؛ ÷ 12 = 125.000.',
     authoritative: true,
   },
   {
@@ -113,7 +113,7 @@ export const SALARY_AND_FAMILY_EXAMPLES: readonly WorkedExample[] = [
     input: salary(2_000, family()),
     expected: {
       monthlyExemptionMinor: JOD(1_500),
-      incomeTaxMinor: fils('29.2'),
+      incomeTaxMinor: fils('29.167'),
       sscEmployeeMinor: JOD(150),
     },
     annual: {
@@ -121,8 +121,8 @@ export const SALARY_AND_FAMILY_EXAMPLES: readonly WorkedExample[] = [
       liabilityMinor: JOD(350),
       note: '24,000 − 18,000 = 6,000: 250 + 100.',
     },
-    en: 'Personal 9,000 + dependants 9,000 = 18,000 a year (1,500 a month). Taxable 500: 20.800 + 8.400.',
-    ar: 'إعفاء شخصي 9,000 + معالين 9,000 = 18,000 سنوياً (1,500 شهرياً). الخاضع 500: 20.800 + 8.400.',
+    en: 'Personal 9,000 + dependants 9,000 = 18,000 a year (1,500 a month). Taxable for the year 6,000: 250 + 100 = 350; ÷ 12 = 29.167.',
+    ar: 'إعفاء شخصي 9,000 + معالين 9,000 = 18,000 سنوياً (1,500 شهرياً). الخاضع للسنة 6,000: 250 + 100 = 350؛ ÷ 12 = 29.167.',
     authoritative: true,
   },
   {
@@ -141,8 +141,8 @@ export const SALARY_AND_FAMILY_EXAMPLES: readonly WorkedExample[] = [
       }),
     ),
     expected: { monthlyExemptionMinor: JOD(1_750), incomeTaxMinor: fils('12.5') },
-    en: '9,000 + 9,000 + 1,000 + 1,000 + 1,000 = 21,000 (1,750 a month). Taxable 250 at 5%.',
-    ar: '9,000 + 9,000 + 1,000 + 1,000 + 1,000 = 21,000 (1,750 شهرياً). الخاضع 250 بنسبة 5%.',
+    en: '9,000 + 9,000 + 1,000 + 1,000 + 1,000 = 21,000 (1,750 a month). Taxable for the year 3,000 at 5% = 150; ÷ 12 = 12.500.',
+    ar: '9,000 + 9,000 + 1,000 + 1,000 + 1,000 = 21,000 (1,750 شهرياً). الخاضع للسنة 3,000 بنسبة 5% = 150؛ ÷ 12 = 12.500.',
     authoritative: true,
   },
   {
@@ -170,8 +170,8 @@ export const SALARY_AND_FAMILY_EXAMPLES: readonly WorkedExample[] = [
       liabilityMinor: JOD(450),
       note: '30,000 − 23,000 = 7,000: 250 + 200.',
     },
-    en: 'Total 23,000, the Article 9 maximum. Taxable 583.333, rounded down to 583: 20.800 + 16.700.',
-    ar: 'المجموع 23,000 وهو الحد الأعلى للمادة 9. الخاضع 583.333 مقرباً إلى 583: 20.800 + 16.700.',
+    en: 'Total 23,000, the Article 9 maximum. Taxable for the year 7,000: 250 + 200 = 450; ÷ 12 = 37.500.',
+    ar: 'المجموع 23,000 وهو الحد الأعلى للمادة 9. الخاضع للسنة 7,000: 250 + 200 = 450؛ ÷ 12 = 37.500.',
     authoritative: true,
   },
 ];

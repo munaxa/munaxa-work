@@ -35,6 +35,12 @@ export type {
   BankAccountView,
   BankAccountVersionView,
 } from './views.js';
+export type {
+  ProvidentFundTermsView,
+  ProvidentFundView,
+  ProvidentLineDetailView,
+  ProvidentMemberView,
+} from './provident-views.js';
 
 export type { MoneyAmountView } from '../domain/money-amount.js';
 

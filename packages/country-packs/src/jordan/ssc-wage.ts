@@ -20,6 +20,8 @@ export interface SscWageInput {
   readonly profile: JordanEmployeeProfile;
   /** The employment's first day, when known: a joiner's SSC wage is the joining month's. */
   readonly employmentStart?: string;
+  /** Extra monthly salaries a year the company pays (13th, 14th); 0 or absent for none. */
+  readonly extraSalariesPerYear?: number;
 }
 
 export interface SscWage {
@@ -94,7 +96,12 @@ const derived = (input: SscWageInput, year: number, warnings: Warning[]): SscWag
     }
   }
 
-  const wage = sumOf(others.map((part) => part.line.fullMonthAmountMinor)) + carUseMinor;
+  const extra = extraSalaryShare(input, others);
+  if (extra !== undefined) steps.push(extra.step);
+  const wage =
+    sumOf(others.map((part) => part.line.fullMonthAmountMinor)) +
+    carUseMinor +
+    (extra?.amountMinor ?? 0n);
   const since = referenceDate(input, year);
   // By month: an amount that took effect within the reference month is that month's wage.
   const changed = others.some(
@@ -111,6 +118,37 @@ const derived = (input: SscWageInput, year: number, warnings: Warning[]): SscWag
     amountMinor: wage,
   });
   return { wageMinor: wage, steps };
+};
+
+/**
+ * A 13th (or 14th...) salary spread over the year (owner, 12 Dec 2026; ADR-0100): the company's
+ * accountant reports basic × (12 + extra) / 12 as the monthly wage, so each month carries a twelfth
+ * of every extra salary. Taken on the basic salary only, rounded half-up to the fils.
+ */
+const extraSalaryShare = (
+  input: SscWageInput,
+  parts: readonly { readonly cls: { readonly code: string }; readonly line: WageComponent }[],
+): { readonly amountMinor: bigint; readonly step: TraceStep } | undefined => {
+  const extra = input.extraSalariesPerYear ?? 0;
+  if (extra <= 0) return undefined;
+  const basic = sumOf(
+    parts
+      .filter((part) => part.cls.code === 'jo.basic')
+      .map((part) => part.line.fullMonthAmountMinor),
+  );
+  if (basic === 0n) return undefined;
+  const numerator = basic * BigInt(extra);
+  const amountMinor = (numerator * 2n + 12n) / 24n;
+  return {
+    amountMinor,
+    step: {
+      ruleId: 'JO-SSC-034',
+      article: 'Coverage Bylaw Art. 14 (company practice, ADR-0100)',
+      en: `${extra} extra salary(ies) a year spread over 12 months: JOD ${fmt(basic)} × ${extra} ÷ 12 = JOD ${fmt(amountMinor)}`,
+      ar: `${extra} راتب إضافي سنوياً موزع على 12 شهراً: ${fmt(basic)} × ${extra} ÷ 12 = ${fmt(amountMinor)} دينار`,
+      amountMinor,
+    },
+  };
 };
 
 /** The first day of January, or of the joining month for someone who joined this year. */

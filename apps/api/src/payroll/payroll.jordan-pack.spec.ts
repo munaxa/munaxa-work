@@ -99,7 +99,7 @@ describe('Jordan pack in the payroll calculation', () => {
       ],
     });
     const tax = outcome.ok ? outcome.value.results[0]?.deductions[1] : undefined;
-    expect(tax?.detail.statutory?.explanationEn).toContain('Monthly exemption');
+    expect(tax?.detail.statutory?.explanationEn).toContain('Exemptions for the year');
   });
 
   it('leaves a non-Jordanian entity untouched', () => {

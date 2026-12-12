@@ -24,6 +24,7 @@ import { PostgresRunRepository } from './run.repository.js';
 import { PostgresSnapshotRepository } from './snapshot.repository.js';
 import { PostgresStatutoryProfileRepository } from './statutory-profile.repository.js';
 import { PostgresBankAccountRepository } from './bank-account.repository.js';
+import { PostgresProvidentFundRepository } from './provident-fund.repository.js';
 import { PostgresCompanyLogoRepository } from './company-logo.repository.js';
 import { loanRepayments, loansMovedSinceCapture, loansOnRun } from './loan-repayments.query.js';
 import { PostgresReviewItemsQuery } from './review-items.query.js';
@@ -58,5 +59,6 @@ export const postgresPayrollStores = (): PayrollStores => ({
     loansOnRun,
   },
   bankAccounts: new PostgresBankAccountRepository(),
+  providentFunds: new PostgresProvidentFundRepository(),
   reviews: new PostgresReviewItemsQuery(),
 });

@@ -8212,6 +8212,28 @@
         "tags": ["payroll"]
       }
     },
+    "/api/v1/payroll/employments/{employmentId}/provident-fund": {
+      "put": {
+        "operationId": "PayrollProvidentFundController_member_v1",
+        "parameters": [
+          { "name": "employmentId", "required": true, "in": "path", "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/RecordProvidentMemberBody" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "" },
+          "403": { "description": "The caller lacks the permission the operation requires." }
+        },
+        "summary": "Add an employee to the provident fund, or record that they left it",
+        "tags": ["payroll"]
+      }
+    },
     "/api/v1/payroll/employments/{employmentId}/statutory-profiles/{countryCode}": {
       "get": {
         "operationId": "PayrollStatutoryProfileController_read_v1",
@@ -8314,6 +8336,33 @@
         "tags": ["payroll"]
       }
     },
+    "/api/v1/payroll/groups/{payrollGroupId}/extra-salaries": {
+      "patch": {
+        "operationId": "PayrollGroupAccountsController_amendGroupExtraSalaries_v1",
+        "parameters": [
+          {
+            "name": "payrollGroupId",
+            "required": true,
+            "in": "path",
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/AmendGroupExtraSalariesBody" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "" },
+          "403": { "description": "The caller lacks the permission the operation requires." }
+        },
+        "summary": "Set how many extra monthly salaries (13th, 14th) the company pays a year",
+        "tags": ["payroll"]
+      }
+    },
     "/api/v1/payroll/groups/{payrollGroupId}/overtime": {
       "patch": {
         "operationId": "PayrollGroupAccountsController_amendGroupOvertime_v1",
@@ -8393,6 +8442,36 @@
           "403": { "description": "The caller lacks the permission the operation requires." }
         },
         "summary": "Move a period through its lifecycle",
+        "tags": ["payroll"]
+      }
+    },
+    "/api/v1/payroll/provident-fund": {
+      "get": {
+        "operationId": "PayrollProvidentFundController_read_v1",
+        "parameters": [],
+        "responses": {
+          "200": { "description": "Empty terms until the fund is set up." },
+          "403": { "description": "The caller lacks the permission the operation requires." }
+        },
+        "summary": "The company provident fund: its terms, newest first, and its members",
+        "tags": ["payroll"]
+      },
+      "put": {
+        "operationId": "PayrollProvidentFundController_record_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/RecordProvidentFundBody" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "" },
+          "403": { "description": "The caller lacks the permission the operation requires." }
+        },
+        "summary": "Set the provident fund’s terms from a date (a new version)",
         "tags": ["payroll"]
       }
     },
@@ -12466,6 +12545,14 @@
         },
         "required": ["expectedVersion"]
       },
+      "AmendGroupExtraSalariesBody": {
+        "type": "object",
+        "properties": {
+          "expectedVersion": { "type": "number" },
+          "extraSalariesPerYear": { "type": "number", "minimum": 0, "maximum": 12, "example": 1 }
+        },
+        "required": ["expectedVersion", "extraSalariesPerYear"]
+      },
       "AmendGroupOvertimeBody": {
         "type": "object",
         "properties": {
@@ -16301,6 +16388,26 @@
           "keyResultId": { "type": "string" }
         },
         "required": ["expectedVersion", "progressBasisPoints"]
+      },
+      "RecordProvidentFundBody": {
+        "type": "object",
+        "properties": {
+          "employeeBasisPoints": { "type": "number", "example": 200 },
+          "employerBasisPoints": { "type": "number", "example": 200 },
+          "base": { "type": "string", "enum": ["basic", "fixed_pay"] },
+          "effectiveFrom": { "type": "string", "example": "2026-01-01" },
+          "expectedVersion": { "type": "number" }
+        },
+        "required": ["employeeBasisPoints", "employerBasisPoints", "base", "effectiveFrom"]
+      },
+      "RecordProvidentMemberBody": {
+        "type": "object",
+        "properties": {
+          "joinedOn": { "type": "string", "example": "2026-01-01" },
+          "leftOn": { "type": "string", "example": "2026-12-31" },
+          "expectedVersion": { "type": "number" }
+        },
+        "required": ["joinedOn"]
       },
       "RecordReadinessBody": {
         "type": "object",

@@ -4,6 +4,7 @@ import { deductionsFor, totalOf, type DeductionDefinitionState } from './deducti
 import { earningsFor, grossOf } from './earnings.js';
 import { minus, type MoneyAmount } from './money-amount.js';
 import { loanLines, withinNetPay } from './loan-deductions.js';
+import { providentLine } from './provident-fund.js';
 import type { DeductionLine, EarningLine, PayrollResultState } from './payroll-lines.js';
 import { accept, refuse, type PayrollResult } from './payroll-rejection.js';
 import {
@@ -36,6 +37,8 @@ export interface CalculationPolicy extends ProrationPolicy {
   readonly countryCode?: string;
   /** The pay group's overtime base, for the country pack (8 Dec 2026). */
   readonly overtimeBase?: string;
+  /** Extra monthly salaries a year the pay group pays (13th, 14th), for the country pack. */
+  readonly extraSalariesPerYear?: number;
 }
 
 export interface CalculationRequest {
@@ -165,11 +168,27 @@ const calculateBlock = (
 
   if (!deductions.ok) return deductions;
 
+  const provident = providentLine(
+    {
+      employmentId: request.snapshot.employmentId,
+      identifier: (sequence) => request.identifier(`deduction:${block.currencyCode}`, sequence),
+    },
+    { block, earnings: earnings.value, gross, provident: request.snapshot.provident },
+    deductions.value.length,
+  );
+
+  if (!provident.ok) return provident;
+
+  const configured = [
+    ...deductions.value,
+    ...(provident.value === undefined ? [] : [provident.value]),
+  ];
+
   return withCountryRules(
     request,
     block,
     earnings.value,
-    [...deductions.value, ...loansFor(request, gross, deductions.value.length)],
+    [...configured, ...loansFor(request, gross, configured.length)],
     gross,
   );
 };
@@ -225,6 +244,9 @@ const withCountryRules = (
     ...(request.policy.overtimeBase === undefined
       ? {}
       : { overtimeBase: request.policy.overtimeBase }),
+    ...(request.policy.extraSalariesPerYear === undefined
+      ? {}
+      : { extraSalariesPerYear: request.policy.extraSalariesPerYear }),
   });
 
   if (!applied.ok) return applied;

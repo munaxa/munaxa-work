@@ -20,7 +20,9 @@ import type { AccountingDirection } from './payroll-vocabulary.js';
 export const ACCOUNTING_PURPOSES = [
   'gross_pay',
   'employer_social_security',
+  'employer_provident_fund',
   'social_security_payable',
+  'provident_fund_payable',
   'income_tax_payable',
   'other_deductions',
   'net_pay',
@@ -104,7 +106,8 @@ export interface AccountingRequest {
  * One result, as a balanced journal an accountant can post (8 Dec 2026).
  *
  * Debits: gross pay to the expense account, and the employer's own Social Security share to the
- * employer-cost account, each split across the cost allocation. Credits: the employee's Social
+ * employer-cost account, each split across the cost allocation, and so the company's provident fund
+ * share (ADR-0100), whose two shares are credited together to the provident fund payable. Credits: the employee's Social
  * Security and the employer's share to the Social Security payable; income tax and the national
  * contribution to the tax payable; every other deduction to the deduction account; net pay to the
  * payable account. Debits equal credits by construction (gross = deductions + net, and the employer
@@ -121,46 +124,37 @@ export const accountingFor = (
 
   const result = request.result;
   const lines: AccountingLine[] = [];
-  const add = (
-    direction: AccountingDirection,
-    accountReference: string,
-    amount: MoneyAmount,
-    purpose: AccountingPurpose,
-    allocation?: CostAllocation,
-  ): void => {
-    lines.push({
-      accountingLineId: request.identifier(lines.length),
-      payrollRunId: result.payrollRunId,
-      employmentId: result.employmentId,
-      direction,
-      accountReference,
-      ...(allocation === undefined ? {} : { costCenterId: allocation.costCenterId }),
-      ...(allocation?.unitId === undefined ? {} : { unitId: allocation.unitId }),
-      amount,
-      sourceReference: result.payrollResultId,
-      journalReference: request.journalReference,
-      purpose,
-    });
-  };
+  const add = writerFor(request, lines);
 
   const weights = request.allocations.map((allocation) => allocation.basisPoints);
-  const split = allocated(result.gross, weights);
-  if (!split.ok) return split;
-  request.allocations.forEach((allocation, index) => {
-    const amount = split.value[index] ?? { ...result.gross, amountMinor: 0n };
-    add('debit', request.expenseAccount, amount, 'gross_pay', allocation);
-  });
+  const debitSplit = (
+    minor: bigint,
+    account: string,
+    purpose: AccountingPurpose,
+  ): PayrollResult<undefined> => {
+    const whole = { ...result.gross, amountMinor: minor };
+    const split = allocated(whole, weights);
+    if (!split.ok) return split;
+    request.allocations.forEach((allocation, index) => {
+      const amount = split.value[index] ?? { ...whole, amountMinor: 0n };
+      if (amount.amountMinor === 0n && purpose !== 'gross_pay') return;
+      add('debit', account, amount, purpose, allocation);
+    });
+    return accept(undefined);
+  };
 
   const liabilities = liabilitiesOf(result);
-  const employer = { ...result.gross, amountMinor: liabilities.employerSocialSecurity };
-  const employerSplit = allocated(employer, weights);
-  if (!employerSplit.ok) return employerSplit;
-  request.allocations.forEach((allocation, index) => {
-    const amount = employerSplit.value[index] ?? { ...employer, amountMinor: 0n };
-    if (amount.amountMinor === 0n) return;
-    const account = request.employerCostAccount ?? request.expenseAccount;
-    add('debit', account, amount, 'employer_social_security', allocation);
-  });
+  const employerAccount = request.employerCostAccount ?? request.expenseAccount;
+  // Gross pay, then the company's own shares on top of the salary: Social Security and, since
+  // ADR-0100, the provident fund.
+  for (const [minor, account, purpose] of [
+    [result.gross.amountMinor, request.expenseAccount, 'gross_pay'],
+    [liabilities.employerSocialSecurity, employerAccount, 'employer_social_security'],
+    [liabilities.employerProvident, employerAccount, 'employer_provident_fund'],
+  ] as const) {
+    const booked = debitSplit(minor, account, purpose);
+    if (!booked.ok) return booked;
+  }
 
   const credit = (minor: bigint, account: string, purpose: AccountingPurpose): void => {
     if (minor > 0n) add('credit', account, { ...result.gross, amountMinor: minor }, purpose);
@@ -173,16 +167,50 @@ export const accountingFor = (
     'social_security_payable',
   );
   credit(liabilities.incomeTax, request.taxPayableAccount ?? deductions, 'income_tax_payable');
+  credit(
+    liabilities.employeeProvident + liabilities.employerProvident,
+    deductions,
+    'provident_fund_payable',
+  );
   credit(liabilities.other, deductions, 'other_deductions');
   add('credit', request.payableAccount, result.net, 'net_pay');
 
   return accept(lines);
 };
 
+type Add = (
+  direction: AccountingDirection,
+  accountReference: string,
+  amount: MoneyAmount,
+  purpose: AccountingPurpose,
+  allocation?: CostAllocation,
+) => void;
+
+/** Appends one accounting line of this result to `lines`. */
+const writerFor =
+  (request: AccountingRequest, lines: AccountingLine[]): Add =>
+  (direction, accountReference, amount, purpose, allocation) => {
+    lines.push({
+      accountingLineId: request.identifier(lines.length),
+      payrollRunId: request.result.payrollRunId,
+      employmentId: request.result.employmentId,
+      direction,
+      accountReference,
+      ...(allocation === undefined ? {} : { costCenterId: allocation.costCenterId }),
+      ...(allocation?.unitId === undefined ? {} : { unitId: allocation.unitId }),
+      amount,
+      sourceReference: request.result.payrollResultId,
+      journalReference: request.journalReference,
+      purpose,
+    });
+  };
+
 interface Liabilities {
   readonly employeeSocialSecurity: bigint;
   readonly employerSocialSecurity: bigint;
   readonly incomeTax: bigint;
+  readonly employeeProvident: bigint;
+  readonly employerProvident: bigint;
   readonly other: bigint;
 }
 
@@ -197,9 +225,17 @@ const liabilitiesOf = (result: PayrollResultState): Liabilities => {
   let employeeSocialSecurity = 0n;
   let employerSocialSecurity = 0n;
   let incomeTax = 0n;
+  let employeeProvident = 0n;
+  let employerProvident = 0n;
   let other = 0n;
 
   for (const line of result.deductions) {
+    const provident = line.detail.provident;
+    if (provident !== undefined) {
+      employeeProvident += line.amount.amountMinor;
+      employerProvident += BigInt(provident.employerContributionMinor);
+      continue;
+    }
     const statutory = line.detail.statutory;
     if (line.deductionSource !== 'statutory' || statutory === undefined) {
       other += line.amount.amountMinor;
@@ -216,7 +252,14 @@ const liabilitiesOf = (result: PayrollResultState): Liabilities => {
     }
   }
 
-  return { employeeSocialSecurity, employerSocialSecurity, incomeTax, other };
+  return {
+    employeeSocialSecurity,
+    employerSocialSecurity,
+    incomeTax,
+    employeeProvident,
+    employerProvident,
+    other,
+  };
 };
 
 /**

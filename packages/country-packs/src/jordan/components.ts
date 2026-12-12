@@ -59,6 +59,19 @@ export const COMPONENT_CLASSES: readonly ComponentClass[] = [
       '(use jo.meal_in_kind).',
   },
   {
+    code: 'jo.site_allowance',
+    label: 'Site or work-location allowance (outside Social Security)',
+    labelAr: 'بدل موقع أو مكان عمل (خارج الضمان الاجتماعي)',
+    tax: 'taxable',
+    ssc: 'excluded',
+    taxReference: TAXABLE,
+    sscReference: `${SSC_TESTS}: not general to the grade or not continuous`,
+    conditions:
+      'Owner decision 12 Dec 2026 (ADR-0100), as the company accountant applies it: paid only while the employee works ' +
+      'at a site, so it fails the general or continuous test and is left out of the contribution wage. Taxed like any ' +
+      'allowance. An allowance paid to everyone in the grade every month is jo.fixed_allowance.',
+  },
+  {
     code: 'jo.fixed_incentive',
     label: 'Fixed monthly incentive or bonus',
     labelAr: 'حافز أو مكافأة شهرية ثابتة',

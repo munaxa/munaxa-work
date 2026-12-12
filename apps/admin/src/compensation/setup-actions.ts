@@ -5,6 +5,8 @@ import { backOf, text } from '../shell/form-data';
 import { finish, refuse } from '../shell/form-result';
 import { exponentOf, isCurrencyCode, minorUnits } from '../payroll/currency';
 
+import { ALLOWANCE_TREATMENTS } from './allowance-treatments';
+
 /**
  * Pay setup for a new company (new-customer walkthrough E16, 2 Dec 2026). Before these, Compensation
  * had no way in the app to add a plan, a component or a salary, so no payroll could ever be
@@ -95,5 +97,41 @@ export const assignSalary = async (form: FormData): Promise<void> => {
     }),
     backOf(form),
     'admin.result.salaryAssigned',
+  );
+};
+
+const ALLOWANCE_CODE = /^[a-z][a-z0-9_-]{1,39}$/;
+
+/**
+ * "Add an allowance" (owner, 12 Dec 2026): a monthly fixed allowance such as a site allowance,
+ * published at once so a salary can be given in it. Its treatment decides tax and Social Security.
+ */
+export const defineAllowance = async (form: FormData): Promise<void> => {
+  const back = backOf(form);
+  const code = text(form, 'code').trim().toLowerCase();
+  const en = text(form, 'nameEn').trim();
+  const ar = text(form, 'nameAr').trim();
+  const treatment = text(form, 'treatment');
+  if (!ALLOWANCE_CODE.test(code)) return refuse(back, 'admin.allowance.invalid.code');
+  if (en === '' || ar === '') return refuse(back, 'admin.allowance.invalid.name');
+  if (!(ALLOWANCE_TREATMENTS as readonly string[]).includes(treatment)) {
+    return refuse(back, 'admin.allowance.invalid.treatment');
+  }
+  const component = await apiSend<ComponentDefined>('POST', '/compensation/components', {
+    code,
+    name: { en, ar },
+    kind: 'allowance',
+    calculationBasis: 'fixed_amount',
+    roundingMode: 'half-up',
+    payrollTreatmentCode: treatment,
+  });
+  const componentId = component.kind === 'ok' ? component.value?.componentId : undefined;
+  if (componentId === undefined) return finish(component, back, 'admin.result.allowanceDefined');
+  return finish(
+    await apiSend('POST', `/compensation/components/${componentId}/publication`, {
+      expectedVersion: 1,
+    }),
+    back,
+    'admin.result.allowanceDefined',
   );
 };

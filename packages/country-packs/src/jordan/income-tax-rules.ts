@@ -90,7 +90,9 @@ export const MONTHLY_WITHHOLDING_BRACKETS: readonly Rule<readonly Band[]>[] = [
     configurable: true,
     notes:
       'The instruction uses JOD 416 steps (416 × 12 = 4,992, not 5,000), so twelve months of withholding can differ ' +
-      'slightly from the annual liability under Article 11. The difference is settled on the annual return, not by the employer.',
+      'slightly from the annual liability under Article 11. Since 12 Dec 2026 (owner decision, ADR-0100) the engine ' +
+      'withholds by the annual brackets ÷ 12 instead, as Jordanian payroll accountants do; this table is kept as the ' +
+      "instruction's reference and is no longer applied.",
     value: [
       { upToMinor: JOD(416), basisPoints: 500n },
       { upToMinor: JOD(832), basisPoints: 1_000n },
@@ -146,8 +148,8 @@ export const NATIONAL_CONTRIBUTION_MONTHLY: readonly Rule<Threshold>[] = [
     requiresDocumentation: false,
     configurable: true,
     notes:
-      'The instruction states the JOD 16,666 monthly threshold. Applied here to the same base as the income tax ' +
-      '(pay above the monthly exemptions), matching Article 11 which levies it on taxable income; confirm the base.',
+      'The instruction states the JOD 16,666 monthly threshold. Since 12 Dec 2026 (ADR-0100) the engine withholds ' +
+      "one twelfth of the annual 1% above JOD 200,000 instead; kept as the instruction's reference, no longer applied.",
     value: { aboveMinor: JOD(16_666), basisPoints: 100n },
   },
 ];

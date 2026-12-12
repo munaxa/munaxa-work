@@ -51,6 +51,11 @@ import {
   uploadCompanyLogoHandler,
 } from './company-logo.use-case.js';
 import { readBankAccountHandler, recordBankAccountHandler } from './bank-account.use-case.js';
+import {
+  readProvidentFundHandler,
+  recordProvidentFundHandler,
+  recordProvidentMemberHandler,
+} from './provident-fund.use-case.js';
 import { readLoanRepaymentsHandler } from './loan-repayment-queries.js';
 import { readMyPayslipDocumentHandler, readPayslipDocumentHandler } from './payslip-document.js';
 
@@ -109,6 +114,8 @@ const commandsOf = (
 
     // Employees' bank accounts for the transfer list, one version per change (ADR-0096).
     recordBankAccountHandler(dependencies),
+    recordProvidentFundHandler(dependencies),
+    recordProvidentMemberHandler(dependencies),
 
     // The company logo printed on payslips.
     uploadCompanyLogoHandler(dependencies),
@@ -155,4 +162,5 @@ const queriesOf = (dependencies: PayrollDependencies): readonly QueryHandler<Que
     // A named employee's statutory facts, behind `payroll.read-result` like their pay.
     readStatutoryProfileHandler(dependencies),
     readBankAccountHandler(dependencies),
+    readProvidentFundHandler(dependencies),
   ] as readonly QueryHandler<Query, unknown>[];

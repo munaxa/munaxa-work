@@ -99,6 +99,7 @@ export interface AmendPayrollGroupCommand extends Command {
   readonly taxPayableAccount?: string;
   readonly paymentMethodCode?: string;
   readonly overtimeBase?: string;
+  readonly extraSalariesPerYear?: number;
   readonly expectedVersion: number;
 }
 

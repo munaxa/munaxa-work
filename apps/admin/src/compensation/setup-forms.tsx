@@ -4,6 +4,7 @@ import type { CompensationComponentView, CompensationPlanView } from '@work/comp
 import { FieldRow, FormCard, SelectInput, TextInput, type Choice } from '../shell/form-kit';
 import { holds, type SessionProfile } from '../shell/session-profile';
 
+import { AllowanceForm, salaryElements } from './allowance-form';
 import { assignSalary, setUpPay } from './setup-actions';
 
 type Translate = (key: string) => string;
@@ -105,6 +106,7 @@ export const SalaryForm = ({
 }): ReactNode => {
   const { plan, basic } = payBasis(plans, components);
   if (plan === undefined || basic === undefined || !holds(profile, SALARY_MANAGE)) return null;
+  const elements = salaryElements(components);
   return (
     <FormCard
       title={t('admin.salary.title')}
@@ -113,7 +115,20 @@ export const SalaryForm = ({
       back={`/compensation?lang=${language}`}
       submitLabel={t('admin.salary.submit')}
     >
-      <input type="hidden" name="componentId" value={basic.componentId} />
+      {elements.length > 1 ? (
+        <SelectInput
+          name="componentId"
+          label={t('admin.salary.element')}
+          choices={elements.map((one) => ({
+            value: one.componentId,
+            label: language === 'ar' ? one.name.ar : one.name.en,
+          }))}
+          defaultValue={basic.componentId}
+          required
+        />
+      ) : (
+        <input type="hidden" name="componentId" value={basic.componentId} />
+      )}
       <input type="hidden" name="currencyCode" value={plan.defaultCurrencyCode} />
       <SelectInput name="employmentId" label={t('admin.salary.job')} choices={jobs} required />
       <FieldRow>
@@ -141,6 +156,7 @@ export const PaySetup = (props: {
 }): ReactNode => (
   <>
     <PaySetupCard {...props} />
+    <AllowanceForm {...props} />
     <SalaryForm {...props} />
   </>
 );

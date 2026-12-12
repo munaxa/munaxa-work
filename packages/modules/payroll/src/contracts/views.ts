@@ -1,4 +1,5 @@
 import type { MoneyAmountView } from '../domain/money-amount.js';
+import type { ProvidentLineDetailView } from './provident-views.js';
 
 /**
  * The views Payroll publishes.
@@ -47,6 +48,8 @@ export interface PayrollGroupView {
   };
   /** Which pay an overtime hour is priced from: `fixed_pay` (the default) or `basic`. */
   readonly overtimeBase: string;
+  /** Extra monthly salaries a year (1 = a 13th salary); 0 for none. */
+  readonly extraSalariesPerYear: number;
   /** The day payroll began paying this group's overtime; work before it was settled by hand. */
   readonly overtimePaidFrom?: string;
   readonly active: boolean;
@@ -122,6 +125,8 @@ export interface PayrollRunView {
 
 /** What produced a figure: the basis, the fraction, the rounding, and a pack's own source code. */
 export interface CalculationDetailView {
+  /** A provident fund share (ADR-0100). */
+  readonly provident?: ProvidentLineDetailView;
   /** A loan or advance repayment: which loan, and what was owed when the run was captured. */
   readonly loan?: {
     readonly loanId: string;

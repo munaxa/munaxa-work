@@ -4,6 +4,7 @@ import { accept, refuse, type PayrollResult } from './payroll-rejection.js';
 import {
   isCode,
   isCurrencyCode,
+  isExtraSalaries,
   isPayFrequency,
   isProrationBasis,
   isRoundingMode,
@@ -70,6 +71,12 @@ export interface PayrollGroupState {
    * pay for work, or the basic salary alone. Absent means `fixed_pay`. The country pack reads it.
    */
   readonly overtimeBase?: OvertimeBase;
+  /**
+   * Extra monthly salaries the company pays a year: 1 for a 13th salary, 2 for a 13th and 14th
+   * (owner, 12 Dec 2026). Absent means none. The country pack adds them, spread over twelve
+   * months, to a Social Security wage it works out from the basic salary (ADR-0100).
+   */
+  readonly extraSalariesPerYear?: number;
   /**
    * The day this group began paying overtime through payroll (review N-1): claims for work before
    * it were settled by hand and stay outside payroll. Set by the database, never by the app;
@@ -221,8 +228,19 @@ export interface AmendPayrollGroup {
   readonly taxPayableAccount?: string;
   readonly paymentMethodCode?: string;
   readonly overtimeBase?: string;
+  readonly extraSalariesPerYear?: number;
   readonly expectedVersion: number;
 }
+
+const checkedPaySettings = (command: AmendPayrollGroup): PayrollResult<true> => {
+  if (command.overtimeBase !== undefined && !isOvertimeBase(command.overtimeBase)) {
+    return refuse('overtime_base_unknown', { overtimeBase: command.overtimeBase });
+  }
+  const extra = command.extraSalariesPerYear;
+  return extra === undefined || isExtraSalaries(extra)
+    ? accept(true)
+    : refuse('extra_salaries_invalid');
+};
 
 export const amendPayrollGroup = (
   state: PayrollGroupState,
@@ -237,9 +255,8 @@ export const amendPayrollGroup = (
   }
   const accounts = checkedAccounts(command);
   if (!accounts.ok) return accounts;
-  if (command.overtimeBase !== undefined && !isOvertimeBase(command.overtimeBase)) {
-    return refuse('overtime_base_unknown', { overtimeBase: command.overtimeBase });
-  }
+  const settings = checkedPaySettings(command);
+  if (!settings.ok) return settings;
 
   return accept({
     ...withoutClearedAccounts(state, command),
@@ -263,6 +280,9 @@ const supplied = (command: AmendPayrollGroup): Partial<PayrollGroupState> => ({
   ...(command.eligibilityRule === undefined ? {} : { eligibilityRule: command.eligibilityRule }),
   ...(command.active === undefined ? {} : { active: command.active }),
   ...(isOvertimeBase(command.overtimeBase) ? { overtimeBase: command.overtimeBase } : {}),
+  ...(isExtraSalaries(command.extraSalariesPerYear)
+    ? { extraSalariesPerYear: command.extraSalariesPerYear }
+    : {}),
 });
 
 /**

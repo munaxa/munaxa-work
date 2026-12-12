@@ -41,6 +41,8 @@ export interface CountryRuleInput {
   readonly gross: MoneyAmount;
   /** Which pay an overtime hour is priced from: the pay group's setting, when it has one. */
   readonly overtimeBase?: string;
+  /** Extra monthly salaries a year the pay group pays (13th, 14th): 0 or absent for none. */
+  readonly extraSalariesPerYear?: number;
 }
 
 /** A line a pack asks for, before the engine gives it an identifier and a sequence. */

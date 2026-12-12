@@ -797,7 +797,11 @@
       "announcementSaved": "The draft is saved.",
       "announcementScheduled": "The announcement is scheduled.",
       "announcementSent": "The announcement is sent.",
-      "announcementWithdrawn": "The announcement is withdrawn."
+      "announcementWithdrawn": "The announcement is withdrawn.",
+      "providentFundSaved": "Provident fund terms saved.",
+      "providentMemberSaved": "Provident fund membership saved.",
+      "allowanceDefined": "Allowance added.",
+      "payrollExtraSalariesSaved": "Extra salaries setting saved."
     },
     "unit": {
       "day": {
@@ -1211,11 +1215,12 @@
     },
     "salary": {
       "title": "Salary",
-      "lead": "The basic monthly salary of one job. It is paid from the date you choose once the payroll approver approves it.",
+      "lead": "The monthly basic salary, or an allowance, of one job. It is paid from the date you choose once the payroll approver approves it.",
       "job": "Job",
       "amount": "Monthly salary",
       "from": "Paid from",
-      "submit": "Save salary"
+      "submit": "Save salary",
+      "element": "Pay element"
     },
     "payrollGroup": {
       "title": "Payroll group",
@@ -1767,7 +1772,8 @@
         "byMonth": "By month",
         "monthsSideBySide": "Months side by side",
         "transfers": "Transfers",
-        "toCheck": "To check"
+        "toCheck": "To check",
+        "providentFund": "Provident fund"
       },
       "column": {
         "number": "Employee number",
@@ -1891,7 +1897,8 @@
         "paymentReference": "Reference",
         "accountCheck": "Account check",
         "accountRecordedBy": "Account recorded by",
-        "accountRecordedOn": "Account recorded on"
+        "accountRecordedOn": "Account recorded on",
+        "recordedBy": "Recorded by"
       },
       "measure": {
         "total": "Total employed",
@@ -1932,7 +1939,10 @@
         "salaryFor": "Salary {period}",
         "noAccount": "No bank account recorded: not in the transfer list",
         "accountChanged": "Account changed since the last paid run: confirm with the employee before paying",
-        "accountFirst": "First payment to this account"
+        "accountFirst": "First payment to this account",
+        "providentTerms": "Fund terms",
+        "providentJoined": "Joined the fund",
+        "providentLeft": "Left the fund"
       },
       "codes": {
         "employmentType": {
@@ -2052,7 +2062,9 @@
           "social_security_payable": "Social Security payable",
           "income_tax_payable": "Income tax payable",
           "other_deductions": "Other deductions",
-          "net_pay": "Net salaries payable"
+          "net_pay": "Net salaries payable",
+          "employer_provident_fund": "Company provident fund share",
+          "provident_fund_payable": "Provident fund payable"
         },
         "pay": {
           "jo-overtime-125": "Overtime 125%",
@@ -2062,7 +2074,8 @@
           "jo-national-contribution": "National contribution",
           "jo-end-of-service": "End-of-service pay",
           "jo-eos-income-tax": "Income tax on end-of-service pay",
-          "jo-leave-payout": "Unused leave paid on leaving"
+          "jo-leave-payout": "Unused leave paid on leaving",
+          "provident-fund": "Provident fund"
         },
         "decision": {
           "approved": "Approved",
@@ -2155,7 +2168,8 @@
         "jo-leave-payout": "Unused leave paid",
         "jo-end-of-service": "End of service pay",
         "loan": "Loan instalment",
-        "salary-advance": "Salary advance instalment"
+        "salary-advance": "Salary advance instalment",
+        "provident-fund": "Provident fund"
       },
       "back": "Back to the payroll result"
     },
@@ -2513,7 +2527,8 @@
         "employerShare": "Social security, company share",
         "employeeShare": "Social security, employee share",
         "incomeTax": "Income tax held back",
-        "nationalContribution": "National contribution held back"
+        "nationalContribution": "National contribution held back",
+        "employerProvident": "Provident fund, company share"
       }
     },
     "pager": {
@@ -2868,6 +2883,71 @@
       "approved": "Approved. The punch is added and the day is worked out again.",
       "rejected": "Rejected. The employee sees your answer.",
       "invalid": "That request could not be read. Reload the page and try again."
+    },
+    "providentFund": {
+      "title": "Provident fund",
+      "lead": "The share each member pays from their pay and the share the company adds on top. A change applies from the date you choose.",
+      "save": "Save fund terms",
+      "none": "No provident fund yet.",
+      "current": "Now: employee {employee}%, company {company}%, of {base}.",
+      "employee": "Employee share (%)",
+      "company": "Company share (%)",
+      "base": "Taken from",
+      "bases": {
+        "basic": "Basic salary",
+        "fixed_pay": "All fixed pay"
+      },
+      "from": "Applies from",
+      "leftOn": "Left the fund on",
+      "leave": "Record leaving",
+      "members": "Fund members",
+      "noMembers": "Nobody is in the fund yet.",
+      "unnamed": "Unnamed employee",
+      "since": "Member since {date}",
+      "between": "Member {from} to {to}",
+      "addTitle": "Add an employee to the fund",
+      "addLead": "From this date payroll takes the employee share on their payslip.",
+      "add": "Add to fund",
+      "job": "Employee",
+      "joinedOn": "Joined on",
+      "invalid": {
+        "percent": "Enter a percentage from 0 to 100.",
+        "base": "Choose what the fund is taken from.",
+        "date": "Enter a valid date.",
+        "job": "Choose an employee."
+      }
+    },
+    "allowance": {
+      "title": "Add an allowance",
+      "lead": "A fixed monthly allowance, such as a site or transport allowance. Then give it to an employee in the salary form below.",
+      "submit": "Add allowance",
+      "nameEn": "Name in English",
+      "nameAr": "Name in Arabic",
+      "code": "Short code",
+      "codeHint": "Lower-case letters, digits, - or _, for example site",
+      "treatment": "Tax and Social Security",
+      "treatments": {
+        "jo_fixed_allowance": "Taxed, counts for Social Security",
+        "jo_site_allowance": "Taxed, outside Social Security (site allowance)"
+      },
+      "invalid": {
+        "code": "Use 2 to 40 lower-case letters, digits, - or _, starting with a letter.",
+        "name": "Enter the name in English and in Arabic.",
+        "treatment": "Choose how tax and Social Security treat it."
+      }
+    },
+    "payrollExtraSalaries": {
+      "title": "Extra salaries a year",
+      "lead": "Does the company pay a 13th salary or more? With one, Social Security is taken on basic × 13 ÷ 12 for each employee whose yearly Social Security wage is not recorded on their payroll profile. A recorded wage still wins.",
+      "submit": "Save",
+      "count": "Extra salaries paid each year",
+      "choice": {
+        "0": "None",
+        "1": "A 13th salary",
+        "2": "13th and 14th salaries",
+        "3": "3 extra salaries",
+        "4": "4 extra salaries"
+      }
     }
   },
   "identity": {

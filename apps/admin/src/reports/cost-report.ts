@@ -1,6 +1,6 @@
 import { fromMinor, headingOf, reportTitle, sheetTitle, subTitle } from './cells';
 import type { Translate } from '../shell/locale';
-import { employerShareOf, loadPayHistory, monthOf, type PaidResult } from './pay-history';
+import { employerCostOf, loadPayHistory, monthOf, type PaidResult } from './pay-history';
 import { moneyColumn } from './pay-reports';
 import type { ReportRequest } from './request';
 import { inScope, type Workforce } from './sources';
@@ -61,7 +61,7 @@ export const costCells = (
     };
     cell.people.add(one.result.employmentId);
     cell.gross += BigInt(one.result.gross.amountMinor);
-    cell.employer += employerShareOf(one.deductions);
+    cell.employer += employerCostOf(one.deductions);
     cells.set(key, cell);
   }
   return [...cells.values()].sort(
