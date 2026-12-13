@@ -76,7 +76,7 @@ describe('the opened flow’s time limit', () => {
   });
 
   it('has nothing to show on a flow fixed by rule', () => {
-    const fixed = { ...flow, limitSubject: undefined };
+    const { limitSubject: _subject, ...fixed } = flow;
     expect(renderToStaticMarkup(<TimeLimitSide t={en} back="/w" flow={fixed} canSet />)).toBe('');
   });
 
