@@ -166,28 +166,28 @@ class WaitingList extends StatelessWidget {
     final items = app.waiting;
     void openTeam() => Navigator.of(context).pop('team');
     return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SideBySide(
-            main: Semantics(header: true, child: Text(s.waitingForYouTitle(items.length), style: type.heading())),
-            trailing: items.isEmpty ? const SizedBox.shrink() : TextButton(onPressed: openTeam, child: Text(s.seeAll)),
-          ),
-          const SizedBox(height: 8),
-          if (items.isEmpty)
-            StatusPanel(message: s.nothingToApprove, icon: Icons.check_circle_outline)
-          else
-            CardBox(
-              padding: EdgeInsets.zero,
-              child: Column(
-                children: [
-                  for (final (index, item) in items.indexed) ...[
-                    if (index > 0) Divider(height: 1, color: Palette.hairline),
-                    _Row(item: item, onTap: openTeam),
-                  ],
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SideBySide(
+          main: Semantics(header: true, child: Text(s.waitingForYouTitle(items.length), style: type.heading())),
+          trailing: items.isEmpty ? const SizedBox.shrink() : TextButton(onPressed: openTeam, child: Text(s.seeAll)),
+        ),
+        const SizedBox(height: 8),
+        if (items.isEmpty)
+          StatusPanel(message: s.nothingToApprove, icon: Icons.check_circle_outline)
+        else
+          CardBox(
+            padding: EdgeInsets.zero,
+            child: Column(
+              children: [
+                for (final (index, item) in items.indexed) ...[
+                  if (index > 0) Divider(height: 1, color: Palette.hairline),
+                  _Row(item: item, onTap: openTeam),
                 ],
-              ),
+              ],
             ),
-        ],
+          ),
+      ],
     );
   }
 }

@@ -32,8 +32,7 @@ class S {
   String get signingIn => _t('Signing in…', 'جارٍ تسجيل الدخول…');
   String get forgotPassword => _t('Forgot your password?', 'نسيت كلمة المرور؟');
   String get orDivider => _t('or', 'أو');
-  String get signInWithCompany =>
-      _t('Sign in with Microsoft or Google', 'تسجيل الدخول عبر Microsoft أو Google');
+  String get signInWithCompany => _t('Sign in with Microsoft or Google', 'تسجيل الدخول عبر Microsoft أو Google');
   String get waitingForBrowser => _t('Waiting for the browser…', 'بانتظار المتصفح…');
   String get fillBoth => _t('Enter your email and password.', 'أدخل بريدك الإلكتروني وكلمة المرور.');
 
@@ -44,10 +43,8 @@ class S {
       _t('The short name your employer gave you', 'الاسم المختصر الذي أعطاك إياه صاحب العمل');
   String get withEmployeeNumber => _t('Sign in with your employee number', 'تسجيل الدخول بالرقم الوظيفي');
   String get withEmail => _t('Sign in with your email', 'تسجيل الدخول بالبريد الإلكتروني');
-  String get fillNumber => _t(
-    'Enter your organisation, employee number and password.',
-    'أدخل المؤسسة والرقم الوظيفي وكلمة المرور.',
-  );
+  String get fillNumber =>
+      _t('Enter your organisation, employee number and password.', 'أدخل المؤسسة والرقم الوظيفي وكلمة المرور.');
   String get numberNotMatching => _t(
     'That employee number and password do not match. Check them and try again.',
     'الرقم الوظيفي وكلمة المرور غير متطابقين. تحقّق منهما وحاول مرة أخرى.',
@@ -82,10 +79,8 @@ class S {
 
   // Two-step
   String get twoStepTitle => _t('Two-step sign-in', 'التحقق بخطوتين');
-  String get twoStepBody => _t(
-    'Enter the 6-digit code from your authenticator app.',
-    'أدخل الرمز المكوّن من 6 أرقام من تطبيق المصادقة.',
-  );
+  String get twoStepBody =>
+      _t('Enter the 6-digit code from your authenticator app.', 'أدخل الرمز المكوّن من 6 أرقام من تطبيق المصادقة.');
   String get twoStepCode => _t('6-digit code', 'رمز من 6 أرقام');
   String get recoveryBody => _t(
     'Enter one of the recovery codes you saved when you set up two-step sign-in.',
@@ -99,8 +94,7 @@ class S {
 
   // Organisation choice
   String get chooseCompanyTitle => _t('Choose your company', 'اختر شركتك');
-  String get chooseCompanyBody =>
-      _t('Your account belongs to more than one company.', 'حسابك ينتمي إلى أكثر من شركة.');
+  String get chooseCompanyBody => _t('Your account belongs to more than one company.', 'حسابك ينتمي إلى أكثر من شركة.');
 
   String signInError(String code, {int? retryAfterSeconds}) => switch (code) {
     'invalid_credentials' => _t(
@@ -108,20 +102,14 @@ class S {
       'البريد الإلكتروني وكلمة المرور غير متطابقين. تحقّق منهما وحاول مرة أخرى.',
     ),
     'invalid_code' => _t('That code is not right. Try again.', 'الرمز غير صحيح. حاول مرة أخرى.'),
-    'expired' => _t(
-      'That took too long. Please sign in again.',
-      'استغرق ذلك وقتًا طويلًا. سجّل الدخول مرة أخرى.',
-    ),
+    'expired' => _t('That took too long. Please sign in again.', 'استغرق ذلك وقتًا طويلًا. سجّل الدخول مرة أخرى.'),
     'locked' => _t(
       'Too many wrong codes. Two-step sign-in is paused for a while; try again later.',
       'رموز خاطئة كثيرة. أُوقف التحقق بخطوتين مؤقتًا؛ حاول لاحقًا.',
     ),
     'slow_down' =>
       retryAfterSeconds == null || retryAfterSeconds < 60
-          ? _t(
-              'Too many tries. Wait a minute, then try again.',
-              'محاولات كثيرة. انتظر دقيقة ثم حاول مرة أخرى.',
-            )
+          ? _t('Too many tries. Wait a minute, then try again.', 'محاولات كثيرة. انتظر دقيقة ثم حاول مرة أخرى.')
           : _t(
               'Too many tries. Wait ${(retryAfterSeconds / 60).ceil()} minutes, then try again.',
               'محاولات كثيرة. انتظر ${(retryAfterSeconds / 60).ceil()} دقيقة ثم حاول مرة أخرى.',
@@ -161,10 +149,8 @@ class S {
 
   // Forgotten password, on the app's own screens
   String get resetTitle => _t('Reset your password', 'إعادة تعيين كلمة المرور');
-  String get resetEmailBody => _t(
-    'Type your work email. We will email you an 8-digit code.',
-    'اكتب بريد العمل. سنرسل إليك رمزًا من 8 أرقام.',
-  );
+  String get resetEmailBody =>
+      _t('Type your work email. We will email you an 8-digit code.', 'اكتب بريد العمل. سنرسل إليك رمزًا من 8 أرقام.');
   String get sendCode => _t('Email me a code', 'أرسل لي رمزًا');
   String resetCodeBody(String email) => _t(
     'If $email has a Munaxa account, a code is on its way. Type it here.',
@@ -202,8 +188,7 @@ class S {
   String get lockedBody =>
       _t('Use your fingerprint or face to open Munaxa Work.', 'استخدم بصمتك أو وجهك لفتح Munaxa Work.');
   String get unlock => _t('Use fingerprint or face', 'استخدام البصمة أو الوجه');
-  String get usePasswordInstead =>
-      _t('Sign in with my password instead', 'تسجيل الدخول بكلمة المرور بدلًا من ذلك');
+  String get usePasswordInstead => _t('Sign in with my password instead', 'تسجيل الدخول بكلمة المرور بدلًا من ذلك');
   String get unlockReason => _t('Unlock Munaxa Work', 'افتح قفل Munaxa Work');
 
   // Push notifications shown while the app is open (Work ADR-0089)
@@ -255,6 +240,40 @@ class S {
     'تعذّر الوصول إلى Munaxa Work الآن، لذلك لم تُسجَّل البصمة. حاول مجدداً بعد قليل.',
   );
   String get askForLeave => _t('Ask for leave', 'طلب إجازة');
+  // One "New request" on the Leave tab (owner, 13 Dec 2026).
+  String get newRequest => _t('New request', 'طلب جديد');
+  String get whatToAskFor => _t('What do you want to ask for?', 'ماذا تريد أن تطلب؟');
+  String get leaveChoiceHint =>
+      _t('Annual, sick, Haj, marriage, work from home…', 'سنوية، مرضية، حج، زواج، العمل من المنزل…');
+  String get hourlyLeave => _t('Hourly leave', 'مغادرة بالساعات');
+  String get hourlyChoiceHint => _t('Personal, sick, unpaid, business', 'شخصية، مرضية، بدون راتب، عمل');
+  String get overtimeChoiceHint => _t('Extra hours you worked after your shift', 'ساعات عملتها بعد دوامك');
+  String get reimbursementChoiceHint => _t('Get back money you paid for work', 'استرداد مال دفعته للعمل');
+  String get money => _t('Money', 'المال');
+  String get atWork => _t('At work', 'في العمل');
+  String get askForHourlyLeave => _t('Ask for hourly leave', 'طلب مغادرة بالساعات');
+  String get typeOfHourlyLeave => _t('Type of hourly leave', 'نوع المغادرة');
+  String get chooseLeaveType => _t('Choose a type', 'اختر النوع');
+  // The leave calendar (owner, 13 Dec 2026).
+  String get calendarFirstDay => _t('Choose the first day', 'اختر اليوم الأول');
+  String get calendarLastDay => _t('last day?', 'اليوم الأخير؟');
+  String get calendarHint => _t('Tap the first day, then the last day', 'اضغط اليوم الأول ثم اليوم الأخير');
+  String calendarDays(int count) => _t(
+    count == 1 ? '1 day' : '$count days',
+    count == 1
+        ? 'يوم واحد'
+        : count == 2
+        ? 'يومان'
+        : count <= 10
+        ? '$count أيام'
+        : '$count يومًا',
+  );
+  String get chooseOneDay => _t('Choose 1 day', 'اختيار يوم واحد');
+  String get chooseTheseDates => _t('Choose these dates', 'اختيار هذه الأيام');
+  String get chooseThisDay => _t('Choose this day', 'اختيار هذا اليوم');
+  String get calendarChooseDay => _t('Choose a day', 'اختر يومًا');
+  String get chooseTime => _t('Choose a time', 'اختر الوقت');
+  String get chooseThisTime => _t('Choose this time', 'اختيار هذا الوقت');
   String get payslips => _t('Payslips', 'قسائم الراتب');
   String get myAttendance => _t('My attendance', 'حضوري');
   String get approvals => _t('Approvals', 'الموافقات');
@@ -343,8 +362,10 @@ class S {
   );
   String get leaveCancelledDaysBack =>
       _t('Your leave is cancelled. The days are back in your balance.', 'أُلغيت إجازتك وعادت الأيام إلى رصيدك.');
-  String get tapToCancel =>
-      _t('Tap a request to see who approves it, or to cancel it while it waits.', 'اضغط على طلب لترى من يوافق عليه، أو لإلغائه ما دام قيد الانتظار.');
+  String get tapToCancel => _t(
+    'Tap a request to see who approves it, or to cancel it while it waits.',
+    'اضغط على طلب لترى من يوافق عليه، أو لإلغائه ما دام قيد الانتظار.',
+  );
 
   // Ask for leave
   String get typeOfLeave => _t('Type of leave', 'نوع الإجازة');
@@ -357,16 +378,13 @@ class S {
   String get send => _t('Send', 'إرسال');
   String get leaveSent => _t('Sent. Your manager will answer here.', 'أُرسل الطلب. سيرد مديرك هنا.');
   String get leaveApprovedNow => _t('Approved straight away.', 'تمت الموافقة فورًا.');
-  String get noLeaveTypes => _t(
-    'Your company has no leave types you can ask for yet.',
-    'لا توجد لدى شركتك أنواع إجازات يمكنك طلبها بعد.',
-  );
+  String get noLeaveTypes =>
+      _t('Your company has no leave types you can ask for yet.', 'لا توجد لدى شركتك أنواع إجازات يمكنك طلبها بعد.');
   String get pickDates => _t('Pick the first and last day.', 'اختر اليوم الأول والأخير.');
   String get day => _t('Day', 'اليوم');
   String get fromTime => _t('From time', 'من الساعة');
   String get toTime => _t('To time', 'إلى الساعة');
-  String get pickDayAndTimes =>
-      _t('Pick the day and the from and to time.', 'اختر اليوم ووقت البداية والنهاية.');
+  String get pickDayAndTimes => _t('Pick the day and the from and to time.', 'اختر اليوم ووقت البداية والنهاية.');
   String get attachDocuments => _t('Attach documents', 'إرفاق مستندات');
   String get attachDocumentHelp => _t(
     'For example a sick note or receipts. Up to 5 photos or files: PDF, JPEG or PNG, each up to 5 MB.',
@@ -396,42 +414,27 @@ class S {
     'No leave days are used. Once approved, you clock in from home that day, with no work site check.',
     'لا يُخصم من رصيد الإجازات. بعد الموافقة تسجّل حضورك من المنزل في ذلك اليوم دون التحقق من موقع العمل.',
   );
-  String get workFromHomeToday => _t(
-    'Work from home today: you can clock in from home.',
-    'عمل من المنزل اليوم: يمكنك تسجيل الحضور من المنزل.',
-  );
-  String get askReimbursement =>
-      _t('Ask for a reimbursement', 'طلب استرداد مصاريف');
+  String get workFromHomeToday =>
+      _t('Work from home today: you can clock in from home.', 'عمل من المنزل اليوم: يمكنك تسجيل الحضور من المنزل.');
+  String get askReimbursement => _t('Ask for a reimbursement', 'طلب استرداد مصاريف');
   String get typeOfClaim => _t('Type', 'النوع');
   String get project => _t('Project (optional)', 'المشروع (اختياري)');
-  String amountIn(String currency) =>
-      _t('Amount in $currency', 'المبلغ بـ $currency');
-  String get claimNote =>
-      _t('Reason or notes (optional)', 'السبب أو ملاحظات (اختياري)');
-  String get receiptNeeded => _t(
-    'This type needs a receipt or another document.',
-    'يتطلب هذا النوع إيصالًا أو مستندًا آخر.',
-  );
+  String amountIn(String currency) => _t('Amount in $currency', 'المبلغ بـ $currency');
+  String get claimNote => _t('Reason or notes (optional)', 'السبب أو ملاحظات (اختياري)');
+  String get receiptNeeded =>
+      _t('This type needs a receipt or another document.', 'يتطلب هذا النوع إيصالًا أو مستندًا آخر.');
   String get receiptHelp => _t(
     'A receipt or another document. PDF, JPEG or PNG, up to 5 MB.',
     'إيصال أو مستند آخر. ملف PDF أو JPEG أو PNG حتى 5 ميغابايت.',
   );
   String get pickDay => _t('Pick the day.', 'اختر اليوم.');
   String get enterAmount => _t('Enter the amount.', 'أدخل المبلغ.');
-  String get claimSent => _t(
-    'Sent. Your manager and HR will answer here.',
-    'أُرسل الطلب. سيرد مديرك والموارد البشرية هنا.',
-  );
-  String get noClaimTypes => _t(
-    'Your company has not set up these claims yet.',
-    'لم تُعدّ شركتك هذه الطلبات بعد.',
-  );
-  String get myClaims =>
-      _t('My overtime and reimbursements', 'عملي الإضافي ومصاريفي المستردة');
-  String get noClaimsYet =>
-      _t('You have not claimed anything yet.', 'لم تقدّم أي طلب بعد.');
-  String get withdrawClaimQuestion =>
-      _t('Take back this claim?', 'هل تريد سحب هذا الطلب؟');
+  String get claimSent =>
+      _t('Sent. Your manager and HR will answer here.', 'أُرسل الطلب. سيرد مديرك والموارد البشرية هنا.');
+  String get noClaimTypes => _t('Your company has not set up these claims yet.', 'لم تُعدّ شركتك هذه الطلبات بعد.');
+  String get myClaims => _t('My overtime and reimbursements', 'عملي الإضافي ومصاريفي المستردة');
+  String get noClaimsYet => _t('You have not claimed anything yet.', 'لم تقدّم أي طلب بعد.');
+  String get withdrawClaimQuestion => _t('Take back this claim?', 'هل تريد سحب هذا الطلب؟');
   String get withdrawClaim => _t('Take it back', 'سحب الطلب');
   String get claimWithdrawn => _t('Your claim is taken back.', 'تم سحب طلبك.');
   // A claim opens like a leave request (owner ask, 5 Dec 2026).
@@ -482,13 +485,11 @@ class S {
   );
   String get downloadPdf => _t('Download PDF', 'تنزيل PDF');
   String get preparingPdf => _t('Preparing the PDF…', 'جارٍ تجهيز ملف PDF…');
-  String get payslipHelp =>
-      _t('Something looks wrong? Ask HR.', 'هل يبدو شيء ما خاطئًا؟ اسأل الموارد البشرية.');
+  String get payslipHelp => _t('Something looks wrong? Ask HR.', 'هل يبدو شيء ما خاطئًا؟ اسأل الموارد البشرية.');
 
   // Team
   String get myTeam => _t('My team', 'فريقي');
-  String teamSize(int count) =>
-      _t(count == 1 ? '1 person' : '$count people', count == 1 ? 'شخص واحد' : '$count أشخاص');
+  String teamSize(int count) => _t(count == 1 ? '1 person' : '$count people', count == 1 ? 'شخص واحد' : '$count أشخاص');
   String waitingForYouTitle(int count) => _t('Waiting for you ($count)', 'بانتظارك ($count)');
   String get approve => _t('Approve', 'موافقة');
   String get decline => _t('Decline', 'رفض');
@@ -533,10 +534,8 @@ class S {
   String get getNewRecoveryCodes => _t('Get new recovery codes', 'الحصول على رموز استرداد جديدة');
   String get confirmItsYou => _t('Confirm it is you', 'تأكيد هويتك');
   String get confirmPasswordBody => _t('Type your password to continue.', 'اكتب كلمة المرور للمتابعة.');
-  String get confirmPasswordAndCodeBody => _t(
-    'Type your password and a code from your authenticator app.',
-    'اكتب كلمة المرور ورمزًا من تطبيق المصادقة.',
-  );
+  String get confirmPasswordAndCodeBody =>
+      _t('Type your password and a code from your authenticator app.', 'اكتب كلمة المرور ورمزًا من تطبيق المصادقة.');
   String get confirmBySigningIn => _t(
     'You sign in with Microsoft or Google. Sign out and sign in again, then change this within 5 minutes.',
     'أنت تسجّل الدخول عبر Microsoft أو Google. سجّل الخروج ثم سجّل الدخول مجددًا، وغيّر هذا خلال 5 دقائق.',
@@ -595,10 +594,8 @@ class S {
   String get showingSaved =>
       _t('No connection. Showing what was last loaded.', 'لا يوجد اتصال. يُعرض آخر ما تم تحميله.');
   String get tryAgain => _t('Try again', 'حاول مرة أخرى');
-  String get offline => _t(
-    'Could not reach Munaxa Work. Check your connection.',
-    'تعذّر الوصول إلى Munaxa Work. تحقّق من اتصالك.',
-  );
+  String get offline =>
+      _t('Could not reach Munaxa Work. Check your connection.', 'تعذّر الوصول إلى Munaxa Work. تحقّق من اتصالك.');
   String get serverProblem => _t(
     'Munaxa Work could not do this right now. Try again in a moment.',
     'تعذّر على Munaxa Work تنفيذ ذلك الآن. حاول مرة أخرى بعد قليل.',
@@ -780,14 +777,10 @@ class S {
   String expiresOn(String date) => _t('Expires $date', 'تنتهي في $date');
   String get expired => _t('Expired', 'منتهية');
   String get expiresSoon => _t('Expires soon', 'تنتهي قريبًا');
-  String get profileChangesByHr => _t(
-    'Something out of date? Ask HR to change it.',
-    'هل هناك معلومة قديمة؟ اطلب من الموارد البشرية تعديلها.',
-  );
-  String get profileNotLinked => _t(
-    'Your account is not linked to your record yet. Ask HR.',
-    'حسابك غير مرتبط بسجلك بعد. اسأل الموارد البشرية.',
-  );
+  String get profileChangesByHr =>
+      _t('Something out of date? Ask HR to change it.', 'هل هناك معلومة قديمة؟ اطلب من الموارد البشرية تعديلها.');
+  String get profileNotLinked =>
+      _t('Your account is not linked to your record yet. Ask HR.', 'حسابك غير مرتبط بسجلك بعد. اسأل الموارد البشرية.');
 
   String channel(String code) => switch (code) {
     'email' => _t('Email', 'البريد الإلكتروني'),
@@ -856,8 +849,7 @@ class S {
   String get fillPasswords => _t('Fill in every field.', 'املأ كل الحقول.');
   String get passwordSameAsOld =>
       _t('The new password must be different.', 'يجب أن تختلف كلمة المرور الجديدة عن الحالية.');
-  String get currentPasswordWrong =>
-      _t('Your current password is not right.', 'كلمة المرور الحالية غير صحيحة.');
+  String get currentPasswordWrong => _t('Your current password is not right.', 'كلمة المرور الحالية غير صحيحة.');
   String get changePasswordCodeBody => _t(
     'Two-step sign-in is on. Type the 6-digit code from your authenticator app.',
     'التحقق بخطوتين مفعّل. اكتب الرمز المكوّن من 6 أرقام من تطبيق المصادقة.',
@@ -871,10 +863,8 @@ class S {
   // Account deletion (Google Play User Data policy): the employer owns the account, so this only
   // opens the munaxa.com page that explains how to ask for it to be deleted.
   String get deleteAccount => _t('How to delete my account', 'كيف أحذف حسابي');
-  String get deleteAccountHint => _t(
-    'Your company controls your account. See how to ask.',
-    'جهة عملك تتحكم في حسابك. اعرف كيف تطلب الحذف.',
-  );
+  String get deleteAccountHint =>
+      _t('Your company controls your account. See how to ask.', 'جهة عملك تتحكم في حسابك. اعرف كيف تطلب الحذف.');
   String get deleteAccountUnavailable => _t(
     'Could not open the page. Visit www.munaxa.com/delete-account',
     'تعذّر فتح الصفحة. زر www.munaxa.com/delete-account',
@@ -891,8 +881,7 @@ class S {
     count == 1 ? 'Signed out 1 other device.' : 'Signed out $count other devices.',
     'تم تسجيل الخروج من الأجهزة الأخرى: $count.',
   );
-  String get onlyThisDevice =>
-      _t('You are signed in on this phone only.', 'أنت مسجّل الدخول على هذا الهاتف فقط.');
+  String get onlyThisDevice => _t('You are signed in on this phone only.', 'أنت مسجّل الدخول على هذا الهاتف فقط.');
   String get devicesHelp => _t(
     'Do not recognise a device? Sign out the others, then change your password.',
     'هل هناك جهاز لا تعرفه؟ سجّل الخروج من الأجهزة الأخرى، ثم غيّر كلمة المرور.',
@@ -958,10 +947,7 @@ class S {
         'This is too far in the past to ask for now.',
         'هذا التاريخ قديم جدًا لطلبه الآن.',
       ),
-      'blackout_period' => _t(
-        'Leave cannot be taken during that period.',
-        'لا يمكن أخذ إجازة خلال هذه الفترة.',
-      ),
+      'blackout_period' => _t('Leave cannot be taken during that period.', 'لا يمكن أخذ إجازة خلال هذه الفترة.'),
       'attachment_required' => _t(
         'This leave needs a document. Attach a file or take a photo of it.',
         'تحتاج هذه الإجازة إلى مستند. أرفق ملفًا أو التقط صورة له.',
@@ -978,14 +964,8 @@ class S {
         'This leave is not available during probation.',
         'هذه الإجازة غير متاحة خلال فترة التجربة.',
       ),
-      'eligibility_rule_not_satisfied' => _t(
-        'You are not eligible for this leave.',
-        'لست مؤهلًا لهذه الإجازة.',
-      ),
-      'no_policy_assigned' ||
-      'no_working_pattern' ||
-      'no_working_week' ||
-      'working_week_needs_contracted_hours' => _t(
+      'eligibility_rule_not_satisfied' => _t('You are not eligible for this leave.', 'لست مؤهلًا لهذه الإجازة.'),
+      'no_policy_assigned' || 'no_working_pattern' || 'no_working_week' || 'working_week_needs_contracted_hours' => _t(
         'Your company has not finished setting up leave for you yet. Ask HR.',
         'لم تُكمل شركتك إعداد الإجازات لك بعد. اسأل الموارد البشرية.',
       ),
@@ -1014,22 +994,16 @@ class S {
         'You have used all your requests to fix a punch for this month. Talk to HR.',
         'لقد استخدمت كل طلبات تصحيح البصمة لهذا الشهر. تحدّث مع الموارد البشرية.',
       ),
-      'correction_time_outside_day' => _t(
-        'That time is not on the chosen day.',
-        'هذا الوقت ليس في اليوم المختار.',
-      ),
+      'correction_time_outside_day' => _t('That time is not on the chosen day.', 'هذا الوقت ليس في اليوم المختار.'),
       'day_locked' => _t(
         'That day has already been paid, so it cannot be changed. Talk to HR.',
         'تم صرف رواتب ذلك اليوم، لذلك لا يمكن تغييره. تحدّث مع الموارد البشرية.',
       ),
-      'already_decided' || 'already_decided_by_this_approver' => _t(
-        'This request was already decided.',
-        'تم البت في هذا الطلب مسبقًا.',
-      ),
-      'stale' || 'stale_version' || 'version_conflict' => _t(
-        'This changed meanwhile. Pull down to refresh.',
-        'تغيّر هذا في الأثناء. اسحب للتحديث.',
-      ),
+      'already_decided' ||
+      'already_decided_by_this_approver' => _t('This request was already decided.', 'تم البت في هذا الطلب مسبقًا.'),
+      'stale' ||
+      'stale_version' ||
+      'version_conflict' => _t('This changed meanwhile. Pull down to refresh.', 'تغيّر هذا في الأثناء. اسحب للتحديث.'),
       _ => _t('That was not accepted.', 'لم يُقبل ذلك.'),
     };
   }

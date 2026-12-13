@@ -53,8 +53,7 @@ class ApiServerError<T> extends ApiUnavailable<T> {
 /// The Munaxa Work API with this phone's session: `Authorization: Bearer <access token>`, the same
 /// routes and the same permission checks as the browser portals (Phase 19.1, AD-001 and AD-003).
 class WorkApi {
-  WorkApi({required this.config, required this.session, http.Client? httpClient})
-    : _http = httpClient ?? http.Client();
+  WorkApi({required this.config, required this.session, http.Client? httpClient}) : _http = httpClient ?? http.Client();
 
   final AppConfig config;
   final SessionController session;
@@ -79,13 +78,7 @@ class WorkApi {
     required String mediaType,
     required String fileName,
     required T Function(Object? json) parse,
-  }) => _call(
-    () => config.api(path),
-    'POST',
-    null,
-    parse,
-    file: (bytes: bytes, mediaType: mediaType, name: fileName),
-  );
+  }) => _call(() => config.api(path), 'POST', null, parse, file: (bytes: bytes, mediaType: mediaType, name: fileName));
 
   /// A file's bytes (the company logo on a payslip), with the same sign-in and refusal handling.
   Future<ApiResult<Uint8List>> bytes(String path) async {
@@ -127,13 +120,7 @@ class WorkApi {
   ApiResult<T> _noSession<T>() =>
       session.phase == SessionPhase.signedIn ? const ApiUnavailable() : const ApiSignedOut();
 
-  Future<http.Response?> _send(
-    Uri uri,
-    String method,
-    Map<String, Object?>? body,
-    String token, [
-    _File? file,
-  ]) async {
+  Future<http.Response?> _send(Uri uri, String method, Map<String, Object?>? body, String token, [_File? file]) async {
     final headers = {
       'authorization': 'Bearer $token',
       'accept': 'application/json',
@@ -164,9 +151,7 @@ class WorkApi {
     }
     switch (status) {
       case 401:
-        return _detail(response).toLowerCase().contains(_noTenant)
-            ? const ApiNoCompany()
-            : const ApiSignedOut();
+        return _detail(response).toLowerCase().contains(_noTenant) ? const ApiNoCompany() : const ApiSignedOut();
       case 403:
       case 404:
         return const ApiNotAllowed();

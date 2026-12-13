@@ -186,8 +186,7 @@ class _FixRequestRowState extends State<FixRequestRow> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Flexible(child: Pill(s.fixRequestState(request.state), tone: tone)),
-              if (request.waiting)
-                TextButton(onPressed: _working ? null : _withdraw, child: Text(s.withdrawRequest)),
+              if (request.waiting) TextButton(onPressed: _working ? null : _withdraw, child: Text(s.withdrawRequest)),
             ],
           ),
         ],
@@ -198,11 +197,9 @@ class _FixRequestRowState extends State<FixRequestRow> {
   Future<void> _withdraw() async {
     final app = AppScope.read(context);
     setState(() => _working = true);
-    final result = await app.api.post(
-      '/me/attendance/corrections/${widget.request.id}/withdrawal',
-      {'expectedVersion': widget.request.version},
-      (json) => json,
-    );
+    final result = await app.api.post('/me/attendance/corrections/${widget.request.id}/withdrawal', {
+      'expectedVersion': widget.request.version,
+    }, (json) => json);
     if (!mounted) return;
     setState(() => _working = false);
     if (result is! ApiOk) {

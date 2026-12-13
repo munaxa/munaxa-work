@@ -35,21 +35,21 @@ abstract final class Palette {
   static Color get infoInk => _pick(0xFF24477A, 0xFF9CBDF0);
   static Color get neutralBg => _pick(0xFFF1EEF0, 0xFF2A2428);
   static Color get neutralInk => _pick(0xFF4A4450, 0xFFD6CDD3);
+
   /// The red number on the Team tab and the bell (owner, 8 Dec 2026): white on red in both modes.
   static Color get count => _pick(0xFFC62828, 0xFFD32F2F);
   static Color get onCount => const Color(0xFFFFFFFF);
   static Color get danger => _pick(0xFFA1262B, 0xFFF07A7F);
   static Color get dangerBg => _pick(0xFFFBE9EA, 0xFF3A1719);
+
   /// The dimming behind a pop-up: the usual half black in the light, much deeper in the dark.
   static Color get scrim => _pick(0x8A000000, 0xD9000000);
 }
 
 /// The phone's own status bar (clock, battery): white icons in the dark, black in the light
 /// (owner, 13 Dec 2026). Without it Android kept black icons everywhere.
-SystemUiOverlayStyle statusBarStyle() =>
-    (Palette.dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark).copyWith(
-      statusBarColor: Colors.transparent,
-    );
+SystemUiOverlayStyle statusBarStyle() => (Palette.dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark)
+    .copyWith(statusBarColor: Colors.transparent);
 
 /// Type: Sora for headings and Inter for text in English; IBM Plex Sans Arabic for both in Arabic.
 class AppType {
@@ -84,8 +84,7 @@ class AppType {
       _style('Inter', 13, weight, color ?? Palette.muted, height: 1.4);
   TextStyle tiny({Color? color, FontWeight weight = FontWeight.w400}) =>
       _style('Inter', 12, weight, color ?? Palette.muted, height: 1.3);
-  TextStyle button({Color? color}) =>
-      _style('Inter', 17, FontWeight.w600, color ?? Palette.onBand, height: 1.2);
+  TextStyle button({Color? color}) => _style('Inter', 17, FontWeight.w600, color ?? Palette.onBand, height: 1.2);
 }
 
 ThemeData buildTheme(String language) {
@@ -178,8 +177,7 @@ ThemeData buildTheme(String language) {
         ),
       ),
       iconTheme: WidgetStateProperty.resolveWith(
-        (states) =>
-            IconThemeData(color: states.contains(WidgetState.selected) ? Palette.brandText : Palette.muted),
+        (states) => IconThemeData(color: states.contains(WidgetState.selected) ? Palette.brandText : Palette.muted),
       ),
     ),
   );

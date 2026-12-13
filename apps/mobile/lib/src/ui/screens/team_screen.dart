@@ -71,7 +71,11 @@ class TeamData {
   /// Everything waiting for this manager, as the bell lists it.
   List<WaitingItem> waitingItems(AppState app) => [
     for (final request in waitingRequests)
-      WaitingItem(id: 'leave:${request.id}', name: nameOf(app, request.employmentId), detail: requestDetail(app, request)),
+      WaitingItem(
+        id: 'leave:${request.id}',
+        name: nameOf(app, request.employmentId),
+        detail: requestDetail(app, request),
+      ),
     for (final claim in waitingClaims)
       WaitingItem(id: 'claim:${claim.id}', name: nameOf(app, claim.employmentId), detail: claimDetail(app, claim)),
   ];

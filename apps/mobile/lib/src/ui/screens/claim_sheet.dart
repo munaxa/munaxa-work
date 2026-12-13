@@ -6,6 +6,7 @@ import '../../app/app_state.dart';
 import '../../l10n/formats.dart';
 import '../../theme/theme.dart';
 import '../widgets/common.dart';
+import '../widgets/range_calendar.dart';
 import '../widgets/document_picker.dart';
 import 'ask_leave_sheet.dart';
 
@@ -179,11 +180,7 @@ class _ClaimSheetState extends State<_ClaimSheet> {
       FilledButton(
         onPressed: _sending ? null : _send,
         child: _sending
-            ? SizedBox(
-                width: 22,
-                height: 22,
-                child: CircularProgressIndicator(strokeWidth: 2.5, color: Palette.onBand),
-              )
+            ? SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: Palette.onBand))
             : Text(s.send),
       ),
       const SizedBox(height: 8),
@@ -194,20 +191,22 @@ class _ClaimSheetState extends State<_ClaimSheet> {
   Future<void> _pickDay() async {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
-    final picked = await showDatePicker(
-      context: context,
+    final picked = await showDayCalendar(
+      context,
       firstDate: today.subtract(const Duration(days: 365)),
       // A day at home is asked for ahead (up to three months); overtime and expenses once they happened.
       lastDate: _remote ? today.add(const Duration(days: 92)) : today,
-      initialDate: _day ?? today,
+      initial: _day ?? today,
+      s: AppScope.read(context).s,
     );
     if (picked != null) setState(() => _day = picked);
   }
 
   Future<void> _pickTime({required bool start}) async {
-    final picked = await showTimePicker(
-      context: context,
-      initialTime: (start ? _start : _end) ?? TimeOfDay(hour: start ? 17 : 19, minute: 0),
+    final picked = await showTimeWheel(
+      context,
+      s: AppScope.read(context).s,
+      initial: (start ? _start : _end) ?? TimeOfDay(hour: start ? 17 : 19, minute: 0),
     );
     if (picked != null) setState(() => start ? _start = picked : _end = picked);
   }

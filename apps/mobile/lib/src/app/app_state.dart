@@ -40,11 +40,7 @@ class LocalAuthLock implements DeviceLock {
   Future<bool> unlock(String reason) async {
     try {
       // Fingerprint or face only, not the phone's PIN: the same rule as the School apps.
-      return await _auth.authenticate(
-        localizedReason: reason,
-        biometricOnly: true,
-        persistAcrossBackgrounding: true,
-      );
+      return await _auth.authenticate(localizedReason: reason, biometricOnly: true, persistAcrossBackgrounding: true);
     } on Object {
       return false;
     }
@@ -286,8 +282,7 @@ class AppState extends ChangeNotifier {
   /// Sets the colours from the choice and, for "as the phone", the phone's own setting. True when
   /// they changed.
   bool applyAppearance() {
-    final night = appearance == 'dark' ||
-        (appearance == 'system' && _phoneBrightness() == Brightness.dark);
+    final night = appearance == 'dark' || (appearance == 'system' && _phoneBrightness() == Brightness.dark);
     if (night == Palette.dark) return false;
     Palette.dark = night;
     return true;
@@ -370,11 +365,11 @@ class AppState extends ChangeNotifier {
   StreamSubscription<ForegroundPush>? _foreground;
 
   Future<void> _registerPush(String token) async {
-    final result = await api.put(
-      '/me/push-device',
-      {'token': token, 'platform': defaultTargetPlatform == TargetPlatform.iOS ? 'ios' : 'android', 'language': language},
-      (_) => true,
-    );
+    final result = await api.put('/me/push-device', {
+      'token': token,
+      'platform': defaultTargetPlatform == TargetPlatform.iOS ? 'ios' : 'android',
+      'language': language,
+    }, (_) => true);
     if (result is ApiOk) _pushToken = token;
   }
 

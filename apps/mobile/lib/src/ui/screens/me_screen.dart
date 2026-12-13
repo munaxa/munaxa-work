@@ -27,9 +27,7 @@ class MeScreen extends StatelessWidget {
     final type = app.type;
     final me = app.me;
     final name =
-        app.profile?.displayName.inLanguage(app.language) ??
-        me?.employment?.name.inLanguage(app.language) ??
-        '';
+        app.profile?.displayName.inLanguage(app.language) ?? me?.employment?.name.inLanguage(app.language) ?? '';
     final company = app.profile?.organizationName.inLanguage(app.language);
     final manager = me?.manager?.name.inLanguage(app.language);
     final number = me?.employment?.number;
@@ -94,11 +92,7 @@ class MeScreen extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 4),
           child: Column(
             children: _between([
-              _Link(
-                icon: Icons.password_outlined,
-                title: s.changePassword,
-                open: (_) => const ChangePasswordScreen(),
-              ),
+              _Link(icon: Icons.password_outlined, title: s.changePassword, open: (_) => const ChangePasswordScreen()),
               _Link(icon: Icons.key_outlined, title: s.twoStepSettings, open: (_) => const TwoStepScreen()),
               _Link(
                 icon: Icons.devices_outlined,
@@ -112,10 +106,7 @@ class MeScreen extends StatelessWidget {
                 detail: s.deleteAccountHint,
                 external: true,
                 onTap: () async {
-                  final opened = await launchUrl(
-                    deleteAccountPage(app.language),
-                    mode: LaunchMode.externalApplication,
-                  );
+                  final opened = await launchUrl(deleteAccountPage(app.language), mode: LaunchMode.externalApplication);
                   if (!opened && context.mounted) showToast(context, s.deleteAccountUnavailable);
                 },
               ),
@@ -191,14 +182,8 @@ List<Widget> _between(List<Widget> rows) => [
 /// A row that opens another screen, or with [onTap] does something else, such as opening a web page
 /// ([external] shows the open-in-browser mark instead of the chevron).
 class _Link extends StatelessWidget {
-  const _Link({
-    required this.icon,
-    required this.title,
-    this.open,
-    this.onTap,
-    this.detail,
-    this.external = false,
-  }) : assert(open != null || onTap != null);
+  const _Link({required this.icon, required this.title, this.open, this.onTap, this.detail, this.external = false})
+    : assert(open != null || onTap != null);
 
   final IconData icon;
   final String title;

@@ -43,11 +43,7 @@ void main() {
     final identity = IdentityClient(realConfig);
 
     test('the browser opens at the company page for that address', () {
-      final url = identity.authorizeUrl(
-        PkcePair.generate(),
-        loginHint: ' rania@example.test ',
-        language: 'ar',
-      );
+      final url = identity.authorizeUrl(PkcePair.generate(), loginHint: ' rania@example.test ', language: 'ar');
       expect(url.queryParameters['login_hint'], 'rania@example.test');
       expect(url.queryParameters['sign_in'], 'company');
       expect(url.queryParameters['lang'], 'ar');
@@ -65,9 +61,7 @@ void main() {
         'iss': 'https://id.test.munaxa.com',
       });
       expect(identity.readReturn(back.toString(), pkce).error, 'company_sign_in_not_offered');
-      final other = back.replace(
-        queryParameters: {...back.queryParameters, 'error_description': '<b>anything</b>'},
-      );
+      final other = back.replace(queryParameters: {...back.queryParameters, 'error_description': '<b>anything</b>'});
       expect(identity.readReturn(other.toString(), pkce).error, 'access_denied');
     });
 
@@ -181,10 +175,7 @@ void main() {
     await settle(tester);
     expect(backend.enrolled, isFalse);
     expect(find.text('Off'), findsOneWidget);
-    expect(
-      backend.accountCalls,
-      containsAllInOrder(['two-step', 'confirm', 'two-step/setup', 'two-step/confirm']),
-    );
+    expect(backend.accountCalls, containsAllInOrder(['two-step', 'confirm', 'two-step/setup', 'two-step/confirm']));
   });
 }
 

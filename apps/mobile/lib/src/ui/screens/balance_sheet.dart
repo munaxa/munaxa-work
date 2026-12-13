@@ -25,9 +25,8 @@ Future<void> showBalanceSheet(
 
 /// The minutes of this person's requests of [leaveTypeId] that wait for approval: not taken from
 /// the balance yet, but they will be if approved.
-int waitingMinutes(List<LeaveRequest> requests, String leaveTypeId) => requests
-    .where((r) => r.leaveTypeId == leaveTypeId && r.waiting)
-    .fold(0, (sum, r) => sum + r.totalMinutes);
+int waitingMinutes(List<LeaveRequest> requests, String leaveTypeId) =>
+    requests.where((r) => r.leaveTypeId == leaveTypeId && r.waiting).fold(0, (sum, r) => sum + r.totalMinutes);
 
 class BalanceDetails extends StatelessWidget {
   const BalanceDetails({super.key, required this.balance, required this.types, required this.requests});
@@ -76,11 +75,7 @@ class BalanceDetails extends StatelessWidget {
                   ],
                 ),
               ),
-              IconButton(
-                tooltip: s.close,
-                onPressed: () => Navigator.of(context).pop(),
-                icon: const Icon(Icons.close),
-              ),
+              IconButton(tooltip: s.close, onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.close)),
             ],
           ),
           const SizedBox(height: 14),
@@ -154,7 +149,10 @@ class _UsageBar extends StatelessWidget {
       borderRadius: BorderRadius.circular(6),
       child: Container(
         height: 12,
-        decoration: BoxDecoration(color: Palette.brandTint, border: Border.all(color: Palette.border)),
+        decoration: BoxDecoration(
+          color: Palette.brandTint,
+          border: Border.all(color: Palette.border),
+        ),
         child: Row(
           children: [
             for (final (minutes, color) in parts)

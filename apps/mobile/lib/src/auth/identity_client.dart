@@ -51,17 +51,16 @@ class IdentityClient {
       });
 
   /// The organisation the person picked from their own list.
-  Future<FormAnswer> chooseOrganization(String choice, String organization) => _form(config.organizationUri, {
-    'client_id': config.clientId,
-    'choice': choice,
-    'organization': organization,
-  });
+  Future<FormAnswer> chooseOrganization(String choice, String organization) =>
+      _form(config.organizationUri, {'client_id': config.clientId, 'choice': choice, 'organization': organization});
 
   /// The six-digit code, or a recovery code.
-  Future<FormAnswer> twoStep(String challenge, {String? code, String? recoveryCode}) => _form(
-    config.twoStepUri,
-    {'client_id': config.clientId, 'challenge': challenge, 'code': ?code, 'recovery_code': ?recoveryCode},
-  );
+  Future<FormAnswer> twoStep(String challenge, {String? code, String? recoveryCode}) => _form(config.twoStepUri, {
+    'client_id': config.clientId,
+    'challenge': challenge,
+    'code': ?code,
+    'recovery_code': ?recoveryCode,
+  });
 
   Future<FormAnswer> _form(Uri uri, Map<String, String> body) async {
     final http.Response response;
@@ -140,15 +139,13 @@ class IdentityClient {
   );
 
   /// A new secret for the authenticator app.
-  Future<AccountAnswer> startTwoStep(String accessToken) =>
-      _account('account/two-step/setup', accessToken, body: {});
+  Future<AccountAnswer> startTwoStep(String accessToken) => _account('account/two-step/setup', accessToken, body: {});
 
   /// The first code from the authenticator app: two-step is on, and the recovery codes come back once.
   Future<AccountAnswer> confirmTwoStep(String accessToken, String code) =>
       _account('account/two-step/confirm', accessToken, body: {'code': code});
 
-  Future<AccountAnswer> turnOffTwoStep(String accessToken) =>
-      _account('account/two-step/off', accessToken, body: {});
+  Future<AccountAnswer> turnOffTwoStep(String accessToken) => _account('account/two-step/off', accessToken, body: {});
 
   Future<AccountAnswer> newRecoveryCodes(String accessToken) =>
       _account('account/two-step/recovery-codes', accessToken, body: {});
@@ -233,11 +230,7 @@ class IdentityClient {
       response =
           await (body == null
                   ? _http.get(uri, headers: headers)
-                  : _http.post(
-                      uri,
-                      headers: headers,
-                      body: jsonEncode({'client_id': config.clientId, ...body}),
-                    ))
+                  : _http.post(uri, headers: headers, body: jsonEncode({'client_id': config.clientId, ...body})))
               .timeout(_timeout);
     } on Object {
       return const AccountAnswer.unreachable();
@@ -331,9 +324,7 @@ class IdentityClient {
   Future<TokenAnswer> _token(Map<String, String> form) async {
     final http.Response response;
     try {
-      response = await _http
-          .post(config.tokenUri, headers: _headers, body: jsonEncode(form))
-          .timeout(_timeout);
+      response = await _http.post(config.tokenUri, headers: _headers, body: jsonEncode(form)).timeout(_timeout);
     } on Object {
       return const TokenAnswer.unreachable();
     }
@@ -375,11 +366,7 @@ class IdentityClient {
 /// What a two-step settings or password reset route answered.
 class AccountAnswer {
   const AccountAnswer(this.status, this.body, {this.error, this.retryAfterSeconds});
-  const AccountAnswer.unreachable()
-    : status = 0,
-      body = const {},
-      error = 'offline',
-      retryAfterSeconds = null;
+  const AccountAnswer.unreachable() : status = 0, body = const {}, error = 'offline', retryAfterSeconds = null;
 
   /// The HTTP status; 0 when Identity could not be reached (or answered 5xx).
   final int status;

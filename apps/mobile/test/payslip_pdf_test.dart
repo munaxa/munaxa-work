@@ -20,12 +20,28 @@ void main() {
       'totalDeductions': {'amount': '65.000', 'currencyCode': 'JOD'},
       'net': {'amount': '755.000', 'currencyCode': 'JOD'},
       'earnings': [
-        {'lineId': 'e1', 'code': 'salary', 'amount': {'amount': '700.000', 'currencyCode': 'JOD'}},
-        {'lineId': 'e2', 'code': 'housing', 'amount': {'amount': '120.000', 'currencyCode': 'JOD'}},
+        {
+          'lineId': 'e1',
+          'code': 'salary',
+          'amount': {'amount': '700.000', 'currencyCode': 'JOD'},
+        },
+        {
+          'lineId': 'e2',
+          'code': 'housing',
+          'amount': {'amount': '120.000', 'currencyCode': 'JOD'},
+        },
       ],
       'deductions': [
-        {'lineId': 'd1', 'code': 'jo-ssc-employee', 'amount': {'amount': '61.500', 'currencyCode': 'JOD'}},
-        {'lineId': 'd2', 'code': 'jo-income-tax', 'amount': {'amount': '3.500', 'currencyCode': 'JOD'}},
+        {
+          'lineId': 'd1',
+          'code': 'jo-ssc-employee',
+          'amount': {'amount': '61.500', 'currencyCode': 'JOD'},
+        },
+        {
+          'lineId': 'd2',
+          'code': 'jo-income-tax',
+          'amount': {'amount': '3.500', 'currencyCode': 'JOD'},
+        },
       ],
     },
     'header': {

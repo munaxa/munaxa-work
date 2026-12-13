@@ -26,16 +26,12 @@ void main() {
       final iss = 'https://id.test.munaxa.com';
       expect(identity.readReturn(link({'code': 'c', 'state': 'other', 'iss': iss}), pkce).code, isNull);
       expect(
-        identity
-            .readReturn(link({'code': 'c', 'state': pkce.state, 'iss': 'https://evil.example'}), pkce)
-            .code,
+        identity.readReturn(link({'code': 'c', 'state': pkce.state, 'iss': 'https://evil.example'}), pkce).code,
         isNull,
       );
       expect(identity.readReturn(link({'code': 'c', 'state': pkce.state}), pkce).code, isNull);
       expect(
-        identity
-            .readReturn(link({'code': 'c', 'state': pkce.state, 'iss': iss}, host: 'evil.example'), pkce)
-            .code,
+        identity.readReturn(link({'code': 'c', 'state': pkce.state, 'iss': iss}, host: 'evil.example'), pkce).code,
         isNull,
       );
       expect(identity.readReturn('munaxa-work://x?code=c&state=${pkce.state}&iss=$iss', pkce).code, isNull);
@@ -98,10 +94,7 @@ void main() {
         'password': FakeBackend.password,
       });
       // Only the refresh token is kept: never the password.
-      expect([
-        store.session?.refreshToken,
-        store.session?.organization,
-      ], isNot(contains(FakeBackend.password)));
+      expect([store.session?.refreshToken, store.session?.organization], isNot(contains(FakeBackend.password)));
       expect(backend.calls.where((call) => call.contains('/api/v1')), isEmpty);
     });
 

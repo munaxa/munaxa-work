@@ -10,8 +10,7 @@ import '../../theme/theme.dart';
 class AppScope extends InheritedNotifier<AppState> {
   const AppScope({super.key, required AppState app, required super.child}) : super(notifier: app);
 
-  static AppState of(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<AppScope>()!.notifier!;
+  static AppState of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<AppScope>()!.notifier!;
 
   static AppState read(BuildContext context) => context.getInheritedWidgetOfExactType<AppScope>()!.notifier!;
 }
@@ -50,9 +49,7 @@ class CardBox extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(radius),
-        boxShadow: [
-          BoxShadow(color: Palette.band.withValues(alpha: 0.10), blurRadius: 24, offset: const Offset(0, 6)),
-        ],
+        boxShadow: [BoxShadow(color: Palette.band.withValues(alpha: 0.10), blurRadius: 24, offset: const Offset(0, 6))],
       ),
       child: card,
     );
@@ -142,9 +139,7 @@ class Initials extends StatelessWidget {
         child: Text(
           of(name),
           textScaler: TextScaler.noScaling,
-          style: AppScope.of(
-            context,
-          ).type.strong(color: Palette.band).copyWith(fontSize: size * 0.38, height: 1),
+          style: AppScope.of(context).type.strong(color: Palette.band).copyWith(fontSize: size * 0.38, height: 1),
         ),
       ),
     );
@@ -188,9 +183,7 @@ class PlainPage extends StatelessWidget {
         ...children,
       ],
     );
-    return onRefresh == null
-        ? list
-        : RefreshIndicator(color: Palette.brand, onRefresh: onRefresh!, child: list);
+    return onRefresh == null ? list : RefreshIndicator(color: Palette.brand, onRefresh: onRefresh!, child: list);
   }
 }
 
@@ -478,10 +471,8 @@ class Skeleton extends StatefulWidget {
 }
 
 class _SkeletonState extends State<Skeleton> with SingleTickerProviderStateMixin {
-  late final AnimationController _pulse = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 900),
-  )..repeat(reverse: true);
+  late final AnimationController _pulse = AnimationController(vsync: this, duration: const Duration(milliseconds: 900))
+    ..repeat(reverse: true);
 
   @override
   void dispose() {
@@ -608,9 +599,7 @@ class SubPage extends StatelessWidget {
         surfaceTintColor: Palette.page,
         title: Text(title, style: app.type.heading()),
       ),
-      body: onRefresh == null
-          ? list
-          : RefreshIndicator(color: Palette.brand, onRefresh: onRefresh!, child: list),
+      body: onRefresh == null ? list : RefreshIndicator(color: Palette.brand, onRefresh: onRefresh!, child: list),
     );
   }
 }

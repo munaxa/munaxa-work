@@ -35,8 +35,10 @@ void main() {
 
   Finder inList(String text) => find.descendant(of: find.byType(WaitingList), matching: find.text(text));
 
-  Finder countOn(Finder where, String count) =>
-      find.descendant(of: where, matching: find.descendant(of: find.byType(Badge), matching: find.text(count)));
+  Finder countOn(Finder where, String count) => find.descendant(
+    of: where,
+    matching: find.descendant(of: find.byType(Badge), matching: find.text(count)),
+  );
 
   testWidgets('the Team tab, the bell and the app icon show what waits', (tester) async {
     final badge = await pumpManager(tester);

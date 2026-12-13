@@ -18,12 +18,8 @@ String mapStyleUrl(String language) {
   return '$base/styles/light-${language == 'ar' ? 'ar' : 'en'}.json';
 }
 
-Widget liveClockMap(
-  BuildContext context,
-  PunchLocation? at,
-  String language,
-  ValueChanged<String?> onPlace,
-) => LiveClockMap(at: at, language: language, onPlace: onPlace);
+Widget liveClockMap(BuildContext context, PunchLocation? at, String language, ValueChanged<String?> onPlace) =>
+    LiveClockMap(at: at, language: language, onPlace: onPlace);
 
 /// The real map: MapLibre on Munaxa's map, with the phone's position as a dot and its accuracy as a
 /// soft circle. Not interactive: it is a picture of where you are, not a map to explore.
@@ -166,8 +162,7 @@ double distanceMetres(double lat1, double lng1, double lat2, double lng2) {
   final dLat = rad(lat2 - lat1);
   final dLng = rad(lng2 - lng1);
   final h =
-      math.pow(math.sin(dLat / 2), 2) +
-      math.cos(rad(lat1)) * math.cos(rad(lat2)) * math.pow(math.sin(dLng / 2), 2);
+      math.pow(math.sin(dLat / 2), 2) + math.cos(rad(lat1)) * math.cos(rad(lat2)) * math.pow(math.sin(dLng / 2), 2);
   return 2 * r * math.asin(math.min(1, math.sqrt(h)));
 }
 
@@ -202,10 +197,7 @@ class _SamplePainter extends CustomPainter {
     final w = size.width, h = size.height;
     canvas.drawRect(Offset.zero & size, Paint()..color = const Color(0xFFF2EFE9));
     canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(w * 0.64, h * 0.1, w * 0.26, h * 0.34),
-        const Radius.circular(14),
-      ),
+      RRect.fromRectAndRadius(Rect.fromLTWH(w * 0.64, h * 0.1, w * 0.26, h * 0.34), const Radius.circular(14)),
       Paint()..color = const Color(0xFFD9EAD3),
     );
     void street(Offset a, Offset b, double width) {

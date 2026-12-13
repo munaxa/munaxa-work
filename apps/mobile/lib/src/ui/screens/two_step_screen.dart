@@ -116,10 +116,7 @@ class _TwoStepScreenState extends State<TwoStepScreen> {
       if (!answer.ok) {
         HapticFeedback.heavyImpact();
         setState(
-          () => _error = _app.s.twoStepError(
-            answer.error ?? 'failed',
-            retryAfterSeconds: answer.retryAfterSeconds,
-          ),
+          () => _error = _app.s.twoStepError(answer.error ?? 'failed', retryAfterSeconds: answer.retryAfterSeconds),
         );
         return;
       }
@@ -194,10 +191,7 @@ class _TwoStepScreenState extends State<TwoStepScreen> {
 
   /// "Confirm again" goes back to the confirmation; anything else is shown on the status view.
   void _refused(AccountAnswer answer) {
-    final message = _app.s.twoStepError(
-      answer.error ?? 'failed',
-      retryAfterSeconds: answer.retryAfterSeconds,
-    );
+    final message = _app.s.twoStepError(answer.error ?? 'failed', retryAfterSeconds: answer.retryAfterSeconds);
     setState(() {
       _error = message;
       _secret = null;
@@ -297,16 +291,10 @@ class _TwoStepScreenState extends State<TwoStepScreen> {
             const SizedBox(height: 8),
             Text(s.twoStepCodesLeft(left), style: type.body()),
           ],
-          if (_enabled && required) ...[
-            const SizedBox(height: 8),
-            Text(s.twoStepRequired, style: type.small()),
-          ],
+          if (_enabled && required) ...[const SizedBox(height: 8), Text(s.twoStepRequired, style: type.small())],
           const SizedBox(height: 16),
           if (!_enabled)
-            FilledButton(
-              onPressed: _working ? null : () => _start(_Action.turnOn),
-              child: Text(s.turnOnTwoStep),
-            ),
+            FilledButton(onPressed: _working ? null : () => _start(_Action.turnOn), child: Text(s.turnOnTwoStep)),
           if (_enabled) ...[
             OutlinedButton(
               onPressed: _working ? null : () => _start(_Action.newCodes),
@@ -408,10 +396,7 @@ class _TwoStepScreenState extends State<TwoStepScreen> {
             ],
             const SizedBox(height: 12),
             FilledButton(onPressed: _working ? null : _confirm, child: Text(s.verify)),
-            TextButton(
-              onPressed: _working ? null : () => setState(() => _view = _View.status),
-              child: Text(s.cancel),
-            ),
+            TextButton(onPressed: _working ? null : () => setState(() => _view = _View.status), child: Text(s.cancel)),
           ],
         ),
       ),

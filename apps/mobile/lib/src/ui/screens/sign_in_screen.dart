@@ -221,10 +221,7 @@ class _PasswordFormState extends State<_PasswordForm> {
         autofillHints: const [AutofillHints.username],
         inputFormatters: [LengthLimitingTextInputFormatter(64)],
         style: type.body(),
-        decoration: InputDecoration(
-          labelText: s.employeeNumber,
-          prefixIcon: const Icon(Icons.badge_outlined),
-        ),
+        decoration: InputDecoration(labelText: s.employeeNumber, prefixIcon: const Icon(Icons.badge_outlined)),
         onSubmitted: (_) => _passwordFocus.requestFocus(),
       ),
     ];
@@ -293,10 +290,7 @@ class _PasswordFormState extends State<_PasswordForm> {
           ],
           if (error != null && s.needsBrowser(error)) ...[
             const SizedBox(height: 12),
-            OutlinedButton(
-              onPressed: browser ? null : () => session.signIn(),
-              child: Text(s.continueInBrowser),
-            ),
+            OutlinedButton(onPressed: browser ? null : () => session.signIn(), child: Text(s.continueInBrowser)),
           ],
           const SizedBox(height: 16),
           FilledButton(
@@ -404,11 +398,7 @@ class _TwoStepFormState extends State<_TwoStepForm> {
       children: [
         Row(
           children: [
-            IconButton(
-              tooltip: s.back,
-              onPressed: working ? null : session.cancelStep,
-              icon: const BackButtonIcon(),
-            ),
+            IconButton(tooltip: s.back, onPressed: working ? null : session.cancelStep, icon: const BackButtonIcon()),
             const SizedBox(width: 4),
             Expanded(
               child: Semantics(header: true, child: Text(s.twoStepTitle, style: type.heading())),
@@ -531,11 +521,7 @@ class _Busy extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      SizedBox(
-        width: 18,
-        height: 18,
-        child: CircularProgressIndicator(strokeWidth: 2.4, color: Palette.onBand),
-      ),
+      SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2.4, color: Palette.onBand)),
       const SizedBox(width: 12),
       Flexible(child: Text(label, overflow: TextOverflow.ellipsis)),
     ],

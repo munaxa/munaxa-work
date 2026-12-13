@@ -53,10 +53,7 @@ void main() {
     await tapText(tester, 'Sign in');
     expect(find.text('Enter your organisation, employee number and password.'), findsOneWidget);
 
-    await tester.enterText(
-      find.byKey(const ValueKey('sign-in-organization')),
-      ' ${FakeBackend.organization} ',
-    );
+    await tester.enterText(find.byKey(const ValueKey('sign-in-organization')), ' ${FakeBackend.organization} ');
     await tester.enterText(find.byKey(const ValueKey('sign-in-number')), FakeBackend.employeeNumber);
     await tester.enterText(find.byType(TextField).at(2), 'wrong-password');
     await tapText(tester, 'Sign in');
@@ -91,9 +88,7 @@ void main() {
     expect(find.text('Work email'), findsOneWidget);
   });
 
-  testWidgets('first time: the setup code from the administrator, then the person’s own password', (
-    tester,
-  ) async {
+  testWidgets('first time: the setup code from the administrator, then the person’s own password', (tester) async {
     final backend = FakeBackend();
     final store = MemoryTokenStore();
     await pump(tester, backend, store);

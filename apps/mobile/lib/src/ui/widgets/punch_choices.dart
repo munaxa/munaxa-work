@@ -59,24 +59,18 @@ PunchChoice suggestedPunch(String? lastKind, String? lastPurpose) {
 }
 
 /// The label of a punch already made, with what it was for.
-String punchLabel(S s, Punch punch) =>
-    punchChoices
-        .firstWhere(
-          (c) => c.kind == punch.kind && c.purpose == punch.purpose,
-          orElse: () => punchChoices.firstWhere((c) => c.kind == punch.kind, orElse: () => punchChoices.first),
-        )
-        .label(s);
+String punchLabel(S s, Punch punch) => punchChoices
+    .firstWhere(
+      (c) => c.kind == punch.kind && c.purpose == punch.purpose,
+      orElse: () => punchChoices.firstWhere((c) => c.kind == punch.kind, orElse: () => punchChoices.first),
+    )
+    .label(s);
 
 /// The choices on the home page itself, two to a row and all one size, with the likely one chosen
 /// already, and the button under them that makes the punch (owner ask 7 Dec 2026: "let the employee
 /// choose, then punch from the main page", "make the choices aligned, with the same size").
 class PunchPicker extends StatefulWidget {
-  const PunchPicker({
-    super.key,
-    required this.suggested,
-    required this.punching,
-    required this.onPunch,
-  });
+  const PunchPicker({super.key, required this.suggested, required this.punching, required this.onPunch});
 
   final PunchChoice suggested;
   final bool punching;
@@ -104,7 +98,10 @@ class _PunchPickerState extends State<PunchPicker> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Semantics(header: true, child: Text(s.punchWhatFor, style: app.type.small(weight: FontWeight.w600))),
+        Semantics(
+          header: true,
+          child: Text(s.punchWhatFor, style: app.type.small(weight: FontWeight.w600)),
+        ),
         const SizedBox(height: 8),
         LayoutBuilder(
           builder: (context, constraints) {

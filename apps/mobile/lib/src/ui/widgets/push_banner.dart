@@ -35,9 +35,7 @@ class PushBanner extends StatelessWidget {
                       children: [
                         Icon(Icons.notifications_active_outlined, color: Palette.brand, size: 20),
                         const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(push.title, style: Theme.of(context).textTheme.titleSmall),
-                        ),
+                        Expanded(child: Text(push.title, style: Theme.of(context).textTheme.titleSmall)),
                       ],
                     ),
                     if (push.body.isNotEmpty) ...[
@@ -47,10 +45,7 @@ class PushBanner extends StatelessWidget {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.end,
                       children: [
-                        TextButton(
-                          onPressed: () => app.foregroundPush.value = null,
-                          child: Text(s.pushDismiss),
-                        ),
+                        TextButton(onPressed: () => app.foregroundPush.value = null, child: Text(s.pushDismiss)),
                         TextButton(onPressed: app.openForegroundPush, child: Text(s.pushOpen)),
                       ],
                     ),

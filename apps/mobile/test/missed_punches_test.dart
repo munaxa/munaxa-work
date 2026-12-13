@@ -34,8 +34,8 @@ void main() {
     return badge;
   }
 
-  FakeBackend withMissed() => FakeBackend()
-    ..missedPunches.add({'attendanceDate': '2026-12-08', 'kind': 'missing_clock_out'});
+  FakeBackend withMissed() =>
+      FakeBackend()..missedPunches.add({'attendanceDate': '2026-12-08', 'kind': 'missing_clock_out'});
 
   testWidgets('Home says a punch was missed, and the bell and the app icon count it', (tester) async {
     final badge = await pump(tester, withMissed());
@@ -50,13 +50,14 @@ void main() {
     await settle(tester);
     await tester.pumpAndSettle();
     expect(find.byType(MissedPunchesScreen), findsOneWidget);
-    expect(find.text('Tell HR the real time and why you missed it. Nothing changes until HR approves.'), findsOneWidget);
+    expect(
+      find.text('Tell HR the real time and why you missed it. Nothing changes until HR approves.'),
+      findsOneWidget,
+    );
     expect(find.text('5 of 5 requests left this month'), findsOneWidget);
   });
 
-  testWidgets('asks HR to fix the missed punch with the real time and a reason (owner, 10 Dec 2026)', (
-    tester,
-  ) async {
+  testWidgets('asks HR to fix the missed punch with the real time and a reason (owner, 10 Dec 2026)', (tester) async {
     // Two days ago, so the day is always within the last seven days the request allows.
     final day = DateTime.now().subtract(const Duration(days: 2));
     final date = '${day.year}-${day.month.toString().padLeft(2, '0')}-${day.day.toString().padLeft(2, '0')}';
@@ -73,7 +74,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('fix-time')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('OK'));
+    await tester.tap(find.text('Choose this time'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('fix-reason')), 'My phone had no internet at the gate.');
     await tester.pump();

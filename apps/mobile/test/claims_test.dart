@@ -44,7 +44,10 @@ void main() {
     expect(find.text('My overtime and reimbursements'), findsOneWidget);
     expect(find.textContaining('Vehicle fuel'), findsOneWidget);
 
-    await tester.ensureVisible(find.text('Overtime'));
+    // One "New request", then the kind (owner, 13 Dec 2026).
+    await tester.ensureVisible(find.text('New request'));
+    await tester.tap(find.text('New request'));
+    await settle(tester);
     await tester.tap(find.text('Overtime'));
     await settle(tester);
     expect(find.text('Claim overtime'), findsOneWidget);
@@ -53,7 +56,9 @@ void main() {
     await tester.tap(find.byTooltip('Close'));
     await settle(tester);
 
-    await tester.ensureVisible(find.text('Reimbursement'));
+    await tester.ensureVisible(find.text('New request'));
+    await tester.tap(find.text('New request'));
+    await settle(tester);
     await tester.tap(find.text('Reimbursement'));
     await settle(tester);
     expect(find.text('Ask for a reimbursement'), findsOneWidget);

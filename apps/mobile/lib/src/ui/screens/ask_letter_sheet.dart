@@ -7,15 +7,14 @@ import '../widgets/common.dart';
 
 /// "Ask for a letter": which letter, its language, and optionally what it is for and whom it is
 /// addressed to. Only the letters HR offers to employees are listed. Returns `true` when sent.
-Future<bool?> showAskLetterSheet(BuildContext context, {required List<LetterType> types}) =>
-    showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      backgroundColor: Palette.page,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
-      builder: (_) => _AskLetterSheet(types: types),
-    );
+Future<bool?> showAskLetterSheet(BuildContext context, {required List<LetterType> types}) => showModalBottomSheet<bool>(
+  context: context,
+  isScrollControlled: true,
+  useSafeArea: true,
+  backgroundColor: Palette.page,
+  shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+  builder: (_) => _AskLetterSheet(types: types),
+);
 
 class _AskLetterSheet extends StatefulWidget {
   const _AskLetterSheet({required this.types});
@@ -137,11 +136,7 @@ class _AskLetterSheetState extends State<_AskLetterSheet> {
               TextField(
                 controller: _purpose,
                 maxLength: _maxText,
-                decoration: InputDecoration(
-                  labelText: s.letterPurpose,
-                  hintText: s.letterPurposeHint,
-                  counterText: '',
-                ),
+                decoration: InputDecoration(labelText: s.letterPurpose, hintText: s.letterPurposeHint, counterText: ''),
               ),
               const SizedBox(height: 12),
               TextField(

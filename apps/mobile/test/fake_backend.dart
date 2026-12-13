@@ -238,10 +238,7 @@ class FakeBackend {
     if (!confirmed) return _json({'error': 'confirm_required'}, 403);
     switch (route) {
       case 'two-step/setup':
-        return _json({
-          'secret': 'JBSWY3DPEHPK3PXP',
-          'uri': 'otpauth://totp/Munaxa:rania?secret=JBSWY3DPEHPK3PXP',
-        });
+        return _json({'secret': 'JBSWY3DPEHPK3PXP', 'uri': 'otpauth://totp/Munaxa:rania?secret=JBSWY3DPEHPK3PXP'});
       case 'two-step/confirm':
         if (body['code'] != twoStepCode) return _json({'error': 'invalid_code'}, 400);
         enrolled = true;
@@ -491,54 +488,26 @@ class FakeBackend {
             'loanId': 'loan-1',
             'kind': 'advance',
             'state': 'active',
-            'amount': {
-              'amountMinor': '300000',
-              'currencyCode': 'JOD',
-              'currencyExponent': 3,
-            },
+            'amount': {'amountMinor': '300000', 'currencyCode': 'JOD', 'currencyExponent': 3},
             'instalmentCount': 3,
-            'instalment': {
-              'amountMinor': '100000',
-              'currencyCode': 'JOD',
-              'currencyExponent': 3,
-            },
+            'instalment': {'amountMinor': '100000', 'currencyCode': 'JOD', 'currencyExponent': 3},
             'repaymentsKnown': true,
-            'repaid': {
-              'amountMinor': '100000',
-              'currencyCode': 'JOD',
-              'currencyExponent': 3,
-            },
-            'remaining': {
-              'amountMinor': '200000',
-              'currencyCode': 'JOD',
-              'currencyExponent': 3,
-            },
+            'repaid': {'amountMinor': '100000', 'currencyCode': 'JOD', 'currencyExponent': 3},
+            'remaining': {'amountMinor': '200000', 'currencyCode': 'JOD', 'currencyExponent': 3},
             'repayments': [
               {
                 'period': '2026-11',
-                'amount': {
-                  'amountMinor': '100000',
-                  'currencyCode': 'JOD',
-                  'currencyExponent': 3,
-                },
+                'amount': {'amountMinor': '100000', 'currencyCode': 'JOD', 'currencyExponent': 3},
               },
             ],
             'upcoming': [
               {
                 'period': '2026-12',
-                'amount': {
-                  'amountMinor': '100000',
-                  'currencyCode': 'JOD',
-                  'currencyExponent': 3,
-                },
+                'amount': {'amountMinor': '100000', 'currencyCode': 'JOD', 'currencyExponent': 3},
               },
               {
                 'period': '2027-01',
-                'amount': {
-                  'amountMinor': '100000',
-                  'currencyCode': 'JOD',
-                  'currencyExponent': 3,
-                },
+                'amount': {'amountMinor': '100000', 'currencyCode': 'JOD', 'currencyExponent': 3},
               },
             ],
           },
@@ -829,8 +798,7 @@ class FakeBackend {
 
   /// A signed-in app wired to this backend, with a stored session.
   Future<AppState> signedInApp({String? language, PushService? push, IconBadge? iconBadge}) async {
-    final store = MemoryTokenStore()
-      ..session = StoredSession(refreshToken: currentRefresh, organization: 'org-1');
+    final store = MemoryTokenStore()..session = StoredSession(refreshToken: currentRefresh, organization: 'org-1');
     if (language != null) store.preferences['language'] = language;
     return appWith(store, push: push, iconBadge: iconBadge);
   }
