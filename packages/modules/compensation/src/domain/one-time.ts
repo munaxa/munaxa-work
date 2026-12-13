@@ -33,6 +33,13 @@ import {
  * fake completeness this phase refuses.
  */
 
+/** Metadata key the server writes on an item that must be approved by a second person. */
+export const APPROVAL_ASKED = 'approval-asked';
+
+/** Whether the item asked for a second person's approval when it was recorded (review M-1). */
+export const approvalAsked = (state: Pick<OneTimeState, 'metadata'>): boolean =>
+  state.metadata[APPROVAL_ASKED] === 'true';
+
 export interface OneTimeState {
   readonly id: string;
   readonly tenantId: string;

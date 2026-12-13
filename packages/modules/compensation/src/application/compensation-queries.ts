@@ -321,7 +321,7 @@ const today = (dependencies: CompensationDependencies): string =>
 export const componentsFor = async (
   dependencies: CompensationDependencies,
   transaction: Transaction,
-  records: readonly RecurringState[],
+  records: readonly { readonly componentId: string }[],
 ): Promise<readonly CompensationComponentState[]> =>
   dependencies.stores.components.byIds(transaction, [
     ...new Set(records.map((record) => record.componentId)),

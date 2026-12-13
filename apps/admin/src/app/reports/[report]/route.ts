@@ -20,7 +20,7 @@ const back = (language: Language, id: string, problem: string): Response =>
   new Response(null, {
     status: 303,
     headers: {
-      location: `/reports?lang=${language}&problem=${encodeURIComponent(problem)}&report=${encodeURIComponent(id)}#${encodeURIComponent(id)}`,
+      location: `/reports?lang=${language}&problem=${encodeURIComponent(problem)}&report=${encodeURIComponent(id)}`,
       'cache-control': 'no-store',
     },
   });
@@ -31,10 +31,14 @@ const NOT_FOUND = (): Response =>
 const valueOf = (query: URLSearchParams, name: string): string | undefined =>
   query.get(name) ?? undefined;
 
-const languageOf = (query: URLSearchParams): Language => {
-  const asked = valueOf(query, 'lang');
+const languageOf = (query: URLSearchParams, name = 'lang'): Language => {
+  const asked = valueOf(query, name);
   return isLanguage(asked) ? asked : 'en';
 };
+
+/** The file's own language (owner, 13 Dec 2026), which may differ from the page's. */
+const fileLanguageOf = (query: URLSearchParams, page: Language): Language =>
+  query.has('file') ? languageOf(query, 'file') : page;
 
 const fileResponse = (bytes: Uint8Array, name: string): Response =>
   new Response(bytes.buffer as ArrayBuffer, {
@@ -48,16 +52,12 @@ const fileResponse = (bytes: Uint8Array, name: string): Response =>
     },
   });
 
-const make = async (id: ReportId, request: ReportRequest): Promise<Response> => {
+const make = async (id: ReportId, request: ReportRequest, page: Language): Promise<Response> => {
   try {
     const bytes = writeXlsx(await buildReport(id, request));
     return fileResponse(bytes, fileNameOf(id, request.from, request.to));
   } catch (error) {
-    return back(
-      request.language,
-      id,
-      error instanceof ReportRefused ? error.reason : 'unavailable',
-    );
+    return back(page, id, error instanceof ReportRefused ? error.reason : 'unavailable');
   }
 };
 
@@ -93,20 +93,26 @@ export const GET = async (
       unit: valueOf(query, 'unit'),
       run: valueOf(query, 'run'),
       employee: valueOf(query, 'employee'),
+      leaveType: valueOf(query, 'leaveType'),
     },
     today,
   );
   if (parsed.kind === 'problem') return back(language, id, parsed.problem);
 
-  const company = nameIn(profile.organizationName, language);
+  const file = fileLanguageOf(query, language);
+  const company = nameIn(profile.organizationName, file);
   const { kind: _kind, ...chosen } = parsed;
-  return make(id, {
+  return make(
+    id,
+    {
+      language: file,
+      t: translator(file),
+      today,
+      ...chosen,
+      ...(company === undefined ? {} : { company }),
+    },
     language,
-    t: translator(language),
-    today,
-    ...chosen,
-    ...(company === undefined ? {} : { company }),
-  });
+  );
 };
 
 export const dynamic = 'force-dynamic';

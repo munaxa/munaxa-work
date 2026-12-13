@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsIn,
+  IsBoolean,
   IsInt,
   IsOptional,
   IsString,
@@ -158,6 +159,14 @@ export class RecordOneTimeBody {
   @IsString()
   @Length(1, 128)
   public readonly sourceId?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Ask a second person to approve it even where the plan needs no approval (a bonus). Can only make the rule stricter.',
+  })
+  @IsOptional()
+  @IsBoolean()
+  public readonly needsApproval?: boolean;
 }
 
 export class RecordAdjustmentBody {

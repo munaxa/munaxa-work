@@ -16,6 +16,7 @@ import { CompensationPermissions } from './compensation-permissions.js';
 import type { CompensationDependencies } from './compensation-dependencies.js';
 import type { Metadata } from '../domain/compensation-aggregate.js';
 import type { ApprovalState } from '../domain/compensation-vocabulary.js';
+import { APPROVAL_ASKED } from '../domain/one-time.js';
 
 /**
  * Recording one-time compensation: a bonus, a commission, an award.
@@ -43,6 +44,11 @@ export interface RecordOneTimeCommand extends Command {
   readonly source?: string;
   readonly sourceId?: string;
   readonly metadata?: Metadata;
+  /**
+   * Ask a second person even where the plan needs no approval (owner, 13 Dec 2026: every bonus is
+   * approved by someone other than who entered it). It can only make the rule stricter.
+   */
+  readonly needsApproval?: boolean;
 }
 
 export interface OneTimeRecorded {
@@ -94,6 +100,7 @@ const writeOneTime = async (
       compensationPlanId: checked.value.planId,
       recordedBy: currentActor(),
       approvalState: checked.value.approvalState,
+      metadata: withApprovalMark(command.metadata, checked.value.approvalAsked),
     },
     dependencies.clock.now(),
   );
@@ -134,9 +141,7 @@ const checkedOneTime = async (
   dependencies: CompensationDependencies,
   transaction: Transaction,
   command: RecordOneTimeCommand,
-): Promise<
-  CompensationResult<{ readonly planId: string; readonly approvalState: ApprovalState }>
-> => {
+): Promise<CompensationResult<CheckedOneTime>> => {
   const amount = checkedMoney(command.amount, 'amount');
 
   if (!amount.ok) return amount;
@@ -163,7 +168,40 @@ const checkedOneTime = async (
 
   if (!permitted.ok) return permitted;
 
-  return accept({ planId: plan.value.id, approvalState: initialApprovalState(plan.value) });
+  const approvalAsked =
+    command.needsApproval === true || BONUS_TREATMENTS.has(component.value.payrollTreatmentCode);
+
+  return accept({
+    planId: plan.value.id,
+    approvalState: approvalAsked ? 'pending' : initialApprovalState(plan.value),
+    approvalAsked,
+  });
+};
+
+interface CheckedOneTime {
+  readonly planId: string;
+  readonly approvalState: ApprovalState;
+  /** A second person must approve it for its whole life, reversals included (review M-1). */
+  readonly approvalAsked: boolean;
+}
+
+/**
+ * Bonus treatments always wait for a second person, whoever calls and whatever the plan says
+ * (owner, 13 Dec 2026; review L-1): the caller's `needsApproval` can add the rule, never drop it.
+ */
+const BONUS_TREATMENTS: ReadonlySet<string> = new Set(['jo.variable_bonus', 'jo.annual_grant']);
+
+/**
+ * The item's own record that it asked for approval. Kept in the item's metadata, which is written
+ * once and never changed, so a reversal cannot make the item "not required" again (review M-1). The
+ * caller cannot set or clear the mark: it is always the server's answer.
+ */
+const withApprovalMark = (metadata: Metadata | undefined, asked: boolean): Metadata => {
+  const rest = Object.fromEntries(
+    Object.entries(metadata ?? {}).filter(([key]) => key !== APPROVAL_ASKED),
+  );
+
+  return asked ? { ...rest, [APPROVAL_ASKED]: 'true' } : rest;
 };
 
 /**

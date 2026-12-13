@@ -22,6 +22,8 @@ export interface ReportRequest {
   /** That employee as the heading names them: number and name. */
   readonly employeeLabel?: string;
   readonly runId?: string;
+  /** One leave type the reader chose (owner, 13 Dec 2026): only that type's rows. */
+  readonly leaveTypeId?: string;
   /** The company, as the session names it, for the title block. */
   readonly company?: string;
   readonly today: string;
@@ -62,6 +64,7 @@ export interface RawParameters {
   readonly unit?: string | undefined;
   readonly run?: string | undefined;
   readonly employee?: string | undefined;
+  readonly leaveType?: string | undefined;
 }
 
 export type Parsed =
@@ -72,6 +75,7 @@ export type Parsed =
       readonly unitId?: string;
       readonly employmentId?: string;
       readonly runId?: string;
+      readonly leaveTypeId?: string;
     }
   | { readonly kind: 'problem'; readonly problem: RequestProblem };
 
@@ -89,9 +93,12 @@ const parsePeriod = (
 const whoOf = (
   report: ReportDefinition,
   raw: RawParameters,
-): { readonly unitId?: string; readonly employmentId?: string } => ({
+): { readonly unitId?: string; readonly employmentId?: string; readonly leaveTypeId?: string } => ({
   ...(report.byDepartment && isIdentifier(raw.unit) ? { unitId: raw.unit } : {}),
   ...(byEmployee(report) && isIdentifier(raw.employee) ? { employmentId: raw.employee } : {}),
+  ...(report.byLeaveType === true && isIdentifier(raw.leaveType)
+    ? { leaveTypeId: raw.leaveType }
+    : {}),
 });
 
 export const parseRequest = (

@@ -12,6 +12,9 @@ import { taxWithholding, taxYear } from './tax-reports';
 import { payrollCost } from './cost-report';
 import { salaryChanges } from './salary-changes-report';
 import { payAudit } from './pay-audit-report';
+import { absence, missedPunches, overtime } from './time-more-reports';
+import { endOfService, leaveLiability, loansOutstanding, salaryRegister } from './money-reports';
+import { assetsHeld, birthdays } from './people-more-reports';
 import type { ReportRequest } from './request';
 import { employmentOf, type EmploymentSnapshotBody } from '../shell/employment-snapshot';
 import { must, nameIn } from './sources';
@@ -38,6 +41,15 @@ const BUILDERS: Readonly<Record<ReportId, (request: ReportRequest) => Promise<Sh
   'tax-year': taxYear,
   'payroll-cost': payrollCost,
   'pay-audit': payAudit,
+  absence,
+  overtime,
+  'missed-punches': missedPunches,
+  'salary-register': salaryRegister,
+  'leave-liability': leaveLiability,
+  'end-of-service': endOfService,
+  'loans-outstanding': loansOutstanding,
+  birthdays,
+  'assets-held': assetsHeld,
 };
 
 /**
