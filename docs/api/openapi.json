@@ -340,7 +340,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Takes an employment. There is deliberately no tenant-wide custody listing, and the page size is bounded."
+            "description": "Takes an employment. The tenant-wide list of open custody is GET /assets/custody/open; the page size is bounded."
           },
           "403": { "description": "The caller lacks the permission the operation requires." }
         },

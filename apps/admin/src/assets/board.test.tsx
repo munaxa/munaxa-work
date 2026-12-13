@@ -68,6 +68,11 @@ describe("a person's assets on their page", () => {
   it('lists what they hold now with a way to take it back', () => {
     const record = {
       ...aFullRecord(),
+      custodyNow: {
+        items: [{ ...OPEN_CUSTODY, assetId: LAPTOP_ASSET.assetId }],
+        total: 1,
+        asAt: '2026-08-27',
+      },
       custody: {
         items: [{ ...OPEN_CUSTODY, assetId: LAPTOP_ASSET.assetId }],
         total: 1,

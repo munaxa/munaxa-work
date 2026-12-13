@@ -88,25 +88,45 @@ const HeldBefore = ({ t, language, tags, rows }: CustodyProps): ReactNode => (
   </div>
 );
 
+const Shown = ({
+  t,
+  shown,
+  total,
+}: SectionProps & { readonly shown: number; readonly total: number }): ReactNode =>
+  shown < total ? (
+    <p className="text-xs text-muted-foreground">
+      {t('admin.assets.profile.shown')
+        .replace('{shown}', String(shown))
+        .replace('{total}', String(total))}
+    </p>
+  ) : null;
+
 export const CustodySection = ({
   t,
   language = 'en',
   record,
 }: SectionProps & { readonly language?: Language; readonly record: EmployeeRecord }): ReactNode => {
-  const custody = record.custody;
+  const { custodyNow, custody } = record;
   const title = t('admin.assets.profile.title');
 
-  if (custody === undefined) return <Withheld t={t} title={title} />;
-  if (custody.items.length === 0) return <NothingToShow t={t} title={title} />;
+  if (custodyNow === undefined || custody === undefined) return <Withheld t={t} title={title} />;
+  if (custodyNow.total === 0 && custody.total === 0) return <NothingToShow t={t} title={title} />;
   const tags = record.custodyTags ?? new Map<string, string>();
-  const now = custody.items.filter((one) => one.returnedOn === undefined);
   const before = custody.items.filter((one) => one.returnedOn !== undefined);
 
   return (
     <RecordSection title={title}>
-      {now.length > 0 ? <HeldNow t={t} language={language} tags={tags} rows={now} /> : null}
+      {custodyNow.items.length > 0 ? (
+        <>
+          <HeldNow t={t} language={language} tags={tags} rows={custodyNow.items} />
+          <Shown t={t} shown={custodyNow.items.length} total={custodyNow.total} />
+        </>
+      ) : null}
       {before.length > 0 ? (
-        <HeldBefore t={t} language={language} tags={tags} rows={before} />
+        <>
+          <HeldBefore t={t} language={language} tags={tags} rows={before} />
+          <Shown t={t} shown={custody.items.length} total={custody.total} />
+        </>
       ) : null}
     </RecordSection>
   );

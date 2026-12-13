@@ -13,6 +13,7 @@ import {
   tryAsk,
 } from './assets-test-harness.js';
 import { AssetsPermissions } from './assets-permissions.js';
+import { pagedFrom } from './paging.js';
 import type { AssetCategoryView, AssetView, CustodyPageView } from '../contracts/views.js';
 
 /**
@@ -72,6 +73,33 @@ describe('what is out across the company', () => {
     expect(open.total).toBe(2);
     expect(open.items).toHaveLength(1);
     expect(open.items[0]?.state).toBe('open');
+  });
+
+  it('leaves out what has come back', async () => {
+    const harness = harnessFor();
+    const kept = await givenCustody(harness, { issuedOn: '2026-08-01' });
+    const returned = await givenCustody(harness, {
+      assetId: await givenAvailableAsset(harness, { assetTag: 'IT-00419' }),
+      issuedOn: '2026-08-02',
+    });
+    await harness.as(ADMINISTRATOR, () =>
+      send(harness, {
+        commandName: 'assets.return-custody',
+        assetCustodyId: returned.assetCustodyId,
+        expectedVersion: 1,
+        returnedOn: '2026-08-20',
+      }),
+    );
+
+    const open = await harness.as(ADMINISTRATOR, () =>
+      ask<CustodyPageView>(harness, { queryName: 'assets.open-custody' }),
+    );
+    expect(open.items.map((one) => one.assetCustodyId)).toEqual([kept.assetCustodyId]);
+    expect(open.total).toBe(1);
+  });
+
+  it('never answers more than 200 rows a page', () => {
+    expect(pagedFrom({ pageSize: 1000 }).limit).toBe(200);
   });
 
   it('is refused without the custody read permission', async () => {

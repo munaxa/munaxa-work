@@ -139,7 +139,7 @@ describe('reading one employee', () => {
     // types), the tenant's leave types and the
     // company's departments and positions (for their names). The manager is not among them,
     // because this employment names none.
-    expect(asked).toHaveLength(18);
+    expect(asked).toHaveLength(19);
     const other = '01900000-0000-7000-8000-00000000e002';
     for (const url of asked) expect(url).not.toContain(other);
     // The person's own read is keyed on the person; every other read is keyed on the employment.
@@ -162,7 +162,7 @@ describe('reading one employee', () => {
 
     await loadRecord({ ...anEmployment(), managerEmploymentId: manager });
 
-    expect(asked).toHaveLength(19);
+    expect(asked).toHaveLength(20);
     expect(asked.filter((url) => url.includes(manager))).toHaveLength(1);
   });
 

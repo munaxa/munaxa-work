@@ -104,7 +104,7 @@ export class CustodyController {
   @ApiOperation({ summary: 'What one employment holds, and what it held before' })
   @ApiOkResponse({
     description:
-      'Takes an employment. There is deliberately no tenant-wide custody listing, and the page size is bounded.',
+      'Takes an employment. The tenant-wide list of open custody is GET /assets/custody/open; the page size is bounded.',
   })
   public async forEmployment(
     @Query('employmentId') employmentId: string,

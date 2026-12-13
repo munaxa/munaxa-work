@@ -125,7 +125,9 @@ export interface EmployeeRecord {
   readonly learning: LearningHistoryView | undefined;
   readonly violations: readonly ViolationView[] | undefined;
   readonly clearance: AssetClearanceView | undefined;
-  /** What this person holds and has held (owner, 13 Dec 2026), newest first. */
+  /** What this person holds now (owner, 13 Dec 2026). */
+  readonly custodyNow?: CustodyPageView | undefined;
+  /** Their newest custodies, returned ones included, with the server's total. */
   readonly custody?: CustodyPageView | undefined;
   /** Asset tags of the items in `custody`, by asset. */
   readonly custodyTags?: ReadonlyMap<string, string>;
@@ -273,27 +275,37 @@ const lettersOf = async (
   return { letters, letterRequests, letterTypes };
 };
 
-/** At most this many items are named on the profile's custody list. */
-const CUSTODY_TAGS = 20;
+/** How many past custodies the profile lists; the total is shown beside them. */
+const CUSTODY_HISTORY = 50;
 
-/** What the person holds and has held, with each item's tag (owner, 13 Dec 2026). */
-const custodyOf = async (id: string): Promise<Pick<EmployeeRecord, 'custody' | 'custodyTags'>> => {
-  const custody = await read<CustodyPageView>(
-    `/assets/custody?employmentId=${id}&page=1&pageSize=50`,
-  );
-  const assetIds = [...new Set((custody?.items ?? []).map((one) => one.assetId))].slice(
-    0,
-    CUSTODY_TAGS,
-  );
+const custodyPath = (id: string, query: string): string =>
+  `/assets/custody?employmentId=${id}&page=1&${query}`;
+
+/**
+ * What the person holds and has held, with each item's tag (owner, 13 Dec 2026).
+ *
+ * What they hold now is its own read (open custody only, up to 200), so a long history never pushes
+ * a held item off the list; the history is the newest 50 with the total beside them.
+ */
+const custodyOf = async (
+  id: string,
+): Promise<Pick<EmployeeRecord, 'clearance' | 'custodyNow' | 'custody' | 'custodyTags'>> => {
+  const [custodyNow, custody, clearance] = await Promise.all([
+    read<CustodyPageView>(custodyPath(id, 'openOnly=true&pageSize=200')),
+    read<CustodyPageView>(custodyPath(id, `pageSize=${CUSTODY_HISTORY}`)),
+    read<AssetClearanceView>(`/assets/custody/clearance?employmentId=${id}`),
+  ]);
+  const known = new Map((clearance?.blockers ?? []).map((one) => [one.assetId, one.assetTag]));
+  const unknown = [
+    ...new Set([...(custodyNow?.items ?? []), ...(custody?.items ?? [])].map((one) => one.assetId)),
+  ].filter((assetId) => !known.has(assetId));
   const assets = await Promise.all(
-    assetIds.map((assetId) => read<AssetView>(`/assets/${encodeURIComponent(assetId)}`)),
+    unknown.map((assetId) => read<AssetView>(`/assets/${encodeURIComponent(assetId)}`)),
   );
-  const custodyTags = new Map(
-    assets.flatMap((asset) =>
-      asset === undefined ? [] : [[asset.assetId, asset.assetTag] as const],
-    ),
-  );
-  return { custody, custodyTags };
+  for (const asset of assets) {
+    if (asset !== undefined) known.set(asset.assetId, asset.assetTag);
+  }
+  return { clearance, custodyNow, custody, custodyTags: known };
 };
 
 /**
@@ -324,7 +336,6 @@ export const loadRecord = async (
     career,
     learning,
     violations,
-    clearance,
     custodyParts,
     manager,
   ] = await Promise.all([
@@ -340,7 +351,6 @@ export const loadRecord = async (
     read<CareerSummaryView>(`/career/summary/${id}`),
     read<LearningHistoryView>(`/learning/history/${id}`),
     items<ViolationView>(`/relations/violations?employmentId=${id}&pageSize=${RECENT}`),
-    read<AssetClearanceView>(`/assets/custody/clearance?employmentId=${id}`),
     custodyOf(id),
     managerOf(employment, dated),
   ]);
@@ -360,7 +370,6 @@ export const loadRecord = async (
     career,
     learning,
     violations,
-    clearance,
     ...custodyParts,
     ...names,
   };

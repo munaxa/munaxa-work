@@ -125,8 +125,8 @@ export interface CustodyFilters {
 /**
  * What is still out across a tenant, as an **aggregate and nothing else**.
  *
- * No asset, no custody and no employment identifier appears here, which is what separates it from the
- * "every custody in this organisation" listing this module deliberately does not publish. It is
+ * No asset, no custody and no employment identifier appears here. The one tenant-wide list is
+ * `openPage` (owner, 13 Dec 2026): open custody only, bounded pages, behind the custody read. It is
  * ADR-0053's *"number a human can see is a number a human notices growing"* — enough to discover that
  * a dozen items have been out for two years, and not enough to be a list of who holds them.
  *

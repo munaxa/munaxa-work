@@ -146,8 +146,19 @@ describe('what reporting deliberately does not persist, publish or decide', () =
    * a count discloses that twelve items have been out for two years; a listing discloses who holds
    * them. The store offers `openSummary` and no `all`, `everyCustody` or unfiltered page.
    */
-  it('counts custody across the tenant without publishing a list of it', () => {
+  /**
+   * Owner, 13 Dec 2026: the Assets page lists what is with employees. That list,
+   * `assets.open-custody`, is the one tenant-wide custody list: behind `assets.custody.read`, open
+   * rows only, at most 200 a page (behaviour asserted in assets-sim-and-open.test.ts). There is
+   * still no list of every custody ever held, returned ones included.
+   */
+  it('publishes one tenant-wide custody list, of open custody only, behind the custody read', () => {
     expect(IDENTIFIERS).toContain('openSummary');
+    expect(IDENTIFIERS).toContain('openPage');
+    expect(ALL_CODE).toMatch(
+      /queryName: 'assets\.open-custody',\s*permission: AssetsPermissions\.custodyRead/u,
+    );
+    expect(ALL_CODE).toMatch(/openPage\([^)]*\)[^{]*\{[^}]*c\.state', value: 'open'/su);
 
     for (const absent of [
       'allCustodies',
