@@ -6,8 +6,10 @@ import 'package:pdf/widgets.dart' as pw;
 
 import '../api/models.dart';
 
-/// The payslip as a formal PDF (owner, 8 Dec 2026): the company logo and name, the employee's
-/// details, then income, deductions (as minus) and the net salary transferred to the bank.
+/// The payslip as a formal PDF (owner, 8 Dec 2026), in look "B: formal with totals on top" (owner,
+/// 13 Dec 2026): the company logo and name, a strip with total income, total deductions and net
+/// salary, the employee's details, one ledger of income then deductions (as minus, social security,
+/// income tax and the provident fund first), and the net salary transferred to the bank.
 ///
 /// Each line is one plain label and its amount, with no calculation text. A detail the API could
 /// not give is left out rather than guessed. The amounts are the exact decimals the API computed.
@@ -71,11 +73,24 @@ String payslipLineLabel(PayslipDocument document, String code, String language) 
 String payslipFileName(PayslipDocument document) =>
     'payslip-${document.periodCode.isEmpty ? document.payslip.periodStart : document.periodCode}.pdf';
 
-Future<Uint8List> buildPayslipPdf(
-  PayslipDocument document, {
-  required String language,
-  Uint8List? logo,
-}) async {
+/// The order deductions are shown in (owner, 13 Dec 2026): social security, income tax, national
+/// contribution and the provident fund first, then every other deduction in the order payroll wrote it.
+List<PayslipLine> payslipDeductionOrder(List<PayslipLine> lines) {
+  const first = ['jo-ssc-employee', 'jo-income-tax', 'jo-eos-income-tax', 'jo-national-contribution', 'provident-fund'];
+  int rank(String code) => first.contains(code) ? first.indexOf(code) : first.length;
+  final indexed = [for (var index = 0; index < lines.length; index++) (index, lines[index])];
+  indexed.sort((a, b) {
+    final byRank = rank(a.$2.code).compareTo(rank(b.$2.code));
+    return byRank != 0 ? byRank : a.$1.compareTo(b.$1);
+  });
+  return [for (final entry in indexed) entry.$2];
+}
+
+final _maroon = PdfColor.fromHex('#5b1a2b');
+final _tint = PdfColor.fromHex('#f6f1f2');
+final _red = PdfColor.fromHex('#9b2c2c');
+
+Future<Uint8List> buildPayslipPdf(PayslipDocument document, {required String language, Uint8List? logo}) async {
   final regular = pw.Font.ttf(await rootBundle.load('assets/fonts/ibm_plex_sans_arabic_regular.ttf'));
   final bold = pw.Font.ttf(await rootBundle.load('assets/fonts/ibm_plex_sans_arabic_bold.ttf'));
   final words = _Words(language == 'ar');
@@ -95,33 +110,15 @@ Future<Uint8List> buildPayslipPdf(
         children: [
           _head(document, words, logo),
           pw.SizedBox(height: 14),
+          _summary(document, words),
+          pw.SizedBox(height: 14),
           _details(document, words),
-          pw.SizedBox(height: 16),
-          _lines(
-            document,
-            words,
-            language,
-            title: words.income,
-            lines: document.payslip.earnings,
-            minus: false,
-            totalLabel: words.totalIncome,
-            total: document.payslip.gross.amount,
-          ),
-          pw.SizedBox(height: 12),
-          _lines(
-            document,
-            words,
-            language,
-            title: words.deductions,
-            lines: document.payslip.deductionLines,
-            minus: true,
-            totalLabel: words.totalDeductions,
-            total: document.payslip.deductions.amount,
-          ),
-          pw.SizedBox(height: 16),
+          pw.SizedBox(height: 14),
+          _ledger(document, words, language),
+          pw.SizedBox(height: 14),
           _net(document, words),
           pw.Spacer(),
-          pw.Text(words.footer, style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey600)),
+          _footer(document, words),
         ],
       ),
     ),
@@ -145,32 +142,76 @@ pw.Widget _leadAndDate(String lead, String date, double size) {
 
 pw.Widget _head(PayslipDocument document, _Words words, Uint8List? logo) => pw.Container(
   padding: const pw.EdgeInsets.only(bottom: 10),
-  decoration: const pw.BoxDecoration(
-    border: pw.Border(bottom: pw.BorderSide(width: 2, color: PdfColors.grey800)),
+  decoration: pw.BoxDecoration(
+    border: pw.Border(bottom: pw.BorderSide(width: 3, color: _maroon)),
   ),
   child: pw.Row(
-    crossAxisAlignment: pw.CrossAxisAlignment.start,
+    crossAxisAlignment: pw.CrossAxisAlignment.end,
     mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
     children: [
       pw.Column(
         crossAxisAlignment: pw.CrossAxisAlignment.start,
         children: [
           if (logo != null && logo.isNotEmpty)
-            pw.Container(height: 44, width: 160, child: pw.Image(pw.MemoryImage(logo), fit: pw.BoxFit.contain, alignment: pw.Alignment.centerLeft)),
+            pw.Container(
+              height: 44,
+              width: 160,
+              child: pw.Image(pw.MemoryImage(logo), fit: pw.BoxFit.contain, alignment: pw.Alignment.centerLeft),
+            ),
           pw.SizedBox(height: 4),
-          pw.Text(document.companyName ?? '', style: const pw.TextStyle(fontSize: 13, fontWeight: pw.FontWeight.bold)),
+          pw.Text(
+            document.companyName ?? '',
+            style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold, color: _maroon),
+          ),
         ],
       ),
       pw.Column(
         crossAxisAlignment: pw.CrossAxisAlignment.end,
         children: [
-          pw.Text(words.title, style: const pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold)),
+          pw.Text(words.title, style: const pw.TextStyle(fontSize: 20, fontWeight: pw.FontWeight.bold)),
           _leadAndDate(words.monthLead, document.periodCode, 10),
         ],
       ),
     ],
   ),
 );
+
+/// Total income, total deductions and net salary at a glance; the net box filled in the company colour.
+pw.Widget _summary(PayslipDocument document, _Words words) {
+  final payslip = document.payslip;
+  final currency = payslip.net.currency;
+  pw.Widget box(String label, String amount, {bool strong = false}) => pw.Expanded(
+    child: pw.Container(
+      padding: const pw.EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: pw.BoxDecoration(
+        color: strong ? _maroon : null,
+        border: pw.Border.all(width: 0.8, color: strong ? _maroon : PdfColors.grey400),
+        borderRadius: const pw.BorderRadius.all(pw.Radius.circular(4)),
+      ),
+      child: pw.Column(
+        crossAxisAlignment: pw.CrossAxisAlignment.start,
+        children: [
+          pw.Text(label, style: pw.TextStyle(fontSize: 8.5, color: strong ? PdfColors.grey200 : PdfColors.grey700)),
+          pw.SizedBox(height: 3),
+          pw.Text(
+            '$amount $currency',
+            textDirection: pw.TextDirection.ltr,
+            style: pw.TextStyle(fontSize: 13, fontWeight: pw.FontWeight.bold, color: strong ? PdfColors.white : null),
+          ),
+        ],
+      ),
+    ),
+  );
+  return pw.Row(
+    children: [
+      box(words.totalIncome, payslip.gross.amount),
+      pw.SizedBox(width: 8),
+      box(words.totalDeductions, '-${payslip.deductions.amount}'),
+      pw.SizedBox(width: 8),
+      box(words.net, payslip.net.amount, strong: true),
+    ],
+  );
+}
 
 pw.Widget _details(PayslipDocument document, _Words words) {
   final entries = <(String, String?)>[
@@ -186,12 +227,12 @@ pw.Widget _details(PayslipDocument document, _Words words) {
   pw.Widget cell((String, String?) entry) => pw.Container(
     padding: const pw.EdgeInsets.symmetric(vertical: 4),
     decoration: const pw.BoxDecoration(
-      border: pw.Border(bottom: pw.BorderSide(width: 0.5, color: PdfColors.grey400)),
+      border: pw.Border(bottom: pw.BorderSide(width: 0.5, color: PdfColors.grey300)),
     ),
     child: pw.Row(
       mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
       children: [
-        pw.Text(entry.$1, style: const pw.TextStyle(fontSize: 10, color: PdfColors.grey700)),
+        pw.Text(entry.$1, style: const pw.TextStyle(fontSize: 10, color: PdfColors.grey600)),
         pw.Text(entry.$2!, style: const pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold)),
       ],
     ),
@@ -211,56 +252,82 @@ pw.Widget _details(PayslipDocument document, _Words words) {
   return pw.Column(children: rows);
 }
 
-pw.Widget _lines(
-  PayslipDocument document,
-  _Words words,
-  String language, {
-  required String title,
-  required List<PayslipLine> lines,
-  required bool minus,
-  required String totalLabel,
-  required String total,
-}) {
-  String signed(String amount) => minus ? '-$amount' : amount;
-  pw.Widget amount(String text, {bool strong = false, bool figure = true}) => pw.Padding(
-    padding: const pw.EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-    child: pw.Text(
-      text,
-      textAlign: words.arabic ? pw.TextAlign.left : pw.TextAlign.right,
-      textDirection: figure ? pw.TextDirection.ltr : null,
-      style: pw.TextStyle(fontSize: 10, fontWeight: strong ? pw.FontWeight.bold : null),
-    ),
+/// One ledger: an income heading, its lines and total, then a deductions heading, its lines and total.
+/// Rows, not a table, so the label sits at the start and the amount at the end in Arabic too.
+pw.Widget _ledger(PayslipDocument document, _Words words, String language) {
+  final payslip = document.payslip;
+  pw.TextStyle style({bool strong = false, PdfColor? color}) =>
+      pw.TextStyle(fontSize: 10, fontWeight: strong ? pw.FontWeight.bold : null, color: color);
+  // A figure is right-aligned in a fixed box, so decimal points line up in both languages.
+  pw.Widget figure(String text, pw.TextStyle style) => pw.SizedBox(
+    width: 90,
+    child: pw.Text(text, textAlign: pw.TextAlign.right, textDirection: pw.TextDirection.ltr, style: style),
   );
-  pw.Widget label(String text, {bool strong = false}) => pw.Padding(
-    padding: const pw.EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-    child: pw.Text(text, style: pw.TextStyle(fontSize: 10, fontWeight: strong ? pw.FontWeight.bold : null)),
-  );
-  return pw.Table(
-    border: pw.TableBorder.all(width: 0.5, color: PdfColors.grey500),
-    columnWidths: const {0: pw.FlexColumnWidth(3), 1: pw.FlexColumnWidth(1.3)},
-    children: [
-      pw.TableRow(
-        decoration: const pw.BoxDecoration(color: PdfColors.grey200),
-        children: [
-          label(title, strong: true),
-          amount(words.amount(document.payslip.net.currency), strong: true, figure: false),
-        ],
-      ),
-      for (final line in lines)
-        pw.TableRow(
+  pw.Widget row(pw.BoxDecoration decoration, String label, pw.Widget end, {bool strong = false, PdfColor? color}) =>
+      pw.Container(
+        decoration: decoration,
+        padding: const pw.EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+        child: pw.Row(
           children: [
-            label(payslipLineLabel(document, line.code, language)),
-            amount(signed(line.amount.amount)),
+            pw.Expanded(
+              child: pw.Text(
+                label,
+                style: style(strong: strong, color: color),
+              ),
+            ),
+            end,
           ],
         ),
-      pw.TableRow(children: [label(totalLabel, strong: true), amount(signed(total), strong: true)]),
+      );
+  const line = pw.BoxDecoration(
+    border: pw.Border(bottom: pw.BorderSide(width: 0.5, color: PdfColors.grey300)),
+  );
+  const total = pw.BoxDecoration(
+    border: pw.Border(top: pw.BorderSide(width: 1.5, color: PdfColors.grey800)),
+  );
+  List<pw.Widget> section(String title, List<PayslipLine> lines, bool minus, String totalLabel, String sum) {
+    String signed(String value) => minus ? '-$value' : value;
+    final tone = minus ? _red : null;
+    return [
+      row(
+        pw.BoxDecoration(color: _tint),
+        title,
+        pw.Text(words.amount(payslip.net.currency), style: style(strong: true, color: _maroon)),
+        strong: true,
+        color: _maroon,
+      ),
+      for (final entry in lines)
+        row(
+          line,
+          payslipLineLabel(document, entry.code, language),
+          figure(signed(entry.amount.amount), style(color: tone)),
+        ),
+      row(total, totalLabel, figure(signed(sum), style(strong: true, color: tone)), strong: true),
+    ];
+  }
+
+  return pw.Column(
+    crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+    children: [
+      ...section(words.income, payslip.earnings, false, words.totalIncome, payslip.gross.amount),
+      pw.SizedBox(height: 6),
+      ...section(
+        words.deductions,
+        payslipDeductionOrder(payslip.deductionLines),
+        true,
+        words.totalDeductions,
+        payslip.deductions.amount,
+      ),
     ],
   );
 }
 
 pw.Widget _net(PayslipDocument document, _Words words) => pw.Container(
   padding: const pw.EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-  decoration: pw.BoxDecoration(border: pw.Border.all(width: 1.5, color: PdfColors.grey800)),
+  decoration: pw.BoxDecoration(
+    border: pw.Border.all(width: 1.5, color: _maroon),
+    borderRadius: const pw.BorderRadius.all(pw.Radius.circular(4)),
+  ),
   child: pw.Row(
     mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
     children: [
@@ -274,8 +341,29 @@ pw.Widget _net(PayslipDocument document, _Words words) => pw.Container(
       pw.Text(
         '${document.payslip.net.amount} ${document.payslip.net.currency}',
         textDirection: pw.TextDirection.ltr,
-        style: const pw.TextStyle(fontSize: 15, fontWeight: pw.FontWeight.bold),
+        style: pw.TextStyle(fontSize: 17, fontWeight: pw.FontWeight.bold, color: _maroon),
       ),
     ],
   ),
 );
+
+pw.Widget _footer(PayslipDocument document, _Words words) {
+  const style = pw.TextStyle(fontSize: 8, color: PdfColors.grey600);
+  final reference = [
+    document.employmentNumber,
+    document.periodCode,
+  ].where((part) => part != null && part.isNotEmpty).join(' · ');
+  return pw.Container(
+    padding: const pw.EdgeInsets.only(top: 4),
+    decoration: const pw.BoxDecoration(
+      border: pw.Border(top: pw.BorderSide(width: 0.5, color: PdfColors.grey300)),
+    ),
+    child: pw.Row(
+      mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+      children: [
+        pw.Text(words.footer, style: style),
+        pw.Text(reference, style: style, textDirection: pw.TextDirection.ltr),
+      ],
+    ),
+  );
+}

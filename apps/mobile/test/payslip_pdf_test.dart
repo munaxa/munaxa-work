@@ -62,6 +62,22 @@ void main() {
     expect(payslipLineLabel(arabic, 'jo-income-tax', 'ar'), 'ضريبة الدخل');
   });
 
+  test('shows social security, income tax and the provident fund before other deductions', () {
+    final document = PayslipDocument.from(json, 'en');
+    final money = document.payslip.net;
+    final lines = [
+      for (final code in ['other', 'provident-fund', 'loan', 'jo-income-tax', 'jo-ssc-employee'])
+        PayslipLine(code: code, amount: money),
+    ];
+    expect(payslipDeductionOrder(lines).map((line) => line.code), [
+      'jo-ssc-employee',
+      'jo-income-tax',
+      'provident-fund',
+      'other',
+      'loan',
+    ]);
+  });
+
   for (final language in ['en', 'ar']) {
     test('builds a PDF in $language', () async {
       final bytes = await buildPayslipPdf(PayslipDocument.from(json, language), language: language);
