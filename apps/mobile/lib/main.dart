@@ -6,6 +6,7 @@ import 'src/app/app_state.dart';
 import 'src/app/punch_sender.dart';
 import 'src/app/push.dart';
 import 'src/app/waiting.dart';
+import 'src/auth/fresh_install.dart';
 import 'src/auth/session.dart';
 import 'src/auth/token_store.dart';
 import 'src/config.dart';
@@ -18,6 +19,11 @@ Future<void> main() async {
   final config = AppConfig.fromEnvironment();
   final store = SecureTokenStore();
   final session = SessionController(config: config, store: store);
+  await forgetEarlierInstall(
+    store,
+    endAtIdentity: (earlier) =>
+        session.identity.revoke(refreshToken: earlier.refreshToken, organization: earlier.organization),
+  );
   final api = WorkApi(config: config, session: session);
   final app = AppState(
     config: config,

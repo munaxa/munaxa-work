@@ -304,18 +304,27 @@ class IdentityClient {
   });
 
   /// Ends this device's session at Identity. Best effort: the app forgets its tokens either way.
-  Future<void> revoke({String? accessToken, String? refreshToken}) async {
+  /// Signs this device out at Identity. With no access token (the app was restarted), the refresh
+  /// token and its [organization] are enough. `false`: Identity could not be reached, so the caller
+  /// keeps the refresh token to try again ([SessionController.retryPendingSignOut]).
+  Future<bool> revoke({String? accessToken, String? refreshToken, String? organization}) async {
     try {
-      await _http
+      final response = await _http
           .post(
             config.revokeUri,
             headers: _headers,
-            body: jsonEncode({'access_token': ?accessToken, 'refresh_token': ?refreshToken}),
+            body: jsonEncode({
+              'access_token': ?accessToken,
+              'refresh_token': ?refreshToken,
+              'organization': ?organization,
+            }),
           )
           .timeout(_timeout);
+      // Identity answers 200 whether or not it knew the token (RFC 7009); anything else is not an
+      // answer about the token, so the sign-out is tried again later.
+      return response.statusCode == 200;
     } on Object {
-      // Offline or refused: the tokens are deleted on the phone regardless, and the session ends
-      // at Identity when its refresh token expires.
+      return false;
     }
   }
 

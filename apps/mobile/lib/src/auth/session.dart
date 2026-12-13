@@ -83,6 +83,7 @@ class SessionController extends ChangeNotifier {
   /// Identity refusing it signs the phone out; no connection leaves it to the next try, so a phone
   /// that wakes up offline is not sent back to the sign-in screen.
   Future<void> restore() async {
+    unawaited(retryPendingSignOut());
     final stored = await store.read();
     if (stored == null) {
       _set(SessionPhase.signedOut);
@@ -225,7 +226,35 @@ class SessionController extends ChangeNotifier {
     _forget();
     await store.clear();
     _set(SessionPhase.signedOut);
-    await identity.revoke(accessToken: access, refreshToken: stored?.refreshToken);
+    if (stored == null) return;
+    // Kept until Identity confirms, so a sign-out while offline still ends the session there at the
+    // next launch (security review L-1, 13 Dec 2026). Never used to sign in again.
+    await store.setPreference(pendingSignOutKey, '${stored.organization}\n${stored.refreshToken}');
+    final done = await identity.revoke(
+      accessToken: access,
+      refreshToken: stored.refreshToken,
+      organization: stored.organization,
+    );
+    if (done) await store.setPreference(pendingSignOutKey, null);
+  }
+
+  /// Where a sign-out Identity has not confirmed yet waits: `organisation\nrefresh token`.
+  static const pendingSignOutKey = 'pending-sign-out';
+
+  /// At launch: finishes a sign-out that could not reach Identity last time.
+  Future<void> retryPendingSignOut() async {
+    final pending = await store.preference(pendingSignOutKey);
+    if (pending == null) return;
+    final cut = pending.indexOf('\n');
+    if (cut <= 0) {
+      await store.setPreference(pendingSignOutKey, null);
+      return;
+    }
+    final done = await identity.revoke(
+      organization: pending.substring(0, cut),
+      refreshToken: pending.substring(cut + 1),
+    );
+    if (done) await store.setPreference(pendingSignOutKey, null);
   }
 
   /// Identity moved this session to another organisation: the next refresh uses it.
@@ -254,7 +283,11 @@ class SessionController extends ChangeNotifier {
       // Signed out meanwhile: forget the new tokens and end them at Identity too.
       final tokens = answer.tokens;
       if (tokens != null) {
-        await identity.revoke(accessToken: tokens.accessToken, refreshToken: tokens.refreshToken);
+        await identity.revoke(
+          accessToken: tokens.accessToken,
+          refreshToken: tokens.refreshToken,
+          organization: tokens.organization,
+        );
       }
       return false;
     }

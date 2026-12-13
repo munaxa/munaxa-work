@@ -14,6 +14,9 @@ abstract class TokenStore {
   /// Small, non-secret preferences that should outlive a sign-out (language, the app lock).
   Future<String?> preference(String key);
   Future<void> setPreference(String key, String? value);
+
+  /// Everything this app keeps in the keystore: the session and the preferences.
+  Future<void> forgetEverything();
 }
 
 class StoredSession {
@@ -65,6 +68,15 @@ class SecureTokenStore implements TokenStore {
   }
 
   @override
+  Future<void> forgetEverything() async {
+    try {
+      await _storage.deleteAll();
+    } on Object {
+      // Nothing readable is left to forget.
+    }
+  }
+
+  @override
   Future<String?> preference(String key) async {
     try {
       return await _storage.read(key: '$_preferencePrefix$key');
@@ -96,6 +108,12 @@ class MemoryTokenStore implements TokenStore {
 
   @override
   Future<void> clear() async => session = null;
+
+  @override
+  Future<void> forgetEverything() async {
+    session = null;
+    preferences.clear();
+  }
 
   @override
   Future<String?> preference(String key) async => preferences[key];

@@ -16,6 +16,8 @@ dependencies:
   flutter_web_auth_2: ^6.1.0
   # The refresh token lives in the Android Keystore / iOS Keychain, never in plain preferences.
   flutter_secure_storage: ^11.2.0
+  # Marks this install as started, so an iPhone reinstall (whose Keychain survives) starts signed out.
+  shared_preferences: ^2.5.3
   http: ^1.2.2
   intl: any # the version flutter_localizations pins
   # The optional fingerprint or face lock in front of a Munaxa session (Phase 19.1, AD-002).
