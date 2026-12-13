@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import type { Translate } from '../shell/locale';
 
 import type { ClaimView } from './claim-values';
-import { Figure } from './palette';
+import { StatBoard } from '../shell/stat-board';
 
 /** How a claim's state and kind look on the Claims screen (owner ask 7 Dec 2026). */
 export const STATE_SWATCH: Readonly<Record<string, string>> = {
@@ -26,51 +26,68 @@ export const Chip = ({
   </span>
 );
 
-/** Where the claims stand, at a glance: waiting, decided, and the overtime approved. */
+/**
+ * The claims' figures (owner, 13 Dec 2026: approved design): one big card for what waits on HR and
+ * four rectangles. On Expense claims the fourth is how many expense claims there are; where time
+ * claims are shown (overtime lives in Attendance) it is the approved overtime hours.
+ */
 export const ClaimFigures = ({
   t,
   claims,
+  kinds,
+  queue,
 }: {
   readonly t: Translate;
   readonly claims: readonly ClaimView[];
+  /** The kinds of claim the page is about. */
+  readonly kinds: readonly string[];
+  /** Where the list of claims starts on the page, for the big card's button. */
+  readonly queue?: string;
 }): ReactNode => {
-  const count = (keep: (claim: ClaimView) => boolean): string => String(claims.filter(keep).length);
+  const count = (keep: (claim: ClaimView) => boolean): number => claims.filter(keep).length;
+  const money = kinds.includes('expense');
   const hours =
     claims
       .filter((claim) => claim.kind === 'overtime' && claim.state === 'approved')
       .reduce((sum, claim) => sum + (claim.minutes ?? 0), 0) / 60;
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-      <Figure
-        tone="amber"
-        label={t('admin.claims.figures.hr')}
-        value={count((claim) => claim.awaiting === 'hr')}
-      />
-      <Figure
-        tone="sky"
-        label={t('admin.claims.figures.manager')}
-        value={count((claim) => claim.awaiting === 'line_manager')}
-      />
-      <Figure
-        tone="emerald"
-        label={t('admin.claims.figures.approved')}
-        value={count((claim) => claim.state === 'approved')}
-      />
-      <Figure
-        tone="rose"
-        label={t('admin.claims.figures.rejected')}
-        value={count((claim) => claim.state === 'rejected')}
-      />
-      <Figure
-        tone="violet"
-        label={t('admin.claims.figures.overtimeHours')}
-        value={String(Math.round(hours * 10) / 10)}
-      />
-      <Figure
-        tone="teal"
-        label={t('admin.claims.figures.expenses')}
-        value={count((claim) => claim.kind === 'expense')}
-      />
-    </div>
+    <StatBoard
+      lead={{
+        key: 'hr',
+        label: t('admin.claims.figures.hr'),
+        value: count((claim) => claim.awaiting === 'hr'),
+        ...(queue === undefined
+          ? {}
+          : { action: { label: t('admin.leaveFrame.reviewNow'), href: queue } }),
+      }}
+      figures={[
+        {
+          key: 'manager',
+          label: t('admin.claims.figures.manager'),
+          value: count((claim) => claim.awaiting === 'line_manager'),
+        },
+        {
+          key: 'approved',
+          label: t('admin.claims.figures.approved'),
+          value: count((claim) => claim.state === 'approved'),
+        },
+        {
+          key: 'rejected',
+          label: t('admin.claims.figures.rejected'),
+          value: count((claim) => claim.state === 'rejected'),
+        },
+        money
+          ? {
+              key: 'expenses',
+              label: t('admin.claims.figures.expenses'),
+              value: count((claim) => claim.kind === 'expense'),
+            }
+          : {
+              key: 'overtimeHours',
+              label: t('admin.claims.figures.overtimeHours'),
+              value: String(Math.round(hours * 10) / 10),
+            },
+      ]}
+    />
   );
 };

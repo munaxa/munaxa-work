@@ -20,14 +20,11 @@ import {
   WorkspaceBoundaries,
   answeredNothing,
 } from '../../payroll/workspace';
-import { DefinitionsSection, GroupsSection, PeriodsSection } from '../../payroll/configuration';
-import { DeductionForm, RunPayrollSection } from '../../payroll/controls';
-import { PayrollSetup, legalEntityChoices } from '../../payroll/setup-forms';
-import {
-  ProvidentFundSetup,
-  loadProvidentSetup,
-  type ProvidentSetupData,
-} from '../../payroll/provident-form';
+import { PeriodsSection } from '../../payroll/configuration';
+import { RunPayrollSection } from '../../payroll/controls';
+import { legalEntityChoices, type PayrollSetup } from '../../payroll/setup-forms';
+import { PaySettings, payPartOf, type PayPart } from '../../payroll/pay-settings';
+import { loadProvidentSetup, type ProvidentSetupData } from '../../payroll/provident-form';
 import { FlashBanner } from '../../shell/form-kit';
 import { readFlash } from '../../shell/form-result';
 import { currentProfile, holds, type SessionProfile } from '../../shell/session-profile';
@@ -77,29 +74,6 @@ type SetupProps = Omit<Parameters<typeof PayrollSetup>[0], 'workspace'> & {
   readonly provident?: ProvidentSetupData | undefined;
 };
 
-/** Pay setup: the month, the groups and the deductions the runs are calculated from. */
-const SetupView = ({
-  t,
-  language,
-  legalEntities,
-  profile,
-  workspace,
-  provident,
-}: SetupProps): ReactNode => (
-  <div id="pay-setup" className="flex scroll-mt-24 flex-col gap-8">
-    <PayrollSetup {...{ t, language, legalEntities, profile, workspace }} />
-    <GroupsSection t={t} language={language} groups={workspace.groups} />
-    <DefinitionsSection
-      t={t}
-      language={language}
-      definitions={workspace.definitions}
-      group={workspace.definitionsGroup}
-    />
-    <DeductionForm t={t} language={language} group={workspace.definitionsGroup} profile={profile} />
-    <ProvidentFundSetup t={t} language={language} setup={provident} />
-  </div>
-);
-
 /** The run-and-set-up views: what the menu's Pay runs, Pay periods and Pay setup used to scroll to. */
 const PayrollBody = ({
   t,
@@ -109,7 +83,11 @@ const PayrollBody = ({
   workspace,
   provident,
   view,
-}: SetupProps & { readonly view: Exclude<PayView, 'overview'> }): ReactNode => {
+  part,
+}: SetupProps & {
+  readonly view: Exclude<PayView, 'overview'>;
+  readonly part: PayPart | undefined;
+}): ReactNode => {
   switch (view) {
     case 'periods':
       return (
@@ -123,7 +101,12 @@ const PayrollBody = ({
         </div>
       );
     case 'setup':
-      return <SetupView {...{ t, language, legalEntities, profile, workspace, provident }} />;
+      return (
+        <PaySettings
+          {...{ t, language, legalEntities, profile, workspace, provident }}
+          part={part}
+        />
+      );
     default:
       return (
         <Stack gap={8}>
@@ -264,6 +247,51 @@ const overviewFacts = async (
   return { chosen, recent: await loadRecentRuns(runs, periods, chosen) };
 };
 
+/** Below the heading: the tabs and figures for the daily views, or Settings › Pay. */
+const PayrollContent = ({
+  chosen,
+  recent,
+  ...props
+}: SetupProps & {
+  readonly view: PayView;
+  readonly part: PayPart | undefined;
+  readonly chosen: PayrollPeriodView | undefined;
+  readonly recent: readonly RunWithMoney[];
+}): ReactNode => {
+  const { t, language, profile, workspace, view } = props;
+  if (view === 'overview') {
+    return (
+      <>
+        <PayViewButtons t={t} language={language} current={view} profile={profile} />
+        <OverviewBody {...{ t, language, workspace, profile, chosen, recent }} />
+      </>
+    );
+  }
+  if (view === 'setup') return <PayrollBody {...props} view={view} />;
+  return (
+    <>
+      <PayViewButtons t={t} language={language} current={view} profile={profile} />
+      <PayrollOverview
+        t={t}
+        language={language}
+        dashboard={workspace.dashboard}
+        view={view}
+        canCalculate={holds(profile, 'payroll.calculate')}
+      />
+      <PayrollBody {...props} view={view} />
+    </>
+  );
+};
+
+/** Payroll's own heading, or Settings › Pay's. */
+const headingOf = (
+  t: Translate,
+  settings: boolean,
+): { readonly title: string; readonly description: string } =>
+  settings
+    ? { title: t('admin.paySettings.title'), description: t('admin.paySettings.lead') }
+    : { title: t('payroll.label.payroll'), description: t('payroll.label.payrollLead') };
+
 const PayrollPage = async ({ searchParams }: PageProps): Promise<ReactNode> => {
   const parameters = await searchParams;
   const requested = single(parameters['lang']);
@@ -284,34 +312,28 @@ const PayrollPage = async ({ searchParams }: PageProps): Promise<ReactNode> => {
   const access = nothing ? await accessOf('/payroll/dashboard') : 'ok';
   const screen = adminTranslator(language)('admin.nav.payroll');
   const periods = workspace.periods?.items ?? [];
+  const settings = view === 'setup';
+  const part = payPartOf(single(parameters['part']));
 
   return (
     <div dir={directionOf(language)} lang={language}>
       <Page width="wide">
         <PageHeader
-          title={t('payroll.label.payroll')}
-          description={t('payroll.label.payrollLead')}
+          {...headingOf(t, settings)}
           actions={
-            nothing ? undefined : <HeaderActions {...{ t, language, periods, chosen, profile }} />
+            nothing || settings ? undefined : (
+              <HeaderActions {...{ t, language, periods, chosen, profile }} />
+            )
           }
         />
         <FlashBanner flash={flash} language={language} />
         {nothing ? (
           <AccessState state={access} language={language} screen={screen} />
         ) : (
-          <>
-            <PayViewButtons t={t} language={language} current={view} profile={profile} />
-            {view === 'overview' ? (
-              <OverviewBody {...{ t, language, workspace, profile, chosen, recent }} />
-            ) : (
-              <>
-                <PayrollOverview t={t} dashboard={workspace.dashboard} />
-                <PayrollBody
-                  {...{ t, language, legalEntities, profile, workspace, provident, view }}
-                />
-              </>
-            )}
-          </>
+          <PayrollContent
+            {...{ t, language, legalEntities, profile, workspace, provident, view, part }}
+            {...{ chosen, recent }}
+          />
         )}
         <WorkspaceBoundaries t={t} />
       </Page>

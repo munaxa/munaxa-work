@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import { KpiGrid, StatCard } from '@munaxa/ui';
 import type { PayrollDashboardView, PayrollRunView } from '@work/payroll/contracts';
 
 import {
@@ -15,9 +14,10 @@ import {
   shownOf,
   type PayrollProps,
 } from './frame';
-import { DASH, count, instant } from './exact';
+import { count, instant } from './exact';
 import type { Language } from './locale';
 import { RUN_TONE } from './tones';
+import { StatBoard } from '../shell/stat-board';
 import type { Listing, PayrollWorkspace } from './api';
 
 /**
@@ -42,34 +42,58 @@ export interface WorkspaceProps extends PayrollProps {
   readonly language: Language;
 }
 
-/** The five figures the workspace opens with, each one counted by the server. */
+/**
+ * The figures above Pay runs and Pay periods (owner, 13 Dec 2026: approved design): one big card
+ * for what needs doing there and four rectangles, each counted by the server.
+ */
 export const PayrollOverview = ({
   t,
+  language,
   dashboard,
-}: PayrollProps & { readonly dashboard: PayrollDashboardView | undefined }): ReactNode => (
-  <KpiGrid cols={{ base: 2, md: 5 }}>
-    <StatCard
-      label={t('payroll.label.openPeriods')}
-      value={dashboard === undefined ? DASH : count(dashboard.openPeriods)}
+  view,
+  canCalculate = false,
+}: PayrollProps & {
+  readonly language: Language;
+  readonly dashboard: PayrollDashboardView | undefined;
+  readonly view: 'runs' | 'periods';
+  readonly canCalculate?: boolean;
+}): ReactNode => {
+  const figure = (key: keyof PayrollDashboardView, label: string) => ({
+    key,
+    label: t(label),
+    value: dashboard === undefined ? undefined : count(dashboard[key]),
+  });
+  const calculate = `/payroll?view=runs&lang=${language}#run-payroll`;
+  return view === 'runs' ? (
+    <StatBoard
+      lead={{
+        ...figure('runsAwaitingApproval', 'payroll.label.awaitingApproval'),
+        action: { label: t('admin.payrollOverview.reviewRuns'), href: '#pay-runs' },
+      }}
+      figures={[
+        figure('unresolvedExceptions', 'payroll.label.unresolvedExceptions'),
+        figure('staleRuns', 'payroll.label.staleRuns'),
+        figure('finalizedThisMonth', 'payroll.label.finalizedThisMonth'),
+        figure('openPeriods', 'payroll.label.openPeriods'),
+      ]}
     />
-    <StatCard
-      label={t('payroll.label.awaitingApproval')}
-      value={dashboard === undefined ? DASH : count(dashboard.runsAwaitingApproval)}
+  ) : (
+    <StatBoard
+      lead={{
+        ...figure('openPeriods', 'payroll.label.openPeriods'),
+        ...(canCalculate
+          ? { action: { label: t('admin.payrollOverview.action.calculate'), href: calculate } }
+          : {}),
+      }}
+      figures={[
+        figure('runsAwaitingApproval', 'payroll.label.awaitingApproval'),
+        figure('unresolvedExceptions', 'payroll.label.unresolvedExceptions'),
+        figure('staleRuns', 'payroll.label.staleRuns'),
+        figure('finalizedThisMonth', 'payroll.label.finalizedThisMonth'),
+      ]}
     />
-    <StatCard
-      label={t('payroll.label.staleRuns')}
-      value={dashboard === undefined ? DASH : count(dashboard.staleRuns)}
-    />
-    <StatCard
-      label={t('payroll.label.unresolvedExceptions')}
-      value={dashboard === undefined ? DASH : count(dashboard.unresolvedExceptions)}
-    />
-    <StatCard
-      label={t('payroll.label.finalizedThisMonth')}
-      value={dashboard === undefined ? DASH : count(dashboard.finalizedThisMonth)}
-    />
-  </KpiGrid>
-);
+  );
+};
 
 /**
  * One run in the list.

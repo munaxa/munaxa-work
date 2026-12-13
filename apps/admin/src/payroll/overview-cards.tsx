@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
-import { Badge, Card, KpiGrid, StatCard } from '@munaxa/ui';
+import { Badge, Card } from '@munaxa/ui';
+
+import { StatBoard } from '../shell/stat-board';
 import type {
   PayrollDashboardView,
   PayrollPeriodView,
@@ -98,62 +100,40 @@ export const MonthStepper = ({
   );
 };
 
-type Tone = 'default' | 'success' | 'warning' | 'danger';
+type Figure = Parameters<typeof StatBoard>[0]['figures'][number];
 
-/** A count tile, toned only when there is something to see. */
-const Count = ({
-  label,
-  value,
-  tone,
-}: {
-  readonly label: string;
-  readonly value: number | undefined;
-  readonly tone: Tone;
-}): ReactNode => (
-  <StatCard
-    label={label}
-    value={value ?? '—'}
-    tone={value !== undefined && value > 0 ? tone : 'default'}
-  />
-);
-
-/** Net pay for the month, and how it moved from the month before. */
-const NetPay = ({
-  t,
-  month,
-  main,
-  before,
-}: PayrollProps & {
-  readonly month: string;
-  readonly main: RunMoney;
-  readonly before: RunMoney | undefined;
-}): ReactNode => {
+/** The month's net pay with its change on last month, or the people paid when no money is known. */
+const firstFigure = (
+  t: PayrollProps['t'],
+  language: Language,
+  current: RunWithMoney | undefined,
+  previous: RunWithMoney | undefined,
+  chosen: PayrollPeriodView | undefined,
+): Figure => {
+  const main = current?.money?.[0];
+  if (main === undefined) {
+    return { key: 'people', label: t('admin.payrollOverview.people'), value: undefined };
+  }
+  const before = previous?.money?.find((m) => m.currencyCode === main.currencyCode);
   const change = changeOf(main.net, before?.net);
-  const delta =
-    change === undefined
+  return {
+    key: 'net',
+    label: fill(t('admin.payrollOverview.netPay'), { month: monthOf(chosen, language) }),
+    value: money(main.currencyCode, main.net, main.exponent),
+    ...(change === undefined
       ? {}
       : {
-          delta: {
-            value: change,
-            label: fill(t('admin.payrollOverview.onLastMonth'), {
-              change: `${change > 0 ? '+' : ''}${change.toFixed(1)}%`,
-            }),
-          },
-        };
-  return (
-    <StatCard
-      label={fill(t('admin.payrollOverview.netPay'), { month })}
-      value={
-        <span className="whitespace-nowrap text-xl">
-          {money(main.currencyCode, main.net, main.exponent)}
-        </span>
-      }
-      {...delta}
-    />
-  );
+          hint: fill(t('admin.payrollOverview.onLastMonth'), {
+            change: `${change > 0 ? '+' : ''}${change.toFixed(1)}%`,
+          }),
+        }),
+  };
 };
 
-/** The chosen month's tiles. Net pay only when the money could be read. */
+/**
+ * The Overview's figures (owner, 13 Dec 2026: approved design): one big card for the runs waiting
+ * for approval and four rectangles, the month's net pay among them with its change on last month.
+ */
 export const PayTiles = ({
   t,
   language,
@@ -168,38 +148,40 @@ export const PayTiles = ({
   readonly previous: RunWithMoney | undefined;
   readonly chosen: PayrollPeriodView | undefined;
 }): ReactNode => {
-  const main = current?.money?.[0];
-  const before = previous?.money?.find((m) => m.currencyCode === main?.currencyCode);
   const counts: Partial<PayrollDashboardView> = dashboard ?? {};
+  const runs = `/payroll?view=runs&lang=${language}#pay-runs`;
+  const stale = counts.staleRuns ?? 0;
+  const first = firstFigure(t, language, current, previous, chosen);
+  const people: Figure = {
+    key: 'people',
+    label: t('admin.payrollOverview.people'),
+    value: current?.run.populationSize,
+  };
   return (
-    <KpiGrid cols={{ base: 2, md: 3, lg: 5 }}>
-      {main === undefined ? null : (
-        <NetPay t={t} month={monthOf(chosen, language)} main={main} before={before} />
-      )}
-      <Count
-        label={t('admin.payrollOverview.people')}
-        value={current?.run.populationSize}
-        tone="default"
-      />
-      <Count
-        label={t('payroll.label.awaitingApproval')}
-        value={counts.runsAwaitingApproval}
-        tone="warning"
-      />
-      <Count
-        label={t('admin.payrollOverview.problems')}
-        value={counts.unresolvedExceptions}
-        tone="danger"
-      />
-      <Count
-        label={t('payroll.label.finalizedThisMonth')}
-        value={counts.finalizedThisMonth}
-        tone="success"
-      />
-      {(counts.staleRuns ?? 0) > 0 ? (
-        <Count label={t('payroll.label.staleRuns')} value={counts.staleRuns} tone="danger" />
-      ) : null}
-    </KpiGrid>
+    <StatBoard
+      lead={{
+        key: 'awaiting',
+        label: t('payroll.label.awaitingApproval'),
+        value: counts.runsAwaitingApproval,
+        ...(stale > 0 ? { hint: `${t('payroll.label.staleRuns')}: ${String(stale)}` } : {}),
+        action: { label: t('admin.payrollOverview.reviewRuns'), href: runs },
+      }}
+      figures={[
+        first.key === 'people' ? people : first,
+        ...(first.key === 'people' ? [] : [people]),
+        {
+          key: 'problems',
+          label: t('admin.payrollOverview.problems'),
+          value: counts.unresolvedExceptions,
+          href: runs,
+        },
+        {
+          key: 'finalized',
+          label: t('payroll.label.finalizedThisMonth'),
+          value: counts.finalizedThisMonth,
+        },
+      ]}
+    />
   );
 };
 

@@ -76,6 +76,8 @@ export const SCREEN_PERMISSIONS: Readonly<Record<string, string | readonly strin
   // Owner, 10 Dec 2026: expense claims under Pay; overtime and work from home under Attendance.
   expenseClaims: ['leave.read', 'leave.policy.manage'],
   leaveSetup: ['leave.policy.manage', 'leave.policy.publish', 'leave.entitlement.manage'],
+  leaveSettings: ['leave.policy.manage', 'leave.policy.publish', 'leave.entitlement.manage'],
+  claimTypes: 'leave.policy.manage',
   payroll: 'payroll.read',
   payRuns: 'payroll.read',
   payPeriods: 'payroll.read',
@@ -158,16 +160,9 @@ export const NAVIGATION: readonly NavigationSection[] = [
       // Owner test 9 Dec: one Attendance entry. Its parts (exceptions, days, corrections, shifts
       // and rota, clock-in areas) are coloured buttons on the page itself, not repeated here.
       screen('attendance', '/attendance', { badge: 'attendance' }),
-      folder(
-        'leaveFolder',
-        [
-          firstOf('leave', 'leaveRequests', { badge: 'leave' }),
-          // Its own page (owner test 10 Dec 2026): a section of /leave seemed to do nothing.
-          screen('leaveBalances', '/leave/balances'),
-          screen('leaveSetup', '/leave/setup', { setup: true }),
-        ],
-        { badge: 'leave', label: 'admin.nav.leave' },
-      ),
+      // Owner, 13 Dec 2026: one Leave entry; its Requests, Balances and Waiting list are tabs on
+      // the page, and leave types, policies and leave setup are Settings › Leave.
+      screen('leave', '/leave', { badge: 'leave' }),
     ],
   },
   {
@@ -202,6 +197,11 @@ export const NAVIGATION: readonly NavigationSection[] = [
       screen('organizationSetup', '/organization/setup'),
       screen('workflow'),
       screen('approverStandIns', '/leave/stand-ins'),
+      // Owner, 13 Dec 2026: the setup of Leave, Pay and claims lives under Settings, each with a
+      // shortcut button on its own page.
+      screen('leaveSettings', '/leave?view=types', { setup: true }),
+      screen('paySetup', '/payroll?view=setup', { setup: true }),
+      screen('claimTypes', '/payroll/expenses?view=types', { setup: true }),
       screen('access'),
       screen('audit'),
     ],
@@ -250,7 +250,8 @@ export const PAGE_BUTTONS: readonly NavigationDestination[] = [
   screen('workSites', '/attendance/work-sites', { setup: true }),
   screen('payRuns', '/payroll?view=runs'),
   screen('payPeriods', '/payroll?view=periods'),
-  screen('paySetup', '/payroll?view=setup', { setup: true }),
+  screen('leaveBalances', '/leave/balances'),
+  screen('leaveSetup', '/leave/setup', { setup: true }),
 ];
 
 /** Every screen a link can open, folders' children included and folders themselves left out. */
