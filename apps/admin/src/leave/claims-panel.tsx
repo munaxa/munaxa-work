@@ -45,7 +45,15 @@ export const ClaimsPanel = ({
   profile,
   kinds,
   data,
+  show = 'all',
+  typesHref,
 }: {
+  /**
+   * `work`: the figures and the queue only, with a shortcut to the claim types, which are in
+   * Settings (owner, 13 Dec 2026). `types`: the claim types and their form only.
+   */
+  readonly show?: 'all' | 'work' | 'types';
+  readonly typesHref?: string;
   readonly t: Translate;
   readonly language: Language;
   readonly back: string;
@@ -56,25 +64,41 @@ export const ClaimsPanel = ({
   const shared = { t, language, back };
   const canManage = holds(profile, 'leave.policy.manage');
   const claims = (data.claims ?? []).filter((claim) => kinds.includes(claim.kind));
+  const work = show !== 'types';
+  const types = show !== 'work';
   return (
-    <div className="flex max-w-5xl flex-col gap-6">
-      {data.claims === undefined ? null : (
+    <div className="flex flex-col gap-6">
+      {!work || data.claims === undefined ? null : (
         <>
-          <ClaimFigures t={t} claims={claims} />
-          <ClaimQueue
-            {...shared}
-            claims={claims}
-            names={data.names}
-            canDecide={holds(profile, 'leave.approve')}
-          />
+          <ClaimFigures t={t} claims={claims} kinds={kinds} queue="#claims-queue" />
+          <div id="claims-queue" className="max-w-5xl">
+            <ClaimQueue
+              {...shared}
+              claims={claims}
+              names={data.names}
+              canDecide={holds(profile, 'leave.approve')}
+            />
+          </div>
         </>
       )}
-      <ClaimTypes
-        {...shared}
-        types={data.types.filter((type) => kinds.includes(type.kind))}
-        canManage={canManage}
-      />
-      {canManage ? <ClaimTypeForm {...shared} kinds={kinds} /> : null}
+      {types ? (
+        <div className="flex max-w-5xl flex-col gap-6">
+          <ClaimTypes
+            {...shared}
+            types={data.types.filter((type) => kinds.includes(type.kind))}
+            canManage={canManage}
+          />
+          {canManage ? <ClaimTypeForm {...shared} kinds={kinds} /> : null}
+        </div>
+      ) : null}
+      {show === 'work' && canManage && typesHref !== undefined ? (
+        <a
+          href={typesHref}
+          className="text-sm font-semibold text-primary underline-offset-4 hover:underline"
+        >
+          {t('admin.claims.typesInSettings')} →
+        </a>
+      ) : null}
     </div>
   );
 };

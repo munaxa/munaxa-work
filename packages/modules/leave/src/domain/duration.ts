@@ -3,6 +3,7 @@ import { datesBetween } from './leave-year.js';
 import {
   DAY_PORTIONS,
   MINUTES_IN_DAY,
+  WORKING_DAY_MINUTES,
   minutesFromMidnight,
   type DayPortion,
   type DurationBasis,
@@ -192,16 +193,19 @@ const minutesFor = (
     expectedMinutes: length.minutes,
   };
 
+  // A whole day is one day, whatever the shift (owner, 13 Dec 2026: "Always 1 day"). A day is
+  // counted as the standard 480 minutes, so an 8-hour shift less a 30-minute break no longer shows
+  // as "7 hours 30 minutes" or drains 450 minutes from a balance kept in 480-minute days. The day's
+  // own expected minutes stay on the row for Attendance; only hours are counted as hours.
   if (asked.portion === 'full_day') {
-    return accept({ ...base, portion: 'full_day', minutes: length.minutes });
+    return accept({ ...base, portion: 'full_day', minutes: WORKING_DAY_MINUTES });
   }
   if (asked.portion === 'hours') return hourlyDraft(asked, base, input);
   if (!input.halfDayPermitted) return refuse('half_day_not_permitted');
 
-  // Floor for the first half and the remainder for the second, so the two sum to the whole day
-  // exactly. A day of 405 expected minutes is 202 and 203, never 203 and 203.
-  const first = Math.floor(length.minutes / 2);
-  const minutes = asked.portion === 'first_half' ? first : length.minutes - first;
+  // Half a day is half of the counted day: 240 minutes each, the two summing to one day exactly.
+  const first = Math.floor(WORKING_DAY_MINUTES / 2);
+  const minutes = asked.portion === 'first_half' ? first : WORKING_DAY_MINUTES - first;
 
   if (minutes <= 0) return refuse('half_day_is_no_time_at_all');
 

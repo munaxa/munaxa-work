@@ -1,12 +1,12 @@
 import type { ReactNode } from 'react';
 import type { LeaveDashboardView } from '@work/leave/contracts';
 
-import { TileLink, type TileSpec } from '../attendance/overview-tiles';
 import { apiRead } from '../shell/api-request';
 import { FlashBanner } from '../shell/form-kit';
 import type { Flash } from '../shell/form-result';
 import { PageHeading } from '../shell/page-parts';
 import { holds, type SessionProfile } from '../shell/session-profile';
+import { StatBoard } from '../shell/stat-board';
 
 import { leaveTranslator, type Language } from './locale';
 
@@ -31,6 +31,15 @@ export const LEAVE_TABS = [
   'setup',
 ] as const;
 export type LeaveTab = (typeof LEAVE_TABS)[number];
+
+/**
+ * The daily tabs on the Leave page; types, policies and leave setup are Settings › Leave (owner,
+ * 13 Dec 2026: "Leave types, policies and leave setup should be under company setting").
+ */
+const DAILY_TABS: readonly LeaveTab[] = ['requests', 'balances', 'waiting'];
+const SETTINGS_TABS: readonly LeaveTab[] = ['types', 'policies', 'setup'];
+
+export const isSettingsTab = (tab: LeaveTab): boolean => SETTINGS_TABS.includes(tab);
 
 const TAB_PATH: Readonly<Record<LeaveTab, string>> = {
   requests: '/leave?',
@@ -58,11 +67,15 @@ export const requestsHref = (
 
 const SETUP_RIGHTS = ['leave.policy.manage', 'leave.policy.publish', 'leave.entitlement.manage'];
 
-/** The tabs this reader has a use for: Leave setup only for those who may change it. */
-const tabsFor = (profile: SessionProfile | undefined): readonly LeaveTab[] =>
-  LEAVE_TABS.filter(
-    (tab) => tab !== 'setup' || SETUP_RIGHTS.some((right) => holds(profile, right)),
-  );
+/** Whether the reader may change leave settings (HR admin and the org admin, 6 Dec 2026). */
+export const mayChangeLeaveSettings = (profile: SessionProfile | undefined): boolean =>
+  SETUP_RIGHTS.some((right) => holds(profile, right));
+
+/** The tabs this reader has a use for, in the part of Leave they are in. */
+const tabsFor = (profile: SessionProfile | undefined, current: LeaveTab): readonly LeaveTab[] =>
+  isSettingsTab(current)
+    ? SETTINGS_TABS.filter((tab) => tab !== 'setup' || mayChangeLeaveSettings(profile))
+    : DAILY_TABS;
 
 const BUTTON = 'rounded-full px-5 py-2.5 text-sm font-semibold whitespace-nowrap transition-colors';
 const ON = 'bg-primary text-primary-foreground shadow-sm';
@@ -81,7 +94,7 @@ export const LeaveTabs = ({
 }): ReactNode => (
   <nav aria-label={t('admin.leaveFrame.tabs')}>
     <ul className="flex flex-wrap gap-2">
-      {tabsFor(profile).map((tab) => (
+      {tabsFor(profile, current).map((tab) => (
         <li key={tab}>
           <a
             href={leaveTabHref(tab, language)}
@@ -129,60 +142,10 @@ export const loadLeaveTiles = async (today: string): Promise<LeaveTileCounts> =>
   return { dashboard, approved, rejected, today };
 };
 
-/** The five tiles and the list each one opens. */
-const tileSpecs = (
-  t: Translate,
-  language: Language,
-  counts: LeaveTileCounts,
-  today: string,
-): readonly (TileSpec & { readonly href: string })[] => {
-  const label = (key: string): string => t(`admin.leaveFrame.tile.${key}`);
-  const month = monthOf(today);
-  const shown = (value: number | undefined): number | string => value ?? '—';
-  return [
-    {
-      key: 'awaiting',
-      icon: 'hourglass',
-      tone: 'amber',
-      label: label('awaiting'),
-      value: shown(counts.dashboard?.pendingApprovals),
-      href: requestsHref(language, { state: 'pending_approval' }),
-    },
-    {
-      key: 'away',
-      icon: 'calendarX',
-      tone: 'lavender',
-      label: label('away'),
-      value: shown(counts.dashboard?.onLeaveToday),
-      href: requestsHref(language, { state: 'approved', fromDate: today, toDate: today }),
-    },
-    {
-      key: 'approved',
-      icon: 'circleCheck',
-      tone: 'green',
-      label: label('approved'),
-      value: shown(counts.approved),
-      href: requestsHref(language, { state: 'approved', ...month }),
-    },
-    {
-      key: 'rejected',
-      icon: 'close',
-      tone: 'red',
-      label: label('rejected'),
-      value: shown(counts.rejected),
-      href: requestsHref(language, { state: 'rejected', ...month }),
-    },
-    {
-      key: 'policies',
-      icon: 'clipboardCheck',
-      tone: 'sky',
-      label: label('policies'),
-      value: shown(counts.dashboard?.publishedPolicies),
-      href: leaveTabHref('policies', language),
-    },
-  ];
-};
-
+/**
+ * One big card for what waits on a decision and four rectangles (owner, 13 Dec 2026: approved
+ * design), each opening the requests behind it.
+ */
 export const LeaveTiles = ({
   t,
   language,
@@ -193,15 +156,96 @@ export const LeaveTiles = ({
   readonly language: Language;
   readonly counts: LeaveTileCounts;
   readonly today: string;
+}): ReactNode => {
+  const label = (key: string): string => t(`admin.leaveFrame.tile.${key}`);
+  const month = monthOf(today);
+  const waiting = requestsHref(language, { state: 'pending_approval' });
+  return (
+    <StatBoard
+      lead={{
+        key: 'awaiting',
+        label: label('awaiting'),
+        value: counts.dashboard?.pendingApprovals,
+        href: waiting,
+        action: { label: t('admin.leaveFrame.reviewNow'), href: waiting },
+      }}
+      figures={[
+        {
+          key: 'away',
+          label: label('away'),
+          value: counts.dashboard?.onLeaveToday,
+          href: requestsHref(language, { state: 'approved', fromDate: today, toDate: today }),
+        },
+        {
+          key: 'approved',
+          label: label('approved'),
+          value: counts.approved,
+          href: requestsHref(language, { state: 'approved', ...month }),
+        },
+        {
+          key: 'rejected',
+          label: label('rejected'),
+          value: counts.rejected,
+          href: requestsHref(language, { state: 'rejected', ...month }),
+        },
+        {
+          key: 'policies',
+          label: label('policies'),
+          value: counts.dashboard?.publishedPolicies,
+          href: leaveTabHref('policies', language),
+        },
+      ]}
+    />
+  );
+};
+
+/** The shortcut from the Leave page to Settings › Leave (owner, 13 Dec 2026). */
+const SettingsShortcut = ({
+  t,
+  language,
+}: {
+  readonly t: Translate;
+  readonly language: Language;
 }): ReactNode => (
-  <ul className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">
-    {tileSpecs(t, language, counts, today).map((spec) => (
-      <li key={spec.key}>
-        <TileLink spec={spec} href={spec.href} open={false} />
-      </li>
-    ))}
-  </ul>
+  <a
+    href={leaveTabHref('types', language)}
+    className="inline-flex items-center gap-2 rounded-xl border border-border bg-background px-4 py-2.5 text-sm font-semibold hover:bg-muted"
+  >
+    <span aria-hidden="true">⚙</span> {t('admin.leaveFrame.settings')}
+  </a>
 );
+
+/** Leave's own heading, or Settings › Leave's. */
+const headingOf = (
+  t: Translate,
+  settings: boolean,
+): { readonly icon: 'layers' | 'calendarClock'; readonly title: string; readonly lead: string } =>
+  settings
+    ? {
+        icon: 'layers',
+        title: t('admin.leaveFrame.settingsTitle'),
+        lead: t('admin.leaveFrame.settingsLead'),
+      }
+    : { icon: 'calendarClock', title: t('leave.label.leave'), lead: t('admin.leaveFrame.lead') };
+
+/** The heading's buttons: the shortcut to Settings › Leave and the page's own. */
+const topButtons = ({
+  t,
+  language,
+  actions,
+  shortcut,
+}: {
+  readonly t: Translate;
+  readonly language: Language;
+  readonly actions: ReactNode;
+  readonly shortcut: boolean;
+}): ReactNode =>
+  !shortcut && actions === undefined ? undefined : (
+    <span className="flex flex-wrap gap-2">
+      {shortcut ? <SettingsShortcut t={t} language={language} /> : null}
+      {actions}
+    </span>
+  );
 
 /** The heading, the tabs, the last form's result and the tiles, at the top of every Leave page. */
 export const LeaveTop = ({
@@ -225,17 +269,24 @@ export const LeaveTop = ({
   readonly actions?: ReactNode;
 }): ReactNode => {
   const t = leaveTranslator(language);
+  const settings = isSettingsTab(current);
+  const buttons = topButtons({
+    t,
+    language,
+    actions,
+    shortcut: !settings && !bare && mayChangeLeaveSettings(profile),
+  });
   return (
     <>
       <PageHeading
-        icon="calendarClock"
-        title={t('leave.label.leave')}
-        lead={t('admin.leaveFrame.lead')}
-        {...(actions === undefined ? {} : { actions })}
+        {...headingOf(t, settings)}
+        {...(buttons === undefined ? {} : { actions: buttons })}
       />
       {bare ? null : <LeaveTabs t={t} language={language} current={current} profile={profile} />}
       <FlashBanner flash={flash} language={language} />
-      {bare ? null : <LeaveTiles t={t} language={language} counts={counts} today={today} />}
+      {bare || settings ? null : (
+        <LeaveTiles t={t} language={language} counts={counts} today={today} />
+      )}
     </>
   );
 };

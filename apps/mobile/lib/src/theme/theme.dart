@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 /// Munaxa Work's colours on the phone: the owner's 30 November design (a deep burgundy band, the
 /// Work burgundy for actions, a warm grey page and white cards), and its dark twin (owner, 8 Dec
@@ -39,7 +40,16 @@ abstract final class Palette {
   static Color get onCount => const Color(0xFFFFFFFF);
   static Color get danger => _pick(0xFFA1262B, 0xFFF07A7F);
   static Color get dangerBg => _pick(0xFFFBE9EA, 0xFF3A1719);
+  /// The dimming behind a pop-up: the usual half black in the light, much deeper in the dark.
+  static Color get scrim => _pick(0x8A000000, 0xD9000000);
 }
+
+/// The phone's own status bar (clock, battery): white icons in the dark, black in the light
+/// (owner, 13 Dec 2026). Without it Android kept black icons everywhere.
+SystemUiOverlayStyle statusBarStyle() =>
+    (Palette.dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark).copyWith(
+      statusBarColor: Colors.transparent,
+    );
 
 /// Type: Sora for headings and Inter for text in English; IBM Plex Sans Arabic for both in Arabic.
 class AppType {
@@ -100,8 +110,18 @@ ThemeData buildTheme(String language) {
     textTheme: base.textTheme.apply(bodyColor: Palette.ink, displayColor: Palette.ink),
     // Words in burgundy (a "text" button) use the readable burgundy, lighter in the dark.
     textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(foregroundColor: Palette.brandText)),
-    dialogTheme: DialogThemeData(backgroundColor: Palette.card),
-    bottomSheetTheme: BottomSheetThemeData(backgroundColor: Palette.page),
+    // Pop-ups dim the page behind them; in the dark the page is already near black, so the dimming
+    // is deeper and the sheet gets an edge (owner test, 13 Dec 2026).
+    dialogTheme: DialogThemeData(backgroundColor: Palette.card, barrierColor: Palette.scrim),
+    bottomSheetTheme: BottomSheetThemeData(
+      backgroundColor: Palette.page,
+      modalBarrierColor: Palette.scrim,
+      shape: RoundedRectangleBorder(
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+        side: Palette.dark ? BorderSide(color: Palette.border) : BorderSide.none,
+      ),
+    ),
+    appBarTheme: AppBarTheme(systemOverlayStyle: statusBarStyle()),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         backgroundColor: Palette.brand,

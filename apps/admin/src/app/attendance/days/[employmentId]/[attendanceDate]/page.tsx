@@ -24,6 +24,8 @@ import { DAY_TONE } from '../../../../../attendance/tones';
 import { PunchFix } from '../../../../../attendance/punch-fix';
 import { WaitingRequests } from '../../../../../attendance/correction-decision';
 import { FlashBanner } from '../../../../../shell/form-kit';
+import { actorJobs } from '../../../../../shell/actors';
+import { completeJobs, jobLookup, jobPeople, type JobPerson } from '../../../../../shell/choices';
 import { readFlash } from '../../../../../shell/form-result';
 import { currentProfile, holds } from '../../../../../shell/session-profile';
 
@@ -79,10 +81,14 @@ const DaySections = ({
   t,
   language,
   detail,
+  jobs,
+  actors,
 }: {
   readonly t: ReturnType<typeof attendanceTranslator>;
   readonly language: Language;
   readonly detail: Awaited<ReturnType<typeof loadDayDetail>>;
+  readonly jobs: ReadonlyMap<string, JobPerson>;
+  readonly actors: ReadonlyMap<string, JobPerson>;
 }): ReactNode => (
   <Stack gap={8}>
     <DayFigures t={t} language={language} attendanceDay={detail.snapshot.day} />
@@ -98,6 +104,8 @@ const DaySections = ({
       language={language}
       zone={detail.snapshot.day.zone}
       corrections={detail.corrections}
+      jobs={jobs}
+      actors={actors}
       scopedToEmployment
     />
     <DayProvenance t={t} language={language} attendanceDay={detail.snapshot.day} />
@@ -147,27 +155,59 @@ const FixPunch = ({
   />
 );
 
+/**
+ * People by name, not identifier (owner test, 13 Dec 2026): the job on each correction, and who
+ * asked and who decided.
+ */
+const correctionPeople = async (
+  detail: Awaited<ReturnType<typeof loadDayDetail>>,
+  language: Language,
+): Promise<{
+  readonly jobs: ReadonlyMap<string, JobPerson>;
+  readonly actors: ReadonlyMap<string, JobPerson>;
+}> => {
+  const corrections = detail.corrections?.items ?? [];
+  const jobs = await completeJobs(
+    jobLookup(await jobPeople(language)),
+    corrections.map((item) => item.employmentId),
+    language,
+  );
+  const actors = await actorJobs(
+    corrections.flatMap((item) => [item.requestedBy, item.decidedBy]),
+    jobs,
+    language,
+  );
+  return { jobs, actors };
+};
+
+const dayWithPeople = async (
+  found: Parameters<typeof loadDayDetail>[0],
+  language: Language,
+): Promise<
+  { readonly detail: Awaited<ReturnType<typeof loadDayDetail>> } & Awaited<
+    ReturnType<typeof correctionPeople>
+  >
+> => {
+  const detail = await loadDayDetail(found);
+  return { detail, ...(await correctionPeople(detail, language)) };
+};
+
 const AttendanceDayPage = async ({ params, searchParams }: PageProps): Promise<ReactNode> => {
   const { employmentId, attendanceDate } = await params;
   const parameters = await searchParams;
   const requested = single(parameters['lang']);
   const language: Language = isLanguage(requested) ? requested : 'en';
   const t = attendanceTranslator(language);
-
   const answer = await loadDay(employmentId, attendanceDate);
-
   if (answer.kind === 'missing') notFound();
-
   if (answer.kind === 'refused') return <WithheldDay t={t} language={language} />;
-
-  const [detail, profile, flash] = await Promise.all([
-    loadDayDetail(answer.value),
+  const [{ detail, jobs, actors }, profile, flash] = await Promise.all([
+    dayWithPeople(answer.value, language),
     currentProfile(),
     readFlash(single(parameters['r'])),
   ]);
   const attendanceDay = detail.snapshot.day;
   const back = `/attendance/days/${employmentId}/${attendanceDate}?lang=${language}`;
-
   return (
     <div dir={directionOf(language)} lang={language}>
       <Page width="wide">
@@ -211,7 +251,7 @@ const AttendanceDayPage = async ({ params, searchParams }: PageProps): Promise<R
           <FixPunch t={t} detail={detail} back={back} />
         ) : null}
 
-        <DaySections t={t} language={language} detail={detail} />
+        <DaySections t={t} language={language} detail={detail} jobs={jobs} actors={actors} />
 
         <DayBoundaries t={t} />
       </Page>

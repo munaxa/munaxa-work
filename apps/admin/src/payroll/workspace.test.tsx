@@ -35,7 +35,7 @@ const workspace = (
   data: ReturnType<typeof aFullWorkspace>,
 ): string =>
   [
-    html(<PayrollOverview t={t} dashboard={data.dashboard} />),
+    html(<PayrollOverview t={t} language="en" view="runs" dashboard={data.dashboard} />),
     html(<RunsSection t={t} language={language} runs={data.runs} />),
     html(<PeriodsSection t={t} language={language} periods={data.periods} />),
     html(<GroupsSection t={t} language={language} groups={data.groups} />),
@@ -105,10 +105,14 @@ describe('the payroll workspace', () => {
   });
 
   it('shows the overview figures the server counted, and a dash when it did not answer', () => {
-    expect(html(<PayrollOverview t={en} dashboard={aFullWorkspace().dashboard} />)).toContain(
-      '1402'.slice(0, 0) + '7',
-    );
-    expect(html(<PayrollOverview t={en} dashboard={undefined} />)).toContain('—');
+    expect(
+      html(
+        <PayrollOverview t={en} language="en" view="runs" dashboard={aFullWorkspace().dashboard} />,
+      ),
+    ).toContain('1402'.slice(0, 0) + '7');
+    expect(
+      html(<PayrollOverview t={en} language="en" view="runs" dashboard={undefined} />),
+    ).toContain('—');
   });
 
   it('names every status in words, never by colour alone', () => {

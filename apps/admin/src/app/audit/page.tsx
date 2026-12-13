@@ -9,7 +9,8 @@ import {
   PayAdjustmentsSection,
 } from '../../audit/sections';
 import { AccessState } from '../../shell/access-state';
-import { employmentNames } from '../../shell/choices';
+import { employmentNames, jobLookup, jobPeople } from '../../shell/choices';
+import { actorJobs } from '../../shell/actors';
 import { directionOf } from '../../shell/locale';
 import { pageContext, type SearchParameters } from '../../shell/page-context';
 import { accessOf } from '../../shell/screen-access';
@@ -29,6 +30,16 @@ const AuditPage = async ({
 }): Promise<ReactNode> => {
   const { language, t } = await pageContext('/audit', searchParams);
   const [workspace, people] = await Promise.all([loadAuditWorkspace(), employmentNames(language)]);
+  // Who acted, by name (owner test, 13 Dec 2026): administrators with no job included.
+  const actors = await actorJobs(
+    [
+      ...(workspace.disclosures?.items ?? []).map((item) => item.actor),
+      ...(workspace.payAdjustments?.items ?? []).map((item) => item.requestedBy),
+      ...(workspace.leaveAdjustments?.items ?? []).map((item) => item.adjustedBy),
+    ],
+    jobLookup(await jobPeople(language)),
+    language,
+  );
   const nothing = answeredNothing(workspace);
   const access = nothing ? await accessOf(AUDIT_PATHS.disclosures) : 'ok';
 
@@ -45,18 +56,21 @@ const AuditPage = async ({
               language={language}
               trail={workspace.disclosures}
               people={people}
+              actors={actors}
             />
             <PayAdjustmentsSection
               t={t}
               language={language}
               trail={workspace.payAdjustments}
               people={people}
+              actors={actors}
             />
             <LeaveAdjustmentsSection
               t={t}
               language={language}
               trail={workspace.leaveAdjustments}
               people={people}
+              actors={actors}
             />
           </Stack>
         )}

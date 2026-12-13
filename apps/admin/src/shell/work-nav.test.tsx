@@ -36,11 +36,10 @@ const draw = (
 
 describe('the rail', () => {
   it('opens the folder holding the current screen and marks that screen', () => {
-    const markup = draw('/leave/balances');
+    const markup = draw('/employment');
 
-    expect(markup).toContain('href="/leave/balances?lang=en" aria-current="page"');
+    expect(markup).toContain('href="/employment?lang=en" aria-current="page"');
     expect(markup).toContain('aria-expanded="true"');
-    expect(markup).toContain('Leave types');
   });
 
   it('keeps a closed folder’s screens in the page, hidden until it is opened', () => {
@@ -50,11 +49,11 @@ describe('the rail', () => {
     expect(markup).toMatch(/<ul id="[^"]+" hidden=""/u);
   });
 
-  it('marks a set-up screen with a gear a screen reader can name', () => {
-    const markup = draw('/leave/setup');
+  it('opens Settings › Leave from the foot of the rail (owner, 13 Dec 2026)', () => {
+    const markup = draw('/leave', { view: 'types' });
 
-    expect(markup).toContain('work-rail-gear');
-    expect(markup).toContain('<span class="sr-only">Setup</span>');
+    expect(markup).toContain('work-rail-settings');
+    expect(markup).toContain('href="/leave?view=types&amp;lang=en" aria-current="page"');
   });
 
   it('shows the server’s counts beside the items they belong to', () => {
@@ -76,7 +75,7 @@ describe('the rail', () => {
 
     // One Payroll entry; its parts are buttons on the page (owner pick 9 Dec 2026).
     expect(markup).toContain('Payroll');
-    expect(markup).not.toContain('Pay setup');
+    expect(markup).not.toContain('/payroll?view=setup');
     expect(markup).not.toContain('Clock-in areas');
   });
 

@@ -632,6 +632,14 @@ class MyAttendance {
   bool asked(String date, {required bool clockOut}) =>
       fixRequests.any((r) => r.waiting && r.date == date && r.clockOut == clockOut);
 
+  /// Missed punches the employee has not asked HR about yet (owner test, 13 Dec 2026: once asked,
+  /// the alert, the button and the bell stop asking again).
+  List<MissedPunch> get unasked =>
+      missedPunches.where((one) => !asked(one.date, clockOut: one.clockOut)).toList();
+
+  /// Every missed punch already has a request waiting for HR.
+  bool get allMissedAsked => missedPunches.isNotEmpty && unasked.isEmpty;
+
   final bool linked;
 
   /// Days before today with a clock-in or clock-out missing and not yet fixed by HR (owner, 9 Dec

@@ -74,7 +74,7 @@ class HomeData {
     final mine = ok(await announcements) ?? const <Announcement>[];
     app.setNotices(
       unreadAnnouncements: mine.where((one) => !one.read).length,
-      missedPunches: ok(a)?.missedPunches.length ?? 0,
+      missedPunches: ok(a)?.unasked.length ?? 0,
     );
     return HomeData(
       attendance: ok(a),
@@ -218,7 +218,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   // A missed punch the morning after (owner, 9 Dec 2026), until HR fixes it.
                   if (data != null && (data.attendance?.missedPunches.isNotEmpty ?? false))
-                    _MissedPunchCard(missed: data.attendance!.missedPunches, onChanged: _reload),
+                    _MissedPunchCard(mine: data.attendance!, onChanged: _reload),
                   // Announcements keep their own card (owner, 9 Dec 2026: read ones are never lost).
                   if (data != null) AnnouncementHomeCard(announcements: data.announcements, onChanged: _reload),
                   // Each kind in its own section, cards of one size (owner, 8 Dec 2026: design approved).
@@ -903,57 +903,101 @@ class _Tile extends StatelessWidget {
   }
 }
 
-/// "You missed a punch" on Home, the morning after (owner, 9 Dec 2026). Only HR adds a punch, so
-/// the card says to ask HR; it opens the list of missed punches.
+/// "You missed a punch" on Home, the morning after (owner, 9 Dec 2026), as an alert (owner, 13 Dec
+/// 2026: approved design): amber tint, a coloured edge, a warning sign and an "Ask HR to fix"
+/// button. Tapping anywhere opens the missed punches list and its request sheet, as before. Once
+/// every missed punch is with HR it says so and stops asking.
 class _MissedPunchCard extends StatelessWidget {
-  const _MissedPunchCard({required this.missed, required this.onChanged});
+  const _MissedPunchCard({required this.mine, required this.onChanged});
 
-  final List<MissedPunch> missed;
+  final MyAttendance mine;
   final Future<void> Function() onChanged;
 
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
     final s = app.s;
+    final sent = mine.allMissedAsked;
+    final shown = sent ? mine.missedPunches : mine.unasked;
+    Future<void> open() async {
+      await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const MissedPunchesScreen()));
+      await onChanged();
+    }
+
+    final edge = sent ? Palette.neutralInk : Palette.waitInk;
     return Padding(
       padding: const EdgeInsets.only(top: 14),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: Palette.waitInk.withValues(alpha: 0.45)),
-        ),
-        child: CardBox(
-          onTap: () async {
-            await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const MissedPunchesScreen()));
-            await onChanged();
-          },
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(color: Palette.waitBg, borderRadius: BorderRadius.circular(10)),
-                child: Icon(Icons.schedule_outlined, color: Palette.waitInk),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
+      child: Material(
+        color: sent ? Palette.card : Palette.waitBg,
+        borderRadius: BorderRadius.circular(16),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          key: const Key('missed-punch-alert'),
+          onTap: open,
+          child: Container(
+            decoration: BoxDecoration(
+              border: BorderDirectional(start: BorderSide(color: edge, width: 5)),
+            ),
+            padding: const EdgeInsetsDirectional.fromSTEB(14, 14, 14, 14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(s.missedPunchTitle, style: app.type.strong()),
-                    const SizedBox(height: 4),
-                    for (final one in missed.take(3))
-                      Text(
-                        s.missedPunchLine(app.formats.dayLabel(one.date), clockOut: one.clockOut),
-                        style: app.type.small(),
+                    Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: sent ? Palette.neutralBg : Palette.waitInk,
+                        shape: BoxShape.circle,
                       ),
-                    const SizedBox(height: 4),
-                    Text(s.missedPunchHint, style: app.type.tiny()),
+                      child: Icon(
+                        sent ? Icons.mark_email_read_outlined : Icons.priority_high_rounded,
+                        color: sent ? Palette.neutralInk : Palette.waitBg,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            sent ? s.missedPunchSent : s.missedPunchTitle,
+                            style: app.type.strong(color: sent ? Palette.ink : Palette.waitInk),
+                          ),
+                          const SizedBox(height: 4),
+                          for (final one in shown.take(3))
+                            Text(
+                              s.missedPunchLine(app.formats.dayLabel(one.date), clockOut: one.clockOut),
+                              style: app.type.small(color: Palette.ink),
+                            ),
+                        ],
+                      ),
+                    ),
+                    if (sent)
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(color: Palette.waitBg, borderRadius: BorderRadius.circular(20)),
+                        child: Text(s.fixRequestState('requested'), style: app.type.tiny(color: Palette.waitInk, weight: FontWeight.w600)),
+                      ),
                   ],
                 ),
-              ),
-            ],
+                if (!sent) ...[
+                  const SizedBox(height: 12),
+                  FilledButton(
+                    key: const Key('missed-punch-ask'),
+                    onPressed: open,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: Palette.waitInk,
+                      foregroundColor: Palette.waitBg,
+                      minimumSize: const Size.fromHeight(44),
+                    ),
+                    child: Text(s.askHrToFix),
+                  ),
+                ],
+              ],
+            ),
           ),
         ),
       ),

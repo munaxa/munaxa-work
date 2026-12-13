@@ -4,6 +4,7 @@ import { Section, TBody, TD, TH, THead, TR, Table } from '@munaxa/ui';
 import { formatDate, formatDateTime, formatMinutesAsDays } from '../shell/format';
 import type { Language, Translate } from '../shell/locale';
 import { nameIn } from '../shell/session-profile';
+import type { JobPerson } from '../shell/choices';
 
 import type { DisclosureRecord, LeaveAdjustmentRecord, PayAdjustmentRecord, Trail } from './api';
 
@@ -17,7 +18,46 @@ interface TrailProps<TItem> {
   readonly language: Language;
   readonly trail: Trail<TItem> | undefined;
   readonly people: ReadonlyMap<string, string>;
+  /** Who acted, by name: `user:<id>` to the person (owner test, 13 Dec 2026). */
+  readonly actors?: ReadonlyMap<string, JobPerson>;
 }
+
+/**
+ * Who acted: the name the server gave, else the name Identity gives the account (an administrator
+ * with no job too), else said plainly. Never the raw `user:<id>` (owner test, 13 Dec 2026).
+ */
+const Who = ({
+  t,
+  actor,
+  named,
+  actors,
+}: {
+  readonly t: Translate;
+  readonly actor: string | undefined;
+  readonly named?: string | undefined;
+  readonly actors: ReadonlyMap<string, JobPerson> | undefined;
+}): ReactNode => {
+  if (named !== undefined) return <TD>{named}</TD>;
+  if (actor === undefined || actor === '') return <TD className="text-muted-foreground">—</TD>;
+  const job = actors?.get(actor);
+  if (job !== undefined) {
+    return (
+      <TD>
+        <span className="flex flex-col">
+          <span>{job.name ?? <bdi>{job.number}</bdi>}</span>
+          {job.name === undefined || job.number === '' ? null : (
+            <bdi className="text-xs text-muted-foreground">{job.number}</bdi>
+          )}
+        </span>
+      </TD>
+    );
+  }
+  return (
+    <TD className="text-muted-foreground">
+      {actor.startsWith('user:') ? t('admin.people.someoneElse') : t('admin.people.system')}
+    </TD>
+  );
+};
 
 const Mono = ({ children }: { readonly children: ReactNode }): ReactNode => (
   <TD className="whitespace-nowrap font-mono text-xs text-muted-foreground">
@@ -100,6 +140,7 @@ export const DisclosuresSection = ({
   t,
   language,
   trail,
+  actors,
 }: TrailProps<DisclosureRecord>): ReactNode => (
   <Frame
     t={t}
@@ -120,7 +161,7 @@ export const DisclosuresSection = ({
       return (
         <TR key={item.disclosureId}>
           <When>{formatDateTime(item.disclosedAt, language)}</When>
-          {actor === undefined ? <Mono>{item.actor}</Mono> : <TD>{actor}</TD>}
+          <Who t={t} actor={item.actor} named={actor} actors={actors} />
           {person === undefined ? <Mono>{item.personId}</Mono> : <TD>{person}</TD>}
           <TD>{item.identifierType}</TD>
         </TR>
@@ -135,6 +176,7 @@ export const PayAdjustmentsSection = ({
   language,
   trail,
   people,
+  actors,
 }: TrailProps<PayAdjustmentRecord>): ReactNode => (
   <Frame
     t={t}
@@ -154,7 +196,7 @@ export const PayAdjustmentsSection = ({
     {trail?.items.map((item) => (
       <TR key={item.adjustmentId}>
         <When>{formatDateTime(item.recordedAt, language)}</When>
-        <Mono>{item.requestedBy}</Mono>
+        <Who t={t} actor={item.requestedBy} actors={actors} />
         <Employment people={people} employmentId={item.employmentId} />
         <TD>{item.adjustmentType}</TD>
         <When>{formatDate(item.effectiveFrom, language)}</When>
@@ -170,6 +212,7 @@ export const LeaveAdjustmentsSection = ({
   language,
   trail,
   people,
+  actors,
 }: TrailProps<LeaveAdjustmentRecord>): ReactNode => (
   <Frame
     t={t}
@@ -189,7 +232,7 @@ export const LeaveAdjustmentsSection = ({
     {trail?.items.map((item) => (
       <TR key={item.adjustmentId}>
         <When>{formatDateTime(item.adjustedAt, language)}</When>
-        <Mono>{item.adjustedBy}</Mono>
+        <Who t={t} actor={item.adjustedBy} actors={actors} />
         <Employment people={people} employmentId={item.employmentId} />
         <TD className="whitespace-nowrap">
           <bdi dir="ltr">{formatMinutesAsDays(item.minutes, language, t)}</bdi>

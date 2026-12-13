@@ -23,7 +23,7 @@ class MissedPunchesScreen extends StatelessWidget {
         final missed = mine?.missedPunches ?? const <MissedPunch>[];
         if (mine != null) {
           WidgetsBinding.instance.addPostFrameCallback(
-            (_) => app.setNotices(unreadAnnouncements: app.unreadAnnouncements, missedPunches: missed.length),
+            (_) => app.setNotices(unreadAnnouncements: app.unreadAnnouncements, missedPunches: mine.unasked.length),
           );
         }
         Future<void> ask({String? date, bool clockOut = false}) async {
@@ -63,9 +63,10 @@ class MissedPunchesScreen extends StatelessWidget {
               const SizedBox(height: 8),
               OutlinedButton.icon(
                 key: const Key('ask-hr-punch'),
-                onPressed: mine.requestsLeft > 0 ? () => ask() : null,
-                icon: const Icon(Icons.add_alarm),
-                label: Text(s.askHrForPunch),
+                // Dimmed once every missed punch is with HR (owner test, 13 Dec 2026).
+                onPressed: mine.requestsLeft > 0 && !mine.allMissedAsked ? () => ask() : null,
+                icon: Icon(mine.allMissedAsked ? Icons.mark_email_read_outlined : Icons.add_alarm),
+                label: Text(mine.allMissedAsked ? s.missedPunchSent : s.askHrForPunch),
               ),
               const SizedBox(height: 6),
               Text(

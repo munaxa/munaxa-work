@@ -112,12 +112,13 @@ const refuseEverything = (): void => {
   vi.stubGlobal('fetch', () => Promise.resolve(new Response('', { status: 401 })));
 };
 
-const workspace = async (lang?: string, view?: string): Promise<string> =>
+const workspace = async (lang?: string, view?: string, part?: string): Promise<string> =>
   renderToStaticMarkup(
     (await payrollPage({
       searchParams: Promise.resolve({
         ...(lang === undefined ? {} : { lang }),
         ...(view === undefined ? {} : { view }),
+        ...(part === undefined ? {} : { part }),
       }),
     })) as ReactNode,
   );
@@ -164,7 +165,8 @@ describe('the payroll workspace route', () => {
     answerEverything();
 
     const runs = await workspace(undefined, 'runs');
-    const setup = await workspace(undefined, 'setup');
+    // Settings › Pay (owner, 13 Dec 2026): an overview of cards, each setting on its own.
+    const setup = await workspace(undefined, 'setup', 'groups');
 
     expect(runs).toContain('26');
     expect(runs).toContain(en('payroll.label.runs'));
@@ -192,7 +194,7 @@ describe('the payroll workspace route', () => {
   it('renders right to left in Arabic', async () => {
     answerEverything();
 
-    const markup = await workspace('ar', 'setup');
+    const markup = await workspace('ar', 'setup', 'groups');
 
     expect(markup).toContain('dir="rtl"');
     expect(markup).toContain('lang="ar"');

@@ -104,7 +104,8 @@ describe('leave against the organization working week', () => {
     const view = await raisedView(configuration);
 
     expect(view.days).toHaveLength(6);
-    expect(view.totalMinutes).toBe(6 * 400);
+    // A whole day is one day whatever the contract's daily hours (owner, 13 Dec 2026).
+    expect(view.totalMinutes).toBe(6 * 480);
   });
 
   it('keeps Attendance’s answer wherever a schedule exists', async () => {
@@ -131,7 +132,8 @@ describe('leave against the organization working week', () => {
 
     const view = await raisedView(configuration);
 
-    expect(view.totalMinutes).toBe(300 + 4 * 480);
+    // The short Sunday is still one whole day of leave (owner, 13 Dec 2026).
+    expect(view.totalMinutes).toBe(5 * 480);
   });
 
   it('names the missing working week instead of "no working date"', async () => {

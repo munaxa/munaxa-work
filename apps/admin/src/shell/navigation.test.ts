@@ -227,23 +227,29 @@ describe('the permission behind each screen', () => {
 
     expect(menu.map((section) => section.key)).toEqual(['start', 'time', 'pay', 'settings']);
     expect(menu[0]?.destinations.map((entry) => entry.key)).toEqual(['approvals']);
-    expect(menu[1]?.destinations.map((entry) => entry.key)).toEqual(['leaveFolder']);
-    expect(menu[1]?.destinations[0]?.children?.map((entry) => entry.key)).toEqual([
-      'leave',
-      'leaveBalances',
-    ]);
+    // One Leave entry (owner, 13 Dec 2026): its tabs are on the page.
+    expect(menu[1]?.destinations.map((entry) => entry.key)).toEqual(['leave']);
     // Expense claims moved under Pay (owner, 10 Dec 2026).
     expect(menu[2]?.destinations.map((entry) => entry.key)).toEqual(['expenseClaims']);
     expect(menu[3]?.destinations.map((entry) => entry.key)).toEqual(['audit']);
   });
 
   it('sends a folder to the first screen inside it that the person may open', () => {
-    const menu = navigationFor(['leave.policy.manage']);
-    const leave = menu[0]?.destinations[0];
+    const menu = navigationFor(['employment.employment.read']);
+    const employees = menu[0]?.destinations[0];
 
-    expect(leave?.key).toBe('leaveFolder');
-    expect(leave?.href).toBe('/leave/setup');
-    expect(leave?.children?.map((entry) => entry.key)).toEqual(['leaveSetup']);
+    expect(employees?.key).toBe('employees');
+    expect(employees?.href).toBe('/employment');
+    expect(employees?.children?.map((entry) => entry.key)).toEqual(['employment']);
+  });
+
+  it('puts the setup of Leave, Pay and claims under Settings (owner, 13 Dec 2026)', () => {
+    const menu = navigationFor(['leave.policy.manage', 'payroll.manage']);
+    const settings = menu.find((section) => section.key === 'settings');
+
+    expect(settings?.destinations.map((entry) => entry.key)).toEqual(
+      expect.arrayContaining(['leaveSettings', 'paySetup', 'claimTypes']),
+    );
   });
 
   it('shows Attendance once: its parts are buttons on the page (owner test 9 Dec)', () => {
@@ -287,27 +293,28 @@ describe('the current screen', () => {
     expect(current('/organization/setup')).toBe('organizationSetup');
     expect(current('/payroll/expenses')).toBe('expenseClaims');
     expect(current('/leave/requests/0190')).toBe('leave');
-    expect(current('/leave/balances')).toBe('leaveBalances');
-    expect(current('/leave/balances/0190')).toBe('leaveBalances');
-    // Payroll's parts are buttons on its page too (owner pick 9 Dec 2026).
-    expect(current('/payroll', 'setup')).toBe('payroll');
+    expect(current('/leave/balances')).toBe('leave');
+    expect(current('/leave', 'types')).toBe('leaveSettings');
+    // Pay setup is Settings › Pay (owner, 13 Dec 2026); the other parts are tabs on Payroll.
+    expect(current('/payroll', 'setup')).toBe('paySetup');
+    expect(current('/payroll', 'runs')).toBe('payroll');
     expect(current('/payroll')).toBe('payroll');
     expect(current('/')).toBeUndefined();
   });
 
   it('names the folder a screen sits in', () => {
-    expect(folderOf(NAVIGATION, 'leaveSetup')?.key).toBe('leaveFolder');
+    expect(folderOf(NAVIGATION, 'employment')?.key).toBe('employees');
     expect(folderOf(NAVIGATION, 'approvals')).toBeUndefined();
   });
 
   it('keeps a folder current while any screen inside it is', () => {
     const leave = NAVIGATION.flatMap((section) => section.destinations).find(
-      (entry) => entry.key === 'leaveFolder',
+      (entry) => entry.key === 'employees',
     );
 
     expect(leave).toBeDefined();
     if (leave === undefined) return;
-    expect(isCurrent(leave, '/leave/setup')).toBe(true);
+    expect(isCurrent(leave, '/employment')).toBe(true);
     expect(isCurrent(leave, '/attendance')).toBe(false);
   });
 

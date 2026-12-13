@@ -99,13 +99,15 @@
       "leaveSetup": "Leave types",
       "payRuns": "Pay runs",
       "payPeriods": "Pay periods",
-      "paySetup": "Pay setup",
+      "paySetup": "Pay",
       "organizationSetup": "Company structure",
       "approverStandIns": "Approver stand-ins",
       "reports": "Reports",
       "loans": "Loans and advances",
       "announcements": "Announcements",
-      "expenseClaims": "Expense claims"
+      "expenseClaims": "Expense claims",
+      "leaveSettings": "Leave",
+      "claimTypes": "Claim types"
     },
     "home": {
       "title": "Munaxa Work",
@@ -639,7 +641,9 @@
       "allStatuses": "All statuses",
       "openProfile": "Open profile",
       "openJob": "Open job",
-      "aboutRecords": "About person records"
+      "aboutRecords": "About person records",
+      "someoneElse": "Another user",
+      "system": "Munaxa Work (automatic)"
     },
     "problem": {
       "signedOut": "Your session has ended. Sign in again and try once more.",
@@ -1363,7 +1367,7 @@
       },
       "kindLabel": "Kind",
       "types": "Claim types",
-      "typesLead": "What employees can claim, and who approves each one, in order. Changes apply to claims made afterwards.",
+      "typesLead": "The kinds of claim employees can send: expenses, overtime and work from home, and who approves each.",
       "noTypes": "No claim types yet. Add the usual ones, or add your own below.",
       "addUsual": "Add the usual types",
       "change": "Change who approves, the document, or switch it off",
@@ -1391,7 +1395,10 @@
         "expenses": "Expense claims"
       },
       "expensesTitle": "Expense claims",
-      "expensesLead": "Reimbursement claims people send, HR's decisions on them, and the kinds of expense. Overtime and work from home are under Attendance."
+      "expensesLead": "Reimbursement claims people send, HR's decisions on them, and the kinds of expense. Overtime and work from home are under Attendance.",
+      "typesTitle": "Settings › Claim types",
+      "typesButton": "Claim types",
+      "typesInSettings": "Claim types are in Settings"
     },
     "hire": {
       "title": "New employee",
@@ -2320,7 +2327,9 @@
         "forgot-punch": "Forgot to punch",
         "device-fault": "Device or app problem",
         "wrong-time": "Wrong time recorded",
-        "other": "Other"
+        "other": "Other",
+        "employee_request": "Employee asked HR",
+        "previous-system": "Moved from the previous system"
       },
       "note": "What happened",
       "done": "The punch is fixed and the day was worked out again.",
@@ -2539,7 +2548,8 @@
         "incomeTax": "Income tax held back",
         "nationalContribution": "National contribution held back",
         "employerProvident": "Provident fund, company share"
-      }
+      },
+      "reviewRuns": "Review runs"
     },
     "pager": {
       "pages": "Pages",
@@ -2882,7 +2892,11 @@
       "needsDocument": "Needs a document",
       "inForceFrom": "In force from",
       "whoApproves": "Who approves",
-      "changeOnSetup": "Change on Leave setup"
+      "changeOnSetup": "Change on Leave setup",
+      "reviewNow": "Review now",
+      "settings": "Leave settings",
+      "settingsTitle": "Settings › Leave",
+      "settingsLead": "Leave types, policies and how leave is set up for the company."
     },
     "correctionDecision": {
       "title": "Requests from the employee",
@@ -2957,6 +2971,60 @@
         "2": "13th and 14th salaries",
         "3": "3 extra salaries",
         "4": "4 extra salaries"
+      }
+    },
+    "paySettings": {
+      "title": "Settings › Pay",
+      "lead": "How pay is worked out for the company: the month, pay groups, overtime, extra salaries, deductions, the provident fund, the accountant's journal and the payslip.",
+      "menu": "Pay settings",
+      "overview": "Overview",
+      "change": "Change",
+      "noMonth": "No pay month is open",
+      "noMonthLead": "Open the month before you calculate payroll.",
+      "group": {
+        "everyMonth": "Every month",
+        "howPay": "How pay is worked out",
+        "accountant": "For the accountant",
+        "payslip": "Payslip"
+      },
+      "part": {
+        "month": {
+          "title": "Open a month",
+          "lead": "The pay month a payroll run is calculated for."
+        },
+        "groups": {
+          "title": "Pay groups",
+          "lead": "Who is paid together, from which company, on which day."
+        },
+        "overtime": {
+          "title": "Overtime pricing",
+          "lead": "How an approved overtime hour is paid."
+        },
+        "extraSalaries": {
+          "title": "Extra salaries",
+          "lead": "A 13th or 14th salary a year, for social security."
+        },
+        "deductions": {
+          "title": "Deductions",
+          "lead": "Fixed and recurring deductions on payslips."
+        },
+        "providentFund": {
+          "title": "Provident fund",
+          "lead": "The employee's and the company's share."
+        },
+        "accounts": {
+          "title": "Journal accounts",
+          "lead": "The accounts each payroll line is posted to."
+        },
+        "logo": {
+          "title": "Company logo",
+          "lead": "The logo printed on every payslip."
+        }
+      },
+      "now": {
+        "openMonths": "Open months: {count}",
+        "groups": "Pay groups: {count}",
+        "deductions": "Deductions: {count}"
       }
     }
   },

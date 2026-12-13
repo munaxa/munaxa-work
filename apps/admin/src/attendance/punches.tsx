@@ -18,7 +18,9 @@ import {
   When,
   shownOf,
 } from './frame';
-import { count, day, instant, reference } from './exact';
+import { count, day, instant, reasonText, reference } from './exact';
+import { JobName } from '../shell/job-name';
+import type { JobPerson } from '../shell/choices';
 import { CORRECTION_TONE } from './tones';
 import type { DayProps } from './day';
 import type { Listing } from './api';
@@ -174,18 +176,41 @@ const Top = ({
   <TD className={nowrap ? 'whitespace-nowrap align-top' : 'align-top'}>{children}</TD>
 );
 
-/** Who asked or decided: plain text, so the page names it ("Name (EMP-...)") once drawn. */
-const PersonText = ({ value }: { readonly value: string | undefined }): ReactNode => (
-  <span className="text-sm">{value === undefined ? reference(undefined) : value}</span>
-);
+/**
+ * Who asked or decided, by name and employee number (owner test, 13 Dec 2026: the day page showed
+ * "user:<id>"). A system process or somebody the reader may not see is said plainly, never shown as
+ * an identifier.
+ */
+const PersonText = ({
+  t,
+  value,
+  actors,
+}: {
+  readonly t: (key: string) => string;
+  readonly value: string | undefined;
+  readonly actors: ReadonlyMap<string, JobPerson> | undefined;
+}): ReactNode => {
+  if (value === undefined) return <span className="text-sm">{reference(undefined)}</span>;
+  const job = actors?.get(value);
+  if (job !== undefined) return <JobName job={job} employmentId={job.employmentId} />;
+  return (
+    <span className="text-sm text-muted-foreground">
+      {value.startsWith('user:') ? t('admin.people.someoneElse') : t('admin.people.system')}
+    </span>
+  );
+};
 
 const CorrectionRow = ({
   t,
   language,
   zone,
   jobs,
+  actors,
   correction,
-}: DayProps & { readonly correction: CorrectionView }): ReactNode => (
+}: DayProps & {
+  readonly correction: CorrectionView;
+  readonly actors: ReadonlyMap<string, JobPerson> | undefined;
+}): ReactNode => (
   // Owner test 9 Dec "align the correction view": seven columns, every cell starting at the
   // top, what was asked (kind and time) and why (reason and the person's words) each kept
   // in one cell, and people as names rather than identifiers (named after render).
@@ -205,7 +230,7 @@ const CorrectionRow = ({
     <Top>
       <span className="flex min-w-48 max-w-80 flex-col gap-1">
         <span className="text-sm">
-          <Isolated>{reference(correction.reasonCode)}</Isolated>
+          <Isolated>{reasonText(t, correction.reasonCode)}</Isolated>
         </span>
         {correction.justification === undefined || correction.justification === '' ? null : (
           <span className="text-xs text-muted-foreground">
@@ -223,10 +248,10 @@ const CorrectionRow = ({
       />
     </Top>
     <Top nowrap>
-      <PersonText value={correction.requestedBy} />
+      <PersonText t={t} value={correction.requestedBy} actors={actors} />
     </Top>
     <Top nowrap>
-      <PersonText value={correction.decidedBy} />
+      <PersonText t={t} value={correction.decidedBy} actors={actors} />
     </Top>
   </Row>
 );
@@ -263,9 +288,11 @@ export const CorrectionsSection = ({
   zone,
   jobs,
   corrections,
+  actors,
   scopedToEmployment = false,
 }: DayProps & {
   readonly corrections: Listing<CorrectionView> | undefined;
+  readonly actors?: ReadonlyMap<string, JobPerson>;
   readonly scopedToEmployment?: boolean;
 }): ReactNode => {
   const title = t('attendance.label.corrections');
@@ -285,6 +312,7 @@ export const CorrectionsSection = ({
             language={language}
             zone={zone}
             jobs={jobs}
+            actors={actors}
             correction={correction}
           />
         ))}

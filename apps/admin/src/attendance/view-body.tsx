@@ -109,6 +109,8 @@ const OneView = ({
           back={`/attendance?view=overtime&lang=${language}`}
           kinds={TIME_CLAIMS}
           data={data.claims}
+          show="work"
+          typesHref={`/payroll/expenses?view=types&lang=${language}`}
         />
       );
     default:

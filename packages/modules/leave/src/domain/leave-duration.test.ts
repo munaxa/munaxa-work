@@ -42,7 +42,7 @@ describe('duration', () => {
 
   /** Floor and remainder, so two halves sum to exactly the day. Rounding both would create six
    * minutes of leave nobody granted, once per odd-length day, for ever. */
-  it('splits an odd-length day into halves that sum to the whole day', () => {
+  it('counts a half day as half of one day, whatever the shift length (owner, 13 Dec 2026)', () => {
     const odd = [
       {
         onDate: '2026-06-15',
@@ -71,11 +71,34 @@ describe('duration', () => {
       hourlyPermitted: false,
     });
 
-    expect(first.ok ? first.value.totalMinutes : 0).toBe(202);
-    expect(second.ok ? second.value.totalMinutes : 0).toBe(203);
+    expect(first.ok ? first.value.totalMinutes : 0).toBe(240);
+    expect(second.ok ? second.value.totalMinutes : 0).toBe(240);
     expect(
       (first.ok ? first.value.totalMinutes : 0) + (second.ok ? second.value.totalMinutes : 0),
-    ).toBe(405);
+    ).toBe(480);
+  });
+
+  it('counts a full day as one 480-minute day on a 450-minute shift (owner, 13 Dec 2026)', () => {
+    const result = breakdownOf({
+      fromDate: '2026-06-15',
+      toDate: '2026-06-16',
+      basis: 'working_days',
+      expectations: ['2026-06-15', '2026-06-16'].map((onDate) => ({
+        onDate,
+        expected: true,
+        expectedMinutes: 450,
+        zone: 'UTC',
+        dayKind: 'working',
+      })),
+      portions: [],
+      halfDayPermitted: true,
+      hourlyPermitted: false,
+    });
+
+    expect(result.ok ? result.value.totalMinutes : 0).toBe(960);
+    expect(result.ok ? result.value.days.map((day) => day.expectedMinutes) : []).toEqual([
+      450, 450,
+    ]);
   });
 
   it('refuses cross-midnight hourly leave by name rather than wrapping it', () => {

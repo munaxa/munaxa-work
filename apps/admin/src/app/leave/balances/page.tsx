@@ -10,7 +10,7 @@ import { AccrualRunsSection } from '../../../leave/configuration';
 import { todayIn } from '../../../leave/exact';
 import { LeaveShell, LeaveTop, loadLeaveTiles } from '../../../leave/leave-frame';
 import { BalancesSection, ReconciliationSection } from '../../../leave/register';
-import { jobLookup, jobPeople } from '../../../shell/choices';
+import { completeJobs, employmentIdsIn, jobLookup, jobPeople } from '../../../shell/choices';
 import { InlineAction } from '../../../shell/form-kit';
 import { pageContext } from '../../../shell/page-context';
 import { holds } from '../../../shell/session-profile';
@@ -51,10 +51,12 @@ const LeaveBalancesPage = async ({ searchParams }: PageProps): Promise<ReactNode
   const query = balanceQueryOf(parameters);
   const { language, profile } = context;
   const t = leaveTranslator(language);
-  const [register, people] = await Promise.all([
+  const [register, listed] = await Promise.all([
     loadLeaveRegister(balanceApiQuery(query)),
     jobPeople(language).then(jobLookup),
   ]);
+  // Names for every job on the page, also those the list missed (owner test, 13 Dec 2026).
+  const people = await completeJobs(listed, employmentIdsIn(register), language);
   const stale = register.dashboard?.balancesAwaitingRecalculation ?? 0;
   const today = todayIn(new Date());
   const counts = await loadLeaveTiles(today);

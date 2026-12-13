@@ -6,7 +6,7 @@ import { apiRead } from '../shell/api-request';
 import type { JobPerson } from '../shell/choices';
 import { positionOf, type PagePosition } from '../shell/page-numbers';
 
-import { reference } from './exact';
+import { reasonText, reference } from './exact';
 import { CorrectionDecision } from './correction-decision';
 import { Isolated, type AttendanceProps } from './frame';
 import type { Language } from './locale';
@@ -171,10 +171,16 @@ const CorrectionFilters = ({
 );
 
 /** Why: the reason, and the person's own words under it. */
-const ReasonCell = ({ correction }: { readonly correction: CorrectionView }): ReactNode => (
+const ReasonCell = ({
+  t,
+  correction,
+}: {
+  readonly t: (key: string) => string;
+  readonly correction: CorrectionView;
+}): ReactNode => (
   <td className="max-w-64 px-3 py-3">
     <span className="flex flex-col">
-      <bdi>{reference(correction.reasonCode)}</bdi>
+      <bdi>{reasonText(t, correction.reasonCode)}</bdi>
       {correction.justification === '' ? null : (
         <bdi className="text-xs text-muted-foreground">{correction.justification}</bdi>
       )}
@@ -254,7 +260,7 @@ const CorrectionRow = ({
           {t(`attendance.correction.${correction.kind}`)}
         </Pill>
       </td>
-      <ReasonCell correction={correction} />
+      <ReasonCell t={t} correction={correction} />
       <td className="px-3 py-3">
         <Pill tone={STATE_TONE[correction.state] ?? 'muted'}>
           {t(`attendance.correctionState.${correction.state}`)}
