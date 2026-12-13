@@ -68,10 +68,14 @@ class HomeData {
         ? api.get('/me/letters', OwnLetters.from)
         : Future.value(const ApiNotAllowed<OwnLetters>());
     final announcements = loadAnnouncements(app);
+    // Read again on every Home refresh: a stand-in HR arranges today shows without signing in again.
+    final profile = api.get('/me/leave/profile', MyProfile.from);
     final a = await attendance;
     T? ok<T>(ApiResult<T> r) => r is ApiOk<T> ? r.value : null;
     final slips = ok(await payslips) ?? const [];
     final mine = ok(await announcements) ?? const <Announcement>[];
+    final me = ok(await profile);
+    if (me != null) app.me = me;
     app.setNotices(
       unreadAnnouncements: mine.where((one) => !one.read).length,
       missedPunches: ok(a)?.unasked.length ?? 0,
@@ -209,6 +213,9 @@ class _HomeScreenState extends State<HomeScreen> {
                   // A missed punch the morning after (owner, 9 Dec 2026), until HR fixes it.
                   if (data != null && (data.attendance?.missedPunches.isNotEmpty ?? false))
                     _MissedPunchCard(mine: data.attendance!, onChanged: _reload),
+                  // A stand-in is told whom they approve for, and until when (owner, 13 Dec 2026).
+                  for (final cover in app.me?.standingInFor ?? const <StandingInFor>[])
+                    _StandInCard(cover: cover, onOpen: () => widget.openTab('team')),
                   // Announcements keep their own card (owner, 9 Dec 2026: read ones are never lost).
                   if (data != null) AnnouncementHomeCard(announcements: data.announcements, onChanged: _reload),
                   // Each kind in its own section, cards of one size (owner, 8 Dec 2026: design approved).
@@ -836,6 +843,39 @@ class _Tile extends StatelessWidget {
 /// 2026: approved design): amber tint, a coloured edge, a warning sign and an "Ask HR to fix"
 /// button. Tapping anywhere opens the missed punches list and its request sheet, as before. Once
 /// every missed punch is with HR it says so and stops asking.
+/// "You are approving for X until 20 Dec": while HR's cover lasts. Opens My team.
+class _StandInCard extends StatelessWidget {
+  const _StandInCard({required this.cover, required this.onOpen});
+
+  final StandingInFor cover;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final name = cover.approver.name.inLanguage(app.language) ?? cover.approver.number ?? '';
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: InkWell(
+        onTap: onOpen,
+        borderRadius: BorderRadius.circular(16),
+        child: CardBox(
+          child: Row(
+            children: [
+              Icon(Icons.swap_horiz, color: Palette.brandText),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(app.s.approvingFor(name, app.formats.shortDay(cover.lastDay)), style: app.type.body()),
+              ),
+              Icon(app.s.isArabic ? Icons.chevron_left : Icons.chevron_right, color: Palette.muted),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _MissedPunchCard extends StatelessWidget {
   const _MissedPunchCard({required this.mine, required this.onChanged});
 

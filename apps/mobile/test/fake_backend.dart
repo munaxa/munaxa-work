@@ -30,6 +30,10 @@ class FakeBackend {
 
   /// A direct report's reimbursement waits on the manager's step (owner ask, 5 Dec 2026).
   bool teamClaim = false;
+
+  /// HR's cover (owner, 13 Dec 2026): Lina decides for Karim, or Rania stands in for Omar.
+  bool managerCovered = false;
+  bool standingIn = false;
   final List<Map<String, Object?>> claimDecisions = [];
 
   /// The leave types and balances a company with the usual leave types has (owner test, 6 Dec
@@ -302,6 +306,21 @@ class FakeBackend {
           'name': {'en': 'Karim Jaber', 'ar': 'كريم جابر'},
         },
         'directReports': 2,
+        if (managerCovered)
+          'managerStandIn': {
+            'employmentId': 'e-5',
+            'name': {'en': 'Lina Haddad'},
+          },
+        if (standingIn)
+          'standingInFor': [
+            {
+              'approver': {
+                'employmentId': 'e-7',
+                'name': {'en': 'Omar Nasser'},
+              },
+              'until': '2026-12-20T21:00:00Z',
+            },
+          ],
       }),
       ('GET', '/me/attendance') => _json(_attendance()),
       ('PUT', '/me/push-device') => _pushDevice(request),
@@ -446,9 +465,10 @@ class FakeBackend {
             ..._request('r-1', 'e-1', 'pending_approval'),
             // Owner test, 5 Dec 2026: the manager approved; it now waits for HR.
             'approvalSteps': ['line_manager', 'hr'],
-            'awaiting': 'hr',
+            'awaiting': managerCovered ? 'line_manager' : 'hr',
             'stepDecisions': [
-              {'step': 'line_manager', 'decision': 'approved', 'decidedAt': '2026-12-04T09:00:00Z'},
+              if (!managerCovered)
+                {'step': 'line_manager', 'decision': 'approved', 'decidedAt': '2026-12-04T09:00:00Z'},
             ],
           },
         ],

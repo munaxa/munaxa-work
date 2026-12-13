@@ -5,6 +5,16 @@ import '../../app/app_state.dart';
 import 'common.dart';
 
 /// A leave type's name in the reader's language, from the list the API gave.
+/// Who decides my waiting request on the manager's step: my manager, or while HR's cover lasts
+/// "Stand-in (standing in for Manager)" (owner, 13 Dec 2026). `null` when the manager is unknown.
+String? deciderName(AppState app, EmploymentSummary? manager) {
+  final name = manager?.name.inLanguage(app.language);
+  if (name == null) return null;
+  final standIn = app.me?.managerStandIn?.name.inLanguage(app.language);
+  final mine = app.me?.manager?.employmentId == manager?.employmentId;
+  return standIn == null || !mine ? name : app.s.standingInFor(standIn, name);
+}
+
 String leaveTypeName(AppState app, List<LeaveType> types, String id) =>
     types.where((t) => t.id == id).firstOrNull?.name.inLanguage(app.language) ?? app.s.leaveTitle;
 
@@ -32,7 +42,7 @@ class RequestRow extends StatelessWidget {
     final type = app.type;
     final name = leaveTypeName(app, types, request.leaveTypeId);
     final range = app.formats.range(request.fromDate, request.toDate);
-    final managerName = manager?.name.inLanguage(app.language);
+    final managerName = deciderName(app, manager);
     final detail = [
       if (request.totalMinutes > 0) app.formats.leaveLength(request.totalMinutes, hourly: request.hourly),
       // Who it waits for now: after the manager approves, the next step is HR (or the doctor).
@@ -99,7 +109,7 @@ class ClaimRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
     final s = app.s;
-    final managerName = manager?.name.inLanguage(app.language);
+    final managerName = deciderName(app, manager);
     final detail = [
       claimAmountText(app, claim),
       if (claim.waiting && claim.awaiting == 'hr')
