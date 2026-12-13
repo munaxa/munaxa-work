@@ -18,8 +18,12 @@ Future<void> main() async {
   await initializeDateFormatting('ar');
   final config = AppConfig.fromEnvironment();
   final store = SecureTokenStore();
-  await forgetEarlierInstall(store);
   final session = SessionController(config: config, store: store);
+  await forgetEarlierInstall(
+    store,
+    endAtIdentity: (earlier) =>
+        session.identity.revoke(refreshToken: earlier.refreshToken, organization: earlier.organization),
+  );
   final api = WorkApi(config: config, session: session);
   final app = AppState(
     config: config,

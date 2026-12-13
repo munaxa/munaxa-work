@@ -191,6 +191,22 @@ void main() {
       expect((app.store as MemoryTokenStore).session, isNull);
     });
 
+    test('a sign-out while offline ends the session at Identity at the next launch (review L-1)', () async {
+      final backend = FakeBackend();
+      final app = await backend.signedInApp();
+      final store = app.store as MemoryTokenStore;
+      backend.online = false;
+      await app.session.signOut();
+      expect(app.session.phase, SessionPhase.signedOut);
+      expect(store.session, isNull);
+      expect(store.preferences[SessionController.pendingSignOutKey], isNotNull);
+
+      backend.online = true;
+      await app.session.retryPendingSignOut();
+      expect(backend.calls, contains('POST /api/auth/native/revoke'));
+      expect(store.preferences[SessionController.pendingSignOutKey], isNull);
+    });
+
     test('no connection keeps the stored session for later', () async {
       final backend = FakeBackend(online: false);
       final app = await backend.signedInApp();

@@ -38,6 +38,19 @@ void main() {
       },
     );
 
+    test('on an iPhone, the earlier install\'s session is also signed out at Identity', () async {
+      final store = _signedIn();
+      StoredSession? ended;
+      await forgetEarlierInstall(
+        store,
+        marker: _Marker(false),
+        isIPhone: true,
+        endAtIdentity: (earlier) async => ended = earlier,
+      );
+      expect(ended?.refreshToken, 'rt-1');
+      expect(ended?.organization, 'munaxa-group');
+    });
+
     test(
       'on an iPhone, every later start keeps the person signed in',
       () async {
