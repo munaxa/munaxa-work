@@ -3554,6 +3554,42 @@
       "readyMade": "Ready-made roles",
       "extras": "Extra permissions beside their roles",
       "extrasLead": "Small permissions for one task, given beside the person's roles. The same rules still apply: nobody approves what they prepared, and amounts need the salary viewer role."
+    },
+    "queue": {
+      "lead": "Everything waiting for your answer, wherever it waits.",
+      "filter": "Show",
+      "tab": {
+        "label": "Approvals",
+        "waiting": "Waiting for me",
+        "decided": "Decided by me"
+      },
+      "board": {
+        "waiting": "Waiting for your decision",
+        "oldest": "The oldest has waited since {date}",
+        "review": "Review the oldest",
+        "late": "Past time limit"
+      },
+      "kind": {
+        "all": "All",
+        "leave": "Leave",
+        "claims": "Expense claims and overtime",
+        "other": "Pay and other"
+      },
+      "column": {
+        "kind": "Kind",
+        "who": "Who",
+        "what": "What",
+        "step": "Your step",
+        "since": "Waiting since"
+      },
+      "step": {
+        "doctor": "Company doctor",
+        "hr": "HR",
+        "manager": "Manager",
+        "approver": "Approver"
+      },
+      "open": "Open",
+      "none": "Nothing is waiting for you here."
     }
   },
   "identity": {
