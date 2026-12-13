@@ -639,7 +639,9 @@
       "allStatuses": "All statuses",
       "openProfile": "Open profile",
       "openJob": "Open job",
-      "aboutRecords": "About person records"
+      "aboutRecords": "About person records",
+      "someoneElse": "Another user",
+      "system": "Munaxa Work (automatic)"
     },
     "problem": {
       "signedOut": "Your session has ended. Sign in again and try once more.",
@@ -2320,7 +2322,9 @@
         "forgot-punch": "Forgot to punch",
         "device-fault": "Device or app problem",
         "wrong-time": "Wrong time recorded",
-        "other": "Other"
+        "other": "Other",
+        "employee_request": "Employee asked HR",
+        "previous-system": "Moved from the previous system"
       },
       "note": "What happened",
       "done": "The punch is fixed and the day was worked out again.",

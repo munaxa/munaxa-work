@@ -12,7 +12,13 @@ import { leaveTranslator, type Language } from '../../../leave/locale';
 import { loadRequestsList, RequestsView, type RequestsList } from '../../../leave/requests-view';
 import { NewButton } from '../../../attendance/view-frame';
 import { apiRead } from '../../../shell/api-request';
-import { jobLookup, jobPeople, type JobPerson } from '../../../shell/choices';
+import {
+  completeJobs,
+  employmentIdsIn,
+  jobLookup,
+  jobPeople,
+  type JobPerson,
+} from '../../../shell/choices';
 import { InlineAction } from '../../../shell/form-kit';
 import { pageContext } from '../../../shell/page-context';
 import { AccessState } from '../../../shell/access-state';
@@ -193,13 +199,15 @@ const LeavePage = async ({ searchParams }: PageProps): Promise<ReactNode> => {
   const view = viewOf(parameter('view'));
   const today = todayIn(new Date());
   const back = `/leave?${view === 'requests' ? '' : `view=${view}&`}lang=${language}`;
-  const [counts, people, queues, definitions, list] = await Promise.all([
+  const [counts, listed, queues, definitions, list] = await Promise.all([
     loadLeaveTiles(today),
     jobPeople(language).then(jobLookup),
     loadQueues(profile),
     loadDefinitions(),
     view === 'requests' ? loadRequestsList(parameter, today) : Promise.resolve(undefined),
   ]);
+  // Names for every job on the page, also those the list missed (owner test, 13 Dec 2026).
+  const people = await completeJobs(listed, employmentIdsIn([queues, list]), language);
   const doctorOnly = queues.doctor !== undefined && !holds(profile, 'leave.read');
   const typeNames = namesOf(definitions.types, language);
   const current: LeaveTab = doctorOnly ? 'waiting' : view;

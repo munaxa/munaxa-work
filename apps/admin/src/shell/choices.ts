@@ -178,3 +178,59 @@ export const jobPeople = async (language: Language): Promise<readonly JobPerson[
 /** The same jobs as a lookup by employment, built once for a page. */
 export const jobLookup = (people: readonly JobPerson[]): ReadonlyMap<string, JobPerson> =>
   new Map(people.map((person) => [person.employmentId, person]));
+
+const UUID = /^[0-9a-fA-F-]{36}$/;
+const MISSING_AT_MOST = 50;
+
+interface OneEmployment {
+  readonly employment?: EmploymentView;
+}
+
+/**
+ * The page's jobs, with any the page shows but the list did not hold read one by one (owner test,
+ * 13 Dec 2026: corrections and leave requests still showed a long identifier). At most fifty reads,
+ * only for identifiers the page actually shows; one the reader may not open stays an identifier.
+ */
+export const completeJobs = async (
+  jobs: ReadonlyMap<string, JobPerson>,
+  employmentIds: readonly (string | undefined)[],
+  language: Language,
+): Promise<ReadonlyMap<string, JobPerson>> => {
+  const missing = [
+    ...new Set(
+      employmentIds.filter(
+        (id): id is string => id !== undefined && UUID.test(id) && !jobs.has(id),
+      ),
+    ),
+  ].slice(0, MISSING_AT_MOST);
+  if (missing.length === 0) return jobs;
+  const found = await Promise.all(
+    missing.map((id) => apiRead<OneEmployment>(`/employments/${encodeURIComponent(id)}`)),
+  );
+  const all = new Map(jobs);
+  for (const answer of found) {
+    const employment = answer?.employment;
+    if (employment === undefined) continue;
+    const name = nameIn(employment.personName, language);
+    all.set(employment.employmentId, {
+      employmentId: employment.employmentId,
+      ...(name === undefined ? {} : { name }),
+      number: employment.employmentNumber,
+      ended: employment.status === 'ended',
+    });
+  }
+  return all;
+};
+
+/** Every `employmentId` a page's data holds, at any depth, for `completeJobs`. */
+export const employmentIdsIn = (value: unknown, found: string[] = [], depth = 0): string[] => {
+  if (depth > 6 || value === null || typeof value !== 'object') return found;
+  const entries = Array.isArray(value)
+    ? value.map((item) => ['', item] as const)
+    : Object.entries(value as Record<string, unknown>);
+  for (const [key, inner] of entries) {
+    if (key === 'employmentId' && typeof inner === 'string') found.push(inner);
+    else employmentIdsIn(inner, found, depth + 1);
+  }
+  return found;
+};

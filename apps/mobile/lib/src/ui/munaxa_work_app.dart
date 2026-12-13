@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import '../app/app_state.dart';
@@ -96,7 +97,9 @@ class _MunaxaWorkAppState extends State<MunaxaWorkApp> with WidgetsBindingObserv
             supportedLocales: const [Locale('en'), Locale('ar')],
             localizationsDelegates: GlobalMaterialLocalizations.delegates,
             home: _home(app),
-            builder: (context, child) => Stack(
+            builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+              value: statusBarStyle(),
+              child: Stack(
               children: [
                 ?child,
                 if (app.session.phase == SessionPhase.signedIn && !app.locked)
@@ -109,6 +112,7 @@ class _MunaxaWorkAppState extends State<MunaxaWorkApp> with WidgetsBindingObserv
                     ),
                   ),
               ],
+            ),
             ),
           );
         },

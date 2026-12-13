@@ -107,6 +107,12 @@ const typeIndex = async (
   );
 };
 
+const dayShare = (day: CoveredDay): number => {
+  if (day.portion === 'full_day') return 1;
+  if (day.portion === 'first_half' || day.portion === 'second_half') return 0.5;
+  return day.expectedMinutes > 0 ? Math.min(1, day.minutes / day.expectedMinutes) : 0;
+};
+
 const viewFor = (
   query: ReadLeavePayrollPeriod,
   employmentId: string,
@@ -124,9 +130,9 @@ const viewFor = (
     const line = byType.get(day.leaveTypeId) ?? blankLine(day.leaveTypeId, types);
 
     line.minutes += day.minutes;
-    // The day's own expected minutes, not a constant. A half day on a six-hour Thursday is half a
-    // day; a constant divisor would make it something else.
-    line.days += day.expectedMinutes > 0 ? day.minutes / day.expectedMinutes : 0;
+    // A whole day is one day and a half day half (owner, 13 Dec 2026: "Always 1 day"); hours are
+    // the share of that day's own expected minutes.
+    line.days += dayShare(day);
     if (!line.requestIds.includes(day.leaveRequestId)) line.requestIds.push(day.leaveRequestId);
     byType.set(day.leaveTypeId, line);
   }

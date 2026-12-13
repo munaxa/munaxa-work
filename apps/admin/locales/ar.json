@@ -639,7 +639,9 @@
       "allStatuses": "كل الحالات",
       "openProfile": "فتح الملف",
       "openJob": "فتح الوظيفة",
-      "aboutRecords": "عن سجلات الأشخاص"
+      "aboutRecords": "عن سجلات الأشخاص",
+      "someoneElse": "مستخدم آخر",
+      "system": "Munaxa Work (تلقائي)"
     },
     "problem": {
       "signedOut": "انتهت جلستك. سجّل الدخول مرة أخرى ثم أعد المحاولة.",
@@ -2320,7 +2322,9 @@
         "forgot-punch": "نسي البصمة",
         "device-fault": "مشكلة في الجهاز أو التطبيق",
         "wrong-time": "سُجّل وقت خاطئ",
-        "other": "سبب آخر"
+        "other": "سبب آخر",
+        "employee_request": "طلب من الموظف",
+        "previous-system": "منقول من النظام السابق"
       },
       "note": "ماذا حدث",
       "done": "تم إصلاح البصمة وأُعيد احتساب اليوم.",

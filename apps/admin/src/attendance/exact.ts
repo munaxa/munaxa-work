@@ -97,3 +97,17 @@ export const wallClock = (value: string | undefined): string => value ?? DASH;
  * domain, and never here.
  */
 export const todayIn = (now: Date): string => now.toISOString().slice(0, 10);
+
+/**
+ * Why a punch was corrected, in words (owner test, 13 Dec 2026: "employee_request" and
+ * "device-fault" were shown as stored). The reasons this product writes have a label; a code a
+ * customer or an import stored is shown with its dashes and underscores as spaces.
+ */
+export const reasonText = (t: (key: string) => string, code: string | undefined): string => {
+  if (code === undefined || code === '') return DASH;
+  const key = `admin.punchFix.reasons.${code}`;
+  const label = t(key);
+  if (label !== key) return label;
+  const words = code.replace(/[-_]+/g, ' ').trim();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+};

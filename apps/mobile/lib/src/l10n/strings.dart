@@ -654,6 +654,7 @@ class S {
     'Tell HR the real time and why you missed it. Nothing changes until HR approves.',
     'أخبر الموارد البشرية بالوقت الصحيح وسبب عدم البصمة. لا يتغير شيء حتى توافق الموارد البشرية.',
   );
+  String get missedPunchSent => _t('Missed punch sent to HR', 'أُرسلت البصمة الناقصة إلى الموارد البشرية');
   String get askHrToFix => _t('Ask HR to fix', 'اطلب التصحيح من الموارد البشرية');
   String get askHrForPunch => _t('Ask HR to add a punch', 'اطلب إضافة بصمة من الموارد البشرية');
   String get fixPunchTitle => _t('Ask HR to fix a punch', 'طلب تصحيح بصمة');
