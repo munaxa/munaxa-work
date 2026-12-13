@@ -48,11 +48,11 @@ const dispatchedNames = (): readonly string[] =>
     .map((match) => match.slice(match.indexOf("'") + 1, -1));
 
 describe('the assets HTTP surface', () => {
-  it('dispatches exactly the fourteen names the module registers, and no fifteenth', () => {
+  it('dispatches exactly the fifteen names the module registers, and no sixteenth', () => {
     const dispatched = dispatchedNames();
 
-    expect(dispatched).toHaveLength(14);
-    expect(new Set(dispatched).size).toBe(14);
+    expect(dispatched).toHaveLength(15);
+    expect(new Set(dispatched).size).toBe(15);
   });
 
   /**
@@ -157,6 +157,7 @@ describe('the assets HTTP surface', () => {
       ':assetId/custody',
       ':assetId/status',
       'clearance',
+      'open',
       'summary',
     ]);
   });
@@ -171,7 +172,7 @@ describe('the assets HTTP surface', () => {
   it('declares its literal segments before the collection read they share a controller with', () => {
     const code = codeOf('custody.controller.ts');
 
-    for (const literal of ["@Get('summary')", "@Get('clearance')"]) {
+    for (const literal of ["@Get('summary')", "@Get('clearance')", "@Get('open')"]) {
       expect(code.indexOf(literal)).toBeGreaterThan(-1);
       expect(code.indexOf(literal)).toBeLessThan(code.indexOf('@Get()'));
     }

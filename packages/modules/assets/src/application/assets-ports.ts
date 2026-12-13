@@ -100,6 +100,11 @@ export interface CustodyStore {
     filters: CustodyFilters,
     paged: Paged,
   ): Promise<Page<CustodyRecord>>;
+  /**
+   * What is out across the tenant, newest first, one bounded page at a time (owner, 13 Dec 2026:
+   * the Assets page shows which items are with employees and who holds each).
+   */
+  openPage(transaction: Transaction, paged: Paged): Promise<Page<CustodyRecord>>;
   /** Counts what is open across the tenant and names the oldest issue date. Publishes no identifier. */
   openSummary(transaction: Transaction): Promise<CustodySummary>;
   /** What one employment still holds: the authoritative count, and a bounded, named list. */

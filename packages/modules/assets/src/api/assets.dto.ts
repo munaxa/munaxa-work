@@ -91,6 +91,13 @@ export class DefineAssetCategoryBody {
   @IsInt()
   @Min(0)
   public sequence!: number;
+
+  @ApiPropertyOptional({
+    description: 'Items of this kind carry a mobile number, such as SIM cards.',
+  })
+  @IsOptional()
+  @IsBoolean()
+  public hasMobileNumber?: boolean;
 }
 
 /** An amendment. `code` is absent: it is the entry's identity and assets point at it. */
@@ -116,6 +123,13 @@ export class AmendAssetCategoryBody {
   @IsOptional()
   @IsBoolean()
   public active?: boolean;
+
+  @ApiPropertyOptional({
+    description: 'Items of this kind carry a mobile number, such as SIM cards.',
+  })
+  @IsOptional()
+  @IsBoolean()
+  public hasMobileNumber?: boolean;
 }
 
 /**
@@ -134,6 +148,16 @@ export class RegisterAssetBody {
   @IsNotEmpty()
   @MaxLength(ASSET_TAG_LIMIT)
   public assetTag!: string;
+
+  @ApiPropertyOptional({
+    maxLength: 24,
+    example: '+962791234567',
+    description: "A SIM card's number.",
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(24)
+  public mobileNumber?: string;
 
   @ApiPropertyOptional({ maxLength: SERIAL_NUMBER_LIMIT })
   @IsOptional()
@@ -176,6 +200,16 @@ export class AmendAssetBody {
   @IsInt()
   @Min(1)
   public expectedVersion!: number;
+
+  @ApiPropertyOptional({
+    maxLength: 24,
+    example: '+962791234567',
+    description: "A SIM card's number.",
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(24)
+  public mobileNumber?: string;
 
   @ApiPropertyOptional({ maxLength: SERIAL_NUMBER_LIMIT })
   @IsOptional()

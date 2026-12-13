@@ -126,6 +126,42 @@ export const readEmploymentCustodyHandler = (
 });
 
 /**
+ * What is out across the tenant, page by page (owner, 13 Dec 2026).
+ *
+ * The Assets page shows which items are with employees and who holds each. Until then this module
+ * published only a count across the tenant; the owner chose the list. It stays behind the same
+ * custody read permission as one employment's custody, and it is bounded like every other page here:
+ * no response holds more than the page maximum.
+ */
+export interface ReadOpenCustody extends Query, PageRequest {
+  readonly queryName: 'assets.open-custody';
+  readonly asAt?: string;
+}
+
+export const readOpenCustodyHandler = (
+  dependencies: AssetsDependencies,
+): QueryHandler<ReadOpenCustody, CustodyPageView> => ({
+  queryName: 'assets.open-custody',
+  permission: AssetsPermissions.custodyRead,
+
+  handle: async (query) => {
+    const asAt = asAtFrom(query.asAt, dependencies);
+
+    if (!asAt.ok) return refusedBy<CustodyPageView>(asAt.error);
+
+    return dependencies.unitOfWork.execute(async (transaction) => {
+      const found = await dependencies.stores.custodies.openPage(transaction, pagedFrom(query));
+
+      return success({
+        items: found.items.map((custody) => custodyView(custody, asAt.value)),
+        asAt: asAt.value,
+        total: found.total,
+      });
+    });
+  },
+});
+
+/**
  * How much is out across the tenant, and how long the oldest has been out.
  *
  * **This is the one read here that is not narrowed to a subject, and it is what makes that safe:** it

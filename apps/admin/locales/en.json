@@ -108,7 +108,8 @@
       "expenseClaims": "Expense claims",
       "leaveSettings": "Leave",
       "claimTypes": "Claim types",
-      "letterTypes": "Letter types"
+      "letterTypes": "Letter types",
+      "assetKinds": "Asset kinds"
     },
     "home": {
       "title": "Munaxa Work",
@@ -2577,7 +2578,10 @@
         "employee": "Employee",
         "issuedOn": "Handed over on",
         "returnedOn": "Returned on",
-        "note": "Note"
+        "note": "Note",
+        "hasMobile": "Items of this kind have a mobile number (such as SIM cards)",
+        "mobile": "Mobile number",
+        "mobileHint": "Only for SIM cards and phone lines, for example +962791234567."
       },
       "add": "Add an item",
       "addLead": "An item the company owns and may hand to an employee.",
@@ -2596,7 +2600,76 @@
       "added": "Item added.",
       "statusChanged": "Item updated.",
       "handedOver": "Item handed over.",
-      "returned": "Return recorded."
+      "returned": "Return recorded.",
+      "heading": "Assets",
+      "headingLead": "Everything the company owns, and who holds it now.",
+      "kindsHeading": "Asset kinds",
+      "kindsHeadingLead": "The kinds of item the company hands out, such as Laptops or SIM cards.",
+      "addHeading": "Add an item",
+      "addHeadingLead": "A new item in the company's register.",
+      "kindsButton": "Asset kinds",
+      "addButton": "+ Add an item",
+      "tab": {
+        "label": "Which items",
+        "all": "All",
+        "with": "With employees",
+        "store": "In store"
+      },
+      "board": {
+        "with": "Assets with employees",
+        "oldest": "Oldest handed over on {date}",
+        "see": "See who holds them",
+        "store": "In store",
+        "repair": "In repair",
+        "retired": "Retired",
+        "total": "All items"
+      },
+      "pill": {
+        "with": "With employee",
+        "available": "In store",
+        "registered": "Not ready",
+        "under_repair": "In repair",
+        "retired": "Retired"
+      },
+      "column": {
+        "tag": "Asset tag",
+        "kind": "Kind",
+        "serial": "Serial or mobile number",
+        "holder": "Held by",
+        "status": "Status"
+      },
+      "since": "since {date}",
+      "open": "Open",
+      "search": "Search by tag, serial, mobile number or name",
+      "searchButton": "Search",
+      "none": "No items here.",
+      "withheld": "You cannot see the item register.",
+      "kinds": {
+        "none": "No kinds of item yet.",
+        "yes": "Yes",
+        "no": "No",
+        "active": "In use",
+        "inactive": "Not in use",
+        "mobileOn": "Has a mobile number",
+        "mobileOff": "No mobile number",
+        "stop": "Stop using",
+        "start": "Use again",
+        "changed": "Kind of item updated.",
+        "column": {
+          "nameEn": "Name (English)",
+          "nameAr": "Name (Arabic)",
+          "items": "Items",
+          "mobile": "Mobile number",
+          "state": "State"
+        }
+      },
+      "profile": {
+        "title": "Assets",
+        "now": "Holds now",
+        "before": "Held before",
+        "days": "Days held",
+        "takeBack": "Take back"
+      }
     },
     "documents": {
       "addType": "Add a kind of document",

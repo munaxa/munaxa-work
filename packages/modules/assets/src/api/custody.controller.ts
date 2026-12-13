@@ -2,7 +2,11 @@ import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Query } from '@nestj
 import { ApiForbiddenResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 
 import type { ReturnCustodyCommand } from '../application/custody.use-case.js';
-import type { ReadCustodySummary, ReadEmploymentCustody } from '../application/custody-queries.js';
+import type {
+  ReadCustodySummary,
+  ReadEmploymentCustody,
+  ReadOpenCustody,
+} from '../application/custody-queries.js';
 import type { ReadEmploymentClearance } from '../application/clearance-queries.js';
 
 import { ReturnCustodyBody } from './assets.dto.js';
@@ -46,6 +50,30 @@ export class CustodyController {
       await this.dispatcher.ask<unknown, ReadCustodySummary>({
         queryName: 'assets.custody-summary',
         ...(asAt === undefined ? {} : { asAt }),
+      }),
+    );
+  }
+
+  /** Literal too, declared before `GET ''`: what is out across the tenant, page by page. */
+  @Get('open')
+  @ApiOperation({
+    summary: 'What is out across the tenant, newest first, one bounded page at a time',
+  })
+  @ApiOkResponse({
+    description:
+      'Open custodies only, behind the custody read permission. Paged like every list here (at most 200).',
+  })
+  public async open(
+    @Query('asAt') asAt?: string,
+    @Query('page') page?: string,
+    @Query('pageSize') pageSize?: string,
+  ): Promise<unknown> {
+    return unwrapOrThrow(
+      await this.dispatcher.ask<unknown, ReadOpenCustody>({
+        queryName: 'assets.open-custody',
+        ...(asAt === undefined ? {} : { asAt }),
+        ...numbered('page', page),
+        ...numbered('pageSize', pageSize),
       }),
     );
   }

@@ -1,4 +1,4 @@
-import type { AssetClearanceView } from '@work/assets/contracts';
+import type { AssetClearanceView, AssetView, CustodyPageView } from '@work/assets/contracts';
 import type { AttendanceDayView } from '@work/attendance/contracts';
 import type { CareerSummaryView } from '@work/career/contracts';
 import type { DocumentView } from '@work/documents/contracts';
@@ -37,10 +37,9 @@ import { employmentOf, type EmploymentSnapshotBody } from '../shell/employment-s
  * rendering it empty — because an empty disciplinary section and a withheld one mean opposite
  * things to whoever is reading.
  *
- * **Open custody arrives through the clearance contract, not a second read.** `AssetClearanceView`
- * publishes the outstanding count and every blocking custody with its asset *tag* — a value a
- * human recognises — while `CustodyView` is deliberately not part of Assets' published contract.
- * One published read answers the question, and it answers it better than the unpublished one would.
+ * **Custody**: the clearance contract gives the outstanding count; the person's custody list
+ * (`GET /assets/custody?employmentId=`, owner 13 Dec 2026) gives what they hold and held, each item
+ * named by its tag.
  *
  * **Performance is deliberately absent.** `performance.reviews` filters by cycle, status and
  * manager, and by nothing else: the module states that confirming a review exists for a given
@@ -126,6 +125,10 @@ export interface EmployeeRecord {
   readonly learning: LearningHistoryView | undefined;
   readonly violations: readonly ViolationView[] | undefined;
   readonly clearance: AssetClearanceView | undefined;
+  /** What this person holds and has held (owner, 13 Dec 2026), newest first. */
+  readonly custody?: CustodyPageView | undefined;
+  /** Asset tags of the items in `custody`, by asset. */
+  readonly custodyTags?: ReadonlyMap<string, string>;
   /**
    * The manager's name, when the reporting line names one and the caller may read them.
    *
@@ -270,6 +273,29 @@ const lettersOf = async (
   return { letters, letterRequests, letterTypes };
 };
 
+/** At most this many items are named on the profile's custody list. */
+const CUSTODY_TAGS = 20;
+
+/** What the person holds and has held, with each item's tag (owner, 13 Dec 2026). */
+const custodyOf = async (id: string): Promise<Pick<EmployeeRecord, 'custody' | 'custodyTags'>> => {
+  const custody = await read<CustodyPageView>(
+    `/assets/custody?employmentId=${id}&page=1&pageSize=50`,
+  );
+  const assetIds = [...new Set((custody?.items ?? []).map((one) => one.assetId))].slice(
+    0,
+    CUSTODY_TAGS,
+  );
+  const assets = await Promise.all(
+    assetIds.map((assetId) => read<AssetView>(`/assets/${encodeURIComponent(assetId)}`)),
+  );
+  const custodyTags = new Map(
+    assets.flatMap((asset) =>
+      asset === undefined ? [] : [[asset.assetId, asset.assetTag] as const],
+    ),
+  );
+  return { custody, custodyTags };
+};
+
 /**
  * Everything else, in one round of parallel requests.
  *
@@ -299,6 +325,7 @@ export const loadRecord = async (
     learning,
     violations,
     clearance,
+    custodyParts,
     manager,
   ] = await Promise.all([
     read<PersonProfileView>(`/people/${employment.personId}/profile${dated}`),
@@ -314,6 +341,7 @@ export const loadRecord = async (
     read<LearningHistoryView>(`/learning/history/${id}`),
     items<ViolationView>(`/relations/violations?employmentId=${id}&pageSize=${RECENT}`),
     read<AssetClearanceView>(`/assets/custody/clearance?employmentId=${id}`),
+    custodyOf(id),
     managerOf(employment, dated),
   ]);
   const names = await namesFor(catalogue, employment, reportingLines, manager);
@@ -333,6 +361,7 @@ export const loadRecord = async (
     learning,
     violations,
     clearance,
+    ...custodyParts,
     ...names,
   };
 };

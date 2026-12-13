@@ -252,6 +252,14 @@ const custodyStore = (
       ),
     ),
 
+  openPage: (_transaction: Transaction, paged: Paged) =>
+    Promise.resolve(
+      pageOfCustodies(
+        byIssuedDate(rows, (row) => row.state === 'open'),
+        paged,
+      ),
+    ),
+
   insert: (_transaction: Transaction, state: CustodyRecord) => {
     rows.set(state.assetCustodyId, state);
     return Promise.resolve();

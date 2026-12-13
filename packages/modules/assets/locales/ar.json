@@ -67,6 +67,7 @@
       "returnedOn": "تاريخ الإرجاع",
       "sequence": "الترتيب",
       "serialNumber": "الرقم التسلسلي",
+      "mobileNumber": "رقم الهاتف المحمول",
       "status": "الحالة",
       "version": "الإصدار"
     },
@@ -101,6 +102,7 @@
       "asset_tag_missing": "يحتاج الأصل إلى رقم تعريف.",
       "asset_tag_too_long": "رقم الأصل طويل أكثر من اللازم.",
       "serial_number_too_long": "الرقم التسلسلي طويل أكثر من اللازم.",
+      "mobile_number_malformed": "هذا ليس رقم هاتف. اكتب أرقامًا فقط، مع + ورمز الدولة إن شئت (مثل +962791234567).",
       "description_too_long": "الوصف طويل أكثر من اللازم.",
       "location_note_too_long": "ملاحظة المكان طويلة أكثر من اللازم.",
       "purchase_reference_too_long": "مرجع الشراء طويل أكثر من اللازم.",

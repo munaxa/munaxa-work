@@ -163,7 +163,7 @@ describe('the module’s declared shape', () => {
    * **The command list has not moved since Checkpoint 2**, which is the more interesting half: the two
    * checkpoints since added only reads, so nothing new can write.
    */
-  it('publishes seven commands and seven queries, and nothing else', () => {
+  it('publishes seven commands and eight queries, and nothing else', () => {
     const module = moduleUnderTest();
 
     expect((module.commands ?? []).map((handler) => handler.commandName).sort()).toEqual([
@@ -181,6 +181,7 @@ describe('the module’s declared shape', () => {
       'assets.custody-summary',
       'assets.employment-clearance',
       'assets.employment-custody',
+      'assets.open-custody',
       'assets.read-asset',
       'assets.search-assets',
     ]);

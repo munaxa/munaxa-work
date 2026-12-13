@@ -71,6 +71,12 @@ export const AssetFacts = ({ t, language, asset, context }: AssetProps): ReactNo
         value={<Term t={t} group="status" value={asset.status} tone={statusTone(asset.status)} />}
       />
       <Fact label={t('assets.label.serialNumber')} value={<Wrote>{asset.serialNumber}</Wrote>} />
+      {asset.mobileNumber === undefined ? null : (
+        <Fact
+          label={t('assets.label.mobileNumber')}
+          value={<Isolated>{asset.mobileNumber}</Isolated>}
+        />
+      )}
       <Fact label={t('assets.label.description')} value={<Wrote>{asset.description}</Wrote>} />
       <Fact label={t('assets.label.locationNote')} value={<Wrote>{asset.locationNote}</Wrote>} />
       <Fact

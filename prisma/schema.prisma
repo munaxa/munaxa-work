@@ -6161,6 +6161,8 @@ model AssetCategory {
   sequence   Int
   /// How an entry leaves service. There is no delete: assets classified under it must still read.
   active     Boolean
+  /// Items of this kind carry a mobile number, such as SIM cards (owner, 13 Dec 2026).
+  has_mobile_number Boolean @default(false)
   metadata   Json
   created_at DateTime  @db.Timestamptz(6)
   created_by String    @db.VarChar(255)
@@ -6185,6 +6187,8 @@ model Asset {
   asset_tag          String    @db.VarChar(64)
   /// The manufacturer's. Optional — a chair has none — and unique per tenant when present.
   serial_number      String?   @db.VarChar(128)
+  /// A SIM card's number: digits with an optional leading `+` (owner, 13 Dec 2026).
+  mobile_number      String?   @db.VarChar(16)
   description        String?   @db.VarChar(500)
   /// A note. Deliberately **not** an Organization unit reference: Organization owns units.
   location_note      String?   @db.VarChar(255)

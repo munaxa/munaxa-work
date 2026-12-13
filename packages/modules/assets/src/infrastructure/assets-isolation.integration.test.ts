@@ -50,6 +50,7 @@ describe.skipIf(CONNECTION === undefined)('assets, across tenants', () => {
         name: { en: 'Laptop', ar: 'حاسوب محمول' },
         sequence: 10,
         active: true,
+        hasMobileNumber: false,
         version: 1,
       });
       return id;

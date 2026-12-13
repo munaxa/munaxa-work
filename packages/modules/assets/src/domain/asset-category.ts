@@ -42,6 +42,8 @@ export interface AssetCategoryState {
   /** Deterministic ordering, as data. Non-negative; ties break on `code`. */
   readonly sequence: number;
   readonly active: boolean;
+  /** Items of this kind carry a mobile number, such as SIM cards (owner, 13 Dec 2026). */
+  readonly hasMobileNumber: boolean;
   readonly version: number;
 }
 
@@ -51,6 +53,7 @@ export interface DefineAssetCategoryRequest {
   readonly name: LocalizedName;
   readonly sequence: number;
   readonly active?: boolean;
+  readonly hasMobileNumber?: boolean;
 }
 
 export const createAssetCategory = (
@@ -66,6 +69,7 @@ export const createAssetCategory = (
     name: request.name,
     sequence: request.sequence,
     active: request.active ?? true,
+    hasMobileNumber: request.hasMobileNumber ?? false,
     version: 1,
   });
 };

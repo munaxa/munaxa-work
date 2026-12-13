@@ -31,6 +31,7 @@ export interface DefineAssetCategoryCommand extends Command {
   readonly code: string;
   readonly name: LocalizedName;
   readonly sequence: number;
+  readonly hasMobileNumber?: boolean;
 }
 
 export interface AssetCategoryDefined {
@@ -67,6 +68,7 @@ export interface AmendAssetCategoryCommand extends Command {
   readonly name?: LocalizedName;
   readonly sequence?: number;
   readonly active?: boolean;
+  readonly hasMobileNumber?: boolean;
 }
 
 export const amendAssetCategoryHandler = (
@@ -112,4 +114,5 @@ const amendedShape = (
   name: command.name ?? held.name,
   sequence: command.sequence ?? held.sequence,
   active: command.active ?? held.active,
+  hasMobileNumber: command.hasMobileNumber ?? held.hasMobileNumber,
 });

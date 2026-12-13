@@ -20,6 +20,7 @@ import {
   LeaveSection,
   LearningSection,
 } from '../../../employment/record-operations';
+import { CustodySection } from '../../../employment/record-assets';
 import { LettersSection } from '../../../employment/record-letters';
 import {
   AssetsSection,
@@ -133,6 +134,7 @@ const TabSections = ({
         <>
           <DocumentsSection t={t} language={language} record={record} />
           <LettersSection t={t} language={language} record={record} />
+          <CustodySection t={t} language={language} record={record} />
         </>
       );
     case 'growth':

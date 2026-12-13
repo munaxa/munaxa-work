@@ -38,6 +38,7 @@ export const LAPTOP: AssetCategoryView = {
   name: { en: 'Laptop', ar: 'حاسوب محمول' },
   sequence: 1,
   active: true,
+  hasMobileNumber: false,
   version: 1,
 };
 
@@ -47,6 +48,7 @@ export const PHONE: AssetCategoryView = {
   name: { en: 'Mobile phone', ar: 'هاتف محمول' },
   sequence: 2,
   active: false,
+  hasMobileNumber: false,
   version: 1,
 };
 

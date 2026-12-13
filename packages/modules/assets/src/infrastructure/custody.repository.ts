@@ -107,6 +107,11 @@ export class PostgresCustodyRepository
     );
   }
 
+  /** What is out across the tenant, a bounded page at a time (owner, 13 Dec 2026). */
+  public openPage(transaction: Transaction, paged: Paged): Promise<Page<CustodyRecord>> {
+    return this.page(transaction, [{ column: 'c.state', value: 'open' }], paged);
+  }
+
   /**
    * What is open across the tenant, counted rather than listed.
    *

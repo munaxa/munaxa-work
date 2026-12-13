@@ -23,6 +23,7 @@ export const assetCategoryView = (state: AssetCategoryState): AssetCategoryView 
   name: state.name,
   sequence: state.sequence,
   active: state.active,
+  hasMobileNumber: state.hasMobileNumber,
   version: state.version,
 });
 
@@ -33,6 +34,7 @@ export const assetView = (state: AssetState): AssetView => ({
   status: state.status,
   version: state.version,
   ...(state.serialNumber === undefined ? {} : { serialNumber: state.serialNumber }),
+  ...(state.mobileNumber === undefined ? {} : { mobileNumber: state.mobileNumber }),
   ...(state.description === undefined ? {} : { description: state.description }),
   ...(state.locationNote === undefined ? {} : { locationNote: state.locationNote }),
   ...(state.purchaseReference === undefined ? {} : { purchaseReference: state.purchaseReference }),

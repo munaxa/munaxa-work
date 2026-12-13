@@ -397,6 +397,24 @@
         "tags": ["assets"]
       }
     },
+    "/api/v1/assets/custody/open": {
+      "get": {
+        "operationId": "CustodyController_open_v1",
+        "parameters": [
+          { "name": "asAt", "required": true, "in": "query", "schema": { "type": "string" } },
+          { "name": "page", "required": true, "in": "query", "schema": { "type": "string" } },
+          { "name": "pageSize", "required": true, "in": "query", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Open custodies only, behind the custody read permission. Paged like every list here (at most 200)."
+          },
+          "403": { "description": "The caller lacks the permission the operation requires." }
+        },
+        "summary": "What is out across the tenant, newest first, one bounded page at a time",
+        "tags": ["assets"]
+      }
+    },
     "/api/v1/assets/custody/summary": {
       "get": {
         "operationId": "CustodyController_summary_v1",
@@ -12440,6 +12458,12 @@
         "type": "object",
         "properties": {
           "expectedVersion": { "type": "number", "minimum": 1 },
+          "mobileNumber": {
+            "type": "string",
+            "maxLength": 24,
+            "example": "+962791234567",
+            "description": "A SIM card's number."
+          },
           "serialNumber": { "type": "string", "maxLength": 128 },
           "description": { "type": "string", "maxLength": 500 },
           "locationNote": { "type": "string", "maxLength": 255 },
@@ -12456,6 +12480,10 @@
           "active": {
             "type": "boolean",
             "description": "Deactivation is how an entry leaves service. No delete."
+          },
+          "hasMobileNumber": {
+            "type": "boolean",
+            "description": "Items of this kind carry a mobile number, such as SIM cards."
           }
         },
         "required": ["expectedVersion"]
@@ -13853,6 +13881,10 @@
             "type": "number",
             "minimum": 0,
             "description": "Ordering, as data. Ties break on code."
+          },
+          "hasMobileNumber": {
+            "type": "boolean",
+            "description": "Items of this kind carry a mobile number, such as SIM cards."
           }
         },
         "required": ["code", "name", "sequence"]
@@ -16507,6 +16539,12 @@
         "properties": {
           "assetCategoryId": { "type": "string", "format": "uuid" },
           "assetTag": { "type": "string", "maxLength": 64, "example": "IT-00417" },
+          "mobileNumber": {
+            "type": "string",
+            "maxLength": 24,
+            "example": "+962791234567",
+            "description": "A SIM card's number."
+          },
           "serialNumber": { "type": "string", "maxLength": 128 },
           "description": { "type": "string", "maxLength": 500 },
           "locationNote": {

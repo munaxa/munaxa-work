@@ -12,7 +12,14 @@ import {
   type Choice,
 } from '../shell/form-kit';
 import type { Language, Translate } from '../shell/locale';
-import { addAsset, addAssetCategory, handOverAsset, moveAsset, returnAsset } from './asset-actions';
+import {
+  addAsset,
+  addAssetCategory,
+  amendAssetCategory,
+  handOverAsset,
+  moveAsset,
+  returnAsset,
+} from './asset-actions';
 
 /**
  * The forms HR uses on the asset screens (owner, 9 Dec 2026): add a kind of item, add an item,
@@ -38,6 +45,7 @@ export const AddCategoryCard = ({ t, language, back }: FormProps): ReactNode => 
     submitLabel={t('admin.assets.saveCategory')}
   >
     <BilingualInput name="name" label={t('admin.assets.field.categoryName')} language={language} />
+    <CheckboxInput name="hasMobileNumber" label={t('admin.assets.field.hasMobile')} />
   </FormCard>
 );
 
@@ -73,6 +81,16 @@ export const AddAssetCard = ({
         <TextInput name="serialNumber" label={t('admin.assets.field.serial')} maxLength={128} />
         <TextInput name="locationNote" label={t('admin.assets.field.location')} maxLength={200} />
       </FieldRow>
+      {categories.some((category) => category.hasMobileNumber) ? (
+        <TextInput
+          name="mobileNumber"
+          label={t('admin.assets.field.mobile')}
+          maxLength={24}
+          type="tel"
+          dir="ltr"
+          hint={t('admin.assets.field.mobileHint')}
+        />
+      ) : null}
       <TextInput name="description" label={t('admin.assets.field.description')} maxLength={500} />
       <CheckboxInput name="ready" label={t('admin.assets.field.ready')} defaultChecked />
     </FormCard>
@@ -207,3 +225,100 @@ export const AssetActions = ({
     </div>
   );
 };
+
+const KindRow = ({
+  t,
+  back,
+  kind,
+  count,
+  canManage,
+}: Omit<FormProps, 'language'> & {
+  readonly kind: AssetCategoryView;
+  readonly count: number;
+  readonly canManage: boolean;
+}): ReactNode => {
+  const fields = { assetCategoryId: kind.assetCategoryId, expectedVersion: String(kind.version) };
+  return (
+    <tr className="border-t border-border">
+      <td className="px-4 py-3 font-semibold">{kind.name.en}</td>
+      <td className="px-4 py-3" dir="rtl" lang="ar">
+        {kind.name.ar || '—'}
+      </td>
+      <td className="px-4 py-3 tabular-nums">{count}</td>
+      <td className="px-4 py-3">
+        {kind.hasMobileNumber ? t('admin.assets.kinds.yes') : t('admin.assets.kinds.no')}
+      </td>
+      <td className="px-4 py-3">
+        {kind.active ? t('admin.assets.kinds.active') : t('admin.assets.kinds.inactive')}
+      </td>
+      <td className="px-4 py-3 text-end">
+        {canManage ? (
+          <div className="flex flex-wrap justify-end gap-2">
+            <InlineAction
+              action={amendAssetCategory}
+              back={back}
+              fields={{ ...fields, hasMobileNumber: String(!kind.hasMobileNumber) }}
+              label={t(
+                kind.hasMobileNumber
+                  ? 'admin.assets.kinds.mobileOff'
+                  : 'admin.assets.kinds.mobileOn',
+              )}
+            />
+            <InlineAction
+              action={amendAssetCategory}
+              back={back}
+              fields={{ ...fields, active: String(!kind.active) }}
+              label={t(kind.active ? 'admin.assets.kinds.stop' : 'admin.assets.kinds.start')}
+            />
+          </div>
+        ) : null}
+      </td>
+    </tr>
+  );
+};
+
+/** Settings > Asset kinds (owner, 13 Dec 2026): each kind, how many items, and its switches. */
+export const KindsTable = ({
+  t,
+  back,
+  kinds,
+  counts,
+  canManage,
+}: Omit<FormProps, 'language'> & {
+  readonly kinds: readonly AssetCategoryView[];
+  readonly counts: ReadonlyMap<string, number>;
+  readonly canManage: boolean;
+}): ReactNode =>
+  kinds.length === 0 ? (
+    <p className="text-sm text-muted-foreground">{t('admin.assets.kinds.none')}</p>
+  ) : (
+    <div className="overflow-x-auto rounded-xl border border-border bg-card">
+      <table className="w-full text-sm">
+        <thead className="border-b border-border">
+          <tr>
+            {['nameEn', 'nameAr', 'items', 'mobile', 'state'].map((column) => (
+              <th
+                key={column}
+                className="px-4 py-3 text-start text-xs font-medium text-muted-foreground"
+              >
+                {t(`admin.assets.kinds.column.${column}`)}
+              </th>
+            ))}
+            <th />
+          </tr>
+        </thead>
+        <tbody>
+          {kinds.map((kind) => (
+            <KindRow
+              key={kind.assetCategoryId}
+              t={t}
+              back={back}
+              kind={kind}
+              count={counts.get(kind.assetCategoryId) ?? 0}
+              canManage={canManage}
+            />
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
