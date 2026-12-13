@@ -43,6 +43,8 @@ const itemChoices = async (language: Language) => {
   }));
 };
 
+const BATCH = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 const Refused = ({ t }: { readonly t: Translate }): ReactNode => (
   <Card className="p-6">
     <p className="text-sm">{t('admin.bonus.problem.forbidden')}</p>
@@ -54,11 +56,14 @@ const Body = async ({
   language,
   request,
   preview,
+  batch,
 }: {
   readonly t: Translate;
   readonly language: Language;
   readonly request: BonusRequest | undefined;
   readonly preview: boolean;
+  /** The batch of a send that partly failed, kept so a second send cannot pay anyone twice. */
+  readonly batch: string | undefined;
 }): Promise<ReactNode> => {
   const problem = request === undefined ? undefined : problemOf(request);
   if (preview && request !== undefined && problem === undefined) {
@@ -69,7 +74,7 @@ const Body = async ({
         language={language}
         request={request}
         preview={worked}
-        batch={randomUUID()}
+        batch={batch !== undefined && BATCH.test(batch) ? batch : randomUUID()}
       />
     );
   }
@@ -124,6 +129,7 @@ const BonusPage = async ({ searchParams }: PageProps): Promise<ReactNode> => {
           language={language}
           request={request}
           preview={context.parameter('step') === 'preview'}
+          batch={context.parameter('batch')}
         />
       ) : (
         <Refused t={t} />

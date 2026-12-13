@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { harnessFor } from './compensation-test-harness.js';
-import { ask, configure, jod, send, trySend } from './compensation-scenarios.js';
+import { ask, component, configure, jod, send, trySend } from './compensation-scenarios.js';
 import type { PayrollPeriodView } from './payroll-query.js';
 
 /**
@@ -102,4 +102,80 @@ describe('a bonus that needs a second person', () => {
     );
     expect(view.items[0]?.currencies[0]?.oneTime ?? []).toHaveLength(0);
   });
+
+  it.each(['approved', 'rejected'] as const)(
+    'waits again when a %s decision is reversed, rather than being paid unapproved',
+    async (decision) => {
+      const harness = harnessFor();
+      const configured = await configure(harness);
+      // Paid later in June than "today" (15 June), so the decision may still be reversed.
+      const recorded = await recordBonus(harness, configured, {
+        needsApproval: true,
+        payableOn: '2026-06-25',
+      });
+      const decided = await harness.as('user:manager', () =>
+        send<{ decisionId: string }>(harness, {
+          commandName: 'compensation.decide',
+          subjectKind: 'one_time',
+          subjectId: recorded.oneTimeId,
+          decision,
+        }),
+      );
+      const reversed = await harness.as('user:manager', () =>
+        send<{ approvalState: string }>(harness, {
+          commandName: 'compensation.reverse-decision',
+          decisionId: decided.decisionId,
+        }),
+      );
+
+      expect(reversed.approvalState).toBe('pending');
+      expect(await paidInJune(harness, configured.employmentId)).toHaveLength(0);
+    },
+  );
+
+  it('makes a bonus-treatment item wait even when the caller does not ask, and ignores a forged mark', async () => {
+    const harness = harnessFor();
+    const configured = await configure(harness);
+    const grant = await harness.as('user:hr', () =>
+      component(harness, 'grant', 'one_time', { payrollTreatmentCode: 'jo.annual_grant' }),
+    );
+    const recorded = await recordBonus(harness, configured, {
+      componentId: grant,
+      metadata: { 'approval-asked': 'false' },
+    });
+
+    expect(recorded.approvalState).toBe('pending');
+    expect(await paidInJune(harness, configured.employmentId)).toHaveLength(0);
+  });
 });
+
+const recordBonus = (
+  harness: ReturnType<typeof harnessFor>,
+  configured: { readonly employmentId: string; readonly bonusId: string },
+  extra: Record<string, unknown>,
+): Promise<{ oneTimeId: string; approvalState: string }> =>
+  harness.as('user:hr', () =>
+    send<{ oneTimeId: string; approvalState: string }>(harness, {
+      commandName: 'compensation.record-one-time',
+      employmentId: configured.employmentId,
+      componentId: configured.bonusId,
+      amount: jod('750000'),
+      payableOn: '2026-06-15',
+      reasonCode: 'bonus',
+      ...extra,
+    }),
+  );
+
+const paidInJune = async (
+  harness: ReturnType<typeof harnessFor>,
+  employmentId: string,
+): Promise<readonly unknown[]> => {
+  const view = await harness.as('user:hr', () =>
+    ask<PayrollPeriodView>(harness, {
+      queryName: 'compensation.payroll-period',
+      employmentIds: [employmentId],
+      ...JUNE,
+    }),
+  );
+  return view.items[0]?.currencies[0]?.oneTime ?? [];
+};

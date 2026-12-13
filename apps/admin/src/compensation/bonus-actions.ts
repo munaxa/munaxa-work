@@ -6,6 +6,7 @@ import { finish, refuse, report } from '../shell/form-result';
 import { currentProfile, holds } from '../shell/session-profile';
 import { isLanguage } from '../shell/locale';
 import {
+  bonusQueryOf,
   bonusRequestOf,
   previewBonus,
   problemOf,
@@ -75,8 +76,11 @@ export const sendBonus = async (form: FormData): Promise<void> => {
   if (problem !== undefined) return refuse(back, `admin.bonus.problem.${problem}`);
   const counts = await recordAll(request, await previewBonus(request, language), batch);
   const done = `/compensation?lang=${language}#one-time`;
+  // Back to the same preview with the same batch, so sending again after a partial failure records
+  // only the people still missing and never a second bonus for the others (review L-2).
+  const again = `/compensation/bonus?lang=${language}&${bonusQueryOf(request)}&step=preview&batch=${batch}`;
   return report(
-    counts.failed > 0 ? back : done,
+    counts.failed > 0 ? again : done,
     counts.failed > 0 ? 'danger' : 'success',
     'admin.bonus.sent',
     counts,

@@ -3,6 +3,7 @@ import type { Transaction } from '@work/kernel';
 import { accept, refuse, type CompensationResult } from '../domain/compensation-rejection.js';
 import type { ApprovalState, SubjectKind } from '../domain/compensation-vocabulary.js';
 import type { CompensationDependencies } from './compensation-dependencies.js';
+import { approvalAsked } from '../domain/one-time.js';
 
 /**
  * Reading the subject a decision is about, and writing the resulting state back onto it.
@@ -52,7 +53,10 @@ export const subjectOf = async (
       employmentId: record.employmentId,
       effectiveFrom: record.payableOn,
     });
-    return atLeastOneWhenWaiting(subject, record.approvalState);
+    return atLeastOneWhenAsked(
+      subject,
+      approvalAsked(record) || record.approvalState === 'pending',
+    );
   }
   if (subjectKind === 'adjustment') {
     const record = await dependencies.stores.adjustments.byId(transaction, subjectId);
@@ -70,12 +74,15 @@ export const subjectOf = async (
   return refuse('subject_kind_unknown', { subjectKind });
 };
 
-/** An item that asked for approval where the plan needs none (a bonus) needs one approval. */
-const atLeastOneWhenWaiting = (
+/**
+ * An item that asked for approval where the plan needs none (a bonus) needs one approval, for its
+ * whole life: after a reversal it waits again rather than falling back to "not required" (M-1).
+ */
+const atLeastOneWhenAsked = (
   subject: CompensationResult<DecisionSubject>,
-  approvalState: string,
+  asked: boolean,
 ): CompensationResult<DecisionSubject> =>
-  subject.ok && approvalState === 'pending' && subject.value.approvalsRequired < 1
+  subject.ok && asked && subject.value.approvalsRequired < 1
     ? accept({ ...subject.value, approvalsRequired: 1 })
     : subject;
 

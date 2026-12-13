@@ -256,13 +256,25 @@ const checkedPairing = (request: DefineCompensationComponent): CompensationResul
 const plausibleBasisPoints = (value: number | undefined): boolean =>
   value === undefined || (Number.isInteger(value) && value >= 0 && value <= MAX_BASIS_POINTS);
 
+/**
+ * A payroll treatment is a country pack's code, such as `jo.site_allowance` or `jo.variable_bonus`:
+ * the pack's own dotted, underscored spelling, which the tenant-code shape refused, so "Add an
+ * allowance" and "Add a bonus" could not define their items (found 13 Dec 2026).
+ */
+const TREATMENT_CODE = /^[a-z0-9]([a-z0-9._-]{0,62}[a-z0-9])?$/;
+
+const checkedTreatmentCode = (value: string): CompensationResult<string> =>
+  TREATMENT_CODE.test(value)
+    ? accept(value)
+    : refuse('code_malformed', { field: 'payrollTreatmentCode' });
+
 const checkedCodes = (
   request: DefineCompensationComponent,
 ): CompensationResult<{
   readonly payrollTreatmentCode: string;
   readonly statutorySourceCode?: string;
 }> => {
-  const treatment = checkedCode(request.payrollTreatmentCode, 'payrollTreatmentCode');
+  const treatment = checkedTreatmentCode(request.payrollTreatmentCode);
 
   if (!treatment.ok) return treatment;
 
