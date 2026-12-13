@@ -149,6 +149,15 @@ const membershipStore = (
       .find((held) => held.employmentId === employmentId && held.status === 'linked');
     return Promise.resolve(link === undefined ? undefined : rows.byId(link.membershipId));
   },
+  heldEmployments: (_: Transaction, employmentIds) => {
+    const held = new Set(
+      links
+        .all()
+        .filter((link) => link.status === 'linked')
+        .map((link) => link.employmentId),
+    );
+    return Promise.resolve(employmentIds.filter((id) => held.has(id)));
+  },
   byUser: (_: Transaction, workforceUserId) =>
     Promise.resolve(rows.all().find((row) => row.workforceUserId === workforceUserId)),
   list: (_: Transaction, query) =>

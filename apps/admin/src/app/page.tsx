@@ -213,7 +213,7 @@ const HomePage = async ({
           <TodayCard t={t} language={language} attendance={data.attendance} />
         )}
         <Decisions t={t} language={language} pending={data.pending} />
-        <PayrollPanel t={t} language={language} payroll={data.payroll} />
+        <PayrollPanel t={t} language={language} payroll={data.payroll} payMonth={data.payMonth} />
       </div>
       <div className="grid gap-6 lg:grid-cols-3">
         <WeekPanels t={t} language={language} more={more} />

@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Put } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseUUIDPipe, Put, Query } from '@nestjs/common';
 import {
   ApiForbiddenResponse,
   ApiNotFoundResponse,
@@ -9,12 +9,19 @@ import {
 
 import type {
   ReadStatutoryProfile,
+  ReadStatutoryProfileCoverage,
   RecordStatutoryProfileCommand,
 } from '../application/statutory-profile.use-case.js';
 
 import { RecordStatutoryProfileBody } from './payroll.dto.js';
 import { PayrollDispatcher } from './payroll-dispatcher.js';
 import { unwrapOrThrow } from './handler-result.js';
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
+
+/** A comma list of ids; anything that is not one is dropped rather than passed on. */
+const uuidsOf = (list: string | undefined): readonly string[] =>
+  (list ?? '').split(',').filter((one) => UUID.test(one));
 
 /**
  * An employee's statutory profile: the facts a country pack reads to work out what is withheld.
@@ -28,6 +35,23 @@ import { unwrapOrThrow } from './handler-result.js';
 @Controller({ path: 'payroll', version: '1' })
 export class PayrollStatutoryProfileController {
   public constructor(private readonly dispatcher: PayrollDispatcher) {}
+
+  /** Declared before the per-employment route; answers ids only (owner Home, 13 Dec 2026). */
+  @Get('statutory-profiles/:countryCode/coverage')
+  @ApiOperation({ summary: 'Which of up to 200 employments have a statutory profile recorded' })
+  @ApiOkResponse({ description: '`{ withProfile: [employmentId] }`, ids only, no profile facts.' })
+  public async coverage(
+    @Param('countryCode') countryCode: string,
+    @Query('employmentIds') employmentIds: string | undefined,
+  ): Promise<unknown> {
+    return unwrapOrThrow(
+      await this.dispatcher.ask<unknown, ReadStatutoryProfileCoverage>({
+        queryName: 'payroll.statutory-profile-coverage',
+        countryCode,
+        employmentIds: uuidsOf(employmentIds),
+      }),
+    );
+  }
 
   @Get('employments/:employmentId/statutory-profiles/:countryCode')
   @ApiOperation({ summary: 'An employee’s current statutory profile for one country' })

@@ -192,6 +192,8 @@
         "title": "Payroll",
         "awaiting": "pay runs waiting for approval",
         "openPeriods": "Open pay periods",
+        "payDate": "Pay date",
+        "changesThisMonth": "Pay changes this month",
         "problems": "Problems to resolve",
         "stale": "Runs to recalculate",
         "finalized": "Finished this month",
@@ -249,7 +251,9 @@
         "employees": "Employees",
         "joined": "Joined this month",
         "leaving": "Leaving this month",
-        "open_positions": "Open positions"
+        "open_positions": "Open positions",
+        "withoutLogin": "Without a login",
+        "withoutPayrollProfile": "Without payroll profile"
       },
       "quick": {
         "title": "Quick actions",

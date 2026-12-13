@@ -68,6 +68,11 @@ export interface TenantMembershipStore {
     transaction: Transaction,
     employmentId: string,
   ): Promise<TenantMembershipState | undefined>;
+  /** Which of these employments are live-linked to a membership, whatever its status. */
+  heldEmployments(
+    transaction: Transaction,
+    employmentIds: readonly string[],
+  ): Promise<readonly string[]>;
   byUser(
     transaction: Transaction,
     workforceUserId: string,

@@ -274,3 +274,28 @@ describe('who may give an employee login (walkthrough F5)', () => {
     }
   });
 });
+
+describe('identity.employments-with-login (owner Home, 13 Dec 2026)', () => {
+  it('answers which jobs have a login, ids only, and needs identity.membership.read', async () => {
+    const harness = harnessFor(TENANT_A);
+    await asTenant(TENANT_A, async () => {
+      const withLogin = uuidV7();
+      const without = uuidV7();
+      assertSucceeded(await addLogin(harness, 'platform-lina', withLogin));
+      expect(
+        assertSucceeded(
+          await ask(harness, {
+            queryName: 'identity.employments-with-login',
+            employmentIds: [withLogin, without],
+          }),
+        ),
+      ).toEqual({ withLogin: [withLogin] });
+    });
+    const refused = harnessFor(TENANT_A, ['identity.membership.manage']);
+    expect(
+      await asTenant(TENANT_A, () =>
+        ask(refused, { queryName: 'identity.employments-with-login', employmentIds: [uuidV7()] }),
+      ),
+    ).toMatchObject({ ok: false, error: { kind: 'forbidden' } });
+  });
+});

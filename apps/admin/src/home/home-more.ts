@@ -1,14 +1,19 @@
 import type { LeaveCalendarEntryView, LeaveTypeView } from '@work/leave/contracts';
-import type { EstablishmentPostureView, OrganizationTree } from '@work/organization/contracts';
 import type { PersonProfileView } from '@work/people/contracts';
 
-import { flatten } from '../organization/structure-data';
+import {
+  openPositions,
+  peopleFrom,
+  whenHeld,
+  withoutCounts,
+  type PeopleFacts,
+} from './home-people';
 import type { Holiday } from '../organization/week-forms';
 import { comingRows } from '../reports/coming-dates-report';
 import { occasionsIn } from '../reports/people-more-reports';
 import { addDays, type ReportRequest } from '../reports/request';
 import { profilesOf } from '../reports/people-reports';
-import { nameIn, scoped, workforceFor, type Employee, type Workforce } from '../reports/sources';
+import { nameIn, scoped, workforceFor, type Workforce } from '../reports/sources';
 import { apiRead } from '../shell/api-request';
 import type { Language, Translate } from '../shell/locale';
 import { holds, type SessionProfile } from '../shell/session-profile';
@@ -41,14 +46,6 @@ export interface ComingEntry {
   readonly date: string;
 }
 
-export interface PeopleFacts {
-  readonly employees: number;
-  readonly joined: number;
-  readonly leaving: number;
-  /** Approved places nobody fills; absent when the structure could not be read. */
-  readonly openPositions?: number;
-}
-
 export interface Coming {
   readonly entries: readonly ComingEntry[];
   /**
@@ -68,22 +65,8 @@ export interface HomeMore {
 const WEEK_DAYS = 6;
 /** Home reads at most this many people's files (review 13 Dec M-1); the report reads everybody. */
 export const HOME_PROFILE_LIMIT = 200;
-/** And at most this many units' establishments for "Open positions". */
-export const HOME_UNIT_LIMIT = 50;
 const COMING_DAYS = 13;
 const COMING_SHOWN = 5;
-
-const whenHeld = async <TValue>(
-  held: boolean,
-  read: () => Promise<TValue | undefined>,
-): Promise<TValue | undefined> => {
-  if (!held) return undefined;
-  try {
-    return await read();
-  } catch {
-    return undefined;
-  }
-};
 
 const awayToday = (
   entries: readonly LeaveCalendarEntryView[],
@@ -253,46 +236,6 @@ const loadComing = async (
   };
 };
 
-const working = (job: Employee): boolean =>
-  job.status !== 'ended' && job.status !== 'draft' && job.status !== 'pending_approval';
-
-/** People in numbers, from the jobs the reader may read, this calendar month. */
-export const peopleFrom = (jobs: readonly Employee[], today: string): PeopleFacts => {
-  const month = today.slice(0, 7);
-  return {
-    employees: jobs.filter(working).length,
-    joined: jobs.filter((job) => working(job) && job.startDate.slice(0, 7) === month).length,
-    leaving: jobs.filter((job) => job.endDate !== undefined && job.endDate.slice(0, 7) === month)
-      .length,
-  };
-};
-
-/**
- * Approved places nobody fills, over every unit. Left out (not 0) when there are more units than
- * Home reads or any unit's read failed (review 13 Dec L-1): a short sum would look complete.
- */
-const openPositions = async (): Promise<number | undefined> => {
-  const tree = await apiRead<OrganizationTree>('/organization/hierarchy');
-  if (tree === undefined) return undefined;
-  const units = flatten(tree.roots);
-  if (units.length > HOME_UNIT_LIMIT) return undefined;
-  const postures = await Promise.all(
-    units.map((one) =>
-      apiRead<readonly EstablishmentPostureView[]>(
-        `/organization/units/${one.node.unit.id}/establishment`,
-      ),
-    ),
-  );
-  return openFrom(postures);
-};
-
-export const openFrom = (
-  postures: readonly (readonly EstablishmentPostureView[] | undefined)[],
-): number | undefined =>
-  postures.some((one) => one === undefined)
-    ? undefined
-    : postures.flat().reduce((sum, posture) => sum + Math.max(0, posture?.vacant ?? 0), 0);
-
 export const loadHomeMore = async (
   profile: SessionProfile | undefined,
   today: string,
@@ -311,10 +254,11 @@ export const loadHomeMore = async (
     workforceFor(request, today),
   );
   const names = new Map((workforce?.all ?? []).map((job) => [job.employmentId, job.name ?? '']));
-  const [away, coming, open] = await Promise.all([
+  const [away, coming, open, without] = await Promise.all([
     whenHeld(holds(profile, 'leave.read'), () => loadAway(today, language, names)),
     loadComing(profile, request, workforce),
     whenHeld(holds(profile, 'organization.hierarchy.read'), openPositions),
+    workforce === undefined ? Promise.resolve({}) : withoutCounts(profile, workforce.all),
   ]);
   return {
     ...(away === undefined ? {} : { away }),
@@ -325,6 +269,7 @@ export const loadHomeMore = async (
           people: {
             ...peopleFrom(workforce.all, today),
             ...(open === undefined ? {} : { openPositions: open }),
+            ...without,
           },
         }),
   };

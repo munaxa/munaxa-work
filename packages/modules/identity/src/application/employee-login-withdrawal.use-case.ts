@@ -125,6 +125,34 @@ export const employmentLoginHandler = (
     }),
 });
 
+/** At most this many employments in one question. */
+export const MAX_LOGIN_COVERAGE = 200;
+
+export interface EmploymentsWithLogin extends Query {
+  readonly queryName: 'identity.employments-with-login';
+  readonly employmentIds: readonly string[];
+}
+
+/**
+ * Which of these employments have a login (owner, 13 Dec 2026: Home's "Without a login"). Answers
+ * ids only, under `identity.membership.read` like the job card's "Signs in as"; another tenant's
+ * employments are never linked here and so never answered.
+ */
+export const employmentsWithLoginHandler = (
+  dependencies: IdentityDependencies,
+): QueryHandler<EmploymentsWithLogin, { readonly withLogin: readonly string[] }> => ({
+  queryName: 'identity.employments-with-login',
+  permission: IdentityPermissions.membershipRead,
+
+  handle: async (query) =>
+    dependencies.unitOfWork.execute(async (transaction) => {
+      const asked = [...new Set(query.employmentIds)].slice(0, MAX_LOGIN_COVERAGE);
+      return success({
+        withLogin: await dependencies.stores.memberships.heldEmployments(transaction, asked),
+      });
+    }),
+});
+
 export interface AccountMembership extends Query {
   readonly queryName: 'identity.account-membership';
   readonly platformUserId: string;

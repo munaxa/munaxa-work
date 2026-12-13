@@ -3316,6 +3316,19 @@
         "tags": ["identity"]
       }
     },
+    "/api/v1/identity/employments-with-login": {
+      "get": {
+        "operationId": "EmploymentLinkController_employmentsWithLogin_v1",
+        "parameters": [],
+        "responses": {
+          "200": { "description": "`{ withLogin: [employmentId] }`" },
+          "403": { "description": "The caller lacks the permission the operation requires." },
+          "404": { "description": "No such record in this tenant." }
+        },
+        "summary": "Which of up to 200 employments have a login (ids only)",
+        "tags": ["identity"]
+      }
+    },
     "/api/v1/identity/employments/{employmentId}/login": {
       "get": {
         "operationId": "EmployeeLoginsController_employmentLogin_v1",
@@ -8905,6 +8918,22 @@
           "403": { "description": "The caller lacks the permission the operation requires." }
         },
         "summary": "Calculate a payroll period, in bounded resumable batches",
+        "tags": ["payroll"]
+      }
+    },
+    "/api/v1/payroll/statutory-profiles/{countryCode}/coverage": {
+      "get": {
+        "operationId": "PayrollStatutoryProfileController_coverage_v1",
+        "parameters": [
+          { "name": "countryCode", "required": true, "in": "path", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "`{ withProfile: [employmentId] }`, ids only, no profile facts."
+          },
+          "403": { "description": "The caller lacks the permission the operation requires." }
+        },
+        "summary": "Which of up to 200 employments have a statutory profile recorded",
         "tags": ["payroll"]
       }
     },

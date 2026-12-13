@@ -13,6 +13,7 @@ import { finalizeRunHandler } from './finalization.use-case.js';
 import { reverseRunHandler } from './reversal.use-case.js';
 import { recordAdjustmentHandler } from './adjustment.use-case.js';
 import {
+  readStatutoryProfileCoverageHandler,
   readStatutoryProfileHandler,
   recordStatutoryProfileHandler,
 } from './statutory-profile.use-case.js';
@@ -161,6 +162,7 @@ const queriesOf = (dependencies: PayrollDependencies): readonly QueryHandler<Que
 
     // A named employee's statutory facts, behind `payroll.read-result` like their pay.
     readStatutoryProfileHandler(dependencies),
+    readStatutoryProfileCoverageHandler(dependencies),
     readBankAccountHandler(dependencies),
     readProvidentFundHandler(dependencies),
   ] as readonly QueryHandler<Query, unknown>[];

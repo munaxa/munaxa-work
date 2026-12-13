@@ -4,7 +4,8 @@ import type { LeaveCalendarEntryView } from '@work/leave/contracts';
 import { partOfDay } from './home-board';
 import type { Employee } from '../reports/sources';
 
-import { HOME_PROFILE_LIMIT, awayFrom, openFrom, peopleFrom, sharedRead } from './home-more';
+import { HOME_PROFILE_LIMIT, awayFrom, sharedRead } from './home-more';
+import { missingFrom, openFrom, peopleFrom } from './home-people';
 
 const day = (
   leaveRequestId: string,
@@ -114,5 +115,25 @@ describe('Home: away this week and people (owner, 13 Dec 2026)', () => {
     expect(read).toEqual({ profiles: new Map(), cut: true });
     expect(fetch).not.toHaveBeenCalled();
     vi.unstubAllGlobals();
+  });
+
+  it('counts who is left out, and nothing when a batch failed or there are too many', async () => {
+    const ids = Array.from({ length: 450 }, (_, index) => `e-${String(index)}`);
+    const asked: number[] = [];
+    const missing = await missingFrom(ids, (batch) => {
+      asked.push(batch.length);
+      return Promise.resolve(batch.filter((id) => id !== 'e-7' && id !== 'e-300'));
+    });
+    expect(missing).toBe(2);
+    expect(asked).toEqual([200, 200, 50]);
+    expect(
+      await missingFrom(ids, (batch) => Promise.resolve(batch[0] === 'e-200' ? undefined : batch)),
+    ).toBeUndefined();
+    expect(
+      await missingFrom(
+        Array.from({ length: 1001 }, (_, index) => String(index)),
+        () => Promise.resolve([]),
+      ),
+    ).toBeUndefined();
   });
 });

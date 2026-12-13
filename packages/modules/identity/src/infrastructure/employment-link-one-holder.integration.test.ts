@@ -225,4 +225,19 @@ suite('one live holder per job, in PostgreSQL', () => {
       ),
     ).toBeUndefined();
   });
+
+  it('answers which jobs are held, in this tenant only (Home\'s "Without a login")', async () => {
+    await insert(TENANT_A, linkOf(TENANT_A, await member(TENANT_A)));
+    const other = uuidV7();
+    expect(
+      await fixture.asTenant(TENANT_A, (transaction) =>
+        fixture.stores.memberships.heldEmployments(transaction, [JOB, other]),
+      ),
+    ).toEqual([JOB]);
+    expect(
+      await fixture.asTenant(TENANT_B, (transaction) =>
+        fixture.stores.memberships.heldEmployments(transaction, [JOB]),
+      ),
+    ).toEqual([]);
+  });
 });
