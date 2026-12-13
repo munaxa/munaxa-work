@@ -3536,7 +3536,8 @@
       },
       "type": {
         "employee": "Employee",
-        "outside": "Outside"
+        "outside": "Outside",
+        "unknown": "Not known"
       },
       "status": {
         "invited": "Invitation not accepted yet"
@@ -3553,7 +3554,9 @@
       "firstPageNote": "Counted among the first {count} people. Open a person to see all of their roles.",
       "readyMade": "Ready-made roles",
       "extras": "Extra permissions beside their roles",
-      "extrasLead": "Small permissions for one task, given beside the person's roles. The same rules still apply: nobody approves what they prepared, and amounts need the salary viewer role."
+      "extrasLead": "Small permissions for one task, given beside the person's roles. The same rules still apply: nobody approves what they prepared, and amounts need the salary viewer role.",
+      "unread": "The roles of {count} people could not be read just now, so they are left out of the counts. Reload the page in a minute.",
+      "whoHasOnPage": "Who has it on this page ({count})"
     },
     "queue": {
       "lead": "Everything waiting for your answer, wherever it waits.",

@@ -2,13 +2,23 @@ import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 
 import { PAGE_SIZE, loadHeldRoles, loadMembers, loadRoleCatalogue } from '../../access/api';
-import { AccessFigures, PeopleTable, RolesTab, WHO, WhoChips, type Who } from '../../access/board';
+import {
+  AccessFigures,
+  PeopleTable,
+  UnreadNote,
+  WHO,
+  WhoChips,
+  type BoardProps,
+  type Who,
+} from '../../access/board';
+import { RolesTab } from '../../access/roles-tab';
 import { InviteColleague } from '../../access/invite-colleague';
 import { AccessState } from '../../shell/access-state';
 import { FlashBanner } from '../../shell/form-kit';
 import { directionOf, type Language, type Translate } from '../../shell/locale';
 import { BUTTON_OUTLINE, BUTTON_PRIMARY, PageHeading, PageTabs } from '../../shell/page-tabs';
 import { pageContext, type SearchParameters } from '../../shell/page-context';
+import { currentProfile } from '../../shell/session-profile';
 
 /**
  * Settings > Users and roles (redesigned, owner 13 Dec 2026): two tabs. "People with access" is
@@ -21,24 +31,23 @@ export const metadata: Metadata = { title: 'Users and roles' };
 
 const Pager = ({
   t,
-  language,
+  base,
   page,
   last,
 }: {
   readonly t: Translate;
-  readonly language: Language;
+  /** The address of this tab, with its language, to which the page number is added. */
+  readonly base: string;
   readonly page: number;
   readonly last: number;
 }): ReactNode =>
   last > 1 ? (
     <nav className="flex gap-4 text-sm">
       {page > 1 ? (
-        <a href={`/access?lang=${language}&page=${String(page - 1)}`}>
-          {t('admin.roles.previous')}
-        </a>
+        <a href={`${base}&page=${String(page - 1)}`}>{t('admin.roles.previous')}</a>
       ) : null}
       {page < last ? (
-        <a href={`/access?lang=${language}&page=${String(page + 1)}`}>{t('admin.roles.next')}</a>
+        <a href={`${base}&page=${String(page + 1)}`}>{t('admin.roles.next')}</a>
       ) : null}
     </nav>
   ) : null;
@@ -60,6 +69,79 @@ const Buttons = ({
   </>
 );
 
+const tabsFor = (
+  t: Translate,
+  language: Language,
+  page: number,
+): readonly { key: string; label: string; href: string }[] => {
+  const onPage = page > 1 ? `&page=${String(page)}` : '';
+  return [
+    {
+      key: 'people',
+      label: t('admin.users.tab.people'),
+      href: `/access?lang=${language}${onPage}`,
+    },
+    {
+      key: 'roles',
+      label: t('admin.users.tab.roles'),
+      href: `/access?tab=roles&lang=${language}${onPage}`,
+    },
+  ];
+};
+
+/** The page of people, the roles each holds, the roles on offer and who is reading. */
+const loadAccess = async (page: number) => {
+  const [listed, catalogue, profile] = await Promise.all([
+    loadMembers(page),
+    loadRoleCatalogue(),
+    currentProfile(),
+  ]);
+  const members = listed.kind === 'ok' ? listed.value.members : [];
+  const held = await loadHeldRoles(members);
+  const total = listed.kind === 'ok' ? listed.value.total : 0;
+  return { listed, catalogue, members, held, total, self: profile?.membershipId };
+};
+
+const Tabbed = ({
+  board,
+  tab,
+  who,
+  chosen,
+  back,
+}: {
+  readonly board: BoardProps & { readonly page: number };
+  readonly tab: 'people' | 'roles';
+  readonly who: Who;
+  readonly chosen: string | undefined;
+  readonly back: string;
+}): ReactNode => {
+  const { t, language, page, total } = board;
+  const last = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  return (
+    <>
+      <PageTabs
+        label={t('admin.users.tab.label')}
+        tabs={tabsFor(t, language, page)}
+        current={tab}
+      />
+      {tab === 'roles' ? (
+        <>
+          <RolesTab {...board} chosen={chosen} back={back} />
+          <Pager t={t} base={`/access?tab=roles&lang=${language}`} page={page} last={last} />
+        </>
+      ) : (
+        <>
+          <AccessFigures {...board} />
+          <UnreadNote {...board} />
+          <WhoChips t={t} language={language} who={who} />
+          <PeopleTable {...board} who={who} />
+          <Pager t={t} base={`/access?who=${who}&lang=${language}`} page={page} last={last} />
+        </>
+      )}
+    </>
+  );
+};
+
 const AccessPage = async ({
   searchParams,
 }: {
@@ -68,18 +150,9 @@ const AccessPage = async ({
   const context = await pageContext('/access', searchParams);
   const { language, t, back } = context;
   const page = Math.max(1, Number(context.parameter('page') ?? '1') || 1);
-  const tab = context.parameter('tab') === 'roles' ? 'roles' : 'people';
   const who: Who = WHO.find((one) => one === context.parameter('who')) ?? 'all';
-  const invite = context.parameter('view') === 'invite';
-  const [listed, catalogue] = await Promise.all([loadMembers(page), loadRoleCatalogue()]);
-  const members = listed.kind === 'ok' ? listed.value.members : [];
-  const held = await loadHeldRoles(members);
-  const total = listed.kind === 'ok' ? listed.value.total : 0;
-  const board = { t, language, members, total, held, catalogue };
-  const tabs = [
-    { key: 'people', label: t('admin.users.tab.people'), href: `/access?lang=${language}` },
-    { key: 'roles', label: t('admin.users.tab.roles'), href: `/access?tab=roles&lang=${language}` },
-  ];
+  const { listed, catalogue, members, held, total, self } = await loadAccess(page);
+  const board = { t, language, members, total, held, catalogue, self, page };
 
   return (
     <div dir={directionOf(language)} lang={language} className="flex flex-col gap-6 p-8">
@@ -89,27 +162,16 @@ const AccessPage = async ({
       <FlashBanner flash={context.flash} language={language} />
       {listed.kind !== 'ok' ? (
         <AccessState state={listed.kind} language={language} screen={t('admin.nav.access')} />
-      ) : invite ? (
+      ) : context.parameter('view') === 'invite' ? (
         <InviteColleague t={t} language={language} roles={catalogue} />
       ) : (
-        <>
-          <PageTabs label={t('admin.users.tab.label')} tabs={tabs} current={tab} />
-          {tab === 'roles' ? (
-            <RolesTab {...board} chosen={context.parameter('role')} back={back} />
-          ) : (
-            <>
-              <AccessFigures {...board} />
-              <WhoChips t={t} language={language} who={who} />
-              <PeopleTable {...board} who={who} />
-              <Pager
-                t={t}
-                language={language}
-                page={page}
-                last={Math.max(1, Math.ceil(total / PAGE_SIZE))}
-              />
-            </>
-          )}
-        </>
+        <Tabbed
+          board={board}
+          tab={context.parameter('tab') === 'roles' ? 'roles' : 'people'}
+          who={who}
+          chosen={context.parameter('role')}
+          back={back}
+        />
       )}
     </div>
   );

@@ -61,7 +61,7 @@ export class WorkRolesController {
   @ApiOkResponse({ description: '`{ roles: [{ key, name, description, requiresMfa }] }`' })
   public async roles(@Req() request: Request): Promise<unknown> {
     await this.administering();
-    return { roles: await this.identity.roles(roleCallFor(request, this.limiter)) };
+    return { roles: await this.identity.roles(roleCallFor(request, this.limiter, 'read')) };
   }
 
   @Get('members/:membershipId/work-roles')
@@ -73,7 +73,7 @@ export class WorkRolesController {
     @Param('membershipId', ParseUUIDPipe) membershipId: string,
     @Req() request: Request,
   ): Promise<unknown> {
-    const call = roleCallFor(request, this.limiter);
+    const call = roleCallFor(request, this.limiter, 'read');
     const account = await this.accountOf(membershipId);
     const held = await this.identity.memberRoles(call, account.platformUserId);
     return { membershipId, identifier: held.identifier, status: held.status, roles: held.roles };
