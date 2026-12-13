@@ -19,8 +19,8 @@ import {
   DocumentsSection,
   LeaveSection,
   LearningSection,
-  LettersSection,
 } from '../../../employment/record-operations';
+import { LettersSection } from '../../../employment/record-letters';
 import {
   AssetsSection,
   BoundariesNote,
@@ -132,7 +132,7 @@ const TabSections = ({
       return (
         <>
           <DocumentsSection t={t} language={language} record={record} />
-          <LettersSection t={t} record={record} />
+          <LettersSection t={t} language={language} record={record} />
         </>
       );
     case 'growth':

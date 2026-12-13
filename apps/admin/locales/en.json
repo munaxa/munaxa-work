@@ -107,7 +107,8 @@
       "announcements": "Announcements",
       "expenseClaims": "Expense claims",
       "leaveSettings": "Leave",
-      "claimTypes": "Claim types"
+      "claimTypes": "Claim types",
+      "letterTypes": "Letter types"
     },
     "home": {
       "title": "Munaxa Work",
@@ -2460,7 +2461,8 @@
         "bodyAr": "Text in Arabic",
         "placeholders": "Words in double braces are filled in when the letter is issued:",
         "salaryNote": "A letter that shows {{ salary.monthly }} can only be issued by someone who may see salaries.",
-        "publish": "Publish now, so employees can ask for it"
+        "publish": "Publish now, so employees can ask for it",
+        "locale": "Language of the letter"
       },
       "category": {
         "employment": "Employment certificate",
@@ -2491,7 +2493,47 @@
         "approval": "Needs approval",
         "status": "Status",
         "employee": "Employee",
-        "purpose": "Purpose"
+        "purpose": "Purpose",
+        "addressee": "Addressed to",
+        "askedOn": "Asked on",
+        "reference": "Reference",
+        "issuedOn": "Issued on"
+      },
+      "lead": "Letters employees ask for, and the letters HR has issued.",
+      "typesButton": "Letter types",
+      "issueNew": "Issue a letter",
+      "typesHeading": "Settings › Letter types",
+      "typesLead": "The letters employees can ask for in the app, written once in English and Arabic.",
+      "tab": {
+        "label": "Letters",
+        "requests": "Requests",
+        "issued": "Issued letters"
+      },
+      "board": {
+        "waiting": "Letter requests waiting",
+        "waitingHint": "Approve, turn down or issue them",
+        "review": "Review now",
+        "issuedMonth": "Issued this month",
+        "rejectedMonth": "Turned down this month",
+        "types": "Letter types in use",
+        "oldest": "Oldest waiting",
+        "days": "{days} days"
+      },
+      "open": "Open",
+      "openPrint": "Open or print",
+      "noIssued": "No letters issued yet.",
+      "backIssued": "Back to issued letters",
+      "print": "Print or save as PDF",
+      "noText": "The text of this letter could not be read.",
+      "valuesWithheld": "Some details are hidden because you may not see them (such as salary).",
+      "issueTitle": "Issue a letter",
+      "issueLead": "HR issues a letter for an employee without waiting for them to ask. Letters that need approval wait for it first.",
+      "issueSubmit": "Issue letter",
+      "waitsApproval": "Request saved. It waits for approval before it is issued.",
+      "profileWaiting": "Waiting to be issued",
+      "goToRequest": "Go to request",
+      "problem": {
+        "employee": "Choose an employee and a letter."
       }
     },
     "assets": {

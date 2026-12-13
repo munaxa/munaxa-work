@@ -138,7 +138,7 @@ export const LetterTypesCard = ({
   </Card>
 );
 
-const RequestButtons = ({
+export const RequestButtons = ({
   t,
   back,
   request,

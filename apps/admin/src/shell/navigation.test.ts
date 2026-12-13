@@ -244,11 +244,11 @@ describe('the permission behind each screen', () => {
   });
 
   it('puts the setup of Leave, Pay and claims under Settings (owner, 13 Dec 2026)', () => {
-    const menu = navigationFor(['leave.policy.manage', 'payroll.manage']);
+    const menu = navigationFor(['leave.policy.manage', 'payroll.manage', 'letter.template.read']);
     const settings = menu.find((section) => section.key === 'settings');
 
     expect(settings?.destinations.map((entry) => entry.key)).toEqual(
-      expect.arrayContaining(['leaveSettings', 'paySetup', 'claimTypes']),
+      expect.arrayContaining(['leaveSettings', 'paySetup', 'claimTypes', 'letterTypes']),
     );
   });
 

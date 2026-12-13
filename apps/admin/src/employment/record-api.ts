@@ -10,7 +10,11 @@ import type {
 } from '@work/employment/contracts';
 import type { LearningHistoryView } from '@work/learning/contracts';
 import type { LeaveBalanceView, LeaveTypeView } from '@work/leave/contracts';
-import type { IssuedLetterView } from '@work/letters/contracts';
+import type {
+  IssuedLetterView,
+  LetterRequestView,
+  LetterTemplateView,
+} from '@work/letters/contracts';
 import type { OrganizationUnitView, PositionView } from '@work/organization/contracts';
 import type { PersonProfileView } from '@work/people/contracts';
 import type { ViolationView } from '@work/relations/contracts';
@@ -104,6 +108,10 @@ export interface EmployeeRecord {
   readonly contracts: readonly ContractView[] | undefined;
   readonly documents: readonly DocumentView[] | undefined;
   readonly letters: readonly IssuedLetterView[] | undefined;
+  /** Letter requests for this employment, so the page can show the ones still waiting. */
+  readonly letterRequests: readonly LetterRequestView[] | undefined;
+  /** The tenant's letter types, so an issued letter says which letter it is. */
+  readonly letterTypes: readonly LetterTemplateView[] | undefined;
   readonly balances: readonly LeaveBalanceView[] | undefined;
   /**
    * The tenant's leave types, so a balance can say which leave it is.
@@ -250,6 +258,18 @@ const namesFor = async (
   return { ...names, managerName: manager?.personName, managerNames };
 };
 
+/** The person's letters, their requests, and the letter types that name them. */
+const lettersOf = async (
+  id: string,
+): Promise<Pick<EmployeeRecord, 'letters' | 'letterRequests' | 'letterTypes'>> => {
+  const [letters, letterRequests, letterTypes] = await Promise.all([
+    items<IssuedLetterView>(`/letters/issued?employmentId=${id}&size=${RECENT}`),
+    items<LetterRequestView>(`/letters/requests?employmentId=${id}&size=${RECENT}`),
+    items<LetterTemplateView>('/letters/templates'),
+  ]);
+  return { letters, letterRequests, letterTypes };
+};
+
 /**
  * Everything else, in one round of parallel requests.
  *
@@ -271,7 +291,7 @@ export const loadRecord = async (
     reportingLines,
     contracts,
     documents,
-    letters,
+    letterParts,
     balances,
     leaveTypes,
     attendanceDays,
@@ -286,7 +306,7 @@ export const loadRecord = async (
     items<ReportingLineView>(`/employments/${id}/reporting-lines`),
     items<ContractView>(`/employments/${id}/contracts`),
     items<DocumentView>(`/documents?ownerType=employment&ownerId=${id}&size=${RECENT}`),
-    items<IssuedLetterView>(`/letters/issued?employmentId=${id}&size=${RECENT}`),
+    lettersOf(id),
     items<LeaveBalanceView>(`/leave/balances?employmentId=${id}&limit=${RECENT}`),
     items<LeaveTypeView>('/leave/types'),
     items<AttendanceDayView>(`/attendance/days?employmentId=${id}&size=${RECENT}`),
@@ -305,7 +325,7 @@ export const loadRecord = async (
     reportingLines,
     contracts,
     documents,
-    letters,
+    ...letterParts,
     balances,
     leaveTypes,
     attendanceDays,
