@@ -102,9 +102,9 @@ export const SCREEN_PERMISSIONS: Readonly<Record<string, string | readonly strin
     'organization.position.manage',
     'organization.calendar.manage',
   ],
-  workflow: 'workflow.definition.read',
-  // Who decides for an approver who is away (owner ask, 6 Dec 2026): HR manager and admin.
-  approverStandIns: 'identity.approval-cover.manage',
+  // Settings > Approval workflows (owner, 13 Dec 2026): every approval and its steps, with
+  // approvers' stand-ins as a tab, so whoever keeps either sees the page.
+  workflow: ['workflow.definition.read', 'leave.policy.publish', 'identity.approval-cover.manage'],
   // Who may do what: Identity's roles, given and taken by a member administrator (#67).
   access: 'identity.membership.manage',
   // Who read what and who changed what (M-8). Each section is behind its own module's permission,
@@ -201,7 +201,6 @@ export const NAVIGATION: readonly NavigationSection[] = [
     destinations: [
       screen('organizationSetup', '/organization'),
       screen('workflow'),
-      screen('approverStandIns', '/leave/stand-ins'),
       // Owner, 13 Dec 2026: the setup of Leave, Pay and claims lives under Settings, each with a
       // shortcut button on its own page.
       screen('leaveSettings', '/leave?view=types', { setup: true }),

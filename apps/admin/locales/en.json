@@ -1626,7 +1626,11 @@
       "pick": "Choose a person",
       "from": "First day",
       "to": "Last day",
-      "managerRole": "The stand-in needs the Manager role in Work to decide. Give it under Roles if they do not have it."
+      "managerRole": "The stand-in needs the Manager role in Work to decide. Give it under Roles if they do not have it.",
+      "profile": {
+        "away": "Away: {name} approves for them until {date}.",
+        "standingIn": "Standing in for {name}: approves for them until {date}."
+      }
     },
     "weekend": {
       "title": "Weekend",
@@ -3431,6 +3435,70 @@
         "times": "Type how many salaries: more than 0 and at most 24, with up to two decimals.",
         "date": "Choose the pay date.",
         "component": "Choose the pay item."
+      }
+    },
+    "flows": {
+      "title": "Approval workflows",
+      "lead": "Who approves what, and in which order.",
+      "openedLead": "Steps run top to bottom. A request moves on when its step approves; any step can send it back.",
+      "tab": {
+        "label": "Approval workflows",
+        "workflows": "Workflows",
+        "groups": "Approval groups",
+        "running": "Running now",
+        "history": "History",
+        "standins": "Stand-ins"
+      },
+      "board": {
+        "waiting": "Approvals waiting for you",
+        "see": "See approvals",
+        "flows": "Workflows in use",
+        "groups": "Approval groups",
+        "running": "Running now",
+        "decided": "Decided by you"
+      },
+      "area": {
+        "leave": "Leave",
+        "claims": "Pay · claims",
+        "attendance": "Attendance",
+        "pay": "Pay",
+        "company": "Company"
+      },
+      "anyApprover": "{count} of the people who may approve",
+      "employeeAsks": "Employee asks",
+      "employeeAsksFor": "Employee asks for {flow}",
+      "done": "Done",
+      "doneNote": "Approved: the employee is told.",
+      "start": "Start",
+      "stepNumber": "Step {number}",
+      "steps": "Steps",
+      "change": "Change",
+      "see": "See",
+      "changeThere": "Change these steps",
+      "whoApproves": "Who approves",
+      "standIn": "If an approver is away, their stand-in decides for them (Stand-ins tab).",
+      "running": "Requests already waiting keep the steps they started with.",
+      "back": "Back to all workflows",
+      "noStandIns": "You cannot see approvers' stand-ins.",
+      "fixed": {
+        "punch": {
+          "title": "Punch fix requests",
+          "rule": "Set by the rules: HR approves each fix an employee asks for."
+        },
+        "pay": {
+          "title": "Pay changes",
+          "step": "Salary viewer (not who entered it)",
+          "rule": "Set by the rules: a pay change is approved by a second person who may see salaries, never the one who entered it."
+        },
+        "payroll": {
+          "title": "Payroll run",
+          "step": "Payroll approver (not who calculated)",
+          "rule": "Set by the rules: a payroll run is approved by a payroll approver who did not calculate it."
+        },
+        "letters": {
+          "title": "Letters",
+          "rule": "Letter types that need approval wait for HR before the letter is issued. Which types need it is set on each letter type."
+        }
       }
     }
   },
