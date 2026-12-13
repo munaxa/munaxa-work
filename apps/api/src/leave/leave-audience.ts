@@ -7,7 +7,7 @@ import {
 } from '@work/kernel';
 import type { DelegationView, EmploymentLinkView } from '@work/identity';
 import type { EmploymentSnapshot, EmploymentView } from '@work/employment';
-import type { EmploymentSummary, LeaveAudiencePort } from '@work/leave';
+import type { ApprovalCover, EmploymentSummary, LeaveAudiencePort } from '@work/leave';
 
 import type { Asking } from '../payroll/asking.js';
 
@@ -62,6 +62,12 @@ interface PrimaryEmploymentQuery extends Query {
 interface ActiveDelegationsQuery extends Query {
   readonly queryName: 'identity.active-delegations-for';
   readonly delegateMembershipId: string;
+  readonly atInstant: Date;
+}
+
+interface ApprovalCoverForJobQuery extends Query {
+  readonly queryName: 'identity.approval-cover-for-job';
+  readonly approverEmploymentId: string;
   readonly atInstant: Date;
 }
 
@@ -142,6 +148,11 @@ export class LeaveAudienceDirectory implements LeaveAudiencePort {
    * covers nothing.
    */
   private async coveredManagers(): Promise<readonly string[]> {
+    return (await this.coveringFor()).map((cover) => cover.employmentId);
+  }
+
+  /** The same covers, each with the instant it ends, for the stand-in's own note (13 Dec 2026). */
+  public async coveringFor(): Promise<readonly ApprovalCover[]> {
     const membershipId = currentMembershipId();
 
     if (membershipId === undefined) return [];
@@ -155,7 +166,7 @@ export class LeaveAudienceDirectory implements LeaveAudiencePort {
         atInstant: new Date(),
       },
     );
-    const managers: string[] = [];
+    const managers: ApprovalCover[] = [];
 
     const ours = (covers ?? [])
       .filter((one) => one.scope === APPROVAL_COVER_SCOPE)
@@ -170,9 +181,33 @@ export class LeaveAudienceDirectory implements LeaveAudiencePort {
           membershipId: cover.delegatorMembershipId,
         },
       );
-      if (link?.employmentId !== undefined) managers.push(link.employmentId);
+      if (link?.employmentId !== undefined) {
+        managers.push({
+          employmentId: link.employmentId,
+          effectiveTo: new Date(cover.effectiveTo),
+        });
+      }
     }
     return managers;
+  }
+
+  /**
+   * Who stands in now for one approver. Leave asks it only for the caller's own line manager, so
+   * the employee's waiting step can say who decides while the manager is away.
+   */
+  public async standInFor(approverEmploymentId: string): Promise<ApprovalCover | undefined> {
+    const found = await this.granted<
+      { readonly standInEmploymentId?: string; readonly effectiveTo?: Date },
+      ApprovalCoverForJobQuery
+    >(DELEGATION_READ, 'showing who decides for the caller’s line manager while they are away', {
+      queryName: 'identity.approval-cover-for-job',
+      approverEmploymentId,
+      atInstant: new Date(),
+    });
+
+    return found?.standInEmploymentId === undefined || found.effectiveTo === undefined
+      ? undefined
+      : { employmentId: found.standInEmploymentId, effectiveTo: new Date(found.effectiveTo) };
   }
 
   public async lineManagerOf(employmentId: string): Promise<string | undefined> {

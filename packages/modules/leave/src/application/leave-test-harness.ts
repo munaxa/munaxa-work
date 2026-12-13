@@ -19,7 +19,7 @@ import type {
   WorkingDayPort,
   WorkingDays,
 } from './leave-ports.js';
-import type { EmploymentSummary, LeaveAudiencePort } from './leave-audience-port.js';
+import type { ApprovalCover, EmploymentSummary, LeaveAudiencePort } from './leave-audience-port.js';
 import type { LeaveDependencies } from './leave-dependencies.js';
 import type { WorkingCalendar, WorkingCalendarPort } from './working-calendar-fallback.js';
 import { datesBetween } from '../domain/leave-year.js';
@@ -150,6 +150,23 @@ export class FakeAttendance implements WorkingDayPort {
 export class FakeAudience implements LeaveAudiencePort {
   private readonly employmentOf = new Map<string, string>();
   private readonly managerOf = new Map<string, string>();
+  /** Approver job to its stand-in's job and the end of the cover. */
+  private readonly coverOf = new Map<string, ApprovalCover>();
+
+  public covers(standIn: string, approver: string, effectiveTo: Date): void {
+    this.coverOf.set(approver, { employmentId: standIn, effectiveTo });
+  }
+
+  public async coveringFor(): Promise<readonly ApprovalCover[]> {
+    const own = await this.ownEmployment();
+    return [...this.coverOf.entries()]
+      .filter(([, cover]) => cover.employmentId === own)
+      .map(([approver, cover]) => ({ employmentId: approver, effectiveTo: cover.effectiveTo }));
+  }
+
+  public standInFor(approver: string): Promise<ApprovalCover | undefined> {
+    return Promise.resolve(this.coverOf.get(approver));
+  }
 
   public employs(actor: string, employmentId: string): void {
     this.employmentOf.set(actor, employmentId);

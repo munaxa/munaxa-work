@@ -30,7 +30,11 @@ export { ALL_LEAVE_PERMISSIONS, LeavePermissions } from './application/leave-per
 export type { LeavePermission } from './application/leave-permissions.js';
 export { systemClock, workingDaysUnavailable } from './application/leave-ports.js';
 export { noAudience } from './application/leave-audience-port.js';
-export type { EmploymentSummary, LeaveAudiencePort } from './application/leave-audience-port.js';
+export type {
+  ApprovalCover,
+  EmploymentSummary,
+  LeaveAudiencePort,
+} from './application/leave-audience-port.js';
 export { noWorkingCalendar } from './application/working-calendar-fallback.js';
 export type {
   WorkingCalendar,

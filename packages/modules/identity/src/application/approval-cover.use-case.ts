@@ -153,7 +153,7 @@ export const arrangeApprovalCoverHandler = (
  * The member whose live, main job this is, in this company. Cover follows the member's main job,
  * which is what Leave reads as their team (security review L-2), so another job is refused.
  */
-const holderOfMainJob = async (
+export const holderOfMainJob = async (
   dependencies: IdentityDependencies,
   transaction: Transaction,
   employmentId: string,

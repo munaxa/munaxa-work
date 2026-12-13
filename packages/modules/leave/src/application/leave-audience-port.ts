@@ -31,6 +31,23 @@ export interface LeaveAudiencePort {
    * team's, which the handlers resolved above; never with an identifier a caller supplied.
    */
   describe(employmentIds: readonly string[]): Promise<readonly EmploymentSummary[]>;
+  /**
+   * The approvers the caller stands in for right now, by job, with the instant each cover ends
+   * (owner, 13 Dec 2026: the app tells a stand-in "You are approving for X until ..."). Optional:
+   * a composition without stand-ins has none.
+   */
+  coveringFor?(): Promise<readonly ApprovalCover[]>;
+  /**
+   * Who stands in right now for one approver, by job. Only ever called with the caller's own line
+   * manager, so an employee's waiting step can read "X (standing in for Y)".
+   */
+  standInFor?(approverEmploymentId: string): Promise<ApprovalCover | undefined>;
+}
+
+/** One approver's stand-in: the other side's job, and the instant the cover ends (excluded). */
+export interface ApprovalCover {
+  readonly employmentId: string;
+  readonly effectiveTo: Date;
 }
 
 /** An employment as a portal names it. No personal data beyond the legal name. */

@@ -43,6 +43,7 @@ import {
   approvalCoverCandidatesHandler,
   withdrawApprovalCoverHandler,
 } from './approval-cover.use-case.js';
+import { approvalCoverForJobHandler } from './approval-cover-for-job.query.js';
 import { moveLoginToJobHandler } from './move-login.use-case.js';
 
 /**
@@ -90,6 +91,7 @@ export const identityModule = (dependencies: IdentityDependencies): WorkModule =
     jobsForUsersHandler(dependencies),
     listApprovalCoversHandler(dependencies),
     approvalCoverCandidatesHandler(dependencies),
+    approvalCoverForJobHandler(dependencies),
     membershipStandingHandler(dependencies),
     membershipRecipientHandler(dependencies),
     memberPlatformAccountHandler(dependencies),
