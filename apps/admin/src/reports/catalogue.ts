@@ -34,6 +34,16 @@ export const REPORT_IDS = [
   'payroll-cost',
   'pay-audit',
   'bank-transfer',
+  // The reports the leading HR systems give most often (owner pick, 13 Dec 2026: all nine).
+  'absence',
+  'overtime',
+  'missed-punches',
+  'salary-register',
+  'leave-liability',
+  'end-of-service',
+  'loans-outstanding',
+  'birthdays',
+  'assets-held',
 ] as const;
 
 export type ReportId = (typeof REPORT_IDS)[number];
@@ -62,6 +72,8 @@ export interface ReportDefinition {
   readonly byDepartment: boolean;
   /** The longest period it accepts, in days, when it has one. */
   readonly maxDays?: number;
+  /** Whether one leave type can be chosen (owner, 13 Dec 2026). */
+  readonly byLeaveType?: boolean;
 }
 
 const PEOPLE = 'employment.export';
@@ -71,6 +83,9 @@ const PAYROLL = 'payroll.export';
 const COMPENSATION = 'compensation.export';
 /** The bank transfer list is the approver's, who releases payment (ADR-0096). */
 const PAYMENT = 'payroll.payment';
+
+const PERIOD_OF = (permission: string) =>
+  ({ input: 'period', permission, byDepartment: true, maxDays: 366 }) as const;
 
 export const REPORTS: readonly ReportDefinition[] = [
   { id: 'employee-list', group: 'people', input: 'asOf', permission: PEOPLE, byDepartment: true },
@@ -115,7 +130,14 @@ export const REPORTS: readonly ReportDefinition[] = [
     byDepartment: true,
     maxDays: 62,
   },
-  { id: 'leave-balances', group: 'leave', input: 'asOf', permission: LEAVE, byDepartment: true },
+  {
+    id: 'leave-balances',
+    group: 'leave',
+    input: 'asOf',
+    permission: LEAVE,
+    byDepartment: true,
+    byLeaveType: true,
+  },
   {
     id: 'leave-taken',
     group: 'leave',
@@ -123,6 +145,7 @@ export const REPORTS: readonly ReportDefinition[] = [
     permission: LEAVE,
     byDepartment: true,
     maxDays: 366,
+    byLeaveType: true,
   },
   {
     id: 'who-is-off',
@@ -131,6 +154,7 @@ export const REPORTS: readonly ReportDefinition[] = [
     permission: LEAVE,
     byDepartment: true,
     maxDays: 62,
+    byLeaveType: true,
   },
   {
     id: 'claims',
@@ -180,6 +204,31 @@ export const REPORTS: readonly ReportDefinition[] = [
   },
   // The salary transfer list for the bank (payroll item A5, ADR-0096).
   { id: 'bank-transfer', group: 'pay', input: 'run', permission: PAYMENT, byDepartment: false },
+  // The nine added on 13 Dec 2026. Time reports need the attendance export; the four about money
+  // need a pay export, which the salary rule takes from anybody without the salary viewer role.
+  { id: 'absence', group: 'time', ...PERIOD_OF(ATTENDANCE) },
+  { id: 'overtime', group: 'time', ...PERIOD_OF(ATTENDANCE) },
+  { id: 'missed-punches', group: 'time', ...PERIOD_OF(ATTENDANCE) },
+  {
+    id: 'salary-register',
+    group: 'pay',
+    input: 'asOf',
+    permission: COMPENSATION,
+    byDepartment: true,
+  },
+  { id: 'leave-liability', group: 'pay', input: 'asOf', permission: PAYROLL, byDepartment: true },
+  { id: 'end-of-service', group: 'pay', input: 'asOf', permission: PAYROLL, byDepartment: true },
+  { id: 'loans-outstanding', group: 'pay', input: 'asOf', permission: PAYROLL, byDepartment: true },
+  {
+    id: 'birthdays',
+    group: 'people',
+    input: 'ahead',
+    permission: PEOPLE,
+    byDepartment: true,
+    maxDays: 366,
+  },
+  // Who holds which company asset; the Assets reads are still checked one by one.
+  { id: 'assets-held', group: 'people', input: 'asOf', permission: PEOPLE, byDepartment: true },
 ];
 
 /**

@@ -38,7 +38,7 @@ export const statusOf = (day: AttendanceDayView): DayStatus => {
   return day.dayKind === 'unscheduled' ? 'rest' : 'absent';
 };
 
-interface TimeFacts {
+export interface TimeFacts {
   readonly workforce: Workforce;
   readonly days: readonly AttendanceDayView[];
   readonly exceptions: readonly AttendanceExceptionView[];
@@ -47,7 +47,7 @@ interface TimeFacts {
 
 const LATE_EARLY = ['late_arrival', 'early_departure', 'missing_clock_out'] as const;
 
-const loadTime = async (request: ReportRequest, withDays: boolean): Promise<TimeFacts> => {
+export const loadTime = async (request: ReportRequest, withDays: boolean): Promise<TimeFacts> => {
   const { from, to } = request;
   // The bulk export is the permission; asked for one day so the answer stays small.
   await must<unknown>(`/attendance/export?from=${from}&to=${from}`);
@@ -113,12 +113,12 @@ const dailyColumns = (t: Translate): Column[] => [
 const numberOf = (workforce: Workforce, employmentId: string): string =>
   workforce.byEmployment.get(employmentId)?.number ?? employmentId;
 
-const timeHeading = (
+export const timeHeading = (
   request: ReportRequest,
   facts: TimeFacts,
   title: string,
   notes: string[] = [],
-) => [
+): string[] => [
   ...headingOf(request, title, { workforce: facts.workforce, notes }),
   ...cutNote(request, facts.cut && !facts.workforce.cut),
 ];

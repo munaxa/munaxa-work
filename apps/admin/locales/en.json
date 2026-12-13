@@ -1616,7 +1616,7 @@
     },
     "reports": {
       "title": "Reports",
-      "lead": "Download HR reports as Excel files. Pick the dates and, if you like, one department, then press Download Excel. You only see the reports your role allows.",
+      "lead": "Choose a report, set its options and download it as Excel. You only see the reports your role allows.",
       "none": "Your role does not include any reports. An HR or payroll administrator can give you the role that does.",
       "download": "Download Excel",
       "payNote": "Pay reports need the payroll administrator role and the salary viewer role.",
@@ -1706,6 +1706,42 @@
         "bank-transfer": {
           "title": "Bank transfer list",
           "lead": "For one finalized pay run: each person's IBAN, name and net pay, ready to copy into your bank's salary upload, and a sheet of accounts to check before you pay."
+        },
+        "absence": {
+          "title": "Absence",
+          "lead": "Days people did not come in without leave, and unpaid time, per person and per day."
+        },
+        "overtime": {
+          "title": "Overtime hours",
+          "lead": "Time worked beyond the shift, and the overtime claimed, approved and still waiting, per person."
+        },
+        "missed-punches": {
+          "title": "Missed punches and fixes",
+          "lead": "Every missed clock-in or clock-out, whether a fix was asked, and each fix HR decided."
+        },
+        "salary-register": {
+          "title": "Salary register",
+          "lead": "Each employee's pay items and fixed monthly pay on a date."
+        },
+        "leave-liability": {
+          "title": "Leave liability",
+          "lead": "What unused annual leave would cost if paid out on a date, per person."
+        },
+        "end-of-service": {
+          "title": "End-of-service liability",
+          "lead": "Service, Social Security category and the end-of-service pay owed on a date, per person."
+        },
+        "loans-outstanding": {
+          "title": "Loans outstanding",
+          "lead": "Loans and salary advances still being repaid: amount, instalment, repaid and remaining."
+        },
+        "birthdays": {
+          "title": "Birthdays and work anniversaries",
+          "lead": "Birthdays and years of service coming up, from today to a date."
+        },
+        "assets-held": {
+          "title": "Assets held by employees",
+          "lead": "Which company assets each employee holds on a date, and since when."
         }
       },
       "field": {
@@ -1722,7 +1758,10 @@
         "upTo62": "Up to 62 days at a time.",
         "employee": "Employee",
         "allEmployees": "All employees",
-        "employeeHint": "Choose one person to get the same report with only their rows."
+        "employeeHint": "Choose one person to get the same report with only their rows.",
+        "leaveType": "Leave type",
+        "allLeaveTypes": "All leave types",
+        "fileLanguage": "Language of the file"
       },
       "problem": {
         "unauthenticated": "You are signed out. Sign in again, then download the report.",
@@ -1756,7 +1795,12 @@
         "notReadable": "Your role cannot read this part, so it is empty.",
         "someNotRead": "Some approval steps could not be read (marked \"Could not be read\"). Download the report again.",
         "transferNotFinal": "This pay run is not finalized: there is nothing to pay yet.",
-        "transferNote": "Purpose code 0203 is the Central Bank of Jordan's code for private sector salaries. Each bank has its own upload template: copy these columns into yours. Accounts are as recorded when the run was finalized."
+        "transferNote": "Purpose code 0203 is the Central Bank of Jordan's code for private sector salaries. Each bank has its own upload template: copy these columns into yours. Accounts are as recorded when the run was finalized.",
+        "leaveType": "Leave type:",
+        "registerNote": "Recurring pay in force on the date, approved items only. Fixed pay is every item paid for work (not expenses, overtime or end-of-service pay).",
+        "leaveLiabilityNote": "An estimate: earned annual leave not taken yet, priced as Payroll pays it on leaving (Labour Law Art. 63): fixed pay ÷ 30 for each day.",
+        "endOfServiceNote": "An estimate as if each job ended on this date. Only people outside Social Security are owed end-of-service pay (Labour Law Art. 32): one month of fixed pay for each year. Check it with your accountant.",
+        "loansNote": "Loans and advances not fully repaid. What is repaid comes from finalized pay runs."
       },
       "sheet": {
         "employees": "Employees",
@@ -1790,7 +1834,15 @@
         "monthsSideBySide": "Months side by side",
         "transfers": "Transfers",
         "toCheck": "To check",
-        "providentFund": "Provident fund"
+        "providentFund": "Provident fund",
+        "missedPunches": "Missed punches",
+        "corrections": "Fixes",
+        "salaryRegister": "Salary register",
+        "leaveLiability": "Leave liability",
+        "endOfService": "End of service",
+        "loans": "Loans",
+        "birthdays": "Birthdays",
+        "assets": "Assets"
       },
       "column": {
         "number": "Employee number",
@@ -1915,7 +1967,33 @@
         "accountCheck": "Account check",
         "accountRecordedBy": "Account recorded by",
         "accountRecordedOn": "Account recorded on",
-        "recordedBy": "Recorded by"
+        "recordedBy": "Recorded by",
+        "payItems": "Each pay item",
+        "noShowDays": "No-show days",
+        "unpaidHours": "Unpaid hours",
+        "overtimeDays": "Days with overtime",
+        "approvedHours": "Approved hours",
+        "waitingHours": "Waiting hours",
+        "fixAsked": "Fix asked",
+        "decidedOn": "Decided on",
+        "fixedPay": "Fixed monthly pay",
+        "dailyWage": "Daily wage",
+        "unusedDays": "Unused days",
+        "liability": "Amount owed",
+        "serviceDays": "Days of service",
+        "sscCategory": "Social security category",
+        "instalments": "Instalments",
+        "instalment": "Monthly instalment",
+        "firstMonth": "First month",
+        "repaid": "Repaid",
+        "remaining": "Remaining",
+        "years": "Years",
+        "assetKind": "Asset kind",
+        "assetTag": "Asset tag",
+        "serialNumber": "Serial number",
+        "issuedOn": "Handed over on",
+        "daysHeld": "Days held",
+        "note": "Note"
       },
       "measure": {
         "total": "Total employed",
@@ -1959,7 +2037,12 @@
         "accountFirst": "First payment to this account",
         "providentTerms": "Fund terms",
         "providentJoined": "Joined the fund",
-        "providentLeft": "Left the fund"
+        "providentLeft": "Left the fund",
+        "noShow": "No-show",
+        "unpaidTime": "Unpaid time",
+        "notRecorded": "Not recorded",
+        "birthday": "Birthday",
+        "anniversary": "Work anniversary"
       },
       "codes": {
         "employmentType": {
@@ -2098,11 +2181,36 @@
           "approved": "Approved",
           "rejected": "Rejected",
           "reversed": "Reversed"
+        },
+        "correctionState": {
+          "requested": "Waiting for HR",
+          "approved": "Approved",
+          "rejected": "Rejected",
+          "withdrawn": "Withdrawn",
+          "applied": "Applied"
+        },
+        "correctionKind": {
+          "add_event": "Add a punch",
+          "amend_event": "Change a punch",
+          "remove_event": "Remove a punch"
+        },
+        "sscCategory": {
+          "private_sector": "Private sector",
+          "outside_ssc_other": "Outside Social Security"
+        },
+        "loanKind": {
+          "loan": "Loan",
+          "advance": "Salary advance"
         }
       },
       "cell": {
         "notRead": "Could not be read"
-      }
+      },
+      "find": "Find a report",
+      "noMatch": "No report matches. Try another word.",
+      "reset": "Reset",
+      "columnsTitle": "Columns in the file",
+      "salaryRole": "needs the salary viewer role"
     },
     "payrollAccounts": {
       "title": "Accounts for the payroll journal",

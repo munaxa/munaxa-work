@@ -31,8 +31,8 @@ const UNIT = '0b5e1c2a-7d4f-4a51-9a3e-0e6f5b7c9d11';
 const RUN = '6f1e2d3c-4b5a-4987-8a6b-5c4d3e2f1a0b';
 
 describe('the report list', () => {
-  it("has the 14 HR reports, the accountant's reports and the bank list, titled in both languages", () => {
-    expect(REPORTS).toHaveLength(20);
+  it("has the 14 HR reports, the accountant's reports, the bank list and the nine of 13 Dec, titled in both languages", () => {
+    expect(REPORTS).toHaveLength(29);
     expect(REPORTS.map((report) => report.id)).toEqual([...REPORT_IDS]);
     for (const language of ['en', 'ar'] as const) {
       const t = translator(language);
@@ -58,7 +58,7 @@ describe('the report list', () => {
     expect(reportsFor([])).toEqual([]);
     const hr = reportsFor(['employment.export', 'attendance.export', 'leave.export']);
     expect(hr.map((report) => report.group)).not.toContain('pay');
-    expect(hr).toHaveLength(11);
+    expect(hr).toHaveLength(16);
     const pay = reportsFor(['payroll.export', 'compensation.export']).map((report) => report.id);
     expect(pay).toEqual([
       'payroll-summary',
@@ -69,6 +69,10 @@ describe('the report list', () => {
       'tax-year',
       'payroll-cost',
       'pay-audit',
+      'salary-register',
+      'leave-liability',
+      'end-of-service',
+      'loans-outstanding',
     ]);
   });
 
@@ -81,6 +85,10 @@ describe('the report list', () => {
       'tax-withholding',
       'tax-year',
       'payroll-cost',
+      'salary-register',
+      'leave-liability',
+      'end-of-service',
+      'loans-outstanding',
     ] as const) {
       expect(['payroll.export', 'compensation.export']).toContain(reportById(id).permission);
     }

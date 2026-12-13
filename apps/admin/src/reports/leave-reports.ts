@@ -61,6 +61,18 @@ const typeName = (facts: LeaveFacts, id: string): string => {
   return type === undefined ? id : (nameIn(type.name, facts.request.language) ?? type.code);
 };
 
+/** Whether a row is of the one leave type the reader chose (always, when none was chosen). */
+const ofType = (facts: LeaveFacts, leaveTypeId: string): boolean =>
+  facts.request.leaveTypeId === undefined || facts.request.leaveTypeId === leaveTypeId;
+
+/** The chosen leave type, named in the lines above the table. */
+const typeNotes = (facts: LeaveFacts): string[] =>
+  facts.request.leaveTypeId === undefined
+    ? []
+    : [
+        `${facts.request.t('admin.reports.heading.leaveType')} ${typeName(facts, facts.request.leaveTypeId)}`,
+      ];
+
 const unitOf = (facts: LeaveFacts, id: string): string => facts.types.get(id)?.unit ?? 'days';
 
 const unitLabel = (t: Translate, unit: string): string =>
@@ -134,6 +146,7 @@ export const leaveBalances = async (request: ReportRequest): Promise<Sheet[]> =>
     (b) =>
       b.leaveYearStart <= asOf &&
       b.leaveYearEnd >= asOf &&
+      ofType(facts, b.leaveTypeId) &&
       employmentInScope(facts.workforce, b.employmentId),
   );
   return [
@@ -141,7 +154,7 @@ export const leaveBalances = async (request: ReportRequest): Promise<Sheet[]> =>
       name: sheetTitle(t, 'balances'),
       heading: headingOf(request, reportTitle(t, 'leave-balances'), {
         workforce: facts.workforce,
-        notes: [t('admin.reports.heading.balanceNote')],
+        notes: [t('admin.reports.heading.balanceNote'), ...typeNotes(facts)],
       }),
       columns: balanceColumns(t),
       rows: current.sort(byPerson(facts.workforce)).map((b) => balanceRow(facts, b)),
@@ -181,6 +194,7 @@ const requestsIn = async (facts: LeaveFacts): Promise<Found<LeaveRequestView>> =
         MADE.has(r.state) &&
         r.fromDate <= to &&
         r.toDate >= from &&
+        ofType(facts, r.leaveTypeId) &&
         employmentInScope(facts.workforce, r.employmentId),
     ),
     cut: found?.cut === true,
@@ -277,7 +291,7 @@ export const leaveTaken = async (request: ReportRequest): Promise<Sheet[]> => {
   const facts = await loadLeave(request, request.to);
   const found = await requestsIn(facts);
   const requests = [...found.items].sort((a, b) => a.fromDate.localeCompare(b.fromDate));
-  const notes = cutNotes(t, found.cut);
+  const notes = [...typeNotes(facts), ...cutNotes(t, found.cut)];
   return [
     {
       name: sheetTitle(t, 'requests'),
@@ -327,7 +341,11 @@ export const whoIsOff = async (request: ReportRequest): Promise<Sheet[]> => {
   const people = [...new Set(live.map((r) => r.employmentId))].sort((a, b) =>
     numberOf(facts.workforce, a).localeCompare(numberOf(facts.workforce, b)),
   );
-  const notes = [t('admin.reports.heading.waitingNote'), ...cutNotes(t, found.cut)];
+  const notes = [
+    t('admin.reports.heading.waitingNote'),
+    ...typeNotes(facts),
+    ...cutNotes(t, found.cut),
+  ];
   const heading = (title: string) =>
     headingOf(request, title, { workforce: facts.workforce, notes });
 
