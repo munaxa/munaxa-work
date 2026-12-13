@@ -84,7 +84,7 @@
       "approvals": "Approvals",
       "assets": "Assets",
       "audit": "Audit",
-      "access": "Roles and access",
+      "access": "Users and roles",
       "employees": "Employees",
       "peopleAll": "All employees",
       "hiring": "Hiring",
@@ -107,7 +107,9 @@
       "announcements": "Announcements",
       "expenseClaims": "Expense claims",
       "leaveSettings": "Leave",
-      "claimTypes": "Claim types"
+      "claimTypes": "Claim types",
+      "letterTypes": "Letter types",
+      "assetKinds": "Asset kinds"
     },
     "home": {
       "title": "Munaxa Work",
@@ -193,11 +195,73 @@
         "problems": "Problems to resolve",
         "stale": "Runs to recalculate",
         "finalized": "Finished this month",
-        "open": "Open payroll"
+        "open": "Open payroll",
+        "awaitingRow": "Payroll runs waiting for approval"
       },
       "bannerTitle": "Admin Home",
       "bannerLead": "Manage people, requests and company settings.",
-      "quickAccess": "Quick access"
+      "quickAccess": "Quick access",
+      "hello": {
+        "morning": "Good morning",
+        "afternoon": "Good afternoon",
+        "evening": "Good evening"
+      },
+      "button": {
+        "newEmployee": "New employee",
+        "announcement": "Announcement",
+        "approvals": "Review approvals"
+      },
+      "board": {
+        "waiting": "Waiting for your decision",
+        "split": "{leave} leave · {claims} claims · {other} pay and other",
+        "oldest": "Oldest waiting since {date}",
+        "reviewOldest": "Review the oldest",
+        "inToday": "In today",
+        "share": "{percent}% of expected",
+        "late": "Late today",
+        "missed": "Missed punches",
+        "missedHint": "Not fixed yet",
+        "onLeave": "On leave today"
+      },
+      "payrollStep": {
+        "open": "Month open",
+        "calculate": "Calculated",
+        "approve": "Approve",
+        "finalize": "Finalize",
+        "bank": "Bank list"
+      },
+      "away": {
+        "title": "Away this week",
+        "open": "Leave",
+        "none": "Nobody is away this week."
+      },
+      "coming": {
+        "title": "Coming up",
+        "none": "Nothing in the next two weeks.",
+        "birthday": "Birthday",
+        "years": "{years} years with the company",
+        "holiday": "Public holiday",
+        "partial": "Some dates are not shown here. Open Reports for everyone."
+      },
+      "people": {
+        "title": "People",
+        "open": "All employees",
+        "employees": "Employees",
+        "joined": "Joined this month",
+        "leaving": "Leaving this month",
+        "open_positions": "Open positions"
+      },
+      "quick": {
+        "title": "Quick actions",
+        "addEmployee": "Add an employee",
+        "giveLogin": "Give a login",
+        "fixPunch": "Fix a punch",
+        "payMonth": "Open a pay month",
+        "issueLetter": "Issue a letter",
+        "handOver": "Hand over an asset",
+        "announce": "Send an announcement",
+        "reports": "Reports"
+      }
     },
     "record": {
       "title": "Employee record",
@@ -598,7 +662,93 @@
       "addHoliday": "Add public holiday",
       "holidayDate": "Date",
       "holidayName": "Holiday name",
-      "removeHoliday": "Remove"
+      "removeHoliday": "Remove",
+      "board": {
+        "placed": "People placed",
+        "units": "Departments",
+        "open": "Open positions",
+        "unplaced": "People without a department"
+      },
+      "allFilled": "All filled",
+      "openCount": "{count} open",
+      "noHead": "No head yet",
+      "people": "{count} people",
+      "noStructure": "No departments yet. Add the company first, then the departments under it.",
+      "chart": "Org chart",
+      "panel": {
+        "positions": "Positions",
+        "noPositions": "No positions budgeted or held here yet.",
+        "filled": "Filled",
+        "change": "Change the name",
+        "save": "Save",
+        "addPosition": "+ Position",
+        "addPositionLead": "How many of a position this unit may have.",
+        "addPositionSubmit": "Add position",
+        "position": "Position",
+        "howMany": "How many",
+        "approveNow": "Approve it now",
+        "under": "under {name}",
+        "head": "Head",
+        "people": "People",
+        "entity": "Legal entity",
+        "addSubUnit": "+ Sub-unit",
+        "history": "Changes keep history: each one starts on the date you pick."
+      },
+      "renamed": "Name changed.",
+      "positionBudgeted": "Position added to the unit.",
+      "list": {
+        "where": "Department",
+        "heldBy": "Held by",
+        "status": "Status",
+        "notUsed": "Not used yet",
+        "units": "Units",
+        "yes": "Yes",
+        "no": "No"
+      },
+      "menu": {
+        "label": "Company structure",
+        "group": {
+          "structure": "Structure",
+          "company": "The company",
+          "time": "Time",
+          "general": "General"
+        },
+        "chart": "Org chart",
+        "departments": "Departments",
+        "positions": "Positions",
+        "levels": "Levels",
+        "entities": "Legal entities",
+        "sites": "Work sites",
+        "week": "Work week",
+        "holidays": "Public holidays",
+        "general": "Language and numbers",
+        "invitations": "Invitations"
+      },
+      "heading": {
+        "chart": "Company structure",
+        "departments": "Departments",
+        "positions": "Positions",
+        "levels": "Levels",
+        "entities": "Legal entities",
+        "week": "Work week",
+        "holidays": "Public holidays",
+        "general": "Language and numbers"
+      },
+      "lead": {
+        "chart": "Departments, positions and who leads them. Click any box to see or change it.",
+        "departments": "Every department and branch, where it sits and who leads it.",
+        "positions": "Every job in the company, where it sits and who holds it.",
+        "levels": "The kinds of unit in your structure, from the top down.",
+        "entities": "The company's legal registrations.",
+        "week": "The days the company works, which leave and attendance count against.",
+        "holidays": "Public holidays ahead. Nobody is expected at work on them.",
+        "general": "The language, calendar, time zone and numbers everyone starts with."
+      },
+      "addDepartment": "+ Add a department",
+      "addPositionButton": "+ Add a position",
+      "asOf": "As of",
+      "show": "Show",
+      "timeReadOnly": "You can see the work week and holidays, but not change them."
     },
     "people": {
       "lead": "Everyone your company employs or has employed.",
@@ -1538,7 +1688,11 @@
       "pick": "Choose a person",
       "from": "First day",
       "to": "Last day",
-      "managerRole": "The stand-in needs the Manager role in Work to decide. Give it under Roles if they do not have it."
+      "managerRole": "The stand-in needs the Manager role in Work to decide. Give it under Roles if they do not have it.",
+      "profile": {
+        "away": "Away: {name} approves for them until {date}.",
+        "standingIn": "Standing in for {name}: approves for them until {date}."
+      }
     },
     "weekend": {
       "title": "Weekend",
@@ -2366,7 +2520,7 @@
     },
     "announcements": {
       "title": "Announcements",
-      "lead": "What HR sent to employees, what is scheduled, and drafts.",
+      "lead": "What HR sent to employees, what is planned, and drafts.",
       "backHome": "Back to home",
       "back": "Back to announcements",
       "new": "+ New announcement",
@@ -2389,8 +2543,8 @@
       "draft": "Save as draft",
       "send": "Send",
       "sendTo": "Send to {count} people",
-      "schedule": "Schedule it",
-      "phone": "What a phone shows",
+      "schedule": "Plan it",
+      "phone": "How it opens in the app",
       "phoneHint": "Shown on phone lock screens. Do not include private details.",
       "withdraw": "Withdraw",
       "withdrawLead": "Withdrawing takes it off everybody's list. A sent announcement cannot be changed, only withdrawn.",
@@ -2403,14 +2557,40 @@
       "column": {
         "title": "Title",
         "to": "To",
-        "state": "State"
+        "state": "State",
+        "titleEn": "Title (English)",
+        "titleAr": "Title (Arabic)",
+        "when": "Date"
       },
       "state": {
         "draft": "Draft",
         "scheduled": "Sends {when}",
         "sent": "Sent {when}",
         "withdrawn": "Withdrawn"
-      }
+      },
+      "tab": {
+        "sent": "Sent",
+        "planned": "Planned",
+        "drafts": "Drafts"
+      },
+      "board": {
+        "planned": "Planned to go out",
+        "next": "Next: {when}",
+        "see": "See planned",
+        "sentMonth": "Sent this month",
+        "sentAll": "Sent in all",
+        "drafts": "Drafts",
+        "withdrawn": "Withdrawn"
+      },
+      "pill": {
+        "sent": "Sent",
+        "scheduled": "Planned",
+        "draft": "Draft",
+        "withdrawn": "Withdrawn"
+      },
+      "phoneScreen": "Announcement",
+      "phoneFrom": "HR",
+      "stepWhat": "What it says"
     },
     "attendanceRecalc": {
       "done": "{done} days recalculated. Nothing is waiting now.",
@@ -2460,7 +2640,8 @@
         "bodyAr": "Text in Arabic",
         "placeholders": "Words in double braces are filled in when the letter is issued:",
         "salaryNote": "A letter that shows {{ salary.monthly }} can only be issued by someone who may see salaries.",
-        "publish": "Publish now, so employees can ask for it"
+        "publish": "Publish now, so employees can ask for it",
+        "locale": "Language of the letter"
       },
       "category": {
         "employment": "Employment certificate",
@@ -2491,7 +2672,47 @@
         "approval": "Needs approval",
         "status": "Status",
         "employee": "Employee",
-        "purpose": "Purpose"
+        "purpose": "Purpose",
+        "addressee": "Addressed to",
+        "askedOn": "Asked on",
+        "reference": "Reference",
+        "issuedOn": "Issued on"
+      },
+      "lead": "Letters employees ask for, and the letters HR has issued.",
+      "typesButton": "Letter types",
+      "issueNew": "Issue a letter",
+      "typesHeading": "Settings › Letter types",
+      "typesLead": "The letters employees can ask for in the app, written once in English and Arabic.",
+      "tab": {
+        "label": "Letters",
+        "requests": "Requests",
+        "issued": "Issued letters"
+      },
+      "board": {
+        "waiting": "Letter requests waiting",
+        "waitingHint": "Approve, turn down or issue them",
+        "review": "Review now",
+        "issuedMonth": "Issued this month",
+        "rejectedMonth": "Turned down this month",
+        "types": "Letter types in use",
+        "oldest": "Oldest waiting",
+        "days": "{days} days"
+      },
+      "open": "Open",
+      "openPrint": "Open or print",
+      "noIssued": "No letters issued yet.",
+      "backIssued": "Back to issued letters",
+      "print": "Print or save as PDF",
+      "noText": "The text of this letter could not be read.",
+      "valuesWithheld": "Some details are hidden because you may not see them (such as salary).",
+      "issueTitle": "Issue a letter",
+      "issueLead": "HR issues a letter for an employee without waiting for them to ask. Letters that need approval wait for it first.",
+      "issueSubmit": "Issue letter",
+      "waitsApproval": "Request saved. It waits for approval before it is issued.",
+      "profileWaiting": "Waiting to be issued",
+      "goToRequest": "Go to request",
+      "problem": {
+        "employee": "Choose an employee and a letter."
       }
     },
     "assets": {
@@ -2509,7 +2730,10 @@
         "employee": "Employee",
         "issuedOn": "Handed over on",
         "returnedOn": "Returned on",
-        "note": "Note"
+        "note": "Note",
+        "hasMobile": "Items of this kind have a mobile number (such as SIM cards)",
+        "mobile": "Mobile number",
+        "mobileHint": "Only for SIM cards and phone lines, for example +962791234567."
       },
       "add": "Add an item",
       "addLead": "An item the company owns and may hand to an employee.",
@@ -2528,7 +2752,77 @@
       "added": "Item added.",
       "statusChanged": "Item updated.",
       "handedOver": "Item handed over.",
-      "returned": "Return recorded."
+      "returned": "Return recorded.",
+      "heading": "Assets",
+      "headingLead": "Everything the company owns, and who holds it now.",
+      "kindsHeading": "Asset kinds",
+      "kindsHeadingLead": "The kinds of item the company hands out, such as Laptops or SIM cards.",
+      "addHeading": "Add an item",
+      "addHeadingLead": "A new item in the company's register.",
+      "kindsButton": "Asset kinds",
+      "addButton": "+ Add an item",
+      "tab": {
+        "label": "Which items",
+        "all": "All",
+        "with": "With employees",
+        "store": "In store"
+      },
+      "board": {
+        "with": "Assets with employees",
+        "oldest": "Oldest handed over on {date}",
+        "see": "See who holds them",
+        "store": "In store",
+        "repair": "In repair",
+        "retired": "Retired",
+        "total": "All items"
+      },
+      "pill": {
+        "with": "With employee",
+        "available": "In store",
+        "registered": "Not ready",
+        "under_repair": "In repair",
+        "retired": "Retired"
+      },
+      "column": {
+        "tag": "Asset tag",
+        "kind": "Kind",
+        "serial": "Serial or mobile number",
+        "holder": "Held by",
+        "status": "Status"
+      },
+      "since": "since {date}",
+      "open": "Open",
+      "search": "Search by tag, serial, mobile number or name",
+      "searchButton": "Search",
+      "none": "No items here.",
+      "withheld": "You cannot see the item register.",
+      "kinds": {
+        "none": "No kinds of item yet.",
+        "yes": "Yes",
+        "no": "No",
+        "active": "In use",
+        "inactive": "Not in use",
+        "mobileOn": "Has a mobile number",
+        "mobileOff": "No mobile number",
+        "stop": "Stop using",
+        "start": "Use again",
+        "changed": "Kind of item updated.",
+        "column": {
+          "nameEn": "Name (English)",
+          "nameAr": "Name (Arabic)",
+          "items": "Items",
+          "mobile": "Mobile number",
+          "state": "State"
+        }
+      },
+      "profile": {
+        "title": "Assets",
+        "now": "Holds now",
+        "before": "Held before",
+        "days": "Days held",
+        "takeBack": "Take back",
+        "shown": "{shown} of {total} shown, newest first."
+      }
     },
     "documents": {
       "addType": "Add a kind of document",
@@ -3204,6 +3498,163 @@
         "date": "Choose the pay date.",
         "component": "Choose the pay item."
       }
+    },
+    "flows": {
+      "title": "Approval workflows",
+      "lead": "Who approves what, and in which order.",
+      "openedLead": "Steps run top to bottom. A request moves on when its step approves; any step can send it back.",
+      "tab": {
+        "label": "Approval workflows",
+        "workflows": "Workflows",
+        "groups": "Approval groups",
+        "running": "Running now",
+        "history": "History",
+        "standins": "Stand-ins"
+      },
+      "board": {
+        "waiting": "Approvals waiting for you",
+        "see": "See approvals",
+        "flows": "Workflows in use",
+        "groups": "Approval groups",
+        "running": "Running now",
+        "decided": "Decided by you"
+      },
+      "area": {
+        "leave": "Leave",
+        "claims": "Pay · claims",
+        "attendance": "Attendance",
+        "pay": "Pay",
+        "company": "Company"
+      },
+      "anyApprover": "{count} of the people who may approve",
+      "employeeAsks": "Employee asks",
+      "employeeAsksFor": "Employee asks for {flow}",
+      "done": "Done",
+      "doneNote": "Approved: the employee is told.",
+      "start": "Start",
+      "stepNumber": "Step {number}",
+      "steps": "Steps",
+      "change": "Change",
+      "see": "See",
+      "changeThere": "Change these steps",
+      "whoApproves": "Who approves",
+      "standIn": "If an approver is away, their stand-in decides for them (Stand-ins tab).",
+      "running": "Requests already waiting keep the steps they started with.",
+      "back": "Back to all workflows",
+      "noStandIns": "You cannot see approvers' stand-ins.",
+      "fixed": {
+        "punch": {
+          "title": "Punch fix requests",
+          "rule": "Set by the rules: HR approves each fix an employee asks for."
+        },
+        "pay": {
+          "title": "Pay changes",
+          "step": "Salary viewer (not who entered it)",
+          "rule": "Set by the rules: a pay change is approved by a second person who may see salaries, never the one who entered it."
+        },
+        "payroll": {
+          "title": "Payroll run",
+          "step": "Payroll approver (not who calculated)",
+          "rule": "Set by the rules: a payroll run is approved by a payroll approver who did not calculate it."
+        },
+        "letters": {
+          "title": "Letters",
+          "rule": "Letter types that need approval wait for HR before the letter is issued. Which types need it is set on each letter type."
+        }
+      }
+    },
+    "users": {
+      "title": "Users and roles",
+      "lead": "Everyone who can sign in to Munaxa Work for this company, and what each of them may do.",
+      "addOutside": "+ Add an outside person",
+      "giveToEmployee": "+ Give a role to an employee",
+      "tab": {
+        "label": "Users and roles",
+        "people": "People with access",
+        "roles": "Roles"
+      },
+      "board": {
+        "people": "People who can sign in",
+        "firstPage": "The figures beside count the first {count}.",
+        "invitations": "See invitations",
+        "extra": "With extra permissions",
+        "outside": "Outside people",
+        "admins": "Company admins",
+        "invited": "Invitations waiting"
+      },
+      "who": {
+        "label": "Show",
+        "all": "All",
+        "employees": "Employees",
+        "outside": "Outside people",
+        "extra": "With extra permissions",
+        "invited": "Invitations"
+      },
+      "column": {
+        "person": "Person",
+        "type": "Type",
+        "roles": "Roles",
+        "status": "Status"
+      },
+      "type": {
+        "employee": "Employee",
+        "outside": "Outside",
+        "unknown": "Not known"
+      },
+      "status": {
+        "invited": "Invitation not accepted yet"
+      },
+      "manage": "Manage",
+      "holders": "{count} people",
+      "twoStep": "Two-step sign-in",
+      "extraLabel": "Extra permission",
+      "roleLabel": "Role",
+      "whoHas": "Who has it ({count})",
+      "takeAway": "Take away",
+      "giveTo": "Give it to",
+      "giveRole": "Give role",
+      "firstPageNote": "Counted among the first {count} people. Open a person to see all of their roles.",
+      "readyMade": "Ready-made roles",
+      "extras": "Extra permissions beside their roles",
+      "extrasLead": "Small permissions for one task, given beside the person's roles. The same rules still apply: nobody approves what they prepared, and amounts need the salary viewer role.",
+      "unread": "The roles of {count} people could not be read just now, so they are left out of the counts. Reload the page in a minute.",
+      "whoHasOnPage": "Who has it on this page ({count})"
+    },
+    "queue": {
+      "lead": "Everything waiting for your answer, wherever it waits.",
+      "filter": "Show",
+      "tab": {
+        "label": "Approvals",
+        "waiting": "Waiting for me",
+        "decided": "Decided by me"
+      },
+      "board": {
+        "waiting": "Waiting for your decision",
+        "oldest": "The oldest has waited since {date}",
+        "review": "Review the oldest",
+        "late": "Past time limit"
+      },
+      "kind": {
+        "all": "All",
+        "leave": "Leave",
+        "claims": "Expense claims and overtime",
+        "other": "Pay and other"
+      },
+      "column": {
+        "kind": "Kind",
+        "who": "Who",
+        "what": "What",
+        "step": "Your step",
+        "since": "Waiting since"
+      },
+      "step": {
+        "doctor": "Company doctor",
+        "hr": "HR",
+        "manager": "Manager",
+        "approver": "Approver"
+      },
+      "open": "Open",
+      "none": "Nothing is waiting for you here."
     }
   },
   "identity": {

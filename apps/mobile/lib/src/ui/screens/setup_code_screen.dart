@@ -61,9 +61,8 @@ class _SetupCodeScreenState extends State<SetupCodeScreen> {
     }
   }
 
-  String _message(AccountAnswer answer) => AppScope.of(
-    context,
-  ).s.setupError(answer.error ?? 'failed', retryAfterSeconds: answer.retryAfterSeconds);
+  String _message(AccountAnswer answer) =>
+      AppScope.of(context).s.setupError(answer.error ?? 'failed', retryAfterSeconds: answer.retryAfterSeconds);
 
   Future<void> _checkCode() async {
     final s = AppScope.of(context).s;
@@ -75,11 +74,7 @@ class _SetupCodeScreenState extends State<SetupCodeScreen> {
       return;
     }
     await _run((identity) async {
-      final answer = await identity.redeemSetupCode(
-        organization: organization,
-        employeeNumber: number,
-        code: code,
-      );
+      final answer = await identity.redeemSetupCode(organization: organization, employeeNumber: number, code: code);
       if (!mounted) return;
       final token = answer.text('reset_token');
       final named = answer.text('organization');
@@ -107,11 +102,7 @@ class _SetupCodeScreenState extends State<SetupCodeScreen> {
     final organization = _resetOrganization;
     if (token == null || organization == null) return;
     await _run((identity) async {
-      final answer = await identity.setNewPassword(
-        organization: organization,
-        resetToken: token,
-        password: password,
-      );
+      final answer = await identity.setNewPassword(organization: organization, resetToken: token, password: password);
       if (!mounted) return;
       if (answer.ok) {
         _resetToken = null;
@@ -193,10 +184,7 @@ class _SetupCodeScreenState extends State<SetupCodeScreen> {
         enableSuggestions: false,
         textDirection: TextDirection.ltr,
         style: type.body(),
-        decoration: InputDecoration(
-          labelText: s.organization,
-          prefixIcon: const Icon(Icons.apartment_outlined),
-        ),
+        decoration: InputDecoration(labelText: s.organization, prefixIcon: const Icon(Icons.apartment_outlined)),
       ),
       const SizedBox(height: 12),
       TextField(
@@ -209,10 +197,7 @@ class _SetupCodeScreenState extends State<SetupCodeScreen> {
         textDirection: TextDirection.ltr,
         inputFormatters: [LengthLimitingTextInputFormatter(64)],
         style: type.body(),
-        decoration: InputDecoration(
-          labelText: s.employeeNumber,
-          prefixIcon: const Icon(Icons.badge_outlined),
-        ),
+        decoration: InputDecoration(labelText: s.employeeNumber, prefixIcon: const Icon(Icons.badge_outlined)),
       ),
       const SizedBox(height: 12),
       TextField(
@@ -225,17 +210,11 @@ class _SetupCodeScreenState extends State<SetupCodeScreen> {
         autofillHints: const [AutofillHints.oneTimeCode],
         inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(8)],
         style: type.figure(size: 24).copyWith(letterSpacing: 6),
-        decoration: InputDecoration(
-          labelText: s.setupCode,
-          floatingLabelAlignment: FloatingLabelAlignment.center,
-        ),
+        decoration: InputDecoration(labelText: s.setupCode, floatingLabelAlignment: FloatingLabelAlignment.center),
         onSubmitted: (_) => _checkCode(),
       ),
       const SizedBox(height: 16),
-      FilledButton(
-        onPressed: _working ? null : _checkCode,
-        child: _working ? const _Spinner() : Text(s.verify),
-      ),
+      FilledButton(onPressed: _working ? null : _checkCode, child: _working ? const _Spinner() : Text(s.verify)),
     ];
   }
 
@@ -310,9 +289,6 @@ class _Spinner extends StatelessWidget {
   const _Spinner();
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    width: 18,
-    height: 18,
-    child: CircularProgressIndicator(strokeWidth: 2.4, color: Palette.onBand),
-  );
+  Widget build(BuildContext context) =>
+      SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2.4, color: Palette.onBand));
 }

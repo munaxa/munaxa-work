@@ -46,9 +46,10 @@ interface CustodySummaryRow {
  * `asset_custody_open_idx` is, because a read that precedes an insert decides nothing under
  * concurrency (ADR-0071).
  *
- * Every read that returns rows takes a subject, so nothing here can enumerate a tenant's custodies at
- * large. `openSummary` is the one read without one and it returns no identifier at all — a count and a
- * date. The two collection reads order newest-issued first with the identifier as a tiebreak, so a page
+ * Every read that returns rows takes a subject, except `openPage` (owner, 13 Dec 2026): what is with
+ * employees now, open rows only, one bounded page at a time, behind `assets.custody.read`. Returned
+ * custody is never listed across the tenant. `openSummary` returns no identifier at all — a count and
+ * a date. The two collection reads order newest-issued first with the identifier as a tiebreak, so a page
  * boundary never lands in the middle of two custodies issued on one day; the clearance read orders
  * oldest first instead, because the item held longest is where a clearance conversation starts.
  */
@@ -105,6 +106,11 @@ export class PostgresCustodyRepository
       ],
       paged,
     );
+  }
+
+  /** What is out across the tenant, a bounded page at a time (owner, 13 Dec 2026). */
+  public openPage(transaction: Transaction, paged: Paged): Promise<Page<CustodyRecord>> {
+    return this.page(transaction, [{ column: 'c.state', value: 'open' }], paged);
   }
 
   /**

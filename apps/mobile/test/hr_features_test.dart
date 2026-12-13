@@ -44,27 +44,17 @@ void main() {
   }
 
   group('Home', () {
-    testWidgets('last pay stays hidden until asked; each balance has its card', (tester) async {
+    testWidgets('no pay on Home (owner, 13 Dec 2026); each balance has its card', (tester) async {
       await pump(tester);
-      expect(find.text('Last pay'), findsOneWidget);
-      expect(find.text('JOD ••••'), findsOneWidget);
+      expect(find.text('Last pay'), findsNothing);
       expect(find.textContaining('1,184.500'), findsNothing);
-      await tester.ensureVisible(find.byTooltip('Show amount'));
-      await tester.pump();
-      await tester.tap(find.byTooltip('Show amount'));
-      await tester.pump();
-      expect(find.text('JOD 1,184.500'), findsOneWidget);
       expect(find.text('Annual leave'), findsWidgets);
       expect(find.text('14 days'), findsOneWidget);
     });
 
     testWidgets('recent requests list leave and letters together, with their state', (tester) async {
       await pump(tester);
-      await tester.scrollUntilVisible(
-        find.text('Recent requests'),
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
+      await tester.scrollUntilVisible(find.text('Recent requests'), 200, scrollable: find.byType(Scrollable).first);
       expect(find.text('Salary certificate'), findsOneWidget);
       expect(find.text('Issued'), findsOneWidget);
       expect(find.text('Reference HR-2026-0412'), findsOneWidget);
@@ -111,9 +101,7 @@ void main() {
       expect(backend.location.asked, 1);
     });
 
-    testWidgets('where the work site is checked, the card says so and a punch outside is refused', (
-      tester,
-    ) async {
+    testWidgets('where the work site is checked, the card says so and a punch outside is refused', (tester) async {
       final backend = FakeBackend()
         ..locationRequired = true
         ..outsideArea = true;
@@ -183,11 +171,7 @@ void main() {
       await pump(tester, null, 'ar');
       await tester.tap(find.text('حسابي'));
       await settle(tester);
-      await tester.scrollUntilVisible(
-        find.text('ملفي الشخصي'),
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
+      await tester.scrollUntilVisible(find.text('ملفي الشخصي'), 200, scrollable: find.byType(Scrollable).first);
       await tester.tap(find.text('ملفي الشخصي'));
       await settle(tester);
       expect(find.text('رانيا سعيد'), findsOneWidget);

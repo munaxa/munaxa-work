@@ -75,9 +75,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
       _error = null;
     });
     if (_needsCode) {
-      final confirmed = await _call(
-        (identity, token) => identity.confirmAccount(token, password: current, code: code),
-      );
+      final confirmed = await _call((identity, token) => identity.confirmAccount(token, password: current, code: code));
       if (!mounted) return;
       if (!confirmed.ok) return _fail(app, confirmed);
     }

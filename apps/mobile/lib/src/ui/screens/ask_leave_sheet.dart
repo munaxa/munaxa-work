@@ -7,28 +7,42 @@ import '../../l10n/formats.dart';
 import '../../theme/theme.dart';
 import '../widgets/common.dart';
 import '../widgets/document_picker.dart';
+import '../widgets/range_calendar.dart';
 
 /// "Ask for leave": a type, the first and last day (or one day and a from and to time, for leave
 /// counted in hours), an optional document such as a sick note, an optional note for HR, one button.
 /// Returns `true` when a request was sent.
+///
+/// Leave in days and leave in hours are asked for apart (owner, 13 Dec 2026): [hourly] picks which,
+/// and the types come in one dropdown. With [onWorkFromHome], the day dropdown also offers "Work
+/// from home", which closes this sheet and opens that claim instead.
 Future<bool?> showAskLeaveSheet(
   BuildContext context, {
   required List<LeaveType> types,
   required List<LeaveBalance> balances,
+  bool hourly = false,
+  VoidCallback? onWorkFromHome,
 }) => showModalBottomSheet<bool>(
   context: context,
   isScrollControlled: true,
   useSafeArea: true,
   backgroundColor: Palette.page,
   shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
-  builder: (_) => _AskLeaveSheet(types: types, balances: balances),
+  builder: (_) => _AskLeaveSheet(
+    types: types.where((t) => (t.unit == 'hours') == hourly).toList(),
+    balances: balances,
+    hourlyOnly: hourly,
+    onWorkFromHome: onWorkFromHome,
+  ),
 );
 
 class _AskLeaveSheet extends StatefulWidget {
-  const _AskLeaveSheet({required this.types, required this.balances});
+  const _AskLeaveSheet({required this.types, required this.balances, required this.hourlyOnly, this.onWorkFromHome});
 
   final List<LeaveType> types;
   final List<LeaveBalance> balances;
+  final bool hourlyOnly;
+  final VoidCallback? onWorkFromHome;
 
   @override
   State<_AskLeaveSheet> createState() => _AskLeaveSheetState();
@@ -65,9 +79,6 @@ class _AskLeaveSheetState extends State<_AskLeaveSheet> {
     final s = app.s;
     final type = app.type;
     final manager = app.me?.manager?.name.inLanguage(app.language);
-    final balance = _typeId == null
-        ? null
-        : balanceFor(widget.balances, _typeId!, civilDate(_dates?.start ?? DateTime.now()));
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: SingleChildScrollView(
@@ -86,7 +97,10 @@ class _AskLeaveSheetState extends State<_AskLeaveSheet> {
             Row(
               children: [
                 Expanded(
-                  child: Semantics(header: true, child: Text(s.askForLeave, style: type.title())),
+                  child: Semantics(
+                    header: true,
+                    child: Text(widget.hourlyOnly ? s.askForHourlyLeave : s.askForLeave, style: type.title()),
+                  ),
                 ),
                 IconButton(
                   tooltip: s.close,
@@ -100,17 +114,20 @@ class _AskLeaveSheetState extends State<_AskLeaveSheet> {
               Text(s.noLeaveTypes, style: type.body(color: Palette.muted)),
             ] else ...[
               const SizedBox(height: 12),
-              Text(s.typeOfLeave, style: type.small(weight: FontWeight.w600)),
+              Text(widget.hourlyOnly ? s.typeOfHourlyLeave : s.typeOfLeave, style: type.small(weight: FontWeight.w600)),
               const SizedBox(height: 8),
-              LeaveTypeGroups(
+              LeaveTypeDropdown(
                 types: widget.types,
+                balances: widget.balances,
                 selectedId: _typeId,
                 onSelected: (id) => setState(() => _typeId = id),
+                onWorkFromHome: widget.onWorkFromHome == null
+                    ? null
+                    : () {
+                        Navigator.of(context).pop(false);
+                        widget.onWorkFromHome!();
+                      },
               ),
-              if (balance != null) ...[
-                const SizedBox(height: 8),
-                Text(s.hoursAvailable(app.formats.days(balance.availableMinutes)), style: type.small()),
-              ],
               const SizedBox(height: 18),
               if (_hourly)
                 _HoursRow(
@@ -146,11 +163,7 @@ class _AskLeaveSheetState extends State<_AskLeaveSheet> {
                 maxLength: 500,
                 minLines: 2,
                 maxLines: 4,
-                decoration: InputDecoration(
-                  labelText: s.noteForHr,
-                  helperText: s.noteForHrHelp,
-                  counterText: '',
-                ),
+                decoration: InputDecoration(labelText: s.noteForHr, helperText: s.noteForHrHelp, counterText: ''),
               ),
               if (_error != null) ...[
                 const SizedBox(height: 12),
@@ -180,12 +193,14 @@ class _AskLeaveSheetState extends State<_AskLeaveSheet> {
   Future<void> _pickDates() async {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
-    final picked = await showDateRangePicker(
-      context: context,
+    final s = AppScope.read(context).s;
+    // The small pop-up calendar, as for overtime (owner, 13 Dec 2026): first tap, last tap.
+    final picked = await showRangeCalendar(
+      context,
       firstDate: today.subtract(const Duration(days: 60)),
       lastDate: today.add(const Duration(days: 400)),
-      initialDateRange: _dates,
-      currentDate: today,
+      initial: _dates,
+      labels: calendarLabels(s),
     );
     if (picked != null) setState(() => _dates = picked);
   }
@@ -193,19 +208,21 @@ class _AskLeaveSheetState extends State<_AskLeaveSheet> {
   Future<void> _pickDay() async {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
-    final picked = await showDatePicker(
-      context: context,
+    final picked = await showDayCalendar(
+      context,
       firstDate: today.subtract(const Duration(days: 60)),
       lastDate: today.add(const Duration(days: 400)),
-      initialDate: _dates?.start ?? today,
+      initial: _dates?.start ?? today,
+      s: AppScope.read(context).s,
     );
     if (picked != null) setState(() => _dates = DateTimeRange(start: picked, end: picked));
   }
 
   Future<void> _pickTime({required bool start}) async {
-    final picked = await showTimePicker(
-      context: context,
-      initialTime: (start ? _start : _end) ?? TimeOfDay(hour: start ? 9 : 11, minute: 0),
+    final picked = await showTimeWheel(
+      context,
+      s: AppScope.read(context).s,
+      initial: (start ? _start : _end) ?? TimeOfDay(hour: start ? 9 : 11, minute: 0),
     );
     if (picked != null) setState(() => start ? _start = picked : _end = picked);
   }
@@ -255,9 +272,7 @@ class _AskLeaveSheetState extends State<_AskLeaveSheet> {
     if (sent is! ApiOk<LeaveRequest>) {
       // Take the unsent draft back, so it does not stay in the list or hold these days. A send
       // that did go through has moved past version 1, so this cannot take back a sent request.
-      await app.api.post('/me/leave/requests/${draft.value.id}/withdrawal', {
-        'expectedVersion': version,
-      }, (_) => null);
+      await app.api.post('/me/leave/requests/${draft.value.id}/withdrawal', {'expectedVersion': version}, (_) => null);
       return _fail(app, sent);
     }
     if (!mounted) return;
@@ -379,64 +394,89 @@ LeaveType? defaultLeaveType(List<LeaveType> types) {
       types.first;
 }
 
-/// The leave types in two groups, whole days and hours, each with Annual leave first and then the
-/// rest in the company's order (owner ask, 6 Dec 2026). An empty group is left out, and the
-/// headings too when there is only one group.
-class LeaveTypeGroups extends StatelessWidget {
-  const LeaveTypeGroups({super.key, required this.types, required this.selectedId, required this.onSelected});
+/// The leave types in one dropdown (owner, 13 Dec 2026): Annual leave first, then the rest in the
+/// company's order, each with what is left of it; for leave in days, "Work from home" under "At
+/// work" at the end, when it is offered.
+class LeaveTypeDropdown extends StatelessWidget {
+  const LeaveTypeDropdown({
+    super.key,
+    required this.types,
+    required this.balances,
+    required this.selectedId,
+    required this.onSelected,
+    this.onWorkFromHome,
+  });
+
+  static const _workFromHome = '__work_from_home__';
 
   final List<LeaveType> types;
+  final List<LeaveBalance> balances;
   final String? selectedId;
   final ValueChanged<String> onSelected;
+  final VoidCallback? onWorkFromHome;
 
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
     final s = app.s;
     final annual = defaultLeaveType(types);
-    List<LeaveType> ordered(Iterable<LeaveType> group) => [
-      ...group.where((t) => t == annual),
-      ...group.where((t) => t != annual),
-    ];
-    final days = ordered(types.where((t) => t.unit != 'hours'));
-    final hours = ordered(types.where((t) => t.unit == 'hours'));
-    final groups = [
-      if (days.isNotEmpty) (s.leaveInDays, days),
-      if (hours.isNotEmpty) (s.leaveInHours, hours),
-    ];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (final (index, (title, group)) in groups.indexed) ...[
-          if (index > 0) const SizedBox(height: 14),
-          if (groups.length > 1) ...[
-            Semantics(
-              header: true,
-              child: Text(title, style: app.type.small(color: Palette.muted, weight: FontWeight.w600)),
-            ),
-            const SizedBox(height: 6),
-          ],
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
+    final ordered = [...types.where((t) => t == annual), ...types.where((t) => t != annual)];
+    final today = civilDate(DateTime.now());
+    String? left(LeaveType t) {
+      final balance = balanceFor(balances, t.id, today);
+      if (balance == null) return null;
+      return t.unit == 'hours'
+          ? app.formats.hours(balance.availableMinutes)
+          : app.formats.days(balance.availableMinutes);
+    }
+
+    final items = <DropdownMenuItem<String>>[
+      for (final t in ordered)
+        DropdownMenuItem(
+          value: t.id,
+          child: Row(
             children: [
-              for (final t in group)
-                ChoiceChip(
-                  label: Text(t.name.inLanguage(app.language) ?? ''),
-                  selected: t.id == selectedId,
-                  onSelected: (_) => onSelected(t.id),
-                  selectedColor: Palette.brandTint,
-                  labelStyle: app.type.body(
-                    color: t.id == selectedId ? Palette.brand : Palette.ink,
-                    weight: t.id == selectedId ? FontWeight.w600 : FontWeight.w400,
-                  ),
-                  side: BorderSide(color: t.id == selectedId ? Palette.brand : Palette.border),
-                  showCheckmark: false,
-                ),
+              Expanded(child: Text(t.name.inLanguage(app.language) ?? '', overflow: TextOverflow.ellipsis)),
+              if (left(t) != null) Text(left(t)!, style: app.type.small(color: Palette.muted)),
             ],
           ),
-        ],
+        ),
+      if (onWorkFromHome != null) ...[
+        DropdownMenuItem(
+          enabled: false,
+          child: Text(
+            s.atWork,
+            style: app.type.small(color: Palette.muted, weight: FontWeight.w600),
+          ),
+        ),
+        DropdownMenuItem(value: _workFromHome, child: Text(s.workFromHome)),
       ],
+    ];
+    return DropdownButtonFormField<String>(
+      initialValue: selectedId,
+      isExpanded: true,
+      hint: Text(s.chooseLeaveType),
+      decoration: InputDecoration(
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      ),
+      items: items,
+      selectedItemBuilder: (_) => [
+        for (final item in items)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: Text(
+              item.value == _workFromHome
+                  ? s.workFromHome
+                  : types.where((t) => t.id == item.value).firstOrNull?.name.inLanguage(app.language) ?? '',
+            ),
+          ),
+      ],
+      onChanged: (id) {
+        if (id == null) return;
+        if (id == _workFromHome) return onWorkFromHome?.call();
+        onSelected(id);
+      },
     );
   }
 }

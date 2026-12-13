@@ -39,6 +39,9 @@ export const DESCRIPTION_LIMIT = 500;
 export const LOCATION_NOTE_LIMIT = 255;
 export const PURCHASE_REFERENCE_LIMIT = 128;
 
+/** A phone number: an optional `+`, then 7 to 15 digits (E.164 allows 15). */
+const MOBILE_NUMBER = /^\+?[0-9]{7,15}$/u;
+
 export interface AssetState {
   readonly assetId: string;
   readonly assetCategoryId: string;
@@ -51,12 +54,18 @@ export interface AssetState {
   readonly locationNote?: string;
   /** A note, deliberately not a Finance reference. No amount, ever. */
   readonly purchaseReference?: string;
+  /**
+   * The phone number of a SIM card, for a kind that has one (owner, 13 Dec 2026). Digits, with an
+   * optional leading `+`; spaces are dropped.
+   */
+  readonly mobileNumber?: string;
   readonly status: AssetStatus;
   readonly version: number;
 }
 
 /** The optional text an asset carries, in one shape, so the rules run over it once. */
 interface AssetNotes {
+  readonly mobileNumber?: string;
   readonly serialNumber?: string;
   readonly description?: string;
   readonly locationNote?: string;
@@ -122,6 +131,7 @@ export const amendAsset = (request: AmendAssetRequest): AssetsResult<AssetState>
     // present and holding `undefined` is not the same as an absent one, and here the difference is
     // exactly the "unchanged, never cleared" rule this function is built on.
     merged({
+      mobileNumber: request.mobileNumber ?? asset.mobileNumber,
       serialNumber: request.serialNumber ?? asset.serialNumber,
       description: request.description ?? asset.description,
       locationNote: request.locationNote ?? asset.locationNote,
@@ -179,6 +189,10 @@ const checkedNotes = (notes: AssetNotes): AssetsResult<AssetNotes> => {
   const description = trimmed(notes.description);
   const locationNote = trimmed(notes.locationNote);
   const purchaseReference = trimmed(notes.purchaseReference);
+  const mobile = checkedMobile(notes.mobileNumber);
+
+  if (!mobile.ok) return mobile;
+  const mobileNumber = mobile.value;
 
   if (over(serialNumber, SERIAL_NUMBER_LIMIT)) {
     return refuse('serial_number_too_long', { field: 'serialNumber' });
@@ -192,21 +206,30 @@ const checkedNotes = (notes: AssetNotes): AssetsResult<AssetNotes> => {
   if (over(purchaseReference, PURCHASE_REFERENCE_LIMIT)) {
     return refuse('purchase_reference_too_long', { field: 'purchaseReference' });
   }
-  return accept({
-    ...(serialNumber === undefined ? {} : { serialNumber }),
-    ...(description === undefined ? {} : { description }),
-    ...(locationNote === undefined ? {} : { locationNote }),
-    ...(purchaseReference === undefined ? {} : { purchaseReference }),
-  });
+  return accept(
+    merged({ mobileNumber, serialNumber, description, locationNote, purchaseReference }),
+  );
+};
+
+/** A SIM card's number with its spaces dropped, or a refusal when it is not a phone number. */
+const checkedMobile = (value: string | undefined): AssetsResult<string | undefined> => {
+  const mobileNumber = trimmed(value)?.replace(/\s+/gu, '');
+
+  if (mobileNumber !== undefined && !MOBILE_NUMBER.test(mobileNumber)) {
+    return refuse('mobile_number_malformed', { field: 'mobileNumber' });
+  }
+  return accept(mobileNumber);
 };
 
 /** An `AssetNotes` in which an absent value is genuinely absent rather than present and `undefined`. */
 const merged = (notes: {
+  readonly mobileNumber: string | undefined;
   readonly serialNumber: string | undefined;
   readonly description: string | undefined;
   readonly locationNote: string | undefined;
   readonly purchaseReference: string | undefined;
 }): AssetNotes => ({
+  ...(notes.mobileNumber === undefined ? {} : { mobileNumber: notes.mobileNumber }),
   ...(notes.serialNumber === undefined ? {} : { serialNumber: notes.serialNumber }),
   ...(notes.description === undefined ? {} : { description: notes.description }),
   ...(notes.locationNote === undefined ? {} : { locationNote: notes.locationNote }),

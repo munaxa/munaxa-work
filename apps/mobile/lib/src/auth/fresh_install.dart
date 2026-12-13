@@ -17,8 +17,7 @@ class PreferencesInstallMarker implements InstallMarker {
   static const _key = 'munaxa.work.installed';
 
   @override
-  Future<bool> present() async =>
-      await SharedPreferencesAsync().getBool(_key) ?? false;
+  Future<bool> present() async => await SharedPreferencesAsync().getBool(_key) ?? false;
 
   @override
   Future<void> set() => SharedPreferencesAsync().setBool(_key, true);

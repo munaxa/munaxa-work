@@ -224,9 +224,7 @@ class _DayRow extends StatelessWidget {
         '${f.time(d.firstIn!)} – ${d.lastOut == null ? '…' : f.time(d.lastOut!)} · ${f.duration(d.workedMinutes)}',
         _isLate(d)
             ? Pill(s.late, tone: PillTone.wait)
-            : (_isMissing(d, today)
-                  ? Pill(s.missingTimes, tone: PillTone.wait)
-                  : Pill(s.dayOnTime, tone: PillTone.ok)),
+            : (_isMissing(d, today) ? Pill(s.missingTimes, tone: PillTone.wait) : Pill(s.dayOnTime, tone: PillTone.ok)),
       ),
     };
     return Padding(

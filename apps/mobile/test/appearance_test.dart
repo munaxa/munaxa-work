@@ -39,7 +39,8 @@ void main() {
     await tester.tap(find.text('Dark'));
     await settle(tester);
     expect([app.appearance, Palette.dark], ['dark', true]);
-    final page = tester.widget<Scaffold>(find.byType(Scaffold).first).backgroundColor ??
+    final page =
+        tester.widget<Scaffold>(find.byType(Scaffold).first).backgroundColor ??
         Theme.of(tester.element(find.text('Dark'))).scaffoldBackgroundColor;
     expect(page, Palette.page);
 

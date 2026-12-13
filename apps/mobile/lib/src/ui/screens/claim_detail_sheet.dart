@@ -75,8 +75,7 @@ class ClaimDetail extends StatelessWidget {
                   if (claim.hasDocument)
                     DocumentsButton(
                       files: () async => ApiOk(claim.documents),
-                      filePath:
-                          '${own ? '/me' : '/my-team'}/leave/claims/${Uri.encodeComponent(claim.id)}/document',
+                      filePath: '${own ? '/me' : '/my-team'}/leave/claims/${Uri.encodeComponent(claim.id)}/document',
                     ),
                 ],
               ),

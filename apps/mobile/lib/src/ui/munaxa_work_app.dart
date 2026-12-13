@@ -100,19 +100,19 @@ class _MunaxaWorkAppState extends State<MunaxaWorkApp> with WidgetsBindingObserv
             builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
               value: statusBarStyle(),
               child: Stack(
-              children: [
-                ?child,
-                if (app.session.phase == SessionPhase.signedIn && !app.locked)
-                  Positioned(top: 0, left: 0, right: 0, child: PushBanner(app: app)),
-                if (_covered)
-                  Positioned.fill(
-                    child: ColoredBox(
-                      color: Palette.band,
-                      child: Center(child: Icon(Icons.lock_outline, color: Palette.onBand, size: 40)),
+                children: [
+                  ?child,
+                  if (app.session.phase == SessionPhase.signedIn && !app.locked)
+                    Positioned(top: 0, left: 0, right: 0, child: PushBanner(app: app)),
+                  if (_covered)
+                    Positioned.fill(
+                      child: ColoredBox(
+                        color: Palette.band,
+                        child: Center(child: Icon(Icons.lock_outline, color: Palette.onBand, size: 40)),
+                      ),
                     ),
-                  ),
-              ],
-            ),
+                ],
+              ),
             ),
           );
         },

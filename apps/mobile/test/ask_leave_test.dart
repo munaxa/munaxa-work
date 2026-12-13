@@ -38,31 +38,57 @@ void main() {
     return backend;
   }
 
-  Future<void> askForTwoDays(WidgetTester tester) async {
-    await tester.tap(find.widgetWithText(FilledButton, 'Ask for leave'));
+  /// "New request", then Leave or Hourly leave (owner, 13 Dec 2026).
+  Future<void> openAsk(WidgetTester tester, String kind) async {
+    await tester.tap(find.widgetWithText(FilledButton, 'New request'));
     await settle(tester);
+    await tester.tap(find.descendant(of: find.byType(InkWell), matching: find.text(kind)).last);
+    await settle(tester);
+  }
+
+  Future<void> askForTwoDays(WidgetTester tester) async {
+    await openAsk(tester, 'Leave');
     await tester.tap(find.text('From'));
     await settle(tester);
+    // The small calendar: first tap, last tap, the button at the bottom (owner, 13 Dec 2026).
     await tester.tap(find.text('10').first);
     await tester.pump();
     await tester.tap(find.text('11').first);
     await tester.pump();
-    await tester.tap(find.text('Save'));
+    expect(find.text('2 days'), findsOneWidget);
+    await tester.tap(find.text('Choose these dates'));
     await settle(tester);
-    // Flutter's own range picker header overflows with the test font; nothing of the app's.
-    tester.takeException();
     await tester.ensureVisible(find.textContaining('Send'));
     await tester.tap(find.textContaining('Send').last);
     await settle(tester);
   }
 
   test('Annual leave is chosen first, by its code, wherever the company listed it', () {
-    const sick = LeaveType(id: 's', name: Bilingual(en: 'Sick leave'), unit: 'days', code: 'sick');
-    const hours = LeaveType(id: 'h', name: Bilingual(en: 'Personal hours'), unit: 'hours', code: 'p');
-    const annual = LeaveType(id: 'a', name: Bilingual(en: 'Holiday'), unit: 'days', code: 'annual');
+    const sick = LeaveType(
+      id: 's',
+      name: Bilingual(en: 'Sick leave'),
+      unit: 'days',
+      code: 'sick',
+    );
+    const hours = LeaveType(
+      id: 'h',
+      name: Bilingual(en: 'Personal hours'),
+      unit: 'hours',
+      code: 'p',
+    );
+    const annual = LeaveType(
+      id: 'a',
+      name: Bilingual(en: 'Holiday'),
+      unit: 'days',
+      code: 'annual',
+    );
     expect(defaultLeaveType([hours, sick, annual])?.id, 'a');
     // No code: by its English name; no annual type at all: the first day type, not an hourly one.
-    const named = LeaveType(id: 'n', name: Bilingual(en: 'Annual leave'), unit: 'days');
+    const named = LeaveType(
+      id: 'n',
+      name: Bilingual(en: 'Annual leave'),
+      unit: 'days',
+    );
     expect(defaultLeaveType([sick, named])?.id, 'n');
     expect(defaultLeaveType([hours, sick])?.id, 's');
     expect(defaultLeaveType(const []), isNull);
@@ -89,18 +115,27 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('leave types show in two groups, with Annual leave first and chosen', (tester) async {
+  testWidgets('leave in days and in hours are asked apart, each from one dropdown, Annual leave first', (tester) async {
     await openLeave(tester);
-    await tester.tap(find.widgetWithText(FilledButton, 'Ask for leave'));
+    await openAsk(tester, 'Leave');
+
+    final days = tester.widget<DropdownButtonFormField<String>>(find.byType(DropdownButtonFormField<String>));
+    expect(days.initialValue, 't-annual');
+    expect(find.text('Annual leave'), findsWidgets);
+    await tester.tap(find.byType(DropdownButtonFormField<String>));
+    await settle(tester);
+    expect(find.text('Personal hours'), findsNothing);
+    await tester.tap(find.text('Annual leave').last);
+    await settle(tester);
+    expect(find.text('Take a photo'), findsOneWidget);
+    await tester.tap(find.byTooltip('Close'));
     await settle(tester);
 
-    expect(find.text('Full days'), findsOneWidget);
-    expect(find.text('Hours'), findsOneWidget);
-    final chips = tester.widgetList<ChoiceChip>(find.byType(ChoiceChip)).toList();
-    expect((chips.first.label as Text).data, 'Annual leave');
-    expect(chips.first.selected, isTrue);
-    expect((chips.last.label as Text).data, 'Personal hours');
-    expect(find.text('Take a photo'), findsOneWidget);
+    await openAsk(tester, 'Hourly leave');
+    expect(find.text('Ask for hourly leave'), findsOneWidget);
+    final hours = tester.widget<DropdownButtonFormField<String>>(find.byType(DropdownButtonFormField<String>));
+    expect(hours.initialValue, isNot('t-annual'));
+    expect(find.text('Personal hours'), findsWidgets);
     expect(find.text('Choose a file'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

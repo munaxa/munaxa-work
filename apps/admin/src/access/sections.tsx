@@ -7,7 +7,7 @@ import type { Language, Translate } from '../shell/locale';
 import { nameIn } from '../shell/session-profile';
 
 import { giveRole, takeRole } from './actions';
-import type { HeldRole, Member, WorkRole } from './api';
+import { isExtra, type HeldRole, type Member, type WorkRole } from './api';
 
 /**
  * The Roles screens: who works here, and which Munaxa Work roles each of them holds.
@@ -162,26 +162,37 @@ export const RolesSection = ({
   readonly back: string;
 }): ReactNode => {
   const byKey = new Map(held.map((role) => [role.key, role] as const));
+  const list = (roles: readonly WorkRole[]): ReactNode => (
+    <ul className="flex flex-col">
+      {roles.map((role) => (
+        <RoleRow
+          key={role.key}
+          t={t}
+          language={language}
+          role={role}
+          held={byKey.get(role.key)}
+          membershipId={membershipId}
+          back={back}
+        />
+      ))}
+    </ul>
+  );
+  const extras = catalogue.filter((role) => isExtra(role.key));
   return (
-    <Section title={t('admin.roles.rolesTitle')} description={t('admin.roles.rolesLead')}>
-      {catalogue.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{t('admin.roles.noRoles')}</p>
-      ) : (
-        <ul className="flex flex-col">
-          {catalogue.map((role) => (
-            <RoleRow
-              key={role.key}
-              t={t}
-              language={language}
-              role={role}
-              held={byKey.get(role.key)}
-              membershipId={membershipId}
-              back={back}
-            />
-          ))}
-        </ul>
+    <>
+      <Section title={t('admin.roles.rolesTitle')} description={t('admin.roles.rolesLead')}>
+        {catalogue.length === 0 ? (
+          <p className="text-sm text-muted-foreground">{t('admin.roles.noRoles')}</p>
+        ) : (
+          list(catalogue.filter((role) => !isExtra(role.key)))
+        )}
+      </Section>
+      {extras.length === 0 ? null : (
+        <Section title={t('admin.users.extras')} description={t('admin.users.extrasLead')}>
+          {list(extras)}
+        </Section>
       )}
-    </Section>
+    </>
   );
 };
 

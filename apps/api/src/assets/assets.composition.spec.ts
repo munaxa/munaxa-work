@@ -120,13 +120,14 @@ describe('the assets composition', () => {
    * `assets.custody-summary` and `assets.employment-clearance` both sit behind the
    * `assets.custody.read` that already existed, because both are projections of custody rows.
    */
-  it('registers seven commands, seven queries and seven permissions', () => {
+  it('registers seven commands, eight queries and seven permissions', () => {
     const module = composed();
 
     expect(module.name).toBe('assets');
     expect(module.commands ?? []).toHaveLength(7);
-    expect(module.queries ?? []).toHaveLength(7);
-    // Still seven. Checkpoints 3 and 4 each added a read and neither added a permission: both sit
+    expect(module.queries ?? []).toHaveLength(8);
+    // Still seven. The open-custody list (13 Dec, owner) is also behind `assets.custody.read`.
+    // Checkpoints 3 and 4 each added a read and neither added a permission: both sit
     // behind `assets.custody.read`, because both are projections of custody and nothing else.
     expect(module.permissions ?? []).toHaveLength(7);
   });

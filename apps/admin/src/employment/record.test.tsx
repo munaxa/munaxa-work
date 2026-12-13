@@ -13,8 +13,8 @@ import {
   DocumentsSection,
   LeaveSection,
   LearningSection,
-  LettersSection,
 } from './record-operations';
+import { LettersSection } from './record-letters';
 import {
   AssetsSection,
   BoundariesNote,

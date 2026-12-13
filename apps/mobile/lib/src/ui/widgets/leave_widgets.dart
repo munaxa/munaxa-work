@@ -36,9 +36,12 @@ class RequestRow extends StatelessWidget {
     final detail = [
       if (request.totalMinutes > 0) app.formats.leaveLength(request.totalMinutes, hourly: request.hourly),
       // Who it waits for now: after the manager approves, the next step is HR (or the doctor).
-      if (request.waiting && request.awaiting == 'hr') app.s.waitingForHr
-      else if (request.waiting && request.awaiting == 'company_doctor') app.s.waitingForDoctor
-      else if (request.waiting && managerName != null) app.s.waitingFor(managerName),
+      if (request.waiting && request.awaiting == 'hr')
+        app.s.waitingForHr
+      else if (request.waiting && request.awaiting == 'company_doctor')
+        app.s.waitingForDoctor
+      else if (request.waiting && managerName != null)
+        app.s.waitingFor(managerName),
     ].join(' · ');
     final row = SideBySide(
       main: Column(
@@ -99,14 +102,19 @@ class ClaimRow extends StatelessWidget {
     final managerName = manager?.name.inLanguage(app.language);
     final detail = [
       claimAmountText(app, claim),
-      if (claim.waiting && claim.awaiting == 'hr') s.waitingForHr
-      else if (claim.waiting && managerName != null) s.waitingFor(managerName),
+      if (claim.waiting && claim.awaiting == 'hr')
+        s.waitingForHr
+      else if (claim.waiting && managerName != null)
+        s.waitingFor(managerName),
     ].where((t) => t.isNotEmpty).join(' · ');
     final row = SideBySide(
       main: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('${claimName(app, claim)}${s.isArabic ? '، ' : ', '}${app.formats.shortDate(claim.workDate)}', style: app.type.body()),
+          Text(
+            '${claimName(app, claim)}${s.isArabic ? '، ' : ', '}${app.formats.shortDate(claim.workDate)}',
+            style: app.type.body(),
+          ),
           if (detail.isNotEmpty) Text(detail, style: app.type.small()),
         ],
       ),

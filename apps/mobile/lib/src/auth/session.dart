@@ -42,13 +42,9 @@ Future<String> systemBrowserSignIn(Uri url, AppConfig config) => FlutterWebAuth2
 /// on every use: Identity ends the whole session if an old one is ever presented again, so refreshes
 /// are single-flight and the newest token is always written before it is used.
 class SessionController extends ChangeNotifier {
-  SessionController({
-    required this.config,
-    required this.store,
-    IdentityClient? identity,
-    BrowserSignIn? browser,
-  }) : identity = identity ?? IdentityClient(config),
-       _browser = browser ?? systemBrowserSignIn;
+  SessionController({required this.config, required this.store, IdentityClient? identity, BrowserSignIn? browser})
+    : identity = identity ?? IdentityClient(config),
+      _browser = browser ?? systemBrowserSignIn;
 
   final AppConfig config;
   final TokenStore store;

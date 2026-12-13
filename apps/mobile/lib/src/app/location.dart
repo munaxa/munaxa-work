@@ -34,11 +34,7 @@ class PunchLocation {
   bool get valid => latitude.isFinite && longitude.isFinite && latitude.abs() <= 90 && longitude.abs() <= 180;
 
   /// The Work API's `location` on a punch (`PunchLocationBody`).
-  Map<String, Object?> toJson() => {
-    'latitude': latitude,
-    'longitude': longitude,
-    'accuracyMetres': ?accuracyMetres,
-  };
+  Map<String, Object?> toJson() => {'latitude': latitude, 'longitude': longitude, 'accuracyMetres': ?accuracyMetres};
 }
 
 /// Whether the app may read the phone's location now.

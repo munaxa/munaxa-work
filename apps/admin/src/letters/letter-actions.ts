@@ -12,7 +12,8 @@ import {
   segment,
   text,
 } from '../shell/form-data';
-import { finish } from '../shell/form-result';
+import { apiRead } from '../shell/api-request';
+import { finish, refuse } from '../shell/form-result';
 import { codeFrom, CATEGORIES, placeholdersOf, sourcesOf } from './letter-text';
 
 /**
@@ -99,5 +100,54 @@ export const issueLetter = async (form: FormData): Promise<void> => {
     ),
     backOf(form),
     'admin.letters.issued',
+  );
+};
+
+const requestBody = (
+  form: FormData,
+  employmentId: string,
+  personId: string,
+): Record<string, string> => {
+  const addressee = optionalText(form, 'addressee');
+  const purpose = optionalText(form, 'purpose');
+  return {
+    letterTemplateId: text(form, 'letterTemplateId'),
+    employmentId,
+    personId,
+    locale: text(form, 'locale') === 'ar' ? 'ar' : 'en',
+    ...(addressee === undefined ? {} : { addressee }),
+    ...(purpose === undefined ? {} : { purpose }),
+  };
+};
+
+/**
+ * HR issues a letter nobody asked for in the app (owner, 13 Dec 2026: "+ Issue a letter"). It is
+ * the Letters API's own request on the employee's behalf, then the issue: a letter type that needs
+ * approval waits for an approver like any other request, and the API checks every step.
+ */
+export const issueNewLetter = async (form: FormData): Promise<void> => {
+  const back = backOf(form);
+  const employmentId = segment(form, 'employmentId');
+  const job = await apiRead<{ readonly employment?: { readonly personId?: string } }>(
+    `/employments/${employmentId}`,
+  );
+  const personId = job?.employment?.personId;
+  if (personId === undefined) return refuse(back, 'admin.letters.problem.employee');
+  const requested = await apiSend<{ readonly letterRequestId: string; readonly status: string }>(
+    'POST',
+    '/letters/requests',
+    requestBody(form, employmentId, personId),
+  );
+  if (requested.kind !== 'ok' || requested.value === undefined) {
+    return finish(requested, back, 'admin.letters.issued');
+  }
+  if (requested.value.status === 'pending_approval') {
+    return finish(requested, back, 'admin.letters.waitsApproval', lettersHome(form));
+  }
+  return finish(
+    await apiSend('POST', `/letters/requests/${requested.value.letterRequestId}/issue`, {}),
+    back,
+    'admin.letters.issued',
+    `/letters?view=issued&lang=${optionalText(form, 'lang') ?? 'en'}`,
   );
 };

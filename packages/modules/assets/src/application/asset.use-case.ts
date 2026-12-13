@@ -31,6 +31,7 @@ export interface RegisterAssetCommand extends Command {
   readonly commandName: 'assets.register-asset';
   readonly assetCategoryId: string;
   readonly assetTag: string;
+  readonly mobileNumber?: string;
   readonly serialNumber?: string;
   readonly description?: string;
   readonly locationNote?: string;
@@ -138,6 +139,7 @@ export interface AmendAssetCommand extends Command {
   readonly commandName: 'assets.amend-asset';
   readonly assetId: string;
   readonly expectedVersion: number;
+  readonly mobileNumber?: string;
   readonly serialNumber?: string;
   readonly description?: string;
   readonly locationNote?: string;

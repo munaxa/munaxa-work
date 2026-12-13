@@ -67,6 +67,7 @@
       "returnedOn": "Returned",
       "sequence": "Order",
       "serialNumber": "Serial number",
+      "mobileNumber": "Mobile number",
       "status": "Status",
       "version": "Version"
     },
@@ -101,6 +102,7 @@
       "asset_tag_missing": "An asset needs a tag.",
       "asset_tag_too_long": "That asset tag is too long.",
       "serial_number_too_long": "That serial number is too long.",
+      "mobile_number_malformed": "That is not a mobile number. Use digits, with + and the country code if you like (for example +962791234567).",
       "description_too_long": "That description is too long.",
       "location_note_too_long": "That location note is too long.",
       "purchase_reference_too_long": "That purchase reference is too long.",

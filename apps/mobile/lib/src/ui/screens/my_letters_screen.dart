@@ -34,12 +34,7 @@ class MyLettersScreen extends StatelessWidget {
     );
   }
 
-  List<Widget> _content(
-    BuildContext context,
-    AppState app,
-    OwnLetters letters,
-    Future<void> Function() reload,
-  ) {
+  List<Widget> _content(BuildContext context, AppState app, OwnLetters letters, Future<void> Function() reload) {
     final s = app.s;
     final type = app.type;
     return [
@@ -75,8 +70,7 @@ class MyLettersScreen extends StatelessWidget {
                         if (letter.purpose != null) Text(letter.purpose!, style: type.small()),
                         Text(
                           [
-                            if (letter.requestedAt != null)
-                              s.askedOn(app.formats.shortDay(letter.requestedAt!)),
+                            if (letter.requestedAt != null) s.askedOn(app.formats.shortDay(letter.requestedAt!)),
                             letter.locale == 'ar' ? 'العربية' : 'English',
                           ].join(' · '),
                           style: type.tiny(),

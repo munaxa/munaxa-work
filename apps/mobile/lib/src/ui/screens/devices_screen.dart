@@ -141,8 +141,7 @@ class _DeviceRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(name, style: type.strong()),
-                  if (device.signedInAt != null)
-                    Text(s.signedInAt(f.dayTime(device.signedInAt!)), style: type.small()),
+                  if (device.signedInAt != null) Text(s.signedInAt(f.dayTime(device.signedInAt!)), style: type.small()),
                   if (device.lastActiveAt != null && !device.current)
                     Text(s.lastUsed(f.dayTime(device.lastActiveAt!)), style: type.small()),
                 ],

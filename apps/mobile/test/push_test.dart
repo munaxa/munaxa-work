@@ -52,12 +52,9 @@ void main() {
     return app;
   }
 
-  FakeBackend withPreferences() =>
-      FakeBackend()..grants = [...FakeBackend().grants, 'identity.preference.manage'];
+  FakeBackend withPreferences() => FakeBackend()..grants = [...FakeBackend().grants, 'identity.preference.manage'];
 
-  testWidgets('registers this phone after sign-in, in the app language, and forgets it at sign-out', (
-    tester,
-  ) async {
+  testWidgets('registers this phone after sign-in, in the app language, and forgets it at sign-out', (tester) async {
     final backend = withPreferences();
     final push = FakePush();
     final app = await pumpApp(tester, backend, push, language: 'ar');
@@ -107,10 +104,7 @@ void main() {
     expect(find.text('Leave request to approve'), findsNothing);
     final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));
     expect(bar.destinations.length, greaterThan(bar.selectedIndex));
-    expect(
-      (bar.destinations[bar.selectedIndex] as NavigationDestination).label,
-      'Team',
-    );
+    expect((bar.destinations[bar.selectedIndex] as NavigationDestination).label, 'Team');
   });
 
   testWidgets('a tapped notification about my own request opens Leave', (tester) async {

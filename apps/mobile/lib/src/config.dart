@@ -16,10 +16,7 @@ class AppConfig {
     workOrigin: httpsOnly(
       const String.fromEnvironment('MUNAXA_WORK_ORIGIN', defaultValue: 'https://work.test.munaxa.com'),
     ),
-    identityIssuer: const String.fromEnvironment(
-      'MUNAXA_IDENTITY_ISSUER',
-      defaultValue: 'https://id.test.munaxa.com',
-    ),
+    identityIssuer: const String.fromEnvironment('MUNAXA_IDENTITY_ISSUER', defaultValue: 'https://id.test.munaxa.com'),
     environmentLabel: const String.fromEnvironment('MUNAXA_ENVIRONMENT_LABEL', defaultValue: 'Testing'),
   );
 

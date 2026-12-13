@@ -12,6 +12,7 @@ import 'balance_sheet.dart';
 import 'claim_detail_sheet.dart';
 import 'claim_sheet.dart';
 import 'leave_detail_sheet.dart';
+import 'request_chooser.dart';
 
 class LeaveData {
   const LeaveData(this.balances, this.types, this.requests, [this.claimTypes = const [], this.claims = const []]);
@@ -95,12 +96,8 @@ class LeaveScreen extends StatelessWidget {
                     width: width,
                     child: CardBox(
                       // Tap for the balance in full (owner ask, 6 Dec 2026).
-                      onTap: () => showBalanceSheet(
-                        context,
-                        balance: balance,
-                        types: data.types,
-                        requests: data.requests,
-                      ),
+                      onTap: () =>
+                          showBalanceSheet(context, balance: balance, types: data.types, requests: data.requests),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -134,13 +131,11 @@ class LeaveScreen extends StatelessWidget {
           },
         ),
       const SizedBox(height: 16),
+      // One "New request" (owner, 13 Dec 2026): leave, hourly leave, overtime, reimbursement.
       FilledButton.icon(
-        onPressed: () async {
-          final sent = await showAskLeaveSheet(context, types: data.types, balances: data.balances);
-          if (sent == true) await reload();
-        },
+        onPressed: () => _newRequest(context, data, reload),
         icon: const Icon(Icons.add),
-        label: Text(s.askForLeave),
+        label: Text(s.newRequest),
       ),
       SectionTitle(s.myRequests),
       if (data.requests.isEmpty)
@@ -169,32 +164,46 @@ class LeaveScreen extends StatelessWidget {
     ];
   }
 
-  /// Overtime and reimbursement, beside leave (owner ask, 2 Dec 2026; Work ADR-0087).
-  List<Widget> _claims(BuildContext context, AppState app, LeaveData data, Future<void> Function() reload) {
-    final s = app.s;
-    Future<void> ask(String kind) async {
+  /// The kinds this person can ask for: leave in days or hours when the company has such types,
+  /// and each claim kind the company offers.
+  static Set<RequestKind> _offered(LeaveData data) => {
+    if (data.types.any((t) => t.unit != 'hours') || data.claimTypes.any((t) => t.kind == 'remote_work'))
+      RequestKind.leave,
+    if (data.types.any((t) => t.unit == 'hours')) RequestKind.hourlyLeave,
+    if (data.claimTypes.any((t) => t.kind == 'overtime')) RequestKind.overtime,
+    if (data.claimTypes.any((t) => t.kind == 'expense')) RequestKind.reimbursement,
+  };
+
+  Future<void> _newRequest(BuildContext context, LeaveData data, Future<void> Function() reload) async {
+    Future<void> claim(String kind) async {
       final sent = await showClaimSheet(context, kind: kind, types: data.claimTypes);
       if (sent == true) await reload();
     }
 
+    final kind = await showRequestChooser(context, offered: _offered(data));
+    if (kind == null || !context.mounted) return;
+    switch (kind) {
+      case RequestKind.leave || RequestKind.hourlyLeave:
+        final hasHome = data.claimTypes.any((t) => t.kind == 'remote_work');
+        final sent = await showAskLeaveSheet(
+          context,
+          types: data.types,
+          balances: data.balances,
+          hourly: kind == RequestKind.hourlyLeave,
+          onWorkFromHome: kind == RequestKind.leave && hasHome ? () => claim('remote_work') : null,
+        );
+        if (sent == true) await reload();
+      case RequestKind.overtime:
+        await claim('overtime');
+      case RequestKind.reimbursement:
+        await claim('expense');
+    }
+  }
+
+  /// My overtime, reimbursements and days at home (owner ask, 2 Dec 2026; Work ADR-0087).
+  List<Widget> _claims(BuildContext context, AppState app, LeaveData data, Future<void> Function() reload) {
+    final s = app.s;
     return [
-      const SizedBox(height: 16),
-      Row(
-        children: [
-          for (final (kind, label, icon) in [
-            ('overtime', s.overtime, Icons.more_time),
-            ('expense', s.reimbursement, Icons.receipt_long_outlined),
-            ('remote_work', s.workFromHome, Icons.home_work_outlined),
-          ])
-            if (data.claimTypes.any((t) => t.kind == kind))
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsetsDirectional.only(end: 8),
-                  child: OutlinedButton.icon(onPressed: () => ask(kind), icon: Icon(icon), label: Text(label)),
-                ),
-              ),
-        ],
-      ),
       SectionTitle(s.myClaims),
       if (data.claims.isEmpty)
         CardBox(
@@ -207,11 +216,7 @@ class LeaveScreen extends StatelessWidget {
             children: [
               for (final (i, claim) in data.claims.indexed) ...[
                 if (i > 0) Divider(height: 12, color: Palette.hairline),
-                ClaimRow(
-                  claim: claim,
-                  manager: app.me?.manager,
-                  onTap: () => _openClaim(context, app, claim, reload),
-                ),
+                ClaimRow(claim: claim, manager: app.me?.manager, onTap: () => _openClaim(context, app, claim, reload)),
               ],
             ],
           ),

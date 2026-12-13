@@ -16,7 +16,9 @@
  *
  * **`assets.custody.read` is separate from `assets.asset.read`**, which is why the custody view is not
  * folded into the asset read: a custody row names an employment, and reading the inventory must not
- * imply reading who holds what.
+ * imply reading who holds what. The same grant answers the tenant-wide list of open custody
+ * (`assets.open-custody`, owner 13 Dec 2026), so whoever may see what one person holds may see what
+ * everyone holds now — and nobody else.
  *
  * **Nothing is declared for a capability that does not exist.** There is no `assets.admin`, no
  * `assets.manage`, no `assets.write-all`, no wildcard — and **no permission for transfer,

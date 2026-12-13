@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../api/work_api.dart';
 import '../../theme/theme.dart';
 import '../widgets/common.dart';
+import '../widgets/range_calendar.dart';
 
 /// "Ask HR to fix a punch" (owner, 10 Dec 2026): which day, which punch, the real time and what
 /// happened. Nothing changes until HR approves. Returns `true` when sent.
@@ -25,9 +26,7 @@ Future<bool?> showFixRequestSheet(
 List<String> requestableDays(String today, int days) {
   final start = DateTime.tryParse(today) ?? DateTime.now();
   final first = DateTime.utc(start.year, start.month, start.day);
-  return [
-    for (var i = 0; i <= days; i++) first.subtract(Duration(days: i)).toIso8601String().substring(0, 10),
-  ];
+  return [for (var i = 0; i <= days; i++) first.subtract(Duration(days: i)).toIso8601String().substring(0, 10)];
 }
 
 class _FixRequestSheet extends StatefulWidget {
@@ -101,7 +100,10 @@ class _FixRequestSheetState extends State<_FixRequestSheet> {
               decoration: InputDecoration(labelText: s.whichDay),
               items: [
                 for (final day in _days)
-                  DropdownMenuItem(value: day, child: Text(app.formats.dayLabel(day), style: type.body())),
+                  DropdownMenuItem(
+                    value: day,
+                    child: Text(app.formats.dayLabel(day), style: type.body()),
+                  ),
               ],
               onChanged: (day) => setState(() => _date = day ?? _date),
             ),
@@ -127,10 +129,7 @@ class _FixRequestSheetState extends State<_FixRequestSheet> {
               key: const Key('fix-time'),
               onPressed: _pickTime,
               icon: const Icon(Icons.schedule),
-              label: Text(
-                time == null ? s.realTime : '${s.realTime}: ${time.format(context)}',
-                style: type.body(),
-              ),
+              label: Text(time == null ? s.realTime : '${s.realTime}: ${time.format(context)}', style: type.body()),
             ),
             const SizedBox(height: 16),
             TextField(
@@ -162,9 +161,10 @@ class _FixRequestSheetState extends State<_FixRequestSheet> {
   }
 
   Future<void> _pickTime() async {
-    final picked = await showTimePicker(
-      context: context,
-      initialTime: _time ?? (_clockOut ? const TimeOfDay(hour: 17, minute: 0) : const TimeOfDay(hour: 8, minute: 0)),
+    final picked = await showTimeWheel(
+      context,
+      s: AppScope.read(context).s,
+      initial: _time ?? (_clockOut ? const TimeOfDay(hour: 17, minute: 0) : const TimeOfDay(hour: 8, minute: 0)),
     );
     if (picked != null && mounted) setState(() => _time = picked);
   }

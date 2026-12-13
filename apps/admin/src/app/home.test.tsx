@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { browserCookies, signedIn } from '../test/setup';
 import { translator } from '../shell/locale';
-import { DESTINATIONS, PAGE_BUTTONS, hrefIn, labelOf } from '../shell/navigation';
+import { DESTINATIONS } from '../shell/navigation';
 
 import homePage from './page';
 
@@ -35,41 +35,34 @@ const escaped = (text: string): string =>
     .replaceAll("'", '&#x27;');
 
 describe('the home screen', () => {
-  it('links to every screen the portal has', async () => {
+  it('has no banner and leads to the approvals (owner Home redesign, 13 Dec 2026)', async () => {
     const markup = await render();
 
-    // Attendance's parts are buttons on its own page (owner test 9 Dec), not rail links.
-    const onPage = new Set(PAGE_BUTTONS.map((button) => button.key));
-    for (const destination of DESTINATIONS.filter((entry) => !onPage.has(entry.key))) {
-      const href = escaped(hrefIn(destination.href, 'en'));
-      expect([destination.key, markup.includes(`href="${href}"`)]).toEqual([destination.key, true]);
-      expect([destination.key, markup.includes(escaped(en(labelOf(destination))))]).toEqual([
-        destination.key,
-        true,
-      ]);
-    }
+    expect(markup).toContain('href="/approvals?lang=en"');
+    expect(markup).toContain(escaped(en('admin.home.button.approvals')));
+    expect(markup).not.toContain(escaped(en('admin.home.bannerTitle')));
   });
 
   it('carries the reader’s language into every link', async () => {
     const markup = await render('ar');
 
-    expect(markup).toContain('href="/people?lang=ar"');
-    expect(markup).toContain(ar('admin.nav.people'));
+    expect(markup).toContain('href="/approvals?lang=ar"');
+    expect(markup).toContain(ar('admin.home.button.approvals'));
   });
 
   it('falls back to the reference language rather than failing on an unknown one', async () => {
     const markup = await render('fr');
 
-    expect(markup).toContain('href="/people?lang=en"');
+    expect(markup).toContain('href="/approvals?lang=en"');
   });
 
-  it('offers no set-up step to a reader whose grants are unknown', async () => {
+  it('offers no set-up step and no quick action to a reader whose grants are unknown', async () => {
     // "Get started" lists only the steps the person's role can do (C-2). With no profile there are
     // no grants to show a step for, so the card is absent rather than full of links that refuse.
     const markup = await render();
 
     expect(markup).not.toContain(escaped(en('admin.home.getStarted')));
-    expect(markup).toContain(escaped(en('admin.home.title')));
+    expect(markup).not.toContain(escaped(en('admin.home.quick.title')));
   });
 
   it('shows a reader with no session the way in, not the workspace', async () => {
@@ -136,7 +129,7 @@ describe('the home screen', () => {
 
       const markup = await render();
 
-      expect(markup).toContain('Welcome, Lina Khoury');
+      expect(markup).toContain(', Lina Khoury</h1>');
       expect(markup).toContain('Nour Logistics');
       expect(markup).toContain('href="/organization/setup?lang=en"');
       expect(markup).toContain('href="/people/new?lang=en"');
@@ -145,12 +138,13 @@ describe('the home screen', () => {
     });
 
     it('links only to the screens their role can open', async () => {
-      profile(['people.person.read']);
+      profile(['people.person.read', 'attendance.read']);
 
       const markup = await render();
 
-      expect(markup).toContain('href="/people?lang=en"');
+      expect(markup).toContain('href="/attendance?view=exceptions&amp;lang=en"');
       expect(markup).not.toContain('href="/payroll?lang=en"');
+      expect(markup).not.toContain('href="/employment/new?lang=en"');
     });
 
     /** The redesign's "Needs your decision": the reader's own queue, each item opening its page. */

@@ -2,10 +2,10 @@ import type { ContractView } from '@work/employment/contracts';
 import type { PersonProfileView } from '@work/people/contracts';
 
 import { codeLabel, headingOf, personCells, personColumns, reportTitle, sheetTitle } from './cells';
-import { profilesOf } from './people-reports';
+import { profilesOf, type PeopleRead } from './people-reports';
 import type { ReportRequest } from './request';
 import { daysBetween } from './request';
-import { allPages, must, scoped, workforceFor, type Employee } from './sources';
+import { allPages, must, scoped, workforceFor, type Employee, type Workforce } from './sources';
 import type { Sheet } from './xlsx';
 
 /**
@@ -22,7 +22,7 @@ interface DocumentRow {
   readonly expiryDate?: { readonly gregorian: string };
 }
 
-interface ComingRow {
+export interface ComingRow {
   readonly employee: Employee;
   readonly what: string;
   readonly detail: string;
@@ -102,10 +102,18 @@ const documentRows = (w: Window, documents: readonly DocumentRow[]): ComingRow[]
   });
 };
 
-export const comingDates = async (request: ReportRequest): Promise<Sheet[]> => {
-  const { t, from, to } = request;
+/** Probation and contract ends and expiring documents in the window, also for Home. */
+export const comingRows = async (
+  request: ReportRequest,
+  shared?: PeopleRead,
+): Promise<{
+  readonly workforce: Workforce;
+  readonly rows: readonly ComingRow[];
+  readonly complete: boolean;
+}> => {
+  const { from, to } = request;
   const [workforce, exported] = await Promise.all([
-    workforceFor(request, from),
+    shared?.workforce ?? workforceFor(request, from),
     must<{ readonly contracts: readonly ContractView[] }>(`/employments/export?asOf=${from}`),
   ]);
   const people = scoped(workforce).filter((employee) => employee.status !== 'ended');
@@ -114,8 +122,8 @@ export const comingDates = async (request: ReportRequest): Promise<Sheet[]> => {
     byEmployment: new Map(people.map((p) => [p.employmentId, p])),
     byPerson: new Map(people.map((p) => [p.personId, p])),
   };
-  const [{ profiles }, documents] = await Promise.all([
-    profilesOf(people),
+  const [profiles, documents] = await Promise.all([
+    shared?.profiles ?? profilesOf(people).then((read) => read.profiles),
     allPages<DocumentRow>(`/documents?expiringOnOrBefore=${to}`, { required: false }),
   ]);
   const identifiersSeen = [...profiles.values()].some((p) => p.identifiers !== undefined);
@@ -130,6 +138,12 @@ export const comingDates = async (request: ReportRequest): Promise<Sheet[]> => {
   );
 
   const complete = identifiersSeen && documents !== undefined;
+  return { workforce, rows, complete };
+};
+
+export const comingDates = async (request: ReportRequest): Promise<Sheet[]> => {
+  const { t } = request;
+  const { workforce, rows, complete } = await comingRows(request);
   return [
     {
       name: sheetTitle(t, 'comingDates'),

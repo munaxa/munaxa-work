@@ -19,6 +19,7 @@ import {
   readAssetCustodyHandler,
   readCustodySummaryHandler,
   readEmploymentCustodyHandler,
+  readOpenCustodyHandler,
 } from './custody-queries.js';
 import { readEmploymentClearanceHandler } from './clearance-queries.js';
 import { ALL_ASSETS_PERMISSIONS, AssetsPermissions } from './assets-permissions.js';
@@ -83,6 +84,7 @@ const queriesOf = (dependencies: AssetsDependencies): readonly QueryHandler<Quer
 
     readAssetCustodyHandler(dependencies),
     readEmploymentCustodyHandler(dependencies),
+    readOpenCustodyHandler(dependencies),
     readCustodySummaryHandler(dependencies),
     readEmploymentClearanceHandler(dependencies),
   ] as readonly QueryHandler<Query, unknown>[];

@@ -38,6 +38,15 @@ export const WORK_ROLES_LIMITER = Symbol('WORK_ROLES_LIMITER');
  * administrator cannot use up the budget Identity gives Work's address for everybody.
  */
 export const WORK_ROLE_CALLS_PER_MINUTE = 60;
+/**
+ * Role READS one person may make in a minute, on their own budget (review 13 Dec L-1): the Users
+ * and roles page reads the roles of every member on a page (25) at each load, so reads on the
+ * change budget used it up in two or three loads and then refused the next real give or take.
+ */
+export const WORK_ROLE_READS_PER_MINUTE = 300;
+
+/** Which budget a call spends: a role read, or anything else (changes, logins, invitations). */
+export type RoleCallBudget = 'read' | 'change';
 const WINDOW_MS = 60_000;
 
 export interface WorkRolesLimiter {
@@ -74,7 +83,11 @@ const bearerOf = (request: Request): string => {
 };
 
 /** The administrator's call: their token and correlation id, once their share of the limit allows. */
-export const roleCallFor = (request: Request, limiter: WorkRolesLimiter = SHARED): WorkRoleCall => {
+export const roleCallFor = (
+  request: Request,
+  limiter: WorkRolesLimiter = SHARED,
+  budget: RoleCallBudget = 'change',
+): WorkRoleCall => {
   const bearer = bearerOf(request);
   const context = currentContext();
   const who =
@@ -82,8 +95,8 @@ export const roleCallFor = (request: Request, limiter: WorkRolesLimiter = SHARED
       ? `${context.tenantId}:${context.actor}`
       : 'anonymous';
   const decision = limiter.store.hit(
-    `work-roles:${who}`,
-    WORK_ROLE_CALLS_PER_MINUTE,
+    budget === 'read' ? `work-roles-read:${who}` : `work-roles:${who}`,
+    budget === 'read' ? WORK_ROLE_READS_PER_MINUTE : WORK_ROLE_CALLS_PER_MINUTE,
     WINDOW_MS,
     limiter.now(),
   );

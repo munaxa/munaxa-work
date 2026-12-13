@@ -100,7 +100,7 @@ describe('the navigation map', () => {
       '/attendance/work-sites',
       '/leave/setup',
       '/payroll/expenses',
-      '/organization/setup',
+      '/organization',
     ])
       expect([href, hrefs.includes(href)]).toEqual([href, true]);
   });
@@ -244,11 +244,22 @@ describe('the permission behind each screen', () => {
   });
 
   it('puts the setup of Leave, Pay and claims under Settings (owner, 13 Dec 2026)', () => {
-    const menu = navigationFor(['leave.policy.manage', 'payroll.manage']);
+    const menu = navigationFor([
+      'leave.policy.manage',
+      'payroll.manage',
+      'letter.template.read',
+      'assets.category.read',
+    ]);
     const settings = menu.find((section) => section.key === 'settings');
 
     expect(settings?.destinations.map((entry) => entry.key)).toEqual(
-      expect.arrayContaining(['leaveSettings', 'paySetup', 'claimTypes']),
+      expect.arrayContaining([
+        'leaveSettings',
+        'paySetup',
+        'claimTypes',
+        'letterTypes',
+        'assetKinds',
+      ]),
     );
   });
 
@@ -288,8 +299,8 @@ describe('the current screen', () => {
     expect(current('/attendance', 'days')).toBe('attendance');
     expect(current('/attendance/work-sites')).toBe('attendance');
     expect(current('/attendance/days/0190/2026-12-06')).toBe('attendance');
-    // Organisation is a button on Company structure now (owner test 10 Dec 2026), not a menu line.
-    expect(current('/organization')).toBeUndefined();
+    // Company structure is the org chart page with its own menu (owner, 13 Dec 2026).
+    expect(current('/organization')).toBe('organizationSetup');
     expect(current('/organization/setup')).toBe('organizationSetup');
     expect(current('/payroll/expenses')).toBe('expenseClaims');
     expect(current('/leave/requests/0190')).toBe('leave');

@@ -81,10 +81,9 @@ describe('the approvals route', () => {
     const markup = await queue();
 
     expect(markup).toContain('REQUISITION-APPROVAL');
-    expect(markup).toContain('recruitment.requisition');
     expect(markup).toContain('317');
-    expect(markup).toContain('42');
-    expect(markup).toContain(en('workflow.vocabulary.serviceLevelState.overdue'));
+    expect(markup).toContain(en('admin.queue.board.late'));
+    expect(markup).not.toContain('Petra');
     expect(markup).toContain('dir="ltr"');
   });
 

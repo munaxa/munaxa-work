@@ -35,6 +35,8 @@ export interface AssetCategoryView {
   readonly name: LocalizedTextView;
   readonly sequence: number;
   readonly active: boolean;
+  /** Items of this kind carry a mobile number (SIM cards). */
+  readonly hasMobileNumber: boolean;
   readonly version: number;
 }
 
@@ -54,6 +56,8 @@ export interface AssetView {
   readonly assetCategoryId: string;
   readonly assetTag: string;
   readonly serialNumber?: string;
+  /** A SIM card's number, digits with an optional leading `+`. */
+  readonly mobileNumber?: string;
   readonly description?: string;
   readonly locationNote?: string;
   readonly purchaseReference?: string;

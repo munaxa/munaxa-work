@@ -78,6 +78,8 @@ export const SCREEN_PERMISSIONS: Readonly<Record<string, string | readonly strin
   leaveSetup: ['leave.policy.manage', 'leave.policy.publish', 'leave.entitlement.manage'],
   leaveSettings: ['leave.policy.manage', 'leave.policy.publish', 'leave.entitlement.manage'],
   claimTypes: 'leave.policy.manage',
+  letterTypes: 'letter.template.read',
+  assetKinds: 'assets.category.read',
   payroll: 'payroll.read',
   payRuns: 'payroll.read',
   payPeriods: 'payroll.read',
@@ -89,7 +91,10 @@ export const SCREEN_PERMISSIONS: Readonly<Record<string, string | readonly strin
   loans: 'loans.loan.read',
   // Owner, 8 Dec 2026: HR writes announcements for the app and the employee website.
   announcements: 'announcements.announcement.manage',
+  // Settings > Company structure (owner, 13 Dec 2026): the org chart and its list pages, read by
+  // anybody who may read the structure, changed by the holders of each manage permission.
   organizationSetup: [
+    'organization.hierarchy.read',
     'organization.tenant-settings.manage',
     'organization.unit-type.manage',
     'organization.unit.manage',
@@ -97,9 +102,9 @@ export const SCREEN_PERMISSIONS: Readonly<Record<string, string | readonly strin
     'organization.position.manage',
     'organization.calendar.manage',
   ],
-  workflow: 'workflow.definition.read',
-  // Who decides for an approver who is away (owner ask, 6 Dec 2026): HR manager and admin.
-  approverStandIns: 'identity.approval-cover.manage',
+  // Settings > Approval workflows (owner, 13 Dec 2026): every approval and its steps, with
+  // approvers' stand-ins as a tab, so whoever keeps either sees the page.
+  workflow: ['workflow.definition.read', 'leave.policy.publish', 'identity.approval-cover.manage'],
   // Who may do what: Identity's roles, given and taken by a member administrator (#67).
   access: 'identity.membership.manage',
   // Who read what and who changed what (M-8). Each section is behind its own module's permission,
@@ -194,14 +199,15 @@ export const NAVIGATION: readonly NavigationSection[] = [
     // *configuration* of approval processes; the approvals somebody answers are at the top.
     key: 'settings',
     destinations: [
-      screen('organizationSetup', '/organization/setup'),
+      screen('organizationSetup', '/organization'),
       screen('workflow'),
-      screen('approverStandIns', '/leave/stand-ins'),
       // Owner, 13 Dec 2026: the setup of Leave, Pay and claims lives under Settings, each with a
       // shortcut button on its own page.
       screen('leaveSettings', '/leave?view=types', { setup: true }),
       screen('paySetup', '/payroll?view=setup', { setup: true }),
       screen('claimTypes', '/payroll/expenses?view=types', { setup: true }),
+      screen('letterTypes', '/letters?view=types', { setup: true }),
+      screen('assetKinds', '/assets?view=kinds', { setup: true }),
       screen('access'),
       screen('audit'),
     ],

@@ -30,6 +30,9 @@ export interface AnnouncementFormLabels {
   readonly schedule: string;
   readonly phone: string;
   readonly phoneHint: string;
+  readonly phoneScreen: string;
+  readonly phoneFrom: string;
+  readonly stepWhat: string;
 }
 
 export interface AnnouncementFormValues {
@@ -178,26 +181,96 @@ export const Targets = ({
     </div>
   );
 
+interface Words {
+  readonly en: string;
+  readonly ar: string;
+}
+
+const Megaphone = (): ReactNode => (
+  <span
+    aria-hidden
+    className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#F7EEF2] text-2xl text-[#6E1E43]"
+  >
+    📣
+  </span>
+);
+
+/**
+ * The opened announcement exactly as the Work app draws it (owner, 13 Dec 2026: "only show the
+ * opened mobile"): the "Announcement" page, the megaphone, the English title above the Arabic one,
+ * "HR · date", then the English text above the Arabic text.
+ */
 export const PhonePreview = ({
   labels,
   title,
   body,
+  when,
 }: {
   readonly labels: AnnouncementFormLabels;
-  readonly title: string;
-  readonly body: string;
+  readonly title: Words;
+  readonly body: Words;
+  readonly when: string;
 }): ReactNode => (
   <aside className="flex flex-col gap-2 text-sm">
     <span className="font-medium text-muted-foreground">{labels.phone}</span>
-    <div className="rounded-3xl bg-gradient-to-b from-[#4a2340] to-[#1f2a44] p-4">
-      <div className="rounded-2xl bg-white/90 p-3 text-[#1b1b1b]">
-        <div className="text-xs text-[#555]">Munaxa Work</div>
-        <div className="font-semibold">{title === '' ? '…' : title}</div>
-        <div className="line-clamp-3 text-xs">{body.replace(/\s+/g, ' ').slice(0, 160)}</div>
+    <div className="overflow-hidden rounded-[2rem] border-[6px] border-[#111] bg-[#F6F4F5] shadow-lg">
+      <div className="flex items-center gap-3 bg-[#3B0D22] px-4 pb-4 pt-3 text-white">
+        <span aria-hidden>‹</span>
+        <span className="text-base font-semibold">{labels.phoneScreen}</span>
+      </div>
+      <div className="flex min-h-[26rem] flex-col gap-3 p-4 text-[#1A1A1F]">
+        <Megaphone />
+        {title.en === '' && title.ar === '' ? (
+          <div className="text-lg font-semibold text-[#5F5A63]">…</div>
+        ) : null}
+        {title.en === '' ? null : (
+          <div className="text-lg font-semibold" dir="ltr" lang="en">
+            {title.en}
+          </div>
+        )}
+        {title.ar === '' ? null : (
+          <div className="text-lg font-semibold" dir="rtl" lang="ar">
+            {title.ar}
+          </div>
+        )}
+        <div className="text-xs text-[#5F5A63]">
+          {labels.phoneFrom} · {when}
+        </div>
+        {body.en === '' ? null : (
+          <p className="whitespace-pre-wrap text-sm" dir="ltr" lang="en">
+            {body.en}
+          </p>
+        )}
+        {body.ar === '' ? null : (
+          <p className="whitespace-pre-wrap text-sm" dir="rtl" lang="ar">
+            {body.ar}
+          </p>
+        )}
       </div>
     </div>
     <span className="text-xs text-muted-foreground">{labels.phoneHint}</span>
   </aside>
+);
+
+/** One numbered step of the writer: 1 What it says, 2 Who gets it, 3 When. */
+export const Step = ({
+  number,
+  title,
+  children,
+}: {
+  readonly number: number;
+  readonly title: string;
+  readonly children: ReactNode;
+}): ReactNode => (
+  <section className="flex flex-col gap-3 border-t border-border pt-5 first:border-t-0 first:pt-0">
+    <h2 className="flex items-center gap-2 text-base font-semibold">
+      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#5b1a2b] text-xs text-white">
+        {number}
+      </span>
+      {title}
+    </h2>
+    {children}
+  </section>
 );
 
 export const When = ({
@@ -214,7 +287,7 @@ export const When = ({
   readonly onAt: (value: string) => void;
 }): ReactNode => (
   <fieldset className="flex flex-col gap-2">
-    <legend className="mb-2 text-sm font-medium">{labels.when}</legend>
+    <legend className="sr-only">{labels.when}</legend>
     <Chips
       name="when"
       value={later ? 'later' : 'now'}

@@ -30,15 +30,14 @@ Future<void> openAnnouncement(BuildContext context, Announcement announcement) a
   final app = AppScope.read(context);
   await _markRead(app, announcement);
   if (!context.mounted) return;
-  await Navigator.of(context).push(
-    MaterialPageRoute<void>(builder: (_) => AnnouncementScreen(announcement: announcement.opened())),
-  );
+  await Navigator.of(
+    context,
+  ).push(MaterialPageRoute<void>(builder: (_) => AnnouncementScreen(announcement: announcement.opened())));
 }
 
 /// Opens the list: every announcement, or only the unread ones (from the bell).
-Future<void> openAnnouncements(BuildContext context, {bool unreadOnly = false}) => Navigator.of(
-  context,
-).push(MaterialPageRoute<void>(builder: (_) => AnnouncementsScreen(unreadOnly: unreadOnly)));
+Future<void> openAnnouncements(BuildContext context, {bool unreadOnly = false}) =>
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => AnnouncementsScreen(unreadOnly: unreadOnly)));
 
 /// The red dot of an unread announcement.
 class UnreadDot extends StatelessWidget {
@@ -140,8 +139,7 @@ class AnnouncementBodies extends StatelessWidget {
       children: [
         for (final (index, part) in parts.indexed) ...[
           if (index > 0) Divider(height: 24, color: Palette.hairline),
-          if (withTitles && index > 0 && part.title.isNotEmpty)
-            _directed(part, Text(part.title, style: type.strong())),
+          if (withTitles && index > 0 && part.title.isNotEmpty) _directed(part, Text(part.title, style: type.strong())),
           _directed(part, SelectableText(part.body, style: type.body())),
         ],
       ],
@@ -369,9 +367,9 @@ class AnnouncementsScreen extends StatelessWidget {
               StatusPanel(message: s.noNewAnnouncements, icon: Icons.campaign_outlined),
               Center(
                 child: TextButton(
-                  onPressed: () => Navigator.of(context).pushReplacement(
-                    MaterialPageRoute<void>(builder: (_) => const AnnouncementsScreen()),
-                  ),
+                  onPressed: () => Navigator.of(
+                    context,
+                  ).pushReplacement(MaterialPageRoute<void>(builder: (_) => const AnnouncementsScreen())),
                   child: Text(s.allAnnouncements),
                 ),
               ),

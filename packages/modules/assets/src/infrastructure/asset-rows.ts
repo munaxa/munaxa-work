@@ -24,10 +24,11 @@ import { asNumber, civilDateColumn, orNull, orUndefined, type RowValues } from '
  * interface a description of the query rather than a hope about the table.
  */
 
-export const ASSET_CATEGORY_COLUMNS = `id, tenant_id, code, name, sequence, active, version`;
+export const ASSET_CATEGORY_COLUMNS = `id, tenant_id, code, name, sequence, active, has_mobile_number,
+  version`;
 
 export const ASSET_COLUMNS = `id, tenant_id, asset_category_id, asset_tag, serial_number,
-  description, location_note, purchase_reference, status, version`;
+  mobile_number, description, location_note, purchase_reference, status, version`;
 
 export interface AssetCategoryRow {
   readonly id: string;
@@ -35,6 +36,7 @@ export interface AssetCategoryRow {
   readonly name: LocalizedName;
   readonly sequence: number | string;
   readonly active: boolean;
+  readonly has_mobile_number: boolean;
   readonly version: number | string;
 }
 
@@ -44,6 +46,7 @@ export const assetCategoryState = (row: AssetCategoryRow): AssetCategoryState =>
   name: row.name,
   sequence: asNumber(row.sequence),
   active: row.active,
+  hasMobileNumber: row.has_mobile_number,
   version: asNumber(row.version),
 });
 
@@ -54,6 +57,7 @@ export const assetCategoryValues = (state: AssetCategoryState, tenantId: string)
   name: JSON.stringify(state.name),
   sequence: state.sequence,
   active: state.active,
+  has_mobile_number: state.hasMobileNumber,
 });
 
 export interface AssetRow {
@@ -61,6 +65,7 @@ export interface AssetRow {
   readonly asset_category_id: string;
   readonly asset_tag: string;
   readonly serial_number: string | null;
+  readonly mobile_number: string | null;
   readonly description: string | null;
   readonly location_note: string | null;
   readonly purchase_reference: string | null;
@@ -77,6 +82,9 @@ export const assetState = (row: AssetRow): AssetState => ({
   ...(orUndefined(row.serial_number) === undefined
     ? {}
     : { serialNumber: row.serial_number as string }),
+  ...(orUndefined(row.mobile_number) === undefined
+    ? {}
+    : { mobileNumber: row.mobile_number as string }),
   ...(orUndefined(row.description) === undefined ? {} : { description: row.description as string }),
   ...(orUndefined(row.location_note) === undefined
     ? {}
@@ -92,6 +100,7 @@ export const assetValues = (state: AssetState, tenantId: string): RowValues => (
   asset_category_id: state.assetCategoryId,
   asset_tag: state.assetTag,
   serial_number: orNull(state.serialNumber),
+  mobile_number: orNull(state.mobileNumber),
   description: orNull(state.description),
   location_note: orNull(state.locationNote),
   purchase_reference: orNull(state.purchaseReference),

@@ -50,12 +50,7 @@ class NoPush implements PushService {
 
 /// The Firebase settings of this build, from `--dart-define` (never a committed file).
 class FirebaseSettings {
-  const FirebaseSettings({
-    required this.apiKey,
-    required this.appId,
-    required this.senderId,
-    required this.projectId,
-  });
+  const FirebaseSettings({required this.apiKey, required this.appId, required this.senderId, required this.projectId});
 
   static const FirebaseSettings fromEnvironment = FirebaseSettings(
     apiKey: String.fromEnvironment('FIREBASE_API_KEY'),
@@ -72,8 +67,7 @@ class FirebaseSettings {
   bool get complete => apiKey.isNotEmpty && appId.isNotEmpty && senderId.isNotEmpty && projectId.isNotEmpty;
 }
 
-PushService pushServiceFor(FirebaseSettings settings) =>
-    settings.complete ? FirebasePush(settings) : const NoPush();
+PushService pushServiceFor(FirebaseSettings settings) => settings.complete ? FirebasePush(settings) : const NoPush();
 
 class FirebasePush implements PushService {
   FirebasePush(this.settings);

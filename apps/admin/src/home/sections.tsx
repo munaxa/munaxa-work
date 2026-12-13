@@ -36,7 +36,7 @@ export interface HomeData {
   readonly payroll: PayrollDashboardView | undefined;
 }
 
-const DECISIONS_SHOWN = 5;
+const DECISIONS_SHOWN = 4;
 
 export const loadHome = async (
   profile: SessionProfile | undefined,
@@ -66,13 +66,7 @@ export const fill = (template: string, values: Readonly<Record<string, number>>)
  * right now · …"). Built only from what was read: a figure that was not answered is left out of the
  * sentence rather than said as zero.
  */
-export const Summary = ({
-  t,
-  data,
-}: {
-  readonly t: Translate;
-  readonly data: HomeData;
-}): ReactNode => {
+export const summaryText = (t: Translate, data: HomeData): string | undefined => {
   const parts: string[] = [];
   if (data.attendance !== undefined) {
     parts.push(
@@ -86,8 +80,18 @@ export const Summary = ({
   }
   if (data.pending !== undefined && data.pending.total > 0)
     parts.push(fill(t('admin.home.summary.waiting'), { waiting: data.pending.total }));
-  if (parts.length === 0) return null;
-  return <p className="text-sm text-muted-foreground">{parts.join(' · ')}</p>;
+  return parts.length === 0 ? undefined : parts.join(' · ');
+};
+
+export const Summary = ({
+  t,
+  data,
+}: {
+  readonly t: Translate;
+  readonly data: HomeData;
+}): ReactNode => {
+  const text = summaryText(t, data);
+  return text === undefined ? null : <p className="text-sm text-muted-foreground">{text}</p>;
 };
 
 /** What is waiting for the reader's decision, newest work first, each opening its own page. */

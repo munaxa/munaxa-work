@@ -86,9 +86,7 @@ class RequestTimeline extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (var i = 0; i < items.length; i++) _TimelineRow(item: items[i], last: i == items.length - 1),
-      ],
+      children: [for (var i = 0; i < items.length; i++) _TimelineRow(item: items[i], last: i == items.length - 1)],
     );
   }
 }

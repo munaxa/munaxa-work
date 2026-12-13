@@ -180,9 +180,8 @@ LeaveBalance? balanceFor(List<LeaveBalance> all, String leaveTypeId, String day)
   final ofType = all.where((b) => b.leaveTypeId == leaveTypeId).toList();
   if (ofType.isEmpty) return null;
   for (final b in ofType) {
-    final holds = b.leaveYearStart.isNotEmpty &&
-        b.leaveYearStart.compareTo(day) <= 0 &&
-        day.compareTo(b.leaveYearEnd) <= 0;
+    final holds =
+        b.leaveYearStart.isNotEmpty && b.leaveYearStart.compareTo(day) <= 0 && day.compareTo(b.leaveYearEnd) <= 0;
     if (holds) return b;
   }
   final started = ofType.where((b) => b.leaveYearStart.compareTo(day) <= 0).toList()
@@ -295,8 +294,7 @@ class LeaveRequest {
 
   /// Approved leave the employee can still cancel because they came to work (owner, 8 Dec 2026):
   /// until its last day. A day already past is HR's to cancel, after checking attendance.
-  bool canCancelApproved(String today) =>
-      state == 'approved' && fromDate.compareTo(today) >= 0;
+  bool canCancelApproved(String today) => state == 'approved' && fromDate.compareTo(today) >= 0;
 }
 
 /// One approval step's answer on the employee's own request: which step, approved or rejected, when.
@@ -365,8 +363,7 @@ class Payslip {
 
   factory Payslip.from(Object? json, [String language = 'en']) {
     final map = _map(json);
-    List<PayslipLine> lines(Object? value) =>
-        _items(value).map((line) => PayslipLine.from(line, language)).toList();
+    List<PayslipLine> lines(Object? value) => _items(value).map((line) => PayslipLine.from(line, language)).toList();
     return Payslip(
       id: _string(map['payrollResultId']),
       periodStart: _string(map['periodStart']),
@@ -522,8 +519,7 @@ class Punch {
 class MissedPunch {
   const MissedPunch({required this.date, required this.kind});
 
-  factory MissedPunch.from(Json map) =>
-      MissedPunch(date: _string(map['attendanceDate']), kind: _string(map['kind']));
+  factory MissedPunch.from(Json map) => MissedPunch(date: _string(map['attendanceDate']), kind: _string(map['kind']));
 
   /// The civil date, `YYYY-MM-DD`.
   final String date;
@@ -601,9 +597,7 @@ class MyAttendance {
       linked: map['linked'] == true,
       today: _string(map['today']),
       days: days is List ? days.whereType<Map<String, Object?>>().map(AttendanceDay.from).toList() : const [],
-      punches: punches is List
-          ? punches.whereType<Map<String, Object?>>().map(Punch.from).toList()
-          : const [],
+      punches: punches is List ? punches.whereType<Map<String, Object?>>().map(Punch.from).toList() : const [],
       locationRequired: map['locationRequired'] == true,
       workFromHomeToday: map['workFromHomeToday'] == true,
       missedPunches: missed is List
@@ -634,8 +628,7 @@ class MyAttendance {
 
   /// Missed punches the employee has not asked HR about yet (owner test, 13 Dec 2026: once asked,
   /// the alert, the button and the bell stop asking again).
-  List<MissedPunch> get unasked =>
-      missedPunches.where((one) => !asked(one.date, clockOut: one.clockOut)).toList();
+  List<MissedPunch> get unasked => missedPunches.where((one) => !asked(one.date, clockOut: one.clockOut)).toList();
 
   /// Every missed punch already has a request waiting for HR.
   bool get allMissedAsked => missedPunches.isNotEmpty && unasked.isEmpty;
@@ -854,12 +847,7 @@ class OwnProfile {
 
 /// A letter HR lets employees ask for, such as a salary certificate.
 class LetterType {
-  const LetterType({
-    required this.id,
-    required this.name,
-    required this.category,
-    this.needsApproval = false,
-  });
+  const LetterType({required this.id, required this.name, required this.category, this.needsApproval = false});
 
   factory LetterType.from(Json map) => LetterType(
     id: _string(map['letterTemplateId']),
@@ -907,8 +895,7 @@ class LetterRequest {
   final DateTime? issuedAt;
 
   bool get waiting => status == 'requested' || status == 'pending_approval';
-  bool get preparing =>
-      status == 'approved' || status == 'generating' || status == 'generated' || status == 'failed';
+  bool get preparing => status == 'approved' || status == 'generating' || status == 'generated' || status == 'failed';
   bool get ready => status == 'issued';
   bool get declined => status == 'rejected';
   bool get ended => status == 'cancelled' || status == 'superseded';
@@ -988,8 +975,7 @@ class ClaimType {
     );
   }
 
-  static List<ClaimType> list(Object? json) =>
-      _items(json).map(ClaimType.from).toList();
+  static List<ClaimType> list(Object? json) => _items(json).map(ClaimType.from).toList();
 
   final String id;
 
@@ -1074,8 +1060,7 @@ class Claim {
     );
   }
 
-  static List<Claim> list(Object? json) =>
-      _items(json).map(Claim.from).toList();
+  static List<Claim> list(Object? json) => _items(json).map(Claim.from).toList();
 
   final String id;
   final String employmentId;
@@ -1132,24 +1117,15 @@ Money moneyFromMinor(Object? json) {
   final exponent = _int(map['currencyExponent']);
   final currency = _string(map['currencyCode']);
   final negative = minor.startsWith('-');
-  final digits = (negative ? minor.substring(1) : minor).padLeft(
-    exponent + 1,
-    '0',
-  );
+  final digits = (negative ? minor.substring(1) : minor).padLeft(exponent + 1, '0');
   final whole = digits.substring(0, digits.length - exponent);
-  final text = exponent == 0
-      ? whole
-      : '$whole.${digits.substring(digits.length - exponent)}';
+  final text = exponent == 0 ? whole : '$whole.${digits.substring(digits.length - exponent)}';
   return Money(amount: negative ? '-$text' : text, currency: currency);
 }
 
 /// One month of a loan's schedule: taken by a finalized payroll, or still due.
 class LoanMonth {
-  const LoanMonth({
-    required this.period,
-    required this.amount,
-    required this.taken,
-  });
+  const LoanMonth({required this.period, required this.amount, required this.taken});
 
   final String period;
   final Money amount;
@@ -1172,15 +1148,9 @@ class OwnLoan {
   });
 
   factory OwnLoan.from(Json map) {
-    List<LoanMonth> months(Object? value, bool taken) => _items(value)
-        .map(
-          (m) => LoanMonth(
-            period: _string(m['period']),
-            amount: moneyFromMinor(m['amount']),
-            taken: taken,
-          ),
-        )
-        .toList();
+    List<LoanMonth> months(Object? value, bool taken) => _items(
+      value,
+    ).map((m) => LoanMonth(period: _string(m['period']), amount: moneyFromMinor(m['amount']), taken: taken)).toList();
     final known = map['repaymentsKnown'] == true;
     return OwnLoan(
       id: _string(map['loanId']),
@@ -1192,15 +1162,11 @@ class OwnLoan {
       repaymentsKnown: known,
       repaid: known ? moneyFromMinor(map['repaid']) : null,
       remaining: known ? moneyFromMinor(map['remaining']) : null,
-      months: [
-        ...months(map['repayments'], true),
-        ...months(map['upcoming'], false),
-      ],
+      months: [...months(map['repayments'], true), ...months(map['upcoming'], false)],
     );
   }
 
-  static List<OwnLoan> list(Object? json) =>
-      _items(json).map(OwnLoan.from).toList();
+  static List<OwnLoan> list(Object? json) => _items(json).map(OwnLoan.from).toList();
 
   final String id;
 

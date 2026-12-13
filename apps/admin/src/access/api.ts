@@ -175,3 +175,27 @@ export const loadRoleCatalogue = async (): Promise<readonly WorkRole[]> => {
   const answer = await apiOutcome<{ readonly roles: readonly WorkRole[] }>('/identity/work-roles');
   return answer.kind === 'ok' ? answer.value.roles : [];
 };
+
+/** The roles each member on a page holds, by membership; a member whose read failed is absent. */
+export const loadHeldRoles = async (
+  members: readonly Member[],
+): Promise<ReadonlyMap<string, readonly HeldRole[]>> => {
+  const answers = await Promise.all(
+    members.map((member) => apiOutcome<MemberRoles>(`/identity/members/${member.id}/work-roles`)),
+  );
+  return new Map(
+    members.flatMap((member, index) => {
+      const answer = answers[index];
+      return answer?.kind === 'ok' ? [[member.id, answer.value.roles] as const] : [];
+    }),
+  );
+};
+
+/** Extra permissions beside a person's roles (owner, 13 Dec 2026) are the `work-extra-` roles. */
+export const isExtra = (key: string): boolean => key.startsWith('work-extra-');
+
+/** "Munaxa Work - HR officer" -> "HR officer"; "Munaxa Work - extra: issue letters" -> "Issue letters". */
+export const shortRoleName = (role: WorkRole): string => {
+  const plain = role.name.replace(/^Munaxa Work\s*-\s*/u, '').replace(/^extra:\s*/u, '');
+  return plain.charAt(0).toUpperCase() + plain.slice(1);
+};

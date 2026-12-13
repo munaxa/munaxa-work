@@ -101,6 +101,9 @@ describe('the approvals screen reaches the API and nothing else', () => {
           specifier === '@munaxa/ui' ||
           specifier === '@work/config' ||
           specifier === '@work/workflow/contracts' ||
+          // Owner, 13 Dec 2026: the redesigned page shows leave's own approval steps, which live
+          // on the leave rule, beside the Workflow processes.
+          specifier === '@work/leave/contracts' ||
           specifier.startsWith('@work/workflow/locales/');
 
         expect([file, specifier, allowed]).toEqual([file, specifier, true]);

@@ -106,3 +106,14 @@ export const StatBoard = ({
     </ul>
   </section>
 );
+
+/** Rectangles alone, in one row, for a settings page with nothing waiting (Company structure). */
+export const StatRow = ({ figures }: { readonly figures: readonly StatFigure[] }): ReactNode => (
+  <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    {figures.map((figure) => (
+      <li key={figure.key}>
+        <Rectangle figure={figure} />
+      </li>
+    ))}
+  </ul>
+);

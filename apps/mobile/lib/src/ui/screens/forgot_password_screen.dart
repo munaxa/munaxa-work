@@ -56,9 +56,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     }
   }
 
-  String _message(AccountAnswer answer) => AppScope.of(
-    context,
-  ).s.resetError(answer.error ?? 'failed', retryAfterSeconds: answer.retryAfterSeconds);
+  String _message(AccountAnswer answer) =>
+      AppScope.of(context).s.resetError(answer.error ?? 'failed', retryAfterSeconds: answer.retryAfterSeconds);
 
   Future<void> _sendCode() async {
     final email = _email.text.trim();
@@ -112,11 +111,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     final organization = _organization;
     if (token == null || organization == null) return;
     await _run((identity) async {
-      final answer = await identity.setNewPassword(
-        organization: organization,
-        resetToken: token,
-        password: password,
-      );
+      final answer = await identity.setNewPassword(organization: organization, resetToken: token, password: password);
       if (!mounted) return;
       if (answer.ok) {
         _resetToken = null;
@@ -201,10 +196,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         onSubmitted: (_) => _sendCode(),
       ),
       const SizedBox(height: 16),
-      FilledButton(
-        onPressed: _working ? null : _sendCode,
-        child: _working ? const _Spinner() : Text(s.sendCode),
-      ),
+      FilledButton(onPressed: _working ? null : _sendCode, child: _working ? const _Spinner() : Text(s.sendCode)),
     ];
   }
 
@@ -225,20 +217,14 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         autofillHints: const [AutofillHints.oneTimeCode],
         inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(8)],
         style: type.figure(size: 24).copyWith(letterSpacing: 6),
-        decoration: InputDecoration(
-          labelText: s.resetCode,
-          floatingLabelAlignment: FloatingLabelAlignment.center,
-        ),
+        decoration: InputDecoration(labelText: s.resetCode, floatingLabelAlignment: FloatingLabelAlignment.center),
         onChanged: (value) {
           if (value.length == 8) _checkCode();
         },
         onSubmitted: (_) => _checkCode(),
       ),
       const SizedBox(height: 16),
-      FilledButton(
-        onPressed: _working ? null : _checkCode,
-        child: _working ? const _Spinner() : Text(s.verify),
-      ),
+      FilledButton(onPressed: _working ? null : _checkCode, child: _working ? const _Spinner() : Text(s.verify)),
       TextButton(
         onPressed: _working ? null : _sendCode,
         style: TextButton.styleFrom(foregroundColor: Palette.brandText),
@@ -318,9 +304,6 @@ class _Spinner extends StatelessWidget {
   const _Spinner();
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    width: 18,
-    height: 18,
-    child: CircularProgressIndicator(strokeWidth: 2.4, color: Palette.onBand),
-  );
+  Widget build(BuildContext context) =>
+      SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2.4, color: Palette.onBand));
 }

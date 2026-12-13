@@ -30,11 +30,33 @@ export const addAssetCategory = async (form: FormData): Promise<void> => {
       code: codeFrom(name.en),
       name,
       sequence: optionalNumber(form, 'sequence') ?? 0,
+      hasMobileNumber: flag(form, 'hasMobileNumber'),
     }),
     backOf(form),
     'admin.assets.categoryAdded',
   );
 };
+
+const switchOf = (form: FormData, name: string): boolean | undefined => {
+  const value = form.get(name);
+  return value === 'true' ? true : value === 'false' ? false : undefined;
+};
+
+/** Turns a kind's mobile number switch, or the kind itself, on or off. */
+export const amendAssetCategory = async (form: FormData): Promise<void> =>
+  finish(
+    await apiSend(
+      'POST',
+      `/assets/categories/${segment(form, 'assetCategoryId')}`,
+      defined({
+        expectedVersion: optionalNumber(form, 'expectedVersion') ?? 0,
+        hasMobileNumber: switchOf(form, 'hasMobileNumber'),
+        active: switchOf(form, 'active'),
+      }),
+    ),
+    backOf(form),
+    'admin.assets.kinds.changed',
+  );
 
 /** A new item, and, unless HR unticks it, ready to hand out at once. */
 export const addAsset = async (form: FormData): Promise<void> => {
@@ -45,6 +67,7 @@ export const addAsset = async (form: FormData): Promise<void> => {
       assetCategoryId: text(form, 'assetCategoryId'),
       assetTag: text(form, 'assetTag'),
       serialNumber: optionalText(form, 'serialNumber'),
+      mobileNumber: optionalText(form, 'mobileNumber'),
       description: optionalText(form, 'description'),
       locationNote: optionalText(form, 'locationNote'),
     }),

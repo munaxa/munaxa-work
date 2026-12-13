@@ -15,12 +15,7 @@ void main() {
     await initializeDateFormatting('ar');
   });
 
-  Future<void> pumpApp(
-    WidgetTester tester,
-    FakeBackend backend, {
-    String? language,
-    MemoryTokenStore? store,
-  }) async {
+  Future<void> pumpApp(WidgetTester tester, FakeBackend backend, {String? language, MemoryTokenStore? store}) async {
     tester.view.physicalSize = const Size(390 * 3, 844 * 3);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -91,9 +86,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('signs in on the app’s own screens: email and password, then the two-step code', (
-    tester,
-  ) async {
+  testWidgets('signs in on the app’s own screens: email and password, then the two-step code', (tester) async {
     final backend = FakeBackend()..twoStep = true;
     final store = MemoryTokenStore();
     await pumpApp(tester, backend, store: store);
@@ -273,9 +266,7 @@ void main() {
   }
 
   for (final language in ['en', 'ar']) {
-    testWidgets('every tab meets the Android and iPhone accessibility guidelines ($language)', (
-      tester,
-    ) async {
+    testWidgets('every tab meets the Android and iPhone accessibility guidelines ($language)', (tester) async {
       final handle = tester.ensureSemantics();
       tester.view.physicalSize = const Size(390 * 3, 844 * 3);
       tester.view.devicePixelRatio = 3;

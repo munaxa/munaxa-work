@@ -26,7 +26,9 @@ List<StepLine> stepLines(LeaveRequest request) {
     return [
       StepLine(
         step: 'line_manager',
-        decision: last == null ? null : StepDecision(step: 'line_manager', decision: last.decision, decidedAt: last.decidedAt),
+        decision: last == null
+            ? null
+            : StepDecision(step: 'line_manager', decision: last.decision, decidedAt: last.decidedAt),
         current: request.waiting,
       ),
     ];
@@ -52,11 +54,7 @@ List<StepLine> orderedStepLines({
   final decided = decisions.length;
   return [
     for (final (i, step) in steps.indexed)
-      StepLine(
-        step: step,
-        decision: i < decided ? decisions[i] : null,
-        current: i == decided && step == current,
-      ),
+      StepLine(step: step, decision: i < decided ? decisions[i] : null, current: i == decided && step == current),
   ];
 }
 
@@ -120,10 +118,8 @@ class LeaveDetail extends StatelessWidget {
           ),
           if (request.hasDocument)
             DocumentsButton(
-              files: () => app.api.get(
-                '/me/leave/requests/${Uri.encodeComponent(request.id)}/documents',
-                AttachedFile.list,
-              ),
+              files: () =>
+                  app.api.get('/me/leave/requests/${Uri.encodeComponent(request.id)}/documents', AttachedFile.list),
               filePath: '/me/leave/requests/${Uri.encodeComponent(request.id)}/document',
             ),
           SectionTitle(s.approvals),

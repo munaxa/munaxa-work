@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 // portal's naming rule reserves for values used as components — and this one never is.
 import workflowPage from '../app/workflow/page';
 import { translator } from './locale';
+import { translator as adminTranslator } from '../shell/locale';
 
 /**
  * The route itself, rendered as Next renders it.
@@ -17,7 +18,8 @@ import { translator } from './locale';
  */
 
 const en = translator('en');
-const ar = translator('ar');
+const adminEn = adminTranslator('en');
+const adminAr = adminTranslator('ar');
 
 const empty = (): void => {
   vi.stubGlobal(
@@ -54,8 +56,8 @@ describe('the /workflow route', () => {
 
     expect(markup).toContain('dir="rtl"');
     expect(markup).not.toContain('dir="ltr"');
-    expect(markup).toContain(ar('workflow.label.workflow'));
-    expect(markup).not.toContain(en('workflow.label.workflow'));
+    expect(markup).toContain(adminAr('admin.flows.title'));
+    expect(markup).not.toContain(adminEn('admin.flows.title'));
   });
 
   it('falls back to English for an unknown language rather than rendering keys', async () => {
@@ -70,57 +72,61 @@ describe('the /workflow route', () => {
     expect(markup).not.toContain('workflow.provided.');
   });
 
-  it('mounts every workspace on the page, not merely in the imports', async () => {
+  /**
+   * Owner, 13 Dec 2026: the page is redesigned into tabs. The Workflows tab lists every approval
+   * with its steps; the workspace sections live on the tab they belong to.
+   */
+  it('lists every approval on the Workflows tab, the fixed ones included', async () => {
     empty();
     const markup = renderToStaticMarkup(await workflowPage({}));
 
-    for (const heading of [
-      'workflow.label.overview',
-      'workflow.label.definitions',
-      'workflow.label.versions',
-      'workflow.label.steps',
-      'workflow.label.instances',
-      'workflow.label.instanceSteps',
-      'workflow.label.approvalStatus',
-      'workflow.label.history',
-      'workflow.label.pending',
-      'workflow.label.decided',
-      'workflow.label.approvalGroups',
-      'workflow.label.groupMembers',
-      'workflow.label.branches',
-      'workflow.label.awaitingSteps',
-      'workflow.label.providedNotices',
-      'workflow.label.statusNotices',
+    for (const key of [
+      'admin.flows.fixed.punch.title',
+      'admin.flows.fixed.pay.title',
+      'admin.flows.fixed.payroll.title',
+      'admin.flows.fixed.letters.title',
+      'admin.flows.employeeAsks',
     ]) {
-      expect([heading, markup.includes(en(heading))]).toEqual([heading, true]);
+      expect([key, markup.includes(adminEn(key))]).toEqual([key, true]);
     }
   });
 
-  /**
-   * Nothing on this page is actionable, and the assertion is over the whole rendered route.
-   *
-   * The API has nine commands. A control here would be either a second UI architecture introduced
-   * for one module, or a button that does nothing — and the second is worse than the sentence in the
-   * status section that says the server decides.
-   */
-  it('has no form, button, input, link or client directive anywhere', async () => {
+  it('mounts every workspace on its own tab, not merely in the imports', async () => {
+    const tabs: Record<string, readonly string[]> = {
+      groups: ['workflow.label.approvalGroups', 'workflow.label.groupMembers'],
+      running: [
+        'workflow.label.instances',
+        'workflow.label.instanceSteps',
+        'workflow.label.approvalStatus',
+        'workflow.label.branches',
+        'workflow.label.awaitingSteps',
+      ],
+      history: [
+        'workflow.label.history',
+        'workflow.label.definitions',
+        'workflow.label.versions',
+        'workflow.label.steps',
+      ],
+    };
+    for (const [tab, headings] of Object.entries(tabs)) {
+      empty();
+      const markup = renderToStaticMarkup(
+        await workflowPage({ searchParams: Promise.resolve({ tab }) }),
+      );
+      for (const heading of headings) {
+        expect([tab, heading, markup.includes(en(heading))]).toEqual([tab, heading, true]);
+      }
+    }
+  });
+
+  /** It changes nothing in Workflow itself: no form posts to the Workflow API from this page. */
+  it('sends no Workflow command and has no client directive', async () => {
     empty();
     const markup = renderToStaticMarkup(await workflowPage({})).toLowerCase();
 
-    for (const control of [
-      '<form',
-      '<button',
-      '<input',
-      '<select',
-      '<textarea',
-      '<dialog',
-      'onclick',
-      'onsubmit',
-      'href=',
-      'use client',
-    ]) {
-      expect([control, markup.includes(control)]).toEqual([control, false]);
-    }
+    expect(markup).not.toContain('use client');
+    expect(markup).not.toContain('onclick');
+    expect(markup).not.toContain('action="/workflow');
   });
 
   /**
@@ -149,7 +155,9 @@ describe('the /workflow route', () => {
   /** An empty tenant renders the whole page, and says the service answered. */
   it('renders every section for a tenant with nothing in it', async () => {
     empty();
-    const markup = renderToStaticMarkup(await workflowPage({}));
+    const markup = renderToStaticMarkup(
+      await workflowPage({ searchParams: Promise.resolve({ tab: 'groups' }) }),
+    );
 
     expect(markup).toContain(en('workflow.notice.empty'));
     expect(markup).not.toContain(en('workflow.notice.failed'));
@@ -162,7 +170,9 @@ describe('the /workflow route', () => {
       vi.fn(() => Promise.reject(new Error('ECONNREFUSED'))),
     );
 
-    const markup = renderToStaticMarkup(await workflowPage({}));
+    const markup = renderToStaticMarkup(
+      await workflowPage({ searchParams: Promise.resolve({ tab: 'groups' }) }),
+    );
 
     expect(markup).toContain(en('workflow.notice.failed'));
   });

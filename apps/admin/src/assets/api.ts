@@ -3,7 +3,9 @@ import type {
   AssetCategoryView,
   AssetCustodyView,
   AssetView,
+  CustodyPageView,
   CustodySummaryView,
+  CustodyView,
 } from '@work/assets/contracts';
 
 /**
@@ -23,12 +25,9 @@ import type {
  * separated those grants deliberately, and this screen respects the separation instead of
  * flattening it into one "assets" section.
  *
- * **There is deliberately no tenant-wide custody listing.** `GET /assets/custody` requires an
- * `employmentId`; the module publishes no read that enumerates every custody in the tenant. So this
- * slice does not have a custody register screen, and does not assemble one from the inventory. What
- * one employment holds is already on the Employee Record, which reads
- * `/assets/custody/clearance`; this slice opens the other end — the asset, and everyone who has
- * held it.
+ * **What is with employees now** (owner, 13 Dec 2026): the Assets page lists who holds each item,
+ * read from `GET /assets/custody/open` behind the same `assets.custody.read`. Returned custody is
+ * not listed tenant-wide; one employee's history is on their profile.
  *
  * **Every figure is the server's.** `daysOutstanding`, `daysHeld`, `openCount`,
  * `longestDaysOutstanding` and `total` are all published, all derived inside the module against an
@@ -108,6 +107,52 @@ export const loadInventory = async (): Promise<AssetsInventory> => {
 
   return { assets: listing(assets), categories, summary };
 };
+
+/** How many rows one board request asks for, and how many pages the board reads at most. */
+const BOARD_PAGE = 200;
+const BOARD_PAGES = 5;
+
+type Paged<TItem> = { readonly items: readonly TItem[]; readonly total: number };
+
+/** Reads up to BOARD_PAGES pages of one paged read, or nothing when the first page is withheld. */
+const allPages = async <TItem>(path: string): Promise<Listing<TItem> | undefined> => {
+  const first = await read<Paged<TItem>>(`${path}page=1&pageSize=${BOARD_PAGE}`);
+  if (first === undefined) return undefined;
+  const pages = Math.min(BOARD_PAGES, Math.ceil(first.total / BOARD_PAGE));
+  const rest = await Promise.all(
+    Array.from({ length: Math.max(0, pages - 1) }, (_, index) =>
+      read<Paged<TItem>>(`${path}page=${index + 2}&pageSize=${BOARD_PAGE}`),
+    ),
+  );
+  return {
+    items: [first, ...rest].flatMap((page) => page?.items ?? []),
+    total: first.total,
+  };
+};
+
+/** The redesigned Assets page: every item, the kinds, the summary and who holds what now. */
+export interface AssetsBoard extends AssetsInventory {
+  readonly open: Listing<CustodyView> | undefined;
+}
+
+export const loadBoard = async (): Promise<AssetsBoard> => {
+  const [assets, categories, summary, open] = await Promise.all([
+    allPages<AssetView>('/assets?'),
+    catalogue(),
+    read<CustodySummaryView>('/assets/custody/summary'),
+    allPages<CustodyView>('/assets/custody/open?'),
+  ]);
+
+  return { assets, categories, summary, open };
+};
+
+/** What one employee holds and held, for their profile. */
+export const loadEmploymentCustody = async (
+  employmentId: string,
+): Promise<CustodyPageView | undefined> =>
+  read<CustodyPageView>(
+    `/assets/custody?employmentId=${encodeURIComponent(employmentId)}&page=1&pageSize=50`,
+  );
 
 /** One asset: the read that defines the route, so its outcome is kept whole. */
 export const loadAsset = async (assetId: string): Promise<Outcome<AssetView>> =>

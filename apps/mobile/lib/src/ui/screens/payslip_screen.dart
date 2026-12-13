@@ -181,9 +181,7 @@ class _Section extends StatelessWidget {
                 gap: 12,
                 main: Text(app.s.total, style: type.strong()),
                 trailing: Text(
-                  minus
-                      ? '-${f.money(total.amount, total.currency)}'
-                      : f.money(total.amount, total.currency),
+                  minus ? '-${f.money(total.amount, total.currency)}' : f.money(total.amount, total.currency),
                   style: type.strong(),
                   textDirection: TextDirection.ltr,
                 ),

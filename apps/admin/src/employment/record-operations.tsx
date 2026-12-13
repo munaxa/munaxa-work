@@ -3,7 +3,6 @@ import type { AttendanceDayView } from '@work/attendance/contracts';
 import type { DocumentView } from '@work/documents/contracts';
 import type { LearningHistoryView } from '@work/learning/contracts';
 import type { LeaveBalanceView, LeaveTypeView } from '@work/leave/contracts';
-import type { IssuedLetterView } from '@work/letters/contracts';
 
 import type { Language } from '../shell/locale';
 
@@ -24,7 +23,7 @@ import {
   type SectionProps,
   type Tone,
 } from './record-frame';
-import { dayOf, short, textIn } from './record-locale';
+import { short, textIn } from './record-locale';
 import type { EmployeeRecord } from './record-api';
 
 /**
@@ -119,53 +118,6 @@ export const DocumentsSection = ({
     <RecordSection title={t('admin.record.documents')}>
       <DocumentRows t={t} language={language} documents={documents} />
       <p className="text-xs text-muted-foreground">{t('admin.notice.noDocumentContent')}</p>
-    </RecordSection>
-  );
-};
-
-const LetterRows = ({
-  t,
-  letters,
-}: SectionProps & { readonly letters: readonly IssuedLetterView[] }): ReactNode => (
-  <Rows
-    headings={[
-      t('letters.label.reference'),
-      t('letters.label.issuedAt'),
-      t('letters.label.locale'),
-      t('letters.label.signature'),
-      t('letters.label.superseded'),
-    ]}
-  >
-    {letters.map((letter) => (
-      <Row key={letter.issuedLetterId}>
-        <Cell>
-          <Isolated>{letter.referenceNumber}</Isolated>
-        </Cell>
-        <Cell>
-          <Isolated>{letter.issuedAt.gregorian}</Isolated>
-        </Cell>
-        <Cell>
-          <Isolated>{letter.locale}</Isolated>
-        </Cell>
-        <Cell>{t(`letters.signature.${letter.signatureState}`)}</Cell>
-        <Cell>{letter.supersededById === undefined ? DASH : dayOf(letter.supersededAt)}</Cell>
-      </Row>
-    ))}
-  </Rows>
-);
-
-export const LettersSection = ({
-  t,
-  record,
-}: SectionProps & { readonly record: EmployeeRecord }): ReactNode => {
-  const letters = record.letters;
-
-  if (letters === undefined) return <Withheld t={t} title={t('admin.record.letters')} />;
-  if (letters.length === 0) return <NothingToShow t={t} title={t('admin.record.letters')} />;
-
-  return (
-    <RecordSection title={t('admin.record.letters')}>
-      <LetterRows t={t} letters={letters} />
     </RecordSection>
   );
 };

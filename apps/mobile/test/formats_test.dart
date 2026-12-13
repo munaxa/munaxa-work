@@ -18,11 +18,8 @@ void main() {
   });
 
   test('loan amounts in minor units become the exact decimal', () {
-    Money m(String minor, int exponent) => moneyFromMinor({
-      'amountMinor': minor,
-      'currencyCode': 'JOD',
-      'currencyExponent': exponent,
-    });
+    Money m(String minor, int exponent) =>
+        moneyFromMinor({'amountMinor': minor, 'currencyCode': 'JOD', 'currencyExponent': exponent});
     expect(m('150000', 3).amount, '150.000');
     expect(m('5', 3).amount, '0.005');
     expect(m('-1250', 2).amount, '-12.50');
@@ -31,11 +28,7 @@ void main() {
   });
 
   test('a loan reads its schedule in order, taken months first', () {
-    Map<String, Object?> amount(String minor) => {
-      'amountMinor': minor,
-      'currencyCode': 'JOD',
-      'currencyExponent': 3,
-    };
+    Map<String, Object?> amount(String minor) => {'amountMinor': minor, 'currencyCode': 'JOD', 'currencyExponent': 3};
     final loan = OwnLoan.from({
       'loanId': 'l-1',
       'kind': 'loan',
@@ -54,15 +47,8 @@ void main() {
       ],
     });
     expect(loan.remaining?.amount, '100.000');
-    expect(loan.months.map((m) => '${m.period}:${m.taken}'), [
-      '2026-11:true',
-      '2026-12:false',
-    ]);
-    final unknown = OwnLoan.from({
-      'loanId': 'l-2',
-      'repaymentsKnown': false,
-      'repaid': amount('1'),
-    });
+    expect(loan.months.map((m) => '${m.period}:${m.taken}'), ['2026-11:true', '2026-12:false']);
+    final unknown = OwnLoan.from({'loanId': 'l-2', 'repaymentsKnown': false, 'repaid': amount('1')});
     expect(unknown.repaid, isNull);
     expect(S.of('ar').loanKind('advance'), 'سلفة على الراتب');
   });
@@ -95,7 +81,14 @@ void main() {
       ],
     });
     expect(hourly.hourly, isTrue);
-    expect(LeaveRequest.from({'days': [{'onDate': '2026-12-06', 'portion': 'full'}]}).hourly, isFalse);
+    expect(
+      LeaveRequest.from({
+        'days': [
+          {'onDate': '2026-12-06', 'portion': 'full'},
+        ],
+      }).hourly,
+      isFalse,
+    );
   });
 
   test('ranges', () {

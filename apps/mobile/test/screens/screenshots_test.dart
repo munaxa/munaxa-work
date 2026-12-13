@@ -34,9 +34,7 @@ void main() {
       'assets/fonts/ibm_plex_sans_arabic_bold.ttf',
     ]);
     final flutterRoot = Platform.environment['FLUTTER_ROOT'] ?? '/opt/flutter-sdk/flutter';
-    await _font('MaterialIcons', [
-      '$flutterRoot/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
-    ]);
+    await _font('MaterialIcons', ['$flutterRoot/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf']);
   });
 
   Future<void> settle(WidgetTester tester) async {
@@ -63,9 +61,7 @@ void main() {
     addTearDown(tester.view.reset);
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     final backend = FakeBackend()..twoStep = twoStep;
-    final app = signedOut
-        ? backend.appWith(MemoryTokenStore())
-        : await backend.signedInApp(language: language);
+    final app = signedOut ? backend.appWith(MemoryTokenStore()) : await backend.signedInApp(language: language);
     if (signedOut && language != null) await app.setLanguage(language);
     await tester.pumpWidget(MunaxaWorkApp(app: app));
     await tester.runAsync(app.start);
@@ -104,10 +100,7 @@ void main() {
     'leave-large-text',
     (t) => shot(t, 'leave-large-text', tab: 'Leave', textScale: 2, size: const Size(360, 640)),
   );
-  testWidgets(
-    'me-large-text',
-    (t) => shot(t, 'me-large-text', tab: 'Me', textScale: 2, size: const Size(360, 640)),
-  );
+  testWidgets('me-large-text', (t) => shot(t, 'me-large-text', tab: 'Me', textScale: 2, size: const Size(360, 640)));
   testWidgets(
     'attendance-large-text',
     (t) => shot(t, 'attendance-large-text', open: 'My attendance', textScale: 2, size: const Size(360, 640)),
@@ -116,19 +109,9 @@ void main() {
   testWidgets('payslip', (t) => shot(t, 'payslip', tab: 'Pay', open: 'See the details'));
   testWidgets(
     'payslip-large-text',
-    (t) => shot(
-      t,
-      'payslip-large-text',
-      tab: 'Pay',
-      open: 'See the details',
-      textScale: 2,
-      size: const Size(360, 640),
-    ),
+    (t) => shot(t, 'payslip-large-text', tab: 'Pay', open: 'See the details', textScale: 2, size: const Size(360, 640)),
   );
-  testWidgets(
-    'payslip-ar',
-    (t) => shot(t, 'payslip-ar', language: 'ar', tab: 'الراتب', open: 'عرض التفاصيل'),
-  );
+  testWidgets('payslip-ar', (t) => shot(t, 'payslip-ar', language: 'ar', tab: 'الراتب', open: 'عرض التفاصيل'));
   testWidgets('ask-leave', (t) => shot(t, 'ask-leave', open: 'Ask for leave'));
   // Owner pick, 2 Dec 2026 (P1): Home's clock card on the map, cards, requests; Me's new screens.
   testWidgets('home-full', (t) => shot(t, 'home-full', size: const Size(390, 1400)));
@@ -137,31 +120,15 @@ void main() {
   testWidgets('ask-letter-ar', (t) => shot(t, 'ask-letter-ar', language: 'ar', open: 'طلب خطاب'));
   testWidgets('all-requests', (t) => shot(t, 'all-requests', open: 'See all'));
   testWidgets('me-full', (t) => shot(t, 'me-full', tab: 'Me', size: const Size(390, 1200)));
-  testWidgets(
-    'my-profile',
-    (t) => shot(t, 'my-profile', tab: 'Me', open: 'My profile', size: const Size(390, 1300)),
-  );
+  testWidgets('my-profile', (t) => shot(t, 'my-profile', tab: 'Me', open: 'My profile', size: const Size(390, 1300)));
   testWidgets(
     'my-profile-ar',
-    (t) => shot(
-      t,
-      'my-profile-ar',
-      language: 'ar',
-      tab: 'حسابي',
-      open: 'ملفي الشخصي',
-      size: const Size(390, 1300),
-    ),
+    (t) => shot(t, 'my-profile-ar', language: 'ar', tab: 'حسابي', open: 'ملفي الشخصي', size: const Size(390, 1300)),
   );
   testWidgets('my-letters', (t) => shot(t, 'my-letters', tab: 'Me', open: 'My letters'));
-  testWidgets(
-    'my-letters-ar',
-    (t) => shot(t, 'my-letters-ar', language: 'ar', tab: 'حسابي', open: 'خطاباتي'),
-  );
+  testWidgets('my-letters-ar', (t) => shot(t, 'my-letters-ar', language: 'ar', tab: 'حسابي', open: 'خطاباتي'));
   testWidgets('devices', (t) => shot(t, 'devices', tab: 'Me', open: 'Where I am signed in'));
-  testWidgets(
-    'devices-ar',
-    (t) => shot(t, 'devices-ar', language: 'ar', tab: 'حسابي', open: 'أين سجّلت الدخول'),
-  );
+  testWidgets('devices-ar', (t) => shot(t, 'devices-ar', language: 'ar', tab: 'حسابي', open: 'أين سجّلت الدخول'));
   testWidgets('change-password', (t) => shot(t, 'change-password', tab: 'Me', open: 'Change password'));
   testWidgets(
     'home-large-text-cards',

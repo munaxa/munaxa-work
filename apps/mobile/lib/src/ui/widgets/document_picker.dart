@@ -54,11 +54,7 @@ const maxDocuments = 5;
 
 /// One more document, checked for size. Returns the text to show when it could not be added, or
 /// `null` when it was added or the person backed out.
-Future<String?> addDocument(
-  S s,
-  List<PickedDocument> documents,
-  Future<PickedDocument?> Function() pick,
-) async {
+Future<String?> addDocument(S s, List<PickedDocument> documents, Future<PickedDocument?> Function() pick) async {
   if (documents.length >= maxDocuments) return s.tooManyDocuments;
   final PickedDocument? document;
   try {
@@ -125,11 +121,7 @@ class DocumentsBox extends StatelessWidget {
               Expanded(
                 child: Text(name, style: app.type.body(), overflow: TextOverflow.ellipsis),
               ),
-              IconButton(
-                tooltip: s.removeDocument,
-                onPressed: () => onRemove(index),
-                icon: const Icon(Icons.close),
-              ),
+              IconButton(tooltip: s.removeDocument, onPressed: () => onRemove(index), icon: const Icon(Icons.close)),
             ],
           ),
         if (names.length < maxDocuments) ...[

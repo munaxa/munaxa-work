@@ -23,6 +23,7 @@ import { SlidingWindowRateLimiter } from '../security/rate-limiter.js';
 
 import {
   WORK_ROLE_CALLS_PER_MINUTE,
+  WORK_ROLE_READS_PER_MINUTE,
   WORK_ROLES_CLIENT,
   WORK_ROLES_LIMITER,
 } from './work-role-calls.js';
@@ -226,7 +227,7 @@ describe('giving and taking a Work role', () => {
 
   it('limits one administrator, before Identity is asked (L-1)', async () => {
     const staged = await stage({ status: 200, body: { roles: [] } }, ADMIN);
-    for (let call = 0; call < WORK_ROLE_CALLS_PER_MINUTE; call += 1) {
+    for (let call = 0; call < WORK_ROLE_READS_PER_MINUTE; call += 1) {
       const allowed = await request(server(staged)).get('/api/v1/identity/work-roles').set(TOKEN);
       expect(allowed.status).toBe(200);
     }
@@ -235,7 +236,40 @@ describe('giving and taking a Work role', () => {
       429,
       'work.rate_limited',
     ]);
-    expect(staged.asked).toHaveLength(WORK_ROLE_CALLS_PER_MINUTE);
+    expect(staged.asked).toHaveLength(WORK_ROLE_READS_PER_MINUTE);
+  });
+
+  it('keeps role reads off the change budget, so page loads never refuse a give (13 Dec L-1)', async () => {
+    const staged = await stage(
+      {
+        status: 200,
+        body: {
+          accountId: 'platform-jasmine',
+          identifier: 'jasmine@example.test',
+          status: 'active',
+          roles: [],
+          role: 'work-hr-admin',
+          changed: true,
+        },
+      },
+      ADMIN,
+    );
+    // Three loads of Users and roles: the catalogue and 25 members' roles each.
+    for (let load = 0; load < 3; load += 1) {
+      for (let read = 0; read < 26; read += 1) {
+        const path =
+          read === 0
+            ? '/api/v1/identity/work-roles'
+            : `/api/v1/identity/members/${staged.membershipId}/work-roles`;
+        const answered = await request(server(staged)).get(path).set(TOKEN);
+        expect(answered.status).toBe(200);
+      }
+    }
+    expect(3 * 26).toBeGreaterThan(WORK_ROLE_CALLS_PER_MINUTE);
+    const given = await request(server(staged))
+      .put(`/api/v1/identity/members/${staged.membershipId}/work-roles/work-hr-admin`)
+      .set(TOKEN);
+    expect(given.status).toBe(200);
   });
 
   it("answers another tenant's member as not found, and never asks Identity", async () => {

@@ -19,8 +19,10 @@ import {
   DocumentsSection,
   LeaveSection,
   LearningSection,
-  LettersSection,
 } from '../../../employment/record-operations';
+import { CustodySection } from '../../../employment/record-assets';
+import { loadStandInNotes, StandInNotes } from '../../../employment/record-stand-ins';
+import { LettersSection } from '../../../employment/record-letters';
 import {
   AssetsSection,
   BoundariesNote,
@@ -37,7 +39,8 @@ import { AccessState } from '../../../shell/access-state';
 import { FlashBanner } from '../../../shell/form-kit';
 import { accessOf } from '../../../shell/screen-access';
 import type { ApiState } from '../../../shell/api-request';
-import { pageContext } from '../../../shell/page-context';
+import { pageContext, today } from '../../../shell/page-context';
+import { holds } from '../../../shell/session-profile';
 import { formatDate } from '../../../shell/format';
 import { PersonAvatar } from '../../../shell/person-avatar';
 import { RecordTabs, recordTabOf, type RecordTab } from '../../../employment/record-tabs';
@@ -132,7 +135,8 @@ const TabSections = ({
       return (
         <>
           <DocumentsSection t={t} language={language} record={record} />
-          <LettersSection t={t} record={record} />
+          <LettersSection t={t} language={language} record={record} />
+          <CustodySection t={t} language={language} record={record} />
         </>
       );
     case 'growth':
@@ -298,10 +302,13 @@ const EmployeeRecordPage = async ({ params, searchParams }: PageProps): Promise<
   // thirteen refusals. `notFound()` renders the route's own `not-found.tsx`.
   if (employment === undefined) notFound();
 
-  const [record, choices, login] = await Promise.all([
+  const [record, choices, login, standIns] = await Promise.all([
     loadRecord(employment, asOf),
     manageChoices(context.profile, language),
     loadEmploymentLogin(employment.employmentId, context.profile),
+    holds(context.profile, 'identity.approval-cover.manage')
+      ? loadStandInNotes(employment.employmentId, language, today())
+      : Promise.resolve([]),
   ]);
   const rehire =
     tab === 'overview' ? await loadRehireSource(employment, context.profile, login) : undefined;
@@ -319,6 +326,7 @@ const EmployeeRecordPage = async ({ params, searchParams }: PageProps): Promise<
         />
 
         <FlashBanner flash={context.flash} language={language} />
+        <StandInNotes t={t} notes={standIns} />
 
         <EmploymentSummary t={t} language={language} record={record} />
 

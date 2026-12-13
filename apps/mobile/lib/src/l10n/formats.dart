@@ -12,8 +12,7 @@ class Formats {
   String get _locale => language == 'ar' ? 'ar' : 'en';
 
   /// A date pattern in the reader's language, always with Western digits.
-  DateFormat _date(String pattern, [String? locale]) =>
-      DateFormat(pattern, locale ?? _locale)..useNativeDigits = false;
+  DateFormat _date(String pattern, [String? locale]) => DateFormat(pattern, locale ?? _locale)..useNativeDigits = false;
 
   String time(DateTime value) => _date('HH:mm', 'en').format(value.toLocal());
 
@@ -28,8 +27,7 @@ class Formats {
   String shortDay(DateTime value) => _date('d MMM').format(value.toLocal());
 
   /// "Tuesday, 1 December".
-  String longDay(DateTime value) =>
-      _date(language == 'ar' ? 'EEEE، d MMMM' : 'EEEE, d MMMM').format(value.toLocal());
+  String longDay(DateTime value) => _date(language == 'ar' ? 'EEEE، d MMMM' : 'EEEE, d MMMM').format(value.toLocal());
 
   /// "Tuesday 1 Dec".
   String dayLabel(String civilDate) {
