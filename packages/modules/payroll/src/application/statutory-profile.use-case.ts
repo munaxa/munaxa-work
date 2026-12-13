@@ -183,7 +183,9 @@ export const readStatutoryProfileCoverageHandler = (
       const current = await dependencies.stores.statutoryProfiles.currentFor(transaction, asked);
       return success({
         withProfile: asked.filter((employmentId) =>
-          (current.get(employmentId) ?? []).some((facts) => facts.countryCode === query.countryCode),
+          (current.get(employmentId) ?? []).some(
+            (facts) => facts.countryCode === query.countryCode,
+          ),
         ),
       });
     }),
