@@ -37,6 +37,12 @@ import type { Sheet } from './xlsx';
 
 const PROFILE_LIMIT = 1000;
 
+/** People and their files, read once and shared by the parts that need both (Home, 13 Dec 2026). */
+export interface PeopleRead {
+  readonly workforce: Workforce;
+  readonly profiles: ReadonlyMap<string, PersonProfileView>;
+}
+
 /** A person's file, one read per person, eight at a time, for those the report is about. */
 export const profilesOf = async (
   people: readonly Employee[],

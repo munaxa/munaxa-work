@@ -1,9 +1,10 @@
-import { describe, expect, it } from 'vitest';
-import type { EmploymentView } from '@work/employment/contracts';
+import { describe, expect, it, vi } from 'vitest';
 import type { LeaveCalendarEntryView } from '@work/leave/contracts';
 
 import { partOfDay } from './home-board';
-import { awayFrom, peopleFrom } from './home-more';
+import type { Employee } from '../reports/sources';
+
+import { HOME_PROFILE_LIMIT, awayFrom, openFrom, peopleFrom, sharedRead } from './home-more';
 
 const day = (
   leaveRequestId: string,
@@ -66,8 +67,8 @@ describe('Home: away this week and people (owner, 13 Dec 2026)', () => {
   });
 
   it('counts employees, who joined and who leaves this month', () => {
-    const job = (extra: Partial<EmploymentView>): EmploymentView =>
-      ({ status: 'active', startDate: '2024-01-01', ...extra }) as EmploymentView;
+    const job = (extra: Partial<Employee>): Employee =>
+      ({ status: 'active', startDate: '2024-01-01', ...extra }) as Employee;
     expect(
       peopleFrom(
         [
@@ -86,5 +87,32 @@ describe('Home: away this week and people (owner, 13 Dec 2026)', () => {
     expect(partOfDay(new Date('2026-12-13T06:00:00Z'))).toBe('morning');
     expect(partOfDay(new Date('2026-12-13T11:00:00Z'))).toBe('afternoon');
     expect(partOfDay(new Date('2026-12-13T17:00:00Z'))).toBe('evening');
+  });
+
+  it('leaves open positions out when any unit could not be read (review 13 Dec L-1)', () => {
+    const posture = {
+      positionId: 'p',
+      unitId: 'u',
+      asOf: new Date(),
+      approved: 3,
+      filled: 1,
+      vacant: 2,
+    };
+    expect(openFrom([[posture], [posture]])).toBe(4);
+    expect(openFrom([[posture], undefined])).toBeUndefined();
+  });
+
+  it('reads no file when there are more people than Home reads (review 13 Dec M-1)', async () => {
+    const fetch = vi.fn();
+    vi.stubGlobal('fetch', fetch);
+    const all = Array.from({ length: HOME_PROFILE_LIMIT + 1 }, (_, index) => ({
+      employmentId: `e-${String(index)}`,
+      personId: `p-${String(index)}`,
+      status: 'active',
+    })) as unknown as Employee[];
+    const read = await sharedRead({ all, byEmployment: new Map(), cut: false });
+    expect(read).toEqual({ profiles: new Map(), cut: true });
+    expect(fetch).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
   });
 });

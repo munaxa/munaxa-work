@@ -9,7 +9,7 @@ import { BUTTON_OUTLINE, BUTTON_PRIMARY } from '../shell/page-tabs';
 import { holds, type SessionProfile } from '../shell/session-profile';
 import { StatBoard, type StatFigure } from '../shell/stat-board';
 
-import type { Away, HomeMore } from './home-more';
+import type { Away, Coming, HomeMore } from './home-more';
 import { CardHeading } from './today';
 import type { Waiting } from './waiting';
 
@@ -233,10 +233,13 @@ const ListPanel = ({
   title,
   action,
   empty,
+  note,
   rows,
 }: {
   readonly title: string;
   readonly action?: { readonly href: string; readonly label: string };
+  /** Said under the list when it may not hold everything, with where the whole list is. */
+  readonly note?: { readonly text: string; readonly href: string };
   readonly empty: string;
   readonly rows: readonly {
     readonly key: string;
@@ -265,10 +268,47 @@ const ListPanel = ({
         ))}
       </ul>
     )}
+    {note === undefined ? null : (
+      <a
+        href={note.href}
+        className="text-xs text-muted-foreground underline-offset-4 hover:underline"
+      >
+        {note.text}
+      </a>
+    )}
   </Card>
 );
 
 const AWAY_SHOWN = 5;
+
+const ComingPanel = ({
+  t,
+  language,
+  coming,
+}: {
+  readonly t: Translate;
+  readonly language: string;
+  readonly coming: Coming;
+}): ReactNode => (
+  <ListPanel
+    title={t('admin.home.coming.title')}
+    empty={t('admin.home.coming.none')}
+    {...(coming.partial
+      ? {
+          note: {
+            text: t('admin.home.coming.partial'),
+            href: `/reports?lang=${language}`,
+          },
+        }
+      : {})}
+    rows={coming.entries.map((entry) => ({
+      key: entry.key,
+      who: entry.who,
+      what: entry.what,
+      when: shortDate(entry.date),
+    }))}
+  />
+);
 
 export const WeekPanels = ({
   t,
@@ -294,16 +334,7 @@ export const WeekPanels = ({
       />
     )}
     {more.coming === undefined ? null : (
-      <ListPanel
-        title={t('admin.home.coming.title')}
-        empty={t('admin.home.coming.none')}
-        rows={more.coming.map((entry) => ({
-          key: entry.key,
-          who: entry.who,
-          what: entry.what,
-          when: shortDate(entry.date),
-        }))}
-      />
+      <ComingPanel t={t} language={language} coming={more.coming} />
     )}
     {more.people === undefined ? null : (
       <Card className="flex flex-col gap-3 rounded-2xl p-5">
@@ -323,49 +354,3 @@ export const WeekPanels = ({
     )}
   </>
 );
-
-interface QuickAction {
-  readonly key: string;
-  readonly href: string;
-  readonly permission: string;
-}
-
-const QUICK: readonly QuickAction[] = [
-  { key: 'addEmployee', href: '/employment/new', permission: 'employment.employment.manage' },
-  { key: 'giveLogin', href: '/access?who=employees', permission: 'identity.membership.manage' },
-  { key: 'fixPunch', href: '/attendance?view=exceptions', permission: 'attendance.read' },
-  { key: 'payMonth', href: '/payroll?view=periods', permission: 'payroll.manage' },
-  { key: 'issueLetter', href: '/letters/issue', permission: 'letter.issue' },
-  { key: 'handOver', href: '/assets?view=with', permission: 'assets.asset.read' },
-  { key: 'announce', href: '/announcements/new', permission: 'announcements.announcement.manage' },
-  { key: 'reports', href: '/reports', permission: 'employment.export' },
-];
-
-export const QuickActions = ({
-  t,
-  language,
-  profile,
-}: {
-  readonly t: Translate;
-  readonly language: string;
-  readonly profile: SessionProfile | undefined;
-}): ReactNode => {
-  const shown = QUICK.filter((action) => holds(profile, action.permission));
-  if (shown.length === 0) return null;
-  return (
-    <section className="flex flex-col gap-3">
-      <h2 className="text-base font-semibold text-[#5b1a2b]">{t('admin.home.quick.title')}</h2>
-      <div className="flex flex-wrap gap-3">
-        {shown.map((action) => (
-          <a
-            key={action.key}
-            href={`${action.href}${action.href.includes('?') ? '&' : '?'}lang=${language}`}
-            className={BUTTON_OUTLINE}
-          >
-            {t(`admin.home.quick.${action.key}`)}
-          </a>
-        ))}
-      </div>
-    </section>
-  );
-};

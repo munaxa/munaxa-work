@@ -1,7 +1,7 @@
 import type { AssetCategoryView, AssetCustodyView, AssetView } from '@work/assets/contracts';
 
 import { headingOf, personCells, personColumns, reportTitle, sheetTitle } from './cells';
-import { profilesOf } from './people-reports';
+import { profilesOf, type PeopleRead } from './people-reports';
 import { daysBetween, type ReportRequest } from './request';
 import {
   employmentInScope,
@@ -62,15 +62,16 @@ export const occasionsOf = (
 /** Birthdays and work anniversaries in the window, also what Home's "Coming up" shows. */
 export const occasionsIn = async (
   request: ReportRequest,
+  shared?: PeopleRead,
 ): Promise<{
   readonly workforce: Workforce;
   readonly occasions: readonly Occasion[];
   readonly birthSeen: boolean;
 }> => {
   const { from, to } = request;
-  const workforce = await workforceFor(request, from);
+  const workforce = shared?.workforce ?? (await workforceFor(request, from));
   const people = scoped(workforce).filter((employee) => employee.status !== 'ended');
-  const { profiles } = await profilesOf(people);
+  const profiles = shared?.profiles ?? (await profilesOf(people)).profiles;
   const occasions: Occasion[] = people.flatMap((employee) => [
     ...occasionsOf(profiles.get(employee.personId)?.person.dateOfBirth, from, to).map(
       (o): Occasion => ({ employee, what: 'birthday', ...o }),

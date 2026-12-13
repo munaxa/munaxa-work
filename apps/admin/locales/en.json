@@ -240,7 +240,8 @@
         "none": "Nothing in the next two weeks.",
         "birthday": "Birthday",
         "years": "{years} years with the company",
-        "holiday": "Public holiday"
+        "holiday": "Public holiday",
+        "partial": "Some dates are not shown here. Open Reports for everyone."
       },
       "people": {
         "title": "People",

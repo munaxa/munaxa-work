@@ -2,7 +2,7 @@ import type { ContractView } from '@work/employment/contracts';
 import type { PersonProfileView } from '@work/people/contracts';
 
 import { codeLabel, headingOf, personCells, personColumns, reportTitle, sheetTitle } from './cells';
-import { profilesOf } from './people-reports';
+import { profilesOf, type PeopleRead } from './people-reports';
 import type { ReportRequest } from './request';
 import { daysBetween } from './request';
 import { allPages, must, scoped, workforceFor, type Employee, type Workforce } from './sources';
@@ -105,6 +105,7 @@ const documentRows = (w: Window, documents: readonly DocumentRow[]): ComingRow[]
 /** Probation and contract ends and expiring documents in the window, also for Home. */
 export const comingRows = async (
   request: ReportRequest,
+  shared?: PeopleRead,
 ): Promise<{
   readonly workforce: Workforce;
   readonly rows: readonly ComingRow[];
@@ -112,7 +113,7 @@ export const comingRows = async (
 }> => {
   const { from, to } = request;
   const [workforce, exported] = await Promise.all([
-    workforceFor(request, from),
+    shared?.workforce ?? workforceFor(request, from),
     must<{ readonly contracts: readonly ContractView[] }>(`/employments/export?asOf=${from}`),
   ]);
   const people = scoped(workforce).filter((employee) => employee.status !== 'ended');
@@ -121,8 +122,8 @@ export const comingRows = async (
     byEmployment: new Map(people.map((p) => [p.employmentId, p])),
     byPerson: new Map(people.map((p) => [p.personId, p])),
   };
-  const [{ profiles }, documents] = await Promise.all([
-    profilesOf(people),
+  const [profiles, documents] = await Promise.all([
+    shared?.profiles ?? profilesOf(people).then((read) => read.profiles),
     allPages<DocumentRow>(`/documents?expiringOnOrBefore=${to}`, { required: false }),
   ]);
   const identifiersSeen = [...profiles.values()].some((p) => p.identifiers !== undefined);

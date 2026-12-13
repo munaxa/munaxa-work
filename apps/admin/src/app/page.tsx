@@ -12,15 +12,9 @@ import type { Language, Translate } from '../shell/locale';
 import { todayIn } from '../attendance/exact';
 import { Decisions, loadHome, summaryText } from '../home/sections';
 import { dayInWords } from '../home/overview';
-import {
-  HomeButtons,
-  HomeFigures,
-  PayrollPanel,
-  QuickActions,
-  WeekPanels,
-  partOfDay,
-} from '../home/home-board';
+import { HomeButtons, HomeFigures, PayrollPanel, WeekPanels, partOfDay } from '../home/home-board';
 import { loadHomeMore } from '../home/home-more';
+import { QuickActions } from '../home/quick-actions';
 import { PageHeading } from '../shell/page-tabs';
 import { UiIcon } from '../shell/ui-icons';
 import { TodayCard } from '../home/today';

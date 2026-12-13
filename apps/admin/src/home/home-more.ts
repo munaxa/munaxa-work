@@ -1,13 +1,14 @@
-import type { EmploymentView } from '@work/employment/contracts';
 import type { LeaveCalendarEntryView, LeaveTypeView } from '@work/leave/contracts';
 import type { EstablishmentPostureView, OrganizationTree } from '@work/organization/contracts';
+import type { PersonProfileView } from '@work/people/contracts';
 
 import { flatten } from '../organization/structure-data';
 import type { Holiday } from '../organization/week-forms';
 import { comingRows } from '../reports/coming-dates-report';
 import { occasionsIn } from '../reports/people-more-reports';
 import { addDays, type ReportRequest } from '../reports/request';
-import { allPages, nameIn } from '../reports/sources';
+import { profilesOf } from '../reports/people-reports';
+import { nameIn, scoped, workforceFor, type Employee, type Workforce } from '../reports/sources';
 import { apiRead } from '../shell/api-request';
 import type { Language, Translate } from '../shell/locale';
 import { holds, type SessionProfile } from '../shell/session-profile';
@@ -48,13 +49,27 @@ export interface PeopleFacts {
   readonly openPositions?: number;
 }
 
+export interface Coming {
+  readonly entries: readonly ComingEntry[];
+  /**
+   * Some dates could not be read for everybody (review 13 Dec L-2): too many people for Home to
+   * read each file, or files without the dates the reader may see. The list says so and points to
+   * the report.
+   */
+  readonly partial: boolean;
+}
+
 export interface HomeMore {
   readonly away?: Away;
-  readonly coming?: readonly ComingEntry[];
+  readonly coming?: Coming;
   readonly people?: PeopleFacts;
 }
 
 const WEEK_DAYS = 6;
+/** Home reads at most this many people's files (review 13 Dec M-1); the report reads everybody. */
+export const HOME_PROFILE_LIMIT = 200;
+/** And at most this many units' establishments for "Open positions". */
+export const HOME_UNIT_LIMIT = 50;
 const COMING_DAYS = 13;
 const COMING_SHOWN = 5;
 
@@ -150,45 +165,99 @@ const holidaysIn = async (from: string, to: string, language: Language): Promise
     }));
 };
 
+/**
+ * Everybody's files, read once for both birthdays and the dates of the coming-dates report, and
+ * only when there are few enough people for one Home visit (review 13 Dec M-1).
+ */
+export const sharedRead = async (
+  workforce: Workforce,
+): Promise<{
+  readonly profiles: ReadonlyMap<string, PersonProfileView>;
+  readonly cut: boolean;
+}> => {
+  const people = scoped(workforce).filter((employee) => employee.status !== 'ended');
+  if (people.length > HOME_PROFILE_LIMIT) return { profiles: new Map(), cut: true };
+  const read = await profilesOf(people);
+  return { profiles: read.profiles, cut: read.cut };
+};
+
+const comingFrom = (
+  t: Translate,
+  occasions: Awaited<ReturnType<typeof occasionsIn>> | undefined,
+  dates: Awaited<ReturnType<typeof comingRows>> | undefined,
+  holidays: readonly ComingEntry[] | undefined,
+): ComingEntry[] => [
+  ...(occasions?.occasions ?? []).map((one) => ({
+    key: `${one.what}:${one.employee.employmentId}:${one.date}`,
+    who: one.employee.name ?? one.employee.number,
+    what:
+      one.what === 'birthday'
+        ? t('admin.home.coming.birthday')
+        : t('admin.home.coming.years').replace('{years}', String(one.years)),
+    date: one.date,
+  })),
+  ...(dates?.rows ?? []).map((row) => ({
+    key: `${row.what}:${row.employee.employmentId}:${row.date}:${row.detail}`,
+    who: row.employee.name ?? row.employee.number,
+    what: row.what,
+    date: row.date,
+  })),
+  ...(holidays ?? []).map((one) => ({ ...one, what: t('admin.home.coming.holiday') })),
+];
+
+const isPartial = (
+  files: { readonly cut: boolean },
+  occasions: Awaited<ReturnType<typeof occasionsIn>> | undefined,
+  dates: Awaited<ReturnType<typeof comingRows>> | undefined,
+): boolean => files.cut || occasions?.birthSeen !== true || dates?.complete !== true;
+
+const peopleDates = async (
+  request: ReportRequest,
+  workforce: Workforce,
+): Promise<{ readonly entries: ComingEntry[]; readonly partial: boolean } | undefined> => {
+  const files = await sharedRead(workforce);
+  const shared = { workforce, profiles: files.profiles };
+  const [occasions, dates] = await Promise.all([
+    whenHeld(true, () => occasionsIn(request, shared)),
+    whenHeld(true, () => comingRows(request, shared)),
+  ]);
+  if (occasions === undefined && dates === undefined) return undefined;
+  return {
+    entries: comingFrom(request.t, occasions, dates, undefined),
+    partial: isPartial(files, occasions, dates),
+  };
+};
+
 /** Birthdays, work anniversaries, probation and contract ends, expiring papers, holidays. */
 const loadComing = async (
   profile: SessionProfile | undefined,
   request: ReportRequest,
-): Promise<readonly ComingEntry[] | undefined> => {
-  const { t, from, to, language } = request;
-  const exports = holds(profile, 'employment.export');
-  const [occasions, dates, holidays] = await Promise.all([
-    whenHeld(exports, () => occasionsIn(request)),
-    whenHeld(exports, () => comingRows(request)),
-    whenHeld(holds(profile, 'organization.hierarchy.read'), () => holidaysIn(from, to, language)),
+  workforce: Workforce | undefined,
+): Promise<Coming | undefined> => {
+  const [people, holidays] = await Promise.all([
+    whenHeld(holds(profile, 'employment.export') && workforce !== undefined, () =>
+      peopleDates(request, workforce as Workforce),
+    ),
+    whenHeld(holds(profile, 'organization.hierarchy.read'), () =>
+      holidaysIn(request.from, request.to, request.language),
+    ),
   ]);
-  if (occasions === undefined && dates === undefined && holidays === undefined) return undefined;
-  const entries: ComingEntry[] = [
-    ...(occasions?.occasions ?? []).map((one) => ({
-      key: `${one.what}:${one.employee.employmentId}:${one.date}`,
-      who: one.employee.name ?? one.employee.number,
-      what:
-        one.what === 'birthday'
-          ? t('admin.home.coming.birthday')
-          : t('admin.home.coming.years').replace('{years}', String(one.years)),
-      date: one.date,
-    })),
-    ...(dates?.rows ?? []).map((row) => ({
-      key: `${row.what}:${row.employee.employmentId}:${row.date}:${row.detail}`,
-      who: row.employee.name ?? row.employee.number,
-      what: row.what,
-      date: row.date,
-    })),
-    ...(holidays ?? []).map((one) => ({ ...one, what: t('admin.home.coming.holiday') })),
+  if (people === undefined && holidays === undefined) return undefined;
+  const entries = [
+    ...(people?.entries ?? []),
+    ...comingFrom(request.t, undefined, undefined, holidays),
   ];
-  return entries.sort((a, b) => a.date.localeCompare(b.date)).slice(0, COMING_SHOWN);
+  return {
+    entries: entries.sort((a, b) => a.date.localeCompare(b.date)).slice(0, COMING_SHOWN),
+    partial: people?.partial === true,
+  };
 };
 
-const working = (job: EmploymentView): boolean =>
+const working = (job: Employee): boolean =>
   job.status !== 'ended' && job.status !== 'draft' && job.status !== 'pending_approval';
 
 /** People in numbers, from the jobs the reader may read, this calendar month. */
-export const peopleFrom = (jobs: readonly EmploymentView[], today: string): PeopleFacts => {
+export const peopleFrom = (jobs: readonly Employee[], today: string): PeopleFacts => {
   const month = today.slice(0, 7);
   return {
     employees: jobs.filter(working).length,
@@ -198,18 +267,31 @@ export const peopleFrom = (jobs: readonly EmploymentView[], today: string): Peop
   };
 };
 
+/**
+ * Approved places nobody fills, over every unit. Left out (not 0) when there are more units than
+ * Home reads or any unit's read failed (review 13 Dec L-1): a short sum would look complete.
+ */
 const openPositions = async (): Promise<number | undefined> => {
   const tree = await apiRead<OrganizationTree>('/organization/hierarchy');
   if (tree === undefined) return undefined;
+  const units = flatten(tree.roots);
+  if (units.length > HOME_UNIT_LIMIT) return undefined;
   const postures = await Promise.all(
-    flatten(tree.roots).map((one) =>
+    units.map((one) =>
       apiRead<readonly EstablishmentPostureView[]>(
         `/organization/units/${one.node.unit.id}/establishment`,
       ),
     ),
   );
-  return postures.flat().reduce((sum, posture) => sum + Math.max(0, posture?.vacant ?? 0), 0);
+  return openFrom(postures);
 };
+
+export const openFrom = (
+  postures: readonly (readonly EstablishmentPostureView[] | undefined)[],
+): number | undefined =>
+  postures.some((one) => one === undefined)
+    ? undefined
+    : postures.flat().reduce((sum, posture) => sum + Math.max(0, posture?.vacant ?? 0), 0);
 
 export const loadHomeMore = async (
   profile: SessionProfile | undefined,
@@ -217,12 +299,6 @@ export const loadHomeMore = async (
   language: Language,
   t: Translate,
 ): Promise<HomeMore> => {
-  const jobs = await whenHeld(holds(profile, 'employment.employment.read'), () =>
-    allPages<EmploymentView>('/employments', { required: false }),
-  );
-  const names = new Map(
-    (jobs?.items ?? []).map((job) => [job.employmentId, nameIn(job.personName, language) ?? '']),
-  );
   const request: ReportRequest = {
     language,
     t,
@@ -230,19 +306,24 @@ export const loadHomeMore = async (
     to: addDays(today, COMING_DAYS),
     today,
   };
+  // One read of the workforce, shared by names, people counts and Coming up (review M-1).
+  const workforce = await whenHeld(holds(profile, 'employment.employment.read'), () =>
+    workforceFor(request, today),
+  );
+  const names = new Map((workforce?.all ?? []).map((job) => [job.employmentId, job.name ?? '']));
   const [away, coming, open] = await Promise.all([
     whenHeld(holds(profile, 'leave.read'), () => loadAway(today, language, names)),
-    loadComing(profile, request),
+    loadComing(profile, request, workforce),
     whenHeld(holds(profile, 'organization.hierarchy.read'), openPositions),
   ]);
   return {
     ...(away === undefined ? {} : { away }),
     ...(coming === undefined ? {} : { coming }),
-    ...(jobs === undefined
+    ...(workforce === undefined
       ? {}
       : {
           people: {
-            ...peopleFrom(jobs.items, today),
+            ...peopleFrom(workforce.all, today),
             ...(open === undefined ? {} : { openPositions: open }),
           },
         }),
