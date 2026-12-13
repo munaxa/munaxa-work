@@ -115,6 +115,11 @@ export const readCompensationDashboardHandler = (
         effectiveThisMonth: page.items.filter(
           (record) => record.effectiveFrom >= monthStart && record.effectiveFrom <= today,
         ).length,
+        approvedChangesThisMonth: await dependencies.stores.recurring.countApprovedStarting(
+          transaction,
+          monthStart,
+          monthEnd(today),
+        ),
         futureDatedChanges: page.items.filter((record) => record.effectiveFrom > today).length,
         employmentsWithoutCompensation: await withoutCompensation(dependencies, page.items),
       });
@@ -135,4 +140,10 @@ const withoutCompensation = async (
   const paid = new Set(records.map((record) => record.employmentId));
 
   return employments.filter((employment) => !paid.has(employment.employmentId)).length;
+};
+
+/** The last day of the month a date falls in, `YYYY-MM-DD`. */
+const monthEnd = (date: string): string => {
+  const [year, month] = [Number(date.slice(0, 4)), Number(date.slice(5, 7))];
+  return new Date(Date.UTC(year, month, 0)).toISOString().slice(0, 10);
 };

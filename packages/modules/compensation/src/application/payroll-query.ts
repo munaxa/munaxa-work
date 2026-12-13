@@ -1,7 +1,7 @@
 import { success, type Query, type QueryHandler, type Transaction } from '@work/kernel';
 
 import { moneyView } from '../domain/money-amount.js';
-import { isPartialWithin, type RecurringState } from '../domain/recurring.js';
+import { isPartialWithin, supersededEnd, type RecurringState } from '../domain/recurring.js';
 import { payableWithin, type OneTimeState } from '../domain/one-time.js';
 import { definedOnly } from '../domain/compensation-aggregate.js';
 import { componentsFor, viewOf } from './compensation-queries.js';
@@ -119,38 +119,53 @@ export const payableRecurring = async (
       out.push(row);
       continue;
     }
-    const approved = await lastApproved(dependencies, transaction, row);
-    if (approved !== undefined) {
-      out.push({
-        ...approved,
-        effectiveFrom: row.effectiveFrom,
-        ...(row.effectiveTo === undefined ? {} : { effectiveTo: row.effectiveTo }),
-      });
-    }
+    const standIn = await lastApproved(dependencies, transaction, row);
+    if (standIn !== undefined) out.push(standIn);
   }
   return out;
 };
 
+/** The earlier of two ends, `undefined` being open. */
+const earlier = (one: string | undefined, other: string | undefined): string | undefined =>
+  one === undefined ? other : other === undefined || one <= other ? one : other;
+
+/**
+ * The nearest approved period up the chain, over the waiting or refused change's dates, but never
+ * past an end that any change on the way recorded for the period it closed (review M-1): a refused
+ * change to a time-limited allowance does not pay the allowance after its approved end.
+ */
 const lastApproved = async (
   dependencies: CompensationDependencies,
   transaction: Transaction,
   row: RecurringState,
 ): Promise<RecurringState | undefined> => {
   let current = row;
+  let end = row.effectiveTo;
   for (let step = 0; step < MAX_SUPERSEDED_STEPS; step += 1) {
     if (current.supersedesId === undefined) return undefined;
+    const recorded = supersededEnd(current);
+    if (recorded !== undefined && recorded !== null) end = earlier(end, recorded);
     const previous = await dependencies.stores.recurring.byId(transaction, current.supersedesId);
     if (previous === undefined || previous.employmentId !== row.employmentId) return undefined;
-    if (PAYABLE_STATES.has(previous.approvalState)) return withoutEnd(previous);
+    if (PAYABLE_STATES.has(previous.approvalState)) return overDates(previous, row, end);
     current = previous;
   }
   return undefined;
 };
 
-/** The superseded period's own end is replaced by the dates of the change it stands in for. */
-const withoutEnd = (record: RecurringState): RecurringState => {
-  const { effectiveTo: _ended, ...rest } = record;
-  return rest;
+/** The approved period, over the change's dates, cut at `end`; nothing when it ends first. */
+const overDates = (
+  approved: RecurringState,
+  row: RecurringState,
+  end: string | undefined,
+): RecurringState | undefined => {
+  if (end !== undefined && end <= row.effectiveFrom) return undefined;
+  const { effectiveTo: _ended, ...rest } = approved;
+  return {
+    ...rest,
+    effectiveFrom: row.effectiveFrom,
+    ...(end === undefined ? {} : { effectiveTo: end }),
+  };
 };
 
 interface PeriodInputs {

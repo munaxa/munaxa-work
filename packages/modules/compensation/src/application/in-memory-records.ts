@@ -127,6 +127,21 @@ export class InMemoryRecurringStore extends InMemoryStore<RecurringState> {
     );
   }
 
+  public countApprovedStarting(
+    transaction: Transaction,
+    from: string,
+    to: string,
+  ): Promise<number> {
+    return Promise.resolve(
+      this.scoped(transaction).filter(
+        (row) =>
+          (row.approvalState === 'approved' || row.approvalState === 'not_required') &&
+          row.effectiveFrom >= from &&
+          row.effectiveFrom <= to,
+      ).length,
+    );
+  }
+
   public search(transaction: Transaction, query: RecurringQuery): Promise<Page<RecurringState>> {
     const matched = this.scoped(transaction).filter(
       (row) =>

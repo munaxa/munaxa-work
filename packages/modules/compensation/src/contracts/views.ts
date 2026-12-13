@@ -330,6 +330,11 @@ export interface CompensationDashboardView {
   readonly componentsConfigured: number;
   readonly awaitingApproval: number;
   readonly effectiveThisMonth: number;
+  /**
+   * Approved (or approval-free) pay changes starting in this calendar month, the whole tenant
+   * counted (review L-1): what Home shows as "Pay changes this month".
+   */
+  readonly approvedChangesThisMonth: number;
   readonly futureDatedChanges: number;
   /** Employments with no compensation at all. A real answer, reported rather than shown as zero. */
   readonly employmentsWithoutCompensation: number;

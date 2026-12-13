@@ -1,7 +1,7 @@
 import type { Transaction } from '@work/kernel';
 
 import { checkedMoney, type MoneyAmount, type MoneyInput } from '../domain/money-amount.js';
-import { recurring, type RecurringState } from '../domain/recurring.js';
+import { recurring, withSupersededEnd, type RecurringState } from '../domain/recurring.js';
 import { accept, refuse, type CompensationResult } from '../domain/compensation-rejection.js';
 import { basisCurrencyAgrees } from './percentage-resolution.js';
 import {
@@ -86,6 +86,7 @@ export const writeAssignment = async (
       amount: input.amount,
       recordedBy: currentActor(),
       approvalState: initialApprovalState(plan),
+      metadata: withSupersededEnd(input.metadata, superseded),
       ...(superseded === undefined ? {} : { supersedesId: superseded.id }),
     },
     dependencies.clock.now(),

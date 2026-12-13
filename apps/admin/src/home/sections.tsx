@@ -79,7 +79,9 @@ const loadPayMonth = async (
   if (payDate === undefined && compensation === undefined) return undefined;
   return {
     ...(payDate === undefined ? {} : { payDate: String(payDate).slice(0, 10) }),
-    ...(compensation === undefined ? {} : { changesThisMonth: compensation.effectiveThisMonth }),
+    ...(compensation === undefined
+      ? {}
+      : { changesThisMonth: compensation.approvedChangesThisMonth }),
   };
 };
 

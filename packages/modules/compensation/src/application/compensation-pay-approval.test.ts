@@ -22,7 +22,7 @@ const june = async (harness: Harness, employmentId: string) => {
 };
 
 /** An approved salary of 1,000 from January, then a raise to 1,200 from 15 June, still waiting. */
-const raised = async () => {
+const raised = async (effectiveTo?: string) => {
   const harness = harnessFor();
   const configured = await configure(harness, { approvalRequired: true });
   const assigned = await harness.as('user:hr', () =>
@@ -32,6 +32,7 @@ const raised = async () => {
       componentId: configured.basicId,
       amount: jod('1000000'),
       effectiveFrom: '2026-01-01',
+      ...(effectiveTo === undefined ? {} : { effectiveTo }),
     }),
   );
   await harness.as('user:manager', () =>
@@ -124,5 +125,73 @@ describe('payroll pays only approved recurring pay (H-1)', () => {
     const lines = await harness.as('user:hr', () => june(harness, configured.employmentId));
 
     expect(lines).toHaveLength(0);
+  });
+
+  it('never pays a time-limited item past its approved end because a change was refused (M-1)', async () => {
+    const { harness, configured, raise } = await raised('2026-06-20');
+    await harness.as('user:manager', () =>
+      send(harness, {
+        commandName: 'compensation.decide',
+        subjectKind: 'recurring',
+        subjectId: raise.recurringId,
+        decision: 'rejected',
+      }),
+    );
+
+    const lines = await harness.as('user:hr', () => june(harness, configured.employmentId));
+
+    expect(amounts(lines).sort()).toEqual([
+      '2026-01-01..2026-06-15=1000000',
+      '2026-06-15..2026-06-20=1000000',
+    ]);
+    const july = await harness.as('user:hr', () =>
+      ask<PayrollPeriodView>(harness, {
+        queryName: 'compensation.payroll-period',
+        employmentIds: [configured.employmentId],
+        periodStart: '2026-07-01',
+        periodEnd: '2026-07-31',
+      }),
+    );
+    expect(july.items[0]?.currencies[0]?.recurring ?? []).toEqual([]);
+  });
+
+  it('keeps a time-limited item time-limited when its amount is changed and approved', async () => {
+    const { harness, configured, raise } = await raised('2026-06-20');
+    await harness.as('user:manager', () =>
+      send(harness, {
+        commandName: 'compensation.decide',
+        subjectKind: 'recurring',
+        subjectId: raise.recurringId,
+        decision: 'approved',
+      }),
+    );
+
+    const lines = await harness.as('user:hr', () => june(harness, configured.employmentId));
+
+    expect(amounts(lines).sort()).toEqual([
+      '2026-01-01..2026-06-15=1000000',
+      '2026-06-15..2026-06-20=1200000',
+    ]);
+  });
+
+  it('counts only approved pay changes starting this month on the dashboard (L-1)', async () => {
+    const { harness, raise } = await raised();
+    const before = await harness.as('user:hr', () =>
+      ask<{ approvedChangesThisMonth: number }>(harness, { queryName: 'compensation.dashboard' }),
+    );
+    expect(before.approvedChangesThisMonth).toBe(0);
+
+    await harness.as('user:manager', () =>
+      send(harness, {
+        commandName: 'compensation.decide',
+        subjectKind: 'recurring',
+        subjectId: raise.recurringId,
+        decision: 'approved',
+      }),
+    );
+    const after = await harness.as('user:hr', () =>
+      ask<{ approvedChangesThisMonth: number }>(harness, { queryName: 'compensation.dashboard' }),
+    );
+    expect(after.approvedChangesThisMonth).toBe(1);
   });
 });

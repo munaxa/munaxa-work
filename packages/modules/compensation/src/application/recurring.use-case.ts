@@ -110,6 +110,10 @@ export const amendRecurringHandler = (
           componentId: existing.componentId,
           amount: command.amount,
           effectiveFrom: command.effectiveFrom,
+          // A time-limited item stays time-limited when its amount changes (review M-1).
+          ...(existing.effectiveTo === undefined || existing.effectiveTo <= command.effectiveFrom
+            ? {}
+            : { effectiveTo: existing.effectiveTo }),
           ...(existing.payGradeId === undefined ? {} : { payGradeId: existing.payGradeId }),
           ...(command.reasonCode === undefined ? {} : { reasonCode: command.reasonCode }),
           ...(command.note === undefined ? {} : { note: command.note }),

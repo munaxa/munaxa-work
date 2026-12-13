@@ -94,6 +94,36 @@ export interface AssignRecurring {
   readonly metadata?: Metadata;
 }
 
+/**
+ * Metadata key the server writes on a change that superseded a period (review 13 Dec 2026, M-1):
+ * the superseded period's own end before the change closed it, `YYYY-MM-DD`, or `open`. While the
+ * change waits or after it is refused, the superseded period is paid in its place, but never past
+ * this end. A caller's own value under this key is dropped.
+ */
+export const SUPERSEDED_END = 'superseded-ended-on';
+
+/** The superseded period's end as recorded on the change: a date, `null` for open, or unknown. */
+export const supersededEnd = (
+  state: Pick<RecurringState, 'metadata'>,
+): string | null | undefined => {
+  const value = state.metadata[SUPERSEDED_END];
+  if (value === undefined) return undefined;
+  return value === 'open' ? null : value;
+};
+
+/** The caller's metadata with the server's mark for what this change superseded. */
+export const withSupersededEnd = (
+  metadata: Readonly<Record<string, string>> | undefined,
+  superseded: Pick<RecurringState, 'effectiveTo'> | undefined,
+): Readonly<Record<string, string>> => {
+  const rest = Object.fromEntries(
+    Object.entries(metadata ?? {}).filter(([key]) => key !== SUPERSEDED_END),
+  );
+  return superseded === undefined
+    ? rest
+    : { ...rest, [SUPERSEDED_END]: superseded.effectiveTo ?? 'open' };
+};
+
 const NOTE_LIMIT = 1024;
 const SOURCE_ID_LIMIT = 128;
 
