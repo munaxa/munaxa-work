@@ -174,7 +174,7 @@ export const OneTimeSection = ({
   approval,
   oneTime,
 }: SectionProps & { readonly oneTime: readonly OneTimeCompensationView[] }): ReactNode => (
-  <Card className="flex flex-col gap-3 p-6">
+  <Card id="one-time" className="flex scroll-mt-24 flex-col gap-3 p-6">
     <h2 className="text-lg font-medium">{t('compensation.label.oneTime')}</h2>
 
     {oneTime.length === 0 ? (

@@ -47,11 +47,12 @@ export const subjectOf = async (
     const record = await dependencies.stores.oneTime.byId(transaction, subjectId);
 
     if (record === undefined) return refuse('subject_not_found', { subjectKind });
-    return withPlan(dependencies, transaction, record.compensationPlanId, {
+    const subject = await withPlan(dependencies, transaction, record.compensationPlanId, {
       requestedBy: record.recordedBy,
       employmentId: record.employmentId,
       effectiveFrom: record.payableOn,
     });
+    return atLeastOneWhenWaiting(subject, record.approvalState);
   }
   if (subjectKind === 'adjustment') {
     const record = await dependencies.stores.adjustments.byId(transaction, subjectId);
@@ -68,6 +69,15 @@ export const subjectOf = async (
   }
   return refuse('subject_kind_unknown', { subjectKind });
 };
+
+/** An item that asked for approval where the plan needs none (a bonus) needs one approval. */
+const atLeastOneWhenWaiting = (
+  subject: CompensationResult<DecisionSubject>,
+  approvalState: string,
+): CompensationResult<DecisionSubject> =>
+  subject.ok && approvalState === 'pending' && subject.value.approvalsRequired < 1
+    ? accept({ ...subject.value, approvalsRequired: 1 })
+    : subject;
 
 const withPlan = async (
   dependencies: CompensationDependencies,

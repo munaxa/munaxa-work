@@ -43,6 +43,11 @@ export interface RecordOneTimeCommand extends Command {
   readonly source?: string;
   readonly sourceId?: string;
   readonly metadata?: Metadata;
+  /**
+   * Ask a second person even where the plan needs no approval (owner, 13 Dec 2026: every bonus is
+   * approved by someone other than who entered it). It can only make the rule stricter.
+   */
+  readonly needsApproval?: boolean;
 }
 
 export interface OneTimeRecorded {
@@ -163,7 +168,10 @@ const checkedOneTime = async (
 
   if (!permitted.ok) return permitted;
 
-  return accept({ planId: plan.value.id, approvalState: initialApprovalState(plan.value) });
+  return accept({
+    planId: plan.value.id,
+    approvalState: command.needsApproval === true ? 'pending' : initialApprovalState(plan.value),
+  });
 };
 
 /**

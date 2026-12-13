@@ -73,6 +73,23 @@ const loadPage = async (
   return { compensation, names, flash, approval, pay };
 };
 
+/** "Add a bonus" (owner, 13 Dec 2026), for somebody who may record pay. */
+const BonusButton = ({
+  language,
+  profile,
+}: {
+  readonly language: Language;
+  readonly profile: Parameters<typeof holds>[0];
+}): ReactNode =>
+  holds(profile, 'compensation.manage') ? (
+    <a
+      href={`/compensation/bonus?lang=${language}`}
+      className="inline-flex items-center rounded-md bg-[#5b1a2b] px-4 py-2 text-sm font-medium text-white hover:bg-[#3b0d22]"
+    >
+      {adminTranslator(language)('admin.bonus.button')}
+    </a>
+  ) : null;
+
 const CompensationPage = async ({ searchParams }: PageProps): Promise<ReactNode> => {
   const parameters = await searchParams;
   const requested = single(parameters['lang']);
@@ -87,8 +104,9 @@ const CompensationPage = async ({ searchParams }: PageProps): Promise<ReactNode>
       lang={language}
       className="mx-auto flex max-w-4xl flex-col gap-6 p-8"
     >
-      <header className="flex flex-col gap-1">
+      <header className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold">{t('compensation.label.compensation')}</h1>
+        <BonusButton language={language} profile={pay.profile} />
       </header>
 
       <FlashBanner flash={flash} language={language} />

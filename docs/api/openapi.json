@@ -16370,6 +16370,10 @@
           "sourceId": {
             "type": "string",
             "description": "The caller's own identifier. Makes a resubmission a no-op."
+          },
+          "needsApproval": {
+            "type": "boolean",
+            "description": "Ask a second person to approve it even where the plan needs no approval (a bonus). Can only make the rule stricter."
           }
         },
         "required": ["employmentId", "componentId", "amount", "payableOn", "reasonCode"]

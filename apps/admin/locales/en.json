@@ -3134,6 +3134,76 @@
         "groups": "Pay groups: {count}",
         "deductions": "Deductions: {count}"
       }
+    },
+    "bonus": {
+      "button": "+ Add a bonus",
+      "back": "Back to compensation",
+      "title": "Add a bonus",
+      "lead": "A fixed amount, or a multiple of each person's salary. You see every amount before sending; another person approves each one before payroll pays it on its own payslip line.",
+      "who": "Who gets it",
+      "scope": {
+        "company": "Whole company",
+        "department": "A department",
+        "person": "One person"
+      },
+      "department": "Department",
+      "chooseDepartment": "Choose a department",
+      "employee": "Employee",
+      "chooseEmployee": "Choose an employee",
+      "howMuch": "How much",
+      "mode": {
+        "times": "Times their salary",
+        "fixed": "A fixed amount"
+      },
+      "times": "How many salaries",
+      "timesHint": "For example 1, 2 or 2.5. Up to two decimals.",
+      "amount": "Fixed amount (JOD)",
+      "amountHint": "The same amount for everyone. Up to three decimals.",
+      "basis": "Times which salary",
+      "basisBasic": "Basic salary",
+      "basisFixed": "Full fixed monthly pay (basic and allowances)",
+      "when": "When and why",
+      "payableOn": "Pay date",
+      "payableOnHint": "Payroll pays it in the month this date falls in.",
+      "item": "Pay item",
+      "note": "Reason (optional)",
+      "noteHint": "For example: Year-end bonus 2026.",
+      "workOut": "Work out the amounts",
+      "noItem": "Set up the bonus pay item first",
+      "noItemLead": "A bonus is paid as its own one-time pay item. Choose how the law treats it; you do this once.",
+      "treatment": "How it is taxed",
+      "treatments": {
+        "variable": "Bonus or incentive (taxed, outside social security)",
+        "annual": "Annual grant, 13th salary or Eid bonus (taxed, outside social security)"
+      },
+      "makeItem": "Set it up",
+      "itemDefined": "The bonus pay item is ready.",
+      "total": "Total of the bonus",
+      "people": "People who get it",
+      "approvalNote": "Another person approves each bonus in Compensation.",
+      "someNoSalary": "Some people have no salary recorded, so no multiple could be worked out. They are left out.",
+      "noSalary": "No salary recorded: left out",
+      "column": {
+        "number": "Number",
+        "name": "Name",
+        "department": "Department",
+        "base": {
+          "basic": "Basic salary",
+          "fixed": "Fixed monthly pay"
+        },
+        "bonus": "Bonus"
+      },
+      "change": "Change",
+      "send": "Send {count} for approval",
+      "sent": "{sent} bonuses sent for approval. {failed} could not be sent.",
+      "problem": {
+        "forbidden": "Your role cannot add pay. Ask the payroll administrator.",
+        "scope": "Choose the department or the person.",
+        "amount": "Type the fixed amount, more than zero.",
+        "times": "Type how many salaries: more than 0 and at most 24, with up to two decimals.",
+        "date": "Choose the pay date.",
+        "component": "Choose the pay item."
+      }
     }
   },
   "identity": {

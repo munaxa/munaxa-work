@@ -68,8 +68,12 @@ export const readPayrollPeriodHandler = (
         periodEnd: query.periodEnd,
       };
       const recurring = await dependencies.stores.recurring.overlappingPeriod(transaction, period);
-      const oneTime = await dependencies.stores.oneTime.payableWithin(transaction, period);
-      const components = await componentsFor(dependencies, transaction, recurring);
+      const oneTime = (await dependencies.stores.oneTime.payableWithin(transaction, period)).filter(
+        isPayable,
+      );
+      // One-time items name their own components (a bonus is never a recurring component), so the
+      // treatment code Payroll taxes them by has to come from those too.
+      const components = await componentsFor(dependencies, transaction, [...recurring, ...oneTime]);
 
       return success({
         items: employmentIds.map((employmentId) =>
@@ -78,6 +82,15 @@ export const readPayrollPeriodHandler = (
       });
     }),
 });
+
+/**
+ * A one-time item is paid only once nobody still has to approve it (owner, 13 Dec 2026: a bonus is
+ * approved by a second person before payroll pays it). Waiting and refused items stay out of the
+ * period; the Compensation screen shows them as waiting.
+ */
+const PAYABLE_STATES: ReadonlySet<string> = new Set(['approved', 'not_required']);
+
+const isPayable = (item: OneTimeState): boolean => PAYABLE_STATES.has(item.approvalState);
 
 interface PeriodInputs {
   readonly recurring: readonly RecurringState[];
