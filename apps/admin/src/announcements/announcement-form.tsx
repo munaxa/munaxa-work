@@ -7,6 +7,7 @@ import {
   kindOf,
   localInput,
   PhonePreview,
+  Step,
   Targets,
   TextFields,
   When,
@@ -49,6 +50,15 @@ const usePeople = (
   return people;
 };
 
+/** The date the preview shows: the planned time, or now. */
+const previewWhen = (at: string | undefined, language: 'en' | 'ar'): string =>
+  new Intl.DateTimeFormat(language === 'ar' ? 'ar-JO' : 'en-GB', {
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(at === undefined || at === '' ? new Date() : new Date(at));
+
 const sendLabel = (labels: AnnouncementFormLabels, later: boolean, people?: number): string =>
   later
     ? labels.schedule
@@ -75,8 +85,7 @@ const Audience = ({
   readonly onKind: (kind: Kind) => void;
   readonly onToggle: (id: string) => void;
 }): ReactNode => (
-  <fieldset className="flex flex-col gap-2">
-    <legend className="mb-2 text-sm font-medium">{labels.who}</legend>
+  <Step number={2} title={labels.who}>
     <Chips
       name="audience"
       value={kind}
@@ -97,7 +106,7 @@ const Audience = ({
     <span className="text-sm text-muted-foreground" aria-live="polite">
       {people === undefined ? '' : labels.people.replace('{count}', String(people))}
     </span>
-  </fieldset>
+  </Step>
 );
 
 const Buttons = ({
@@ -202,7 +211,6 @@ export const AnnouncementForm = (props: AnnouncementFormProps): ReactNode => {
   const [later, setLater] = useState(values.publishAt !== undefined);
   const [at, setAt] = useState(localInput(values.publishAt));
   const people = usePeople(audience.kind, audience.chosen, props.count);
-  const other = language === 'ar' ? 'en' : 'ar';
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_18rem]">
@@ -211,7 +219,14 @@ export const AnnouncementForm = (props: AnnouncementFormProps): ReactNode => {
         className="flex flex-col gap-5 rounded-2xl border border-border bg-card p-6"
       >
         <Identity values={values} back={props.back} language={language} />
-        <TextFields labels={labels} values={values} onTitle={words.onTitle} onBody={words.onBody} />
+        <Step number={1} title={labels.stepWhat}>
+          <TextFields
+            labels={labels}
+            values={values}
+            onTitle={words.onTitle}
+            onBody={words.onBody}
+          />
+        </Step>
         <Audience
           labels={labels}
           kind={audience.kind}
@@ -222,13 +237,16 @@ export const AnnouncementForm = (props: AnnouncementFormProps): ReactNode => {
           onKind={audience.pick}
           onToggle={audience.toggle}
         />
-        <When labels={labels} later={later} at={at} onLater={setLater} onAt={setAt} />
+        <Step number={3} title={labels.when}>
+          <When labels={labels} later={later} at={at} onLater={setLater} onAt={setAt} />
+        </Step>
         <Buttons labels={labels} send={sendLabel(labels, later, people)} />
       </form>
       <PhonePreview
         labels={labels}
-        title={words.title[language] || words.title[other]}
-        body={words.body[language] || words.body[other]}
+        title={words.title}
+        body={words.body}
+        when={previewWhen(later ? at : undefined, language)}
       />
     </div>
   );

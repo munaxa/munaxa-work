@@ -105,7 +105,6 @@ class _HomeScreenState extends State<HomeScreen> {
   HomeData? _data;
   bool _stale = false;
   bool _punching = false;
-  bool _showPay = false;
   Timer? _tick;
 
   /// Where the phone is, read when Home opens (when already allowed) and again at a punch.
@@ -136,16 +135,7 @@ class _HomeScreenState extends State<HomeScreen> {
   void dispose() {
     _freshness.removeListener(_reload);
     _tick?.cancel();
-    if (_showPay) SecureScreen.set(false);
     super.dispose();
-  }
-
-  /// The amount is shown only on request, and while it is on screen Home is kept out of
-  /// screenshots and the app switcher, as the Pay tab is.
-  void _togglePay() {
-    final show = !_showPay;
-    SecureScreen.set(show);
-    setState(() => _showPay = show);
   }
 
   Future<void> _reload() async {
@@ -223,8 +213,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   if (data != null) AnnouncementHomeCard(announcements: data.announcements, onChanged: _reload),
                   // Each kind in its own section, cards of one size (owner, 8 Dec 2026: design approved).
                   if (data != null) ...[
-                    _sectionTitle(app, app.s.myPay),
-                    _payCard(app, data),
+                    // No pay card on Home (owner, 13 Dec 2026): pay lives in its own tab.
                     _sectionTitle(app, app.s.myLeaveDays),
                     _leaveCards(app, data),
                     _sectionTitle(app, app.s.quickActions),
@@ -269,43 +258,12 @@ class _HomeScreenState extends State<HomeScreen> {
     ],
   );
 
-  Widget _atLeast(double height, Widget child) =>
-      ConstrainedBox(constraints: BoxConstraints(minHeight: height), child: child);
+  Widget _atLeast(double height, Widget child) => ConstrainedBox(
+    constraints: BoxConstraints(minHeight: height),
+    child: child,
+  );
 
   double get _cardHeight => 50 + MediaQuery.textScalerOf(context).scale(60);
-
-  /// My last pay, across the whole width; the amount hidden until asked.
-  Widget _payCard(AppState app, HomeData data) {
-    final s = app.s;
-    final slip = data.latestPayslip;
-    return IntrinsicHeight(
-      child: _atLeast(
-        _cardHeight,
-        _StripCard(
-          icon: Icons.payments_outlined,
-          label: s.lastPay,
-          value: slip == null
-              ? s.noPayslipYet
-              : (_showPay
-                    ? app.formats.money(slip.net.amount, slip.net.currency)
-                    : '${slip.net.currency} ••••'),
-          detail: slip == null ? null : app.formats.month(slip.periodStart),
-          trailing: slip == null
-              ? null
-              : IconButton(
-                  tooltip: _showPay ? s.hideAmount : s.showAmount,
-                  icon: Icon(
-                    _showPay ? Icons.visibility_off_outlined : Icons.visibility_outlined,
-                    size: 20,
-                    color: Palette.brand,
-                  ),
-                  onPressed: _togglePay,
-                ),
-          onTap: () => widget.openTab('pay'),
-        ),
-      ),
-    );
-  }
 
   /// One card for each leave balance, two by two.
   Widget _leaveCards(AppState app, HomeData data) {
@@ -331,18 +289,12 @@ class _HomeScreenState extends State<HomeScreen> {
     final letters = data.letters;
     final waitingLetters = letters?.requests.where((l) => l.waiting || l.preparing).length ?? 0;
     final tiles = <Widget>[
-      _Tile(
-        icon: Icons.event_outlined,
-        title: s.askForLeave,
-        detail: _mainBalance(app, data),
-        onTap: () => _ask(data),
-      ),
+      _Tile(icon: Icons.event_outlined, title: s.askForLeave, detail: _mainBalance(app, data), onTap: () => _ask(data)),
       _Tile(
         icon: Icons.schedule_outlined,
         title: s.myAttendance,
         detail: week,
-        onTap: () =>
-            Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const AttendanceScreen())),
+        onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const AttendanceScreen())),
       ),
       _Tile(
         icon: Icons.receipt_long_outlined,
@@ -412,9 +364,8 @@ class _HomeScreenState extends State<HomeScreen> {
           SideBySide(
             main: Semantics(header: true, child: Text(s.recentRequests, style: app.type.heading())),
             trailing: TextButton(
-              onPressed: () => Navigator.of(
-                context,
-              ).push(MaterialPageRoute<void>(builder: (_) => const MyRequestsScreen())),
+              onPressed: () =>
+                  Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const MyRequestsScreen())),
               child: Text(s.seeAll),
             ),
           ),
@@ -633,10 +584,7 @@ class _ClockCard extends StatelessWidget {
         ? (checked ? s.locationNeededServiceOff : s.locationServiceOff)
         : (checked ? s.locationNeededOff : s.locationRefused);
     return switch (access) {
-      LocationAccess.granted => _Line(
-        icon: Icons.my_location,
-        text: checked ? s.locationChecked : s.locationSaved,
-      ),
+      LocationAccess.granted => _Line(icon: Icons.my_location, text: checked ? s.locationChecked : s.locationSaved),
       LocationAccess.deniedForever || LocationAccess.serviceOff => _Line(
         icon: Icons.location_off_outlined,
         text: off,
@@ -788,11 +736,7 @@ class _MapStrip extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(
-                        at == null ? Icons.location_searching : Icons.place,
-                        size: 16,
-                        color: Palette.brand,
-                      ),
+                      Icon(at == null ? Icons.location_searching : Icons.place, size: 16, color: Palette.brand),
                       const SizedBox(width: 6),
                       Flexible(
                         child: Text(
@@ -816,20 +760,12 @@ class _MapStrip extends StatelessWidget {
 
 /// A small card in the strip under the clock: my last pay, or one leave balance.
 class _StripCard extends StatelessWidget {
-  const _StripCard({
-    required this.icon,
-    required this.label,
-    required this.value,
-    this.detail,
-    this.trailing,
-    this.onTap,
-  });
+  const _StripCard({required this.icon, required this.label, required this.value, this.detail, this.onTap});
 
   final IconData icon;
   final String label;
   final String value;
   final String? detail;
-  final Widget? trailing;
   final VoidCallback? onTap;
 
   @override
@@ -848,7 +784,6 @@ class _StripCard extends StatelessWidget {
               Expanded(
                 child: Text(label, style: type.small(), maxLines: 1, overflow: TextOverflow.ellipsis),
               ),
-              ?trailing,
             ],
           ),
           const Spacer(),
@@ -864,13 +799,7 @@ class _StripCard extends StatelessWidget {
 }
 
 class _Tile extends StatelessWidget {
-  const _Tile({
-    required this.icon,
-    required this.title,
-    required this.detail,
-    this.onTap,
-    this.highlight = false,
-  });
+  const _Tile({required this.icon, required this.title, required this.detail, this.onTap, this.highlight = false});
 
   final IconData icon;
   final String title;
@@ -979,7 +908,10 @@ class _MissedPunchCard extends StatelessWidget {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                         decoration: BoxDecoration(color: Palette.waitBg, borderRadius: BorderRadius.circular(20)),
-                        child: Text(s.fixRequestState('requested'), style: app.type.tiny(color: Palette.waitInk, weight: FontWeight.w600)),
+                        child: Text(
+                          s.fixRequestState('requested'),
+                          style: app.type.tiny(color: Palette.waitInk, weight: FontWeight.w600),
+                        ),
                       ),
                   ],
                 ),

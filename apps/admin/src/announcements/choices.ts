@@ -44,4 +44,7 @@ export const formLabels = (t: Translate): AnnouncementFormLabels => ({
   schedule: t('admin.announcements.schedule'),
   phone: t('admin.announcements.phone'),
   phoneHint: t('admin.announcements.phoneHint'),
+  phoneScreen: t('admin.announcements.phoneScreen'),
+  phoneFrom: t('admin.announcements.phoneFrom'),
+  stepWhat: t('admin.announcements.stepWhat'),
 });

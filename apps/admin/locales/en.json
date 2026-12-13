@@ -2367,7 +2367,7 @@
     },
     "announcements": {
       "title": "Announcements",
-      "lead": "What HR sent to employees, what is scheduled, and drafts.",
+      "lead": "What HR sent to employees, what is planned, and drafts.",
       "backHome": "Back to home",
       "back": "Back to announcements",
       "new": "+ New announcement",
@@ -2390,8 +2390,8 @@
       "draft": "Save as draft",
       "send": "Send",
       "sendTo": "Send to {count} people",
-      "schedule": "Schedule it",
-      "phone": "What a phone shows",
+      "schedule": "Plan it",
+      "phone": "How it opens in the app",
       "phoneHint": "Shown on phone lock screens. Do not include private details.",
       "withdraw": "Withdraw",
       "withdrawLead": "Withdrawing takes it off everybody's list. A sent announcement cannot be changed, only withdrawn.",
@@ -2404,14 +2404,40 @@
       "column": {
         "title": "Title",
         "to": "To",
-        "state": "State"
+        "state": "State",
+        "titleEn": "Title (English)",
+        "titleAr": "Title (Arabic)",
+        "when": "Date"
       },
       "state": {
         "draft": "Draft",
         "scheduled": "Sends {when}",
         "sent": "Sent {when}",
         "withdrawn": "Withdrawn"
-      }
+      },
+      "tab": {
+        "sent": "Sent",
+        "planned": "Planned",
+        "drafts": "Drafts"
+      },
+      "board": {
+        "planned": "Planned to go out",
+        "next": "Next: {when}",
+        "see": "See planned",
+        "sentMonth": "Sent this month",
+        "sentAll": "Sent in all",
+        "drafts": "Drafts",
+        "withdrawn": "Withdrawn"
+      },
+      "pill": {
+        "sent": "Sent",
+        "scheduled": "Planned",
+        "draft": "Draft",
+        "withdrawn": "Withdrawn"
+      },
+      "phoneScreen": "Announcement",
+      "phoneFrom": "HR",
+      "stepWhat": "What it says"
     },
     "attendanceRecalc": {
       "done": "{done} days recalculated. Nothing is waiting now.",
