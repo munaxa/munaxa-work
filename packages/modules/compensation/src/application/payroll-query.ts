@@ -67,7 +67,11 @@ export const readPayrollPeriodHandler = (
         periodStart: query.periodStart,
         periodEnd: query.periodEnd,
       };
-      const recurring = await dependencies.stores.recurring.overlappingPeriod(transaction, period);
+      const recurring = await payableRecurring(
+        dependencies,
+        transaction,
+        await dependencies.stores.recurring.overlappingPeriod(transaction, period),
+      );
       const oneTime = (await dependencies.stores.oneTime.payableWithin(transaction, period)).filter(
         isPayable,
       );
@@ -91,6 +95,63 @@ export const readPayrollPeriodHandler = (
 const PAYABLE_STATES: ReadonlySet<string> = new Set(['approved', 'not_required']);
 
 const isPayable = (item: OneTimeState): boolean => PAYABLE_STATES.has(item.approvalState);
+
+/** How far up a chain of unapproved changes the read looks for the last approved figure. */
+const MAX_SUPERSEDED_STEPS = 20;
+
+/**
+ * The recurring pay that may be paid (review 13 Dec 2026, H-1): only `approved` and `not_required`
+ * periods. Writing a change closes the period it supersedes at once, before anybody approves the
+ * change, so a change still waiting, or refused, would otherwise be paid from its effective date
+ * and the person's last approved pay would stop. For the dates such a change covers, the period it
+ * superseded is paid instead (the nearest approved one up the chain), so the person keeps their
+ * approved pay until the change is approved; a waiting or refused change that superseded nothing
+ * pays nothing.
+ */
+export const payableRecurring = async (
+  dependencies: CompensationDependencies,
+  transaction: Transaction,
+  rows: readonly RecurringState[],
+): Promise<RecurringState[]> => {
+  const out: RecurringState[] = [];
+  for (const row of rows) {
+    if (PAYABLE_STATES.has(row.approvalState)) {
+      out.push(row);
+      continue;
+    }
+    const approved = await lastApproved(dependencies, transaction, row);
+    if (approved !== undefined) {
+      out.push({
+        ...approved,
+        effectiveFrom: row.effectiveFrom,
+        ...(row.effectiveTo === undefined ? {} : { effectiveTo: row.effectiveTo }),
+      });
+    }
+  }
+  return out;
+};
+
+const lastApproved = async (
+  dependencies: CompensationDependencies,
+  transaction: Transaction,
+  row: RecurringState,
+): Promise<RecurringState | undefined> => {
+  let current = row;
+  for (let step = 0; step < MAX_SUPERSEDED_STEPS; step += 1) {
+    if (current.supersedesId === undefined) return undefined;
+    const previous = await dependencies.stores.recurring.byId(transaction, current.supersedesId);
+    if (previous === undefined || previous.employmentId !== row.employmentId) return undefined;
+    if (PAYABLE_STATES.has(previous.approvalState)) return withoutEnd(previous);
+    current = previous;
+  }
+  return undefined;
+};
+
+/** The superseded period's own end is replaced by the dates of the change it stands in for. */
+const withoutEnd = (record: RecurringState): RecurringState => {
+  const { effectiveTo: _ended, ...rest } = record;
+  return rest;
+};
 
 interface PeriodInputs {
   readonly recurring: readonly RecurringState[];
@@ -243,4 +304,8 @@ export const periodInputsFor = async (
     readonly periodEnd: string;
   },
 ): Promise<readonly RecurringState[]> =>
-  dependencies.stores.recurring.overlappingPeriod(transaction, period);
+  payableRecurring(
+    dependencies,
+    transaction,
+    await dependencies.stores.recurring.overlappingPeriod(transaction, period),
+  );
