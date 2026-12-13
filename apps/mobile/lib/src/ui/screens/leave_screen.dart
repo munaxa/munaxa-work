@@ -132,10 +132,12 @@ class LeaveScreen extends StatelessWidget {
         ),
       const SizedBox(height: 16),
       // One "New request" (owner, 13 Dec 2026): leave, hourly leave, overtime, reimbursement.
-      FilledButton.icon(
-        onPressed: () => _newRequest(context, data, reload),
-        icon: const Icon(Icons.add),
-        label: Text(s.newRequest),
+      OnlineOnly(
+        child: FilledButton.icon(
+          onPressed: () => _newRequest(context, data, reload),
+          icon: const Icon(Icons.add),
+          label: Text(s.newRequest),
+        ),
       ),
       SectionTitle(s.myRequests),
       if (data.requests.isEmpty)

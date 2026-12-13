@@ -107,7 +107,6 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   HomeData? _data;
-  bool _stale = false;
   bool _punching = false;
   Timer? _tick;
 
@@ -149,10 +148,7 @@ class _HomeScreenState extends State<HomeScreen> {
     if (data.attendanceProblem is ApiSignedOut) return app.signOut();
     final offline = data.attendanceProblem is ApiUnavailable && _data?.attendance != null;
     if (!offline && data.attendance != null) app.screenCache['home'] = data;
-    setState(() {
-      _stale = offline;
-      if (!offline) _data = data;
-    });
+    if (!offline) setState(() => _data = data);
   }
 
   /// Reads the phone's position. With [ask], the phone's own prompt appears when the person has
@@ -235,7 +231,7 @@ class _HomeScreenState extends State<HomeScreen> {
         ],
       ),
     );
-    return _stale ? Stack(children: [page, const OfflineBanner()]) : page;
+    return page;
   }
 
   Widget _sectionTitle(AppState app, String title) => Padding(
@@ -296,7 +292,14 @@ class _HomeScreenState extends State<HomeScreen> {
     final letters = data.letters;
     final waitingLetters = letters?.requests.where((l) => l.waiting || l.preparing).length ?? 0;
     final tiles = <Widget>[
-      _Tile(icon: Icons.event_outlined, title: s.askForLeave, detail: _mainBalance(app, data), onTap: () => _ask(data)),
+      OnlineOnly(
+        child: _Tile(
+          icon: Icons.event_outlined,
+          title: s.askForLeave,
+          detail: _mainBalance(app, data),
+          onTap: () => _ask(data),
+        ),
+      ),
       _Tile(
         icon: Icons.schedule_outlined,
         title: s.myAttendance,
@@ -312,11 +315,13 @@ class _HomeScreenState extends State<HomeScreen> {
         onTap: () => widget.openTab('pay'),
       ),
       if (data.canAskForLetter)
-        _Tile(
-          icon: Icons.description_outlined,
-          title: s.askForLetter,
-          detail: waitingLetters == 0 ? s.lettersHint : s.lettersInProgress(waitingLetters),
-          onTap: () => _askLetter(letters!),
+        OnlineOnly(
+          child: _Tile(
+            icon: Icons.description_outlined,
+            title: s.askForLetter,
+            detail: waitingLetters == 0 ? s.lettersHint : s.lettersInProgress(waitingLetters),
+            onTap: () => _askLetter(letters!),
+          ),
         ),
       _Tile(
         icon: Icons.campaign_outlined,
@@ -957,15 +962,17 @@ class _MissedPunchCard extends StatelessWidget {
                 ),
                 if (!sent) ...[
                   const SizedBox(height: 12),
-                  FilledButton(
-                    key: const Key('missed-punch-ask'),
-                    onPressed: open,
-                    style: FilledButton.styleFrom(
-                      backgroundColor: Palette.waitInk,
-                      foregroundColor: Palette.waitBg,
-                      minimumSize: const Size.fromHeight(44),
+                  OnlineOnly(
+                    child: FilledButton(
+                      key: const Key('missed-punch-ask'),
+                      onPressed: open,
+                      style: FilledButton.styleFrom(
+                        backgroundColor: Palette.waitInk,
+                        foregroundColor: Palette.waitBg,
+                        minimumSize: const Size.fromHeight(44),
+                      ),
+                      child: Text(s.askHrToFix),
                     ),
-                    child: Text(s.askHrToFix),
                   ),
                 ],
               ],

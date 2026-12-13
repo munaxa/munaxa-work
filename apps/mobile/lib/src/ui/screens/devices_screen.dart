@@ -97,11 +97,13 @@ class _DevicesScreenState extends State<DevicesScreen> {
           if (others == 0)
             Note(s.onlyThisDevice, icon: Icons.verified_user_outlined)
           else
-            OutlinedButton.icon(
-              onPressed: _working ? null : _signOutOthers,
-              icon: Icon(Icons.logout, color: Palette.danger),
-              style: OutlinedButton.styleFrom(foregroundColor: Palette.danger),
-              label: Text(s.signOutOthers),
+            OnlineOnly(
+              child: OutlinedButton.icon(
+                onPressed: _working ? null : _signOutOthers,
+                icon: Icon(Icons.logout, color: Palette.danger),
+                style: OutlinedButton.styleFrom(foregroundColor: Palette.danger),
+                label: Text(s.signOutOthers),
+              ),
             ),
           Note(s.devicesHelp),
         ],

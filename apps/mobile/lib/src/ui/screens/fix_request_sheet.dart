@@ -143,16 +143,18 @@ class _FixRequestSheetState extends State<_FixRequestSheet> {
             ),
             if (_error != null) ...[const SizedBox(height: 12), ErrorNote(_error!)],
             const SizedBox(height: 18),
-            FilledButton(
-              key: const Key('fix-send'),
-              onPressed: _sending || !ready ? null : _send,
-              child: _sending
-                  ? SizedBox(
-                      width: 22,
-                      height: 22,
-                      child: CircularProgressIndicator(strokeWidth: 2.5, color: Palette.onBand),
-                    )
-                  : Text(s.sendToHr),
+            OnlineOnly(
+              child: FilledButton(
+                key: const Key('fix-send'),
+                onPressed: _sending || !ready ? null : _send,
+                child: _sending
+                    ? SizedBox(
+                        width: 22,
+                        height: 22,
+                        child: CircularProgressIndicator(strokeWidth: 2.5, color: Palette.onBand),
+                      )
+                    : Text(s.sendToHr),
+              ),
             ),
           ],
         ),

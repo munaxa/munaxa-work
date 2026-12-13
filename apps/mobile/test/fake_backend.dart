@@ -19,6 +19,9 @@ class FakeBackend {
   FakeBackend({this.online = true, this.noCompany = false});
 
   bool online;
+
+  /// The Work server is off while the gateway still answers (503).
+  bool workDown = false;
   bool noCompany;
   int tokenCalls = 0;
   String currentRefresh = 'refresh-1';
@@ -71,6 +74,8 @@ class FakeBackend {
 
   late final http.Client client = MockClient((request) async {
     if (!online) throw http.ClientException('offline');
+    // Testing switched off: the phone has internet, but the gateway finds no Work server behind it.
+    if (workDown && request.url.host == realConfig.workOrigin.host) return http.Response('', 503);
     final path = request.url.path;
     calls.add('${request.method} $path');
     if (path == '/api/auth/native/token') return _token(request);

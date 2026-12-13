@@ -101,7 +101,7 @@ class _MunaxaWorkAppState extends State<MunaxaWorkApp> with WidgetsBindingObserv
               value: statusBarStyle(),
               child: Stack(
                 children: [
-                  ?child,
+                  ?_withConnectionBar(context, app, child),
                   if (app.session.phase == SessionPhase.signedIn && !app.locked)
                     Positioned(top: 0, left: 0, right: 0, child: PushBanner(app: app)),
                   if (_covered)
@@ -117,6 +117,21 @@ class _MunaxaWorkAppState extends State<MunaxaWorkApp> with WidgetsBindingObserv
           );
         },
       ),
+    );
+  }
+
+  /// While the server cannot be reached, one "No connection" bar sits at the top of every screen,
+  /// sheets and pages included, and the screens move down below it (owner, 13 Dec 2026).
+  Widget? _withConnectionBar(BuildContext context, AppState app, Widget? child) {
+    final show = app.session.phase == SessionPhase.signedIn && !app.locked && !app.serverReachable;
+    if (!show || child == null) return child;
+    return Column(
+      children: [
+        ConnectionBar(app: app),
+        Expanded(
+          child: MediaQuery.removePadding(context: context, removeTop: true, child: child),
+        ),
+      ],
     );
   }
 

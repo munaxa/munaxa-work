@@ -92,11 +92,13 @@ class ClaimDetail extends StatelessWidget {
           if (claim.approved) ...[const SizedBox(height: 12), Note(s.claimNotPaid)],
           if (own && claim.canWithdraw) ...[
             const SizedBox(height: 20),
-            OutlinedButton.icon(
-              onPressed: () => Navigator.pop(context, true),
-              style: OutlinedButton.styleFrom(foregroundColor: Palette.danger),
-              icon: const Icon(Icons.close),
-              label: Text(s.withdrawClaim),
+            OnlineOnly(
+              child: OutlinedButton.icon(
+                onPressed: () => Navigator.pop(context, true),
+                style: OutlinedButton.styleFrom(foregroundColor: Palette.danger),
+                icon: const Icon(Icons.close),
+                label: Text(s.withdrawClaim),
+              ),
             ),
           ],
         ],

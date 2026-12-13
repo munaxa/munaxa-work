@@ -10,6 +10,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:munaxa_work/src/auth/token_store.dart';
+import 'package:munaxa_work/src/theme/theme.dart';
 import 'package:munaxa_work/src/ui/munaxa_work_app.dart';
 
 import '../fake_backend.dart';
@@ -54,6 +55,8 @@ void main() {
     String? open,
     bool signedOut = false,
     bool twoStep = false,
+    bool offline = false,
+    bool dark = false,
   }) async {
     tester.view.physicalSize = size * 2;
     tester.view.devicePixelRatio = 2;
@@ -63,6 +66,10 @@ void main() {
     final backend = FakeBackend()..twoStep = twoStep;
     final app = signedOut ? backend.appWith(MemoryTokenStore()) : await backend.signedInApp(language: language);
     if (signedOut && language != null) await app.setLanguage(language);
+    if (dark) {
+      await app.setAppearance('dark');
+      addTearDown(() => Palette.dark = false);
+    }
     await tester.pumpWidget(MunaxaWorkApp(app: app));
     await tester.runAsync(app.start);
     await settle(tester);
@@ -85,6 +92,11 @@ void main() {
       await tester.testTextInput.receiveAction(TextInputAction.done);
       await settle(tester);
       await tester.pump(const Duration(seconds: 1));
+    }
+    if (offline) {
+      backend.online = false;
+      await tester.runAsync(app.checkConnection);
+      await settle(tester);
     }
     await expectLater(find.byType(MunaxaWorkApp), matchesGoldenFile('shots/$name.png'));
   }
@@ -140,5 +152,23 @@ void main() {
   testWidgets(
     'sign-in-large-text',
     (t) => shot(t, 'sign-in-large-text', signedOut: true, textScale: 2, size: const Size(360, 640)),
+  );
+  // One "No connection" bar at the top, light and dark, English and Arabic (owner, 13 Dec 2026).
+  testWidgets('no-connection', (t) => shot(t, 'no-connection', offline: true));
+  testWidgets('no-connection-dark', (t) => shot(t, 'no-connection-dark', offline: true, dark: true));
+  testWidgets('no-connection-ar', (t) => shot(t, 'no-connection-ar', language: 'ar', offline: true));
+  testWidgets(
+    'no-connection-ar-dark',
+    (t) => shot(t, 'no-connection-ar-dark', language: 'ar', offline: true, dark: true),
+  );
+  testWidgets('no-connection-leave', (t) => shot(t, 'no-connection-leave', tab: 'Leave', offline: true));
+  testWidgets(
+    'no-connection-leave-dark',
+    (t) => shot(t, 'no-connection-leave-dark', tab: 'Leave', offline: true, dark: true),
+  );
+  testWidgets('request-chooser', (t) => shot(t, 'request-chooser', tab: 'Leave', open: 'New request'));
+  testWidgets(
+    'request-chooser-ar',
+    (t) => shot(t, 'request-chooser-ar', language: 'ar', tab: 'الإجازات', open: 'طلب جديد'),
   );
 }

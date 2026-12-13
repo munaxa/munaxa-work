@@ -177,11 +177,17 @@ class _ClaimSheetState extends State<_ClaimSheet> {
         ),
       ],
       const SizedBox(height: 18),
-      FilledButton(
-        onPressed: _sending ? null : _send,
-        child: _sending
-            ? SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: Palette.onBand))
-            : Text(s.send),
+      OnlineOnly(
+        child: FilledButton(
+          onPressed: _sending ? null : _send,
+          child: _sending
+              ? SizedBox(
+                  width: 22,
+                  height: 22,
+                  child: CircularProgressIndicator(strokeWidth: 2.5, color: Palette.onBand),
+                )
+              : Text(s.send),
+        ),
       ),
       const SizedBox(height: 8),
       Text(_remote ? s.workFromHomeHelp : s.claimNotPaid, style: type.small(color: Palette.muted)),

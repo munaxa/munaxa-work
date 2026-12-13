@@ -127,16 +127,20 @@ class DocumentsBox extends StatelessWidget {
         if (names.length < maxDocuments) ...[
           const SizedBox(height: 8),
           // One above the other: side by side they do not fit a narrow phone in larger text.
-          OutlinedButton.icon(
-            onPressed: onTakePhoto,
-            icon: const Icon(Icons.photo_camera_outlined),
-            label: Text(names.isEmpty ? s.takePhoto : s.takeAnotherPhoto),
+          OnlineOnly(
+            child: OutlinedButton.icon(
+              onPressed: onTakePhoto,
+              icon: const Icon(Icons.photo_camera_outlined),
+              label: Text(names.isEmpty ? s.takePhoto : s.takeAnotherPhoto),
+            ),
           ),
           const SizedBox(height: 8),
-          OutlinedButton.icon(
-            onPressed: onPickFile,
-            icon: const Icon(Icons.attach_file),
-            label: Text(names.isEmpty ? s.chooseFile : s.chooseAnotherFile),
+          OnlineOnly(
+            child: OutlinedButton.icon(
+              onPressed: onPickFile,
+              icon: const Icon(Icons.attach_file),
+              label: Text(names.isEmpty ? s.chooseFile : s.chooseAnotherFile),
+            ),
           ),
         ],
         const SizedBox(height: 4),

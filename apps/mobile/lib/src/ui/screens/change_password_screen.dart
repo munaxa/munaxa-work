@@ -203,15 +203,17 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
         Note(s.passwordRules),
         if (_error != null) ...[const SizedBox(height: 14), ErrorNote(_error!)],
         const SizedBox(height: 20),
-        FilledButton(
-          onPressed: _working ? null : _save,
-          child: _working
-              ? SizedBox(
-                  width: 22,
-                  height: 22,
-                  child: CircularProgressIndicator(strokeWidth: 2.5, color: Palette.onBand),
-                )
-              : Text(s.changePassword),
+        OnlineOnly(
+          child: FilledButton(
+            onPressed: _working ? null : _save,
+            child: _working
+                ? SizedBox(
+                    width: 22,
+                    height: 22,
+                    child: CircularProgressIndicator(strokeWidth: 2.5, color: Palette.onBand),
+                  )
+                : Text(s.changePassword),
+          ),
         ),
       ],
     );

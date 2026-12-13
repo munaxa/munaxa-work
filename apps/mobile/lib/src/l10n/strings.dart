@@ -598,6 +598,20 @@ class S {
   String get showingSaved =>
       _t('No connection. Showing what was last loaded.', 'لا يوجد اتصال. يُعرض آخر ما تم تحميله.');
   String get tryAgain => _t('Try again', 'حاول مرة أخرى');
+  // The one "No connection" bar at the top (owner, 13 Dec 2026).
+  String get noConnectionTitle => _t('No connection to Munaxa Work', 'لا يوجد اتصال بـ Munaxa Work');
+  String noConnectionBody(String? lastUpdated) => lastUpdated == null
+      ? _t(
+          'You can look around, but nothing can be sent until it is back.',
+          'يمكنك التصفّح، لكن لا يمكن إرسال أي شيء حتى يعود الاتصال.',
+        )
+      : _t(
+          'Last updated $lastUpdated. Nothing can be sent until it is back.',
+          'آخر تحديث $lastUpdated. لا يمكن إرسال أي شيء حتى يعود الاتصال.',
+        );
+  String get checkingConnection => _t('Checking…', 'جارٍ التحقق…');
+  String get notWhileOffline =>
+      _t('Not available while there is no connection to Munaxa Work.', 'غير متاح ما دام لا يوجد اتصال بـ Munaxa Work.');
   String get offline =>
       _t('Could not reach Munaxa Work. Check your connection.', 'تعذّر الوصول إلى Munaxa Work. تحقّق من اتصالك.');
   String get serverProblem => _t(

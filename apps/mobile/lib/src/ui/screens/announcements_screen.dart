@@ -208,11 +208,13 @@ class _AnnouncementCardState extends State<AnnouncementCard> {
               const SizedBox(width: 8),
               Text(s.ago(one.sentAt), style: type.tiny()),
               if (widget.dismissible && !one.read)
-                IconButton(
-                  tooltip: s.markRead,
-                  visualDensity: VisualDensity.compact,
-                  onPressed: _dismiss,
-                  icon: Icon(Icons.close, size: 18, color: Palette.muted),
+                OnlineOnly(
+                  child: IconButton(
+                    tooltip: s.markRead,
+                    visualDensity: VisualDensity.compact,
+                    onPressed: _dismiss,
+                    icon: Icon(Icons.close, size: 18, color: Palette.muted),
+                  ),
                 ),
             ],
           ),

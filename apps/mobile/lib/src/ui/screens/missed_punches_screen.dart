@@ -61,12 +61,14 @@ class MissedPunchesScreen extends StatelessWidget {
                   ),
               ],
               const SizedBox(height: 8),
-              OutlinedButton.icon(
-                key: const Key('ask-hr-punch'),
-                // Dimmed once every missed punch is with HR (owner test, 13 Dec 2026).
-                onPressed: mine.requestsLeft > 0 && !mine.allMissedAsked ? () => ask() : null,
-                icon: Icon(mine.allMissedAsked ? Icons.mark_email_read_outlined : Icons.add_alarm),
-                label: Text(mine.allMissedAsked ? s.missedPunchSent : s.askHrForPunch),
+              OnlineOnly(
+                child: OutlinedButton.icon(
+                  key: const Key('ask-hr-punch'),
+                  // Dimmed once every missed punch is with HR (owner test, 13 Dec 2026).
+                  onPressed: mine.requestsLeft > 0 && !mine.allMissedAsked ? () => ask() : null,
+                  icon: Icon(mine.allMissedAsked ? Icons.mark_email_read_outlined : Icons.add_alarm),
+                  label: Text(mine.allMissedAsked ? s.missedPunchSent : s.askHrForPunch),
+                ),
               ),
               const SizedBox(height: 6),
               Text(
@@ -129,7 +131,9 @@ class MissedPunchRow extends StatelessWidget {
               alignment: AlignmentDirectional.centerEnd,
               child: asked
                   ? Pill(app.s.fixRequestState('requested'), tone: PillTone.wait)
-                  : FilledButton.tonal(onPressed: canAsk ? onAsk : null, child: Text(app.s.askHrToFix)),
+                  : OnlineOnly(
+                      child: FilledButton.tonal(onPressed: canAsk ? onAsk : null, child: Text(app.s.askHrToFix)),
+                    ),
             ),
           ],
         ],
@@ -186,7 +190,10 @@ class _FixRequestRowState extends State<FixRequestRow> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Flexible(child: Pill(s.fixRequestState(request.state), tone: tone)),
-              if (request.waiting) TextButton(onPressed: _working ? null : _withdraw, child: Text(s.withdrawRequest)),
+              if (request.waiting)
+                OnlineOnly(
+                  child: TextButton(onPressed: _working ? null : _withdraw, child: Text(s.withdrawRequest)),
+                ),
             ],
           ),
         ],
