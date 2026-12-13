@@ -84,7 +84,7 @@
       "approvals": "Approvals",
       "assets": "Assets",
       "audit": "Audit",
-      "access": "Roles and access",
+      "access": "Users and roles",
       "employees": "Employees",
       "peopleAll": "All employees",
       "hiring": "Hiring",
@@ -3500,6 +3500,60 @@
           "rule": "Letter types that need approval wait for HR before the letter is issued. Which types need it is set on each letter type."
         }
       }
+    },
+    "users": {
+      "title": "Users and roles",
+      "lead": "Everyone who can sign in to Munaxa Work for this company, and what each of them may do.",
+      "addOutside": "+ Add an outside person",
+      "giveToEmployee": "+ Give a role to an employee",
+      "tab": {
+        "label": "Users and roles",
+        "people": "People with access",
+        "roles": "Roles"
+      },
+      "board": {
+        "people": "People who can sign in",
+        "firstPage": "The figures beside count the first {count}.",
+        "invitations": "See invitations",
+        "extra": "With extra permissions",
+        "outside": "Outside people",
+        "admins": "Company admins",
+        "invited": "Invitations waiting"
+      },
+      "who": {
+        "label": "Show",
+        "all": "All",
+        "employees": "Employees",
+        "outside": "Outside people",
+        "extra": "With extra permissions",
+        "invited": "Invitations"
+      },
+      "column": {
+        "person": "Person",
+        "type": "Type",
+        "roles": "Roles",
+        "status": "Status"
+      },
+      "type": {
+        "employee": "Employee",
+        "outside": "Outside"
+      },
+      "status": {
+        "invited": "Invitation not accepted yet"
+      },
+      "manage": "Manage",
+      "holders": "{count} people",
+      "twoStep": "Two-step sign-in",
+      "extraLabel": "Extra permission",
+      "roleLabel": "Role",
+      "whoHas": "Who has it ({count})",
+      "takeAway": "Take away",
+      "giveTo": "Give it to",
+      "giveRole": "Give role",
+      "firstPageNote": "Counted among the first {count} people. Open a person to see all of their roles.",
+      "readyMade": "Ready-made roles",
+      "extras": "Extra permissions beside their roles",
+      "extrasLead": "Small permissions for one task, given beside the person's roles. The same rules still apply: nobody approves what they prepared, and amounts need the salary viewer role."
     }
   },
   "identity": {
