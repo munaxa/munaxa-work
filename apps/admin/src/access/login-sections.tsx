@@ -22,7 +22,7 @@ import {
   resetTwoStep,
   withdrawInvitation,
 } from './login-actions';
-import { SignInBlock } from './login-block';
+import { BlockSection } from './login-block';
 import { NumberActions } from './login-number';
 import {
   LOGIN_PERMISSION,
@@ -325,14 +325,14 @@ export const SignInSection = ({
         {offersReset(state, signIn, canReset, self) ? (
           <TwoStepReset t={t} membershipId={membershipId} back={back} />
         ) : null}
-        {canManage && self !== true && state !== 'pending' && state !== 'setUpPending' ? (
-          <SignInBlock
-            t={t}
-            membershipId={membershipId}
-            back={back}
-            blocked={state === 'blocked'}
-          />
-        ) : null}
+        <BlockSection
+          t={t}
+          state={state}
+          membershipId={membershipId}
+          back={back}
+          canManage={canManage}
+          self={self}
+        />
       </div>
     </Section>
   );

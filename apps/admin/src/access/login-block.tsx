@@ -47,3 +47,24 @@ export const SignInBlock = ({
     </div>
   </div>
 );
+
+/** Only for a login someone has started using, never one's own, for whoever manages logins. */
+export const BlockSection = ({
+  t,
+  state,
+  membershipId,
+  back,
+  canManage,
+  self,
+}: {
+  readonly t: Translate;
+  /** The sign-in's state on the member's page: an unused invitation or setup is not ended here. */
+  readonly state: string;
+  readonly membershipId: string;
+  readonly back: string;
+  readonly canManage: boolean;
+  readonly self: boolean | undefined;
+}): ReactNode =>
+  canManage && self !== true && state !== 'pending' && state !== 'setUpPending' ? (
+    <SignInBlock t={t} membershipId={membershipId} back={back} blocked={state === 'blocked'} />
+  ) : null;
