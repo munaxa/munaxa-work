@@ -129,16 +129,18 @@ class _PunchPickerState extends State<PunchPicker> {
           },
         ),
         const SizedBox(height: 12),
-        FilledButton.icon(
-          onPressed: widget.punching ? null : () => widget.onPunch(chosen),
-          icon: widget.punching
-              ? SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2.5, color: Palette.onBand),
-                )
-              : Icon(chosen.icon),
-          label: Text(s.punchNow(chosen.label(s))),
+        OnlineOnly(
+          child: FilledButton.icon(
+            onPressed: widget.punching ? null : () => widget.onPunch(chosen),
+            icon: widget.punching
+                ? SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2.5, color: Palette.onBand),
+                  )
+                : Icon(chosen.icon),
+            label: Text(s.punchNow(chosen.label(s))),
+          ),
         ),
       ],
     );

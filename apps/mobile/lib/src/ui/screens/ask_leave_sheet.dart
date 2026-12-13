@@ -173,15 +173,17 @@ class _AskLeaveSheetState extends State<_AskLeaveSheet> {
                 ),
               ],
               const SizedBox(height: 18),
-              FilledButton(
-                onPressed: _sending ? null : _send,
-                child: _sending
-                    ? SizedBox(
-                        width: 22,
-                        height: 22,
-                        child: CircularProgressIndicator(strokeWidth: 2.5, color: Palette.onBand),
-                      )
-                    : Text(manager == null ? s.send : s.sendTo(manager)),
+              OnlineOnly(
+                child: FilledButton(
+                  onPressed: _sending ? null : _send,
+                  child: _sending
+                      ? SizedBox(
+                          width: 22,
+                          height: 22,
+                          child: CircularProgressIndicator(strokeWidth: 2.5, color: Palette.onBand),
+                        )
+                      : Text(manager == null ? s.send : s.sendTo(manager)),
+                ),
               ),
             ],
           ],

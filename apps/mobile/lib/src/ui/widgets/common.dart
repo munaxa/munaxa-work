@@ -369,7 +369,7 @@ class _FrontToastState extends State<_FrontToast> {
 /// Loads one API answer for a screen and rebuilds with it. Pull to refresh calls [reload].
 ///
 /// With a [cacheKey], the last good answer shows at once while a fresh one loads, and stays on
-/// screen, marked, when the phone is offline.
+/// screen when the server cannot be reached (the bar at the top says so).
 class Loader<T> extends StatefulWidget {
   const Loader({super.key, required this.load, required this.builder, this.cacheKey});
 
@@ -383,7 +383,6 @@ class Loader<T> extends StatefulWidget {
 
 class _LoaderState<T> extends State<Loader<T>> {
   ApiResult<T>? _result;
-  bool _stale = false;
   late final ValueNotifier<int> _freshness;
 
   @override
@@ -414,46 +413,135 @@ class _LoaderState<T> extends State<Loader<T>> {
     final key = widget.cacheKey;
     if (key != null && result is ApiOk<T>) app.screenCache[key] = result.value;
     final keepOld = result is ApiUnavailable && _result is ApiOk<T>;
-    setState(() {
-      _stale = keepOld;
-      if (!keepOld) _result = result;
-    });
+    if (!keepOld) setState(() => _result = result);
   }
 
   @override
   Widget build(BuildContext context) {
-    final child = widget.builder(context, _result, _reload);
-    if (!_stale) return child;
-    return Stack(children: [child, const OfflineBanner()]);
+    // Offline, the last answer stays on screen; the one bar at the top says so (owner, 13 Dec 2026).
+    return widget.builder(context, _result, _reload);
   }
 }
 
-/// A small note at the bottom: what is on screen is the last thing loaded.
-class OfflineBanner extends StatelessWidget {
-  const OfflineBanner({super.key});
+/// The one "No connection" bar, at the top of every screen while the Munaxa Work server cannot be
+/// reached (owner, 13 Dec 2026). It replaces the old note at the bottom, which could not be read in
+/// dark mode. Tapping it checks again at once; it also checks by itself every 15 seconds.
+class ConnectionBar extends StatefulWidget {
+  const ConnectionBar({super.key, required this.app});
+
+  final AppState app;
+
+  @override
+  State<ConnectionBar> createState() => _ConnectionBarState();
+}
+
+class _ConnectionBarState extends State<ConnectionBar> {
+  bool _checking = false;
+  Timer? _again;
+
+  /// How often the bar asks the server again while it is shown.
+  static const checkEvery = Duration(seconds: 15);
+
+  @override
+  void initState() {
+    super.initState();
+    _again = Timer.periodic(checkEvery, (_) => widget.app.checkConnection());
+  }
+
+  @override
+  void dispose() {
+    _again?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _check() async {
+    if (_checking) return;
+    setState(() => _checking = true);
+    await widget.app.checkConnection();
+    if (mounted) setState(() => _checking = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final app = widget.app;
+    final s = app.s;
+    final last = app.lastLoaded;
+    final now = DateTime.now();
+    final sameDay = last != null && last.year == now.year && last.month == now.month && last.day == now.day;
+    final when = last == null ? null : (sameDay ? app.formats.time(last) : app.formats.dayTime(last));
+    final ink = Palette.waitInk;
+    return Material(
+      color: Palette.waitBg,
+      child: Container(
+        decoration: BoxDecoration(
+          border: Border(bottom: BorderSide(color: ink.withValues(alpha: 0.35))),
+        ),
+        child: SafeArea(
+          bottom: false,
+          child: Semantics(
+            liveRegion: true,
+            button: true,
+            child: InkWell(
+              onTap: _check,
+              child: Padding(
+                padding: const EdgeInsetsDirectional.fromSTEB(16, 10, 8, 10),
+                child: Row(
+                  children: [
+                    Icon(Icons.cloud_off_outlined, size: 22, color: ink),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(s.noConnectionTitle, style: app.type.strong(color: ink)),
+                          const SizedBox(height: 2),
+                          Text(s.noConnectionBody(when), style: app.type.small(color: ink)),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    SizedBox(
+                      width: 40,
+                      height: 40,
+                      child: Center(
+                        child: _checking
+                            ? SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(strokeWidth: 2, color: ink),
+                              )
+                            : Icon(Icons.refresh, color: ink, semanticLabel: s.tryAgain),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Wraps anything that sends to the server (punch, requests, approvals, withdrawals, uploads): while
+/// the server cannot be reached it is shown faded and does nothing but say why (owner, 13 Dec 2026).
+class OnlineOnly extends StatelessWidget {
+  const OnlineOnly({super.key, required this.child});
+
+  final Widget child;
 
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
-    return Positioned(
-      left: 16,
-      right: 16,
-      bottom: 12,
+    if (app.serverReachable) return child;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => showToast(context, app.s.notWhileOffline),
       child: Semantics(
-        liveRegion: true,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          decoration: BoxDecoration(color: Palette.ink, borderRadius: BorderRadius.circular(12)),
-          child: Row(
-            children: [
-              Icon(Icons.cloud_off_outlined, size: 18, color: Palette.onBand),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(app.s.showingSaved, style: app.type.small(color: Palette.onBand)),
-              ),
-            ],
-          ),
-        ),
+        enabled: false,
+        child: AbsorbPointer(child: Opacity(opacity: 0.45, child: child)),
       ),
     );
   }

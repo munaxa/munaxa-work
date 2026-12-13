@@ -150,15 +150,17 @@ class _AskLetterSheetState extends State<_AskLetterSheet> {
               ),
               if (_error != null) ...[const SizedBox(height: 12), ErrorNote(_error!)],
               const SizedBox(height: 18),
-              FilledButton(
-                onPressed: _sending || chosen == null ? null : _send,
-                child: _sending
-                    ? SizedBox(
-                        width: 22,
-                        height: 22,
-                        child: CircularProgressIndicator(strokeWidth: 2.5, color: Palette.onBand),
-                      )
-                    : Text(s.sendLetterRequest),
+              OnlineOnly(
+                child: FilledButton(
+                  onPressed: _sending || chosen == null ? null : _send,
+                  child: _sending
+                      ? SizedBox(
+                          width: 22,
+                          height: 22,
+                          child: CircularProgressIndicator(strokeWidth: 2.5, color: Palette.onBand),
+                        )
+                      : Text(s.sendLetterRequest),
+                ),
               ),
             ],
           ],

@@ -63,7 +63,10 @@ class AppState extends ChangeNotifier {
     this.iconBadge = const NoIconBadge(),
   }) : lock = lock ?? LocalAuthLock(),
        location = location ?? GeolocatorPhoneLocation(),
-       push = push ?? const NoPush();
+       push = push ?? const NoPush() {
+    api.onReach = _onReach;
+    api.onLoaded = () => lastLoaded = DateTime.now();
+  }
 
   final AppConfig config;
   final SessionController session;
@@ -83,6 +86,42 @@ class AppState extends ChangeNotifier {
 
   /// The mark on the app icon on the phone's home screen.
   final IconBadge iconBadge;
+
+  /// Whether the Munaxa Work server answered the last call (owner, 13 Dec 2026). While it does
+  /// not, the app stays open on what it last loaded, shows one "No connection" bar at the top, and
+  /// offers nothing that sends (no punching offline: owner, 10 Dec 2026). The bar checks again every
+  /// few seconds, and the app checks when it comes back to the front; once the server answers, the
+  /// bar goes and every open screen loads again.
+  bool serverReachable = true;
+
+  /// When a screen last loaded from the server: the bar's "last updated" time.
+  DateTime? lastLoaded;
+
+  void _onReach(bool reached) {
+    if (reached == serverReachable) return;
+    if (!reached && session.phase != SessionPhase.signedIn) return;
+    serverReachable = reached;
+    if (reached) _refreshScreens();
+    notifyListeners();
+  }
+
+  bool _checking = false;
+
+  /// Asks the server once whether it is there; the answer moves [serverReachable].
+  Future<void> checkConnection() async {
+    if (_checking || session.phase != SessionPhase.signedIn) return;
+    _checking = true;
+    try {
+      await api.get('/session/me', (_) => true);
+    } finally {
+      _checking = false;
+    }
+  }
+
+  void _resetConnection() {
+    serverReachable = true;
+    lastLoaded = null;
+  }
 
   /// Requests and claims waiting for this manager's answer (owner, 8 Dec 2026): the number on the
   /// Team tab, the bell on Home and the mark on the app icon all show this one list. Loaded with
@@ -216,6 +255,7 @@ class AppState extends ChangeNotifier {
       me = null;
       noCompany = false;
       screenCache.clear();
+      _resetConnection();
       if (lockEnabled) {
         lockEnabled = false;
         locked = false;
@@ -344,6 +384,8 @@ class AppState extends ChangeNotifier {
     }
     if (session.phase == SessionPhase.signedIn && since != null && DateTime.now().difference(since) >= _refreshAfter) {
       _refreshScreens();
+    } else if (!serverReachable) {
+      unawaited(checkConnection());
     }
   }
 

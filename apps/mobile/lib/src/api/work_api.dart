@@ -60,6 +60,22 @@ class WorkApi {
   final http.Client _http;
 
   static const Duration _timeout = Duration(seconds: 20);
+
+  /// Told after every call whether the Munaxa Work server could be reached (owner, 13 Dec 2026:
+  /// one clear "No connection" bar, and nothing can be sent, while it cannot). `true` when the
+  /// server answered anything of its own; `false` for no connection, a timeout, or a gateway saying
+  /// the server behind it is not there (502, 503, 504: Testing switched off). A GET that worked also
+  /// tells [onLoaded], for the bar's "last updated" time.
+  void Function(bool reached)? onReach;
+  void Function()? onLoaded;
+
+  void _reached(http.Response? response, String method) {
+    final status = response?.statusCode;
+    final reached = status != null && status != 502 && status != 503 && status != 504;
+    onReach?.call(reached);
+    if (reached && method == 'GET' && status >= 200 && status < 300) onLoaded?.call();
+  }
+
   static const String _noTenant = 'no tenant resolved';
 
   Future<ApiResult<T>> get<T>(String path, T Function(Object? json) parse, {Map<String, String>? query}) =>
@@ -85,11 +101,13 @@ class WorkApi {
     final token = await session.accessToken();
     if (token == null) return _noSession();
     var response = await _send(config.api(path), 'GET', null, token);
+    _reached(response, 'BYTES');
     if (response == null) return const ApiUnavailable();
     if (response.statusCode == 401 && !_detail(response).toLowerCase().contains(_noTenant)) {
       final again = await session.recoverFromUnauthorized();
       if (again == null) return _noSession();
       response = await _send(config.api(path), 'GET', null, again);
+      _reached(response, 'BYTES');
       if (response == null) return const ApiUnavailable();
     }
     if (response.statusCode >= 200 && response.statusCode < 300) return ApiOk(response.bodyBytes);
@@ -106,19 +124,26 @@ class WorkApi {
     final token = await session.accessToken();
     if (token == null) return _noSession();
     var response = await _send(address(), method, body, token, file);
+    _reached(response, method);
     if (response == null) return const ApiUnavailable();
     if (response.statusCode == 401 && !_detail(response).toLowerCase().contains(_noTenant)) {
       // An access token can be ended early (sign-out elsewhere, a password change): refresh once.
       final again = await session.recoverFromUnauthorized();
       if (again == null) return _noSession();
       response = await _send(address(), method, body, again, file);
+      _reached(response, method);
       if (response == null) return const ApiUnavailable();
     }
     return _outcome(response, parse);
   }
 
-  ApiResult<T> _noSession<T>() =>
-      session.phase == SessionPhase.signedIn ? const ApiUnavailable() : const ApiSignedOut();
+  /// Still signed in but no token: Identity could not be reached to refresh it, so the server is
+  /// out of reach as well.
+  ApiResult<T> _noSession<T>() {
+    if (session.phase != SessionPhase.signedIn) return const ApiSignedOut();
+    onReach?.call(false);
+    return const ApiUnavailable();
+  }
 
   Future<http.Response?> _send(Uri uri, String method, Map<String, Object?>? body, String token, [_File? file]) async {
     final headers = {

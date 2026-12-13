@@ -135,20 +135,24 @@ class LeaveDetail extends StatelessWidget {
           ],
           if (request.canWithdraw) ...[
             const SizedBox(height: 20),
-            OutlinedButton.icon(
-              onPressed: () => Navigator.pop(context, true),
-              style: OutlinedButton.styleFrom(foregroundColor: Palette.danger),
-              icon: const Icon(Icons.close),
-              label: Text(s.cancelRequest),
+            OnlineOnly(
+              child: OutlinedButton.icon(
+                onPressed: () => Navigator.pop(context, true),
+                style: OutlinedButton.styleFrom(foregroundColor: Palette.danger),
+                icon: const Icon(Icons.close),
+                label: Text(s.cancelRequest),
+              ),
             ),
           ],
           if (request.canCancelApproved(Formats.civil(DateTime.now()))) ...[
             const SizedBox(height: 20),
-            OutlinedButton.icon(
-              onPressed: () => Navigator.pop(context, true),
-              style: OutlinedButton.styleFrom(foregroundColor: Palette.danger),
-              icon: const Icon(Icons.work_outline),
-              label: Text(s.cameToWorkCancel),
+            OnlineOnly(
+              child: OutlinedButton.icon(
+                onPressed: () => Navigator.pop(context, true),
+                style: OutlinedButton.styleFrom(foregroundColor: Palette.danger),
+                icon: const Icon(Icons.work_outline),
+                label: Text(s.cameToWorkCancel),
+              ),
             ),
             const SizedBox(height: 6),
             Text(s.cameToWorkHelp, style: type.small()),

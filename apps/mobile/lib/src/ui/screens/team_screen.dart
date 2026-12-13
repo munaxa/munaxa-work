@@ -281,14 +281,18 @@ class _ApprovalCardState extends State<_ApprovalCard> {
           Row(
             children: [
               Expanded(
-                child: OutlinedButton(onPressed: _busy ? null : () => _decline(app), child: Text(s.decline)),
+                child: OnlineOnly(
+                  child: OutlinedButton(onPressed: _busy ? null : () => _decline(app), child: Text(s.decline)),
+                ),
               ),
               const SizedBox(width: 10),
               Expanded(
-                child: FilledButton(
-                  onPressed: _busy ? null : () => _decide(app, 'approved'),
-                  style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48), textStyle: type.strong()),
-                  child: Text(s.approve),
+                child: OnlineOnly(
+                  child: FilledButton(
+                    onPressed: _busy ? null : () => _decide(app, 'approved'),
+                    style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48), textStyle: type.strong()),
+                    child: Text(s.approve),
+                  ),
                 ),
               ),
             ],

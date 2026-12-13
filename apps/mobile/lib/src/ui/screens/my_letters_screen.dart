@@ -38,15 +38,17 @@ class MyLettersScreen extends StatelessWidget {
     final s = app.s;
     final type = app.type;
     return [
-      FilledButton.icon(
-        onPressed: letters.types.isEmpty
-            ? null
-            : () async {
-                final sent = await showAskLetterSheet(context, types: letters.types);
-                if (sent == true) await reload();
-              },
-        icon: const Icon(Icons.add),
-        label: Text(s.askForLetter),
+      OnlineOnly(
+        child: FilledButton.icon(
+          onPressed: letters.types.isEmpty
+              ? null
+              : () async {
+                  final sent = await showAskLetterSheet(context, types: letters.types);
+                  if (sent == true) await reload();
+                },
+          icon: const Icon(Icons.add),
+          label: Text(s.askForLetter),
+        ),
       ),
       if (letters.types.isEmpty) Note(s.noLetterTypes),
       SectionTitle(s.myLetterRequests),
