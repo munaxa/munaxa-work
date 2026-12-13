@@ -298,7 +298,9 @@ const custodyOf = async (
   const known = new Map((clearance?.blockers ?? []).map((one) => [one.assetId, one.assetTag]));
   const unknown = [
     ...new Set([...(custodyNow?.items ?? []), ...(custody?.items ?? [])].map((one) => one.assetId)),
-  ].filter((assetId) => !known.has(assetId));
+  ]
+    .filter((assetId) => !known.has(assetId))
+    .slice(0, CUSTODY_HISTORY);
   const assets = await Promise.all(
     unknown.map((assetId) => read<AssetView>(`/assets/${encodeURIComponent(assetId)}`)),
   );
