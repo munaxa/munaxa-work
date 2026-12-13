@@ -5,7 +5,7 @@ import type {
   StepTimeLimitState,
   StepTimeLimitStore,
   StepTimeLimitSubject,
-} from '../application/step-time-limits.js';
+} from '../application/step-time-limit-ports.js';
 import { asNumber, asVersion, insertRow } from './row-writer.js';
 
 interface StepTimeLimitRow {

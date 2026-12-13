@@ -5,7 +5,7 @@ import type {
   StepTimeLimitState,
   StepTimeLimitStore,
   StepTimeLimitSubject,
-} from './step-time-limits.js';
+} from './step-time-limit-ports.js';
 
 type Row = StepTimeLimitState & { cleared?: boolean };
 
