@@ -129,3 +129,14 @@ export const resetTwoStep = async (form: FormData): Promise<void> => {
     pending ? 'admin.result.twoStepResetPending' : 'admin.result.twoStepReset',
   );
 };
+
+const blockPath = (form: FormData): string =>
+  `/identity/members/${segment(form, 'membershipId')}/sign-in-block`;
+
+/** End a leaver's sign-in everywhere (owner decision, 13 Dec 2026). */
+export const endSignIn = async (form: FormData): Promise<void> =>
+  finish(await apiSend('POST', blockPath(form)), backOf(form), 'admin.result.signInBlocked');
+
+/** Let them sign in again, with the password they had. */
+export const allowSignIn = async (form: FormData): Promise<void> =>
+  finish(await apiSend('DELETE', blockPath(form)), backOf(form), 'admin.result.signInAllowed');

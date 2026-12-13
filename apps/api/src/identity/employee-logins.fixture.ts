@@ -16,6 +16,7 @@ import { SlidingWindowRateLimiter } from '../security/rate-limiter.js';
 import { AuthenticatedTenantGuard } from '../tenancy/authenticated-tenant.guard.js';
 
 import { ColleagueInvitationsController } from './colleague-invitations.controller.js';
+import { EmployeeLoginBlockController, EmployeeLoginBlockService } from './employee-login-block.js';
 import { EmployeeLoginsController } from './employee-logins.controller.js';
 import { EmployeeNumberLoginsController } from './employee-number-logins.controller.js';
 import { EmployeeNumberLoginsService } from './employee-logins.numbers.js';
@@ -176,9 +177,11 @@ export const stage = async (routes: Route[], session: Session): Promise<Stage> =
       EmployeeLoginsController,
       EmployeeNumberLoginsController,
       MemberAdmissionController,
+      EmployeeLoginBlockController,
     ],
     providers: [
       EmployeeLoginsService,
+      EmployeeLoginBlockService,
       EmployeeNumberLoginsService,
       { provide: IdentityDispatcher, useValue: new IdentityDispatcher(dispatcher) },
       {

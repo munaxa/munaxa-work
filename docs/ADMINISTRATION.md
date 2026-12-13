@@ -79,6 +79,8 @@ records `work.employee_login` with the outcome and the correlation id it sent to
 | `POST /api/v1/identity/employee-logins` | `{ "employmentId", "email"?, "displayName"?, "locale"?: "en" \| "ar" }` (no `email`: a login with no address, ADR-0083) | `201` made now, `200` already there: `{ "membershipId", "accountId", "employmentId", "login", "emailVerified", "role": "work-employee", "created", "employeeNumber" }` |
 | `POST /api/v1/identity/members/{membershipId}/login-invitation` | none | `200` `{ "membershipId", "invitation": "sent" }` |
 | `DELETE /api/v1/identity/members/{membershipId}/login-invitation` | none | `200` `{ "membershipId", "invitation": "withdrawn", "rolesRemoved": [...], "membershipEnded", "linksEnded" }` |
+| `POST /api/v1/identity/members/{membershipId}/sign-in-block` | none | `200` `{ "membershipId", "blocked": true, "sessionsEnded" }`: a leaver is signed out everywhere and cannot sign in (owner decision 13 Dec 2026) |
+| `DELETE /api/v1/identity/members/{membershipId}/sign-in-block` | none | `200` `{ "membershipId", "blocked": false, "sessionsEnded": 0 }`: they sign in again with the password they had |
 | `GET /api/v1/identity/member-sign-ins?membershipIds=a,b` | up to 100 membership ids | `200` `{ "members": [{ "membershipId", "membershipStatus", "email", "displayName", "emailVerified", "invitationPending", "accountStatus" }] }` |
 | `GET /api/v1/identity/employments/{employmentId}/login` | none | `200` `{ "employmentId", "hasLogin": false }`, or `{ "employmentId", "hasLogin": true, "membershipId", "email", "displayName", "emailVerified", "invitationPending", "accountStatus" }` |
 

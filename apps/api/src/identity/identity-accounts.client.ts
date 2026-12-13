@@ -280,6 +280,24 @@ export class IdentityAccountsClient extends IdentityWorkRolesClient {
     );
   }
 
+  /**
+   * End a person's sign-in to this organisation everywhere, or (`false`) let them in again (owner
+   * decision, 13 Dec 2026). Identity decides who may: an administrator, or HR for an employee-only
+   * login; never oneself, an administrator or a privileged role; a confirmed session.
+   */
+  public async blockSignIn(
+    call: WorkRoleCall,
+    accountId: string,
+    blocked: boolean,
+  ): Promise<{ readonly blocked: boolean; readonly sessionsEnded: number }> {
+    return this.call(
+      blocked ? 'POST' : 'DELETE',
+      `accounts/${encodeURIComponent(accountId)}/sign-in-block`,
+      call,
+      blockedFrom,
+    );
+  }
+
   public async withdrawInvitation(
     call: WorkRoleCall,
     accountId: string,
@@ -326,6 +344,16 @@ const employeeNumberFrom = (
   (body.employeeNumber === null || isString(body.employeeNumber)) &&
   typeof body.changed === 'boolean'
     ? { employeeNumber: body.employeeNumber, changed: body.changed }
+    : undefined;
+
+const blockedFrom = (
+  body: unknown,
+): { readonly blocked: boolean; readonly sessionsEnded: number } | undefined =>
+  isRecord(body) && typeof body.blocked === 'boolean'
+    ? {
+        blocked: body.blocked,
+        sessionsEnded: typeof body.sessionsEnded === 'number' ? body.sessionsEnded : 0,
+      }
     : undefined;
 
 const codeOf = (error: HttpException): string | undefined => {

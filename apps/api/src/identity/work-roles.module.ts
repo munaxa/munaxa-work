@@ -14,6 +14,7 @@ import {
   EmployeeLoginRehireController,
   EmployeeLoginRehireService,
 } from './employee-login-rehire.js';
+import { EmployeeLoginBlockController, EmployeeLoginBlockService } from './employee-login-block.js';
 import { EmployeeLoginsController } from './employee-logins.controller.js';
 import { EmployeeNumberLoginsController } from './employee-number-logins.controller.js';
 import { EmployeeNumberLoginsService } from './employee-logins.numbers.js';
@@ -43,6 +44,7 @@ import { WorkRolesController } from './work-roles.controller.js';
     EmployeeLoginsController,
     EmployeeNumberLoginsController,
     EmployeeLoginRehireController,
+    EmployeeLoginBlockController,
     MemberAdmissionController,
     InvitationAcceptanceController,
   ],
@@ -51,6 +53,7 @@ import { WorkRolesController } from './work-roles.controller.js';
     EmployeeLoginsService,
     EmployeeNumberLoginsService,
     EmployeeLoginRehireService,
+    EmployeeLoginBlockService,
     {
       provide: IdentityDispatcher,
       inject: [DISPATCHER],

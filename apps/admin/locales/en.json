@@ -801,7 +801,9 @@
       "providentFundSaved": "Provident fund terms saved.",
       "providentMemberSaved": "Provident fund membership saved.",
       "allowanceDefined": "Allowance added.",
-      "payrollExtraSalariesSaved": "Extra salaries setting saved."
+      "payrollExtraSalariesSaved": "Extra salaries setting saved.",
+      "signInBlocked": "Their sign-in is ended. They were signed out everywhere.",
+      "signInAllowed": "They can sign in again with the password they had."
     },
     "unit": {
       "day": {
@@ -903,7 +905,8 @@
         "active": "Signs in",
         "unknown": "Not confirmed",
         "setUpPending": "Waiting for setup code",
-        "byNumber": "Signs in with employment number"
+        "byNumber": "Signs in with employment number",
+        "blocked": "Sign-in ended"
       },
       "resend": "Send the invitation again",
       "withdraw": "Withdraw invitation",
@@ -933,7 +936,14 @@
         "check": "Give it to them yourself, in person or by calling a number you already have. Never through someone else, and never because of a message alone.",
         "give": "Give a setup code"
       },
-      "employeeNumberLine": "Employee number"
+      "employeeNumberLine": "Employee number",
+      "block": {
+        "title": "Sign-in to Munaxa",
+        "lead": "When someone leaves, end their sign-in. They are signed out at once on every phone and computer, and cannot sign in again until you let them back in.",
+        "end": "End sign-in",
+        "blocked": "Their sign-in is ended. They cannot sign in.",
+        "allow": "Let them sign in again"
+      }
     },
     "statutory": {
       "title": "Jordan payroll profile",

@@ -22,6 +22,7 @@ import {
   resetTwoStep,
   withdrawInvitation,
 } from './login-actions';
+import { SignInBlock } from './login-block';
 import { NumberActions } from './login-number';
 import {
   LOGIN_PERMISSION,
@@ -194,7 +195,8 @@ const withoutEmail = (signIn: MemberSignIn): boolean =>
 
 const stateOf = (
   signIn: MemberSignIn,
-): 'pending' | 'active' | 'unknown' | 'setUpPending' | 'byNumber' => {
+): 'pending' | 'active' | 'unknown' | 'setUpPending' | 'byNumber' | 'blocked' => {
+  if (signIn.accountStatus === 'disabled') return 'blocked';
   // No email: no invitation either. Until a setup code is used, nobody knows the password.
   if (withoutEmail(signIn)) return signIn.invitationPending === true ? 'setUpPending' : 'byNumber';
   if (signIn.invitationPending === true) return 'pending';
@@ -208,6 +210,7 @@ const TONE = {
   unknown: 'muted',
   setUpPending: 'warning',
   byNumber: 'success',
+  blocked: 'danger',
 } as const;
 
 /** Whether the administrator is offered "Reset two-step" on this sign-in. */
@@ -321,6 +324,14 @@ export const SignInSection = ({
         ) : null}
         {offersReset(state, signIn, canReset, self) ? (
           <TwoStepReset t={t} membershipId={membershipId} back={back} />
+        ) : null}
+        {canManage && self !== true && state !== 'pending' && state !== 'setUpPending' ? (
+          <SignInBlock
+            t={t}
+            membershipId={membershipId}
+            back={back}
+            blocked={state === 'blocked'}
+          />
         ) : null}
       </div>
     </Section>

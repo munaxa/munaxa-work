@@ -3749,6 +3749,32 @@
         "tags": ["identity"]
       }
     },
+    "/api/v1/identity/members/{membershipId}/sign-in-block": {
+      "post": {
+        "operationId": "EmployeeLoginBlockController_block_v1",
+        "parameters": [
+          { "name": "membershipId", "required": true, "in": "path", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "`{ membershipId, blocked: true, sessionsEnded }`" },
+          "403": { "description": "Requires `identity.employee-login.manage`." }
+        },
+        "summary": "End a member's sign-in everywhere and refuse new ones (owner decision 13 Dec 2026)",
+        "tags": ["identity"]
+      },
+      "delete": {
+        "operationId": "EmployeeLoginBlockController_unblock_v1",
+        "parameters": [
+          { "name": "membershipId", "required": true, "in": "path", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "`{ membershipId, blocked: false, sessionsEnded: 0 }`" },
+          "403": { "description": "Requires `identity.employee-login.manage`." }
+        },
+        "summary": "Let a member whose sign-in was ended sign in again",
+        "tags": ["identity"]
+      }
+    },
     "/api/v1/identity/members/{membershipId}/two-step-reset": {
       "post": {
         "operationId": "EmployeeLoginsController_resetTwoStep_v1",
