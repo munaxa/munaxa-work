@@ -1,6 +1,7 @@
 import type { LeavePolicyView, LeaveTypeView } from '@work/leave/contracts';
 
 import type { ClaimTypeView } from '../leave/claim-values';
+import { loadStepLimits, type StepLimits } from '../home/waiting';
 import { apiRead } from '../shell/api-request';
 import type { Language, Translate } from '../shell/locale';
 import { holds, type SessionProfile } from '../shell/session-profile';
@@ -12,7 +13,7 @@ import { holds, type SessionProfile } from '../shell/session-profile';
  * Leave and claims keep their steps on the leave rule and the claim type, and those are what is
  * shown and changed here. Punch fixes, pay changes, payroll runs and letters follow fixed rules in
  * their own modules (separation of duties): they are shown, read only, so the page is the whole
- * picture. Time limits per step are not kept anywhere yet, so none is shown.
+ * picture. Leave and claim flows carry a time limit for each step (owner, 13 Dec 2026).
  */
 
 export type FlowArea = 'leave' | 'claims' | 'attendance' | 'pay' | 'company';
@@ -29,6 +30,10 @@ export interface Flow {
   readonly changeHref?: string;
   /** Set by a fixed rule rather than by the company. */
   readonly fixed?: string;
+  /** The leave type or claim type whose step time limit this flow carries. */
+  readonly limitSubject?: { readonly kind: 'leave_type' | 'claim_type'; readonly id: string };
+  /** Whole hours each step should take, when the company set a limit. */
+  readonly timeLimitHours?: number;
 }
 
 interface Paged<TItem> {
@@ -66,6 +71,7 @@ const leaveFlows = (
             ? [t('admin.flows.anyApprover').replace('{count}', String(policy.approvalsRequired))]
             : stepLabels(t, steps),
         policy,
+        limitSubject: { kind: 'leave_type' as const, id: policy.leaveTypeId },
       };
     });
 
@@ -82,6 +88,7 @@ const claimFlows = (
       area: 'claims' as const,
       steps: stepLabels(t, type.approvalSteps),
       changeHref: `/payroll/expenses?view=types&lang=${language}`,
+      limitSubject: { kind: 'claim_type' as const, id: type.claimTypeId },
     }));
 
 /** The approvals whose steps are fixed by rule, always present. */
@@ -117,6 +124,14 @@ const fixedFlows = (t: Translate, language: Language): readonly Flow[] => [
   },
 ];
 
+const withLimit = (flow: Flow, limits: StepLimits | undefined): Flow => {
+  const hours =
+    flow.limitSubject === undefined
+      ? undefined
+      : limits?.get(`${flow.limitSubject.kind}:${flow.limitSubject.id}`);
+  return hours === undefined ? flow : { ...flow, timeLimitHours: hours };
+};
+
 export const loadFlows = async (
   t: Translate,
   language: Language,
@@ -125,14 +140,16 @@ export const loadFlows = async (
   const leave = ['leave.read', 'leave.policy.manage', 'leave.policy.publish'].some((one) =>
     holds(profile, one),
   );
-  const [types, policies, claimTypes] = await Promise.all([
+  const [types, policies, claimTypes, limits] = await Promise.all([
     leave ? apiRead<Paged<LeaveTypeView>>('/leave/types') : Promise.resolve(undefined),
     leave ? apiRead<Paged<LeavePolicyView>>('/leave/policies') : Promise.resolve(undefined),
     apiRead<readonly ClaimTypeView[]>('/leave/claim-types'),
+    loadStepLimits(profile),
   ]);
   return [
     ...leaveFlows(t, language, itemsOf(types), itemsOf(policies)),
     ...claimFlows(t, language, itemsOf(claimTypes)),
-    ...fixedFlows(t, language),
-  ];
+  ]
+    .map((flow) => withLimit(flow, limits))
+    .concat(fixedFlows(t, language));
 };

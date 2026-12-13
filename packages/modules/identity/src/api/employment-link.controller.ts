@@ -24,10 +24,13 @@ import type {
   UnlinkEmployment,
 } from '../application/employment-linking.use-case.js';
 import type { JobsForUsers, UserJob } from '../application/user-jobs.query.js';
+import type { EmploymentsWithLogin } from '../application/employee-login-withdrawal.use-case.js';
 
 import { LinkEmploymentBody, ReasonedChangeBody, UserJobsQuery } from './identity.dto.js';
 import { IdentityDispatcher } from './identity-dispatcher.js';
 import { unwrapOrThrow } from './handler-result.js';
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
 
 /**
  * Attaching a job to a person, detaching it, and choosing which of several is the main one.
@@ -53,6 +56,20 @@ export class EmploymentLinkController {
       await this.dispatcher.ask<readonly UserJob[], JobsForUsers>({
         queryName: 'identity.jobs-for-users',
         workforceUserIds: query.workforceUserIds.split(','),
+      }),
+    );
+  }
+
+  @Get('employments-with-login')
+  @ApiOperation({ summary: 'Which of up to 200 employments have a login (ids only)' })
+  @ApiOkResponse({ description: '`{ withLogin: [employmentId] }`' })
+  public async employmentsWithLogin(
+    @Query('employmentIds') employmentIds: string | undefined,
+  ): Promise<unknown> {
+    return unwrapOrThrow(
+      await this.dispatcher.ask<unknown, EmploymentsWithLogin>({
+        queryName: 'identity.employments-with-login',
+        employmentIds: (employmentIds ?? '').split(',').filter((one) => UUID.test(one)),
       }),
     );
   }

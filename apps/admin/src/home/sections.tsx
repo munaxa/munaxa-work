@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 import { Card } from '@munaxa/ui';
 import type { AttendanceDashboardView } from '@work/attendance/contracts';
-import type { PayrollDashboardView } from '@work/payroll/contracts';
+import type { CompensationDashboardView } from '@work/compensation/contracts';
+import type { PayrollDashboardView, PayrollPeriodView } from '@work/payroll/contracts';
 
 import { apiRead } from '../shell/api-request';
 import { UiIcon } from '../shell/ui-icons';
@@ -34,7 +35,55 @@ export interface HomeData {
   readonly pending: Waiting | undefined;
   readonly attendance: AttendanceDashboardView | undefined;
   readonly payroll: PayrollDashboardView | undefined;
+  /** This month's pay date and pay changes taking effect this month (owner, 13 Dec 2026). */
+  readonly payMonth?: PayMonth;
 }
+
+export interface PayMonth {
+  readonly payDate?: string;
+  readonly changesThisMonth?: number;
+}
+
+/** The pay date of the period this month falls in, from the periods the reader may read. */
+export const payDateOf = (
+  periods: readonly {
+    readonly periodStart: string;
+    readonly periodEnd: string;
+    readonly paymentDate: string;
+    readonly status: string;
+  }[],
+  today: string,
+): string | undefined =>
+  periods.find(
+    (period) =>
+      period.status !== 'cancelled' &&
+      String(period.periodStart).slice(0, 10) <= today &&
+      String(period.periodEnd).slice(0, 10) >= today,
+  )?.paymentDate;
+
+const loadPayMonth = async (
+  profile: SessionProfile | undefined,
+  today: string,
+): Promise<PayMonth | undefined> => {
+  const [periods, compensation] = await Promise.all([
+    holds(profile, 'payroll.read')
+      ? apiRead<{ readonly items?: readonly PayrollPeriodView[] }>(
+          '/payroll/periods?page=1&size=100',
+        )
+      : Promise.resolve(undefined),
+    holds(profile, 'compensation.read')
+      ? apiRead<CompensationDashboardView>('/compensation/dashboard')
+      : Promise.resolve(undefined),
+  ]);
+  const payDate = periods?.items === undefined ? undefined : payDateOf(periods.items, today);
+  if (payDate === undefined && compensation === undefined) return undefined;
+  return {
+    ...(payDate === undefined ? {} : { payDate: String(payDate).slice(0, 10) }),
+    ...(compensation === undefined
+      ? {}
+      : { changesThisMonth: compensation.approvedChangesThisMonth }),
+  };
+};
 
 const DECISIONS_SHOWN = 4;
 
@@ -43,7 +92,7 @@ export const loadHome = async (
   onDate: string,
   language: Language = 'en',
 ): Promise<HomeData> => {
-  const [pending, attendance, payroll] = await Promise.all([
+  const [pending, attendance, payroll, payMonth] = await Promise.all([
     loadWaiting(profile, language),
     holds(profile, 'attendance.read')
       ? apiRead<AttendanceDashboardView>(`/attendance/dashboard?onDate=${onDate}`)
@@ -51,8 +100,9 @@ export const loadHome = async (
     holds(profile, 'payroll.read')
       ? apiRead<PayrollDashboardView>('/payroll/dashboard')
       : Promise.resolve(undefined),
+    loadPayMonth(profile, onDate),
   ]);
-  return { pending, attendance, payroll };
+  return { pending, attendance, payroll, ...(payMonth === undefined ? {} : { payMonth }) };
 };
 
 export const fill = (template: string, values: Readonly<Record<string, number>>): string =>

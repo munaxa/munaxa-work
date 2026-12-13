@@ -8,6 +8,7 @@ import {
 import {
   accountMembershipHandler,
   employmentLoginHandler,
+  employmentsWithLoginHandler,
   withdrawEmployeeLoginHandler,
 } from './employee-login-withdrawal.use-case.js';
 import { createDelegationHandler, revokeDelegationHandler } from './delegation.use-case.js';
@@ -42,6 +43,7 @@ import {
   approvalCoverCandidatesHandler,
   withdrawApprovalCoverHandler,
 } from './approval-cover.use-case.js';
+import { approvalCoverForJobHandler } from './approval-cover-for-job.query.js';
 import { moveLoginToJobHandler } from './move-login.use-case.js';
 
 /**
@@ -89,11 +91,13 @@ export const identityModule = (dependencies: IdentityDependencies): WorkModule =
     jobsForUsersHandler(dependencies),
     listApprovalCoversHandler(dependencies),
     approvalCoverCandidatesHandler(dependencies),
+    approvalCoverForJobHandler(dependencies),
     membershipStandingHandler(dependencies),
     membershipRecipientHandler(dependencies),
     memberPlatformAccountHandler(dependencies),
     memberPlatformAccountsHandler(dependencies),
     employmentLoginHandler(dependencies),
+    employmentsWithLoginHandler(dependencies),
     accountMembershipHandler(dependencies),
   ] as readonly QueryHandler<Query, unknown>[],
 

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 
 import { PolicySteps } from '../leave/approval-steps';
+import { TimeLimitSide, limitText } from './time-limit';
 import type { Language, Translate } from '../shell/locale';
 import type { Flow } from './flows';
 
@@ -70,6 +71,14 @@ export const FlowRows = ({
           <span className="text-xs text-muted-foreground">
             {t(`admin.flows.area.${flow.area}`)}
           </span>
+          {flow.timeLimitHours === undefined ? null : (
+            <span className="text-xs text-muted-foreground">
+              {t('admin.flows.timeLimit.each').replace(
+                '{limit}',
+                limitText(t, flow.timeLimitHours),
+              )}
+            </span>
+          )}
         </span>
         <Chain t={t} flow={flow} />
         <a
@@ -116,12 +125,14 @@ const ChangeSide = ({
   back,
   flow,
   canChangeLeave,
+  canSetLimit,
 }: {
   readonly t: Translate;
   readonly language: Language;
   readonly back: string;
   readonly flow: Flow;
   readonly canChangeLeave: boolean;
+  readonly canSetLimit: boolean;
 }): ReactNode => (
   <aside className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-5">
     <h2 className="text-base font-semibold">{t('admin.flows.whoApproves')}</h2>
@@ -134,6 +145,7 @@ const ChangeSide = ({
         {t('admin.flows.changeThere')} →
       </a>
     )}
+    <TimeLimitSide t={t} back={back} flow={flow} canSet={canSetLimit} />
     <p className="text-xs text-muted-foreground">{t('admin.flows.standIn')}</p>
     <p className="text-xs text-muted-foreground">{t('admin.flows.running')}</p>
     <a
@@ -151,6 +163,7 @@ export const OpenedFlow = (props: {
   readonly back: string;
   readonly flow: Flow;
   readonly canChangeLeave: boolean;
+  readonly canSetLimit: boolean;
 }): ReactNode => {
   const { t, flow } = props;
   return (

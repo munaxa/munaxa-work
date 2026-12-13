@@ -76,7 +76,13 @@ class EmploymentSummary {
 }
 
 class MyProfile {
-  const MyProfile({this.employment, this.manager, this.directReports = 0});
+  const MyProfile({
+    this.employment,
+    this.manager,
+    this.directReports = 0,
+    this.managerStandIn,
+    this.standingInFor = const [],
+  });
 
   factory MyProfile.from(Object? json) {
     final map = _map(json);
@@ -84,12 +90,37 @@ class MyProfile {
       employment: map['employment'] == null ? null : EmploymentSummary.from(map['employment']),
       manager: map['manager'] == null ? null : EmploymentSummary.from(map['manager']),
       directReports: _int(map['directReports']),
+      managerStandIn: map['managerStandIn'] == null ? null : EmploymentSummary.from(map['managerStandIn']),
+      standingInFor: _items(map['standingInFor']).map(StandingInFor.from).whereType<StandingInFor>().toList(),
     );
   }
 
   final EmploymentSummary? employment;
   final EmploymentSummary? manager;
   final int directReports;
+
+  /// Who decides for my manager while HR's cover lasts (owner, 13 Dec 2026).
+  final EmploymentSummary? managerStandIn;
+
+  /// The approvers I stand in for right now.
+  final List<StandingInFor> standingInFor;
+}
+
+/// One approver I stand in for, and when the cover ends (the instant itself is not covered).
+class StandingInFor {
+  const StandingInFor({required this.approver, required this.until});
+
+  static StandingInFor? from(Json map) {
+    final until = _instant(map['until']);
+    if (until == null || map['approver'] == null) return null;
+    return StandingInFor(approver: EmploymentSummary.from(map['approver']), until: until);
+  }
+
+  final EmploymentSummary approver;
+  final DateTime until;
+
+  /// The last day covered, in the phone's time.
+  DateTime get lastDay => until.subtract(const Duration(milliseconds: 1));
 }
 
 class LeaveType {

@@ -31,7 +31,29 @@ export interface WaitingItem {
   /** The date it concerns (the first day of leave, the claim's work date, the approval's start). */
   readonly date: string;
   readonly href: string;
+  /**
+   * For the step time limit (owner, 13 Dec 2026): when the request was made, which step it waits
+   * on (1 for the first), and the flow whose limit applies, as `leave_type:<id>` or `claim_type:<id>`.
+   */
+  readonly askedAt?: string;
+  readonly stepNumber?: number;
+  readonly limitKey?: string;
 }
+
+/** The step a request waits on, counted from 1; the first when it names no steps. */
+const stepNumberOf = (steps: readonly string[] | undefined, awaiting: string | undefined): number =>
+  Math.max(1, (steps ?? []).indexOf(awaiting ?? '') + 1);
+
+const timing = (
+  askedAt: Date | string,
+  steps: readonly string[] | undefined,
+  awaiting: string | undefined,
+  limitKey: string,
+): Pick<WaitingItem, 'askedAt' | 'stepNumber' | 'limitKey'> => ({
+  askedAt: String(askedAt),
+  stepNumber: stepNumberOf(steps, awaiting),
+  limitKey,
+});
 
 export interface Waiting {
   readonly items: readonly WaitingItem[];
@@ -73,6 +95,12 @@ const queueItems = (
     who: textIn(item.employee?.name, language) ?? item.employee?.employmentNumber,
     date: item.request.fromDate,
     href: `/leave?lang=${language}`,
+    ...timing(
+      item.request.requestedAt,
+      item.request.approvalSteps,
+      item.request.awaiting,
+      `leave_type:${item.request.leaveTypeId}`,
+    ),
   }));
 
 const claimItems = (
@@ -90,6 +118,12 @@ const claimItems = (
       title: textIn(claim.typeName, language),
       who: names.get(claim.employmentId),
       date: claim.workDate,
+      ...timing(
+        claim.requestedAt,
+        claim.approvalSteps,
+        claim.awaiting,
+        `claim_type:${claim.claimTypeId}`,
+      ),
       href:
         kind === 'teamClaim'
           ? `/team/?lang=${language}`
@@ -137,6 +171,12 @@ const teamItems = async (language: Language): Promise<WaitingItem[]> => {
     who: names.get(request.employmentId),
     date: request.fromDate,
     href: `/team/?lang=${language}`,
+    ...timing(
+      request.requestedAt,
+      request.approvalSteps,
+      request.awaiting,
+      `leave_type:${request.leaveTypeId}`,
+    ),
   }));
   return [...leave, ...claimItems(claims ?? [], 'teamClaim', 'line_manager', names, language)];
 };
@@ -188,4 +228,40 @@ export const loadWaiting = async (
   const items = [...unique, ...flows].sort((left, right) => left.date.localeCompare(right.date));
   const flowTotal = workflow === undefined ? 0 : (workflow.total ?? workflow.items.length);
   return { items, total: unique.length + flowTotal };
+};
+
+/** Each flow's step time limit in hours, by `leave_type:<id>` or `claim_type:<id>`. */
+export type StepLimits = ReadonlyMap<string, number>;
+
+const HOUR_MS = 3_600_000;
+
+/**
+ * Past its flow's time limit: step n is due n x the limit after the request was made (the views
+ * the reader holds do not say when an earlier step was decided). No limit, never late.
+ */
+export const pastTimeLimit = (item: WaitingItem, limits: StepLimits, now: Date): boolean => {
+  const hours = item.limitKey === undefined ? undefined : limits.get(item.limitKey);
+  if (hours === undefined || item.askedAt === undefined) return false;
+  const asked = new Date(item.askedAt).getTime();
+  if (Number.isNaN(asked)) return false;
+  return now.getTime() - asked > hours * HOUR_MS * (item.stepNumber ?? 1);
+};
+
+/** The limits the company set, when the reader may read leave configuration. */
+export const loadStepLimits = async (
+  profile: SessionProfile | undefined,
+): Promise<StepLimits | undefined> => {
+  if (!holds(profile, 'leave.read')) return undefined;
+  const found = await apiRead<{
+    readonly items: readonly {
+      readonly subjectKind: string;
+      readonly subjectId: string;
+      readonly hours: number;
+    }[];
+  }>('/leave/step-time-limits');
+  return found === undefined
+    ? undefined
+    : new Map(
+        found.items.map((one) => [`${one.subjectKind}:${one.subjectId}`, one.hours] as const),
+      );
 };

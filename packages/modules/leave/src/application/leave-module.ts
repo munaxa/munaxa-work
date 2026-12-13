@@ -3,6 +3,7 @@ import {
   listLeaveAdvancesHandler,
   openLeaveAdvanceHandler,
 } from './advance.use-case.js';
+import { listStepTimeLimitsHandler, setStepTimeLimitHandler } from './step-time-limits.js';
 import {
   clearLeavePersonalDaysHandler,
   listLeavePersonalDaysHandler,
@@ -190,6 +191,7 @@ const commandsOf = (dependencies: LeaveDependencies): readonly CommandHandler<Co
     closeLeaveAdvanceHandler(dependencies),
     setLeaveYearlyDaysHandler(dependencies),
     setLeavePersonalDaysHandler(dependencies),
+    setStepTimeLimitHandler(dependencies),
     clearLeavePersonalDaysHandler(dependencies),
   ] as readonly CommandHandler<Command, unknown>[];
 
@@ -239,4 +241,5 @@ const queriesOf = (dependencies: LeaveDependencies): readonly QueryHandler<Query
     ...claimReadHandlers(dependencies),
     listLeaveAdvancesHandler(dependencies),
     listLeavePersonalDaysHandler(dependencies),
+    listStepTimeLimitsHandler(dependencies),
   ] as readonly QueryHandler<Query, unknown>[];

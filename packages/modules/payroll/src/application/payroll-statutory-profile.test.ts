@@ -157,3 +157,39 @@ describe('statutory profile', () => {
     ]);
   });
 });
+
+describe('statutory profile coverage (owner Home, 13 Dec 2026)', () => {
+  it('answers which employments have a profile, ids only', async () => {
+    const harness = harnessFor({ statutoryProfiles: VALIDATORS });
+    const withOne = uuidV7();
+    const without = uuidV7();
+    await record(harness, withOne, { sscCategory: 'private_sector' });
+
+    const coverage = await harness.as(ADMIN, () =>
+      ask<{ withProfile: readonly string[] }>(harness, {
+        queryName: 'payroll.statutory-profile-coverage',
+        employmentIds: [withOne, without, withOne],
+        countryCode: 'JO',
+      }),
+    );
+
+    expect(coverage).toEqual({ withProfile: [withOne] });
+    expect(JSON.stringify(coverage)).not.toContain('sscCategory');
+  });
+
+  it('is refused without the permission to read pay results', async () => {
+    const harness = harnessFor({
+      statutoryProfiles: VALIDATORS,
+      permissions: [PayrollPermissions.read],
+    });
+    const answer = await harness.as(ADMIN, () =>
+      tryAsk(harness, {
+        queryName: 'payroll.statutory-profile-coverage',
+        employmentIds: [uuidV7()],
+        countryCode: 'JO',
+      }),
+    );
+
+    expect(answer.ok).toBe(false);
+  });
+});

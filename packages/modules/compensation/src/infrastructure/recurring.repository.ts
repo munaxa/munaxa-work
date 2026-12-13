@@ -164,6 +164,21 @@ export class RecurringRepository
     return row === undefined ? undefined : toRecurring(row);
   }
 
+  public async countApprovedStarting(
+    transaction: Transaction,
+    from: string,
+    to: string,
+  ): Promise<number> {
+    const rows = await transaction.execute<{ total: string | number }>(
+      `select count(*) as total from compensation_recurring r
+        where r.tenant_id = $1 and r.deleted_at is null
+          and r.approval_state in ('approved', 'not_required')
+          and r.effective_from between $2::date and $3::date`,
+      [transaction.tenantId, from, to],
+    );
+    return Number(rows[0]?.total ?? 0);
+  }
+
   public search(transaction: Transaction, query: RecurringQuery): Promise<Page<RecurringState>> {
     const { clause, parameters, next } = predicateFor('r', transaction.tenantId, [
       { column: 'r.employment_id', value: query.employmentId, cast: '::uuid' },

@@ -192,6 +192,8 @@
         "title": "Payroll",
         "awaiting": "pay runs waiting for approval",
         "openPeriods": "Open pay periods",
+        "payDate": "Pay date",
+        "changesThisMonth": "Pay changes this month",
         "problems": "Problems to resolve",
         "stale": "Runs to recalculate",
         "finalized": "Finished this month",
@@ -249,7 +251,9 @@
         "employees": "Employees",
         "joined": "Joined this month",
         "leaving": "Leaving this month",
-        "open_positions": "Open positions"
+        "open_positions": "Open positions",
+        "withoutLogin": "Without a login",
+        "withoutPayrollProfile": "Without payroll profile"
       },
       "quick": {
         "title": "Quick actions",
@@ -957,7 +961,8 @@
       "allowanceDefined": "Allowance added.",
       "payrollExtraSalariesSaved": "Extra salaries setting saved.",
       "signInBlocked": "Their sign-in is ended. They were signed out everywhere.",
-      "signInAllowed": "They can sign in again with the password they had."
+      "signInAllowed": "They can sign in again with the password they had.",
+      "timeLimitSet": "Time limit saved."
     },
     "unit": {
       "day": {
@@ -3561,6 +3566,20 @@
           "title": "Letters",
           "rule": "Letter types that need approval wait for HR before the letter is issued. Which types need it is set on each letter type."
         }
+      },
+      "timeLimit": {
+        "title": "Time limit for each step",
+        "none": "No time limit",
+        "days": "{count} days",
+        "hours": "{count} hours",
+        "each": "Each step: {limit}",
+        "count": "How long",
+        "unit": "Unit",
+        "unitDays": "days",
+        "unitHours": "hours",
+        "save": "Save time limit",
+        "remove": "Remove time limit",
+        "note": "A step waiting longer is counted as past time limit in Approvals (step 2 gets twice the time from the request, and so on). Nothing moves on its own."
       }
     },
     "users": {

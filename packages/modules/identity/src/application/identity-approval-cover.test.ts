@@ -291,3 +291,65 @@ describe('midnightIn', () => {
     expect(midnightIn('2026-12-07', 'Not/AZone').toISOString()).toBe('2026-12-07T00:00:00.000Z');
   });
 });
+
+describe('identity.approval-cover-for-job', () => {
+  const arrange = async (harness: Harness) => {
+    const manager = await memberWithJob(harness, 'rami@nour.example', 'platform-rami');
+    const standIn = await memberWithJob(harness, 'dana@nour.example', 'platform-dana');
+    assertSucceeded(
+      await send<DelegationChanged>(harness, {
+        commandName: 'identity.arrange-approval-cover',
+        approverEmploymentId: manager.employmentId,
+        standInEmploymentId: standIn.employmentId,
+        fromDate: '2026-08-05',
+        toDate: '2026-08-07',
+        reason: 'Annual leave',
+      }),
+    );
+    return { manager, standIn };
+  };
+
+  it('names the stand-in of one approver while the cover lasts, and nobody outside it', async () => {
+    testClock.reset();
+    const harness = harnessFor(TENANT_A);
+    await asTenant(TENANT_A, async () => {
+      const { manager, standIn } = await arrange(harness);
+      const at = (instant: string) =>
+        ask<{ standInEmploymentId?: string; effectiveTo?: Date }>(harness, {
+          queryName: 'identity.approval-cover-for-job',
+          approverEmploymentId: manager.employmentId,
+          atInstant: new Date(instant),
+        });
+
+      expect(assertSucceeded(await at('2026-08-06T09:00:00Z'))).toEqual({
+        standInEmploymentId: standIn.employmentId,
+        effectiveTo: new Date('2026-08-07T21:00:00.000Z'),
+      });
+      expect(assertSucceeded(await at('2026-08-08T09:00:00Z'))).toEqual({});
+      const other = await ask(harness, {
+        queryName: 'identity.approval-cover-for-job',
+        approverEmploymentId: standIn.employmentId,
+        atInstant: new Date('2026-08-06T09:00:00Z'),
+      });
+      expect(assertSucceeded(other)).toEqual({});
+    });
+  });
+
+  it('is refused without the delegation read', async () => {
+    testClock.reset();
+    const harness = harnessFor(
+      TENANT_A,
+      Object.values(IdentityPermissions).filter(
+        (permission) => permission !== IdentityPermissions.delegationRead,
+      ),
+    );
+    await asTenant(TENANT_A, async () => {
+      const refused = await ask(harness, {
+        queryName: 'identity.approval-cover-for-job',
+        approverEmploymentId: uuidV7(),
+        atInstant: new Date('2026-08-06T09:00:00Z'),
+      });
+      expect(refused.ok).toBe(false);
+    });
+  });
+});

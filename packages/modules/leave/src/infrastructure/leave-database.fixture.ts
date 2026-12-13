@@ -41,8 +41,9 @@ export const requireDatabaseInCi = (suite: string): void => {
 export const TENANT_A = '01920000-0000-7000-8000-0000000a1111';
 export const TENANT_B = '01920000-0000-7000-8000-0000000a2222';
 
-/** The fifteen tables this module owns, most dependent first, for truncation between tests. */
+/** The tables this module owns, most dependent first, for truncation between tests. */
 export const LEAVE_TABLES = [
+  'leave_step_time_limit',
   'leave_personal_days',
   'leave_advance',
   'leave_request_attachment',

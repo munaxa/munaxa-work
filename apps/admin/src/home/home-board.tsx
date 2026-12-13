@@ -10,6 +10,7 @@ import { holds, type SessionProfile } from '../shell/session-profile';
 import { StatBoard, type StatFigure } from '../shell/stat-board';
 
 import type { Away, Coming, HomeMore } from './home-more';
+import type { PayMonth } from './sections';
 import { CardHeading } from './today';
 import type { Waiting } from './waiting';
 
@@ -205,10 +206,12 @@ export const PayrollPanel = ({
   t,
   language,
   payroll,
+  payMonth,
 }: {
   readonly t: Translate;
   readonly language: string;
   readonly payroll: PayrollDashboardView | undefined;
+  readonly payMonth?: PayMonth | undefined;
 }): ReactNode =>
   payroll === undefined ? null : (
     <Card className="flex flex-col gap-4 rounded-2xl p-5">
@@ -222,6 +225,12 @@ export const PayrollPanel = ({
         <Row label={t('admin.home.payroll.problems')} value={payroll.unresolvedExceptions} />
         <Row label={t('admin.home.payroll.stale')} value={payroll.staleRuns} />
         <Row label={t('admin.home.payroll.openPeriods')} value={payroll.openPeriods} />
+        {payMonth?.payDate === undefined ? null : (
+          <Row label={t('admin.home.payroll.payDate')} value={shortDate(payMonth.payDate)} />
+        )}
+        {payMonth?.changesThisMonth === undefined ? null : (
+          <Row label={t('admin.home.payroll.changesThisMonth')} value={payMonth.changesThisMonth} />
+        )}
       </ul>
     </Card>
   );
@@ -348,6 +357,15 @@ export const WeekPanels = ({
           <Row label={t('admin.home.people.leaving')} value={more.people.leaving} />
           {more.people.openPositions === undefined ? null : (
             <Row label={t('admin.home.people.open_positions')} value={more.people.openPositions} />
+          )}
+          {more.people.withoutLogin === undefined ? null : (
+            <Row label={t('admin.home.people.withoutLogin')} value={more.people.withoutLogin} />
+          )}
+          {more.people.withoutPayrollProfile === undefined ? null : (
+            <Row
+              label={t('admin.home.people.withoutPayrollProfile')}
+              value={more.people.withoutPayrollProfile}
+            />
           )}
         </ul>
       </Card>

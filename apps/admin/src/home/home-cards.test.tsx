@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { translator } from '../shell/locale';
 import { initialsOf } from '../shell/top-bar-tools';
 import { PayrollPanel, payrollStep } from './home-board';
-import { Summary, type HomeData } from './sections';
+import { Summary, payDateOf, type HomeData } from './sections';
 import { TodayCard } from './today';
 
 /**
@@ -83,6 +83,30 @@ describe('the payroll panel', () => {
     expect(markup).toContain(ar('admin.home.payrollStep.bank'));
     expect(markup).toContain('aria-current="step"');
     expect(markup).toContain('href="/payroll?lang=ar"');
+  });
+
+  it('shows this month’s pay date and pay changes only when they were read', () => {
+    const payMonth = { payDate: '2026-12-25', changesThisMonth: 3 };
+    const markup = renderToStaticMarkup(
+      <PayrollPanel t={en} language="en" payroll={payroll} payMonth={payMonth} />,
+    );
+    expect(markup).toContain(en('admin.home.payroll.payDate'));
+    expect(markup).toContain(en('admin.home.payroll.changesThisMonth'));
+    const without = renderToStaticMarkup(<PayrollPanel t={en} language="en" payroll={payroll} />);
+    expect(without).not.toContain(en('admin.home.payroll.payDate'));
+    expect(without).not.toContain(en('admin.home.payroll.changesThisMonth'));
+  });
+
+  it('takes the pay date of the period today falls in, never a cancelled one', () => {
+    const december = {
+      periodStart: '2026-12-01',
+      periodEnd: '2026-12-31',
+      paymentDate: '2026-12-25',
+      status: 'open',
+    };
+    expect(payDateOf([december], '2026-12-13')).toBe('2026-12-25');
+    expect(payDateOf([{ ...december, status: 'cancelled' }], '2026-12-13')).toBeUndefined();
+    expect(payDateOf([december], '2027-01-02')).toBeUndefined();
   });
 
   it('is absent when Payroll did not answer', () => {

@@ -123,7 +123,12 @@ class LeaveDetail extends StatelessWidget {
               filePath: '/me/leave/requests/${Uri.encodeComponent(request.id)}/document',
             ),
           SectionTitle(s.approvals),
-          ApprovalSteps(lines: lines, waiting: request.waiting, managerName: managerName),
+          ApprovalSteps(
+            lines: lines,
+            waiting: request.waiting,
+            managerName: managerName,
+            deciderName: deciderName(app, manager),
+          ),
           if (request.comment != null && request.comment!.trim().isNotEmpty) ...[
             SectionTitle(s.approverNote),
             CardBox(child: Text(request.comment!, style: type.body())),
@@ -157,7 +162,7 @@ class LeaveDetail extends StatelessWidget {
 /// The approval steps in order, each with its icon and where it stands: decided (with the day),
 /// waiting now, not yet, or not needed any more. The leave and claim detail sheets share it.
 class ApprovalSteps extends StatelessWidget {
-  const ApprovalSteps({super.key, required this.lines, required this.waiting, this.managerName});
+  const ApprovalSteps({super.key, required this.lines, required this.waiting, this.managerName, this.deciderName});
 
   final List<StepLine> lines;
 
@@ -167,17 +172,24 @@ class ApprovalSteps extends StatelessWidget {
   /// The direct manager's name, when known, shown beside "Direct manager".
   final String? managerName;
 
+  /// Who decides the manager's step while it waits, when a stand-in covers the manager
+  /// ("Stand-in (standing in for Manager)", owner 13 Dec 2026). Decided steps keep [managerName].
+  final String? deciderName;
+
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
     final s = app.s;
     final type = app.type;
 
-    String who(String step) => switch (step) {
-      'hr' => s.stepHr,
-      'company_doctor' => s.stepDoctor,
-      _ => managerName == null ? s.stepDirectManager : '${s.stepDirectManager} · $managerName',
-    };
+    String who(StepLine line) {
+      final name = line.current ? (deciderName ?? managerName) : managerName;
+      return switch (line.step) {
+        'hr' => s.stepHr,
+        'company_doctor' => s.stepDoctor,
+        _ => name == null ? s.stepDirectManager : '${s.stepDirectManager} · $name',
+      };
+    }
 
     (String, PillTone, IconData) status(StepLine line) {
       final decision = line.decision;
@@ -216,7 +228,7 @@ class ApprovalSteps extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('${i + 1}. ${who(line.step)}', style: type.body()),
+                          Text('${i + 1}. ${who(line)}', style: type.body()),
                           Text(label, style: type.small(color: ink)),
                         ],
                       ),

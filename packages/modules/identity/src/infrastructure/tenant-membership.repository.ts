@@ -118,6 +118,24 @@ export class TenantMembershipRepository
     return row === undefined ? undefined : toState(row);
   }
 
+  /** Which of these employments are live-linked to a membership, whatever its status. */
+  public async heldEmployments(
+    transaction: Transaction,
+    employmentIds: readonly string[],
+  ): Promise<readonly string[]> {
+    if (employmentIds.length === 0) return [];
+    const rows = await transaction.execute<{ employment_id: string }>(
+      `select distinct el.employment_id
+         from employment_link el
+         join tenant_membership m
+           on m.id = el.membership_id and m.tenant_id = el.tenant_id
+        where el.tenant_id = $1 and el.employment_id = any($2::uuid[])
+          and el.status = 'linked' and el.deleted_at is null and m.deleted_at is null`,
+      [transaction.tenantId, employmentIds],
+    );
+    return rows.map((row) => row.employment_id);
+  }
+
   /** This person's membership of the tenant in context. At most one exists, by unique index. */
   public async byUser(
     transaction: Transaction,

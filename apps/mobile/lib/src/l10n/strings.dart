@@ -337,6 +337,10 @@ class S {
   String get stateDraft => _t('Not sent', 'غير مرسلة');
   String get stateEnded => _t('Cancelled', 'ملغاة');
   String waitingFor(String name) => _t('Waiting for $name', 'بانتظار $name');
+  String standingInFor(String standIn, String manager) =>
+      _t('$standIn (standing in for $manager)', '$standIn (بالنيابة عن $manager)');
+  String approvingFor(String name, String day) =>
+      _t('You are approving for $name until $day', 'أنت توافق على الطلبات بالنيابة عن $name حتى $day');
   String get waitingForHr => _t('Waiting for HR', 'بانتظار الموارد البشرية');
   String get waitingForDoctor => _t('Waiting for the company doctor', 'بانتظار طبيب الشركة');
   // Leave detail: who approves, in order, and where each step stands (owner test, 5 Dec 2026).

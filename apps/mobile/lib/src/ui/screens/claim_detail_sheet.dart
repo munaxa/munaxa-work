@@ -86,6 +86,7 @@ class ClaimDetail extends StatelessWidget {
             lines: claimStepLines(claim),
             waiting: claim.waiting,
             managerName: own ? manager?.name.inLanguage(app.language) : null,
+            deciderName: own ? deciderName(app, manager) : null,
           ),
           if (comment != null) ...[SectionTitle(s.approverNote), CardBox(child: Text(comment, style: type.body()))],
           if (claim.approved) ...[const SizedBox(height: 12), Note(s.claimNotPaid)],

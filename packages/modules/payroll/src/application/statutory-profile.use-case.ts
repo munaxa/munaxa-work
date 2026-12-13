@@ -148,3 +148,45 @@ export const readStatutoryProfileHandler = (
       });
     }),
 });
+
+/** At most this many employments in one coverage question. */
+export const MAX_COVERAGE_EMPLOYMENTS = 200;
+
+export interface ReadStatutoryProfileCoverage extends Query {
+  readonly queryName: 'payroll.statutory-profile-coverage';
+  readonly employmentIds: readonly string[];
+  readonly countryCode: string;
+}
+
+export interface StatutoryProfileCoverageView {
+  /** The asked employments that have a profile recorded for the country. No profile content. */
+  readonly withProfile: readonly string[];
+}
+
+/**
+ * Which of these employments have a statutory profile recorded (owner, 13 Dec 2026: Home's
+ * "Without payroll profile"). Answers ids only, never a profile's facts, under the same
+ * `payroll.read-result` as reading one profile; one statement for the whole batch.
+ */
+export const readStatutoryProfileCoverageHandler = (
+  dependencies: PayrollDependencies,
+): QueryHandler<ReadStatutoryProfileCoverage, StatutoryProfileCoverageView> => ({
+  queryName: 'payroll.statutory-profile-coverage',
+  permission: PayrollPermissions.readResult,
+
+  handle: async (query) =>
+    dependencies.unitOfWork.execute(async (transaction) => {
+      const asked = [...new Set(query.employmentIds)].slice(0, MAX_COVERAGE_EMPLOYMENTS);
+      if (!isCountryCode(query.countryCode) || asked.length === 0) {
+        return success({ withProfile: [] });
+      }
+      const current = await dependencies.stores.statutoryProfiles.currentFor(transaction, asked);
+      return success({
+        withProfile: asked.filter((employmentId) =>
+          (current.get(employmentId) ?? []).some(
+            (facts) => facts.countryCode === query.countryCode,
+          ),
+        ),
+      });
+    }),
+});

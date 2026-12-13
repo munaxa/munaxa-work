@@ -176,6 +176,11 @@ export interface RecurringStore {
     },
   ): Promise<RecurringState | undefined>;
   search(transaction: Transaction, query: RecurringQuery): Promise<Page<RecurringState>>;
+  /**
+   * How many approved (or approval-free) periods start between two dates, both included, across
+   * the tenant. A count only: what Home shows as "Pay changes this month" (review L-1).
+   */
+  countApprovedStarting(transaction: Transaction, from: string, to: string): Promise<number>;
   insert(transaction: Transaction, state: RecurringState): Promise<void>;
   /**
    * Closes a period, or records its approval.
