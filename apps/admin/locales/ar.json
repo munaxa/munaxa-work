@@ -195,11 +195,72 @@
         "problems": "مشكلات تحتاج إلى حل",
         "stale": "مسيّرات تحتاج إلى إعادة احتساب",
         "finalized": "أُنجزت هذا الشهر",
-        "open": "فتح الرواتب"
+        "open": "فتح الرواتب",
+        "awaitingRow": "مسيرات رواتب بانتظار الموافقة"
       },
       "bannerTitle": "الرئيسية",
       "bannerLead": "أدِر الموظفين والطلبات وإعدادات الشركة.",
-      "quickAccess": "وصول سريع"
+      "quickAccess": "وصول سريع",
+      "hello": {
+        "morning": "صباح الخير",
+        "afternoon": "مساء الخير",
+        "evening": "مساء الخير"
+      },
+      "button": {
+        "newEmployee": "موظف جديد",
+        "announcement": "إعلان",
+        "approvals": "مراجعة الموافقات"
+      },
+      "board": {
+        "waiting": "بانتظار قرارك",
+        "split": "{leave} إجازة · {claims} مطالبة · {other} رواتب وغيرها",
+        "oldest": "الأقدم بانتظارك منذ {date}",
+        "reviewOldest": "راجع الأقدم",
+        "inToday": "حاضرون اليوم",
+        "share": "{percent}% من المتوقع",
+        "late": "متأخرون اليوم",
+        "missed": "بصمات فائتة",
+        "missedHint": "لم تُصحَّح بعد",
+        "onLeave": "في إجازة اليوم"
+      },
+      "payrollStep": {
+        "open": "الشهر مفتوح",
+        "calculate": "محسوب",
+        "approve": "الموافقة",
+        "finalize": "الاعتماد",
+        "bank": "كشف البنك"
+      },
+      "away": {
+        "title": "غائبون هذا الأسبوع",
+        "open": "الإجازات",
+        "none": "لا أحد غائب هذا الأسبوع."
+      },
+      "coming": {
+        "title": "قادم",
+        "none": "لا شيء في الأسبوعين القادمين.",
+        "birthday": "عيد ميلاد",
+        "years": "{years} سنوات في الشركة",
+        "holiday": "عطلة رسمية"
+      },
+      "people": {
+        "title": "الموظفون",
+        "open": "كل الموظفين",
+        "employees": "الموظفون",
+        "joined": "انضموا هذا الشهر",
+        "leaving": "يغادرون هذا الشهر",
+        "open_positions": "وظائف شاغرة"
+      },
+      "quick": {
+        "title": "إجراءات سريعة",
+        "addEmployee": "إضافة موظف",
+        "giveLogin": "منح دخول",
+        "fixPunch": "تصحيح بصمة",
+        "payMonth": "فتح شهر رواتب",
+        "issueLetter": "إصدار خطاب",
+        "handOver": "تسليم عهدة",
+        "announce": "إرسال إعلان",
+        "reports": "التقارير"
+      }
     },
     "record": {
       "title": "ملف الموظف",

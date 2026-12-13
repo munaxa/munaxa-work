@@ -195,11 +195,72 @@
         "problems": "Problems to resolve",
         "stale": "Runs to recalculate",
         "finalized": "Finished this month",
-        "open": "Open payroll"
+        "open": "Open payroll",
+        "awaitingRow": "Payroll runs waiting for approval"
       },
       "bannerTitle": "Admin Home",
       "bannerLead": "Manage people, requests and company settings.",
-      "quickAccess": "Quick access"
+      "quickAccess": "Quick access",
+      "hello": {
+        "morning": "Good morning",
+        "afternoon": "Good afternoon",
+        "evening": "Good evening"
+      },
+      "button": {
+        "newEmployee": "New employee",
+        "announcement": "Announcement",
+        "approvals": "Review approvals"
+      },
+      "board": {
+        "waiting": "Waiting for your decision",
+        "split": "{leave} leave · {claims} claims · {other} pay and other",
+        "oldest": "Oldest waiting since {date}",
+        "reviewOldest": "Review the oldest",
+        "inToday": "In today",
+        "share": "{percent}% of expected",
+        "late": "Late today",
+        "missed": "Missed punches",
+        "missedHint": "Not fixed yet",
+        "onLeave": "On leave today"
+      },
+      "payrollStep": {
+        "open": "Month open",
+        "calculate": "Calculated",
+        "approve": "Approve",
+        "finalize": "Finalize",
+        "bank": "Bank list"
+      },
+      "away": {
+        "title": "Away this week",
+        "open": "Leave",
+        "none": "Nobody is away this week."
+      },
+      "coming": {
+        "title": "Coming up",
+        "none": "Nothing in the next two weeks.",
+        "birthday": "Birthday",
+        "years": "{years} years with the company",
+        "holiday": "Public holiday"
+      },
+      "people": {
+        "title": "People",
+        "open": "All employees",
+        "employees": "Employees",
+        "joined": "Joined this month",
+        "leaving": "Leaving this month",
+        "open_positions": "Open positions"
+      },
+      "quick": {
+        "title": "Quick actions",
+        "addEmployee": "Add an employee",
+        "giveLogin": "Give a login",
+        "fixPunch": "Fix a punch",
+        "payMonth": "Open a pay month",
+        "issueLetter": "Issue a letter",
+        "handOver": "Hand over an asset",
+        "announce": "Send an announcement",
+        "reports": "Reports"
+      }
     },
     "record": {
       "title": "Employee record",

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { translator } from '../shell/locale';
 import { initialsOf } from '../shell/top-bar-tools';
-import { PayrollCard } from './payroll-card';
+import { PayrollPanel, payrollStep } from './home-board';
 import { Summary, type HomeData } from './sections';
 import { TodayCard } from './today';
 
@@ -76,15 +76,27 @@ describe('today at work', () => {
   });
 });
 
-describe('the payroll card', () => {
-  it('leads with the runs waiting and links to Payroll in the reader’s language', () => {
-    const markup = renderToStaticMarkup(<PayrollCard t={ar} language="ar" payroll={payroll} />);
-    expect(markup).toContain(ar('admin.home.payroll.awaiting'));
+describe('the payroll panel', () => {
+  it('shows the month as steps and links to Payroll in the reader’s language', () => {
+    const markup = renderToStaticMarkup(<PayrollPanel t={ar} language="ar" payroll={payroll} />);
+    expect(markup).toContain(ar('admin.home.payroll.awaitingRow'));
+    expect(markup).toContain(ar('admin.home.payrollStep.bank'));
+    expect(markup).toContain('aria-current="step"');
     expect(markup).toContain('href="/payroll?lang=ar"');
   });
 
   it('is absent when Payroll did not answer', () => {
-    expect(renderToStaticMarkup(<PayrollCard t={en} language="en" payroll={undefined} />)).toBe('');
+    expect(renderToStaticMarkup(<PayrollPanel t={en} language="en" payroll={undefined} />)).toBe(
+      '',
+    );
+  });
+
+  it('puts the month at its step', () => {
+    const none = { ...payroll, finalizedThisMonth: 0, runsAwaitingApproval: 0, openPeriods: 0 };
+    expect(payrollStep(none)).toBe('open');
+    expect(payrollStep({ ...none, openPeriods: 1 })).toBe('calculate');
+    expect(payrollStep({ ...none, runsAwaitingApproval: 1 })).toBe('approve');
+    expect(payrollStep({ ...none, finalizedThisMonth: 1 })).toBe('bank');
   });
 });
 

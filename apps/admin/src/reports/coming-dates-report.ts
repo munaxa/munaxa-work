@@ -5,7 +5,7 @@ import { codeLabel, headingOf, personCells, personColumns, reportTitle, sheetTit
 import { profilesOf } from './people-reports';
 import type { ReportRequest } from './request';
 import { daysBetween } from './request';
-import { allPages, must, scoped, workforceFor, type Employee } from './sources';
+import { allPages, must, scoped, workforceFor, type Employee, type Workforce } from './sources';
 import type { Sheet } from './xlsx';
 
 /**
@@ -22,7 +22,7 @@ interface DocumentRow {
   readonly expiryDate?: { readonly gregorian: string };
 }
 
-interface ComingRow {
+export interface ComingRow {
   readonly employee: Employee;
   readonly what: string;
   readonly detail: string;
@@ -102,8 +102,15 @@ const documentRows = (w: Window, documents: readonly DocumentRow[]): ComingRow[]
   });
 };
 
-export const comingDates = async (request: ReportRequest): Promise<Sheet[]> => {
-  const { t, from, to } = request;
+/** Probation and contract ends and expiring documents in the window, also for Home. */
+export const comingRows = async (
+  request: ReportRequest,
+): Promise<{
+  readonly workforce: Workforce;
+  readonly rows: readonly ComingRow[];
+  readonly complete: boolean;
+}> => {
+  const { from, to } = request;
   const [workforce, exported] = await Promise.all([
     workforceFor(request, from),
     must<{ readonly contracts: readonly ContractView[] }>(`/employments/export?asOf=${from}`),
@@ -130,6 +137,12 @@ export const comingDates = async (request: ReportRequest): Promise<Sheet[]> => {
   );
 
   const complete = identifiersSeen && documents !== undefined;
+  return { workforce, rows, complete };
+};
+
+export const comingDates = async (request: ReportRequest): Promise<Sheet[]> => {
+  const { t } = request;
+  const { workforce, rows, complete } = await comingRows(request);
   return [
     {
       name: sheetTitle(t, 'comingDates'),

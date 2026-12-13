@@ -8,13 +8,21 @@ import { AccessState } from '../shell/access-state';
 import { pageContext, type SearchParameters } from '../shell/page-context';
 import { isSignedIn } from '../shell/platform-session';
 import { holds, nameIn, type SessionProfile } from '../shell/session-profile';
-import type { Translate } from '../shell/locale';
+import type { Language, Translate } from '../shell/locale';
 import { todayIn } from '../attendance/exact';
-import { Decisions, Summary, loadHome } from '../home/sections';
-import { QuickAccess, WelcomeCard } from '../home/overview';
-import { PageBanner } from '../shell/page-parts';
+import { Decisions, loadHome, summaryText } from '../home/sections';
+import { dayInWords } from '../home/overview';
+import {
+  HomeButtons,
+  HomeFigures,
+  PayrollPanel,
+  QuickActions,
+  WeekPanels,
+  partOfDay,
+} from '../home/home-board';
+import { loadHomeMore } from '../home/home-more';
+import { PageHeading } from '../shell/page-tabs';
 import { UiIcon } from '../shell/ui-icons';
-import { PayrollCard } from '../home/payroll-card';
 import { TodayCard } from '../home/today';
 
 /**
@@ -144,6 +152,34 @@ const sendToOwnApp = (
   }
 };
 
+const Greeting = ({
+  t,
+  language,
+  profile,
+  today,
+  summary,
+}: {
+  readonly t: Translate;
+  readonly language: Language;
+  readonly profile: SessionProfile | undefined;
+  readonly today: string;
+  readonly summary: string | undefined;
+}): ReactNode => {
+  const name = nameIn(profile?.displayName, language);
+  const company = nameIn(profile?.organizationName, language);
+  const hello = t(`admin.home.hello.${partOfDay(new Date())}`);
+  return (
+    <PageHeading
+      title={name === undefined ? hello : `${hello}, ${name}`}
+      lead={[company, dayInWords(today, language), summary]
+        .filter((part) => part !== undefined && part !== '')
+        .join(' · ')}
+    >
+      <HomeButtons t={t} language={language} profile={profile} />
+    </PageHeading>
+  );
+};
+
 const HomePage = async ({
   searchParams,
 }: {
@@ -153,42 +189,43 @@ const HomePage = async ({
 
   if (!(await isSignedIn())) return <AccessState state="unauthenticated" language={language} />;
 
-  const own = selfServiceOf(profile);
-  sendToOwnApp(profile, own, language);
+  sendToOwnApp(profile, selfServiceOf(profile), language);
 
-  const name = nameIn(profile?.displayName, language);
-  const company = nameIn(profile?.organizationName, language);
   const today = todayIn(new Date());
-  const [data, setUp] = await Promise.all([loadHome(profile, today, language), isSetUp(profile)]);
+  const [data, more, setUp] = await Promise.all([
+    loadHome(profile, today, language),
+    loadHomeMore(profile, today, language, t),
+    isSetUp(profile),
+  ]);
 
   return (
     <div className="mx-auto flex w-full max-w-[96rem] flex-col gap-6 p-6 md:p-8">
-      <PageBanner
-        icon="grid"
-        title={t('admin.home.bannerTitle')}
-        lead={t('admin.home.bannerLead')}
+      <Greeting
+        t={t}
+        language={language}
+        profile={profile}
+        today={today}
+        summary={summaryText(t, data)}
       />
-
-      <div className="grid gap-6 lg:grid-cols-2 2xl:grid-cols-[minmax(0,1fr)_minmax(0,1.7fr)_minmax(0,1.1fr)]">
-        <WelcomeCard
-          t={t}
-          name={name}
-          company={company}
-          today={today}
-          language={language}
-          summary={<Summary t={t} data={data} />}
-        />
+      <HomeFigures
+        t={t}
+        language={language}
+        pending={data.pending}
+        attendance={data.attendance}
+        away={more.away}
+      />
+      <div className="grid gap-6 lg:grid-cols-3">
         {data.attendance === undefined ? null : (
           <TodayCard t={t} language={language} attendance={data.attendance} />
         )}
         <Decisions t={t} language={language} pending={data.pending} />
+        <PayrollPanel t={t} language={language} payroll={data.payroll} />
       </div>
-
-      <div className="grid gap-6 lg:grid-cols-2 2xl:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)_minmax(0,1.5fr)]">
-        <PayrollCard t={t} language={language} payroll={data.payroll} />
-        {setUp ? null : <GetStarted t={t} language={language} profile={profile} />}
-        <QuickAccess t={t} language={language} profile={profile} own={own} />
+      <div className="grid gap-6 lg:grid-cols-3">
+        <WeekPanels t={t} language={language} more={more} />
       </div>
+      {setUp ? null : <GetStarted t={t} language={language} profile={profile} />}
+      <QuickActions t={t} language={language} profile={profile} />
     </div>
   );
 };

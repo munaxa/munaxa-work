@@ -17,7 +17,7 @@ import { StatBoard } from '../shell/stat-board';
 export const KINDS = ['all', 'leave', 'claims', 'other'] as const;
 export type KindFilter = (typeof KINDS)[number];
 
-const GROUP: Record<WaitingKind, Exclude<KindFilter, 'all'>> = {
+export const GROUP: Readonly<Record<WaitingKind, Exclude<KindFilter, 'all'>>> = {
   doctor: 'leave',
   hrLeave: 'leave',
   teamLeave: 'leave',

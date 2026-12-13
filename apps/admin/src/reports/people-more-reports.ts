@@ -27,7 +27,7 @@ import type { CellValue, Sheet } from './xlsx';
 
 // Birthdays and work anniversaries -----------------------------------------------------------------
 
-interface Occasion {
+export interface Occasion {
   readonly employee: Employee;
   readonly what: 'birthday' | 'anniversary';
   readonly date: string;
@@ -59,8 +59,15 @@ export const occasionsOf = (
   return out;
 };
 
-export const birthdays = async (request: ReportRequest): Promise<Sheet[]> => {
-  const { t, from, to } = request;
+/** Birthdays and work anniversaries in the window, also what Home's "Coming up" shows. */
+export const occasionsIn = async (
+  request: ReportRequest,
+): Promise<{
+  readonly workforce: Workforce;
+  readonly occasions: readonly Occasion[];
+  readonly birthSeen: boolean;
+}> => {
+  const { from, to } = request;
   const workforce = await workforceFor(request, from);
   const people = scoped(workforce).filter((employee) => employee.status !== 'ended');
   const { profiles } = await profilesOf(people);
@@ -75,6 +82,14 @@ export const birthdays = async (request: ReportRequest): Promise<Sheet[]> => {
     })),
   ]);
   const birthSeen = [...profiles.values()].some((p) => p.person.dateOfBirth !== undefined);
+  return { workforce, occasions, birthSeen };
+};
+
+export const birthdays = async (request: ReportRequest): Promise<Sheet[]> => {
+  const { t } = request;
+  const { workforce, occasions: found, birthSeen } = await occasionsIn(request);
+  const occasions = [...found];
+  const people = scoped(workforce).filter((employee) => employee.status !== 'ended');
   return [
     {
       name: sheetTitle(t, 'birthdays'),
