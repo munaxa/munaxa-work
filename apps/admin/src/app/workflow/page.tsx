@@ -280,6 +280,7 @@ export default async function WorkflowPage({
           back={back}
           flow={opened}
           canChangeLeave={holds(profile, 'leave.policy.publish')}
+          canSetLimit={holds(profile, 'leave.policy.manage')}
         />
       )}
     </div>

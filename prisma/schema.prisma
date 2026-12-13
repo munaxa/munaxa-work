@@ -2727,6 +2727,24 @@ model LeavePersonalDays {
   @@map("leave_personal_days")
 }
 
+/// How long each approval step of a leave type or claim type should take; shown, never enforced.
+model LeaveStepTimeLimit {
+  id           String    @id @default(dbgenerated("app_uuid_v7()")) @db.Uuid
+  tenant_id    String    @db.Uuid
+  subject_kind String    @db.VarChar(16)
+  subject_id   String    @db.Uuid
+  hours        Int
+  created_at   DateTime  @db.Timestamptz(6)
+  created_by   String    @db.VarChar(255)
+  updated_at   DateTime  @db.Timestamptz(6)
+  updated_by   String    @db.VarChar(255)
+  deleted_at   DateTime? @db.Timestamptz(6)
+  deleted_by   String?   @db.VarChar(255)
+  version      Int
+
+  @@map("leave_step_time_limit")
+}
+
 /// One accrual run: what it covered and what it wrote. Idempotency and provenance for a rerun.
 model LeaveAccrualRun {
   id                    String    @id @default(dbgenerated("app_uuid_v7()")) @db.Uuid

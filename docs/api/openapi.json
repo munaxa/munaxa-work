@@ -5660,6 +5660,41 @@
         "tags": ["leave"]
       }
     },
+    "/api/v1/leave/step-time-limits": {
+      "get": {
+        "operationId": "LeaveStepTimeLimitController_list_v1",
+        "parameters": [],
+        "responses": {
+          "200": { "description": "" },
+          "403": { "description": "The caller lacks the permission the operation requires." },
+          "404": { "description": "No such leave type or claim type." }
+        },
+        "summary": "Every flow’s step time limit, in hours",
+        "tags": ["leave"]
+      }
+    },
+    "/api/v1/leave/step-time-limits/{subjectKind}/{subjectId}": {
+      "put": {
+        "operationId": "LeaveStepTimeLimitController_set_v1",
+        "parameters": [
+          { "name": "subjectKind", "required": true, "in": "path", "schema": { "type": "string" } },
+          { "name": "subjectId", "required": true, "in": "path", "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/StepTimeLimitBody" } }
+          }
+        },
+        "responses": {
+          "200": { "description": "" },
+          "403": { "description": "The caller lacks the permission the operation requires." },
+          "404": { "description": "No such leave type or claim type." }
+        },
+        "summary": "Set or remove one leave type’s or claim type’s step time limit",
+        "tags": ["leave"]
+      }
+    },
     "/api/v1/leave/types": {
       "get": {
         "operationId": "LeaveTypeController_list_v1",
@@ -17112,6 +17147,17 @@
           }
         },
         "required": ["employmentId"]
+      },
+      "StepTimeLimitBody": {
+        "type": "object",
+        "properties": {
+          "hours": {
+            "type": "number",
+            "description": "Whole hours each step should take, 1 to 8760; null removes the limit.",
+            "nullable": true
+          }
+        },
+        "required": ["hours"]
       },
       "SubmitApplicationBody": {
         "type": "object",

@@ -2,6 +2,7 @@ import type { Transaction } from '@work/kernel';
 
 import type { AdvanceState } from '../domain/advance.js';
 import type { PersonalDaysState } from '../domain/personal-days.js';
+import type { StepTimeLimitStore } from './step-time-limits.js';
 
 /** Days HR opened ahead for one person and leave type (`advance.ts`). One open row at most. */
 export interface AdvanceStore {
@@ -47,4 +48,6 @@ export interface PersonalDaysStore {
 export interface AllowanceStores {
   readonly advances: AdvanceStore;
   readonly personalDays: PersonalDaysStore;
+  /** Each flow's step time limit (owner, 13 Dec 2026). */
+  readonly stepTimeLimits: StepTimeLimitStore;
 }

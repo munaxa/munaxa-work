@@ -2,7 +2,12 @@ import type { ReactNode } from 'react';
 import { Card } from '@munaxa/ui';
 import type { PendingApprovalView } from '@work/workflow/contracts';
 
-import type { WaitingItem, WaitingKind } from '../home/waiting';
+import {
+  pastTimeLimit,
+  type StepLimits,
+  type WaitingItem,
+  type WaitingKind,
+} from '../home/waiting';
 import type { Translate } from '../shell/locale';
 import { Pill, type PillTone } from '../shell/page-tabs';
 import { StatBoard } from '../shell/stat-board';
@@ -48,7 +53,24 @@ export interface BoardProps {
   readonly pending:
     { readonly items: readonly PendingApprovalView[]; readonly total: number } | undefined;
   readonly today: string;
+  /** Each leave and claim flow's step time limit, when the reader may read them. */
+  readonly limits?: StepLimits | undefined;
+  readonly now?: Date;
 }
+
+/** Workflow's overdue steps plus leave and claims past their flow's time limit. */
+export const lateCount = (
+  items: readonly WaitingItem[],
+  pending: BoardProps['pending'],
+  limits: StepLimits | undefined,
+  now: Date,
+): number | undefined => {
+  if (pending === undefined && limits === undefined) return undefined;
+  const flows = pending?.items.filter((step) => step.serviceLevel?.state === 'overdue').length ?? 0;
+  const own =
+    limits === undefined ? 0 : items.filter((item) => pastTimeLimit(item, limits, now)).length;
+  return flows + own;
+};
 
 const shortDate = (value: string): string => {
   const [year, month, day] = value.slice(0, 10).split('-');
@@ -64,7 +86,14 @@ export const waitingTotal = (
   return pending === undefined && items.length === 0 ? undefined : own + (pending?.total ?? 0);
 };
 
-export const ApprovalFigures = ({ t, language, items, pending }: BoardProps): ReactNode => {
+export const ApprovalFigures = ({
+  t,
+  language,
+  items,
+  pending,
+  limits,
+  now,
+}: BoardProps): ReactNode => {
   const count = (group: Exclude<KindFilter, 'all'>): number =>
     items.filter((item) => GROUP[item.kind] === group).length;
   const oldest = [...items].sort((a, b) => a.date.localeCompare(b.date))[0];
@@ -103,10 +132,7 @@ export const ApprovalFigures = ({ t, language, items, pending }: BoardProps): Re
         {
           key: 'late',
           label: t('admin.queue.board.late'),
-          value:
-            pending === undefined
-              ? undefined
-              : pending.items.filter((step) => step.serviceLevel?.state === 'overdue').length,
+          value: lateCount(items, pending, limits, now ?? new Date()),
         },
       ]}
     />

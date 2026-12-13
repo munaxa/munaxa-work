@@ -14,6 +14,7 @@ import { LeaveAttachmentRepository } from './attachment.repository.js';
 import { LeaveClaimRepository } from './claim.repository.js';
 import { LeaveAdvanceRepository } from './advance.repository.js';
 import { LeavePersonalDaysRepository } from './personal-days.repository.js';
+import { LeaveStepTimeLimitRepository } from './step-time-limit.repository.js';
 import type { LeaveStores } from '../application/leave-ports.js';
 
 /**
@@ -43,4 +44,5 @@ export const postgresLeaveStores = (): LeaveStores => ({
   claims: new LeaveClaimRepository(),
   advances: new LeaveAdvanceRepository(),
   personalDays: new LeavePersonalDaysRepository(),
+  stepTimeLimits: new LeaveStepTimeLimitRepository(),
 });
