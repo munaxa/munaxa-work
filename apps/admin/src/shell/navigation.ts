@@ -91,7 +91,10 @@ export const SCREEN_PERMISSIONS: Readonly<Record<string, string | readonly strin
   loans: 'loans.loan.read',
   // Owner, 8 Dec 2026: HR writes announcements for the app and the employee website.
   announcements: 'announcements.announcement.manage',
+  // Settings > Company structure (owner, 13 Dec 2026): the org chart and its list pages, read by
+  // anybody who may read the structure, changed by the holders of each manage permission.
   organizationSetup: [
+    'organization.hierarchy.read',
     'organization.tenant-settings.manage',
     'organization.unit-type.manage',
     'organization.unit.manage',
@@ -196,7 +199,7 @@ export const NAVIGATION: readonly NavigationSection[] = [
     // *configuration* of approval processes; the approvals somebody answers are at the top.
     key: 'settings',
     destinations: [
-      screen('organizationSetup', '/organization/setup'),
+      screen('organizationSetup', '/organization'),
       screen('workflow'),
       screen('approverStandIns', '/leave/stand-ins'),
       // Owner, 13 Dec 2026: the setup of Leave, Pay and claims lives under Settings, each with a
