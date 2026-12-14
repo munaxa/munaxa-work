@@ -7,6 +7,7 @@ import '../../l10n/formats.dart';
 import '../../theme/theme.dart';
 import '../widgets/common.dart';
 import '../widgets/document_picker.dart';
+import '../widgets/list_picker.dart';
 import '../widgets/range_calendar.dart';
 
 /// "Ask for leave": a type, the first and last day (or one day and a from and to time, for leave
@@ -423,6 +424,7 @@ class LeaveTypeDropdown extends StatelessWidget {
     final s = app.s;
     final annual = defaultLeaveType(types);
     final ordered = [...types.where((t) => t == annual), ...types.where((t) => t != annual)];
+    final hourly = types.isNotEmpty && types.every((t) => t.unit == 'hours');
     final today = civilDate(DateTime.now());
     String? left(LeaveType t) {
       final balance = balanceFor(balances, t.id, today);
@@ -432,50 +434,25 @@ class LeaveTypeDropdown extends StatelessWidget {
           : app.formats.days(balance.availableMinutes);
     }
 
-    final items = <DropdownMenuItem<String>>[
-      for (final t in ordered)
-        DropdownMenuItem(
-          value: t.id,
-          child: Row(
-            children: [
-              Expanded(child: Text(t.name.inLanguage(app.language) ?? '', overflow: TextOverflow.ellipsis)),
-              if (left(t) != null) Text(left(t)!, style: app.type.small(color: Palette.muted)),
-            ],
-          ),
+    return ListPickerField<String>(
+      key: const Key('leave-type-field'),
+      title: hourly ? s.typeOfHourlyLeave : s.typeOfLeave,
+      hint: s.chooseLeaveType,
+      selected: selectedId,
+      sections: [
+        ListSection(
+          choices: [
+            for (final t in ordered)
+              ListChoice(value: t.id, label: t.name.inLanguage(app.language) ?? '', trailing: left(t)),
+          ],
         ),
-      if (onWorkFromHome != null) ...[
-        DropdownMenuItem(
-          enabled: false,
-          child: Text(
-            s.atWork,
-            style: app.type.small(color: Palette.muted, weight: FontWeight.w600),
-          ),
-        ),
-        DropdownMenuItem(value: _workFromHome, child: Text(s.workFromHome)),
-      ],
-    ];
-    return DropdownButtonFormField<String>(
-      initialValue: selectedId,
-      isExpanded: true,
-      hint: Text(s.chooseLeaveType),
-      decoration: InputDecoration(
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      ),
-      items: items,
-      selectedItemBuilder: (_) => [
-        for (final item in items)
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: Text(
-              item.value == _workFromHome
-                  ? s.workFromHome
-                  : types.where((t) => t.id == item.value).firstOrNull?.name.inLanguage(app.language) ?? '',
-            ),
+        if (onWorkFromHome != null)
+          ListSection(
+            heading: s.atWork,
+            choices: [ListChoice(value: _workFromHome, label: s.workFromHome, icon: Icons.home_work_outlined)],
           ),
       ],
-      onChanged: (id) {
-        if (id == null) return;
+      onSelected: (id) {
         if (id == _workFromHome) return onWorkFromHome?.call();
         onSelected(id);
       },

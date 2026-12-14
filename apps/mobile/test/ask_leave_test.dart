@@ -6,6 +6,8 @@ import 'package:munaxa_work/src/ui/munaxa_work_app.dart';
 import 'package:munaxa_work/src/ui/screens/ask_leave_sheet.dart';
 import 'package:munaxa_work/src/ui/screens/balance_sheet.dart';
 
+import 'package:munaxa_work/src/ui/widgets/list_picker.dart';
+
 import 'fake_backend.dart';
 
 /// Owner test, 6 Dec 2026: sending leave said "Could not reach Munaxa Work" on a working phone (the
@@ -119,22 +121,31 @@ void main() {
     await openLeave(tester);
     await openAsk(tester, 'Leave');
 
-    final days = tester.widget<DropdownButtonFormField<String>>(find.byType(DropdownButtonFormField<String>));
-    expect(days.initialValue, 't-annual');
+    final days = tester.widget<ListPickerField<String>>(find.byType(ListPickerField<String>));
+    expect(days.selected, 't-annual');
     expect(find.text('Annual leave'), findsWidgets);
-    await tester.tap(find.byType(DropdownButtonFormField<String>));
+    // The list rises from the bottom with a back arrow (owner test, 14 Dec 2026).
+    await tester.tap(find.byKey(const Key('leave-type-field')));
     await settle(tester);
     expect(find.text('Personal hours'), findsNothing);
-    await tester.tap(find.text('Annual leave').last);
+    expect(find.byKey(const Key('list-picker-back')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('list-picker-back')));
     await settle(tester);
+    expect(find.byKey(const Key('list-picker-back')), findsNothing);
+    expect(tester.widget<ListPickerField<String>>(find.byType(ListPickerField<String>)).selected, 't-annual');
+    await tester.tap(find.byKey(const Key('leave-type-field')));
+    await settle(tester);
+    await tester.tap(find.text('Sick leave').last);
+    await settle(tester);
+    expect(tester.widget<ListPickerField<String>>(find.byType(ListPickerField<String>)).selected, 't-sick');
     expect(find.text('Take a photo'), findsOneWidget);
     await tester.tap(find.byTooltip('Close'));
     await settle(tester);
 
     await openAsk(tester, 'Hourly leave');
     expect(find.text('Ask for hourly leave'), findsOneWidget);
-    final hours = tester.widget<DropdownButtonFormField<String>>(find.byType(DropdownButtonFormField<String>));
-    expect(hours.initialValue, isNot('t-annual'));
+    final hours = tester.widget<ListPickerField<String>>(find.byType(ListPickerField<String>));
+    expect(hours.selected, isNot('t-annual'));
     expect(find.text('Personal hours'), findsWidgets);
     expect(find.text('Choose a file'), findsOneWidget);
     expect(tester.takeException(), isNull);
