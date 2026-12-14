@@ -2,6 +2,7 @@ import { success, uuidV7, type Command, type CommandHandler, type Transaction } 
 
 import { leaveYearFor } from '../domain/leave-year.js';
 import { accrueOne, type RunContext } from './accrual-run.js';
+import { accruesFrom } from './retired-type.js';
 import { currentActor, currentTenant, notFound, refusedBy } from './leave-context.js';
 import { LeavePermissions } from './leave-permissions.js';
 import type { LeavePolicyState } from '../domain/leave-policy.js';
@@ -87,6 +88,12 @@ export const runAccrualHandler = (
           messageKey: 'leave.rejection.accrual_period_not_leave_year',
         });
       }
+
+      const open = await accruesFrom(transaction, dependencies, {
+        leaveTypeId: policy.leaveTypeId,
+        start: command.periodStart,
+      });
+      if (!open.ok) return refusedBy<AccrualRunOutcome>(open.error);
 
       const run = await openRun(transaction, dependencies, command, policy);
       const limit = Math.min(MAX_PAGE, Math.max(1, command.limit ?? DEFAULT_PAGE));
