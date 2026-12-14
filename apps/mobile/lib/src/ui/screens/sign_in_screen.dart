@@ -25,7 +25,8 @@ bool companySignInOffered() =>
 bool passkeySignInOffered(AppState app) =>
     app.session.passkeys.inApp || (defaultTargetPlatform == TargetPlatform.iOS && companySignInOffered());
 
-/// The first screen: the Munaxa Work logo on the deep band, and the sign-in form on a white card.
+/// The first screen: a light header with the Munaxa Work logo and a faint Munaxa mark, and the
+/// sign-in form on white below it (Daylight split, owner, 14 Dec 2026).
 ///
 /// The address and password are typed here and sent once to Munaxa Identity (its ADR-0012), then
 /// the two-step code on the same card. For Microsoft or Google sign-in the address is typed here
@@ -45,33 +46,64 @@ class SignInScreen extends StatelessWidget {
     final type = app.type;
     final step = app.session.step;
     return Scaffold(
-      backgroundColor: Palette.band,
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
-          children: [
-            Align(
-              alignment: AlignmentDirectional.centerEnd,
-              child: TextButton(
-                onPressed: () => app.setLanguage(app.language == 'ar' ? 'en' : 'ar'),
-                style: TextButton.styleFrom(foregroundColor: Palette.onBand),
-                // The other language's name in its own font.
-                child: Text(
-                  s.otherLanguage,
-                  style: AppType(app.language == 'ar' ? 'en' : 'ar').strong(color: Palette.onBand),
-                ),
+      backgroundColor: Palette.card,
+      body: ListView(
+        padding: EdgeInsets.zero,
+        children: [
+          // The light header (Daylight split, owner, 14 Dec 2026): a pale wash of the Work colour,
+          // the logo, a welcome and one line about the app, and the large faint Munaxa mark on the
+          // right in both languages.
+          Container(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Palette.brandTint, Palette.card],
               ),
             ),
-            const SizedBox(height: 12),
-            const MunaxaWorkLogo(height: 44),
-            const SizedBox(height: 20),
-            Text(s.signInTagline, style: type.title(color: Palette.onBand)),
-            const SizedBox(height: 6),
-            Text(s.signInBody, style: type.body(color: Palette.onBandMuted)),
-            const SizedBox(height: 24),
-            Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(color: Palette.card, borderRadius: BorderRadius.circular(24)),
+            child: Stack(
+              clipBehavior: Clip.hardEdge,
+              children: [
+                const Positioned(right: -56, top: 36, child: MunaxaWatermark(height: 190)),
+                SafeArea(
+                  bottom: false,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 4, 24, 24),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Align(
+                          alignment: AlignmentDirectional.centerEnd,
+                          child: TextButton(
+                            onPressed: () => app.setLanguage(app.language == 'ar' ? 'en' : 'ar'),
+                            style: TextButton.styleFrom(foregroundColor: Palette.muted),
+                            // The other language's name in its own font.
+                            child: Text(
+                              s.otherLanguage,
+                              style: AppType(app.language == 'ar' ? 'en' : 'ar').strong(color: Palette.muted),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        const MunaxaWorkLogo(height: 40, onLight: true),
+                        const SizedBox(height: 24),
+                        Semantics(
+                          header: true,
+                          child: Text(s.signInWelcome, style: type.title(color: Palette.brandText)),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(s.signInTagline, style: type.body(color: Palette.muted)),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
               child: AnimatedSize(
                 duration: const Duration(milliseconds: 200),
                 alignment: Alignment.topCenter,
@@ -82,8 +114,8 @@ class SignInScreen extends StatelessWidget {
                 },
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -270,8 +302,6 @@ class _PasswordFormState extends State<_PasswordForm> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Semantics(header: true, child: Text(s.signInTitle, style: type.heading())),
-          const SizedBox(height: 16),
           if (byNumber)
             ..._numberFields(app, enabled: !working && !browser)
           else
