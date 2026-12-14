@@ -883,3 +883,11 @@ main table > thead > tr > th:last-child > .work-col-handle {
   cursor: col-resize !important;
   user-select: none;
 }
+/* Once a column has been dragged, words wrap inside their column; one too long is cut, never spills. */
+main table[data-columns-fixed='true'] :is(th, td),
+main table[data-columns-fixed='true'] :is(th, td) * {
+  white-space: normal;
+}
+main table[data-columns-fixed='true'] :is(th, td) {
+  overflow: hidden;
+}
