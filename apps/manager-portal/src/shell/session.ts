@@ -30,6 +30,8 @@ export const IDENTITY_LOGOUT_PATH = '/api/auth/logout';
  */
 export const organisationSwitchHref = (language: string, returnTo: string): string =>
   `/api/auth/organisations?lang=${encodeURIComponent(language)}&returnTo=${encodeURIComponent(returnTo)}`;
+export const passkeysHref = (language: string): string =>
+  `/api/auth/passkeys?lang=${encodeURIComponent(language)}&product=work`;
 export const REFRESH_PAGE = '/session/refresh';
 const EXPIRY_MARGIN_MS = 30_000;
 

@@ -3923,6 +3923,28 @@
         "tags": ["identity"]
       }
     },
+    "/api/v1/identity/sign-in-rule": {
+      "get": {
+        "operationId": "SignInRuleController_read_v1",
+        "parameters": [],
+        "responses": {
+          "200": { "description": "`{ passkeysAvailable, passwordRule, stats }`" },
+          "403": { "description": "Requires `identity.membership.manage`." }
+        },
+        "summary": "Whether people with a passkey may still use their password",
+        "tags": ["identity"]
+      },
+      "put": {
+        "operationId": "SignInRuleController_change_v1",
+        "parameters": [],
+        "responses": {
+          "200": { "description": "`{ passkeysAvailable, passwordRule, stats }`" },
+          "403": { "description": "Requires `identity.membership.manage`." }
+        },
+        "summary": "Change the password rule (owner, 14 Dec 2026)",
+        "tags": ["identity"]
+      }
+    },
     "/api/v1/identity/user-jobs": {
       "get": {
         "operationId": "EmploymentLinkController_userJobs_v1",

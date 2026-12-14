@@ -33,6 +33,8 @@ export const organisationSwitchHref = (language: string, returnTo: string): stri
 /** Identity's "Recovery codes" page, in Work's colours, back to `returnTo` afterwards. */
 export const recoveryCodesHref = (language: string, returnTo: string): string =>
   `/api/auth/mfa/recovery-codes?lang=${encodeURIComponent(language)}&product=work&returnTo=${encodeURIComponent(returnTo)}`;
+export const passkeysHref = (language: string): string =>
+  `/api/auth/passkeys?lang=${encodeURIComponent(language)}&product=work`;
 export const REFRESH_PAGE = '/session/refresh';
 const EXPIRY_MARGIN_MS = 30_000;
 

@@ -1,10 +1,12 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_web_auth_2/flutter_web_auth_2.dart';
 
 import '../config.dart';
 import 'identity_client.dart';
+import 'passkey_device.dart';
 import 'pkce.dart';
 import 'token_store.dart';
 
@@ -42,14 +44,27 @@ Future<String> systemBrowserSignIn(Uri url, AppConfig config) => FlutterWebAuth2
 /// on every use: Identity ends the whole session if an old one is ever presented again, so refreshes
 /// are single-flight and the newest token is always written before it is used.
 class SessionController extends ChangeNotifier {
-  SessionController({required this.config, required this.store, IdentityClient? identity, BrowserSignIn? browser})
-    : identity = identity ?? IdentityClient(config),
-      _browser = browser ?? systemBrowserSignIn;
+  SessionController({
+    required this.config,
+    required this.store,
+    IdentityClient? identity,
+    BrowserSignIn? browser,
+    PasskeyDevice? passkeys,
+  }) : identity = identity ?? IdentityClient(config),
+       passkeys = passkeys ?? const SystemPasskeys(),
+       _browser = browser ?? systemBrowserSignIn;
 
   final AppConfig config;
   final TokenStore store;
   final IdentityClient identity;
   final BrowserSignIn _browser;
+
+  /// The phone's passkeys (Android in the app; iPhone through the browser, see [PasskeyDevice]).
+  final PasskeyDevice passkeys;
+
+  /// True from a sign-in with the password on this phone until the passkey offer has been shown
+  /// (owner rule 4, 14 Dec 2026). Never true after a passkey, company or browser sign-in.
+  bool offerPasskey = false;
 
   SessionPhase phase = SessionPhase.starting;
 
@@ -93,8 +108,42 @@ class SessionController extends ChangeNotifier {
   /// The sign-in screen's address and password. The password is passed straight to Identity and
   /// is not kept anywhere in the app.
   /// With [organization], [identifier] may be the person's employee number there (Identity ADR-0015).
-  Future<void> signInWithPassword(String identifier, String password, {String? organization}) =>
-      _formStep(() => identity.signInWithPassword(identifier, password, organization: organization));
+  Future<void> signInWithPassword(String identifier, String password, {String? organization}) async {
+    await _formStep(() => identity.signInWithPassword(identifier, password, organization: organization));
+    // Also when two-step or the organisation comes next: the password was right.
+    if (lastError == null) offerPasskey = true;
+  }
+
+  /// Sign in with a passkey on this phone (Android). Identity's challenge goes to the phone, the
+  /// person picks their Munaxa passkey and unlocks it, and the signed answer goes back to Identity.
+  /// A closed sheet is no error on the screen.
+  Future<void> signInWithPasskey() async {
+    offerPasskey = false;
+    await _formStep(() async {
+      final started = await identity.passkeySignInOptions();
+      final handle = started.text('handle');
+      final options = started.body['options'];
+      if (started.status == 404) return const FormAnswer.refused('passkey_off');
+      if (!started.ok || handle == null || options is! Map) {
+        return started.status == 0 ? const FormAnswer.unreachable() : FormAnswer.refused(started.error ?? 'failed');
+      }
+      final signed = await passkeys.get(jsonEncode(options));
+      final json = signed.json;
+      if (json == null) return FormAnswer.refused('passkey_${signed.error ?? 'failed'}');
+      final Object? credential;
+      try {
+        credential = jsonDecode(json);
+      } on FormatException {
+        return const FormAnswer.refused('passkey_failed');
+      }
+      if (credential is! Map<String, Object?>) return const FormAnswer.refused('passkey_failed');
+      return identity.signInWithPasskey(handle, credential);
+    });
+    if (lastError == 'passkey_cancelled') {
+      lastError = null;
+      notifyListeners();
+    }
+  }
 
   /// The six-digit code from the authenticator app, or a recovery code.
   Future<void> submitTwoStep({String? code, String? recoveryCode}) async {
@@ -158,6 +207,7 @@ class SessionController extends ChangeNotifier {
     if (phase == SessionPhase.signingIn) return;
     lastError = null;
     step = null;
+    offerPasskey = false;
     _set(SessionPhase.signingIn);
     final pkce = PkcePair.generate();
     final String address;
@@ -312,6 +362,7 @@ class SessionController extends ChangeNotifier {
   }
 
   void _forget() {
+    offerPasskey = false;
     _accessToken = null;
     _expiresAt = null;
   }

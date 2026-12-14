@@ -93,3 +93,11 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+// Passkeys (Identity ADR-0018): Android's own Credential Manager, called from MainActivity's
+// "munaxa/passkeys" channel. The Play services module brings passkeys to Android 9 to 13; on 14 and
+// later the system answers itself. Apache 2.0, from Google's Maven repository like the rest of AndroidX.
+dependencies {
+    implementation("androidx.credentials:credentials:1.5.0")
+    implementation("androidx.credentials:credentials-play-services-auth:1.5.0")
+}

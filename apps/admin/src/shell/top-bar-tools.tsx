@@ -212,9 +212,18 @@ export const initialsOf = (name: string): string =>
     .join('')
     .toUpperCase();
 
+/** A menu entry that opens another page. */
+const goTo = (id: string, label: string, href: string) => ({
+  id,
+  label,
+  onSelect: () => {
+    window.location.assign(href);
+  },
+});
+
 /**
  * Who is signed in, in which company, and what they can do about it: switch company, manage
- * two-step sign-in, sign out. The platform's `UserMenu`, so the menu's keyboard and focus are the
+ * two-step sign-in and passkeys, sign out. The platform's `UserMenu`, so the menu's keyboard and focus are the
  * platform's. Every entry was already in the top bar as a link; this gathers them behind the avatar.
  */
 export const AccountMenu = ({
@@ -225,6 +234,8 @@ export const AccountMenu = ({
   switchHref,
   twoStepLabel,
   twoStepHref,
+  passkeysLabel,
+  passkeysHref,
   signOutLabel,
   signOutDestination,
 }: {
@@ -235,6 +246,9 @@ export const AccountMenu = ({
   readonly switchHref: string;
   readonly twoStepLabel: string;
   readonly twoStepHref: string;
+  /** Identity's Passkeys page (ADR-0018); on Identity's own host, which sends the person back. */
+  readonly passkeysLabel?: string;
+  readonly passkeysHref?: string;
   readonly signOutLabel: string;
   readonly signOutDestination: string;
 }): ReactNode => (
@@ -245,20 +259,11 @@ export const AccountMenu = ({
     label={label}
     className="work-account h-9 rounded-xl bg-card shadow-xs"
     actions={[
-      {
-        id: 'switch',
-        label: switchLabel,
-        onSelect: () => {
-          window.location.assign(switchHref);
-        },
-      },
-      {
-        id: 'two-step',
-        label: twoStepLabel,
-        onSelect: () => {
-          window.location.assign(twoStepHref);
-        },
-      },
+      goTo('switch', switchLabel, switchHref),
+      goTo('two-step', twoStepLabel, twoStepHref),
+      ...(passkeysLabel === undefined || passkeysHref === undefined
+        ? []
+        : [goTo('passkeys', passkeysLabel, passkeysHref)]),
       {
         id: 'sign-out',
         label: signOutLabel,

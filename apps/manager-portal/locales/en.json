@@ -6,6 +6,7 @@
     "switchLanguage": "العربية",
     "signOut": "Sign out",
     "switchOrganisation": "Switch organisation",
+    "passkeys": "Passkeys",
     "state": {
       "unauthenticated": "You are not signed in.",
       "signIn": "Sign in",

@@ -62,7 +62,17 @@ class IdentityClient {
     'recovery_code': ?recoveryCode,
   });
 
-  Future<FormAnswer> _form(Uri uri, Map<String, String> body) async {
+  /// A passkey challenge for the sign-in screen (Identity ADR-0018): `handle`, and the `options`
+  /// to hand to the phone. No account is named: the phone offers the passkeys it holds for Munaxa.
+  Future<AccountAnswer> passkeySignInOptions() => _account('passkey/options', null, body: {});
+
+  /// The phone's signed answer to [passkeySignInOptions]. What follows is what follows a password:
+  /// tokens, or the organisations to pick from; never a two-step code, because a passkey is two
+  /// steps on its own.
+  Future<FormAnswer> signInWithPasskey(String handle, Map<String, Object?> credential) =>
+      _form(config.nativeUri('passkey'), {'client_id': config.clientId, 'handle': handle, 'credential': credential});
+
+  Future<FormAnswer> _form(Uri uri, Map<String, Object?> body) async {
     final http.Response response;
     try {
       response = await _http.post(uri, headers: _headers, body: jsonEncode(body)).timeout(_timeout);
@@ -149,6 +159,32 @@ class IdentityClient {
 
   Future<AccountAnswer> newRecoveryCodes(String accessToken) =>
       _account('account/two-step/recovery-codes', accessToken, body: {});
+
+  // ---------------------------------------------------------------------------------------------
+  // My passkeys (Identity ADR-0018): this device's session. Adding or removing needs a sign-in in
+  // the last few minutes or [confirmAccount], or Identity answers `confirm_required`.
+
+  /// The passkeys on this account, whether a change needs "Confirm it's you" first (`confirmed`),
+  /// and whether the company has switched the password off for this person (`password_off`).
+  Future<AccountAnswer> passkeys(String accessToken) =>
+      _account('account/passkeys', accessToken, query: {'client_id': config.clientId});
+
+  /// The options for a new passkey, to hand to the phone, and the `handle` to finish with.
+  Future<AccountAnswer> newPasskeyOptions(String accessToken) =>
+      _account('account/passkeys/options', accessToken, body: {});
+
+  /// The phone's signed new passkey. Identity names it after the phone unless [name] is given.
+  Future<AccountAnswer> addPasskey(
+    String accessToken, {
+    required String handle,
+    required Map<String, Object?> credential,
+    String? name,
+  }) => _account('account/passkeys', accessToken, body: {'handle': handle, 'credential': credential, 'name': ?name});
+
+  /// Removes one passkey. Refused (`last_passkey_required`) when the company signs this person in
+  /// with a passkey only and it is their last one.
+  Future<AccountAnswer> removePasskey(String accessToken, String id) =>
+      _account('account/passkeys/remove', accessToken, body: {'id': id});
 
   // ---------------------------------------------------------------------------------------------
   // My devices and my password (Identity, the app's own screens): this device's session.

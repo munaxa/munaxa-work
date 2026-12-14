@@ -17,6 +17,7 @@ import { AuthenticatedTenantGuard } from '../tenancy/authenticated-tenant.guard.
 
 import { ColleagueInvitationsController } from './colleague-invitations.controller.js';
 import { EmployeeLoginBlockController, EmployeeLoginBlockService } from './employee-login-block.js';
+import { SignInRuleController, SignInRuleService } from './sign-in-rule.js';
 import { EmployeeLoginsController } from './employee-logins.controller.js';
 import { EmployeeNumberLoginsController } from './employee-number-logins.controller.js';
 import { EmployeeNumberLoginsService } from './employee-logins.numbers.js';
@@ -178,10 +179,12 @@ export const stage = async (routes: Route[], session: Session): Promise<Stage> =
       EmployeeNumberLoginsController,
       MemberAdmissionController,
       EmployeeLoginBlockController,
+      SignInRuleController,
     ],
     providers: [
       EmployeeLoginsService,
       EmployeeLoginBlockService,
+      SignInRuleService,
       EmployeeNumberLoginsService,
       { provide: IdentityDispatcher, useValue: new IdentityDispatcher(dispatcher) },
       {

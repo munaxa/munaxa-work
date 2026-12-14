@@ -85,6 +85,7 @@ line; the decision that replaced it is a new record.
 | [0099](0099-iphone-host-project.md) | The iPhone host project is committed and checked as Xcode | Accepted by implementation |
 | [0100](0100-payroll-matches-the-accountants-payslip.md) | Payroll matches the accountant's payslip: yearly-bracket tax, an allowance outside SSC, a provident fund | Accepted by implementation |
 | [0101](0101-store-publishing-with-fastlane.md) | Store publishing with Fastlane, store pictures from the real screens | Accepted by implementation |
+| [0102](0102-passkeys-in-work.md) | Passkeys in Munaxa Work: the company's sign-in setting, the app and the websites | Accepted by implementation |
 
 Every ADR states: decision, reason, consequences, alternatives considered, date, author and
 approval status.

@@ -270,6 +270,8 @@ const HeaderActions = ({
           switchHref={`/api/auth/organisations?lang=${language}&returnTo=${back}`}
           twoStepLabel={t('admin.shell.recoveryCodes')}
           twoStepHref={`/api/auth/mfa/recovery-codes?lang=${language}&product=work&returnTo=${back}`}
+          passkeysLabel={t('admin.shell.passkeys')}
+          passkeysHref={`/api/auth/passkeys?lang=${language}&product=work`}
           signOutLabel={t('admin.shell.signOut')}
           signOutDestination={session.signOutDestination}
         />

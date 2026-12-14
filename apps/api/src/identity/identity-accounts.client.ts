@@ -6,6 +6,7 @@ import {
   isString,
   type WorkRoleCall,
 } from './work-roles.client.js';
+import { type PasswordRule, type SignInRule, signInRuleFrom } from './sign-in-rule.parse.js';
 
 /**
  * Identity's organisation account routes, as Work's API calls them for a company administrator
@@ -296,6 +297,32 @@ export class IdentityAccountsClient extends IdentityWorkRolesClient {
       call,
       blockedFrom,
     );
+  }
+
+  /**
+   * The organisation's rule for passwords once people have a passkey (Identity ADR-0018, owner
+   * 14 Dec 2026), and how many people have one. Identity decides who may: the administrator.
+   */
+  public async signInRule(call: WorkRoleCall): Promise<SignInRule> {
+    return this.call('GET', 'sign-in', call, signInRuleFrom);
+  }
+
+  public async setSignInRule(call: WorkRoleCall, passwordRule: PasswordRule): Promise<SignInRule> {
+    try {
+      return await this.call('PUT', 'sign-in', call, signInRuleFrom, { passwordRule });
+    } catch (error: unknown) {
+      if (error instanceof HttpException && codeOf(error) === 'work.reauthentication_required') {
+        throw new HttpException(
+          {
+            message:
+              'Changing how people sign in needs you to confirm it is you. Sign in again, then retry within five minutes.',
+            code: 'work.sign_in_rule_reauthenticate',
+          },
+          HttpStatus.FORBIDDEN,
+        );
+      }
+      throw error;
+    }
   }
 
   public async withdrawInvitation(

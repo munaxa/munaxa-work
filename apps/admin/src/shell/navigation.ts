@@ -109,6 +109,9 @@ export const SCREEN_PERMISSIONS: Readonly<Record<string, string | readonly strin
   workflow: ['workflow.definition.read', 'leave.policy.publish', 'identity.approval-cover.manage'],
   // Who may do what: Identity's roles, given and taken by a member administrator (#67).
   access: 'identity.membership.manage',
+  // Settings > Sign-in and passkeys (Identity ADR-0018, owner 14 Dec 2026): the company's rule
+  // for passwords once people have a passkey, set by the member administrator.
+  signIn: 'identity.membership.manage',
   // Who read what and who changed what (M-8). Each section is behind its own module's permission,
   // so the item shows for anybody who can read at least one of them.
   audit: ['people.identifier.read-value', 'compensation.read', 'leave.read', 'document.read'],
@@ -211,6 +214,7 @@ export const NAVIGATION: readonly NavigationSection[] = [
       screen('letterTypes', '/letters?view=types', { setup: true }),
       screen('assetKinds', '/assets?view=kinds', { setup: true }),
       screen('access'),
+      screen('signIn', '/sign-in'),
       screen('audit'),
     ],
   },
