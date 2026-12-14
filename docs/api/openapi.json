@@ -7592,6 +7592,22 @@
         "tags": ["organization"]
       }
     },
+    "/api/v1/organization/establishment/vacancies": {
+      "get": {
+        "description": "The sum of vacant over every unit and position, by the same arithmetic as the per-unit posture. For a dashboard that would otherwise ask once per unit.",
+        "operationId": "EstablishmentController_vacancies_v1",
+        "parameters": [
+          { "name": "asOf", "required": false, "in": "query", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "The date read and the vacant total." },
+          "403": { "description": "The caller lacks the permission the operation requires." },
+          "404": { "description": "No such record in this tenant." }
+        },
+        "summary": "Approved places nobody fills, over every unit, in one answer",
+        "tags": ["organization"]
+      }
+    },
     "/api/v1/organization/export": {
       "get": {
         "description": "Every placement period, not just the ones in force: an export carrying only today's structure would be a backup that discarded the history this module exists to keep.",
