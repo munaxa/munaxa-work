@@ -264,6 +264,67 @@ export const readEstablishmentPostureHandler = (
     }),
 });
 
+export interface ReadVacancyTotal extends Query {
+  readonly queryName: 'organization.vacancy-total';
+  readonly asOf?: Date;
+}
+
+export interface VacancyTotalView {
+  readonly asOf: Date;
+  /** Approved places nobody fills, summed over every unit and position in this tenant. */
+  readonly vacant: number;
+}
+
+/**
+ * The company's open places in one answer (2026-12-13 speed audit, item 5).
+ *
+ * Admin Home used to ask `establishment-posture` once per unit and add the answers up: one round
+ * trip per unit on every Home load. This reads every establishment line once and asks for the
+ * filled count only where something is approved, since a place with nothing approved has no
+ * vacancy whatever its filled count. Same arithmetic as the per-unit posture (`posture`).
+ */
+export const readVacancyTotalHandler = (
+  dependencies: OrganizationDependencies,
+): QueryHandler<ReadVacancyTotal, VacancyTotalView> => ({
+  queryName: 'organization.vacancy-total',
+  permission: OrganizationPermissions.establishmentRead,
+
+  handle: async (query) =>
+    dependencies.unitOfWork.execute(async (transaction) => {
+      const asOf = at(query.asOf, dependencies);
+      const lines = await dependencies.stores.establishments.all(transaction);
+      const byPlace = new Map<string, (typeof lines)[number][]>();
+
+      for (const line of lines) {
+        const key = `${line.unitId}|${line.positionId}`;
+        const existing = byPlace.get(key);
+
+        if (existing === undefined) byPlace.set(key, [line]);
+        else existing.push(line);
+      }
+
+      let vacant = 0;
+
+      for (const periods of byPlace.values()) {
+        const inForce = establishmentTimeline(periods).at(asOf);
+        const approved =
+          inForce !== undefined && inForce.value.status === 'approved'
+            ? inForce.value.budgetedHeadcount
+            : 0;
+
+        if (approved <= 0) continue;
+
+        const first = periods[0];
+
+        if (first === undefined) continue;
+
+        const filled = await dependencies.filled.filledFor(first.positionId, first.unitId, asOf);
+        vacant += posture(approved, filled).vacant;
+      }
+      return success({ asOf, vacant });
+    }),
+});
+
 const groupByPosition = <TLine extends { readonly positionId: string }>(
   lines: readonly TLine[],
 ): ReadonlyMap<string, readonly TLine[]> => {

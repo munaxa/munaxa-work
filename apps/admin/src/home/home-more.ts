@@ -216,14 +216,13 @@ const loadComing = async (
   profile: SessionProfile | undefined,
   request: ReportRequest,
   workforce: Workforce | undefined,
+  holidaysAhead: Promise<Awaited<ReturnType<typeof holidaysIn>> | undefined>,
 ): Promise<Coming | undefined> => {
   const [people, holidays] = await Promise.all([
     whenHeld(holds(profile, 'employment.export') && workforce !== undefined, () =>
       peopleDates(request, workforce as Workforce),
     ),
-    whenHeld(holds(profile, 'organization.hierarchy.read'), () =>
-      holidaysIn(request.from, request.to, request.language),
-    ),
+    holidaysAhead,
   ]);
   if (people === undefined && holidays === undefined) return undefined;
   const entries = [
@@ -249,6 +248,12 @@ export const loadHomeMore = async (
     to: addDays(today, COMING_DAYS),
     today,
   };
+  // Reads that need nothing from the workforce start now, alongside it, rather than after it
+  // (2026-12-13 speed audit, item 5).
+  const openAhead = whenHeld(holds(profile, 'organization.hierarchy.read'), openPositions);
+  const holidaysAhead = whenHeld(holds(profile, 'organization.hierarchy.read'), () =>
+    holidaysIn(request.from, request.to, request.language),
+  );
   // One read of the workforce, shared by names, people counts and Coming up (review M-1).
   const workforce = await whenHeld(holds(profile, 'employment.employment.read'), () =>
     workforceFor(request, today),
@@ -256,8 +261,8 @@ export const loadHomeMore = async (
   const names = new Map((workforce?.all ?? []).map((job) => [job.employmentId, job.name ?? '']));
   const [away, coming, open, without] = await Promise.all([
     whenHeld(holds(profile, 'leave.read'), () => loadAway(today, language, names)),
-    loadComing(profile, request, workforce),
-    whenHeld(holds(profile, 'organization.hierarchy.read'), openPositions),
+    loadComing(profile, request, workforce, holidaysAhead),
+    openAhead,
     workforce === undefined ? Promise.resolve({}) : withoutCounts(profile, workforce.all),
   ]);
   return {

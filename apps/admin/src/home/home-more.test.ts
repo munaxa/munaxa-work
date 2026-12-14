@@ -5,7 +5,7 @@ import { partOfDay } from './home-board';
 import type { Employee } from '../reports/sources';
 
 import { HOME_PROFILE_LIMIT, awayFrom, sharedRead } from './home-more';
-import { missingFrom, openFrom, peopleFrom } from './home-people';
+import { missingFrom, peopleFrom } from './home-people';
 
 const day = (
   leaveRequestId: string,
@@ -88,19 +88,6 @@ describe('Home: away this week and people (owner, 13 Dec 2026)', () => {
     expect(partOfDay(new Date('2026-12-13T06:00:00Z'))).toBe('morning');
     expect(partOfDay(new Date('2026-12-13T11:00:00Z'))).toBe('afternoon');
     expect(partOfDay(new Date('2026-12-13T17:00:00Z'))).toBe('evening');
-  });
-
-  it('leaves open positions out when any unit could not be read (review 13 Dec L-1)', () => {
-    const posture = {
-      positionId: 'p',
-      unitId: 'u',
-      asOf: new Date(),
-      approved: 3,
-      filled: 1,
-      vacant: 2,
-    };
-    expect(openFrom([[posture], [posture]])).toBe(4);
-    expect(openFrom([[posture], undefined])).toBeUndefined();
   });
 
   it('reads no file when there are more people than Home reads (review 13 Dec M-1)', async () => {
