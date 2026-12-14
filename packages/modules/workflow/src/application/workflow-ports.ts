@@ -116,6 +116,12 @@ export interface InstanceFilters {
 
 export interface InstanceStore {
   byId(transaction: Transaction, id: string): Promise<WorkflowInstanceState | undefined>;
+  /**
+   * Several approvals in one read, for a page of the queue. Optional so a store that only has
+   * `byId` still works; the queue then falls back to one read per row. Ids it cannot see (another
+   * tenant's, deleted ones) are simply absent from the answer.
+   */
+  byIds?(transaction: Transaction, ids: readonly string[]): Promise<WorkflowInstanceState[]>;
   /** The open approval for a subject, if there is one. The read behind duplicate convergence. */
   openForSubject(
     transaction: Transaction,

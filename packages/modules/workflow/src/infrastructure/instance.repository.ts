@@ -54,6 +54,22 @@ export class PostgresInstanceRepository
     return rows[0] === undefined ? undefined : instanceState(rows[0]);
   }
 
+  /** A page of the queue's approvals in one round trip, on the same tenant and deletion rule as `byId`. */
+  public async byIds(
+    transaction: Transaction,
+    ids: readonly string[],
+  ): Promise<WorkflowInstanceState[]> {
+    if (ids.length === 0) return [];
+
+    const rows = await transaction.execute<InstanceRow>(
+      `select ${instanceColumns('i')} from workflow_instance i
+         where i.id = any($1::uuid[]) and i.tenant_id = $2 and i.deleted_at is null`,
+      [[...new Set(ids)], transaction.tenantId],
+    );
+
+    return rows.map(instanceState);
+  }
+
   /**
    * The open approval for a subject, if there is one — the read behind duplicate convergence.
    *

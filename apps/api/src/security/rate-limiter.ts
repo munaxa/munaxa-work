@@ -25,6 +25,11 @@ export interface RateLimitDecision {
 
 export interface RateLimitStore {
   hit(key: string, limit: number, windowMs: number, now: number): RateLimitDecision;
+  /**
+   * Whether one more hit would be allowed, without counting it. Optional: a store without it is
+   * only ever asked to count, and nothing is refused ahead of the count.
+   */
+  peek?(key: string, limit: number, windowMs: number, now: number): RateLimitDecision;
 }
 
 interface Counter {
@@ -59,6 +64,30 @@ export class SlidingWindowRateLimiter implements RateLimitStore {
   }
 
   /** How many keys are held. For tests and for a memory gauge. */
+  public peek(key: string, limit: number, windowMs: number, now: number): RateLimitDecision {
+    const windowStart = now - (now % windowMs);
+    const existing = this.#counters.get(key);
+    let previous = 0;
+    let current = 0;
+    if (existing !== undefined && existing.windowStart === windowStart) {
+      previous = existing.previous;
+      current = existing.current;
+    } else if (existing !== undefined && existing.windowStart === windowStart - windowMs) {
+      previous = existing.current;
+    }
+    const elapsed = (now - windowStart) / windowMs;
+    const weighted = previous * (1 - elapsed) + current;
+    const resetSeconds = Math.max(1, Math.ceil((windowStart + windowMs - now) / 1_000));
+    const allowed = weighted + 1 <= limit;
+
+    return {
+      allowed,
+      limit,
+      remaining: allowed ? Math.max(0, Math.floor(limit - weighted - 1)) : 0,
+      resetSeconds,
+    };
+  }
+
   public get size(): number {
     return this.#counters.size;
   }

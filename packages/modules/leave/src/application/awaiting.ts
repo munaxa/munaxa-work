@@ -20,14 +20,26 @@ export const withAwaiting = async (
   if (stepped.length === 0) return views;
 
   const counts = await dependencies.unitOfWork.execute(async (transaction) => {
+    const { decisions } = dependencies.stores;
+
+    // One grouped count for the whole list when the store offers it; a team list used to cost one
+    // read per waiting request.
+    if (decisions.countsFor !== undefined) {
+      const counted = await decisions.countsFor(
+        transaction,
+        stepped.map((view) => view.leaveRequestId),
+      );
+
+      return new Map(
+        stepped.map((view) => [view.leaveRequestId, counted.get(view.leaveRequestId) ?? 0]),
+      );
+    }
+
     const found = new Map<string, number>();
 
     for (const view of stepped) {
-      const decisions = await dependencies.stores.decisions.forRequest(
-        transaction,
-        view.leaveRequestId,
-      );
-      found.set(view.leaveRequestId, decisions.length);
+      const decided = await decisions.forRequest(transaction, view.leaveRequestId);
+      found.set(view.leaveRequestId, decided.length);
     }
     return found;
   });

@@ -285,7 +285,7 @@ export const readTeamRequestsHandler = (
 
   handle: async (query) => {
     const team = (await audienceOf(dependencies).teamEmployments()).slice(0, MAX_TEAM);
-    const items: LeaveRequestView[] = [];
+    const found: LeaveRequestView[] = [];
 
     for (const employmentId of team) {
       const page = await searchRequestsHandler(dependencies).handle({
@@ -296,8 +296,11 @@ export const readTeamRequestsHandler = (
       });
 
       if (!page.ok) return page;
-      items.push(...(await withAwaiting(dependencies, page.value.items)).map(forTeam));
+      found.push(...page.value.items);
     }
+
+    // Whose turn it is, worked out once for the whole team rather than once per person.
+    const items = (await withAwaiting(dependencies, found)).map(forTeam);
 
     items.sort((left, right) => left.fromDate.localeCompare(right.fromDate));
     return success({ items, total: items.length });

@@ -58,6 +58,24 @@ const decisionHeaders = (decision: RateLimitDecision): Record<string, string> =>
 
 const TOO_MANY = 'Too many requests. Wait a moment and try again.';
 
+const tooMany = (request: Request, response: Response, decision: RateLimitDecision): void => {
+  for (const [name, value] of Object.entries(decisionHeaders(decision))) {
+    response.setHeader(name, value);
+  }
+  response
+    .status(HttpStatus.TOO_MANY_REQUESTS)
+    .type('application/problem+json')
+    .send(
+      JSON.stringify({
+        type: 'about:blank',
+        title: 'Too Many Requests',
+        status: HttpStatus.TOO_MANY_REQUESTS,
+        detail: TOO_MANY,
+        instance: request.originalUrl,
+      }),
+    );
+};
+
 /** The anonymous, per-address limit, as plain Express middleware ahead of everything. */
 export const anonymousRateLimitMiddleware = (
   environment: Environment,
@@ -67,7 +85,27 @@ export const anonymousRateLimitMiddleware = (
   const now = options.now ?? Date.now;
 
   return (request: Request, response: Response, next: NextFunction): void => {
-    if (isHealth(request) || carriesCredential(request)) {
+    if (isHealth(request)) {
+      next();
+      return;
+    }
+    if (carriesCredential(request)) {
+      // A credential is not counted against the address, but a refused one is (S-3, 13 Dec 2026
+      // audit): before this, `Authorization: Bearer junk` skipped the address limit for ever and
+      // every junk token cost a signature check. A person's expired token is refused a few times
+      // at most before the client renews it, far below the limit.
+      const refusedKey = `refused:${request.ip ?? 'unknown'}`;
+      const limit = environment.RATE_LIMIT_ANONYMOUS_IP_PER_MINUTE;
+      const ahead = store.peek?.(refusedKey, limit, WINDOW_MS, now());
+      if (ahead !== undefined && !ahead.allowed) {
+        tooMany(request, response, ahead);
+        return;
+      }
+      response.on('finish', () => {
+        if (response.statusCode === HttpStatus.UNAUTHORIZED) {
+          store.hit(refusedKey, limit, WINDOW_MS, now());
+        }
+      });
       next();
       return;
     }
@@ -78,25 +116,14 @@ export const anonymousRateLimitMiddleware = (
       WINDOW_MS,
       now(),
     );
-    for (const [name, value] of Object.entries(decisionHeaders(decision))) {
-      response.setHeader(name, value);
-    }
     if (decision.allowed) {
+      for (const [name, value] of Object.entries(decisionHeaders(decision))) {
+        response.setHeader(name, value);
+      }
       next();
       return;
     }
-    response
-      .status(HttpStatus.TOO_MANY_REQUESTS)
-      .type('application/problem+json')
-      .send(
-        JSON.stringify({
-          type: 'about:blank',
-          title: 'Too Many Requests',
-          status: HttpStatus.TOO_MANY_REQUESTS,
-          detail: TOO_MANY,
-          instance: request.originalUrl,
-        }),
-      );
+    tooMany(request, response, decision);
   };
 };
 

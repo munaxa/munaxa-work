@@ -8,7 +8,7 @@ import type { BalanceState } from '../domain/balance.js';
 import type { LeavePolicyState } from '../domain/leave-policy.js';
 import { balanceView, ledgerView } from './leave-views.js';
 import { notFound } from './leave-context.js';
-import { resolvePolicy } from './policy-resolution.js';
+import { policyReadCache, resolvePolicy } from './policy-resolution.js';
 import type { EmploymentForLeave } from './leave-ports.js';
 import { LeavePermissions } from './leave-permissions.js';
 import type {
@@ -94,6 +94,7 @@ const withEarning = async (
   const today = isoOf(dependencies.clock.now());
   const people = new Map<string, EmploymentForLeave | undefined>();
   const rules = new Map<string, Pick<LeavePolicyState, 'serviceBands'>>();
+  const reads = policyReadCache();
   const views: LeaveBalanceView[] = [];
 
   for (const balance of balances) {
@@ -107,11 +108,16 @@ const withEarning = async (
     const key = `${balance.employmentId}:${balance.leaveTypeId}`;
 
     if (employment !== undefined && !rules.has(key)) {
-      const resolved = await resolvePolicy(transaction, dependencies, {
-        employment,
-        leaveTypeId: balance.leaveTypeId,
-        onDate: today,
-      });
+      const resolved = await resolvePolicy(
+        transaction,
+        dependencies,
+        {
+          employment,
+          leaveTypeId: balance.leaveTypeId,
+          onDate: today,
+        },
+        reads,
+      );
       rules.set(key, resolved.ok ? resolved.value.policy : {});
     }
 

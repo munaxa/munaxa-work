@@ -103,16 +103,33 @@ export const readMyPayslipsHandler = (
         MAX_OWN_PAYSLIPS,
       );
       const items: OwnPayslipSummary[] = [];
+      // A run or a period shared by several results (a correction, an off-cycle run in the same
+      // month) is read once rather than once per payslip.
+      const runs = new Map<string, ReturnType<typeof dependencies.stores.runs.byId>>();
+      const periods = new Map<string, ReturnType<typeof dependencies.stores.periods.byId>>();
+      const once = <T>(cache: Map<string, T>, id: string, read: () => T): T => {
+        const known = cache.get(id);
+
+        if (known !== undefined) return known;
+
+        const reading = read();
+        cache.set(id, reading);
+        return reading;
+      };
 
       for (const result of results) {
         // Re-checked rather than trusted: an access decision should not rest on a store filter.
         if (result.employmentId !== own) continue;
 
-        const run = await dependencies.stores.runs.byId(transaction, result.payrollRunId);
+        const run = await once(runs, result.payrollRunId, () =>
+          dependencies.stores.runs.byId(transaction, result.payrollRunId),
+        );
 
         if (run?.finalizedAt === undefined) continue;
 
-        const period = await dependencies.stores.periods.byId(transaction, run.payrollPeriodId);
+        const period = await once(periods, run.payrollPeriodId, () =>
+          dependencies.stores.periods.byId(transaction, run.payrollPeriodId),
+        );
 
         if (period !== undefined) items.push(summaryOf(result, period));
       }

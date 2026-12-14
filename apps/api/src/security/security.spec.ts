@@ -2,7 +2,14 @@ import 'reflect-metadata';
 
 import type { Server } from 'node:http';
 
-import { Controller, Get, VERSION_NEUTRAL, type INestApplication } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Req,
+  UnauthorizedException,
+  VERSION_NEUTRAL,
+  type INestApplication,
+} from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { loadEnvironment, type Environment } from '@work/config';
@@ -23,6 +30,15 @@ import { SlidingWindowRateLimiter } from './rate-limiter.js';
 class ProbeController {
   @Get()
   public probe(): { ok: true } {
+    return { ok: true };
+  }
+
+  /** Refuses a caller the stand-in did not sign in, as the real tenant guard does. */
+  @Get('private')
+  public private(@Req() req: Request): { ok: true } {
+    if ((req as Request & { principal?: unknown }).principal === undefined) {
+      throw new UnauthorizedException('Not authenticated.');
+    }
     return { ok: true };
   }
 }
@@ -160,6 +176,41 @@ describe('rate limits (M-5)', () => {
     expect((await request(server).get('/api/v1/probe')).status).toBe(200);
   });
 
+  it('refuses a flood of refused credentials from one address (S-3)', async () => {
+    const server = await start(limited({}));
+    for (let i = 0; i < 10; i += 1) {
+      const junk = await request(server)
+        .get('/api/v1/probe/private')
+        .set('authorization', 'Bearer junk');
+      expect(junk.status).toBe(401);
+    }
+    const refused = await request(server)
+      .get('/api/v1/probe/private')
+      .set('authorization', 'Bearer junk');
+
+    expect(refused.status).toBe(429);
+    expect(Number(refused.headers['retry-after'])).toBeGreaterThan(0);
+  });
+
+  it('does not count accepted credentials as refused ones', async () => {
+    const server = await start(limited({ RATE_LIMIT_USER_PER_MINUTE: '100' }));
+    for (let i = 0; i < 15; i += 1) {
+      const answer = await request(server)
+        .get('/api/v1/probe/private')
+        .set('authorization', 'Bearer good')
+        .set('x-test-user', 'lina');
+      expect(answer.status).toBe(200);
+    }
+  });
+
+  it('keeps refused credentials apart from the no-credential limit', async () => {
+    const server = await start(limited({}));
+    for (let i = 0; i < 10; i += 1) {
+      await request(server).get('/api/v1/probe/private').set('authorization', 'Bearer junk');
+    }
+    expect((await request(server).get('/api/v1/probe')).status).toBe(200);
+  });
+
   it('can be switched off on a developer machine', async () => {
     const server = await start(limited({ RATE_LIMIT_ENABLED: 'false' }));
     for (let i = 0; i < 15; i += 1) {
@@ -195,6 +246,17 @@ describe('rate limits (M-5)', () => {
 });
 
 describe('SlidingWindowRateLimiter', () => {
+  it('peeks without counting', () => {
+    const limiter = new SlidingWindowRateLimiter();
+    for (let i = 0; i < 9; i += 1) limiter.hit('k', 10, 60_000, 0);
+
+    expect(limiter.peek('k', 10, 60_000, 1)).toMatchObject({ allowed: true, remaining: 0 });
+    expect(limiter.peek('k', 10, 60_000, 1)).toMatchObject({ allowed: true, remaining: 0 });
+    limiter.hit('k', 10, 60_000, 2);
+    expect(limiter.peek('k', 10, 60_000, 3)).toMatchObject({ allowed: false, remaining: 0 });
+    expect(limiter.peek('unknown', 10, 60_000, 3)).toMatchObject({ allowed: true, remaining: 9 });
+  });
+
   it('carries part of the previous window into the next', () => {
     const limiter = new SlidingWindowRateLimiter();
     for (let i = 0; i < 10; i += 1) limiter.hit('k', 10, 60_000, 0);

@@ -41,6 +41,22 @@ export class RequestDecisionRepository implements DecisionStore {
     return rows.map(toDecision);
   }
 
+  /** The same rows `forRequest` returns, counted per request, for a whole list in one round trip. */
+  public async countsFor(
+    transaction: Transaction,
+    requestIds: readonly string[],
+  ): Promise<ReadonlyMap<string, number>> {
+    if (requestIds.length === 0) return new Map();
+
+    const rows = await transaction.execute<{ leave_request_id: string; decided: number | string }>(
+      `select c.leave_request_id, count(*)::int as decided from leave_request_decision c
+        where c.tenant_id = $1 and c.leave_request_id = any($2::uuid[]) and c.deleted_at is null
+        group by c.leave_request_id`,
+      [transaction.tenantId, [...new Set(requestIds)]],
+    );
+    return new Map(rows.map((row) => [row.leave_request_id, Number(row.decided)]));
+  }
+
   public async insert(transaction: Transaction, state: RequestDecisionState): Promise<void> {
     await insertRow(transaction, 'leave_request_decision', decisionValues(state), new Date());
   }
