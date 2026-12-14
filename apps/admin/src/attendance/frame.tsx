@@ -336,7 +336,6 @@ export const shownOf = (
     <Isolated>{`${String(listing.items.length)} / ${String(listing.total)}`}</Isolated>
   );
 
-
 /** A sentence a section needs to qualify what it just showed. */
 export const Note = ({ t, message }: AttendanceProps & { readonly message: string }): ReactNode => (
   <p className="text-xs text-muted-foreground">{t(message)}</p>

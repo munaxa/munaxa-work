@@ -18,6 +18,7 @@ import type { RailCounts, ShellSession } from './shell-session';
 import { IdNamer } from './id-namer';
 import { OnThisPage } from './on-this-page';
 import { PageTrail, WorkTopBar, nameIn } from './top-bar';
+import { ColumnResize } from './column-resize';
 import { UiIcon } from './ui-icons';
 import { WorkNav, type RailGroup, type RailItem, type RailLabels } from './work-nav';
 
@@ -333,6 +334,7 @@ export const WorkspaceShell = ({
           </div>
           <OnThisPage pathname={pathname} label={t('admin.shell.onThisPage')} />
           <IdNamer pathname={pathname} language={language} />
+          <ColumnResize pathname={pathname} />
         </AppShell>
       </AppShellProvider>
     </div>

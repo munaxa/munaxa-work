@@ -769,3 +769,117 @@ nav.work-rail > div.rounded-2xl {
   box-shadow: none;
   height: 100%;
 }
+
+/*
+ * One card and one table look for the whole admin site (owner test, 14 Dec 2026).
+ *
+ * Cards: the tinted figure tiles become white cards like every other panel, the colour kept only in
+ * the round icon, so a page reads as one set of cards rather than a row of coloured blocks.
+ */
+.work-tile[class*='work-tone-'] {
+  background: var(--card);
+  border: 1px solid var(--border);
+  box-shadow:
+    0 1px 2px rgb(59 13 34 / 0.04),
+    0 8px 24px rgb(59 13 34 / 0.05);
+}
+.work-tile[class*='work-tone-'] .work-tile-value {
+  color: var(--foreground);
+}
+.work-day-panel {
+  background: var(--card);
+  border-color: var(--border);
+}
+.work-day-panel .work-legend-row {
+  background: var(--muted);
+}
+
+/*
+ * Tables: every table in the content area like the Overview's "Fix these" (owner photo): a white
+ * rounded panel, a soft rose header row with rounded ends, roomy rows split by a hairline.
+ */
+main div.overflow-x-auto:has(> table) {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  padding: 0.5rem 0.75rem 0.25rem;
+  box-shadow:
+    0 1px 2px rgb(59 13 34 / 0.04),
+    0 8px 24px rgb(59 13 34 / 0.05);
+}
+.work-panel div.overflow-x-auto:has(> table) {
+  border: 0;
+  box-shadow: none;
+  padding-block: 0;
+  border-radius: 0;
+}
+main table > thead,
+main table > thead > tr {
+  background: transparent;
+  border: 0;
+}
+main table > thead > tr > th {
+  background: var(--work-rose);
+  color: var(--foreground);
+  font-weight: 600;
+  padding-block: 0.75rem;
+  padding-inline: 1rem;
+}
+main table > thead > tr > th:first-child {
+  border-start-start-radius: 0.6rem;
+  border-end-start-radius: 0.6rem;
+}
+main table > thead > tr > th:last-child {
+  border-start-end-radius: 0.6rem;
+  border-end-end-radius: 0.6rem;
+}
+main table > thead > tr:hover {
+  background: transparent;
+}
+main table > tbody > tr {
+  border-top: 1px solid var(--border);
+}
+main table > tbody > tr:first-child {
+  border-top: 0;
+}
+main table > tbody > tr > td {
+  padding-block: 0.8rem;
+  padding-inline: 1rem;
+}
+
+/* Column widths a person drags, like a spreadsheet's (owner, 14 Dec 2026): shell/column-resize.tsx. */
+main table > thead > tr > th {
+  position: relative;
+}
+.work-col-handle {
+  position: absolute;
+  inset-block: 0.35rem;
+  inset-inline-end: -4px;
+  z-index: 1;
+  width: 9px;
+  cursor: col-resize;
+  touch-action: none;
+}
+.work-col-handle::after {
+  content: '';
+  position: absolute;
+  inset-block: 0.2rem;
+  inset-inline-start: 4px;
+  width: 1px;
+  background: color-mix(in oklab, var(--work-ink, #3b0d22) 18%, transparent);
+}
+.work-col-handle:hover::after,
+.work-col-resizing .work-col-handle::after {
+  width: 3px;
+  inset-inline-start: 3px;
+  border-radius: 2px;
+  background: var(--primary);
+}
+main table > thead > tr > th:last-child > .work-col-handle {
+  display: none;
+}
+.work-col-resizing,
+.work-col-resizing * {
+  cursor: col-resize !important;
+  user-select: none;
+}

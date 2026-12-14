@@ -327,5 +327,4 @@ describe('the attendance register', () => {
     expect(populated).toContain(en('attendance.source.device'));
     expect(populated).toContain(escaped(en('attendance.notice.noDeviceStatus')));
   });
-
 });

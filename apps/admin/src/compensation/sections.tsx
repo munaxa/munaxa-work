@@ -10,6 +10,28 @@ import type {
 
 import type { Language } from './locale';
 import { ApproveAll, DecideCell, DecideHeading, type Approval } from './decide';
+import { StatusPill, type PillTone } from '../shell/page-parts';
+import { translator as adminTranslator } from '../shell/locale';
+
+const STATE_TONE: Readonly<Record<string, PillTone>> = {
+  approved: 'success',
+  not_required: 'success',
+  pending: 'warning',
+  rejected: 'danger',
+};
+
+/** A pay record's approval state in words and colour, the raw code only when it is a new one. */
+const StatePill = ({
+  language,
+  state,
+}: {
+  readonly language: Language;
+  readonly state: string;
+}): ReactNode => {
+  const key = `admin.compensationView.state.${state}`;
+  const text = adminTranslator(language)(key);
+  return <StatusPill tone={STATE_TONE[state] ?? 'muted'}>{text === key ? state : text}</StatusPill>;
+};
 
 /**
  * The operational half of the compensation screen: what people receive, what was paid once, and
@@ -133,7 +155,7 @@ export const RecurringSection = ({
       <Empty t={t} />
     ) : (
       <table className="w-full text-start text-sm">
-        <thead className="opacity-70">
+        <thead>
           <tr>
             <th className="text-start">{t('compensation.label.employment')}</th>
             <th className="text-start">{t('compensation.label.component')}</th>
@@ -152,7 +174,9 @@ export const RecurringSection = ({
               <td>{money(record.amount)}</td>
               <td>{record.effectiveFrom}</td>
               <td>{record.effectiveTo ?? '—'}</td>
-              <td>{record.approvalState}</td>
+              <td>
+                <StatePill language={language} state={record.approvalState} />
+              </td>
               <DecideCell
                 approval={approval}
                 kind="recurring"
@@ -181,7 +205,7 @@ export const OneTimeSection = ({
       <Empty t={t} />
     ) : (
       <table className="w-full text-start text-sm">
-        <thead className="opacity-70">
+        <thead>
           <tr>
             <th className="text-start">{t('compensation.label.employment')}</th>
             <th className="text-start">{t('compensation.label.component')}</th>
@@ -229,7 +253,7 @@ export const AdjustmentsSection = ({
       <Empty t={t} />
     ) : (
       <table className="w-full text-start text-sm">
-        <thead className="opacity-70">
+        <thead>
           <tr>
             <th className="text-start">{t('compensation.label.employment')}</th>
             <th className="text-start">{t('compensation.label.previousAmount')}</th>

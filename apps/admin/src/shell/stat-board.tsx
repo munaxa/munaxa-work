@@ -17,6 +17,8 @@ export interface StatFigure {
   readonly hint?: string;
   /** Where the card opens, when it opens anything. */
   readonly href?: string;
+  /** True while the list this card opens is showing on the page (Attendance's day counts). */
+  readonly open?: boolean;
 }
 
 export interface StatLead extends StatFigure {
@@ -44,7 +46,10 @@ const Lead = ({ lead }: { readonly lead: StatLead }): ReactNode => (
         href={lead.action.href}
         className="inline-flex w-fit items-center gap-2 rounded-xl bg-white px-5 py-2.5 text-base font-semibold text-[#3b0d22] hover:bg-[#f7eef2]"
       >
-        {lead.action.label} <span aria-hidden="true">→</span>
+        {lead.action.label}{' '}
+        <span aria-hidden="true" className="inline-block rtl:-scale-x-100">
+          →
+        </span>
       </a>
     )}
   </div>
@@ -81,7 +86,10 @@ const Rectangle = ({ figure }: { readonly figure: StatFigure }): ReactNode =>
     <a
       data-stat={figure.key}
       href={figure.href}
-      className={`${RECTANGLE} transition-colors hover:border-[#b8457a]`}
+      {...(figure.open === undefined ? {} : { 'aria-expanded': figure.open })}
+      className={`${RECTANGLE} transition-colors hover:border-[#b8457a] ${
+        figure.open === true ? 'ring-2 ring-primary ring-offset-2 ring-offset-background' : ''
+      }`}
     >
       <RectangleBody figure={figure} />
     </a>

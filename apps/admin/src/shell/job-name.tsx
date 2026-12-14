@@ -23,14 +23,36 @@ export const JobName = ({
       </span>
     );
   }
+  // Initials in a soft circle before the name, as in the Overview's "Fix these" table (owner
+  // test, 14 Dec 2026: every table like that one).
+  const initials = (job.name ?? '')
+    .split(/\s+/u)
+    .filter((word) => word !== '')
+    .slice(0, 2)
+    // "Al-" (ال) is an article, not a name: "يزن القضاة" gives ي and ق.
+    .map((word) => word.replace(/^ال(?=\p{L}{2})/u, '').slice(0, 1))
+    // Kept apart so two Arabic letters do not join into one shape.
+    .join('\u200c');
   return (
-    <span className="flex flex-col">
-      <span className="text-sm text-foreground">{job.name ?? <bdi>{job.number}</bdi>}</span>
-      {job.name === undefined || job.number === '' ? null : (
-        <span className="text-xs text-muted-foreground">
-          <bdi>{job.number}</bdi>
+    <span className="flex items-center gap-3">
+      {initials === '' ? null : (
+        <span
+          aria-hidden="true"
+          className="work-tone-rose grid size-9 shrink-0 place-items-center rounded-full font-display text-xs font-semibold text-[var(--work-ink)]"
+        >
+          {initials}
         </span>
       )}
+      <span className="flex min-w-0 flex-col">
+        <span className="text-sm font-semibold text-foreground">
+          {job.name ?? <bdi>{job.number}</bdi>}
+        </span>
+        {job.name === undefined || job.number === '' ? null : (
+          <span className="text-xs text-muted-foreground">
+            <bdi>{job.number}</bdi>
+          </span>
+        )}
+      </span>
     </span>
   );
 };

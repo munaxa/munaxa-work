@@ -1,19 +1,23 @@
 import type { ReactNode } from 'react';
+import { Page, PageHeader } from '@munaxa/ui';
 
 import { loadCompensation } from '../../compensation/api';
 import { employmentChoices, employmentNames } from '../../shell/choices';
 import { translator as adminTranslator } from '../../shell/locale';
-import { PaySetup } from '../../compensation/setup-forms';
+import { PaySetupCard, SalaryForm } from '../../compensation/setup-forms';
+import { AllowanceForm } from '../../compensation/allowance-form';
+import {
+  CompensationFigures,
+  CompensationShortcuts,
+  CompensationViewButtons,
+  compensationViewOf,
+  type CompensationView,
+} from '../../compensation/views';
 import { FlashBanner } from '../../shell/form-kit';
 import { readFlash } from '../../shell/form-result';
 import { currentProfile, holds } from '../../shell/session-profile';
 import { directionOf, isLanguage, translator, type Language } from '../../compensation/locale';
-import {
-  AdjustmentsSection,
-  DashboardSection,
-  OneTimeSection,
-  RecurringSection,
-} from '../../compensation/sections';
+import { AdjustmentsSection, OneTimeSection, RecurringSection } from '../../compensation/sections';
 import {
   ComponentsSection,
   HistorySection,
@@ -89,48 +93,23 @@ const BonusButton = ({
     </a>
   ) : null;
 
-const CompensationPage = async ({ searchParams }: PageProps): Promise<ReactNode> => {
-  const parameters = await searchParams;
-  const requested = single(parameters['lang']);
-  const language: Language = isLanguage(requested) ? requested : 'en';
+type Loaded = Awaited<ReturnType<typeof loadPage>>;
+
+/** Pay setup: plans, structures, components, history and imports. */
+const SetupView = ({
+  language,
+  loaded,
+}: {
+  readonly language: Language;
+  readonly loaded: Loaded;
+}): ReactNode => {
   const t = translator(language);
-  const { compensation, flash, approval, names, pay } = await loadPage(language, parameters);
-  const decisions = { names, ...(approval === undefined ? {} : { approval }) };
-
+  const { compensation, pay } = loaded;
+  const setup = { t: adminTranslator(language), language, ...pay };
   return (
-    <div
-      dir={directionOf(language)}
-      lang={language}
-      className="mx-auto flex max-w-4xl flex-col gap-6 p-8"
-    >
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold">{t('compensation.label.compensation')}</h1>
-        <BonusButton language={language} profile={pay.profile} />
-      </header>
-
-      <FlashBanner flash={flash} language={language} />
-
-      <PaySetup t={adminTranslator(language)} language={language} {...pay} />
-
-      <DashboardSection
-        t={t}
-        language={language}
-        dashboard={compensation.dashboard}
-        unavailable={compensation.unavailable}
-      />
-      <RecurringSection
-        t={t}
-        language={language}
-        {...decisions}
-        recurring={compensation.recurring}
-      />
-      <OneTimeSection t={t} language={language} {...decisions} oneTime={compensation.oneTime} />
-      <AdjustmentsSection
-        t={t}
-        language={language}
-        {...decisions}
-        adjustments={compensation.adjustments}
-      />
+    <div className="flex flex-col gap-6">
+      <PaySetupCard {...setup} />
+      <AllowanceForm {...setup} />
       <PlansSection t={t} language={language} plans={compensation.plans} />
       <StructuresSection
         t={t}
@@ -148,6 +127,83 @@ const CompensationPage = async ({ searchParams }: PageProps): Promise<ReactNode>
         future={compensation.future}
       />
       <ImportsSection t={t} language={language} imports={compensation.imports} />
+    </div>
+  );
+};
+
+/** The chosen view's content: one view at a time, like Payroll. */
+const ViewContent = ({
+  view,
+  language,
+  loaded,
+}: {
+  readonly view: CompensationView;
+  readonly language: Language;
+  readonly loaded: Loaded;
+}): ReactNode => {
+  const t = translator(language);
+  const admin = adminTranslator(language);
+  const { compensation, approval, names, pay } = loaded;
+  const decisions = { names, ...(approval === undefined ? {} : { approval }) };
+  const setup = { t: admin, language, ...pay };
+  return (
+    <>
+      {view === 'overview' ? (
+        <div className="flex flex-col gap-6">
+          <PaySetupCard {...setup} />
+          <CompensationFigures t={admin} language={language} dashboard={compensation.dashboard} />
+          <CompensationShortcuts t={admin} language={language} profile={pay.profile} />
+        </div>
+      ) : null}
+      {view === 'salaries' ? (
+        <div className="flex flex-col gap-6">
+          <SalaryForm {...setup} />
+          <RecurringSection
+            t={t}
+            language={language}
+            {...decisions}
+            recurring={compensation.recurring}
+          />
+        </div>
+      ) : null}
+      {view === 'one-time' ? (
+        <OneTimeSection t={t} language={language} {...decisions} oneTime={compensation.oneTime} />
+      ) : null}
+      {view === 'adjustments' ? (
+        <AdjustmentsSection
+          t={t}
+          language={language}
+          {...decisions}
+          adjustments={compensation.adjustments}
+        />
+      ) : null}
+      {view === 'setup' ? <SetupView language={language} loaded={loaded} /> : null}
+    </>
+  );
+};
+
+const CompensationPage = async ({ searchParams }: PageProps): Promise<ReactNode> => {
+  const parameters = await searchParams;
+  const requested = single(parameters['lang']);
+  const language: Language = isLanguage(requested) ? requested : 'en';
+  const t = translator(language);
+  const admin = adminTranslator(language);
+  const view = compensationViewOf(single(parameters['view']));
+  const loaded = await loadPage(language, parameters);
+  const { flash, pay } = loaded;
+
+  return (
+    <div dir={directionOf(language)} lang={language}>
+      <Page width="wide">
+        <PageHeader
+          title={t('compensation.label.compensation')}
+          description={admin('admin.compensationView.lead')}
+          actions={<BonusButton language={language} profile={pay.profile} />}
+        />
+        <FlashBanner flash={flash} language={language} />
+        <CompensationViewButtons t={admin} language={language} current={view} />
+        <ViewContent view={view} language={language} loaded={loaded} />
+      </Page>
     </div>
   );
 };
