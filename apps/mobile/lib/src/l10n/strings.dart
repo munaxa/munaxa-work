@@ -18,12 +18,8 @@ class S {
 
   // Brand and sign-in
   String get appName => 'Munaxa Work';
+  String get signInWelcome => _t('Welcome back', 'أهلًا بعودتك');
   String get signInTagline => _t('Your work, in your pocket', 'عملك في جيبك');
-  String get signInBody => _t(
-    'Clock in, ask for leave, see your payslips and answer your team, wherever you are.',
-    'سجّل حضورك، واطلب إجازة، واطّلع على قسائم راتبك، وردّ على فريقك، أينما كنت.',
-  );
-  String get signInTitle => _t('Sign in to your account', 'سجّل الدخول إلى حسابك');
   String get email => _t('Work email', 'البريد الإلكتروني للعمل');
   String get password => _t('Password', 'كلمة المرور');
   String get showPassword => _t('Show password', 'إظهار كلمة المرور');
