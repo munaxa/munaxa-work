@@ -10,6 +10,7 @@ import type {
 
 import type { Language } from './locale';
 import { ApproveAll, DecideCell, DecideHeading, type Approval } from './decide';
+import { PersonName } from '../shell/job-name';
 import { StatusPill, type PillTone } from '../shell/page-parts';
 import { translator as adminTranslator } from '../shell/locale';
 
@@ -169,7 +170,9 @@ export const RecurringSection = ({
         <tbody>
           {recurring.map((record) => (
             <tr key={record.recurringId}>
-              <td>{whose(record.employmentId, names)}</td>
+              <td>
+                <PersonName name={whose(record.employmentId, names)} />
+              </td>
               <td>{record.componentCode}</td>
               <td>{money(record.amount)}</td>
               <td>{record.effectiveFrom}</td>
@@ -218,7 +221,9 @@ export const OneTimeSection = ({
         <tbody>
           {oneTime.map((item) => (
             <tr key={item.oneTimeId}>
-              <td>{whose(item.employmentId, names)}</td>
+              <td>
+                <PersonName name={whose(item.employmentId, names)} />
+              </td>
               <td>{item.componentCode}</td>
               <td>{money(item.amount)}</td>
               <td>{item.payableOn}</td>
@@ -268,7 +273,9 @@ export const AdjustmentsSection = ({
         <tbody>
           {adjustments.map((item) => (
             <tr key={item.adjustmentId}>
-              <td>{whose(item.employmentId, names)}</td>
+              <td>
+                <PersonName name={whose(item.employmentId, names)} />
+              </td>
               <td>{money(item.previousAmount)}</td>
               <td>{money(item.newAmount)}</td>
               <td>{item.effectiveFrom}</td>
