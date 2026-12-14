@@ -100,6 +100,12 @@ class MeScreen extends StatelessWidget {
             children: _between([
               _Link(icon: Icons.password_outlined, title: s.changePassword, open: (_) => const ChangePasswordScreen()),
               _Link(icon: Icons.key_outlined, title: s.twoStepSettings, open: (_) => const TwoStepScreen()),
+              _Link(
+                icon: Icons.devices_outlined,
+                title: s.devices,
+                detail: s.devicesHint,
+                open: (_) => const DevicesScreen(),
+              ),
               if (app.session.passkeys.inApp)
                 _Link(icon: Icons.fingerprint, title: s.passkeys, open: (_) => const PasskeysScreen())
               else
@@ -110,12 +116,6 @@ class MeScreen extends StatelessWidget {
                   external: true,
                   onTap: () => openPasskeysPage(context, app),
                 ),
-              _Link(
-                icon: Icons.devices_outlined,
-                title: s.devices,
-                detail: s.devicesHint,
-                open: (_) => const DevicesScreen(),
-              ),
               _Link(
                 icon: Icons.person_remove_outlined,
                 title: s.deleteAccount,
