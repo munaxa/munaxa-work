@@ -239,6 +239,7 @@ const SIGN_IN_AGAIN = new Set([
   'admin.problem.reauthenticate',
   'admin.problem.reauthenticateReset',
   'admin.problem.setupCodeReauthenticate',
+  'admin.problem.signInRuleReauthenticate',
 ]);
 
 const withCounts = (text: string, counts: Readonly<Record<string, number>> | undefined): string =>

@@ -165,6 +165,8 @@ const CODE_KEYS: Readonly<Record<string, string>> = {
   'work.setup_code_privileged': 'admin.problem.setupCodePrivileged',
   'work.setup_code_limit': 'admin.problem.setupCodeLimit',
   'work.setup_code_unavailable': 'admin.problem.setupCodeUnavailable',
+  // The sign-in rule (Identity ADR-0018).
+  'work.sign_in_rule_reauthenticate': 'admin.problem.signInRuleReauthenticate',
 };
 
 /**

@@ -18,6 +18,13 @@ import 'setup_code_screen.dart';
 bool companySignInOffered() =>
     defaultTargetPlatform != TargetPlatform.iOS || const bool.fromEnvironment('MUNAXA_IOS_COMPANY_SIGN_IN');
 
+/// Whether "Sign in with a passkey" is offered (Identity ADR-0018). Android asks the phone itself.
+/// An iPhone can only sign in with a passkey on the Munaxa page in the browser, and that page can
+/// only hand the sign-in back to the app through the same Universal Link as Microsoft or Google
+/// sign-in, so the iPhone shows it only where [companySignInOffered] does.
+bool passkeySignInOffered(AppState app) =>
+    app.session.passkeys.inApp || (defaultTargetPlatform == TargetPlatform.iOS && companySignInOffered());
+
 /// The first screen: the Munaxa Work logo on the deep band, and the sign-in form on a white card.
 ///
 /// The address and password are typed here and sent once to Munaxa Identity (its ADR-0012), then
@@ -171,6 +178,19 @@ class _PasswordFormState extends State<_PasswordForm> {
     await app.session.signIn(email: email, language: app.language);
   }
 
+  /// Android: the phone's own passkey sheet. iPhone (once Universal Links are in place): the Munaxa
+  /// page in the browser, which offers the passkey there.
+  Future<void> _passkey(AppState app) async {
+    setState(() => _local = null);
+    FocusScope.of(context).unfocus();
+    _password.clear();
+    if (app.session.passkeys.inApp) {
+      await app.session.signInWithPasskey();
+    } else {
+      await app.session.signIn(language: app.language);
+    }
+  }
+
   void _switch() => setState(() {
     _byNumber = !(_byNumber ?? false);
     _local = null;
@@ -307,6 +327,15 @@ class _PasswordFormState extends State<_PasswordForm> {
             style: _busyStyle,
             child: working ? _Busy(label: s.signingIn) : Text(s.signInButton),
           ),
+          if (passkeySignInOffered(app)) ...[
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              key: const ValueKey('sign-in-passkey'),
+              onPressed: working || browser ? null : () => _passkey(app),
+              icon: const Icon(Icons.fingerprint, size: 20),
+              label: Text(s.signInWithPasskey),
+            ),
+          ],
           Align(
             alignment: AlignmentDirectional.centerStart,
             child: TextButton(

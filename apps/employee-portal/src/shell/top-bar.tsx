@@ -5,7 +5,7 @@ import { BASE_PATH } from './base-path';
 import { Icon } from './icons';
 import { otherThan, type Language, type Translate } from './locale';
 import { tabHref } from './portal-tabs';
-import { organisationSwitchHref, recoveryCodesHref } from './session';
+import { organisationSwitchHref, passkeysHref, recoveryCodesHref } from './session';
 import { SignOut } from './sign-out';
 
 /** The menu again, behind a button, for a screen too narrow for the side menu. */
@@ -74,6 +74,12 @@ const AccountMenu = ({
           <a className="me-menu-link" href={recoveryCodesHref(language, `${BASE_PATH}/`)}>
             <Icon name="shield" size={18} />
             {t('portal.recoveryCodes')}
+          </a>
+        </li>
+        <li>
+          <a className="me-menu-link" href={passkeysHref(language)}>
+            <Icon name="shield" size={18} />
+            {t('portal.passkeys')}
           </a>
         </li>
         <li>

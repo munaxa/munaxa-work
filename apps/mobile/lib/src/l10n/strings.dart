@@ -123,6 +123,29 @@ class S {
       'عليك اختيار كلمة مرور جديدة. تابع في المتصفح لتعيينها.',
     ),
     'cancelled' => _t('Sign-in was closed before it finished.', 'أُغلق تسجيل الدخول قبل أن يكتمل.'),
+    'passkey_required' => _t(
+      'Your company signs you in with a passkey, not a password. Tap "Sign in with a passkey". New phone? '
+          'Ask HR or your administrator for a setup code.',
+      'تسجّلك شركتك بمفتاح مرور وليس بكلمة مرور. اضغط "تسجيل الدخول بمفتاح مرور". هاتف جديد؟ '
+          'اطلب رمز إعداد من الموارد البشرية أو المسؤول.',
+    ),
+    'passkey_none' => _t(
+      'This phone has no Munaxa passkey yet. Sign in with your password, then add one.',
+      'لا يوجد على هذا الهاتف مفتاح مرور لـ Munaxa بعد. سجّل الدخول بكلمة المرور ثم أضف واحدًا.',
+    ),
+    'invalid_passkey' => _t(
+      'That passkey was not accepted. It may have been removed. Sign in with your password.',
+      'لم يُقبل مفتاح المرور هذا، وربما أُزيل. سجّل الدخول بكلمة المرور.',
+    ),
+    'passkey_unsupported' => _t(
+      'This phone cannot use passkeys. Sign in with your password.',
+      'لا يمكن لهذا الهاتف استخدام مفاتيح المرور. سجّل الدخول بكلمة المرور.',
+    ),
+    'passkey_off' => _t(
+      'Passkeys are not switched on for Munaxa yet. Sign in with your password.',
+      'مفاتيح المرور غير مفعّلة في Munaxa بعد. سجّل الدخول بكلمة المرور.',
+    ),
+    'passkey_failed' => _t('The passkey did not finish. Please try again.', 'لم يكتمل مفتاح المرور. حاول مرة أخرى.'),
     'offline' => _t(
       'No connection. Check your internet and try again.',
       'لا يوجد اتصال. تحقّق من الإنترنت وحاول مرة أخرى.',
@@ -140,6 +163,8 @@ class S {
   };
 
   /// These errors are solved in the browser: the screen offers to continue there.
+  String get signInWithPasskey => _t('Sign in with a passkey', 'تسجيل الدخول بمفتاح مرور');
+
   bool needsBrowser(String code) => code == 'two_step_setup_required' || code == 'password_change_required';
   String get continueInBrowser => _t('Continue in the browser', 'المتابعة في المتصفح');
   String get emailFirst => _t(
@@ -579,6 +604,62 @@ class S {
     'temporarily_unavailable' => twoStepUnavailable,
     _ => signInError(code, retryAfterSeconds: retryAfterSeconds),
   };
+  // Passkeys (Identity ADR-0018)
+  String get passkeys => _t('Passkeys', 'مفاتيح المرور');
+  String get passkeysIntro => _t(
+    'A passkey signs you in with your fingerprint, face or screen lock instead of your password. '
+        'It stays on your phone and counts as two-step sign-in.',
+    'يسجّل مفتاح المرور دخولك ببصمتك أو وجهك أو قفل الشاشة بدلًا من كلمة المرور. '
+        'يبقى على هاتفك ويُعدّ تحققًا بخطوتين.',
+  );
+  String get noPasskeys => _t('You have no passkeys yet.', 'ليس لديك مفاتيح مرور بعد.');
+  String get addPasskey => _t('Add a passkey', 'إضافة مفتاح مرور');
+  String get removePasskey => _t('Remove', 'إزالة');
+  String removePasskeyQuestion(String name) => _t(
+    'Remove the passkey "$name"? You can no longer sign in with it.',
+    'هل تريد إزالة مفتاح المرور "$name"؟ لن تتمكن من تسجيل الدخول به بعد الآن.',
+  );
+  String get passkeyAdded => _t('Passkey added.', 'تمت إضافة مفتاح المرور.');
+  String get passkeyRemoved => _t('Passkey removed.', 'تمت إزالة مفتاح المرور.');
+  String passkeyAddedOn(String day) => _t('Added $day', 'أُضيف $day');
+  String passkeyUsedOn(String day) => _t('Last used $day', 'آخر استخدام $day');
+  String get passkeySynced => _t('Synced', 'متزامن');
+  String get passwordOffNote => _t(
+    'Your company signs you in with a passkey only. Keep at least one. New phone? Your passkey may '
+        'already be there through your Google or Apple account; if not, ask HR or your administrator for a setup code.',
+    'تسجّلك شركتك بمفتاح مرور فقط. احتفظ بواحد على الأقل. هاتف جديد؟ قد يكون مفتاحك موجودًا عليه عبر حساب '
+        'Google أو Apple؛ وإلا فاطلب رمز إعداد من الموارد البشرية أو المسؤول.',
+  );
+  String get passkeysOnTheWeb => _t(
+    'On iPhone, passkeys are added and removed on the Munaxa page in the browser.',
+    'على iPhone تُضاف مفاتيح المرور وتُزال من صفحة Munaxa في المتصفح.',
+  );
+  String get openPasskeysPage => _t('Open the passkeys page', 'فتح صفحة مفاتيح المرور');
+  String get confirmForPasskeys => _t(
+    'You sign in with a passkey only. Sign out and sign in again with your passkey, then change this within 5 minutes.',
+    'تسجّل الدخول بمفتاح مرور فقط. سجّل الخروج ثم سجّل الدخول مجددًا بمفتاحك، وغيّر هذا خلال 5 دقائق.',
+  );
+  String get offerPasskeyTitle => _t('Sign in faster next time?', 'تسجيل دخول أسرع في المرة القادمة؟');
+  String get offerPasskeyBody => _t(
+    'Add a passkey and sign in with your fingerprint, face or screen lock, without typing your password.',
+    'أضف مفتاح مرور وسجّل الدخول ببصمتك أو وجهك أو قفل الشاشة دون كتابة كلمة المرور.',
+  );
+  String get notNow => _t('Not now', 'ليس الآن');
+
+  String passkeyError(String code, {int? retryAfterSeconds}) => switch (code) {
+    'last_passkey_required' => _t(
+      'This is your last passkey and your company signs you in with a passkey only. Add another one first.',
+      'هذا آخر مفتاح مرور لديك وشركتك تسجّلك بمفتاح مرور فقط. أضف مفتاحًا آخر أولًا.',
+    ),
+    'duplicate' => _t('This phone already has a Munaxa passkey.', 'يوجد على هذا الهاتف مفتاح مرور لـ Munaxa بالفعل.'),
+    'passkey_cancelled' => _t('Closed before it finished.', 'أُغلق قبل أن يكتمل.'),
+    'passkey_none' || 'passkey_failed' || 'invalid_passkey' => _t(
+      'The passkey was not added. Please try again.',
+      'لم تتم إضافة مفتاح المرور. حاول مرة أخرى.',
+    ),
+    _ => twoStepError(code, retryAfterSeconds: retryAfterSeconds),
+  };
+
   String get appLock => _t('Sign in with my fingerprint or face', 'تسجيل الدخول ببصمتي أو وجهي');
   String get appLockHelp => _t(
     'After this, Munaxa Work opens with your fingerprint or face instead of your password.',

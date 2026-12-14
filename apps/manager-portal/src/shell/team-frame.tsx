@@ -4,7 +4,7 @@ import { BASE_PATH } from './base-path';
 import { Icon, type IconName } from './icons';
 import { directionOf, otherThan, type Language, type Translate } from './locale';
 import type { SearchEntry } from './search-box';
-import { organisationSwitchHref } from './session';
+import { organisationSwitchHref, passkeysHref } from './session';
 import { SignOut } from './sign-out';
 
 /**
@@ -194,6 +194,12 @@ const AccountMenu = ({
           <a className="me-menu-link" href={mine('/profile', language)}>
             <Icon name="user" size={18} />
             {t('ui.menu.profile')}
+          </a>
+        </li>
+        <li>
+          <a className="me-menu-link" href={passkeysHref(language)}>
+            <Icon name="shield" size={18} />
+            {t('portal.passkeys')}
           </a>
         </li>
         <li>

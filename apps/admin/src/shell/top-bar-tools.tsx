@@ -214,7 +214,7 @@ export const initialsOf = (name: string): string =>
 
 /**
  * Who is signed in, in which company, and what they can do about it: switch company, manage
- * two-step sign-in, sign out. The platform's `UserMenu`, so the menu's keyboard and focus are the
+ * two-step sign-in and passkeys, sign out. The platform's `UserMenu`, so the menu's keyboard and focus are the
  * platform's. Every entry was already in the top bar as a link; this gathers them behind the avatar.
  */
 export const AccountMenu = ({
@@ -225,6 +225,8 @@ export const AccountMenu = ({
   switchHref,
   twoStepLabel,
   twoStepHref,
+  passkeysLabel,
+  passkeysHref,
   signOutLabel,
   signOutDestination,
 }: {
@@ -235,6 +237,9 @@ export const AccountMenu = ({
   readonly switchHref: string;
   readonly twoStepLabel: string;
   readonly twoStepHref: string;
+  /** Identity's Passkeys page (ADR-0018); on Identity's own host, which sends the person back. */
+  readonly passkeysLabel?: string;
+  readonly passkeysHref?: string;
   readonly signOutLabel: string;
   readonly signOutDestination: string;
 }): ReactNode => (
@@ -259,6 +264,17 @@ export const AccountMenu = ({
           window.location.assign(twoStepHref);
         },
       },
+      ...(passkeysLabel === undefined || passkeysHref === undefined
+        ? []
+        : [
+            {
+              id: 'passkeys',
+              label: passkeysLabel,
+              onSelect: () => {
+                window.location.assign(passkeysHref);
+              },
+            },
+          ]),
       {
         id: 'sign-out',
         label: signOutLabel,

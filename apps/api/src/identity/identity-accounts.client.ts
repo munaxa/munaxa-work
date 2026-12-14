@@ -298,6 +298,32 @@ export class IdentityAccountsClient extends IdentityWorkRolesClient {
     );
   }
 
+  /**
+   * The organisation's rule for passwords once people have a passkey (Identity ADR-0018, owner
+   * 14 Dec 2026), and how many people have one. Identity decides who may: the administrator.
+   */
+  public async signInRule(call: WorkRoleCall): Promise<SignInRule> {
+    return this.call('GET', 'sign-in', call, signInRuleFrom);
+  }
+
+  public async setSignInRule(call: WorkRoleCall, passwordRule: PasswordRule): Promise<SignInRule> {
+    try {
+      return await this.call('PUT', 'sign-in', call, signInRuleFrom, { passwordRule });
+    } catch (error: unknown) {
+      if (error instanceof HttpException && codeOf(error) === 'work.reauthentication_required') {
+        throw new HttpException(
+          {
+            message:
+              'Changing how people sign in needs you to confirm it is you. Sign in again, then retry within five minutes.',
+            code: 'work.sign_in_rule_reauthenticate',
+          },
+          HttpStatus.FORBIDDEN,
+        );
+      }
+      throw error;
+    }
+  }
+
   public async withdrawInvitation(
     call: WorkRoleCall,
     accountId: string,
@@ -310,6 +336,46 @@ export class IdentityAccountsClient extends IdentityWorkRolesClient {
     );
   }
 }
+
+export const PASSWORD_RULES = ['everyone', 'admins-and-hr', 'passkey-holders'] as const;
+export type PasswordRule = (typeof PASSWORD_RULES)[number];
+
+export interface SignInRule {
+  readonly passkeysAvailable: boolean;
+  readonly passwordRule: PasswordRule;
+  readonly stats: {
+    readonly people: number;
+    readonly peopleWithPasskey: number;
+    readonly adminsAndHr: number;
+    readonly adminsAndHrWithPasskey: number;
+  };
+}
+
+const count = (value: unknown): number | undefined =>
+  typeof value === 'number' && Number.isInteger(value) && value >= 0 ? value : undefined;
+
+const signInRuleFrom = (body: unknown): SignInRule | undefined => {
+  if (!isRecord(body) || typeof body.passkeysAvailable !== 'boolean') return undefined;
+  const rule = body.passwordRule;
+  if (!PASSWORD_RULES.includes(rule as PasswordRule) || !isRecord(body.stats)) return undefined;
+  const people = count(body.stats.people);
+  const peopleWithPasskey = count(body.stats.peopleWithPasskey);
+  const adminsAndHr = count(body.stats.adminsAndHr);
+  const adminsAndHrWithPasskey = count(body.stats.adminsAndHrWithPasskey);
+  if (
+    people === undefined ||
+    peopleWithPasskey === undefined ||
+    adminsAndHr === undefined ||
+    adminsAndHrWithPasskey === undefined
+  ) {
+    return undefined;
+  }
+  return {
+    passkeysAvailable: body.passkeysAvailable,
+    passwordRule: rule as PasswordRule,
+    stats: { people, peopleWithPasskey, adminsAndHr, adminsAndHrWithPasskey },
+  };
+};
 
 /** A setup code, as Identity issued it: shown once to the administrator, never stored by Work. */
 export interface SetupCode {

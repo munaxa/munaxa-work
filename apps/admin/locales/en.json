@@ -54,7 +54,8 @@
         "approvals": "Waiting for your decision",
         "attendance": "Attendance to fix",
         "leave": "Leave requests waiting"
-      }
+      },
+      "passkeys": "Passkeys"
     },
     "group": {
       "start": "Your work",
@@ -110,7 +111,8 @@
       "leaveSettings": "Leave",
       "claimTypes": "Claim types",
       "letterTypes": "Letter types",
-      "assetKinds": "Asset kinds"
+      "assetKinds": "Asset kinds",
+      "signIn": "Sign-in and passkeys"
     },
     "home": {
       "title": "Munaxa Work",
@@ -871,7 +873,8 @@
       "setupCodeHasEmail": "This person has an email address. They reset their password with \"Forgot your password?\" instead.",
       "setupCodePrivileged": "This person holds, or recently held, an administrator or approver role, so Munaxa support gives their setup code.",
       "setupCodeLimit": "This company has given as many setup codes as it can today. Try again tomorrow.",
-      "setupCodeUnavailable": "Setup codes are not available right now. Try again shortly."
+      "setupCodeUnavailable": "Setup codes are not available right now. Try again shortly.",
+      "signInRuleReauthenticate": "Changing how people sign in needs you to confirm it is you. Sign in again, then retry within five minutes."
     },
     "result": {
       "approvalDecided": "Your decision has been recorded.",
@@ -987,7 +990,8 @@
       "timeLimitSet": "Time limit saved.",
       "leaveTypeDeleted": "Leave type deleted.",
       "claimTypeDeleted": "Claim type deleted.",
-      "claimTypeBack": "Claim type brought back."
+      "claimTypeBack": "Claim type brought back.",
+      "signInRule": "The sign-in rule has been saved."
     },
     "unit": {
       "day": {
@@ -1683,7 +1687,8 @@
       "payroll": "payslips runs",
       "reports": "reports excel export download headcount turnover payroll",
       "loans": "loan advance salary advance instalment debt",
-      "announcements": "announcement notice news message broadcast notification"
+      "announcements": "announcement notice news message broadcast notification",
+      "signIn": "passkey passkeys password fingerprint face sign in login security"
     },
     "leaveEdit": {
       "change": "Change",
@@ -3847,6 +3852,37 @@
       "logoMessage": "Payslips will print without a logo until you upload a new one.",
       "timeLimitTitle": "Remove the time limit?",
       "timeLimitMessage": "Steps of this flow will have no time limit and will not be marked late."
+    },
+    "signIn": {
+      "title": "Sign-in and passkeys",
+      "lead": "A passkey lets people sign in with their fingerprint, face or screen lock instead of a password. It counts as two-step sign-in.",
+      "unavailable": "Passkeys are not switched on for Munaxa yet. Everyone signs in with their password.",
+      "figures": {
+        "people": "People who can sign in",
+        "withPasskey": "Have a passkey",
+        "adminsAndHr": "Admins and HR",
+        "adminsAndHrWithPasskey": "Admins and HR with a passkey"
+      },
+      "question": "Can people who have a passkey still use their password?",
+      "rule": {
+        "everyone": {
+          "label": "Yes, everyone keeps their password",
+          "hint": "Recommended to start. People choose a passkey or their password."
+        },
+        "admins-and-hr": {
+          "label": "Admins and HR must use their passkey",
+          "hint": "Administrators and HR, payroll and salary roles who have a passkey can no longer sign in with their password."
+        },
+        "passkey-holders": {
+          "label": "Everyone with a passkey must use it",
+          "hint": "Anyone who has added a passkey can no longer sign in with their password. People without a passkey keep their password."
+        }
+      },
+      "note": "Nobody is locked out: a person who has no passkey yet always keeps their password. Lost phone? An employee gets a setup code from HR to add a passkey on the new phone; an administrator or HR person needs two administrators to reset their two-step sign-in.",
+      "appliesEverywhere": "This rule is for the whole company in every Munaxa product.",
+      "save": "Save",
+      "own": "Your own passkeys",
+      "ownLink": "Manage my passkeys"
     }
   },
   "identity": {

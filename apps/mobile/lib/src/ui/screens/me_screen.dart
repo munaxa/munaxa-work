@@ -7,6 +7,7 @@ import 'change_password_screen.dart';
 import 'devices_screen.dart';
 import 'my_letters_screen.dart';
 import 'my_profile_screen.dart';
+import 'passkeys_screen.dart';
 import 'two_step_screen.dart';
 
 const appVersion = String.fromEnvironment('MUNAXA_APP_VERSION', defaultValue: '1.0.0');
@@ -99,6 +100,16 @@ class MeScreen extends StatelessWidget {
             children: _between([
               _Link(icon: Icons.password_outlined, title: s.changePassword, open: (_) => const ChangePasswordScreen()),
               _Link(icon: Icons.key_outlined, title: s.twoStepSettings, open: (_) => const TwoStepScreen()),
+              if (app.session.passkeys.inApp)
+                _Link(icon: Icons.fingerprint, title: s.passkeys, open: (_) => const PasskeysScreen())
+              else
+                _Link(
+                  icon: Icons.fingerprint,
+                  title: s.passkeys,
+                  detail: s.passkeysOnTheWeb,
+                  external: true,
+                  onTap: () => openPasskeysPage(context, app),
+                ),
               _Link(
                 icon: Icons.devices_outlined,
                 title: s.devices,

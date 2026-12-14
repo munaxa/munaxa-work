@@ -7,6 +7,7 @@ import 'missed_punches_screen.dart';
 import 'home_screen.dart';
 import 'leave_screen.dart';
 import 'me_screen.dart';
+import 'passkeys_screen.dart';
 import 'pay_screen.dart';
 import 'team_screen.dart';
 import '../../app/app_state.dart';
@@ -27,6 +28,60 @@ class _ShellState extends State<Shell> {
   void initState() {
     super.initState();
     _freshness = AppScope.read(context).freshness..addListener(_refreshWaiting);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _offerPasskey());
+  }
+
+  /// Where "Not now" keeps the date the offer may come back (on this phone only).
+  static const passkeyOfferKey = 'passkey-offer-after';
+
+  /// Owner rule 4 (14 Dec 2026): after a sign-in with the password, offer a passkey once on this
+  /// phone. "Not now" asks again in 30 days; nothing is asked of somebody who already has one.
+  Future<void> _offerPasskey() async {
+    final app = AppScope.read(context);
+    final session = app.session;
+    if (!session.offerPasskey) return;
+    session.offerPasskey = false;
+    if (!session.passkeys.inApp) return;
+    final after = DateTime.tryParse(await session.store.preference(passkeyOfferKey) ?? '');
+    if (after != null && DateTime.now().isBefore(after)) return;
+    final held = await session.withAccessToken((token) => session.identity.passkeys(token));
+    final list = held.body['passkeys'];
+    if (!held.ok || list is! List || list.isNotEmpty) return;
+    if (!mounted) return;
+    final s = app.s;
+    final add = await showModalBottomSheet<bool>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Icon(Icons.fingerprint, size: 40, color: Palette.brand),
+              const SizedBox(height: 12),
+              Text(s.offerPasskeyTitle, style: app.type.heading(), textAlign: TextAlign.center),
+              const SizedBox(height: 8),
+              Text(s.offerPasskeyBody, style: app.type.body(), textAlign: TextAlign.center),
+              const SizedBox(height: 16),
+              FilledButton(onPressed: () => Navigator.of(context).pop(true), child: Text(s.addPasskey)),
+              TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(s.notNow)),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (add != true) {
+      await session.store.setPreference(
+        passkeyOfferKey,
+        DateTime.now().add(const Duration(days: 30)).toUtc().toIso8601String(),
+      );
+      return;
+    }
+    final error = await addPasskeyOnThisPhone(app);
+    if (!mounted) return;
+    if (error == 'passkey_cancelled') return;
+    showToast(context, error == null ? s.passkeyAdded : s.passkeyError(error));
   }
 
   @override

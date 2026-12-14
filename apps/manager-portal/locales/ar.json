@@ -6,6 +6,7 @@
     "switchLanguage": "English",
     "signOut": "تسجيل الخروج",
     "switchOrganisation": "تبديل المؤسسة",
+    "passkeys": "مفاتيح المرور",
     "state": {
       "unauthenticated": "لم تسجّل الدخول.",
       "signIn": "تسجيل الدخول",

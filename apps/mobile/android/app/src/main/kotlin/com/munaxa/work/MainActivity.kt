@@ -14,6 +14,9 @@ import io.flutter.plugin.common.MethodChannel
 // "munaxa/secure_screen" lets a screen that shows pay keep itself out of screenshots and the
 // recent-apps preview (FLAG_SECURE) while it is open, and only then (Phase 19.1, Security).
 //
+// "munaxa/passkeys" signs in with, and adds, a passkey through Android's Credential Manager
+// (PasskeyChannel, Identity ADR-0018).
+//
 // "approvals" is the notification channel every Work push uses (the manifest names it as Firebase's
 // default). Without it Android files pushes under its own "Miscellaneous" channel, which does not
 // alert, so a push could wait silently until the screen was turned on.
@@ -34,6 +37,7 @@ class MainActivity : FlutterFragmentActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        PasskeyChannel(this, flutterEngine.dartExecutor.binaryMessenger)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "munaxa/secure_screen")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
