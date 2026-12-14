@@ -183,11 +183,18 @@ export class LeaveType extends LeaveAggregate {
    * Deleting a type from the screen (owner, 14 Dec 2026: "Add delete button to leave types"). The
    * type is retired, not erased: requests, balances and payslips already made with it keep pointing
    * at it, and it is no longer offered or accepted for anything new. A draft may go the same way.
+   *
+   * The day it happened is kept as `retiredOn`: no new days build up on the type from that day,
+   * and the days already earned stay (owner, 14 Dec 2026: "Stop new days, keep earned").
    */
-  public retire(): LeaveResult<LeaveTypeState> {
+  public retire(on: string): LeaveResult<LeaveTypeState> {
     if (this.state.status === 'superseded') return refuse('leave_type_not_published');
 
-    this.state = { ...this.state, status: 'superseded' };
+    this.state = {
+      ...this.state,
+      status: 'superseded',
+      metadata: { ...this.state.metadata, retiredOn: on },
+    };
     return accept(this.state);
   }
 
