@@ -3,6 +3,7 @@ import type { LeaveTypeView } from '@work/leave/contracts';
 import type { ClaimTypeView } from '../leave/claim-values';
 
 import { addMissingUsualLeaveTypes } from '../leave/type-actions';
+import { missingUsualTypes, USUAL_LEAVE_TYPES } from '../leave/usual-leave-types';
 import { apiRead } from './api-request';
 import { apiSend } from './api-write';
 import { holds, type SessionProfile } from './session-profile';
@@ -13,11 +14,21 @@ import { holds, type SessionProfile } from './session-profile';
  * roles"): the same ones, with the same manager then HR steps, that the "Add the usual" buttons
  * make, so nobody has to find those buttons first.
  *
- * They are made the first time somebody who may set leave up opens the website, and only when the
- * company has none at all: a company that has any, or deleted some (a deleted type is kept,
- * retired), is left exactly as it is. Each company is looked at once per server process, so a
- * company that is already set up costs two reads after a restart and nothing after that.
+ * They are made the first time somebody who may set leave up opens the website, while the company
+ * has only usual types (none at all, or a first try that stopped half way): the missing usual ones
+ * are added. A company with a type of its own is left exactly as it is, and a deleted usual type
+ * (kept, retired) is not made again. Each company is looked at once per server process, and again
+ * when a read or a write did not go through, so a company that is already set up costs two reads
+ * after a restart and nothing after that.
  */
+
+const USUAL_CODES = new Set(USUAL_LEAVE_TYPES.map((one) => one.code));
+
+const OK = { kind: 'ok' } as const;
+
+/** Still only the usual types, with some missing: a new company, or one whose first try stopped. */
+const leaveTypesToAdd = (types: readonly LeaveTypeView[]): boolean =>
+  types.every((one) => USUAL_CODES.has(one.code)) && missingUsualTypes(types).length > 0;
 
 const LOOKED_AT = new Set<string>();
 
@@ -39,6 +50,8 @@ export const ensureUsualSetup = async (profile: SessionProfile): Promise<void> =
     LOOKED_AT.delete(profile.tenantId);
     return;
   }
-  if (types.items.length === 0) await addMissingUsualLeaveTypes();
-  if (claims.length === 0) await apiSend('POST', '/leave/claim-types/usual', {});
+  const leave = leaveTypesToAdd(types.items) ? await addMissingUsualLeaveTypes() : OK;
+  const claim = claims.length === 0 ? await apiSend('POST', '/leave/claim-types/usual', {}) : OK;
+  // Not made (refused or the service went down part way): try again on the next visit.
+  if (leave.kind !== 'ok' || claim.kind !== 'ok') LOOKED_AT.delete(profile.tenantId);
 };

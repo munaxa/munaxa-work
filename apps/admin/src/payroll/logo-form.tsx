@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 
+import { ConfirmDelete } from '../shell/confirm-delete';
 import { FormCard } from '../shell/form-kit';
 import { holds, type SessionProfile } from '../shell/session-profile';
 
@@ -25,29 +26,34 @@ export const LogoForm = ({
   if (!holds(profile, MANAGE)) return null;
   const back = `/payroll?view=setup&lang=${language}`;
   return (
-    <FormCard
-      title={t('admin.payrollLogo.title')}
-      description={t('admin.payrollLogo.lead')}
-      action={uploadCompanyLogo}
-      back={back}
-      submitLabel={t('admin.payrollLogo.submit')}
-    >
-      <input
-        type="file"
-        name="logo"
-        accept="image/png,image/jpeg"
-        required
-        aria-label={t('admin.payrollLogo.title')}
-        className="text-sm file:me-3 file:rounded-md file:border file:border-border file:bg-card file:px-3 file:py-1.5 file:text-sm"
-      />
-      <button
-        type="submit"
-        formAction={removeCompanyLogo}
-        formNoValidate
-        className="text-sm underline underline-offset-4"
+    <div className="flex flex-col gap-2">
+      <FormCard
+        title={t('admin.payrollLogo.title')}
+        description={t('admin.payrollLogo.lead')}
+        action={uploadCompanyLogo}
+        back={back}
+        submitLabel={t('admin.payrollLogo.submit')}
       >
-        {t('admin.payrollLogo.remove')}
-      </button>
-    </FormCard>
+        <input
+          type="file"
+          name="logo"
+          accept="image/png,image/jpeg"
+          required
+          aria-label={t('admin.payrollLogo.title')}
+          className="text-sm file:me-3 file:rounded-md file:border file:border-border file:bg-card file:px-3 file:py-1.5 file:text-sm"
+        />
+      </FormCard>
+      <div>
+        <ConfirmDelete
+          action={removeCompanyLogo}
+          fields={{ back }}
+          label={t('admin.payrollLogo.remove')}
+          title={t('admin.confirmDelete.logoTitle')}
+          message={t('admin.confirmDelete.logoMessage')}
+          confirm={t('admin.confirmDelete.yes')}
+          cancel={t('admin.confirmDelete.cancel')}
+        />
+      </div>
+    </div>
   );
 };

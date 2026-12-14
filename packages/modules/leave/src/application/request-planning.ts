@@ -75,7 +75,7 @@ export const planRequest = async (
     return refuse('employment_not_in_force');
   }
 
-  const resolved = await openTypeThen(transaction, dependencies, input.leaveTypeId, () =>
+  const resolved = await openTypeThen(transaction, dependencies, input, () =>
     resolvePolicy(transaction, dependencies, {
       employment,
       leaveTypeId: input.leaveTypeId,
