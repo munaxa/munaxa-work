@@ -1,3 +1,6 @@
+import { ConfirmDelete } from '../shell/confirm-delete';
+import { CancelChange } from '../shell/cancel-change';
+import { FlowRow, StepChain } from '../shell/step-chain';
 import type { ReactNode } from 'react';
 import { Button, Card } from '@munaxa/ui';
 
@@ -16,7 +19,13 @@ import type { Language, Translate } from '../shell/locale';
 import { Chip, STATE_SWATCH } from './claim-look';
 import { FileLinks } from './file-links';
 import { KIND_SWATCH, stateEdge } from './palette';
-import { addUsualClaimTypes, changeClaimType, decideClaim, defineClaimType } from './claim-actions';
+import {
+  addUsualClaimTypes,
+  changeClaimType,
+  decideClaim,
+  defineClaimType,
+  setClaimTypeActive,
+} from './claim-actions';
 import {
   CLAIM_STEPS,
   CLAIM_STEP_FIELDS,
@@ -39,9 +48,6 @@ interface Shared {
 }
 
 /** "Direct manager, then HR officer". */
-const stepsOf = (t: Translate, steps: readonly string[]): string =>
-  steps.map((step) => t(`admin.leaveSteps.step.${step}`)).join(t('admin.leaveSteps.then'));
-
 const ClaimSteps = ({ t, steps }: { readonly t: Translate; readonly steps: readonly string[] }) => {
   const choices = CLAIM_STEPS.map((step) => ({
     value: step,
@@ -211,37 +217,80 @@ const TypeChange = ({ t, back, type }: Shared & { readonly type: ClaimTypeView }
         defaultChecked={type.attachmentRequired}
       />
       <CheckboxInput name="active" label={t('admin.claims.active')} defaultChecked={type.active} />
-      <div>
+      <div className="flex flex-wrap gap-2">
         <Button type="submit" size="sm">
           {t('admin.leaveSteps.save')}
         </Button>
+        <CancelChange label={t('admin.confirmDelete.cancel')} />
       </div>
     </form>
   </details>
 );
 
+/**
+ * "Delete" on a claim type (owner, 14 Dec 2026). The type is switched off: claims already made with
+ * it stay, nobody can ask for it again, and it moves to "Deleted" where it can be brought back.
+ */
+const TypeDelete = ({ t, back, type }: Shared & { readonly type: ClaimTypeView }): ReactNode => (
+  <ConfirmDelete
+    action={setClaimTypeActive}
+    fields={{ back, claimTypeId: type.claimTypeId, expectedVersion: String(type.version) }}
+    label={t('admin.claims.delete')}
+    title={t('admin.claims.deleteTitle')}
+    message={t('admin.claims.deleteHint')}
+    confirm={t('admin.confirmDelete.yes')}
+    cancel={t('admin.confirmDelete.cancel')}
+  />
+);
+
+const chainOf = (t: Translate, steps: readonly string[]): ReactNode => (
+  <StepChain
+    steps={steps.map((step) => t(`admin.leaveSteps.step.${step}`))}
+    label={t('admin.flows.steps')}
+    start={t('admin.flows.employeeAsks')}
+    done={t('admin.flows.done')}
+  />
+);
+
+/** A claim type in the Approval workflows look (owner, 14 Dec 2026), with Change and Delete. */
 const TypeRow = ({
   type,
   canManage,
   ...shared
-}: Shared & { readonly type: ClaimTypeView; readonly canManage: boolean }): ReactNode => (
-  <li className="flex flex-col gap-1 border-b py-2 text-sm last:border-b-0">
-    <span className="flex flex-wrap items-center gap-2 font-medium">
-      {type.name[shared.language] || type.name.en}
-      <Chip className={`border ${KIND_SWATCH[type.kind] ?? ''}`}>
-        {shared.t(`admin.claims.kind.${type.kind}`)}
-      </Chip>
-      {type.active ? null : (
-        <Chip className="bg-muted text-muted-foreground">{shared.t('admin.claims.off')}</Chip>
-      )}
-    </span>
-    <span className="text-muted-foreground">
-      {stepsOf(shared.t, type.approvalSteps)}
-      {type.attachmentRequired ? ` · ${shared.t('admin.claims.documentRequired')}` : ''}
-    </span>
-    {canManage ? <TypeChange {...shared} type={type} /> : null}
-  </li>
-);
+}: Shared & { readonly type: ClaimTypeView; readonly canManage: boolean }): ReactNode => {
+  const { t } = shared;
+  const live = canManage && type.active;
+  return (
+    <FlowRow
+      muted={!type.active}
+      title={type.name[shared.language] || type.name.en}
+      lines={[
+        `${t(`admin.claims.kind.${type.kind}`)} · ${type.code}`,
+        ...(type.attachmentRequired ? [t('admin.claims.documentRequired')] : []),
+        ...(type.active ? [] : [t('admin.claims.deleted')]),
+      ]}
+      chain={chainOf(t, type.approvalSteps)}
+      actions={
+        !canManage ? null : type.active ? (
+          <TypeDelete {...shared} type={type} />
+        ) : (
+          <InlineAction
+            action={setClaimTypeActive}
+            back={shared.back}
+            fields={{
+              claimTypeId: type.claimTypeId,
+              expectedVersion: String(type.version),
+              active: 'on',
+            }}
+            label={t('admin.claims.bringBack')}
+            variant="outline"
+          />
+        )
+      }
+      below={live ? <TypeChange {...shared} type={type} /> : null}
+    />
+  );
+};
 
 export const ClaimTypes = ({
   types,
@@ -250,30 +299,50 @@ export const ClaimTypes = ({
 }: Shared & {
   readonly types: readonly ClaimTypeView[];
   readonly canManage: boolean;
-}): ReactNode => (
-  <Card className="flex flex-col gap-2 p-4">
-    <h2 className="text-lg font-semibold">{shared.t('admin.claims.types')}</h2>
-    <p className="text-sm text-muted-foreground">{shared.t('admin.claims.typesLead')}</p>
-    {types.length === 0 ? (
-      <p className="text-sm text-muted-foreground">{shared.t('admin.claims.noTypes')}</p>
-    ) : (
-      <ul>
-        {types.map((type) => (
-          <TypeRow key={type.claimTypeId} {...shared} type={type} canManage={canManage} />
-        ))}
-      </ul>
-    )}
-    {canManage ? (
-      <InlineAction
-        action={addUsualClaimTypes}
-        back={shared.back}
-        fields={{}}
-        label={shared.t('admin.claims.addUsual')}
-        variant="outline"
-      />
-    ) : null}
-  </Card>
-);
+}): ReactNode => {
+  const live = types.filter((type) => type.active);
+  const deleted = types.filter((type) => !type.active);
+  return (
+    <section className="flex flex-col gap-3">
+      <h2 className="text-lg font-semibold">{shared.t('admin.claims.types')}</h2>
+      {canManage ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+          <p className="text-muted-foreground">{shared.t('admin.claims.typesLead')}</p>
+          <InlineAction
+            action={addUsualClaimTypes}
+            back={shared.back}
+            fields={{}}
+            label={shared.t('admin.claims.addUsual')}
+            variant="outline"
+          />
+        </div>
+      ) : (
+        <p className="text-sm text-muted-foreground">{shared.t('admin.claims.typesLead')}</p>
+      )}
+      {live.length === 0 ? (
+        <p className="text-sm text-muted-foreground">{shared.t('admin.claims.noTypes')}</p>
+      ) : (
+        <ul className="flex flex-col gap-3">
+          {live.map((type) => (
+            <TypeRow key={type.claimTypeId} {...shared} type={type} canManage={canManage} />
+          ))}
+        </ul>
+      )}
+      {deleted.length === 0 ? null : (
+        <details className="text-sm">
+          <summary className="cursor-pointer text-muted-foreground">
+            {`${shared.t('admin.claims.deletedTypes')} (${String(deleted.length)})`}
+          </summary>
+          <ul className="mt-2 flex flex-col gap-3">
+            {deleted.map((type) => (
+              <TypeRow key={type.claimTypeId} {...shared} type={type} canManage={canManage} />
+            ))}
+          </ul>
+        </details>
+      )}
+    </section>
+  );
+};
 
 const ALL_KINDS = ['overtime', 'expense', 'remote_work'] as const;
 

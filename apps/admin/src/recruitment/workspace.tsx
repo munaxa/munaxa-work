@@ -3,7 +3,6 @@ import { Badge, EmptyState, Inline, KpiGrid, StatCard } from '@munaxa/ui';
 import type { RequisitionView, VacancyView } from '@work/recruitment/contracts';
 
 import {
-  Boundaries,
   Cell,
   Clear,
   HiringSection,
@@ -229,18 +228,3 @@ export const VacanciesSection = ({
     </HiringSection>
   );
 };
-
-/** What this workspace does not do, said rather than left as an absence. */
-const WORKSPACE_BOUNDARIES = [
-  'recruitment.label.boundaryWrites',
-  'recruitment.label.boundaryPerson',
-  'recruitment.label.boundaryCompensation',
-  'recruitment.label.boundaryPortal',
-  'recruitment.label.boundaryDocuments',
-  'recruitment.label.boundaryOrganization',
-  'admin.notice.readOnly',
-] as const;
-
-export const WorkspaceBoundaries = ({ t }: HiringProps): ReactNode => (
-  <Boundaries t={t} keys={WORKSPACE_BOUNDARIES} />
-);

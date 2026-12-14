@@ -62,3 +62,20 @@ export const addUsualClaimTypes = async (form: FormData): Promise<void> => {
   const outcome = await apiSend('POST', '/leave/claim-types/usual', {});
   return finish(outcome, backOf(form), 'admin.result.claimTypesAdded');
 };
+
+/**
+ * "Delete" on a claim type, and "Bring back" on a deleted one (owner, 14 Dec 2026): the type is
+ * switched off or on again. Claims already made with it stay as they are.
+ */
+export const setClaimTypeActive = async (form: FormData): Promise<void> => {
+  const active = flag(form, 'active');
+  const outcome = await apiSend('PATCH', `/leave/claim-types/${segment(form, 'claimTypeId')}`, {
+    active,
+    expectedVersion: optionalNumber(form, 'expectedVersion') ?? 0,
+  });
+  return finish(
+    outcome,
+    backOf(form),
+    active ? 'admin.result.claimTypeBack' : 'admin.result.claimTypeDeleted',
+  );
+};

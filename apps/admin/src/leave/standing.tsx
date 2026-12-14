@@ -2,7 +2,6 @@ import type { ReactNode } from 'react';
 import type { LeaveBalanceView, LeaveTypeView, ProjectedBalanceView } from '@work/leave/contracts';
 
 import {
-  Boundaries,
   Cell,
   Clear,
   Duration,
@@ -322,17 +321,3 @@ export const ProjectionSection = ({
     </LeaveSection>
   );
 };
-
-/** What the standing does not do. */
-const STANDING_BOUNDARIES = [
-  'leave.notice.minutesAsPublished',
-  'leave.notice.asOfNotPublished',
-  'leave.label.noMoney',
-  'leave.label.noEmploymentStatus',
-  'leave.notice.recalculationIsApi',
-  'admin.notice.readOnly',
-] as const;
-
-export const StandingBoundaries = ({ t }: LeaveProps): ReactNode => (
-  <Boundaries t={t} keys={STANDING_BOUNDARIES} />
-);

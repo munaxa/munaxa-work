@@ -101,6 +101,8 @@ export const SCREEN_PERMISSIONS: Readonly<Record<string, string | readonly strin
     'organization.legal-entity.manage',
     'organization.position.manage',
     'organization.calendar.manage',
+    // Owner, 14 Dec 2026: Work sites (clock-in areas) moved here from Attendance.
+    'attendance.policy.manage',
   ],
   // Settings > Approval workflows (owner, 13 Dec 2026): every approval and its steps, with
   // approvers' stand-ins as a tab, so whoever keeps either sees the page.
@@ -253,7 +255,7 @@ export const PAGE_BUTTONS: readonly NavigationDestination[] = [
   screen('attendanceDays', '/attendance?view=days'),
   screen('attendanceCorrections', '/attendance?view=corrections'),
   screen('attendanceRota', '/attendance?view=setup'),
-  screen('workSites', '/attendance/work-sites', { setup: true }),
+  screen('workSites', '/organization?view=sites', { setup: true }),
   screen('payRuns', '/payroll?view=runs'),
   screen('payPeriods', '/payroll?view=periods'),
   screen('leaveBalances', '/leave/balances'),

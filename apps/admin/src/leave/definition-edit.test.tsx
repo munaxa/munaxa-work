@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { LeavePolicyView, LeaveTypeView } from '@work/leave/contracts';
 
 import { translator, type Language } from '../shell/locale';
-import { LimitsChange, TypeChange } from './definition-edit';
+import { LimitsChange, TypeChange, TypeDelete } from './definition-edit';
 import { capShown, documentRuleFrom, documentRuleOf, limitsFrom } from './revise-values';
 
 /**
@@ -140,5 +140,31 @@ describe('revise values', () => {
     expect(documentRuleFrom(formOf({ document: 'nonsense' }))).toBe('none');
     expect(capShown(RULE.limits, 'perRequest', 'days')).toBe('10');
     expect(capShown(undefined, 'perYear', 'hours')).toBe('');
+  });
+});
+
+describe('deleting a leave type (owner, 14 Dec 2026)', () => {
+  const draw = (type: LeaveTypeView, canChange: boolean): string =>
+    renderToStaticMarkup(
+      <TypeDelete
+        t={translator('en')}
+        language="en"
+        back="/settings/leave"
+        type={type}
+        canChange={canChange}
+      />,
+    );
+
+  it('asks once more, saying requests already made stay, and sends the version it saw', () => {
+    const markup = draw(SICK, true);
+    expect(markup).toContain('Delete this leave type');
+    expect(markup).toContain('Requests and balances already made with it stay');
+    expect(markup).toContain(`value="${SICK.leaveTypeId}"`);
+    expect(markup).toContain('name="expectedVersion" value="2"');
+  });
+
+  it('is not there for somebody who may not change leave types, or for a deleted one', () => {
+    expect(draw(SICK, false)).toBe('');
+    expect(draw({ ...SICK, status: 'superseded' }, true)).toBe('');
   });
 });

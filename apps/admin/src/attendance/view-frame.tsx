@@ -4,11 +4,12 @@ import type { AttendanceDashboardView } from '@work/attendance/contracts';
 import { FilterSelect } from '../people/filter-select';
 import type { JobPerson } from '../shell/choices';
 import { PageNumbers, type PagePosition } from '../shell/page-numbers';
+import { StatBoard, type StatFigure } from '../shell/stat-board';
 import { UiIcon, type UiIconName } from '../shell/ui-icons';
 
 import type { AttendanceProps } from './frame';
 import type { Language } from './locale';
-import { overviewHref, TileLink, type TileSpec } from './overview-tiles';
+import { overviewHref, type TileSpec } from './overview-tiles';
 
 /**
  * The parts every Attendance view shares (owner, 10 Dec 2026: "all button pages under attendance
@@ -120,7 +121,10 @@ const summarySpecs = (
   ];
 };
 
-/** Today's counts as the same tiles on every view but the Overview, each opening its people. */
+/**
+ * Today's counts on every view but the Overview, as the site's figures (owner, 14 Dec 2026): the
+ * open exceptions on the big card, today's four counts as white rectangles opening their people.
+ */
 export const SummaryTiles = ({
   t,
   language,
@@ -133,14 +137,34 @@ export const SummaryTiles = ({
 }): ReactNode => {
   if (dashboard === undefined) return null;
   const specs = summarySpecs(t, language, dashboard, today);
+  const figure = (key: string): StatFigure | undefined => {
+    const spec = specs.find((each) => each.key === key);
+    return spec === undefined
+      ? undefined
+      : { key: spec.key, label: spec.label, value: spec.value, href: spec.href };
+  };
+  const exceptions = specs.find((each) => each.key === 'open');
+  const stale = dashboard.awaitingRecalculation;
   return (
-    <ul className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">
-      {specs.map((spec) => (
-        <li key={spec.key}>
-          <TileLink spec={spec} href={spec.href} open={false} />
-        </li>
-      ))}
-    </ul>
+    <StatBoard
+      lead={{
+        key: 'open',
+        label: exceptions?.label ?? '',
+        value: dashboard.openExceptions,
+        ...(stale > 0
+          ? {
+              hint: t('admin.attendanceOverview.staleHint').replace('{count}', String(stale)),
+            }
+          : {}),
+        action: {
+          label: t('admin.attendanceOverview.review'),
+          href: viewHref('exceptions', language, {}, 1),
+        },
+      }}
+      figures={['expected', 'atWork', 'late', 'absent']
+        .map(figure)
+        .filter((each): each is StatFigure => each !== undefined)}
+    />
   );
 };
 

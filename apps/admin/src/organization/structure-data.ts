@@ -35,7 +35,13 @@ interface Paged<TItem> {
 const itemsOf = <TItem>(answer: Paged<TItem> | readonly TItem[] | undefined): readonly TItem[] =>
   answer === undefined ? [] : Array.isArray(answer) ? answer : (answer as Paged<TItem>).items;
 
-const everyEmployment = async (asOf: string | undefined): Promise<readonly EmploymentView[]> => {
+interface Employments {
+  readonly items: readonly EmploymentView[];
+  /** Every employment was read: none failed, none past the pages read. */
+  readonly complete: boolean;
+}
+
+const everyEmployment = async (asOf: string | undefined): Promise<Employments> => {
   const dated = asOf === undefined ? '' : `&asOf=${encodeURIComponent(asOf)}`;
   const first = await apiRead<Paged<EmploymentView>>(
     `/employments?page=1&size=${PAGE_SIZE}${dated}`,
@@ -47,7 +53,12 @@ const everyEmployment = async (asOf: string | undefined): Promise<readonly Emplo
       apiRead<Paged<EmploymentView>>(`/employments?page=${index + 2}&size=${PAGE_SIZE}${dated}`),
     ),
   );
-  return [first, ...rest].flatMap((page) => itemsOf(page)).filter((one) => one.status !== 'ended');
+  const read = [first, ...rest];
+  const all = read.flatMap((page) => itemsOf(page));
+  return {
+    items: all.filter((one) => one.status !== 'ended'),
+    complete: first?.total !== undefined && !read.includes(undefined) && all.length >= first.total,
+  };
 };
 
 /** Every unit of the tree, depth first, with its parent. */
@@ -89,6 +100,11 @@ export interface CompanyStructure {
   readonly settings: TenantSettingsView | undefined;
   readonly positions: readonly PositionView[];
   readonly employments: readonly EmploymentView[];
+  /**
+   * Whether every employment was read. When not (a failed read, no right to read them, or more than
+   * the pages read), nothing may be called unused, so the page offers no Delete (review L-3).
+   */
+  readonly employmentsComplete: boolean;
   readonly facts: ReadonlyMap<string, UnitFacts>;
 }
 
@@ -138,9 +154,19 @@ export const factsOf = (
   };
 };
 
+/** A deleted item is closed, never erased (owner, 14 Dec 2026): the pages leave it out. */
+const open = <TItem extends { readonly status: string }>(
+  items: readonly TItem[],
+): readonly TItem[] => items.filter((one) => one.status !== 'closed');
+
+const openNodes = (nodes: readonly OrganizationTreeNode[]): readonly OrganizationTreeNode[] =>
+  nodes
+    .filter((one) => one.unit.status !== 'closed')
+    .map((one) => ({ ...one, children: openNodes(one.children) }));
+
 export const loadStructure = async (asOf?: string): Promise<CompanyStructure> => {
   const query = asOf === undefined ? '' : `?asOf=${encodeURIComponent(asOf)}`;
-  const [tree, unitTypes, legalEntities, settings, positions, employments] = await Promise.all([
+  const [tree, unitTypes, legalEntities, settings, positions, everyone] = await Promise.all([
     apiRead<OrganizationTree>(`/organization/hierarchy${query}`),
     apiRead<readonly OrganizationUnitTypeView[]>('/organization/unit-types'),
     apiRead<readonly LegalEntityView[]>('/organization/legal-entities'),
@@ -148,7 +174,9 @@ export const loadStructure = async (asOf?: string): Promise<CompanyStructure> =>
     apiRead<Paged<PositionView>>(`/organization/positions?page=1&size=${PAGE_SIZE}`),
     everyEmployment(asOf),
   ]);
-  const units = flatten(tree?.roots ?? []);
+  const employments = everyone.items;
+  const openTree = tree === undefined ? undefined : { ...tree, roots: openNodes(tree.roots) };
+  const units = flatten(openTree?.roots ?? []);
   const postures = await Promise.all(
     units.map((one) =>
       apiRead<readonly EstablishmentPostureView[]>(
@@ -166,13 +194,14 @@ export const loadStructure = async (asOf?: string): Promise<CompanyStructure> =>
     ]),
   );
   return {
-    tree,
+    tree: openTree,
     units,
-    unitTypes: unitTypes ?? [],
-    legalEntities: legalEntities ?? [],
+    unitTypes: open(unitTypes ?? []),
+    legalEntities: open(legalEntities ?? []),
     settings,
-    positions: itemsOf(positions),
+    positions: open(itemsOf(positions)),
     employments,
+    employmentsComplete: everyone.complete,
     facts,
   };
 };

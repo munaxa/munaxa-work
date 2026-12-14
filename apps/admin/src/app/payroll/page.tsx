@@ -14,12 +14,7 @@ import {
   type Translate,
 } from '../../payroll/locale';
 import type { PayrollPeriodView } from '@work/payroll/contracts';
-import {
-  PayrollOverview,
-  RunsSection,
-  WorkspaceBoundaries,
-  answeredNothing,
-} from '../../payroll/workspace';
+import { PayrollOverview, RunsSection, answeredNothing } from '../../payroll/workspace';
 import { PeriodsSection } from '../../payroll/configuration';
 import { RunPayrollSection } from '../../payroll/controls';
 import { legalEntityChoices, type PayrollSetup } from '../../payroll/setup-forms';
@@ -335,7 +330,6 @@ const PayrollPage = async ({ searchParams }: PageProps): Promise<ReactNode> => {
             {...{ chosen, recent }}
           />
         )}
-        <WorkspaceBoundaries t={t} />
       </Page>
     </div>
   );

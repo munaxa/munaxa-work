@@ -12,6 +12,7 @@ import { instantOf, leaveYearFor, type LeaveYear } from '../domain/leave-year.js
 import { accept, refuse, type LeaveResult } from '../domain/leave-rejection.js';
 import { permits, type RequestFacts } from '../domain/eligibility.js';
 import { resolvePolicy, ruleSatisfiedBy } from './policy-resolution.js';
+import { openTypeThen } from './retired-type.js';
 import { noWorkingCalendar, withWorkingCalendar } from './working-calendar-fallback.js';
 import type { LeavePolicyState } from '../domain/leave-policy.js';
 import type { EmploymentForLeave, WorkingDays } from './leave-ports.js';
@@ -74,11 +75,13 @@ export const planRequest = async (
     return refuse('employment_not_in_force');
   }
 
-  const resolved = await resolvePolicy(transaction, dependencies, {
-    employment,
-    leaveTypeId: input.leaveTypeId,
-    onDate: input.fromDate,
-  });
+  const resolved = await openTypeThen(transaction, dependencies, input, () =>
+    resolvePolicy(transaction, dependencies, {
+      employment,
+      leaveTypeId: input.leaveTypeId,
+      onDate: input.fromDate,
+    }),
+  );
 
   if (!resolved.ok) return resolved;
 

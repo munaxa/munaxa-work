@@ -3,7 +3,6 @@ import { KpiGrid, StatCard } from '@munaxa/ui';
 import type { LeaveBalanceView, LeaveDashboardView, LeaveRequestView } from '@work/leave/contracts';
 
 import {
-  Boundaries,
   Cell,
   Clear,
   Duration,
@@ -373,18 +372,3 @@ export const ReconciliationSection = ({
     </LeaveSection>
   );
 };
-
-/** What the register does not do, said rather than left as an absence. */
-const REGISTER_BOUNDARIES = [
-  'leave.label.noMoney',
-  'leave.label.noAttendance',
-  'leave.label.noEmploymentStatus',
-  'leave.label.noStatutory',
-  'leave.label.noDocuments',
-  'leave.notice.identifiersNotNames',
-  'admin.notice.readOnly',
-] as const;
-
-export const RegisterBoundaries = ({ t }: LeaveProps): ReactNode => (
-  <Boundaries t={t} keys={REGISTER_BOUNDARIES} />
-);

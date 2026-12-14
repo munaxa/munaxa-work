@@ -135,7 +135,11 @@ export const createLeaveType = async (form: FormData): Promise<void> => {
  * already there are skipped; the first refusal stops the run and is what the person is shown, and
  * the types made before it stay.
  */
-export const addUsualLeaveTypes = async (form: FormData): Promise<void> => {
+export const addUsualLeaveTypes = async (form: FormData): Promise<void> =>
+  finish(await addMissingUsualLeaveTypes(), backOf(form), 'admin.result.leaveTypesAdded');
+
+/** The work behind the button, also run for a new company on its first visit (14 Dec 2026). */
+export const addMissingUsualLeaveTypes = async (): Promise<WriteOutcome> => {
   const existing = await apiRead<{ readonly items: readonly LeaveTypeView[] }>('/leave/types');
   let outcome: WriteOutcome = { kind: 'ok', value: undefined };
 
@@ -154,6 +158,5 @@ export const addUsualLeaveTypes = async (form: FormData): Promise<void> => {
     });
     if (outcome.kind !== 'ok') break;
   }
-
-  return finish(outcome, backOf(form), 'admin.result.leaveTypesAdded');
+  return outcome;
 };

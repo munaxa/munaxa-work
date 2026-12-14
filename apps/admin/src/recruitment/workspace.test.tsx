@@ -8,7 +8,6 @@ import {
   NothingReadable,
   RequisitionsSection,
   VacanciesSection,
-  WorkspaceBoundaries,
   answeredNothing,
 } from './workspace';
 import { ApplicationsSection, CandidatesSection, PipelineSection } from './pipeline';
@@ -39,7 +38,6 @@ const workspace = (
     html(<PipelineSection t={t} language={language} pipelines={hiring.pipelines} />),
     html(<ApplicationsSection t={t} language={language} applications={hiring.applications} />),
     html(<CandidatesSection t={t} language={language} candidates={hiring.candidates} />),
-    html(<WorkspaceBoundaries t={t} />),
   ].join('\n');
 
 describe('the hiring workspace', () => {

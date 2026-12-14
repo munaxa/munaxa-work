@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Button } from '@munaxa/ui';
 
+import { ConfirmDelete } from '../shell/confirm-delete';
 import type { Translate } from '../shell/locale';
 import type { Flow } from './flows';
 import { setStepTimeLimit } from './time-limit-actions';
@@ -103,13 +104,17 @@ export const TimeLimitSide = ({
       </p>
       {canSet ? <LimitForm t={t} back={back} subject={subject} hours={hours} /> : null}
       {canSet && hours !== undefined ? (
-        <form action={setStepTimeLimit}>
-          <Hidden back={back} subject={subject} />
-          <input type="hidden" name="remove" value="1" />
-          <button type="submit" className="text-xs text-muted-foreground hover:underline">
-            {t('admin.flows.timeLimit.remove')}
-          </button>
-        </form>
+        <div>
+          <ConfirmDelete
+            action={setStepTimeLimit}
+            fields={{ back, subjectKind: subject.kind, subjectId: subject.id, remove: '1' }}
+            label={t('admin.flows.timeLimit.remove')}
+            title={t('admin.confirmDelete.timeLimitTitle')}
+            message={t('admin.confirmDelete.timeLimitMessage')}
+            confirm={t('admin.confirmDelete.yes')}
+            cancel={t('admin.confirmDelete.cancel')}
+          />
+        </div>
       ) : null}
       <p className="text-xs text-muted-foreground">{t('admin.flows.timeLimit.note')}</p>
     </section>

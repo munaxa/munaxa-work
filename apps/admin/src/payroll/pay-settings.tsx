@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 
+import { SideMenu, SideMenuGroup, SideMenuRow } from '../shell/side-menu';
 import type { Choice } from '../shell/form-kit';
 import type { SessionProfile } from '../shell/session-profile';
 
@@ -78,38 +79,20 @@ const PayMenu = ({
   readonly language: Language;
   readonly current: PayPart | undefined;
 }): ReactNode => (
-  <nav aria-label={t('admin.paySettings.menu')} className="flex flex-col gap-4">
-    <a
-      href={partHref(language)}
-      aria-current={current === undefined ? 'page' : undefined}
-      className={`rounded-lg px-3 py-2 text-sm font-semibold ${
-        current === undefined ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'
-      }`}
-    >
+  <SideMenu label={t('admin.paySettings.menu')}>
+    <SideMenuRow href={partHref(language)} current={current === undefined}>
       {t('admin.paySettings.overview')}
-    </a>
+    </SideMenuRow>
     {GROUPS.map((group) => (
-      <div key={group.key} className="flex flex-col gap-1">
-        <span className="px-3 text-xs font-bold tracking-wide text-muted-foreground uppercase">
-          {t(`admin.paySettings.group.${group.key}`)}
-        </span>
+      <SideMenuGroup key={group.key} title={t(`admin.paySettings.group.${group.key}`)}>
         {group.parts.map((part) => (
-          <a
-            key={part}
-            href={partHref(language, part)}
-            aria-current={part === current ? 'page' : undefined}
-            className={`rounded-lg px-3 py-2 text-sm ${
-              part === current
-                ? 'bg-primary font-semibold text-primary-foreground'
-                : 'text-foreground hover:bg-muted'
-            }`}
-          >
+          <SideMenuRow key={part} href={partHref(language, part)} current={part === current}>
             {t(`admin.paySettings.part.${part}.title`)}
-          </a>
+          </SideMenuRow>
         ))}
-      </div>
+      </SideMenuGroup>
     ))}
-  </nav>
+  </SideMenu>
 );
 
 /** What a card says is set now, from what the page already read. */

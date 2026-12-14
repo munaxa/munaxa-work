@@ -52,12 +52,9 @@ export const ViewTabs = ({
   t,
   language,
   current,
-  workSites = false,
 }: AttendanceProps & {
   readonly language: Language;
-  readonly current: View | 'workSites';
-  /** Whether the reader may open Clock-in areas (`attendance.policy.manage`). */
-  readonly workSites?: boolean;
+  readonly current: View;
 }): ReactNode => (
   <nav aria-label={t('admin.attendanceView.views')}>
     <ul className="flex flex-wrap gap-2">
@@ -72,17 +69,6 @@ export const ViewTabs = ({
           </a>
         </li>
       ))}
-      {workSites ? (
-        <li>
-          <a
-            href={`/attendance/work-sites?lang=${language}`}
-            aria-current={current === 'workSites' ? 'page' : undefined}
-            className={`${BUTTON} ${current === 'workSites' ? ON : OFF}`}
-          >
-            {t('admin.nav.workSites')}
-          </a>
-        </li>
-      ) : null}
     </ul>
   </nav>
 );

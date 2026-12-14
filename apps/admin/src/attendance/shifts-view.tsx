@@ -2,13 +2,14 @@ import type { ReactNode } from 'react';
 import type { ShiftView } from '@work/attendance/contracts';
 
 import type { JobPerson } from '../shell/choices';
+import { StatRow } from '../shell/stat-board';
 import { UiIcon } from '../shell/ui-icons';
 
 import type { AttendanceRegister } from './api';
 import { minutes, wallClock } from './exact';
 import { Isolated, type AttendanceProps } from './frame';
 import { nameIn, type Language } from './locale';
-import { TileLink, type TileSpec } from './overview-tiles';
+import type { TileSpec } from './overview-tiles';
 import { RotaPart } from './rota-view';
 import {
   pageOf,
@@ -87,13 +88,14 @@ const SetupTiles = ({
     },
   ];
   return (
-    <ul className="grid grid-cols-2 gap-4 xl:grid-cols-4">
-      {specs.map((spec) => (
-        <li key={spec.key}>
-          <TileLink spec={spec} href={spec.href} open={false} />
-        </li>
-      ))}
-    </ul>
+    <StatRow
+      figures={specs.map((spec) => ({
+        key: spec.key,
+        label: spec.label,
+        value: spec.value,
+        href: spec.href,
+      }))}
+    />
   );
 };
 

@@ -56,3 +56,14 @@ export const reviseLeaveLimits = async (form: FormData): Promise<void> => {
   );
   return finish(outcome, backOf(form), 'admin.result.leaveLimitsChanged');
 };
+
+/**
+ * "Delete" on a leave type (owner, 14 Dec 2026). Leave retires it: requests and balances already
+ * made with it stay, and nobody can ask for it again.
+ */
+export const deleteLeaveType = async (form: FormData): Promise<void> => {
+  const outcome = await apiSend('POST', `/leave/types/${segment(form, 'leaveTypeId')}/retirement`, {
+    expectedVersion: optionalNumber(form, 'expectedVersion') ?? 0,
+  });
+  return finish(outcome, backOf(form), 'admin.result.leaveTypeDeleted');
+};

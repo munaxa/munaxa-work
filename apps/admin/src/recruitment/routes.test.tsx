@@ -77,10 +77,13 @@ const refuseEverything = (): void => {
   vi.stubGlobal('fetch', () => Promise.resolve(new Response('', { status: 403 })));
 };
 
-const workspace = async (lang?: string): Promise<string> =>
+const workspace = async (lang?: string, view?: string): Promise<string> =>
   renderToStaticMarkup(
     (await hiringPage({
-      searchParams: Promise.resolve(lang === undefined ? {} : { lang }),
+      searchParams: Promise.resolve({
+        ...(lang === undefined ? {} : { lang }),
+        ...(view === undefined ? {} : { view }),
+      }),
     })) as ReactNode,
   );
 
@@ -105,17 +108,18 @@ afterEach(() => {
 });
 
 describe('the hiring workspace route', () => {
-  it('puts the totals, the requisitions, the pipeline and the applications on one page', async () => {
+  it('shows the server totals on the tabs, the requests, and the pipeline board (14 Dec 2026)', async () => {
     answerEverything();
 
-    const markup = await workspace();
+    const jobs = await workspace();
+    expect(jobs).toContain('412');
+    expect(jobs).toContain(en('admin.hiring.board.waiting'));
+    expect(jobs).toContain('dir="ltr"');
 
-    expect(markup).toContain('REQ-000417');
-    expect(markup).toContain('APP-009913');
-    expect(markup).toContain('412');
-    expect(markup).toContain('176');
-    expect(markup).toContain(en('recruitment.label.pipeline'));
-    expect(markup).toContain('dir="ltr"');
+    expect(await workspace(undefined, 'requests')).toContain('REQ-000417');
+    const pipeline = await workspace(undefined, 'pipeline');
+    expect(pipeline).toContain('Layla Haddad');
+    expect(pipeline).toContain('176');
   });
 
   it('renders right to left in Arabic', async () => {
@@ -165,10 +169,10 @@ describe('the hiring workspace route', () => {
       );
     });
 
-    const markup = await workspace();
+    const markup = await workspace(undefined, 'candidates');
 
     expect(markup).toContain(en('admin.notice.sectionWithheld'));
-    expect(markup).toContain('REQ-000417');
+    expect(await workspace(undefined, 'requests')).toContain('REQ-000417');
     expect(markup).not.toContain(en('recruitment.label.nothingReadable'));
   });
 });

@@ -13,11 +13,11 @@ import {
 } from '../shell/form-kit';
 import type { Language, Translate } from '../shell/locale';
 import { today } from '../shell/page-context';
+import { FlowRow, StepChain } from '../shell/step-chain';
 
 import { assignPolicyToCompany, defineLeavePolicy, publishLeaveDefinition } from './actions';
 import { PolicySteps, StepFields } from './approval-steps';
-import { ColorChip } from './palette';
-import { LimitsChange, TypeChange } from './definition-edit';
+import { LimitsChange, TypeChange, TypeDelete } from './definition-edit';
 import { addUsualLeaveTypes, createLeaveType } from './type-actions';
 import { DOCUMENT_RULES, UNITS } from './type-values';
 
@@ -39,6 +39,22 @@ interface Props {
 const nameIn = (name: { readonly en: string; readonly ar: string }, language: Language): string =>
   name[language] || name[language === 'ar' ? 'en' : 'ar'];
 
+const stepsOfType = (
+  t: Translate,
+  type: LeaveTypeView,
+  rules: readonly LeavePolicyView[],
+): readonly string[] => {
+  const rule = rules.find(
+    (one) => one.leaveTypeId === type.leaveTypeId && one.status === 'published',
+  );
+  if (rule === undefined) return [];
+  const steps = rule.approvalSteps ?? [];
+  return steps.length === 0
+    ? [t('admin.flows.anyApprover').replace('{count}', String(rule.approvalsRequired))]
+    : steps.map((step) => t(`admin.leaveSteps.step.${step}`));
+};
+
+/** A leave type in the Approval workflows look (owner, 14 Dec 2026), with Change and Delete. */
 const TypeRow = ({
   t,
   language,
@@ -53,37 +69,35 @@ const TypeRow = ({
   readonly canPublish: boolean;
   readonly canChange: boolean;
 }): ReactNode => (
-  <li
-    className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border bg-card p-3 text-sm ${
-      type.status === 'published' ? 'border-s-4 border-s-emerald-500' : 'border-s-4 border-s-border'
-    }`}
-  >
-    <span className="flex flex-wrap items-center gap-2">
-      <ColorChip label={nameIn(type.name, language)} seed={type.code} />
-      <span className="text-xs text-muted-foreground">{type.code}</span>
-      <span
-        className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
-          type.status === 'published'
-            ? 'bg-emerald-100 text-emerald-800'
-            : 'bg-muted text-muted-foreground'
-        }`}
-      >
-        {t(`admin.value.definition.${type.status}`)}
-      </span>
-      <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
-        {t(`admin.leaveSetup.counted.${type.unit === 'hours' ? 'hours' : 'days'}`)}
-      </span>
-    </span>
-    {canPublish && type.status === 'draft' ? (
-      <InlineAction
-        action={publishLeaveDefinition}
-        back={back}
-        fields={{ kind: 'type', id: type.leaveTypeId, expectedVersion: String(type.version) }}
-        label={t('admin.leaveSetup.publish')}
+  <FlowRow
+    title={nameIn(type.name, language)}
+    lines={[
+      `${t(`admin.leaveSetup.counted.${type.unit === 'hours' ? 'hours' : 'days'}`)} · ${type.code}`,
+      ...(type.status === 'published' ? [] : [t(`admin.value.definition.${type.status}`)]),
+    ]}
+    chain={
+      <StepChain
+        steps={stepsOfType(t, type, rules)}
+        label={t('admin.flows.steps')}
+        start={t('admin.flows.employeeAsks')}
+        done={t('admin.flows.done')}
       />
-    ) : null}
-    <TypeChange {...{ t, language, back, type, rules, canChange }} />
-  </li>
+    }
+    actions={
+      <>
+        {canPublish && type.status === 'draft' ? (
+          <InlineAction
+            action={publishLeaveDefinition}
+            back={back}
+            fields={{ kind: 'type', id: type.leaveTypeId, expectedVersion: String(type.version) }}
+            label={t('admin.leaveSetup.publish')}
+          />
+        ) : null}
+        <TypeDelete {...{ t, language, back, type, canChange }} />
+      </>
+    }
+    below={<TypeChange {...{ t, language, back, type, rules, canChange }} />}
+  />
 );
 
 export const TypesList = ({
@@ -115,17 +129,19 @@ export const TypesList = ({
         />
       </div>
     ) : null}
-    {types.length === 0 ? (
+    {types.every((type) => type.status === 'superseded') ? (
       <p className="text-sm text-muted-foreground">{t('admin.leaveSetup.noTypes')}</p>
     ) : (
-      <ul className="flex flex-col gap-2">
-        {types.map((type) => (
-          <TypeRow
-            key={type.leaveTypeId}
-            {...{ t, language, back, type, canPublish, canChange }}
-            rules={policies.filter((policy) => policy.leaveTypeId === type.leaveTypeId)}
-          />
-        ))}
+      <ul className="flex flex-col gap-3">
+        {types
+          .filter((type) => type.status !== 'superseded')
+          .map((type) => (
+            <TypeRow
+              key={type.leaveTypeId}
+              {...{ t, language, back, type, canPublish, canChange }}
+              rules={policies.filter((policy) => policy.leaveTypeId === type.leaveTypeId)}
+            />
+          ))}
       </ul>
     )}
   </Card>

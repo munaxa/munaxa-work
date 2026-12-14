@@ -12,13 +12,7 @@ import {
   type Language,
 } from '../../../../payroll/locale';
 import { Isolated, Term } from '../../../../payroll/frame';
-import {
-  ExceptionsSection,
-  RunBoundaries,
-  RunCounts,
-  RunSummary,
-  runTone,
-} from '../../../../payroll/run';
+import { ExceptionsSection, RunCounts, RunSummary, runTone } from '../../../../payroll/run';
 import { ResultsSection } from '../../../../payroll/results';
 import { ReviewSection } from '../../../../payroll/review';
 import { RunActions } from '../../../../payroll/controls';
@@ -139,8 +133,6 @@ const PayrollRunPage = async ({ params, searchParams }: PageProps): Promise<Reac
           <AccountingSection t={t} accounting={detail.accounting} />
           <PaymentsSection t={t} payments={detail.payments} />
         </Stack>
-
-        <RunBoundaries t={t} />
       </Page>
     </div>
   );

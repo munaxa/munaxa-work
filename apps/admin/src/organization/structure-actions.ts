@@ -45,3 +45,50 @@ export const budgetPosition = async (form: FormData): Promise<void> => {
     'admin.org.positionBudgeted',
   );
 };
+
+/**
+ * Delete in Settings > Company structure (owner, 14 Dec 2026). Organization never erases: a
+ * department is closed, a position or a level retired and a legal entity closed, from now. The page
+ * offers it only when nothing uses the item any more; the API checks the permission.
+ */
+const endNow = (): string => new Date().toISOString();
+
+export const deleteUnit = async (form: FormData): Promise<void> =>
+  finish(
+    await apiSend('PATCH', `/organization/units/${segment(form, 'unitId')}/status`, {
+      status: 'closed',
+      effectiveAt: endNow(),
+      expectedVersion: optionalNumber(form, 'expectedVersion') ?? 0,
+    }),
+    backOf(form),
+    'admin.org.deleted.unit',
+  );
+
+export const deletePosition = async (form: FormData): Promise<void> =>
+  finish(
+    await apiSend('PATCH', `/organization/positions/${segment(form, 'positionId')}/retire`, {
+      effectiveTo: endNow(),
+      expectedVersion: optionalNumber(form, 'expectedVersion') ?? 0,
+    }),
+    backOf(form),
+    'admin.org.deleted.position',
+  );
+
+export const deleteLevel = async (form: FormData): Promise<void> =>
+  finish(
+    await apiSend('PATCH', `/organization/unit-types/${segment(form, 'unitTypeId')}/retire`, {
+      expectedVersion: optionalNumber(form, 'expectedVersion') ?? 0,
+    }),
+    backOf(form),
+    'admin.org.deleted.level',
+  );
+
+export const deleteLegalEntity = async (form: FormData): Promise<void> =>
+  finish(
+    await apiSend('PATCH', `/organization/legal-entities/${segment(form, 'legalEntityId')}/close`, {
+      effectiveTo: endNow(),
+      expectedVersion: optionalNumber(form, 'expectedVersion') ?? 0,
+    }),
+    backOf(form),
+    'admin.org.deleted.entity',
+  );

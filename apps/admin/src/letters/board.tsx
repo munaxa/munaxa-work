@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { PersonName } from '../shell/job-name';
 import { Card } from '@munaxa/ui';
 import type {
   IssuedLetterView,
@@ -221,7 +222,9 @@ export const IssuedTable = ({ t, language, letters, names }: BoardProps): ReactN
               <td className="px-4 py-3 tabular-nums" dir="ltr">
                 {letter.referenceNumber}
               </td>
-              <td className="px-4 py-3 font-semibold">{names.get(letter.employmentId) ?? '—'}</td>
+              <td className="px-4 py-3">
+                <PersonName name={names.get(letter.employmentId) ?? '—'} />
+              </td>
               <td className="px-4 py-3">
                 <Chip>{letterName.get(letter.letterTemplateId) ?? '—'}</Chip>
               </td>
