@@ -1,0 +1,3 @@
+# The app on each store (ADR-0101). The same ID on both: com.munaxa.work.
+package_name('com.munaxa.work') # Google Play
+app_identifier('com.munaxa.work') # App Store

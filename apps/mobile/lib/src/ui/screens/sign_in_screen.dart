@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -8,6 +9,14 @@ import '../widgets/brand.dart';
 import '../widgets/common.dart';
 import 'forgot_password_screen.dart';
 import 'setup_code_screen.dart';
+
+/// Whether "Sign in with Microsoft or Google" is offered. On iPhone the browser can only hand the
+/// sign-in back to the app through a Universal Link, which needs the Associated Domains entitlement
+/// and an apple-app-site-association file carrying the Apple Team ID (ADR-0099). Until a build sets
+/// MUNAXA_IOS_COMPANY_SIGN_IN=true with those in place, the iPhone app does not show a button that
+/// would leave the person in Safari (App Store guideline 2.1, ADR-0101). Android is unchanged.
+bool companySignInOffered() =>
+    defaultTargetPlatform != TargetPlatform.iOS || const bool.fromEnvironment('MUNAXA_IOS_COMPANY_SIGN_IN');
 
 /// The first screen: the Munaxa Work logo on the deep band, and the sign-in form on a white card.
 ///
@@ -326,7 +335,7 @@ class _PasswordFormState extends State<_PasswordForm> {
               child: Text(byNumber ? s.withEmail : s.withEmployeeNumber),
             ),
           ),
-          if (!byNumber) ...[
+          if (!byNumber && companySignInOffered()) ...[
             const SizedBox(height: 4),
             Row(
               children: [

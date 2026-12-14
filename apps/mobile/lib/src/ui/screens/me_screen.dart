@@ -16,6 +16,11 @@ const appVersion = String.fromEnvironment('MUNAXA_APP_VERSION', defaultValue: '1
 Uri deleteAccountPage(String language) =>
     Uri.parse('https://www.munaxa.com/delete-account${language == 'ar' ? '#arabic' : ''}');
 
+/// What the app collects and why (Google Play User Data policy, App Store guideline 5.1.1(i)): the
+/// same address the store listings name, the Arabic reader landing on its Arabic section.
+Uri privacyPolicyPage(String language) =>
+    Uri.parse('https://www.munaxa.com/privacy/work-app${language == 'ar' ? '#arabic' : ''}');
+
 /// Who I am here, and this phone's settings.
 class MeScreen extends StatelessWidget {
   const MeScreen({super.key});
@@ -108,6 +113,16 @@ class MeScreen extends StatelessWidget {
                 onTap: () async {
                   final opened = await launchUrl(deleteAccountPage(app.language), mode: LaunchMode.externalApplication);
                   if (!opened && context.mounted) showToast(context, s.deleteAccountUnavailable);
+                },
+              ),
+              _Link(
+                icon: Icons.privacy_tip_outlined,
+                title: s.privacyPolicy,
+                detail: s.privacyPolicyHint,
+                external: true,
+                onTap: () async {
+                  final opened = await launchUrl(privacyPolicyPage(app.language), mode: LaunchMode.externalApplication);
+                  if (!opened && context.mounted) showToast(context, s.privacyPolicyUnavailable);
                 },
               ),
             ]),

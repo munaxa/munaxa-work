@@ -1,0 +1,92 @@
+name: Mobile store check
+
+# Keeps store publishing (ADR-0101) working before the store accounts exist, with no secret:
+# the store text is complete and within the limits, the store pictures still render from the
+# real screens, and the Fastlane Android build makes a bundle signed by an upload key, here a
+# throwaway key made for this run and deleted with the runner. Uploads nothing.
+on:
+  pull_request:
+    paths:
+      - 'apps/mobile/**'
+      - 'tooling/mobile/check-store-listing.mjs'
+      - '.github/workflows/mobile-store-check.yml'
+      - '.github/workflows/mobile-store-release.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: mobile-store-check-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  FASTLANE_SKIP_UPDATE_CHECK: '1'
+  FASTLANE_HIDE_CHANGELOG: '1'
+
+jobs:
+  check:
+    name: Store text, pictures and signed bundle
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+
+      - name: The store text is complete and within the store limits
+        working-directory: .
+        run: node tooling/mobile/check-store-listing.mjs
+
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version: 3.50.1
+          channel: stable
+
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+        with:
+          ruby-version: '3.4'
+          bundler-cache: true
+          working-directory: apps/mobile
+
+      - name: Resolve dependencies
+        run: flutter pub get
+
+      - name: Store pictures
+        run: bundle exec fastlane screenshots
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: store-pictures
+          path: |
+            apps/mobile/fastlane/screenshots/
+            apps/mobile/fastlane/metadata/android/*/images/
+          retention-days: 3
+
+      - name: A throwaway upload key
+        run: |
+          umask 077
+          password="$(openssl rand -hex 16)"
+          echo "::add-mask::$password"
+          keytool -genkeypair -keystore "$RUNNER_TEMP/check.jks" -alias check -keyalg RSA -keysize 2048 \
+            -validity 1 -storepass "$password" -keypass "$password" -dname "CN=Munaxa Work store check"
+          {
+            echo "MUNAXA_ANDROID_KEYSTORE=$RUNNER_TEMP/check.jks"
+            echo "MUNAXA_ANDROID_KEYSTORE_PASSWORD=$password"
+            echo "MUNAXA_ANDROID_KEY_PASSWORD=$password"
+            echo "MUNAXA_ANDROID_KEY_ALIAS=check"
+          } >> "$GITHUB_ENV"
+
+      - name: The Fastlane Android build makes a signed bundle
+        env:
+          STORE_BUILD_NUMBER: '1'
+          STORE_TARGET: testing
+        run: bundle exec fastlane android build

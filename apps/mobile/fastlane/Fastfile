@@ -1,0 +1,255 @@
+# Munaxa Work on Google Play and the App Store (ADR-0101).
+#
+# Each lane does one step, so a person can see what ran and stop between steps:
+#
+#   bundle exec fastlane screenshots        the store pictures, English and Arabic, every size
+#   bundle exec fastlane android build      the signed app bundle (.aab), with the owner's upload key
+#   bundle exec fastlane android upload     that bundle to a Play testing track, as a draft
+#   bundle exec fastlane android listing    the Play store text, pictures, icon and feature graphic
+#   bundle exec fastlane ios build          the signed iPhone app (.ipa), for the App Store
+#   bundle exec fastlane ios upload         that app to TestFlight
+#   bundle exec fastlane ios listing        the App Store text and pictures (never submits for review)
+#
+# Nothing here holds a secret: keys and passwords come from environment variables, which the
+# "Mobile store release" workflow fills from GitHub secrets (apps/mobile/docs/store_publishing.md).
+# A lane whose key is missing stops with a message that names it, before it builds anything.
+#
+# Nothing goes live from here. A Play upload is a draft that the owner rolls out in Play Console;
+# an App Store upload reaches TestFlight, and "Submit for Review" is pressed in App Store Connect.
+
+skip_docs
+opt_out_usage
+
+APP_ROOT = File.expand_path('..', __dir__)
+APP_ID = 'com.munaxa.work'
+
+# The public Testing key (apps/mobile/docs/testing_signing.md). A store bundle signed with it would
+# be a bundle anyone could forge, so the build refuses it.
+TESTING_SHA256 = '2790292D9058BFC00243AAE5D55ED2432661C27E714A1EB76BA855F7FCB03D7F'
+
+AAB = File.join(APP_ROOT, 'build/app/outputs/bundle/release/app-release.aab')
+STORE_OUTPUT = File.join(APP_ROOT, 'build/store')
+PLAY_METADATA = File.join(APP_ROOT, 'fastlane/metadata/android')
+APP_STORE_METADATA = File.join(APP_ROOT, 'fastlane/metadata/ios')
+APP_STORE_SCREENSHOTS = File.join(APP_ROOT, 'fastlane/screenshots')
+
+# Play tracks a lane may upload to. Production is left to Play Console on purpose.
+PLAY_TRACKS = %w[internal alpha beta].freeze
+
+def required_env(name)
+  value = ENV.fetch(name, '').strip
+  UI.user_error!("#{name} is not set. See apps/mobile/docs/store_publishing.md.") if value.empty?
+  value
+end
+
+# Which Munaxa the app signs in to. "testing" is work.test.munaxa.com, for the Play closed test and
+# TestFlight while there is no production; "production" needs its hosts named.
+def target
+  case ENV.fetch('STORE_TARGET', 'testing')
+  when 'testing'
+    { work_host: 'work.test.munaxa.com', identity_issuer: 'https://id.test.munaxa.com', label: 'Testing' }
+  when 'production'
+    { work_host: required_env('MUNAXA_WORK_HOST'), identity_issuer: required_env('MUNAXA_IDENTITY_ISSUER'), label: '' }
+  else
+    UI.user_error!('STORE_TARGET must be "testing" or "production".')
+  end
+end
+
+# The store build number: higher for every upload, as both stores require. The workflow passes
+# 1000 + its run number, which stays clear of the Testing APKs' 1.0.<run> numbers.
+def build_number
+  number = required_env('STORE_BUILD_NUMBER')
+  UI.user_error!('STORE_BUILD_NUMBER must be a whole number.') unless number.match?(/\A[1-9][0-9]*\z/)
+  number
+end
+
+def version_name
+  "1.0.#{build_number}"
+end
+
+# Push settings for Android, as the Testing APK reads them: a FIREBASE_* variable when set, else
+# the committed public values in config/firebase_testing.json (mobile-testing-apk.yml).
+def firebase_defines
+  committed = JSON.parse(File.read(File.join(APP_ROOT, 'config/firebase_testing.json')))
+  %w[FIREBASE_API_KEY FIREBASE_APP_ID FIREBASE_MESSAGING_SENDER_ID FIREBASE_PROJECT_ID].to_h do |name|
+    value = ENV.fetch(name, '').strip
+    value = committed.fetch(name, '').to_s if value.empty?
+    UI.user_error!("#{name} is empty; push would be off.") if value.empty?
+    [name, value]
+  end
+end
+
+def dart_defines(settings, extra = {})
+  {
+    'MUNAXA_APP_VERSION' => version_name,
+    'MUNAXA_WORK_ORIGIN' => "https://#{settings[:work_host]}",
+    'MUNAXA_IDENTITY_ISSUER' => settings[:identity_issuer],
+    'MUNAXA_ENVIRONMENT_LABEL' => settings[:label]
+  }.merge(extra).map { |name, value| "--dart-define=#{name}=#{value}" }
+end
+
+def flutter(*args)
+  Dir.chdir(APP_ROOT) { sh('flutter', *args) }
+end
+
+lane :screenshots do
+  # The pictures are made fresh for each release and are not kept in git.
+  Dir.chdir(APP_ROOT) do
+    FileUtils.rm_rf(APP_STORE_SCREENSHOTS)
+    Dir.glob('fastlane/metadata/android/*/images/{phoneScreenshots,featureGraphic.png}').each { |path| FileUtils.rm_rf(path) }
+  end
+  flutter('test', '--tags', 'store-screenshots', '--run-skipped', 'test/store')
+  count = Dir.glob(File.join(APP_ROOT, 'fastlane/**/*.png')).count { |path| !path.end_with?('/icon.png') }
+  UI.success("#{count} store pictures written.")
+end
+
+platform :android do
+  desc 'Build the app bundle (.aab), signed with the owner\'s upload key'
+  lane :build do
+    %w[MUNAXA_ANDROID_KEYSTORE MUNAXA_ANDROID_KEYSTORE_PASSWORD MUNAXA_ANDROID_KEY_ALIAS MUNAXA_ANDROID_KEY_PASSWORD].each { |name| required_env(name) }
+    UI.user_error!('MUNAXA_ANDROID_KEYSTORE does not name a file.') unless File.file?(ENV.fetch('MUNAXA_ANDROID_KEYSTORE'))
+    settings = target
+    flutter(
+      'build', 'appbundle', '--release',
+      "--build-number=#{build_number}", "--build-name=#{version_name}",
+      "-PmunaxaWorkHost=#{settings[:work_host]}",
+      *dart_defines(settings, firebase_defines)
+    )
+
+    # Signed, and by the upload key, never by the public Testing key.
+    printed = sh('keytool', '-printcert', '-jarfile', AAB, log: false)
+    signers = printed.scan(/SHA256:\s*([0-9A-F:]{95})/i).flatten.map { |sha| sha.delete(':').upcase }.uniq
+    UI.user_error!("The bundle should have one signer, found #{signers.length}.") unless signers.length == 1
+    UI.user_error!('The bundle is signed with the public Testing key.') if signers.first == TESTING_SHA256
+    expected = ENV.fetch('MUNAXA_ANDROID_UPLOAD_SHA256', '').delete(':').upcase
+    UI.user_error!("The bundle is signed by #{signers.first}, not the upload key #{expected}.") if !expected.empty? && signers.first != expected
+
+    FileUtils.mkdir_p(STORE_OUTPUT)
+    named = File.join(STORE_OUTPUT, "munaxa-work-#{version_name}.aab")
+    FileUtils.cp(AAB, named)
+    UI.success("#{named} (upload key SHA-256 #{signers.first})")
+  end
+
+  desc 'Upload the bundle to a Play testing track as a draft'
+  lane :upload do |options|
+    track = options[:track] || ENV.fetch('PLAY_TRACK', 'internal')
+    UI.user_error!("Track must be one of #{PLAY_TRACKS.join(', ')}; production is released in Play Console.") unless PLAY_TRACKS.include?(track)
+    aab = File.join(STORE_OUTPUT, "munaxa-work-#{version_name}.aab")
+    UI.user_error!("#{aab} is missing: run the build lane first.") unless File.file?(aab)
+    upload_to_play_store(
+      package_name: APP_ID,
+      json_key_data: required_env('GOOGLE_PLAY_JSON_KEY'),
+      track: track,
+      aab: aab,
+      # A draft: the owner reads it in Play Console and presses "Start rollout". A brand-new app
+      # also only accepts drafts until its first review.
+      release_status: 'draft',
+      metadata_path: PLAY_METADATA,
+      skip_upload_metadata: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: true,
+      skip_upload_apk: true
+    )
+  end
+
+  desc 'Upload the Play store listing: text, icon, feature graphic and screenshots'
+  lane :listing do
+    pictures = Dir.glob(File.join(PLAY_METADATA, '*/images/phoneScreenshots/*.png'))
+    UI.user_error!('No store pictures: run the screenshots lane first.') if pictures.empty?
+    upload_to_play_store(
+      package_name: APP_ID,
+      json_key_data: required_env('GOOGLE_PLAY_JSON_KEY'),
+      metadata_path: PLAY_METADATA,
+      skip_upload_apk: true,
+      skip_upload_aab: true,
+      skip_upload_changelogs: true,
+      sync_image_upload: true
+    )
+  end
+end
+
+platform :ios do
+  def api_key
+    app_store_connect_api_key(
+      key_id: required_env('APP_STORE_CONNECT_KEY_ID'),
+      issuer_id: required_env('APP_STORE_CONNECT_ISSUER_ID'),
+      key_content: required_env('APP_STORE_CONNECT_KEY_P8')
+    )
+  end
+
+  desc 'Build the iPhone app (.ipa), signed for the App Store'
+  lane :build do
+    team = required_env('APPLE_TEAM_ID')
+    certificate = required_env('IOS_DISTRIBUTION_P12_BASE64')
+    password = required_env('IOS_DISTRIBUTION_P12_PASSWORD')
+    key = api_key
+
+    # A throwaway keychain on the build machine, deleted with it; the certificate goes only there.
+    setup_ci(force: true)
+    Dir.mktmpdir do |dir|
+      p12 = File.join(dir, 'distribution.p12')
+      File.binwrite(p12, Base64.decode64(certificate))
+      import_certificate(
+        certificate_path: p12,
+        certificate_password: password,
+        keychain_name: 'fastlane_tmp_keychain',
+        keychain_password: ''
+      )
+    end
+    # The App Store profile for com.munaxa.work: downloaded, or made once if there is none.
+    get_provisioning_profile(api_key: key, app_identifier: APP_ID, team_id: team)
+    profile = lane_context[SharedValues::SIGH_NAME]
+    update_code_signing_settings(
+      path: File.join(APP_ROOT, 'ios/Runner.xcodeproj'),
+      use_automatic_signing: false,
+      team_id: team,
+      targets: ['Runner'],
+      build_configurations: ['Release'],
+      code_sign_identity: 'Apple Distribution',
+      profile_name: profile,
+      bundle_identifier: APP_ID
+    )
+
+    # Push stays off on iPhone (no Firebase settings) until the Apple push key is in Firebase.
+    flutter('build', 'ios', '--release', '--no-codesign', "--build-number=#{build_number}", "--build-name=#{version_name}", *dart_defines(target))
+    build_app(
+      workspace: File.join(APP_ROOT, 'ios/Runner.xcworkspace'),
+      scheme: 'Runner',
+      configuration: 'Release',
+      export_method: 'app-store',
+      export_team_id: team,
+      export_options: { provisioningProfiles: { APP_ID => profile } },
+      output_directory: STORE_OUTPUT,
+      output_name: "munaxa-work-#{version_name}.ipa"
+    )
+  end
+
+  desc 'Upload the iPhone app to TestFlight'
+  lane :upload do
+    ipa = File.join(STORE_OUTPUT, "munaxa-work-#{version_name}.ipa")
+    UI.user_error!("#{ipa} is missing: run the build lane first.") unless File.file?(ipa)
+    upload_to_testflight(api_key: api_key, ipa: ipa, skip_waiting_for_build_processing: true)
+  end
+
+  desc 'Upload the App Store listing: text and screenshots. Never submits for review.'
+  lane :listing do
+    pictures = Dir.glob(File.join(APP_STORE_SCREENSHOTS, '*/*.png'))
+    UI.user_error!('No store pictures: run the screenshots lane first.') if pictures.empty?
+    review = {}
+    review[:demo_user] = ENV['APP_REVIEW_DEMO_USER'] unless ENV.fetch('APP_REVIEW_DEMO_USER', '').empty?
+    review[:demo_password] = ENV['APP_REVIEW_DEMO_PASSWORD'] unless ENV.fetch('APP_REVIEW_DEMO_PASSWORD', '').empty?
+    deliver(
+      api_key: api_key,
+      app_identifier: APP_ID,
+      app_version: ENV['STORE_APP_VERSION'],
+      skip_binary_upload: true,
+      metadata_path: APP_STORE_METADATA,
+      screenshots_path: APP_STORE_SCREENSHOTS,
+      overwrite_screenshots: true,
+      app_review_information: review,
+      submit_for_review: false,
+      run_precheck_before_submit: false,
+      force: true
+    )
+  end
+end

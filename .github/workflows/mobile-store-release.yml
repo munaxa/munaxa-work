@@ -1,0 +1,279 @@
+name: Mobile store release
+
+# Builds the Munaxa Work app for Google Play or the App Store with Fastlane (ADR-0101) and, when
+# asked, uploads it or the store listing. Started by hand only, from main
+# (apps/mobile/docs/store_publishing.md says which choices to pick).
+#
+# Nothing here goes live: a Play upload is a draft the owner rolls out in Play Console, an App
+# Store upload stops at TestFlight, and the listing lane never submits for review.
+#
+# The keys are secrets of the "store-publishing" environment, never in the repository. Each is
+# handed only to the step that needs it, and the Android upload key file is deleted at the end
+# of the job. Add a required reviewer to that environment and every run waits for an Approve.
+on:
+  workflow_dispatch:
+    inputs:
+      store:
+        description: Which store
+        type: choice
+        options: [google-play, app-store]
+        required: true
+      step:
+        description: 'build: make the signed app only. build-and-upload: also send it (Play: a draft on the track below; Apple: TestFlight). listing: send the store text and fresh pictures.'
+        type: choice
+        options: [build, build-and-upload, listing]
+        default: build
+      target:
+        description: Which Munaxa the app signs in to
+        type: choice
+        options: [testing, production]
+        default: testing
+      play_track:
+        description: 'Google Play only: internal testing, closed testing (alpha) or open testing (beta)'
+        type: choice
+        options: [internal, alpha, beta]
+        default: internal
+
+concurrency:
+  group: mobile-store-release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  FASTLANE_SKIP_UPDATE_CHECK: '1'
+  FASTLANE_HIDE_CHANGELOG: '1'
+
+jobs:
+  google-play:
+    name: Google Play (${{ inputs.step }})
+    if: github.ref == 'refs/heads/main' && inputs.store == 'google-play'
+    runs-on: ubuntu-latest
+    environment: store-publishing
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+
+      - name: The store text is complete and within the store limits
+        working-directory: .
+        run: node tooling/mobile/check-store-listing.mjs
+
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version: 3.50.1
+          channel: stable
+
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+        with:
+          ruby-version: '3.4'
+          bundler-cache: true
+          working-directory: apps/mobile
+
+      - name: Resolve dependencies
+        run: flutter pub get
+
+      # Higher for every upload, as Play requires, and clear of the Testing APKs' numbers.
+      - name: Build number
+        env:
+          RUN: ${{ github.run_number }}
+        run: echo "STORE_BUILD_NUMBER=$((1000 + RUN))" >> "$GITHUB_ENV"
+
+      - name: Upload key
+        if: inputs.step != 'listing'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.MUNAXA_ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::error::The secret MUNAXA_ANDROID_KEYSTORE_BASE64 is missing (apps/mobile/docs/store_publishing.md)." && exit 1
+          fi
+          umask 077
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          echo "MUNAXA_ANDROID_KEYSTORE=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
+
+      - name: Build the app bundle
+        if: inputs.step != 'listing'
+        env:
+          STORE_TARGET: ${{ inputs.target }}
+          MUNAXA_WORK_HOST: ${{ vars.MUNAXA_WORK_PRODUCTION_HOST }}
+          MUNAXA_IDENTITY_ISSUER: ${{ vars.MUNAXA_IDENTITY_PRODUCTION_ISSUER }}
+          MUNAXA_ANDROID_UPLOAD_SHA256: ${{ vars.MUNAXA_ANDROID_UPLOAD_SHA256 }}
+          MUNAXA_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.MUNAXA_ANDROID_KEYSTORE_PASSWORD }}
+          MUNAXA_ANDROID_KEY_ALIAS: ${{ secrets.MUNAXA_ANDROID_KEY_ALIAS }}
+          MUNAXA_ANDROID_KEY_PASSWORD: ${{ secrets.MUNAXA_ANDROID_KEY_PASSWORD }}
+          FIREBASE_API_KEY: ${{ vars.WORK_FIREBASE_API_KEY }}
+          FIREBASE_APP_ID: ${{ vars.WORK_FIREBASE_APP_ID }}
+          FIREBASE_MESSAGING_SENDER_ID: ${{ vars.WORK_FIREBASE_MESSAGING_SENDER_ID }}
+          FIREBASE_PROJECT_ID: ${{ vars.WORK_FIREBASE_PROJECT_ID }}
+        run: bundle exec fastlane android build
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: inputs.step != 'listing'
+        with:
+          name: munaxa-work-play-bundle
+          path: apps/mobile/build/store/*.aab
+          retention-days: 7
+          if-no-files-found: error
+
+      - name: Upload to Google Play as a draft
+        if: inputs.step == 'build-and-upload'
+        env:
+          GOOGLE_PLAY_JSON_KEY: ${{ secrets.GOOGLE_PLAY_JSON_KEY }}
+          PLAY_TRACK: ${{ inputs.play_track }}
+        run: bundle exec fastlane android upload
+
+      - name: Store pictures
+        if: inputs.step == 'listing'
+        run: bundle exec fastlane screenshots
+
+      - name: Upload the store listing
+        if: inputs.step == 'listing'
+        env:
+          GOOGLE_PLAY_JSON_KEY: ${{ secrets.GOOGLE_PLAY_JSON_KEY }}
+        run: bundle exec fastlane android listing
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: inputs.step == 'listing'
+        with:
+          name: play-store-pictures
+          path: apps/mobile/fastlane/metadata/android/*/images/
+          retention-days: 7
+
+      - name: Remove the upload key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/upload.jks"
+
+  app-store-build:
+    name: App Store (${{ inputs.step }})
+    if: github.ref == 'refs/heads/main' && inputs.store == 'app-store' && inputs.step != 'listing'
+    # The Intel macOS 15 pool and its newest Xcode 26, as mobile-testing-iphone.yml (ADR-0099).
+    runs-on: macos-15-intel
+    environment: store-publishing
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+
+      - name: Xcode 26
+        run: |
+          xcode="$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
+          if [ -z "$xcode" ]; then echo "::error::No Xcode 26 on this runner." && exit 1; fi
+          sudo xcode-select -s "$xcode/Contents/Developer"
+          xcodebuild -version
+
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version: 3.50.1
+          channel: stable
+
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+        with:
+          ruby-version: '3.4'
+          bundler-cache: true
+          working-directory: apps/mobile
+
+      - name: Resolve dependencies
+        run: flutter pub get
+
+      - name: Build number
+        env:
+          RUN: ${{ github.run_number }}
+        run: echo "STORE_BUILD_NUMBER=$((1000 + RUN))" >> "$GITHUB_ENV"
+
+      - name: Build the iPhone app
+        env:
+          STORE_TARGET: ${{ inputs.target }}
+          MUNAXA_WORK_HOST: ${{ vars.MUNAXA_WORK_PRODUCTION_HOST }}
+          MUNAXA_IDENTITY_ISSUER: ${{ vars.MUNAXA_IDENTITY_PRODUCTION_ISSUER }}
+          APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_KEY_P8: ${{ secrets.APP_STORE_CONNECT_KEY_P8 }}
+          IOS_DISTRIBUTION_P12_BASE64: ${{ secrets.IOS_DISTRIBUTION_P12_BASE64 }}
+          IOS_DISTRIBUTION_P12_PASSWORD: ${{ secrets.IOS_DISTRIBUTION_P12_PASSWORD }}
+        run: bundle exec fastlane ios build
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: munaxa-work-app-store-ipa
+          path: apps/mobile/build/store/*.ipa
+          retention-days: 7
+          if-no-files-found: error
+
+      - name: Upload to TestFlight
+        if: inputs.step == 'build-and-upload'
+        env:
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_KEY_P8: ${{ secrets.APP_STORE_CONNECT_KEY_P8 }}
+        run: bundle exec fastlane ios upload
+
+  app-store-listing:
+    name: App Store (listing)
+    if: github.ref == 'refs/heads/main' && inputs.store == 'app-store' && inputs.step == 'listing'
+    runs-on: ubuntu-latest
+    environment: store-publishing
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+
+      - name: The store text is complete and within the store limits
+        working-directory: .
+        run: node tooling/mobile/check-store-listing.mjs
+
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version: 3.50.1
+          channel: stable
+
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+        with:
+          ruby-version: '3.4'
+          bundler-cache: true
+          working-directory: apps/mobile
+
+      - name: Resolve dependencies
+        run: flutter pub get
+
+      - name: Store pictures
+        run: bundle exec fastlane screenshots
+
+      - name: Upload the store listing
+        env:
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_KEY_P8: ${{ secrets.APP_STORE_CONNECT_KEY_P8 }}
+          APP_REVIEW_DEMO_USER: ${{ secrets.APP_REVIEW_DEMO_USER }}
+          APP_REVIEW_DEMO_PASSWORD: ${{ secrets.APP_REVIEW_DEMO_PASSWORD }}
+        run: bundle exec fastlane ios listing
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: app-store-pictures
+          path: apps/mobile/fastlane/screenshots/
+          retention-days: 7
