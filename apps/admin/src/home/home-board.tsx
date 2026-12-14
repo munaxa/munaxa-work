@@ -188,13 +188,18 @@ const StepBar = ({
 }): ReactNode => {
   const at = STEPS.indexOf(current);
   return (
-    <ol className="grid grid-cols-5 gap-1.5 text-center text-xs font-semibold">
+    // Each step keeps its words on one line and the row wraps when the card is narrow (owner test,
+    // 14 Dec 2026: the five steps were squeezed into equal columns and their words broke apart).
+    <ol className="flex flex-wrap gap-1.5 text-[13px] font-semibold">
       {STEPS.map((step, index) => (
         <li
           key={step}
           aria-current={index === at ? 'step' : undefined}
-          className={`rounded-lg px-1 py-1.5 ${index < at ? 'bg-[#e7f3ea] text-[#1f6b35]' : index === at ? 'bg-[#5b1a2b] text-white' : 'bg-muted text-muted-foreground'}`}
+          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 whitespace-nowrap ${index < at ? 'bg-[#e7f3ea] text-[#1f6b35]' : index === at ? 'bg-[#5b1a2b] text-white' : 'bg-muted text-muted-foreground'}`}
         >
+          <span aria-hidden="true" className="tabular-nums opacity-80">
+            {index < at ? '✓' : String(index + 1)}
+          </span>
           {t(`admin.home.payrollStep.${step}`)}
         </li>
       ))}

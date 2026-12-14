@@ -142,7 +142,7 @@ const MiniFigure = ({
     <span className="font-display text-2xl font-bold tabular-nums text-[var(--work-ink,var(--foreground))]">
       <CountUp value={value} durationMs={900} />
     </span>
-    <span className="min-w-0 flex-1 text-sm font-semibold leading-snug break-words text-foreground">
+    <span className="min-w-0 flex-1 text-sm font-semibold leading-snug hyphens-auto text-foreground">
       {label}
     </span>
     <span
@@ -200,7 +200,7 @@ const Figures = ({
   readonly language: string;
   readonly attendance: AttendanceDashboardView;
 }): ReactNode => (
-  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+  <div className="grid grid-cols-[repeat(auto-fit,minmax(10.5rem,1fr))] gap-3">
     <MiniFigure
       label={t('admin.home.figure.missedPunches')}
       value={attendance.missedPunches ?? 0}
