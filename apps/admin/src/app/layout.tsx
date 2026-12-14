@@ -20,6 +20,7 @@ import { WorkspaceShell, type ShellSession } from '../shell/workspace-shell';
 
 import './globals.css';
 import { SessionKeepAlive } from '../shell/session-keep-alive';
+import { ensureUsualSetup } from '../shell/usual-setup';
 import { PLATFORM_SESSION_COOKIE, accessTokenIssuedAt } from '../shell/session-continuity';
 
 const brand = productBrands.work;
@@ -112,6 +113,7 @@ const shellSession = async (): Promise<{
   const answer = await loadSessionProfile();
   if (answer.kind !== 'ok') return { session: { ...base, signedIn: true }, configured: undefined };
   const { profile } = answer;
+  await ensureUsualSetup(profile);
   const counts = await loadRailCounts(profile.grants, new Date().toISOString().slice(0, 10));
   return {
     session: {
