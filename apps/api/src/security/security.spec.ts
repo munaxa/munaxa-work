@@ -181,11 +181,13 @@ describe('rate limits (M-5)', () => {
     for (let i = 0; i < 10; i += 1) {
       const junk = await request(server)
         .get('/api/v1/probe/private')
+        .set('x-forwarded-for', '203.0.113.9')
         .set('authorization', 'Bearer junk');
       expect(junk.status).toBe(401);
     }
     const refused = await request(server)
       .get('/api/v1/probe/private')
+      .set('x-forwarded-for', '203.0.113.9')
       .set('authorization', 'Bearer junk');
 
     expect(refused.status).toBe(429);
@@ -197,16 +199,37 @@ describe('rate limits (M-5)', () => {
     for (let i = 0; i < 15; i += 1) {
       const answer = await request(server)
         .get('/api/v1/probe/private')
+        .set('x-forwarded-for', '203.0.113.9')
         .set('authorization', 'Bearer good')
         .set('x-test-user', 'lina');
       expect(answer.status).toBe(200);
     }
   });
 
+  it("never lets one website visitor's junk cookie refuse everybody's calls (review H-1)", async () => {
+    // Work's websites call inside the network, without X-Forwarded-For, for every visitor at once.
+    const server = await start(limited({}));
+    for (let i = 0; i < 15; i += 1) {
+      const junk = await request(server)
+        .get('/api/v1/probe/private')
+        .set('authorization', 'Bearer junk');
+      expect(junk.status).toBe(401);
+    }
+    const colleague = await request(server)
+      .get('/api/v1/probe/private')
+      .set('authorization', 'Bearer good')
+      .set('x-test-user', 'lina');
+
+    expect(colleague.status).toBe(200);
+  });
+
   it('keeps refused credentials apart from the no-credential limit', async () => {
     const server = await start(limited({}));
     for (let i = 0; i < 10; i += 1) {
-      await request(server).get('/api/v1/probe/private').set('authorization', 'Bearer junk');
+      await request(server)
+        .get('/api/v1/probe/private')
+        .set('x-forwarded-for', '203.0.113.9')
+        .set('authorization', 'Bearer junk');
     }
     expect((await request(server).get('/api/v1/probe')).status).toBe(200);
   });

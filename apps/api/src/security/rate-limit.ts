@@ -78,6 +78,18 @@ const tooMany = (request: Request, response: Response, decision: RateLimitDecisi
     );
 };
 
+/**
+ * Whether the call came in through the load balancer, which always adds `X-Forwarded-For`.
+ *
+ * Work's own websites call the API inside the network, without it, on behalf of every visitor: by
+ * address they are one client, so counting their refused cookies there would let one person's junk
+ * cookie refuse everybody's calls through that website (review 14 Dec, H-1). Their calls are
+ * limited per user once signed in; a refused one costs what an anonymous page load costs. Nobody
+ * outside can reach the API without passing the load balancer.
+ */
+const cameThroughProxy = (request: Request): boolean =>
+  request.headers['x-forwarded-for'] !== undefined;
+
 /** The anonymous, per-address limit, as plain Express middleware ahead of everything. */
 export const anonymousRateLimitMiddleware = (
   environment: Environment,
@@ -91,11 +103,17 @@ export const anonymousRateLimitMiddleware = (
       next();
       return;
     }
+    if (carriesCredential(request) && !cameThroughProxy(request)) {
+      next();
+      return;
+    }
     if (carriesCredential(request)) {
       // A credential is not counted against the address, but a refused one is (S-3, 13 Dec 2026
       // audit): before this, `Authorization: Bearer junk` skipped the address limit for ever and
       // every junk token cost a signature check. A person's expired token is refused a few times
-      // at most before the client renews it, far below the limit.
+      // at most before the client renews it, far below the limit. Peek, then count once answered:
+      // a burst sent at the same instant can pass the peek together (review L-1, accepted: the
+      // burst is bounded by what one address can have in flight).
       const refusedKey = `refused:${request.ip ?? 'unknown'}`;
       const limit = environment.RATE_LIMIT_ANONYMOUS_IP_PER_MINUTE;
       const ahead = store.peek?.(refusedKey, limit, WINDOW_MS, now());

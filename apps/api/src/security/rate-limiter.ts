@@ -63,7 +63,7 @@ export class SlidingWindowRateLimiter implements RateLimitStore {
     };
   }
 
-  /** How many keys are held. For tests and for a memory gauge. */
+  /** What `hit` would answer now, without counting this call. */
   public peek(key: string, limit: number, windowMs: number, now: number): RateLimitDecision {
     const windowStart = now - (now % windowMs);
     const existing = this.#counters.get(key);
@@ -88,6 +88,7 @@ export class SlidingWindowRateLimiter implements RateLimitStore {
     };
   }
 
+  /** How many keys are held. For tests and for a memory gauge. */
   public get size(): number {
     return this.#counters.size;
   }
