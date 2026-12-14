@@ -32,22 +32,36 @@ export interface PressedLink {
  * Whether a press opens another admin page in this tab. Not: a new tab or window, a download, a
  * file or an API answer, another site, or a jump within the same page.
  */
-export const startsNavigation = (link: PressedLink, current: URL): boolean => {
-  if (link.defaultPrevented || link.button !== 0 || link.modified || link.download) return false;
-  if (link.href === null || link.href === '') return false;
-  if (link.target !== null && link.target !== '' && link.target !== '_self') return false;
+/** A plain left press in this tab, not cancelled by the link's own handler. */
+const isPlainPress = (link: PressedLink): boolean =>
+  !link.defaultPrevented && link.button === 0 && !link.modified && !link.download;
 
-  let next: URL;
+const opensHere = (target: string | null): boolean =>
+  target === null || target === '' || target === '_self';
 
+const parsed = (href: string | null, current: URL): URL | undefined => {
+  if (href === null || href === '') return undefined;
   try {
-    next = new URL(link.href, current);
+    return new URL(href, current);
   } catch {
-    return false;
+    return undefined;
   }
+};
 
-  if (next.origin !== current.origin) return false;
-  if (next.pathname.startsWith('/api/')) return false;
-  if (/\.[a-z0-9]{2,5}$/i.test(next.pathname)) return false;
+/** An admin page: this site, not an API answer, not a file. */
+const isAdminPage = (next: URL, current: URL): boolean =>
+  next.origin === current.origin &&
+  !next.pathname.startsWith('/api/') &&
+  !/\.[a-z0-9]{2,5}$/i.test(next.pathname);
+
+/**
+ * Whether a press opens another admin page in this tab. Not: a new tab or window, a download, a
+ * file or an API answer, another site, or a jump within the same page.
+ */
+export const startsNavigation = (link: PressedLink, current: URL): boolean => {
+  if (!isPlainPress(link) || !opensHere(link.target)) return false;
+  const next = parsed(link.href, current);
+  if (next === undefined || !isAdminPage(next, current)) return false;
   return next.pathname !== current.pathname || next.search !== current.search;
 };
 
@@ -127,3 +141,35 @@ export const NavigationProgress = ({
       />
     </div>
   ) : null;
+
+/**
+ * The page area of the shell: the bar, and the current page faded while the next is on its way.
+ * `where` is the shell's pathname and query; `pageKey` remounts the page on a new pathname.
+ */
+export const PendingPage = ({
+  where,
+  pageKey,
+  label,
+  children,
+}: {
+  readonly where: string;
+  readonly pageKey: string;
+  readonly label: string;
+  readonly children: ReactNode;
+}): ReactNode => {
+  const navigating = useNavigationPending(where);
+
+  return (
+    <>
+      <NavigationProgress active={navigating} label={label} />
+      <div
+        key={pageKey}
+        className="work-page"
+        aria-busy={navigating || undefined}
+        style={navigating ? PENDING_PAGE_STYLE : undefined}
+      >
+        {children}
+      </div>
+    </>
+  );
+};

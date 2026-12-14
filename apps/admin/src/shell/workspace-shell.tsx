@@ -16,7 +16,7 @@ import {
 import { directionOf, isLanguage, translator, type Language, type Translate } from './locale';
 import type { RailCounts, ShellSession } from './shell-session';
 import { IdNamer } from './id-namer';
-import { NavigationProgress, PENDING_PAGE_STYLE, useNavigationPending } from './navigation-pending';
+import { PendingPage } from './navigation-pending';
 import { OnThisPage } from './on-this-page';
 import { PageTrail, WorkTopBar, nameIn } from './top-bar';
 import { UiIcon } from './ui-icons';
@@ -297,7 +297,6 @@ export const WorkspaceShell = ({
   const language: Language = isLanguage(requested) ? requested : fallbackLanguage;
   const t = translator(language);
   const hash = useHash(pathname);
-  const navigating = useNavigationPending(`${pathname}?${parameters?.toString() ?? ''}`);
   const where: Location = { pathname, view: parameters?.get('view') ?? undefined, hash };
   const groups = railGroupsFor(t, where, language, session);
   const footer = session.signedIn ? (
@@ -330,15 +329,13 @@ export const WorkspaceShell = ({
           }
         >
           <PageTrail t={t} groups={groups} language={language} />
-          <NavigationProgress active={navigating} label={t('admin.shell.openingPage')} />
-          <div
-            key={pathname}
-            className="work-page"
-            aria-busy={navigating || undefined}
-            style={navigating ? PENDING_PAGE_STYLE : undefined}
+          <PendingPage
+            where={`${pathname}?${String(parameters)}`}
+            pageKey={pathname}
+            label={t('admin.shell.openingPage')}
           >
             {children}
-          </div>
+          </PendingPage>
           <OnThisPage pathname={pathname} label={t('admin.shell.onThisPage')} />
           <IdNamer pathname={pathname} language={language} />
         </AppShell>
