@@ -58,6 +58,7 @@ import {
   defineLeaveTypeHandler,
   publishLeaveTypeHandler,
   reviseLeaveTypeHandler,
+  retireLeaveTypeHandler,
 } from './type.use-case.js';
 import {
   readBalanceAsOfHandler,
@@ -139,6 +140,7 @@ const commandsOf = (dependencies: LeaveDependencies): readonly CommandHandler<Co
     defineLeaveTypeHandler(dependencies),
     publishLeaveTypeHandler(dependencies),
     reviseLeaveTypeHandler(dependencies),
+    retireLeaveTypeHandler(dependencies),
     reviseLeavePolicyLimitsHandler(dependencies),
 
     defineLeavePolicyHandler(dependencies),

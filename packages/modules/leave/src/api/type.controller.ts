@@ -10,6 +10,7 @@ import {
 import type {
   DefineLeaveTypeCommand,
   PublishLeaveTypeCommand,
+  RetireLeaveTypeCommand,
   ReviseLeaveTypeCommand,
 } from '../application/type.use-case.js';
 import type { ListTypes } from '../application/definition-queries.js';
@@ -87,6 +88,24 @@ export class LeaveTypeController {
     return unwrapOrThrow(
       await this.dispatcher.send<unknown, PublishLeaveTypeCommand>({
         commandName: 'leave.publish-type',
+        leaveTypeId,
+        expectedVersion: body.expectedVersion,
+      }),
+    );
+  }
+
+  @Post(':leaveTypeId/retirement')
+  @ApiOperation({
+    summary:
+      'Delete a leave type from use. It is retired, not erased: past requests keep it, new ones cannot use it',
+  })
+  public async retire(
+    @Param('leaveTypeId', ParseUUIDPipe) leaveTypeId: string,
+    @Body() body: VersionedBody,
+  ): Promise<unknown> {
+    return unwrapOrThrow(
+      await this.dispatcher.send<unknown, RetireLeaveTypeCommand>({
+        commandName: 'leave.retire-type',
         leaveTypeId,
         expectedVersion: body.expectedVersion,
       }),

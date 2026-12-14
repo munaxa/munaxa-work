@@ -4,7 +4,7 @@ import type { LeavePolicyView, LeaveTypeView } from '@work/leave/contracts';
 
 import { BilingualInput, FieldRow, SelectInput, TextInput } from '../shell/form-kit';
 import type { Language, Translate } from '../shell/locale';
-import { reviseLeaveLimits, reviseLeaveType } from './revise-actions';
+import { deleteLeaveType, reviseLeaveLimits, reviseLeaveType } from './revise-actions';
 import { CAP_FIELDS, capShown, documentRuleOf } from './revise-values';
 import { DOCUMENT_RULES, unitOf } from './type-values';
 
@@ -80,6 +80,37 @@ export const TypeChange = ({
         />
         <p className="text-xs text-muted-foreground">{t('admin.leaveEdit.fixed')}</p>
         <Save label={t('admin.leaveEdit.save')} />
+      </form>
+    </details>
+  );
+};
+
+/**
+ * "Delete" on a leave type (owner, 14 Dec 2026), for the same people who may change one. It asks
+ * once more before it goes, and says what happens to what was already asked with the type.
+ */
+export const TypeDelete = ({
+  t,
+  back,
+  type,
+  canChange,
+}: Props & { readonly type: LeaveTypeView; readonly canChange: boolean }): ReactNode => {
+  if (!canChange || type.status === 'superseded') return null;
+  return (
+    <details className="text-sm">
+      <summary className="cursor-pointer font-semibold text-red-700 dark:text-red-400">
+        {t('admin.leaveEdit.delete')}
+      </summary>
+      <form action={deleteLeaveType} className="mt-2 flex flex-col gap-3">
+        <input type="hidden" name="back" value={back} />
+        <input type="hidden" name="leaveTypeId" value={type.leaveTypeId} />
+        <input type="hidden" name="expectedVersion" value={String(type.version)} />
+        <p className="max-w-md text-xs text-muted-foreground">{t('admin.leaveEdit.deleteHint')}</p>
+        <div>
+          <Button type="submit" size="sm" variant="destructive">
+            {t('admin.leaveEdit.deleteConfirm')}
+          </Button>
+        </div>
       </form>
     </details>
   );

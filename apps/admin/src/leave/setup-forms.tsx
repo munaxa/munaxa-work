@@ -17,7 +17,7 @@ import { today } from '../shell/page-context';
 import { assignPolicyToCompany, defineLeavePolicy, publishLeaveDefinition } from './actions';
 import { PolicySteps, StepFields } from './approval-steps';
 import { ColorChip } from './palette';
-import { LimitsChange, TypeChange } from './definition-edit';
+import { LimitsChange, TypeChange, TypeDelete } from './definition-edit';
 import { addUsualLeaveTypes, createLeaveType } from './type-actions';
 import { DOCUMENT_RULES, UNITS } from './type-values';
 
@@ -83,6 +83,7 @@ const TypeRow = ({
       />
     ) : null}
     <TypeChange {...{ t, language, back, type, rules, canChange }} />
+    <TypeDelete {...{ t, language, back, type, canChange }} />
   </li>
 );
 
@@ -115,17 +116,19 @@ export const TypesList = ({
         />
       </div>
     ) : null}
-    {types.length === 0 ? (
+    {types.every((type) => type.status === 'superseded') ? (
       <p className="text-sm text-muted-foreground">{t('admin.leaveSetup.noTypes')}</p>
     ) : (
       <ul className="flex flex-col gap-2">
-        {types.map((type) => (
-          <TypeRow
-            key={type.leaveTypeId}
-            {...{ t, language, back, type, canPublish, canChange }}
-            rules={policies.filter((policy) => policy.leaveTypeId === type.leaveTypeId)}
-          />
-        ))}
+        {types
+          .filter((type) => type.status !== 'superseded')
+          .map((type) => (
+            <TypeRow
+              key={type.leaveTypeId}
+              {...{ t, language, back, type, canPublish, canChange }}
+              rules={policies.filter((policy) => policy.leaveTypeId === type.leaveTypeId)}
+            />
+          ))}
       </ul>
     )}
   </Card>

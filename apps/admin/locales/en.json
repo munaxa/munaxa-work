@@ -962,7 +962,8 @@
       "payrollExtraSalariesSaved": "Extra salaries setting saved.",
       "signInBlocked": "Their sign-in is ended. They were signed out everywhere.",
       "signInAllowed": "They can sign in again with the password they had.",
-      "timeLimitSet": "Time limit saved."
+      "timeLimitSet": "Time limit saved.",
+      "leaveTypeDeleted": "Leave type deleted."
     },
     "unit": {
       "day": {
@@ -1672,7 +1673,10 @@
       },
       "notice": "Days of notice needed",
       "backdate": "Days back a request may start",
-      "limitsHint": "Leave a limit empty for no limit. Approved requests do not change; requests still waiting are checked against the new limits when they are decided."
+      "limitsHint": "Leave a limit empty for no limit. Approved requests do not change; requests still waiting are checked against the new limits when they are decided.",
+      "delete": "Delete",
+      "deleteHint": "Nobody can ask for this leave type any more, and it leaves this list. Requests and balances already made with it stay as they are.",
+      "deleteConfirm": "Delete this leave type"
     },
     "standIns": {
       "open": "Approvers’ stand-ins: who decides when an approver is away",

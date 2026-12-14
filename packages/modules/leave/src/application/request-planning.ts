@@ -59,6 +59,20 @@ export interface Plan {
   readonly balanceMinutes: number;
 }
 
+/**
+ * A deleted (retired) type takes no new requests (owner, 14 Dec 2026); what was already asked with
+ * it stays. Otherwise the request goes on to find its rule.
+ */
+const openTypeThen = async <TValue>(
+  transaction: Transaction,
+  dependencies: LeaveDependencies,
+  leaveTypeId: string,
+  next: () => Promise<LeaveResult<TValue>>,
+): Promise<LeaveResult<TValue>> => {
+  const type = await dependencies.stores.types.byId(transaction, leaveTypeId);
+  return type?.status === 'superseded' ? refuse('leave_type_not_published') : next();
+};
+
 export const planRequest = async (
   transaction: Transaction,
   dependencies: LeaveDependencies,
@@ -74,11 +88,13 @@ export const planRequest = async (
     return refuse('employment_not_in_force');
   }
 
-  const resolved = await resolvePolicy(transaction, dependencies, {
-    employment,
-    leaveTypeId: input.leaveTypeId,
-    onDate: input.fromDate,
-  });
+  const resolved = await openTypeThen(transaction, dependencies, input.leaveTypeId, () =>
+    resolvePolicy(transaction, dependencies, {
+      employment,
+      leaveTypeId: input.leaveTypeId,
+      onDate: input.fromDate,
+    }),
+  );
 
   if (!resolved.ok) return resolved;
 
