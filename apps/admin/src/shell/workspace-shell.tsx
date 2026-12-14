@@ -271,6 +271,10 @@ const Rail = ({
   </Sidebar>
 );
 
+const railFooter = (t: Translate, pathname: string, language: Language): ReactNode => (
+  <RailFooter t={t} pathname={pathname} language={language} />
+);
+
 /**
  * The application shell: the sidebar, the drawer, the language switch and the page.
  *
@@ -300,9 +304,7 @@ export const WorkspaceShell = ({
   const hash = useHash(pathname);
   const where: Location = { pathname, view: parameters?.get('view') ?? undefined, hash };
   const groups = railGroupsFor(t, where, language, session);
-  const footer = session.signedIn ? (
-    <RailFooter t={t} pathname={pathname} language={language} />
-  ) : null;
+  const footer = session.signedIn ? railFooter(t, pathname, language) : null;
 
   return (
     <div lang={language} dir={directionOf(language)}>
