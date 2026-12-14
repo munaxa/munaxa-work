@@ -14,7 +14,6 @@ import {
 import { Isolated, Term } from '../../../../payroll/frame';
 import {
   ExceptionsSection,
-  RunBoundaries,
   RunCounts,
   RunSummary,
   runTone,
@@ -140,7 +139,6 @@ const PayrollRunPage = async ({ params, searchParams }: PageProps): Promise<Reac
           <PaymentsSection t={t} payments={detail.payments} />
         </Stack>
 
-        <RunBoundaries t={t} />
       </Page>
     </div>
   );

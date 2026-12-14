@@ -19,7 +19,6 @@ import {
   NothingReadable,
   RequisitionsSection,
   VacanciesSection,
-  WorkspaceBoundaries,
   answeredNothing,
 } from '../../recruitment/workspace';
 import {
@@ -119,7 +118,6 @@ const RecruitmentPage = async ({ searchParams }: PageProps): Promise<ReactNode> 
           </>
         )}
 
-        <WorkspaceBoundaries t={t} />
       </Page>
     </div>
   );

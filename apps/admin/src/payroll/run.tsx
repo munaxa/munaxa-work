@@ -3,7 +3,6 @@ import { Badge, Inline, KpiGrid, StatCard } from '@munaxa/ui';
 import type { PayrollExceptionView, PayrollRunView } from '@work/payroll/contracts';
 
 import {
-  Boundaries,
   Cell,
   Clear,
   Fact,
@@ -269,13 +268,4 @@ export const ExceptionsSection = ({
   );
 };
 
-/** What the run record does not do. */
-const RUN_BOUNDARIES = [
-  'payroll.label.boundaryFigures',
-  'payroll.notice.noPosting',
-  'payroll.notice.noPayment',
-] as const;
 
-export const RunBoundaries = ({ t }: PayrollProps): ReactNode => (
-  <Boundaries t={t} keys={RUN_BOUNDARIES} />
-);

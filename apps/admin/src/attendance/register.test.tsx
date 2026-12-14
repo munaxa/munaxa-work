@@ -8,7 +8,6 @@ import {
   DaysSection,
   ExceptionsSection,
   ReconciliationSection,
-  RegisterBoundaries,
   dayHref,
 } from './register';
 import { ImportsSection, RosterSection, SchedulesSection, ShiftsSection } from './configuration';
@@ -64,7 +63,6 @@ const register = (
     html(<ShiftsSection t={t} language={language} shifts={data.shifts} />),
     html(<SchedulesSection t={t} language={language} schedules={data.schedules} />),
     html(<ImportsSection t={t} language={language} imports={data.imports} />),
-    html(<RegisterBoundaries t={t} />),
   ].join('\n');
 
 describe('the attendance register', () => {
@@ -330,10 +328,4 @@ describe('the attendance register', () => {
     expect(populated).toContain(escaped(en('attendance.notice.noDeviceStatus')));
   });
 
-  it('states its boundaries once, at the foot of the page', () => {
-    const markup = html(<RegisterBoundaries t={en} />);
-
-    expect(markup).toContain(escaped(en('attendance.label.boundary.money')));
-    expect(markup).toContain(escaped(en('admin.notice.readOnly')));
-  });
 });

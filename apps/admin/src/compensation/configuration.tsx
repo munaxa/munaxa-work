@@ -250,22 +250,6 @@ export const ImportsSection = ({
   </Card>
 );
 
-/**
- * What Compensation does not hold.
- *
- * On the screen rather than only in a document, because a boundary somebody can read is a boundary
- * somebody notices being crossed.
- */
-export const BoundariesSection = ({ t }: SectionProps): ReactNode => (
-  <Card className="flex flex-col gap-2 p-6 text-sm opacity-80">
-    <h2 className="text-lg font-medium opacity-100">{t('compensation.label.boundaries')}</h2>
-    <p>{t('compensation.label.noPayroll')}</p>
-    <p>{t('compensation.label.noDeductions')}</p>
-    <p>{t('compensation.label.noConversion')}</p>
-    <p>{t('compensation.label.noStatutory')}</p>
-    <p>{t('compensation.label.noBenefits')}</p>
-  </Card>
-);
 
 /**
  * One employment's change log, and what is scheduled for it.

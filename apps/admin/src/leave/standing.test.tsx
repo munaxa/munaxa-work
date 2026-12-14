@@ -7,7 +7,6 @@ import { namesOf } from './frame';
 import {
   BalancesSection,
   ProjectionSection,
-  StandingBoundaries,
   StandingIdentity,
   TypeChooser,
   narrowedHref,
@@ -76,7 +75,6 @@ const page = (
       <AdjustmentsSection t={t} language={language} adjustments={data.adjustments} names={names} />,
     ),
     html(<RequestsSection t={t} language={language} requests={data.requests} />),
-    html(<StandingBoundaries t={t} />),
   ].join('\n');
 
 describe("one employment's leave standing", () => {
@@ -314,9 +312,4 @@ describe("one employment's leave standing", () => {
     expect(markup).not.toContain('<select');
   });
 
-  it('records that the as-of read cannot be typed from the published contracts', () => {
-    expect(html(<StandingBoundaries t={en} />)).toContain(
-      escaped(en('leave.notice.asOfNotPublished')),
-    );
-  });
 });

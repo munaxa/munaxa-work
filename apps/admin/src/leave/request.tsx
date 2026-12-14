@@ -3,7 +3,6 @@ import type { EmploymentView } from '@work/employment/contracts';
 import type { LeaveRequestDayView, LeaveRequestView, LeaveTypeView } from '@work/leave/contracts';
 
 import {
-  Boundaries,
   Cell,
   Clear,
   Duration,
@@ -340,16 +339,4 @@ export const DaysSection = ({
   );
 };
 
-/** What the request record does not do. */
-const REQUEST_BOUNDARIES = [
-  'leave.label.noMoney',
-  'leave.label.noAttendance',
-  'leave.label.noEmploymentStatus',
-  'leave.label.noDocuments',
-  'leave.notice.minutesAsPublished',
-  'admin.notice.readOnly',
-] as const;
 
-export const RequestBoundaries = ({ t }: LeaveProps): ReactNode => (
-  <Boundaries t={t} keys={REQUEST_BOUNDARIES} />
-);

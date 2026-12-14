@@ -12,7 +12,6 @@ import {
   BranchesSection,
   ChainSection,
   DecisionsSection,
-  DetailBoundaries,
   instanceTone,
 } from '../../../approvals/detail';
 import { PortStatusSection, TimelineSection } from '../../../approvals/timeline';
@@ -106,7 +105,6 @@ const ApprovalPage = async ({ params, searchParams }: PageProps): Promise<ReactN
           <PortStatusSection t={t} language={language} status={approval.status} />
         </Stack>
 
-        <DetailBoundaries t={t} />
       </Page>
     </div>
   );

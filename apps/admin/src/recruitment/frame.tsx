@@ -214,19 +214,3 @@ export const shownOf = (
     <Isolated>{`${String(listing.items.length)} / ${String(listing.total)}`}</Isolated>
   );
 
-/** What a screen does not do, said quietly rather than left as an absence. */
-export const Boundaries = ({
-  t,
-  keys,
-}: HiringProps & { readonly keys: readonly string[] }): ReactNode => (
-  <footer className="border-t border-border pt-4">
-    <h2 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-      {t('recruitment.label.boundaries')}
-    </h2>
-    <ul className="mt-2 flex list-disc flex-col gap-1 ps-5 text-xs text-muted-foreground">
-      {keys.map((key) => (
-        <li key={key}>{t(key)}</li>
-      ))}
-    </ul>
-  </footer>
-);

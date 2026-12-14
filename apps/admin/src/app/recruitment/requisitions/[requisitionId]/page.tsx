@@ -14,7 +14,6 @@ import { Isolated, Term } from '../../../../recruitment/frame';
 import {
   DecisionsSection,
   Headcount,
-  RequisitionBoundaries,
   RequisitionSummary,
   requisitionTone,
 } from '../../../../recruitment/requisition';
@@ -110,7 +109,6 @@ const RequisitionPage = async ({ params, searchParams }: PageProps): Promise<Rea
           <PipelineSection t={t} language={language} pipelines={detail.pipelines} withStatus />
         </Stack>
 
-        <RequisitionBoundaries t={t} />
       </Page>
     </div>
   );

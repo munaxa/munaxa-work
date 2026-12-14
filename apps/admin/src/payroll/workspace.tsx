@@ -2,7 +2,6 @@ import type { ReactNode } from 'react';
 import type { PayrollDashboardView, PayrollRunView } from '@work/payroll/contracts';
 
 import {
-  Boundaries,
   Cell,
   Clear,
   Isolated,
@@ -166,16 +165,7 @@ export const RunsSection = ({
   );
 };
 
-/** What the workspace does not do, said rather than left as an absence. */
-const WORKSPACE_BOUNDARIES = [
-  'payroll.notice.noPosting',
-  'payroll.notice.noPayment',
-  'payroll.notice.noDocument',
-] as const;
 
-export const WorkspaceBoundaries = ({ t }: PayrollProps): ReactNode => (
-  <Boundaries t={t} keys={WORKSPACE_BOUNDARIES} />
-);
 
 /** True when not one of the workspace's reads answered — the ordinary state of this deployment. */
 export const answeredNothing = (workspace: PayrollWorkspace): boolean =>

@@ -15,7 +15,6 @@ import { PrintButton } from '../../../../shell/print-button';
 import {
   DeductionLinesSection,
   EarningsSection,
-  PayslipBoundaries,
   PayslipReview,
   PayslipSummary,
   PayslipTotals,
@@ -106,7 +105,6 @@ const PayrollResultPage = async ({ params, searchParams }: PageProps): Promise<R
           <DeductionLinesSection t={t} deductions={payslip.deductions} />
         </Stack>
 
-        <PayslipBoundaries t={t} />
       </Page>
     </div>
   );

@@ -5,7 +5,6 @@ import { describe, expect, it } from 'vitest';
 import { leaveTranslator } from './locale';
 import {
   DaysSection,
-  RequestBoundaries,
   RequestNarrative,
   RequestSummary,
   typeOf,
@@ -51,7 +50,6 @@ const page = (t: typeof en, language: 'en' | 'ar'): string => {
     html(<DaysSection t={t} request={detail.request} />),
     html(<ApprovalSection t={t} language={language} approvals={detail.approvals} />),
     html(<RequestNarrative t={t} language={language} request={detail.request} />),
-    html(<RequestBoundaries t={t} />),
   ].join('\n');
 };
 

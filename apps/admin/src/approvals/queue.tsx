@@ -4,7 +4,7 @@ import type { PendingApprovalView, WorkflowDecisionView } from '@work/workflow/c
 import type { Language } from '../shell/locale';
 import { count, instant, member, short } from '../workflow/exact';
 
-import { EmptyState, NoteList, Panel, Tile } from '../shell/page-parts';
+import { EmptyState, Panel, Tile } from '../shell/page-parts';
 
 import {
   Cell,
@@ -292,22 +292,4 @@ export const DecidedSection = ({
 
 export const QueueSummary = Summary;
 
-/**
- * What this screen does not do, said rather than left as an absence.
- *
- * Every line is a boundary this repository holds today. A reader who cannot decide an approval here
- * needs to know that the capability exists and where it is, not to conclude the product forgot it.
- */
-const BOUNDARIES = [
-  'admin.approvals.decidingIsApi',
-  'admin.approvals.subjectIsOpaque',
-  'admin.approvals.membershipsAreIdentifiers',
-  'admin.approvals.onlyRecruitmentRaises',
-  'admin.notice.readOnly',
-] as const;
 
-export const BoundariesNote = ({ t }: ApprovalsProps): ReactNode => (
-  <Panel icon="info" title={t('admin.approvals.boundaries')}>
-    <NoteList items={BOUNDARIES.map((key) => t(key))} />
-  </Panel>
-);

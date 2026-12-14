@@ -8,7 +8,6 @@ import {
   BranchesSection,
   ChainSection,
   DecisionsSection,
-  DetailBoundaries,
 } from './detail';
 import { PortStatusSection, TimelineSection } from './timeline';
 import { aHistoryEntry, anApprovalStatus, anInstanceDetail } from './approvals.fixture';
@@ -51,7 +50,6 @@ const whole = (t: typeof en, language: 'en' | 'ar'): string => {
       />,
     ),
     html(<PortStatusSection t={t} language={language} status={anApprovalStatus()} />),
-    html(<DetailBoundaries t={t} />),
   ].join('\n');
 };
 
@@ -199,16 +197,4 @@ describe('one approval', () => {
     }
   });
 
-  it('names what the screen does not do', () => {
-    const markup = html(<DetailBoundaries t={en} />);
-
-    for (const key of [
-      'admin.approvals.decidingIsApi',
-      'admin.approvals.subjectIsOpaque',
-      'admin.approvals.membershipsAreIdentifiers',
-      'admin.approvals.nothingExpires',
-    ]) {
-      expect([key, markup.includes(escaped(en(key)))]).toEqual([key, true]);
-    }
-  });
 });

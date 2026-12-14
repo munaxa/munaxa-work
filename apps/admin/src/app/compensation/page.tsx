@@ -15,7 +15,6 @@ import {
   RecurringSection,
 } from '../../compensation/sections';
 import {
-  BoundariesSection,
   ComponentsSection,
   HistorySection,
   ImportsSection,
@@ -149,7 +148,6 @@ const CompensationPage = async ({ searchParams }: PageProps): Promise<ReactNode>
         future={compensation.future}
       />
       <ImportsSection t={t} language={language} imports={compensation.imports} />
-      <BoundariesSection t={t} language={language} />
     </div>
   );
 };

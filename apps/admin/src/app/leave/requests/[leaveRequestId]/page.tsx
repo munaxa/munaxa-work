@@ -9,7 +9,6 @@ import { Isolated, Term } from '../../../../leave/frame';
 import { day } from '../../../../leave/exact';
 import {
   DaysSection,
-  RequestBoundaries,
   RequestNarrative,
   RequestSummary,
 } from '../../../../leave/request';
@@ -79,7 +78,6 @@ const Refused = ({
       <Page width="wide">
         <PageHeader above={back} title={t('leave.label.request')} />
         <AccessState state={state} language={language} screen={t('leave.label.request')} />
-        <RequestBoundaries t={t} />
       </Page>
     </div>
   );
@@ -161,7 +159,6 @@ const LeaveRequestPage = async ({ params, searchParams }: PageProps): Promise<Re
           <RequestNarrative t={t} language={language} request={request} />
         </Stack>
 
-        <RequestBoundaries t={t} />
       </Page>
     </div>
   );

@@ -17,7 +17,6 @@ import type { PayrollPeriodView } from '@work/payroll/contracts';
 import {
   PayrollOverview,
   RunsSection,
-  WorkspaceBoundaries,
   answeredNothing,
 } from '../../payroll/workspace';
 import { PeriodsSection } from '../../payroll/configuration';
@@ -335,7 +334,6 @@ const PayrollPage = async ({ searchParams }: PageProps): Promise<ReactNode> => {
             {...{ chosen, recent }}
           />
         )}
-        <WorkspaceBoundaries t={t} />
       </Page>
     </div>
   );

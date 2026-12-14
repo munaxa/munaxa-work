@@ -205,35 +205,4 @@ export const CareerSection = ({
     </RecordSection>
   );
 
-/**
- * What this record does not show, said rather than left as an absence — and said quietly.
- *
- * Every line is a boundary this repository actually holds, not a wish list. A reader who finds no
- * payslip on an employee record needs to know whether payroll is missing or withheld, and a reader
- * who finds no review needs to know that Performance publishes no per-employment read at all.
- *
- * It is a footnote rather than a section: it competes with nothing, and a reader looking for a fact
- * about an employee never has to scroll past it to reach one.
- */
-const BOUNDARIES = [
-  'admin.notice.eachSectionIsItsOwnPermission',
-  'admin.notice.noPerformanceRead',
-  'admin.notice.noCompensationOnRecord',
-  'admin.notice.noDocumentContent',
-  'admin.notice.noOffboarding',
-  'admin.notice.noSelfService',
-  'admin.notice.readOnly',
-] as const;
 
-export const BoundariesNote = ({ t }: SectionProps): ReactNode => (
-  <footer className="border-t border-border pt-4">
-    <h2 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-      {t('admin.record.boundaries')}
-    </h2>
-    <ul className="mt-2 flex list-disc flex-col gap-1 ps-5 text-xs text-muted-foreground">
-      {BOUNDARIES.map((key) => (
-        <li key={key}>{t(key)}</li>
-      ))}
-    </ul>
-  </footer>
-);

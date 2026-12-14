@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import type { DuplicateCandidateView } from '@work/people/contracts';
 
-import { NoteList, Panel } from '../shell/page-parts';
+import { Panel } from '../shell/page-parts';
 import { UiIcon } from '../shell/ui-icons';
 
 import type { Language } from './locale';
@@ -72,18 +72,3 @@ export const DuplicatesSection = ({
   </Panel>
 );
 
-/** What this register does not hold, stated on the screen rather than only in a document. */
-export const BoundariesSection = ({
-  t,
-  title,
-}: Pick<SectionProps, 't'> & { readonly title: string }): ReactNode => (
-  <Panel icon="info" title={title}>
-    <NoteList
-      items={[
-        t('people.hint.identityIsPermanent'),
-        t('people.hint.noEmployment'),
-        t('people.hint.identifierMasked'),
-      ]}
-    />
-  </Panel>
-);

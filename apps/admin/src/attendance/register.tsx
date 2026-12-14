@@ -7,7 +7,6 @@ import type {
 } from '@work/attendance/contracts';
 
 import {
-  Boundaries,
   Cell,
   Clear,
   Duration,
@@ -347,18 +346,4 @@ export const ReconciliationSection = ({
   );
 };
 
-/** What the register does not do, said rather than left as an absence. */
-const REGISTER_BOUNDARIES = [
-  'attendance.label.boundary.employment',
-  'attendance.label.boundary.money',
-  'attendance.label.boundary.location',
-  'attendance.label.boundary.leave',
-  'attendance.label.boundary.notifications',
-  'attendance.notice.noDeviceStatus',
-  'attendance.notice.identifiersNotNames',
-  'admin.notice.readOnly',
-] as const;
 
-export const RegisterBoundaries = ({ t }: AttendanceProps): ReactNode => (
-  <Boundaries t={t} keys={REGISTER_BOUNDARIES} />
-);

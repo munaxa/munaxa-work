@@ -25,7 +25,6 @@ import { loadStandInNotes, StandInNotes } from '../../../employment/record-stand
 import { LettersSection } from '../../../employment/record-letters';
 import {
   AssetsSection,
-  BoundariesNote,
   CareerSection,
   RelationsSection,
 } from '../../../employment/record-governance';
@@ -351,7 +350,6 @@ const EmployeeRecordPage = async ({ params, searchParams }: PageProps): Promise<
 
         <RecordBody t={t} language={language} record={record} access={access} tab={tab} />
 
-        <BoundariesNote t={t} />
       </Page>
     </div>
   );

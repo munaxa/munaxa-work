@@ -13,7 +13,6 @@ import {
 import { Isolated, Term } from '../../../../../attendance/frame';
 import { day as civilDay } from '../../../../../attendance/exact';
 import {
-  DayBoundaries,
   DayFigures,
   DayIdentity,
   DayProvenance,
@@ -130,7 +129,6 @@ const WithheldDay = ({
         title={t('admin.notice.sectionWithheld')}
         description={t('attendance.notice.unauthenticated')}
       />
-      <DayBoundaries t={t} />
     </Page>
   </div>
 );
@@ -253,7 +251,6 @@ const AttendanceDayPage = async ({ params, searchParams }: PageProps): Promise<R
 
         <DaySections t={t} language={language} detail={detail} jobs={jobs} actors={actors} />
 
-        <DayBoundaries t={t} />
       </Page>
     </div>
   );

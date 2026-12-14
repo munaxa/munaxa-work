@@ -309,24 +309,4 @@ export const BranchesSection = ({
     </ApprovalsSection>
   );
 
-/** What this screen does not do, said quietly rather than left as an absence. */
-const BOUNDARIES = [
-  'admin.approvals.decidingIsApi',
-  'admin.approvals.subjectIsOpaque',
-  'admin.approvals.membershipsAreIdentifiers',
-  'admin.approvals.nothingExpires',
-  'admin.notice.readOnly',
-] as const;
 
-export const DetailBoundaries = ({ t }: ApprovalsProps): ReactNode => (
-  <footer className="border-t border-border pt-4">
-    <h2 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-      {t('admin.approvals.boundaries')}
-    </h2>
-    <ul className="mt-2 flex list-disc flex-col gap-1 ps-5 text-xs text-muted-foreground">
-      {BOUNDARIES.map((key) => (
-        <li key={key}>{t(key)}</li>
-      ))}
-    </ul>
-  </footer>
-);

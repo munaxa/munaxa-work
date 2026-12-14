@@ -8,7 +8,6 @@ import { todayIn } from '../../../../leave/exact';
 import {
   BalancesSection,
   ProjectionSection,
-  StandingBoundaries,
   StandingIdentity,
   TypeChooser,
 } from '../../../../leave/standing';
@@ -230,7 +229,6 @@ const LeaveStandingPage = async ({ params, searchParams }: PageProps): Promise<R
           />
         )}
 
-        <StandingBoundaries t={t} />
       </Page>
     </div>
   );

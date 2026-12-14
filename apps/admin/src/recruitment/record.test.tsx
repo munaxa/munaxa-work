@@ -6,11 +6,10 @@ import { hiringTranslator } from './locale';
 import {
   DecisionsSection,
   Headcount,
-  RequisitionBoundaries,
   RequisitionSummary,
 } from './requisition';
 import { PipelineSection } from './pipeline';
-import { ApplicationBoundaries, ApplicationSummary, HistorySection } from './application';
+import { ApplicationSummary, HistorySection } from './application';
 import { InterviewsSection, OffersSection, PanelSection } from './panel';
 import {
   aRequisitionDetail,
@@ -52,7 +51,6 @@ const requisition = (t: typeof en, language: 'en' | 'ar'): string => {
     html(<RequisitionSummary t={t} language={language} detail={detail} />),
     html(<DecisionsSection t={t} language={language} decisions={detail.snapshot.decisions} />),
     html(<PipelineSection t={t} language={language} pipelines={detail.pipelines} />),
-    html(<RequisitionBoundaries t={t} />),
   ].join('\n');
 };
 
@@ -74,7 +72,6 @@ const application = (
       />,
     ),
     html(<OffersSection t={t} language={language} offers={detail.snapshot.offers} />),
-    html(<ApplicationBoundaries t={t} />),
   ].join('\n');
 
 describe('the requisition record', () => {
@@ -85,7 +82,6 @@ describe('the requisition record', () => {
     expect(markup).toContain('1');
     expect(markup).toContain('3');
     expect(markup).toContain(en('recruitment.label.remaining'));
-    expect(markup).toContain(en('recruitment.label.boundaryHeadcount'));
   });
 
   it('resolves the requester to a name and leaves an unresolved manager as an identifier', () => {
@@ -128,7 +124,6 @@ describe('the requisition record', () => {
 
     expect(markup).toContain('01900000-0000-7000-8000-0000000000p1');
     expect(markup).toContain('01900000-0000-7000-8000-0000000000u1');
-    expect(markup).toContain(en('recruitment.label.boundaryOrganization'));
   });
 
   it('renders in Arabic with every Latin run isolated', () => {
@@ -259,7 +254,6 @@ describe('the application record', () => {
 
     expect(markup).not.toContain('layla.haddad@example.com');
     expect(markup).not.toContain('+962790000000');
-    expect(markup).toContain(escaped(en('recruitment.label.boundaryContact')));
   });
 
   it('links a completed hire to the employee record and nowhere else', () => {
