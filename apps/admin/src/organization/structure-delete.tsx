@@ -15,7 +15,8 @@ import type { CompanyStructure, PlacedUnit } from './structure-data';
  * The Delete button on each row of Departments, Positions, Levels and Legal entities (owner, 14 Dec
  * 2026). It is offered only when nothing uses the item any more, so deleting never leaves people
  * in a closed department, on a retired position or under a closed registration; otherwise the row
- * says "In use". Every Delete asks first.
+ * says "In use". When not every employment could be read, everything counts as in use. Every Delete
+ * asks first.
  */
 
 export interface DeleteProps {
@@ -41,6 +42,7 @@ const peopleIn = (structure: CompanyStructure, unitIds: readonly string[]): numb
 export const unitInUse = (structure: CompanyStructure, unit: PlacedUnit): boolean => {
   const id = unit.node.unit.id;
   return (
+    !structure.employmentsComplete ||
     peopleIn(structure, [id]) > 0 ||
     structure.units.some((one) => one.parentId === id) ||
     structure.legalEntities.some((one) => one.unitId === id)
@@ -48,13 +50,14 @@ export const unitInUse = (structure: CompanyStructure, unit: PlacedUnit): boolea
 };
 
 export const positionInUse = (structure: CompanyStructure, position: PositionView): boolean =>
+  !structure.employmentsComplete ||
   structure.employments.some((one) => one.assignment?.positionId === position.id);
 
 export const levelInUse = (structure: CompanyStructure, level: OrganizationUnitTypeView): boolean =>
   structure.units.some((one) => one.node.unit.unitTypeId === level.id);
 
 export const entityInUse = (structure: CompanyStructure, entity: LegalEntityView): boolean =>
-  peopleIn(structure, subtreeOf(structure, entity.unitId)) > 0;
+  !structure.employmentsComplete || peopleIn(structure, subtreeOf(structure, entity.unitId)) > 0;
 
 const Cell = ({
   t,

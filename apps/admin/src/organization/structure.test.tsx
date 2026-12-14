@@ -70,6 +70,7 @@ describe('Company structure (owner, 13 Dec 2026)', () => {
       settings: undefined,
       positions: [],
       employments: [reem, ali, sara],
+      employmentsComplete: true,
       facts: new Map([
         ['group', factsOf([], [])],
         ['finance', factsOf([reem, ali, sara], [])],

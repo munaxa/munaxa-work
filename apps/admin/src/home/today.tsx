@@ -22,12 +22,13 @@ export const Ring = ({
   share,
   label,
   children,
+  size = 132,
 }: {
   readonly share: number;
   readonly label: string;
   readonly children: ReactNode;
+  readonly size?: number;
 }): ReactNode => {
-  const size = 132;
   const thickness = 12;
   const radius = (size - thickness) / 2;
   const circumference = 2 * Math.PI * radius;
@@ -112,7 +113,17 @@ const DayBar = ({
   </div>
 );
 
-/** A tinted count that counts up into place, as the mockup's four tiles under the bar. */
+const EDGE = {
+  rose: 'border-s-[#b4475f]',
+  amber: 'border-s-warning',
+  red: 'border-s-destructive',
+  muted: 'border-s-muted-foreground/40',
+} as const;
+
+/**
+ * One of the four counts under the ring (owner, 14 Dec 2026: wider cards, every one clickable): a
+ * white card with a coloured start edge, the number, what it counts, and an arrow to the people.
+ */
 const MiniFigure = ({
   label,
   value,
@@ -121,26 +132,27 @@ const MiniFigure = ({
 }: {
   readonly label: string;
   readonly value: number;
-  readonly tone: 'rose' | 'amber' | 'red' | 'muted';
-  readonly href?: string;
-}): ReactNode => {
-  const body = (
-    <>
-      <span className="font-display text-2xl font-bold tabular-nums text-[var(--work-ink,var(--foreground))]">
-        <CountUp value={value} durationMs={900} />
-      </span>
-      <span className="text-xs font-medium text-foreground/80">{label}</span>
-    </>
-  );
-  const frame = `flex flex-col items-center gap-0.5 rounded-xl px-2 py-3 text-center ${tone === 'muted' ? 'bg-muted' : `work-tone-${tone}`}`;
-  return href === undefined ? (
-    <div className={frame}>{body}</div>
-  ) : (
-    <a href={href} className={`${frame} work-lift`}>
-      {body}
-    </a>
-  );
-};
+  readonly tone: keyof typeof EDGE;
+  readonly href: string;
+}): ReactNode => (
+  <a
+    href={href}
+    className={`work-lift group flex min-w-0 items-center gap-3 rounded-xl border border-border border-s-4 bg-card px-4 py-3 ${EDGE[tone]}`}
+  >
+    <span className="font-display text-2xl font-bold tabular-nums text-[var(--work-ink,var(--foreground))]">
+      <CountUp value={value} durationMs={900} />
+    </span>
+    <span className="min-w-0 flex-1 text-sm font-semibold leading-snug text-foreground">
+      {label}
+    </span>
+    <span
+      aria-hidden="true"
+      className="text-muted-foreground transition-transform group-hover:translate-x-0.5 rtl:-scale-x-100 [&_svg]:size-3.5"
+    >
+      {navIcon('arrow')}
+    </span>
+  </a>
+);
 
 /** A card's heading with an optional "open" link at the end. */
 export const CardHeading = ({
@@ -175,16 +187,55 @@ export const CardHeading = ({
   </div>
 );
 
-/** The side of the card beside the ring: the share in, the bar, and the counts that need somebody. */
-const DayDetail = ({
+const overview = (language: string, show: string): string =>
+  `/attendance?view=overview&show=${show}&lang=${language}#tile-list`;
+
+/** The four counts that need somebody, each opening the people behind it. */
+const Figures = ({
   t,
   language,
+  attendance,
+}: {
+  readonly t: Translate;
+  readonly language: string;
+  readonly attendance: AttendanceDashboardView;
+}): ReactNode => (
+  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+    <MiniFigure
+      label={t('admin.home.figure.missedPunches')}
+      value={attendance.missedPunches ?? 0}
+      tone="rose"
+      href={overview(language, 'missed')}
+    />
+    <MiniFigure
+      label={t('admin.home.figure.late')}
+      value={attendance.late}
+      tone="amber"
+      href={overview(language, 'late')}
+    />
+    <MiniFigure
+      label={t('admin.home.figure.exceptions')}
+      value={attendance.openExceptions}
+      tone="red"
+      href={`/attendance?view=exceptions&lang=${language}`}
+    />
+    <MiniFigure
+      label={t('admin.home.figure.absent')}
+      value={attendance.absencePendingExplanation}
+      tone="muted"
+      href={overview(language, 'absent')}
+    />
+  </div>
+);
+
+/** Beside the ring: the share in, and the bar of how the day splits. */
+const DayDetail = ({
+  t,
   attendance,
   percent,
   segments,
 }: {
   readonly t: Translate;
-  readonly language: string;
   readonly attendance: AttendanceDashboardView;
   readonly percent: number;
   readonly segments: readonly Segment[];
@@ -199,26 +250,6 @@ const DayDetail = ({
     {attendance.expected > 0 ? (
       <DayBar t={t} segments={segments} total={attendance.expected} />
     ) : null}
-    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4">
-      <MiniFigure
-        label={t('admin.home.figure.missedPunches')}
-        value={attendance.missedPunches ?? 0}
-        tone="rose"
-        href={`/attendance?view=exceptions&lang=${language}`}
-      />
-      <MiniFigure label={t('admin.home.figure.late')} value={attendance.late} tone="amber" />
-      <MiniFigure
-        label={t('admin.home.figure.exceptions')}
-        value={attendance.openExceptions}
-        tone="red"
-        href={`/attendance?view=exceptions&lang=${language}`}
-      />
-      <MiniFigure
-        label={t('admin.home.figure.absent')}
-        value={attendance.absencePendingExplanation}
-        tone="muted"
-      />
-    </div>
   </div>
 );
 
@@ -255,8 +286,12 @@ export const TodayCard = ({
         icon="clock"
         action={{ href: `/attendance?lang=${language}`, label: t('admin.home.openAttendance') }}
       />
-      <div className="flex flex-1 flex-col items-center gap-6 sm:flex-row sm:items-center">
-        <Ring share={share} label={fill(t('admin.home.summary.present'), { present, expected })}>
+      <div className="flex flex-col items-start gap-5 sm:flex-row sm:items-center">
+        <Ring
+          size={112}
+          share={share}
+          label={fill(t('admin.home.summary.present'), { present, expected })}
+        >
           <span className="font-display text-3xl font-semibold tabular-nums">
             <CountUp value={present} durationMs={1000} />
           </span>
@@ -264,14 +299,9 @@ export const TodayCard = ({
             {fill(t('admin.home.ofExpected'), { expected })}
           </span>
         </Ring>
-        <DayDetail
-          t={t}
-          language={language}
-          attendance={attendance}
-          percent={percent}
-          segments={segments}
-        />
+        <DayDetail t={t} attendance={attendance} percent={percent} segments={segments} />
       </div>
+      <Figures t={t} language={language} attendance={attendance} />
     </Card>
   );
 };
