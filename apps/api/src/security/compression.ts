@@ -58,7 +58,7 @@ export const compressionMiddleware =
   (request: Request, response: Response, next: NextFunction): void => {
     const send = response.send.bind(response);
 
-    response.send = ((body?: unknown): Response => {
+    const compressed = ((body?: unknown): Response => {
       const type = String(response.getHeader('content-type') ?? '');
       if (typeof body !== 'string' || !COMPRESSIBLE.test(type)) return send(body);
 
@@ -74,6 +74,8 @@ export const compressionMiddleware =
       response.removeHeader('content-length');
       return send(gzipSync(body, { level: 6 }));
     }) as Response['send'];
+    // Replaced on this one response only; Express's own `send` still writes the bytes.
+    Object.assign(response, { send: compressed });
     next();
   };
 

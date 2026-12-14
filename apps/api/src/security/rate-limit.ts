@@ -30,6 +30,8 @@ import {
  */
 
 const WINDOW_MS = 60_000;
+/** A refused credential, as a plain number: `response.statusCode` is not typed as the enum. */
+const UNAUTHORIZED = 401;
 const SESSION_COOKIE = /(?:^|;\s*)(?:__Host-)?mx_session=/;
 
 export interface RateLimitOptions {
@@ -102,7 +104,7 @@ export const anonymousRateLimitMiddleware = (
         return;
       }
       response.on('finish', () => {
-        if (response.statusCode === HttpStatus.UNAUTHORIZED) {
+        if (response.statusCode === UNAUTHORIZED) {
           store.hit(refusedKey, limit, WINDOW_MS, now());
         }
       });

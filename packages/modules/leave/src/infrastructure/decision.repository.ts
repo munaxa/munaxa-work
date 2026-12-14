@@ -1,6 +1,7 @@
 import type { Transaction } from '@work/kernel';
 
 import type { RequestDecisionState, RequestEventState } from '../domain/leave-request-state.js';
+import type { DecisionCounter } from '../application/awaiting.js';
 import type { DecisionStore, RequestEventStore } from '../application/leave-ports.js';
 
 import {
@@ -27,7 +28,7 @@ import { insertRow } from './row-writer.js';
  * check constraint cannot reach another table (§12.2).
  */
 
-export class RequestDecisionRepository implements DecisionStore {
+export class RequestDecisionRepository implements DecisionStore, DecisionCounter {
   public async forRequest(
     transaction: Transaction,
     requestId: string,

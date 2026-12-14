@@ -22,6 +22,7 @@ import {
 } from './workflow-record-rows.js';
 import { insertRow, mutable, pageOf, predicateFor, type Filter } from './row-writer.js';
 import { dueForReminderRows } from './step-due-reminders.js';
+import { instancesByIds } from './instance-batch-read.js';
 
 /**
  * Running approvals, and the steps they are made of.
@@ -54,20 +55,9 @@ export class PostgresInstanceRepository
     return rows[0] === undefined ? undefined : instanceState(rows[0]);
   }
 
-  /** A page of the queue's approvals in one round trip, on the same tenant and deletion rule as `byId`. */
-  public async byIds(
-    transaction: Transaction,
-    ids: readonly string[],
-  ): Promise<WorkflowInstanceState[]> {
-    if (ids.length === 0) return [];
-
-    const rows = await transaction.execute<InstanceRow>(
-      `select ${instanceColumns('i')} from workflow_instance i
-         where i.id = any($1::uuid[]) and i.tenant_id = $2 and i.deleted_at is null`,
-      [[...new Set(ids)], transaction.tenantId],
-    );
-
-    return rows.map(instanceState);
+  /** A page of the queue's approvals in one read (instance-batch-read.ts). */
+  public byIds(transaction: Transaction, ids: readonly string[]): Promise<WorkflowInstanceState[]> {
+    return instancesByIds(transaction, ids);
   }
 
   /**

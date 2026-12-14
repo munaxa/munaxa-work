@@ -1,6 +1,24 @@
+import type { Transaction } from '@work/kernel';
+
 import { stepAwaiting } from '../domain/leave-vocabulary.js';
 import type { LeaveRequestView } from '../contracts/views.js';
 import type { LeaveDependencies } from './leave-dependencies.js';
+
+/**
+ * A decision store that can also count decisions for a whole list in one read. Optional: a store
+ * without it is counted one request at a time. A request with no decisions is absent from the map.
+ */
+export interface DecisionCounter {
+  countsFor(
+    transaction: Transaction,
+    requestIds: readonly string[],
+  ): Promise<ReadonlyMap<string, number>>;
+}
+
+const counterOf = (store: object): DecisionCounter | undefined =>
+  'countsFor' in store && typeof store.countsFor === 'function'
+    ? (store as DecisionCounter)
+    : undefined;
 
 /**
  * Which approval step each undecided request waits on, so a screen offers Approve and Reject only
@@ -21,11 +39,12 @@ export const withAwaiting = async (
 
   const counts = await dependencies.unitOfWork.execute(async (transaction) => {
     const { decisions } = dependencies.stores;
+    const counter = counterOf(decisions);
 
     // One grouped count for the whole list when the store offers it; a team list used to cost one
     // read per waiting request.
-    if (decisions.countsFor !== undefined) {
-      const counted = await decisions.countsFor(
+    if (counter !== undefined) {
+      const counted = await counter.countsFor(
         transaction,
         stepped.map((view) => view.leaveRequestId),
       );

@@ -247,14 +247,6 @@ export interface RequestDayStore {
 
 export interface DecisionStore {
   forRequest(transaction: Transaction, requestId: string): Promise<readonly RequestDecisionState[]>;
-  /**
-   * How many decision rows each request has, in one read. Optional: without it the callers count
-   * `forRequest` one request at a time. A request with no decisions is absent from the map.
-   */
-  countsFor?(
-    transaction: Transaction,
-    requestIds: readonly string[],
-  ): Promise<ReadonlyMap<string, number>>;
   insert(transaction: Transaction, state: RequestDecisionState): Promise<void>;
 }
 
