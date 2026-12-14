@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -38,6 +39,19 @@ void main() {
     expect(find.text('البريد الإلكتروني للعمل'), findsOneWidget);
     // The brand is artwork, never translated (owner rule, 1 Dec).
     expect(find.bySemanticsLabel(RegExp('Munaxa Work')), findsWidgets);
+  });
+
+  // Store rule (ADR-0101): no company sign-in button on iPhone until Universal Links are set up,
+  // because the browser could not hand the sign-in back to the app.
+  testWidgets('iPhone: no "Sign in with Microsoft or Google" until Universal Links exist', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    try {
+      await pumpApp(tester, FakeBackend(), store: MemoryTokenStore());
+      expect(find.text('Work email'), findsOneWidget);
+      expect(find.text('Sign in with Microsoft or Google'), findsNothing);
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
   });
 
   testWidgets('Home greets the person and clocks them out', (tester) async {

@@ -1,0 +1,1 @@
+The first Munaxa Work app: clock in and out, ask for leave and other requests, read your payslips, and approve your team's requests. In English and Arabic, light and dark.

@@ -49,3 +49,13 @@ app.*.map.json
 
 # Review pictures (test/screens), regenerated on demand, not kept in git.
 /test/screens/shots/
+
+# Fastlane (ADR-0101): the store pictures are made for each release; the rest is its own output.
+/fastlane/screenshots/
+/fastlane/metadata/android/*/images/phoneScreenshots/
+/fastlane/metadata/android/*/images/featureGraphic.png
+/fastlane/report.xml
+/fastlane/Preview.html
+/fastlane/test_output/
+/vendor/bundle/
+/.bundle/

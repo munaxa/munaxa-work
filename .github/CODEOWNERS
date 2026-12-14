@@ -15,6 +15,10 @@
 /.github/workflows/                              @tam2om
 /.github/scripts/                                @tam2om
 
+# Store publishing (ADR-0101): signing, upload and the store text and pictures.
+/apps/mobile/fastlane/                           @tam2om
+/apps/mobile/Gemfile.lock                        @tam2om
+
 # Migration safety (MW-008): forbidden commands, drift ratchet and its baseline, reset guard.
 /scripts/check-migration-safety.mjs              @tam2om
 /scripts/check-migration-drift.mjs               @tam2om

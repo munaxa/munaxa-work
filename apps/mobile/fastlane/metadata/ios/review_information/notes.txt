@@ -1,0 +1,5 @@
+Munaxa Work is the employee app of a business HR system. There is no sign-up in the app: each employer creates its employees' accounts. The demo account above belongs to a made-up test company in our Testing environment, with sample data.
+
+Sign in with the email and password above (two-step sign-in is off for it). Home shows the clock-in card: tap a punch type, then the punch button. Location is asked for only at that tap. Leave and Pay are in the tab bar; Team appears for managers.
+
+Account deletion: accounts are created and owned by the employer (no in-app account creation). Me > Security > "How to delete my account" opens www.munaxa.com/delete-account, which explains how to ask for deletion. Privacy policy: Me > Security > "Privacy policy" opens www.munaxa.com/privacy/work-app.

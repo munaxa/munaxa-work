@@ -1,0 +1,27 @@
+Munaxa Work is the employee app of Munaxa Work, the HR, attendance and payroll system your employer uses. Sign in with the account your company gives you, and everything about your work is in one place, in English or Arabic.
+
+Clock in and out
+• Clock in, start and end a break, step out on hourly leave and record overtime with one tap.
+• See today's shift, how long you have worked, and your attendance week by week.
+• Your company can set the work sites where clocking in is allowed. The app reads your location only at the moment you clock in or out, and only while it is open.
+• Forgot to clock out? Ask HR to fix a missed punch from the app.
+
+Leave and requests
+• See how many leave days you have left for every leave type.
+• Ask for annual, sick and other leave, and add a photo of a document such as a sick note.
+• Ask for overtime, reimbursements and letters such as a salary certificate.
+• Follow each request step by step until it is approved, and cancel one that has not started yet.
+
+Pay
+• Read every payslip line by line, and save it as a PDF.
+• Payslips are kept out of screen recordings and the recent apps view.
+
+For managers
+• Approve or decline your team's requests, and see who is off soon.
+
+Safe by design
+• Optional fingerprint or face unlock, and optional two-step sign-in.
+• See where you are signed in, and sign out other phones.
+• Nothing is kept on the phone but what is needed to keep you signed in.
+
+Munaxa Work needs an account from your employer. If your company does not use Munaxa Work yet, visit www.munaxa.com/work.
