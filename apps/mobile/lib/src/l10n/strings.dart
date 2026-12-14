@@ -890,6 +890,13 @@ class S {
     'Could not open the page. Visit www.munaxa.com/delete-account',
     'تعذّر فتح الصفحة. زر www.munaxa.com/delete-account',
   );
+  // The app's privacy policy (store rules): what the app collects, why, and who sees it.
+  String get privacyPolicy => _t('Privacy policy', 'سياسة الخصوصية');
+  String get privacyPolicyHint => _t('What the app collects and why', 'ما يجمعه التطبيق ولماذا');
+  String get privacyPolicyUnavailable => _t(
+    'Could not open the page. Visit www.munaxa.com/privacy/work-app',
+    'تعذّر فتح الصفحة. زر www.munaxa.com/privacy/work-app',
+  );
   String get thisPhone => _t('This phone', 'هذا الهاتف');
   String signedInAt(String when) => _t('Signed in $when', 'سجّل الدخول $when');
   String lastUsed(String when) => _t('Last used $when', 'آخر استخدام $when');

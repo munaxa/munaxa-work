@@ -77,6 +77,8 @@ jobs:
             plutil -extract "$key" raw "$plist" > /dev/null || { echo "::error::$key is missing"; exit 1; }
           done
           test -f Runner.app/ar.lproj/InfoPlist.strings
+          # The privacy manifest the App Store reads (ADR-0101).
+          plutil -lint Runner.app/PrivacyInfo.xcprivacy
 
       # An .ipa is a zip with the app inside a Payload folder.
       - name: Package the .ipa

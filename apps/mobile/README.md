@@ -98,6 +98,13 @@ Every push to main that changes this app runs `mobile-testing-apk.yml`, which te
 checks the signer and publishes a GitHub pre-release `work-mobile-testing-1.0.<run>` with the
 APK attached.
 
+## Store publishing (ADR-0101)
+
+Fastlane builds, signs and uploads the app to Google Play and the App Store, with the store text in
+English and Arabic and store pictures rendered from the real screens. See
+[`docs/store_publishing.md`](docs/store_publishing.md). Nothing goes live from the repository: Play
+uploads are drafts and App Store uploads stop at TestFlight.
+
 ## Review pictures
 
 `test/screens/screenshots_test.dart` renders the main screens with the real fonts, in English and

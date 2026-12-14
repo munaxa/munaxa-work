@@ -1,3 +1,5 @@
 tags:
   screenshots:
     skip: 'Pictures for review only: flutter test --update-goldens --tags screenshots --run-skipped'
+  store-screenshots:
+    skip: 'Store pictures, made for a release: bundle exec fastlane screenshots'

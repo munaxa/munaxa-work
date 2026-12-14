@@ -101,6 +101,15 @@ const IOS_FOLDER = /^[A-Za-z][A-Za-z0-9]*(\.[a-z]+)?$/;
 const IOS_FILE = /^[A-Za-z][A-Za-z0-9]*([-@.][A-Za-z0-9]+)*$/;
 
 /**
+ * Store publishing with Fastlane (ADR-0101). Fastlane reads `Gemfile`, `Gemfile.lock`, `Fastfile`
+ * and `Appfile` by those exact names, and the stores name each listing's folder by their own
+ * language codes (`en-US`, `ar`, `ar-SA`). Everything else in it is snake_case, as in the app.
+ */
+const FASTLANE = /^apps\/mobile\/(Gemfile(\.lock)?|fastlane\/.*)$/;
+const FASTLANE_FIXED_NAMES = new Set(['Gemfile', 'Gemfile.lock', 'Fastfile', 'Appfile']);
+const STORE_LANGUAGE_FOLDER = /^[a-z]{2}(-[A-Z]{2})?$/;
+
+/**
  * A Next.js App Router directory, whose dynamic segments the router names (ADR-0075).
  *
  * `[employmentId]`, `[...slug]`, `[[...slug]]`, `(group)` and `@slot` are routing syntax rather
@@ -175,9 +184,22 @@ const checkIosNaming = (file) => {
   if (!IOS_FILE.test(name)) fail(file, `File "${name}" is not an Xcode name.`);
 };
 
+const checkFastlaneNaming = (file) => {
+  const segments = file.split('/');
+  const name = segments.pop();
+  for (const folder of segments) {
+    if (!SNAKE_FOLDER.test(folder) && !STORE_LANGUAGE_FOLDER.test(folder)) {
+      fail(file, `Folder "${folder}" is neither snake_case nor a store language code.`);
+    }
+  }
+  if (DOTFILE.test(name) || NAME_EXEMPT.test(name) || FASTLANE_FIXED_NAMES.has(name)) return;
+  if (!SNAKE_FILE.test(name)) fail(file, `File "${name}" is not snake_case.`);
+};
+
 const checkNaming = (file) => {
   if (ANDROID_HOST.test(file)) return checkAndroidNaming(file);
   if (IOS_HOST.test(file)) return checkIosNaming(file);
+  if (FASTLANE.test(file)) return checkFastlaneNaming(file);
 
   const snake = isSnakeCaseEcosystem(file);
   const [filePattern, folderPattern, convention] = snake

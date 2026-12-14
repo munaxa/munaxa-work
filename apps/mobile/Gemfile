@@ -1,0 +1,6 @@
+# Fastlane builds, signs and uploads the Munaxa Work app to Google Play and the App Store
+# (fastlane/README.md). Run it through Bundler so every machine uses the version in Gemfile.lock:
+#   bundle install && bundle exec fastlane <platform> <lane>
+source 'https://rubygems.org'
+
+gem 'fastlane', '~> 2.243'
