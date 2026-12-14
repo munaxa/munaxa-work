@@ -5767,6 +5767,27 @@
         "tags": ["leave"]
       }
     },
+    "/api/v1/leave/types/{leaveTypeId}/retirement": {
+      "post": {
+        "operationId": "LeaveTypeController_retire_v1",
+        "parameters": [
+          { "name": "leaveTypeId", "required": true, "in": "path", "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/VersionedBody" } }
+          }
+        },
+        "responses": {
+          "201": { "description": "" },
+          "403": { "description": "The caller lacks the permission the operation requires." },
+          "404": { "description": "No such record in this tenant." }
+        },
+        "summary": "Delete a leave type from use. It is retired, not erased: past requests keep it, new ones cannot use it",
+        "tags": ["leave"]
+      }
+    },
     "/api/v1/letters/issued": {
       "get": {
         "operationId": "IssuedLetterController_search_v1",

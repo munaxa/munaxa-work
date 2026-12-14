@@ -22,19 +22,25 @@ import { createRequisition } from './requisition-actions';
 
 const Fold = ({
   title,
+  bare = false,
   children,
 }: {
   readonly title: string;
+  /** Shown on its own page (Recruitment's header buttons, 14 Dec 2026): no fold around it. */
+  readonly bare?: boolean;
   readonly children: ReactNode;
-}): ReactNode => (
-  <details className="group rounded-xl border border-border bg-card">
-    <summary className="cursor-pointer list-none px-5 py-3 text-sm font-semibold">
-      <span className="me-2 inline-block transition-transform group-open:rotate-90">›</span>
-      {title}
-    </summary>
-    <div className="border-t border-border p-2">{children}</div>
-  </details>
-);
+}): ReactNode =>
+  bare ? (
+    children
+  ) : (
+    <details className="group rounded-xl border border-border bg-card">
+      <summary className="cursor-pointer list-none px-5 py-3 text-sm font-semibold">
+        <span className="me-2 inline-block transition-transform group-open:rotate-90">›</span>
+        {title}
+      </summary>
+      <div className="border-t border-border p-2">{children}</div>
+    </details>
+  );
 
 export interface HiringChoices {
   readonly positions: readonly Choice[];
@@ -102,13 +108,15 @@ export const NewRequisitionForm = ({
   language,
   back,
   choices,
+  bare = false,
 }: {
   readonly t: Translate;
   readonly language: Language;
   readonly back: string;
   readonly choices: HiringChoices;
+  readonly bare?: boolean;
 }): ReactNode => (
-  <Fold title={t('admin.hiring.newOpening')}>
+  <Fold title={t('admin.hiring.newOpening')} bare={bare}>
     <FormCard
       title={t('admin.hiring.newOpening')}
       description={t('admin.hiring.newOpeningLead')}
@@ -127,13 +135,15 @@ export const AddCandidateForm = ({
   language,
   back,
   choices,
+  bare = false,
 }: {
   readonly t: Translate;
   readonly language: Language;
   readonly back: string;
   readonly choices: HiringChoices;
+  readonly bare?: boolean;
 }): ReactNode => (
-  <Fold title={t('admin.hiring.addCandidate')}>
+  <Fold title={t('admin.hiring.addCandidate')} bare={bare}>
     <FormCard
       title={t('admin.hiring.addCandidate')}
       description={t('admin.hiring.addCandidateLead')}

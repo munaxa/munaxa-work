@@ -15,12 +15,7 @@ import {
   LearningSection,
 } from './record-operations';
 import { LettersSection } from './record-letters';
-import {
-  AssetsSection,
-  BoundariesNote,
-  CareerSection,
-  RelationsSection,
-} from './record-governance';
+import { AssetsSection, CareerSection, RelationsSection } from './record-governance';
 import { aFullRecord, aWithheldRecord, anEmptyRecord } from './record.fixture';
 
 /**
@@ -69,7 +64,6 @@ const everySection = (
     html(<LearningSection t={t} record={record} />),
     html(<RelationsSection t={t} record={record} />),
     html(<AssetsSection t={t} record={record} />),
-    html(<BoundariesNote t={t} />),
   ].join('\n');
 
 describe('the employee record', () => {
@@ -200,7 +194,6 @@ describe('the employee record', () => {
       'admin.record.learning',
       'admin.record.relations',
       'admin.record.assets',
-      'admin.record.boundaries',
     ]) {
       expect([key, markup.includes(escaped(ar(key)))]).toEqual([key, true]);
     }
@@ -233,21 +226,6 @@ describe('the employee record', () => {
    * is on the record, no document content is stored, offboarding is unbuilt and self-service is
    * unbuilt. A reader must not have to guess which of "missing" and "withheld" they are looking at.
    */
-  it('names what the record does not show', () => {
-    const markup = html(<BoundariesNote t={en} />);
-
-    for (const key of [
-      'admin.notice.eachSectionIsItsOwnPermission',
-      'admin.notice.noPerformanceRead',
-      'admin.notice.noCompensationOnRecord',
-      'admin.notice.noDocumentContent',
-      'admin.notice.noOffboarding',
-      'admin.notice.noSelfService',
-      'admin.notice.readOnly',
-    ]) {
-      expect([key, markup.includes(escaped(admin(key)))]).toEqual([key, true]);
-    }
-  });
 
   /**
    * Every quantity a module publishes in minutes carries the word for one.

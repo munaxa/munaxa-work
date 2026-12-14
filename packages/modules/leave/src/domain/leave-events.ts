@@ -46,6 +46,8 @@ export const LeaveEvents = {
   leaveYearClosed: 'leave.year.closed',
   /** A published type's name or document rule changed (owner ask, 6 Dec 2026): before and after. */
   typeRevised: 'leave.type.revised',
+  /** A type deleted from the screen (owner, 14 Dec 2026): retired, its history kept. */
+  typeRetired: 'leave.type.retired',
   /** A published rule's request limits changed (owner ask, 6 Dec 2026): before and after. */
   policyLimitsRevised: 'leave.policy.limits-revised',
   /** A rule's yearly days by years of service or its carry-over changed (7 Dec 2026). */

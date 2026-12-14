@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { CancelChange } from '../shell/cancel-change';
 import { Button, Card } from '@munaxa/ui';
 import type { LeavePolicyView, LeaveRequestView } from '@work/leave/contracts';
 
@@ -82,10 +83,11 @@ export const PolicySteps = ({
         <input type="hidden" name="expectedVersion" value={String(policy.version)} />
         <StepFields t={t} steps={steps.length === 0 ? ['line_manager', 'hr'] : steps} />
         <p className="text-xs text-muted-foreground">{t('admin.leaveSteps.changeHint')}</p>
-        <div>
+        <div className="flex flex-wrap gap-2">
           <Button type="submit" size="sm">
             {t('admin.leaveSteps.save')}
           </Button>
+          <CancelChange label={t('admin.confirmDelete.cancel')} />
         </div>
       </form>
     </details>

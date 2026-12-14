@@ -1,12 +1,12 @@
 import type { ReactNode } from 'react';
 import { Card } from '@munaxa/ui';
-import type { OnboardingView, PlanView, TaskView } from '@work/onboarding/contracts';
+import type { PlanView, TaskView } from '@work/onboarding/contracts';
 
 import { BilingualInput, FormCard, InlineAction } from '../shell/form-kit';
 
 import { textIn, type Language } from './locale';
 import type { AwaitingEmployment } from './api';
-import { advanceOnboarding, createPlan, finishTask, startOnboarding } from './onboarding-actions';
+import { createPlan, finishTask, startOnboarding } from './onboarding-actions';
 
 /**
  * The sections of the onboarding screen, one component each.
@@ -35,99 +35,6 @@ export type JobNames = ReadonlyMap<string, string>;
 
 const nameOf = (names: JobNames, employmentId: string, t: Translate): string =>
   names.get(employmentId) ?? t('admin.onboarding.unknownJoiner');
-
-const NEXT: Readonly<Record<string, string>> = {
-  draft: 'admin.onboarding.toPreboarding',
-  preboarding: 'admin.onboarding.toStarted',
-  in_progress: 'admin.onboarding.toCompleted',
-};
-
-const JoinerRow = ({
-  t,
-  language,
-  onboarding,
-  names,
-  planNames,
-  back,
-}: SectionProps & {
-  readonly onboarding: OnboardingView;
-  readonly names: JobNames;
-  readonly planNames: ReadonlyMap<string, string>;
-  readonly back: string;
-}): ReactNode => {
-  const next = NEXT[onboarding.state];
-  return (
-    <li className="flex flex-wrap items-center gap-3">
-      <a
-        className="font-medium underline-offset-4 hover:underline"
-        href={`/onboarding/${onboarding.onboardingId}?lang=${language}`}
-      >
-        {nameOf(names, onboarding.employmentId, t)}
-      </a>
-      <span className="opacity-70">{t(`onboarding.state.${onboarding.state}`)}</span>
-      <span className="opacity-70">
-        {t('onboarding.label.plannedStart')}: {onboarding.plannedStartOn}
-      </span>
-      <span className="opacity-50">
-        {onboarding.planId === undefined
-          ? t('onboarding.label.noPlan')
-          : (planNames.get(onboarding.planId) ?? t('onboarding.label.plan'))}
-      </span>
-      {next === undefined ? null : (
-        <InlineAction
-          action={advanceOnboarding}
-          back={back}
-          fields={{
-            onboardingId: onboarding.onboardingId,
-            state: onboarding.state,
-            expectedVersion: String(onboarding.version),
-          }}
-          label={t(next)}
-        />
-      )}
-    </li>
-  );
-};
-
-export const OnboardingsSection = ({
-  t,
-  language,
-  onboardings,
-  unavailable,
-  names,
-  planNames,
-  back,
-}: SectionProps & {
-  readonly onboardings: readonly OnboardingView[];
-  readonly unavailable: boolean;
-  readonly names: JobNames;
-  readonly planNames: ReadonlyMap<string, string>;
-  readonly back: string;
-}): ReactNode => (
-  <Card className="flex flex-col gap-3 p-6">
-    <h2 className="text-lg font-medium">{t('onboarding.label.joiners')}</h2>
-
-    {unavailable ? (
-      <p className="text-sm opacity-70">{t('onboarding.label.unavailable')}</p>
-    ) : onboardings.length === 0 ? (
-      <p className="text-sm opacity-70">{t('onboarding.label.empty')}</p>
-    ) : (
-      <ul className="flex flex-col gap-2 text-sm">
-        {onboardings.map((onboarding) => (
-          <JoinerRow
-            key={onboarding.onboardingId}
-            t={t}
-            language={language}
-            onboarding={onboarding}
-            names={names}
-            planNames={planNames}
-            back={back}
-          />
-        ))}
-      </ul>
-    )}
-  </Card>
-);
 
 /** The checklists HR has made, each opening its own page, and the form for a new one. */
 export const PlansSection = ({

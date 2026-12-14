@@ -3,13 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
 import { leaveTranslator } from './locale';
-import {
-  DaysSection,
-  RequestBoundaries,
-  RequestNarrative,
-  RequestSummary,
-  typeOf,
-} from './request';
+import { DaysSection, RequestNarrative, RequestSummary, typeOf } from './request';
 import { ApprovalSection } from './approval';
 import { ANNUAL, EMPLOYMENT_A } from './leave.fixture';
 import { aRequestDetail, anUnapprovedChain } from './detail.fixture';
@@ -51,7 +45,6 @@ const page = (t: typeof en, language: 'en' | 'ar'): string => {
     html(<DaysSection t={t} request={detail.request} />),
     html(<ApprovalSection t={t} language={language} approvals={detail.approvals} />),
     html(<RequestNarrative t={t} language={language} request={detail.request} />),
-    html(<RequestBoundaries t={t} />),
   ].join('\n');
 };
 

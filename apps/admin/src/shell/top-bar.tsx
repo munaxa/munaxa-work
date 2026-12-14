@@ -68,17 +68,38 @@ const LanguageSwitch = ({
   </a>
 );
 
+interface Crumb {
+  readonly label: string;
+  readonly href: string;
+}
+
+/** Where a menu item leads: its own screen, or its first screen when it is a folder. */
+const landing = (item: RailItem): string => item.children?.[0]?.href ?? item.href;
+
 /**
  * Where the reader is, as the demo's breadcrumb says it: the menu group, the folder when the screen
- * sits in one, then the screen — read from the rail itself, so the two always agree.
+ * sits in one, then the screen — read from the rail itself, so the two always agree. Every step is
+ * a link (owner, 14 Dec 2026): the group opens its first screen, the folder its first screen, and
+ * the screen itself its own start, so "Attendance" on the Exceptions view goes back to Overview.
  */
-const trailOf = (groups: readonly RailGroup[]): readonly string[] => {
+const trailOf = (groups: readonly RailGroup[]): readonly Crumb[] => {
   for (const group of groups) {
     for (const item of group.items) {
       const child = item.children?.find((each) => each.current);
-      const head = group.key === UNTITLED_GROUP || group.title === undefined ? [] : [group.title];
-      if (child !== undefined) return [...head, item.label, child.label];
-      if (item.current && item.key !== 'home') return [...head, item.label];
+      const first = group.items[0];
+      const head =
+        group.key === UNTITLED_GROUP || group.title === undefined || first === undefined
+          ? []
+          : [{ label: group.title, href: landing(first) }];
+      if (child !== undefined) {
+        return [
+          ...head,
+          { label: item.label, href: landing(item) },
+          { label: child.label, href: child.href },
+        ];
+      }
+      if (item.current && item.key !== 'home')
+        return [...head, { label: item.label, href: landing(item) }];
     }
   }
   return [];
@@ -99,7 +120,9 @@ export const PageTrail = ({
   readonly language: Language;
 }): ReactNode => {
   // A folder named like its group ("الموظفون / الموظفون" in Arabic) is said once.
-  const crumbs = trailOf(groups).filter((crumb, index, all) => crumb !== all[index - 1]);
+  const crumbs = trailOf(groups).filter(
+    (crumb, index, all) => crumb.label !== all[index - 1]?.label,
+  );
   if (crumbs.length < 2) return null;
   return (
     <nav
@@ -117,16 +140,17 @@ export const PageTrail = ({
           </span>
         </li>
         {crumbs.map((crumb, index) => (
-          <li key={`${String(index)}-${crumb}`} className="flex min-w-0 items-center gap-2">
+          <li key={`${String(index)}-${crumb.label}`} className="flex min-w-0 items-center gap-2">
             {index === 0 ? null : <span aria-hidden="true">/</span>}
-            <span
-              className={
-                index === crumbs.length - 1 ? 'truncate font-semibold text-primary' : 'truncate'
-              }
+            <a
+              href={crumb.href}
+              className={`truncate underline-offset-4 hover:text-primary hover:underline ${
+                index === crumbs.length - 1 ? 'font-semibold text-primary' : ''
+              }`}
               {...(index === crumbs.length - 1 ? { 'aria-current': 'page' as const } : {})}
             >
-              {crumb}
-            </span>
+              {crumb.label}
+            </a>
           </li>
         ))}
       </ol>

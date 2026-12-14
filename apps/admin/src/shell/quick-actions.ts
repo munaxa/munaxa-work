@@ -32,7 +32,7 @@ export const QUICK_ACTIONS: readonly QuickAction[] = [
   },
   {
     key: 'clockInArea',
-    href: '/attendance/work-sites',
+    href: '/organization?view=sites',
     permission: 'attendance.policy.manage',
     icon: 'pin',
   },

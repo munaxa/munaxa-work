@@ -2,14 +2,9 @@ import type { ReactNode } from 'react';
 import { Card } from '@munaxa/ui';
 import type { OrganizationCalendarView } from '@work/organization/contracts';
 
+import { ConfirmDelete } from '../shell/confirm-delete';
 import { formatDate } from '../shell/format';
-import {
-  BilingualInput,
-  CheckboxInput,
-  FormCard,
-  InlineAction,
-  TextInput,
-} from '../shell/form-kit';
+import { BilingualInput, CheckboxInput, FormCard, TextInput } from '../shell/form-kit';
 import type { Language, Translate } from '../shell/locale';
 
 import { amendWorkingWeek, defineWorkingWeek, recordHoliday, removeHoliday } from './week-actions';
@@ -133,11 +128,14 @@ const HolidayList = ({
             <bdi>{formatDate(holiday.onDate, language)}</bdi> ·{' '}
             {holiday.name?.[language] ?? holiday.name?.en ?? ''}
           </span>
-          <InlineAction
+          <ConfirmDelete
             action={removeHoliday}
-            back={back}
-            fields={{ calendarId, onDate: holiday.onDate }}
+            fields={{ back, calendarId, onDate: holiday.onDate }}
             label={t('admin.org.removeHoliday')}
+            title={t('admin.confirmDelete.holidayTitle')}
+            message={t('admin.confirmDelete.holidayMessage')}
+            confirm={t('admin.confirmDelete.yes')}
+            cancel={t('admin.confirmDelete.cancel')}
           />
         </li>
       ))}

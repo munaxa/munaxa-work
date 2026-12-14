@@ -4,7 +4,6 @@ import type { EmploymentView } from '@work/employment/contracts';
 
 import {
   AttendanceSection,
-  Boundaries,
   Cell,
   Clear,
   Duration,
@@ -275,17 +274,3 @@ export const ExceptionsSection = ({
     </AttendanceSection>
   );
 };
-
-/** What the day record does not do. */
-const DAY_BOUNDARIES = [
-  'attendance.notice.verdictsAreTheDomains',
-  'attendance.notice.noDeviceStatus',
-  'attendance.label.boundary.money',
-  'attendance.label.boundary.location',
-  'attendance.label.boundary.leave',
-  'admin.notice.readOnly',
-] as const;
-
-export const DayBoundaries = ({ t }: AttendanceProps): ReactNode => (
-  <Boundaries t={t} keys={DAY_BOUNDARIES} />
-);

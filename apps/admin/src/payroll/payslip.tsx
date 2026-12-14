@@ -3,7 +3,6 @@ import { KpiGrid, StatCard } from '@munaxa/ui';
 import type { DeductionLineView, EarningLineView, PayslipView } from '@work/payroll/contracts';
 
 import {
-  Boundaries,
   Cell,
   Clear,
   Fact,
@@ -222,19 +221,6 @@ export const DeductionLinesSection = ({
       </Rows>
     </PayrollSection>
   );
-
-/** What the payslip record does not do. */
-const PAYSLIP_BOUNDARIES = [
-  'payroll.notice.noDocument',
-  'payroll.label.boundaryNames',
-  'payroll.label.boundaryTotals',
-  'payroll.label.boundaryWrites',
-  'admin.notice.readOnly',
-] as const;
-
-export const PayslipBoundaries = ({ t }: PayrollProps): ReactNode => (
-  <Boundaries t={t} keys={PAYSLIP_BOUNDARIES} />
-);
 
 /**
  * What the country pack asked a person to check on this payslip (8 Dec 2026): a wage below the

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 
 import { PolicySteps } from '../leave/approval-steps';
+import { StepChain } from '../shell/step-chain';
 import { TimeLimitSide, limitText } from './time-limit';
 import type { Language, Translate } from '../shell/locale';
 import type { Flow } from './flows';
@@ -11,44 +12,13 @@ import type { Flow } from './flows';
  * them beside it.
  */
 
-const Chip = ({
-  children,
-  tone = 'step',
-}: {
-  readonly children: ReactNode;
-  readonly tone?: 'start' | 'step' | 'done';
-}): ReactNode => {
-  const look =
-    tone === 'done'
-      ? 'border-[#cfe5d3] bg-[#eef7f0] text-[#2f6b3a]'
-      : tone === 'start'
-        ? 'border-border bg-muted text-muted-foreground'
-        : 'border-border bg-white font-semibold';
-  return <span className={`rounded-lg border px-2.5 py-1 text-xs ${look}`}>{children}</span>;
-};
-
-const Arrow = (): ReactNode => (
-  <span aria-hidden="true" className="text-muted-foreground rtl:rotate-180">
-    ›
-  </span>
-);
-
 export const Chain = ({ t, flow }: { readonly t: Translate; readonly flow: Flow }): ReactNode => (
-  <ol className="flex flex-wrap items-center gap-2" aria-label={t('admin.flows.steps')}>
-    <li>
-      <Chip tone="start">{t('admin.flows.employeeAsks')}</Chip>
-    </li>
-    {flow.steps.map((step, index) => (
-      <li key={`${step}-${String(index)}`} className="flex items-center gap-2">
-        <Arrow />
-        <Chip>{step}</Chip>
-      </li>
-    ))}
-    <li className="flex items-center gap-2">
-      <Arrow />
-      <Chip tone="done">{t('admin.flows.done')}</Chip>
-    </li>
-  </ol>
+  <StepChain
+    steps={flow.steps}
+    label={t('admin.flows.steps')}
+    start={t('admin.flows.employeeAsks')}
+    done={t('admin.flows.done')}
+  />
 );
 
 export const FlowRows = ({

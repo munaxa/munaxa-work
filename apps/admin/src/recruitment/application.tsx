@@ -2,7 +2,6 @@ import type { ReactNode } from 'react';
 import type { ApplicationEventView, ApplicationView } from '@work/recruitment/contracts';
 
 import {
-  Boundaries,
   Cell,
   Clear,
   Fact,
@@ -261,17 +260,3 @@ export const HistorySection = ({
     </HiringSection>
   );
 };
-
-/** What the application record does not do. */
-const APPLICATION_BOUNDARIES = [
-  'recruitment.label.boundaryWrites',
-  'recruitment.label.boundaryContact',
-  'recruitment.label.boundaryCompensation',
-  'recruitment.label.boundaryFeedback',
-  'recruitment.label.boundaryInterviewers',
-  'admin.notice.readOnly',
-] as const;
-
-export const ApplicationBoundaries = ({ t }: HiringProps): ReactNode => (
-  <Boundaries t={t} keys={APPLICATION_BOUNDARIES} />
-);

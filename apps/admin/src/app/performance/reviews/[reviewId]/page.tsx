@@ -15,7 +15,6 @@ import {
   performanceTranslator,
   type Language,
 } from '../../../../performance/locale';
-import { Boundaries } from '../../../../performance/frame';
 import { RatingSection, ReviewHeader, WorkingSection } from '../../../../performance/review';
 import {
   AssessmentsSection,
@@ -54,20 +53,6 @@ interface PageProps {
 
 const single = (value: string | string[] | undefined): string | undefined =>
   Array.isArray(value) ? value[0] : value;
-
-/**
- * What this screen does not do, said once.
- *
- * `calibrationKept` and `exactScore` are not here: the rating block and the working say each of
- * them beside the numbers they qualify, and a page that said the same sentence twice would be the
- * duplication the coherence review found on the screens this replaced.
- */
-const BOUNDARIES = [
-  'performance.notice.notAnonymous',
-  'performance.notice.reviewNotFoundIsAlsoRefusal',
-  'performance.notice.noDocumentBytes',
-  'performance.notice.noNotifications',
-];
 
 const ReviewPage = async ({ params, searchParams }: PageProps): Promise<ReactNode> => {
   const { reviewId } = await params;
@@ -126,8 +111,6 @@ const ReviewPage = async ({ params, searchParams }: PageProps): Promise<ReactNod
         <a className="text-sm underline underline-offset-4" href="/performance">
           {t('performance.label.backToPerformance')}
         </a>
-
-        <Boundaries t={t} keys={BOUNDARIES} />
       </Page>
     </div>
   );

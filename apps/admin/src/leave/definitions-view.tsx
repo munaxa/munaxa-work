@@ -106,25 +106,27 @@ export const TypesView = ({
           ]}
         />
         <tbody>
-          {(types ?? []).map((type) => (
-            <tr key={type.leaveTypeId} className="border-b border-border last:border-0">
-              <Cell>
-                <span className="flex flex-col gap-1">
-                  <ColorChip
-                    label={nameIn(type.name, language)}
-                    seed={nameIn(type.name, language)}
-                  />
-                  <bdi className="text-xs text-muted-foreground">{type.code}</bdi>
-                </span>
-              </Cell>
-              <Cell>{t(`leave.unit.${type.unit}`)}</Cell>
-              <Cell>{yes(t, type.accrues)}</Cell>
-              <Cell>{yes(t, type.requiresAttachment)}</Cell>
-              <Cell>
-                <StatusPill t={t} status={type.status} />
-              </Cell>
-            </tr>
-          ))}
+          {(types ?? [])
+            .filter((type) => type.status !== 'superseded')
+            .map((type) => (
+              <tr key={type.leaveTypeId} className="border-b border-border last:border-0">
+                <Cell>
+                  <span className="flex flex-col gap-1">
+                    <ColorChip
+                      label={nameIn(type.name, language)}
+                      seed={nameIn(type.name, language)}
+                    />
+                    <bdi className="text-xs text-muted-foreground">{type.code}</bdi>
+                  </span>
+                </Cell>
+                <Cell>{t(`leave.unit.${type.unit}`)}</Cell>
+                <Cell>{yes(t, type.accrues)}</Cell>
+                <Cell>{yes(t, type.requiresAttachment)}</Cell>
+                <Cell>
+                  <StatusPill t={t} status={type.status} />
+                </Cell>
+              </tr>
+            ))}
         </tbody>
       </table>
     </ListPanel>

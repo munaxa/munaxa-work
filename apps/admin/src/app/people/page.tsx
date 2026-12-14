@@ -5,7 +5,7 @@ import { changePersonStatus } from '../../people/actions';
 import { loadRegister } from '../../people/api';
 import { directionOf, textIn, translator } from '../../people/locale';
 import type { Language, Translate } from '../../shell/locale';
-import { BoundariesSection, DuplicatesSection } from '../../people/sections';
+import { DuplicatesSection } from '../../people/sections';
 import { loadEmployeeJobs, matches } from '../../people/employee-jobs';
 import { filterChoices, passes, type EmployeeRow } from '../../people/employee-filters';
 import { EmployeeSearch, EmployeeTable, type EmployeeQuery } from '../../people/employee-table';
@@ -223,7 +223,6 @@ const Register = ({
     />
     <div className="grid gap-6 lg:grid-cols-2">
       <DuplicatesSection t={people} duplicates={duplicates} />
-      <BoundariesSection t={people} title={admin('admin.people.aboutRecords')} />
     </div>
   </>
 );

@@ -12,7 +12,6 @@ import {
 } from '../../../../recruitment/locale';
 import { Isolated, Term } from '../../../../recruitment/frame';
 import {
-  ApplicationBoundaries,
   ApplicationSummary,
   HistorySection,
   applicationTone,
@@ -114,8 +113,6 @@ const ApplicationPage = async ({ params, searchParams }: PageProps): Promise<Rea
           />
           <OffersSection t={t} language={language} offers={snapshot.offers} />
         </Stack>
-
-        <ApplicationBoundaries t={t} />
       </Page>
     </div>
   );

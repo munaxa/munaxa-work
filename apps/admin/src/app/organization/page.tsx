@@ -23,6 +23,7 @@ import {
 import { UnitPanel } from '../../organization/structure-panel';
 import { loadCompanyTime } from '../../organization/time-data';
 import { HolidaysCard, WorkingWeekForm } from '../../organization/week-forms';
+import { WorkSitesSection } from '../../attendance/work-sites-section';
 import { FlashBanner } from '../../shell/form-kit';
 import type { Language, Translate } from '../../shell/locale';
 import { BUTTON_PRIMARY, PageHeading } from '../../shell/page-tabs';
@@ -237,6 +238,8 @@ const General = ({ shared }: { readonly shared: Shared }): ReactNode => {
 };
 
 interface BodyProps {
+  /** Settings > Company structure > Work sites (owner, 14 Dec 2026). */
+  readonly sites: ReactNode;
   readonly shared: Shared;
   readonly view: StructureView;
   readonly unitId: string | undefined;
@@ -244,17 +247,19 @@ interface BodyProps {
   readonly time: CompanyTime | undefined;
 }
 
-const Body = ({ shared, view, unitId, asOf, time }: BodyProps): ReactNode => {
+const Body = ({ shared, view, unitId, asOf, time, sites }: BodyProps): ReactNode => {
+  const listed = { ...shared, back: `/organization?view=${view}&lang=${shared.language}` };
   const lists: Partial<Record<StructureView, ReactNode>> = {
-    departments: <DepartmentsList {...shared} />,
-    positions: <PositionsList {...shared} />,
-    levels: <LevelsList {...shared} />,
-    entities: <EntitiesList {...shared} />,
+    departments: <DepartmentsList {...listed} />,
+    positions: <PositionsList {...listed} />,
+    levels: <LevelsList {...listed} />,
+    entities: <EntitiesList {...listed} />,
   };
   if (view === 'chart') return <Chart shared={shared} unitId={unitId} asOf={asOf} />;
   if (view === 'week' || view === 'holidays')
     return <Time shared={shared} view={view} time={time} />;
   if (view === 'general') return <General shared={shared} />;
+  if (view === 'sites') return sites;
   return (
     <>
       {lists[view]}
@@ -296,6 +301,17 @@ const OrganizationPage = async ({
             unitId={context.parameter('unit')}
             asOf={asOf}
             time={time}
+            sites={
+              view === 'sites' ? (
+                <WorkSitesSection
+                  t={t}
+                  language={language}
+                  profile={profile}
+                  edit={context.parameter('edit')}
+                  rulesPage={context.parameter('rulesPage')}
+                />
+              ) : null
+            }
           />
         </div>
       </div>

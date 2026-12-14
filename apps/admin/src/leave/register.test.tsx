@@ -8,7 +8,6 @@ import {
   BalancesSection,
   LeaveOverview,
   ReconciliationSection,
-  RegisterBoundaries,
   RequestsSection,
   standingHref,
 } from './register';
@@ -208,12 +207,5 @@ describe('the leave register', () => {
     expect(markup).not.toContain('<form');
     expect(markup).not.toContain('<input');
     expect(markup).toContain(escaped(en('leave.notice.recalculationIsApi')));
-  });
-
-  it('states its boundaries once, at the foot of the page', () => {
-    const markup = html(<RegisterBoundaries t={en} />);
-
-    expect(markup).toContain(escaped(en('leave.label.noMoney')));
-    expect(markup).toContain(escaped(en('admin.notice.readOnly')));
   });
 });

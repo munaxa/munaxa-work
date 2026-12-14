@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
 import { approvalsTranslator } from './locale';
-import { BoundariesNote, DecidedSection, QueueSummary, WaitingSection } from './queue';
+import { DecidedSection, QueueSummary, WaitingSection } from './queue';
 import {
   aClearQueue,
   aFullQueue,
@@ -42,7 +42,6 @@ const queue = (
     html(<QueueSummary t={t} pending={approvals.pending} decided={approvals.decided} />),
     html(<WaitingSection t={t} language={language} pending={approvals.pending} />),
     html(<DecidedSection t={t} language={language} decided={approvals.decided} />),
-    html(<BoundariesNote t={t} />),
   ].join('\n');
 
 describe('the approvals queue', () => {
@@ -185,21 +184,6 @@ describe('the approvals queue', () => {
       'use client',
     ]) {
       expect([control, markup.includes(control)]).toEqual([control, false]);
-    }
-    expect(queue(en, 'en', aFullQueue())).toContain(escaped(en('admin.approvals.decidingIsApi')));
-  });
-
-  it('names what the screen does not do', () => {
-    const markup = html(<BoundariesNote t={en} />);
-
-    for (const key of [
-      'admin.approvals.decidingIsApi',
-      'admin.approvals.subjectIsOpaque',
-      'admin.approvals.membershipsAreIdentifiers',
-      'admin.approvals.onlyRecruitmentRaises',
-      'admin.notice.readOnly',
-    ]) {
-      expect([key, markup.includes(escaped(en(key)))]).toEqual([key, true]);
     }
   });
 

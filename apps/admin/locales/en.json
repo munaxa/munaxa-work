@@ -93,7 +93,7 @@
       "attendanceDays": "Days",
       "attendanceCorrections": "Corrections",
       "attendanceRota": "Shifts and rota",
-      "workSites": "Clock-in areas",
+      "workSites": "Work sites",
       "leaveRequests": "Requests",
       "leaveBalances": "Balances",
       "claims": "Claims and overtime",
@@ -737,7 +737,8 @@
         "entities": "Legal entities",
         "week": "Work week",
         "holidays": "Public holidays",
-        "general": "Language and numbers"
+        "general": "Language and numbers",
+        "sites": "Work sites"
       },
       "lead": {
         "chart": "Departments, positions and who leads them. Click any box to see or change it.",
@@ -747,13 +748,33 @@
         "entities": "The company's legal registrations.",
         "week": "The days the company works, which leave and attendance count against.",
         "holidays": "Public holidays ahead. Nobody is expected at work on them.",
-        "general": "The language, calendar, time zone and numbers everyone starts with."
+        "general": "The language, calendar, time zone and numbers everyone starts with.",
+        "sites": "The places people may clock in from the Munaxa Work app. While a site is on, clocking in outside every area is refused."
       },
       "addDepartment": "+ Add a department",
       "addPositionButton": "+ Add a position",
       "asOf": "As of",
       "show": "Show",
-      "timeReadOnly": "You can see the work week and holidays, but not change them."
+      "timeReadOnly": "You can see the work week and holidays, but not change them.",
+      "delete": {
+        "button": "Delete",
+        "inUse": "In use",
+        "inUseHint": "Move the people or sub-departments that use it first, then it can be deleted.",
+        "unitTitle": "Delete this department?",
+        "unitMessage": "It leaves the org chart and the lists from today. Its history stays for past records.",
+        "positionTitle": "Delete this position?",
+        "positionMessage": "Nobody can be given this position from today. Past contracts that name it keep it.",
+        "levelTitle": "Delete this level?",
+        "levelMessage": "New departments can no longer be of this level.",
+        "entityTitle": "Delete this legal entity?",
+        "entityMessage": "The registration is closed from today. Past payroll and records under it stay as they are."
+      },
+      "deleted": {
+        "unit": "Department deleted.",
+        "position": "Position deleted.",
+        "level": "Level deleted.",
+        "entity": "Legal entity deleted."
+      }
     },
     "people": {
       "lead": "Everyone your company employs or has employed.",
@@ -963,7 +984,10 @@
       "payrollExtraSalariesSaved": "Extra salaries setting saved.",
       "signInBlocked": "Their sign-in is ended. They were signed out everywhere.",
       "signInAllowed": "They can sign in again with the password they had.",
-      "timeLimitSet": "Time limit saved."
+      "timeLimitSet": "Time limit saved.",
+      "leaveTypeDeleted": "Leave type deleted.",
+      "claimTypeDeleted": "Claim type deleted.",
+      "claimTypeBack": "Claim type brought back."
     },
     "unit": {
       "day": {
@@ -1554,7 +1578,14 @@
       "expensesLead": "Reimbursement claims people send, HR's decisions on them, and the kinds of expense. Overtime and work from home are under Attendance.",
       "typesTitle": "Settings › Claim types",
       "typesButton": "Claim types",
-      "typesInSettings": "Claim types are in Settings"
+      "typesInSettings": "Claim types are in Settings",
+      "delete": "Delete",
+      "deleteHint": "Nobody can ask for this type any more. Claims already made with it stay as they are. You can bring it back from Deleted types.",
+      "deleteConfirm": "Delete this claim type",
+      "deleted": "Deleted",
+      "deletedTypes": "Deleted types",
+      "bringBack": "Bring back",
+      "deleteTitle": "Delete this claim type?"
     },
     "hire": {
       "title": "New employee",
@@ -1673,7 +1704,11 @@
       },
       "notice": "Days of notice needed",
       "backdate": "Days back a request may start",
-      "limitsHint": "Leave a limit empty for no limit. Approved requests do not change; requests still waiting are checked against the new limits when they are decided."
+      "limitsHint": "Leave a limit empty for no limit. Approved requests do not change; requests still waiting are checked against the new limits when they are decided.",
+      "delete": "Delete",
+      "deleteHint": "Nobody can ask for this leave type any more, and it leaves this list. Requests and balances already made with it stay as they are.",
+      "deleteConfirm": "Delete this leave type",
+      "deleteTitle": "Delete this leave type?"
     },
     "standIns": {
       "open": "Approvers’ stand-ins: who decides when an approver is away",
@@ -2460,7 +2495,7 @@
     },
     "loans": {
       "title": "Loans and advances",
-      "lead": "Loans and salary advances HR has recorded. Payroll takes one instalment a month; what is repaid comes from finalized pay runs.",
+      "lead": "Loans and salary advances, what is still owed and what payroll takes each month.",
       "backHome": "Back to home",
       "back": "Back to loans",
       "record": "Record a loan or advance",
@@ -2502,6 +2537,16 @@
       "state": {
         "active": "Being repaid",
         "cancelled": "Cancelled"
+      },
+      "all": "All loans and advances",
+      "open": "Open",
+      "figure": {
+        "owed": "Still owed",
+        "owedHint": "On loans and advances being repaid",
+        "active": "Being repaid",
+        "advances": "Salary advances",
+        "lent": "Lent in total",
+        "repaid": "Repaid so far"
       }
     },
     "bankAccount": {
@@ -2897,7 +2942,11 @@
         "missed": "Missed punches in the 2 weeks before {day}"
       },
       "openExceptions": "Open exceptions",
-      "awaitingRecalculation": "Awaiting recalculation"
+      "awaitingRecalculation": "Awaiting recalculation",
+      "seeWho": "See who",
+      "review": "Review them",
+      "notYetHint": "{count} not in yet",
+      "staleHint": "{count} days waiting to be worked out again"
     },
     "payrollOverview": {
       "views": "Payroll views",
@@ -3069,7 +3118,54 @@
       "offerIssued": "Offer given to the candidate.",
       "offerAccepted": "Recorded: the candidate accepted.",
       "offerDeclined": "Recorded: the candidate declined.",
-      "hired": "Hired. The new employee is in All employees."
+      "hired": "Hired. The new employee is in All employees.",
+      "board": {
+        "title": "Recruitment",
+        "lead": "Approved headcount, open jobs and everybody applying to them.",
+        "tabs": "Recruitment views",
+        "tab": {
+          "jobs": "Open jobs",
+          "pipeline": "Pipeline",
+          "candidates": "Candidates",
+          "requests": "Headcount requests"
+        },
+        "newJob": "+ New job opening",
+        "addCandidate": "+ Add a candidate",
+        "waiting": "Applications waiting for a decision",
+        "review": "Review now",
+        "openJobs": "Open jobs",
+        "closingSoon": "{count} closing this week",
+        "inPipeline": "In the pipeline",
+        "acrossJobs": "across all jobs",
+        "offers": "Offers out",
+        "offersHint": "waiting for an answer",
+        "hired": "Hired",
+        "hiredHint": "ready for onboarding",
+        "col": {
+          "job": "Job",
+          "department": "Department",
+          "places": "Places",
+          "pipeline": "Pipeline",
+          "applied": "Applied",
+          "status": "Status"
+        },
+        "open": "Open",
+        "advertise": "Advertise",
+        "notAdvertised": "Not advertised yet",
+        "placesOf": "{filled} of {requested}",
+        "opened": "opened {date}",
+        "closes": "Closes {date}",
+        "noJobs": "No open jobs. Use \"New job opening\" to ask for headcount.",
+        "column": {
+          "received": "Applied",
+          "screening": "Screening",
+          "interview": "Interview",
+          "offered": "Offer",
+          "hired": "Hired"
+        },
+        "noCards": "Nobody here.",
+        "more": "+{count} more"
+      }
     },
     "onboarding": {
       "unknownJoiner": "A joiner you cannot see",
@@ -3108,7 +3204,39 @@
       "started": "Onboarding started.",
       "advanced": "Onboarding moved on.",
       "taskDone": "Task done.",
-      "taskWaived": "Task marked as not needed."
+      "taskWaived": "Task marked as not needed.",
+      "board": {
+        "lead": "New joiners and the checklist each one is working through.",
+        "start": "+ Start onboarding",
+        "checklistsButton": "Checklists",
+        "tabs": "Onboarding views",
+        "tab": {
+          "joiners": "Joiners",
+          "waiting": "Not started yet",
+          "overdue": "Overdue tasks",
+          "checklists": "Checklists"
+        },
+        "overdue": "Tasks past their date",
+        "seeOverdue": "See overdue",
+        "joiners": "Joiners in onboarding",
+        "joinersHint": "not finished yet",
+        "waiting": "Not started yet",
+        "waitingHint": "have a job, no checklist",
+        "finished": "Finished",
+        "finishedHint": "all tasks done",
+        "checklists": "Checklists",
+        "checklistsHint": "ready to use",
+        "lateTasks": "{count} overdue",
+        "open": "Open",
+        "none": "No joiners yet. Start onboarding from \"Not started yet\".",
+        "col": {
+          "joiner": "Joiner",
+          "checklist": "Checklist",
+          "firstDay": "First day",
+          "status": "Status",
+          "next": "Next step"
+        }
+      }
     },
     "attendanceList": {
       "apply": "Apply",
@@ -3675,6 +3803,50 @@
       },
       "open": "Open",
       "none": "Nothing is waiting for you here."
+    },
+    "compensationView": {
+      "views": "Compensation views",
+      "lead": "Salaries, one-time pay, adjustments and how pay is set up.",
+      "view": {
+        "overview": "Overview",
+        "salaries": "Salaries",
+        "one-time": "One-time pay",
+        "adjustments": "Adjustments",
+        "setup": "Pay setup"
+      },
+      "awaiting": "Pay changes awaiting approval",
+      "review": "Review them",
+      "thisMonth": "Approved this month",
+      "future": "Starting later",
+      "without": "Employees without pay",
+      "components": "Pay components",
+      "quick": "Quick actions",
+      "action": {
+        "salary": "Set a salary",
+        "bonus": "Add a bonus",
+        "allowance": "Add an allowance",
+        "imports": "Import salaries"
+      },
+      "state": {
+        "approved": "Approved",
+        "not_required": "Approved",
+        "pending": "Waiting for approval",
+        "rejected": "Rejected"
+      }
+    },
+    "confirmDelete": {
+      "yes": "Yes, delete",
+      "cancel": "Cancel",
+      "workSiteTitle": "Remove this work site?",
+      "workSiteMessage": "People can no longer clock in at this place. Punches already made there stay as they are.",
+      "holidayTitle": "Remove this public holiday?",
+      "holidayMessage": "This day becomes a normal working day again for attendance and leave.",
+      "taskTitle": "Remove this task?",
+      "taskMessage": "It leaves this draft plan. New employees will not get it once the plan is published.",
+      "logoTitle": "Remove the company logo?",
+      "logoMessage": "Payslips will print without a logo until you upload a new one.",
+      "timeLimitTitle": "Remove the time limit?",
+      "timeLimitMessage": "Steps of this flow will have no time limit and will not be marked late."
     }
   },
   "identity": {

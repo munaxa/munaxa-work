@@ -11,7 +11,7 @@ import { FlashBanner } from '../../../shell/form-kit';
 import { pageContext, type SearchParameters } from '../../../shell/page-context';
 import { holds } from '../../../shell/session-profile';
 import { assetsTranslator, directionOf } from '../../../assets/locale';
-import { Boundaries, Isolated } from '../../../assets/frame';
+import { Isolated } from '../../../assets/frame';
 import { AssetFacts, AssetIdentity, CustodySections } from '../../../assets/asset';
 
 /**
@@ -42,22 +42,6 @@ interface PageProps {
   readonly params: Promise<{ readonly assetId: string }>;
   readonly searchParams: Promise<SearchParameters>;
 }
-
-/**
- * The four a reader of *this* screen is most likely to assume otherwise about.
- *
- * Different from the inventory's four, because the questions are different: here somebody is
- * looking at one item's history and the plausible wrong assumptions are that a day count means
- * overdue, that an asset can be handed straight from one person to another, that the record is the
- * employee's acknowledgement, and that only one person can hold it at a time — which is true, and
- * worth saying, because the history shows several.
- */
-const BOUNDARIES = [
-  'assets.note.oneHolder',
-  'assets.note.noTransfer',
-  'assets.note.noAcknowledgement',
-  'assets.note.employmentNotPerson',
-];
 
 const AssetPage = async ({ params, searchParams }: PageProps): Promise<ReactNode> => {
   const { assetId } = await params;
@@ -114,8 +98,6 @@ const AssetPage = async ({ params, searchParams }: PageProps): Promise<ReactNode
           <AssetFacts {...props} />
           <CustodySections {...props} />
         </Stack>
-
-        <Boundaries t={t} keys={BOUNDARIES} />
       </Page>
     </div>
   );

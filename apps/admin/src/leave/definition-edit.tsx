@@ -1,10 +1,12 @@
+import { ConfirmDelete } from '../shell/confirm-delete';
+import { CancelChange } from '../shell/cancel-change';
 import type { ReactNode } from 'react';
 import { Button } from '@munaxa/ui';
 import type { LeavePolicyView, LeaveTypeView } from '@work/leave/contracts';
 
 import { BilingualInput, FieldRow, SelectInput, TextInput } from '../shell/form-kit';
 import type { Language, Translate } from '../shell/locale';
-import { reviseLeaveLimits, reviseLeaveType } from './revise-actions';
+import { deleteLeaveType, reviseLeaveLimits, reviseLeaveType } from './revise-actions';
 import { CAP_FIELDS, capShown, documentRuleOf } from './revise-values';
 import { DOCUMENT_RULES, unitOf } from './type-values';
 
@@ -20,11 +22,18 @@ interface Props {
   readonly back: string;
 }
 
-const Save = ({ label }: { readonly label: string }): ReactNode => (
-  <div>
+const Save = ({
+  label,
+  cancel,
+}: {
+  readonly label: string;
+  readonly cancel: string;
+}): ReactNode => (
+  <div className="flex flex-wrap gap-2">
     <Button type="submit" size="sm">
       {label}
     </Button>
+    <CancelChange label={cancel} />
   </div>
 );
 
@@ -79,9 +88,33 @@ export const TypeChange = ({
           defaultValue={document}
         />
         <p className="text-xs text-muted-foreground">{t('admin.leaveEdit.fixed')}</p>
-        <Save label={t('admin.leaveEdit.save')} />
+        <Save label={t('admin.leaveEdit.save')} cancel={t('admin.confirmDelete.cancel')} />
       </form>
     </details>
+  );
+};
+
+/**
+ * "Delete" on a leave type (owner, 14 Dec 2026), for the same people who may change one. It asks
+ * once more before it goes, and says what happens to what was already asked with the type.
+ */
+export const TypeDelete = ({
+  t,
+  back,
+  type,
+  canChange,
+}: Props & { readonly type: LeaveTypeView; readonly canChange: boolean }): ReactNode => {
+  if (!canChange || type.status === 'superseded') return null;
+  return (
+    <ConfirmDelete
+      action={deleteLeaveType}
+      fields={{ back, leaveTypeId: type.leaveTypeId, expectedVersion: String(type.version) }}
+      label={t('admin.leaveEdit.delete')}
+      title={t('admin.leaveEdit.deleteTitle')}
+      message={t('admin.leaveEdit.deleteHint')}
+      confirm={t('admin.confirmDelete.yes')}
+      cancel={t('admin.confirmDelete.cancel')}
+    />
   );
 };
 
@@ -137,7 +170,7 @@ export const LimitsChange = ({
           />
         </FieldRow>
         <p className="text-xs text-muted-foreground">{t('admin.leaveEdit.limitsHint')}</p>
-        <Save label={t('admin.leaveEdit.save')} />
+        <Save label={t('admin.leaveEdit.save')} cancel={t('admin.confirmDelete.cancel')} />
       </form>
     </details>
   );

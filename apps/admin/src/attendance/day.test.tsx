@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
 import { attendanceTranslator } from './locale';
-import { DayBoundaries, DayFigures, DayIdentity, DayProvenance, ExceptionsSection } from './day';
+import { DayFigures, DayIdentity, DayProvenance, ExceptionsSection } from './day';
 import { CorrectionsSection, EventsSection, replacedIn } from './punches';
 import {
   EVENT_ORIGINAL,
@@ -52,7 +52,6 @@ const page = (t: typeof en, language: 'en' | 'ar'): string => {
     html(<EventsSection t={t} language={language} events={detail.snapshot.events} />),
     html(<CorrectionsSection t={t} language={language} corrections={detail.corrections} />),
     html(<DayProvenance t={t} language={language} attendanceDay={detail.snapshot.day} />),
-    html(<DayBoundaries t={t} />),
   ].join('\n');
 };
 

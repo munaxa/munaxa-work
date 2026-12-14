@@ -3,7 +3,6 @@ import { KpiGrid, StatCard } from '@munaxa/ui';
 import type { RequisitionDecisionView, RequisitionView } from '@work/recruitment/contracts';
 
 import {
-  Boundaries,
   Cell,
   Clear,
   Fact,
@@ -219,16 +218,3 @@ export const DecisionsSection = ({
     </HiringSection>
   );
 };
-
-/** What the requisition record does not do. */
-const REQUISITION_BOUNDARIES = [
-  'recruitment.label.boundaryWrites',
-  'recruitment.label.boundaryApproval',
-  'recruitment.label.boundaryOrganization',
-  'recruitment.label.boundaryHeadcount',
-  'admin.notice.readOnly',
-] as const;
-
-export const RequisitionBoundaries = ({ t }: HiringProps): ReactNode => (
-  <Boundaries t={t} keys={REQUISITION_BOUNDARIES} />
-);

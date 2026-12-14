@@ -2,8 +2,9 @@ import type { ReactNode } from 'react';
 import type { WorkSitesView } from '@work/attendance/contracts';
 
 import type { Translate } from '../shell/locale';
+import { StatRow } from '../shell/stat-board';
 
-import { TileLink, type TileSpec } from './overview-tiles';
+import type { TileSpec } from './overview-tiles';
 
 /** The four counts above the areas, each leading to its table (owner, 10 Dec 2026: same look). */
 export const SiteTiles = ({
@@ -49,12 +50,13 @@ export const SiteTiles = ({
     },
   ];
   return (
-    <ul className="grid grid-cols-2 gap-4 xl:grid-cols-4">
-      {specs.map((spec) => (
-        <li key={spec.key}>
-          <TileLink spec={spec} href={spec.href} open={false} />
-        </li>
-      ))}
-    </ul>
+    <StatRow
+      figures={specs.map((spec) => ({
+        key: spec.key,
+        label: spec.label,
+        value: spec.value,
+        href: spec.href,
+      }))}
+    />
   );
 };

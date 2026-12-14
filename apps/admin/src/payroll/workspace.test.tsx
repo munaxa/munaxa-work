@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
 import { payrollTranslator } from './locale';
-import { PayrollOverview, RunsSection, WorkspaceBoundaries, answeredNothing } from './workspace';
+import { PayrollOverview, RunsSection, answeredNothing } from './workspace';
 import { DefinitionsSection, GroupsSection, PeriodsSection } from './configuration';
 import { aFullWorkspace, aRefusedWorkspace, anEmptyWorkspace } from './payroll.fixture';
 
@@ -47,7 +47,6 @@ const workspace = (
         group={data.definitionsGroup}
       />,
     ),
-    html(<WorkspaceBoundaries t={t} />),
   ].join('\n');
 
 describe('the payroll workspace', () => {

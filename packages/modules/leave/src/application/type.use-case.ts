@@ -166,3 +166,49 @@ export const reviseLeaveTypeHandler = (
       return success({ leaveTypeId: found.id, version: command.expectedVersion + 1 });
     }),
 });
+
+/**
+ * Deleting a type (owner, 14 Dec 2026). Behind `leave.policy.manage`, like changing one: the
+ * organisation administrator and the HR manager. The type is retired, never erased, so what was
+ * already asked, approved or paid with it stays readable; nothing new can be asked with it.
+ */
+export interface RetireLeaveTypeCommand extends Command {
+  readonly commandName: 'leave.retire-type';
+  readonly leaveTypeId: string;
+  readonly expectedVersion: number;
+}
+
+export interface LeaveTypeRetired {
+  readonly leaveTypeId: string;
+  readonly version: number;
+}
+
+export const retireLeaveTypeHandler = (
+  dependencies: LeaveDependencies,
+): CommandHandler<RetireLeaveTypeCommand, LeaveTypeRetired> => ({
+  commandName: 'leave.retire-type',
+  permission: LeavePermissions.policyManage,
+
+  handle: async (command) =>
+    dependencies.unitOfWork.execute(async (transaction) => {
+      const found = await dependencies.stores.types.byId(transaction, command.leaveTypeId);
+
+      if (found === undefined) return notFound<LeaveTypeRetired>('leave type');
+
+      const retired = LeaveType.rehydrate(found).retire();
+
+      if (!retired.ok) return refusedBy<LeaveTypeRetired>(retired.error);
+
+      await dependencies.stores.types.update(transaction, retired.value, command.expectedVersion);
+      transaction.collect([
+        leaveEvent(
+          LeaveEvents.typeRetired,
+          { aggregateType: 'leave_type', aggregateId: found.id },
+          { code: found.code, name: found.name, before: found.status },
+          originOfCurrentRequest(),
+          dependencies.clock.now(),
+        ),
+      ]);
+      return success({ leaveTypeId: found.id, version: command.expectedVersion + 1 });
+    }),
+});

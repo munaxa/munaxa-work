@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
 import { payrollTranslator } from './locale';
-import { ExceptionsSection, PostureSection, RunBoundaries, RunCounts, RunSummary } from './run';
+import { ExceptionsSection, PostureSection, RunCounts, RunSummary } from './run';
 import { ResultsSection } from './results';
 import {
   AccountingSection,
@@ -12,13 +12,7 @@ import {
   PaymentsSection,
   ReconciliationSection,
 } from './outputs';
-import {
-  DeductionLinesSection,
-  EarningsSection,
-  PayslipBoundaries,
-  PayslipSummary,
-  PayslipTotals,
-} from './payslip';
+import { DeductionLinesSection, EarningsSection, PayslipSummary, PayslipTotals } from './payslip';
 import {
   aBlockingException,
   aPayslip,
@@ -70,7 +64,6 @@ const record = (
     ),
     html(<AccountingSection t={t} accounting={detail.accounting} />),
     html(<PaymentsSection t={t} payments={detail.payments} />),
-    html(<RunBoundaries t={t} />),
   ].join('\n');
 
 const payslip = (t: typeof en): string => {
@@ -81,7 +74,6 @@ const payslip = (t: typeof en): string => {
     html(<PayslipSummary t={t} payslip={data} />),
     html(<EarningsSection t={t} earnings={data.earnings} />),
     html(<DeductionLinesSection t={t} deductions={data.deductions} />),
-    html(<PayslipBoundaries t={t} />),
   ].join('\n');
 };
 
@@ -229,7 +221,6 @@ describe('the payroll result record', () => {
     expect(markup).toContain('1850.000');
     expect(markup).toContain('274.500');
     expect(markup).toContain('1575.500');
-    expect(markup).toContain(escaped(en('payroll.label.boundaryTotals')));
   });
 
   it('names the period the payslip itself publishes', () => {
@@ -251,15 +242,10 @@ describe('the payroll result record', () => {
     expect(markup).not.toMatch(/BASIC[\s\S]*1850\.000[\s\S]*TRANSPORT/);
   });
 
-  it('says it is data rather than a document', () => {
-    expect(payslip(en)).toContain(en('payroll.notice.noDocument'));
-  });
-
   it('shows no name for the employment it belongs to', () => {
     const markup = payslip(en);
 
     expect(markup).toContain('01900000-0000-7000-8000-0000000000e1');
-    expect(markup).toContain(en('payroll.label.boundaryNames'));
   });
 
   it('renders in Arabic with every figure isolated', () => {
