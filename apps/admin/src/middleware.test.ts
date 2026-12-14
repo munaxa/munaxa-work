@@ -72,6 +72,21 @@ describe('the Admin middleware', () => {
     expect(response.headers.get('location')).toBeNull();
   });
 
+  it('gives each page its own script nonce, to Next and to the browser (audit S-4)', () => {
+    const signedIn = { [PLATFORM_SESSION_COOKIE]: token(Date.now() + 10 * 60_000) };
+    const first = middleware(visit('/people', signedIn));
+    const second = middleware(visit('/people', signedIn));
+    const policy = first.headers.get('content-security-policy') ?? '';
+
+    expect(policy).toMatch(/script-src 'self' 'nonce-[A-Za-z0-9+/]{22}==' 'strict-dynamic'/);
+    expect(policy.split('; ').find((one) => one.startsWith('script-src'))).not.toContain(
+      'unsafe-inline',
+    );
+    // Next reads the nonce from the request it forwards; the same policy, not another one.
+    expect(first.headers.get('x-middleware-request-content-security-policy')).toBe(policy);
+    expect(second.headers.get('content-security-policy')).not.toBe(policy);
+  });
+
   it('clears the marker once a refresh has worked', () => {
     const response = middleware(
       visit('/people', {

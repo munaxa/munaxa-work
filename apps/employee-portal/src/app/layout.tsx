@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
+import { connection } from 'next/server';
 
 import { BrandProvider, brandIcons, brandOpenGraphImage, productBrands } from '@munaxa/ui';
 
@@ -52,13 +53,20 @@ export const viewport: Viewport = {
  * `BrandProvider` declares the product once, beside the theme `globals.css` imports. Every
  * `ProductLogo` below reads it rather than being handed a file, so this application cannot show
  * the School or Docs mark, and the shell this product grows later inherits that for free.
+ *
+ * Rendered for each request, never ahead of time: every page carries a per-request script nonce
+ * (src/shell/content-security.ts), and a page built at build time would have none, so its scripts
+ * would not run.
  */
-const RootLayout = ({ children }: { readonly children: ReactNode }): ReactNode => (
-  <html lang="en" dir="ltr">
-    <body className="bg-background text-foreground">
-      <BrandProvider product="work">{children}</BrandProvider>
-    </body>
-  </html>
-);
+const RootLayout = async ({ children }: { readonly children: ReactNode }): Promise<ReactNode> => {
+  await connection();
+  return (
+    <html lang="en" dir="ltr">
+      <body className="bg-background text-foreground">
+        <BrandProvider product="work">{children}</BrandProvider>
+      </body>
+    </html>
+  );
+};
 
 export default RootLayout;

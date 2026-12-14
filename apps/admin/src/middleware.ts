@@ -15,6 +15,7 @@ import {
   languageDecision,
 } from './shell/language-choice';
 import { FLASH_COOKIE, FLASH_PARAMETER } from './shell/form-result-names';
+import { freshNonce, pageContentSecurityPolicy } from './shell/content-security';
 
 /** `host[:port]`: letters, digits, dots and hyphens only, so no userinfo, path or second host. */
 const HOST_HEADER = /^[a-z0-9-]+(?:\.[a-z0-9-]+)*(?::\d{1,5})?$/;
@@ -74,7 +75,15 @@ export const middleware = (request: NextRequest): NextResponse => {
     headers.set(LANGUAGE_HEADER, language.language);
     headers.set(LANGUAGE_SOURCE_HEADER, language.source);
     headers.set(PATH_HEADER, `${request.nextUrl.pathname}${request.nextUrl.search}`);
+    // S-4: a nonce per page. Next reads it from the request's policy and puts it on its scripts;
+    // the browser gets the same policy, which replaces the configured one for this page.
+    const policy = pageContentSecurityPolicy({
+      production: process.env.NODE_ENV === 'production',
+      nonce: freshNonce(),
+    });
+    headers.set('content-security-policy', policy);
     const passing = NextResponse.next({ request: { headers } });
+    passing.headers.set('content-security-policy', policy);
     // Cleared with the attributes it was set with: `cookies.delete` sends a bare cookie (no
     // `Secure`, `HttpOnly` or `SameSite`), which a browser may refuse to let replace this one.
     if (decision.clearAttempt === true)
