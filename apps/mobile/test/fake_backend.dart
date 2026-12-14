@@ -43,6 +43,10 @@ class FakeBackend {
   /// 2026): Sick leave listed before Annual leave, and one hourly type.
   bool usualLeaveTypes = false;
 
+  /// More leave types and claim types after the usual ones (pictures of a full company list).
+  final List<Map<String, Object?>> moreLeaveTypes = [];
+  final List<Map<String, Object?>> moreClaimTypes = [];
+
   /// What the phone sent to raise and submit leave, and the drafts it took back.
   final List<Map<String, Object?>> raisedLeave = [];
   final List<Map<String, Object?>> submittedLeave = [];
@@ -373,6 +377,7 @@ class FakeBackend {
             'name': {'en': 'Personal hours', 'ar': 'مغادرة شخصية'},
             'unit': 'hours',
           },
+          ...moreLeaveTypes,
         ],
       }),
       // The real API's answers (owner test, 6 Dec 2026): raising returns the new id and its totals
@@ -402,6 +407,7 @@ class FakeBackend {
           'attachmentRequired': true,
           'currency': 'JOD',
         },
+        ...moreClaimTypes,
       ]),
       ('GET', '/me/leave/claims') => _json([
         {

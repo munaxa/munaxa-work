@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../api/work_api.dart';
 import '../../theme/theme.dart';
 import '../widgets/common.dart';
+import '../widgets/list_picker.dart';
 import '../widgets/range_calendar.dart';
 
 /// "Ask HR to fix a punch" (owner, 10 Dec 2026): which day, which punch, the real time and what
@@ -46,7 +47,10 @@ class _FixRequestSheetState extends State<_FixRequestSheet> {
   static const _maxReason = 500;
 
   late final List<String> _days = requestableDays(widget.today, widget.days);
-  late String _date = _days.contains(widget.date) ? widget.date! : _days.first;
+
+  /// The missed day the employee tapped, or nothing: "Ask HR to add a punch" lets them choose the
+  /// day themselves (owner test, 14 Dec 2026), never today by default.
+  late String? _date = _days.contains(widget.date) ? widget.date : null;
   late bool _clockOut = widget.clockOut;
   TimeOfDay? _time;
   final _reason = TextEditingController();
@@ -65,7 +69,7 @@ class _FixRequestSheetState extends State<_FixRequestSheet> {
     final s = app.s;
     final type = app.type;
     final time = _time;
-    final ready = time != null && _reason.text.trim().isNotEmpty;
+    final ready = _date != null && time != null && _reason.text.trim().isNotEmpty;
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: SingleChildScrollView(
@@ -95,17 +99,18 @@ class _FixRequestSheetState extends State<_FixRequestSheet> {
             ),
             Text(s.missedPunchHint, style: type.small()),
             const SizedBox(height: 16),
-            DropdownButtonFormField<String>(
-              initialValue: _date,
-              decoration: InputDecoration(labelText: s.whichDay),
-              items: [
-                for (final day in _days)
-                  DropdownMenuItem(
-                    value: day,
-                    child: Text(app.formats.dayLabel(day), style: type.body()),
-                  ),
+            ListPickerField<String>(
+              key: const Key('fix-day'),
+              title: s.whichDay,
+              label: s.whichDay,
+              hint: s.chooseDay,
+              selected: _date,
+              sections: [
+                ListSection(
+                  choices: [for (final day in _days) ListChoice(value: day, label: app.formats.dayLabel(day))],
+                ),
               ],
-              onChanged: (day) => setState(() => _date = day ?? _date),
+              onSelected: (day) => setState(() => _date = day),
             ),
             const SizedBox(height: 16),
             Text(s.whichPunch, style: type.small(weight: FontWeight.w600)),
@@ -174,8 +179,9 @@ class _FixRequestSheetState extends State<_FixRequestSheet> {
   Future<void> _send() async {
     final app = AppScope.read(context);
     final time = _time;
-    final day = DateTime.tryParse(_date);
-    if (time == null || day == null) return;
+    final date = _date;
+    final day = date == null ? null : DateTime.tryParse(date);
+    if (time == null || date == null || day == null) return;
     setState(() {
       _sending = true;
       _error = null;
@@ -183,7 +189,7 @@ class _FixRequestSheetState extends State<_FixRequestSheet> {
     // The time as the phone's clock reads it on that day; the server checks it belongs to the day.
     final at = DateTime(day.year, day.month, day.day, time.hour, time.minute);
     final sent = await app.api.post('/me/attendance/corrections', {
-      'attendanceDate': _date,
+      'attendanceDate': date,
       'punchKind': _clockOut ? 'clock_out' : 'clock_in',
       'occurredAt': at.toUtc().toIso8601String(),
       'reason': _reason.text.trim(),

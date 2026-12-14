@@ -16,6 +16,7 @@ import '../widgets/leave_widgets.dart';
 import '../widgets/punch_choices.dart';
 import '../widgets/request_timeline.dart';
 import '../widgets/waiting_bell.dart';
+import 'fix_request_sheet.dart';
 import 'missed_punches_screen.dart';
 import 'ask_leave_sheet.dart';
 import 'announcements_screen.dart';
@@ -529,9 +530,6 @@ class _ClockCard extends StatelessWidget {
     // Where the person is now: the last punch the server recorded (no punch waits on the phone).
     final lastKind = attendance.punches.isEmpty ? null : attendance.punches.last.kind;
     final lastPurpose = attendance.punches.isEmpty ? null : attendance.punches.last.purpose;
-    final DateTime? inSince = attendance.inSince;
-    final DateTime? breakSince = attendance.onBreakSince;
-    final clockedIn = inSince != null;
     final suggested = suggestedPunch(lastKind, lastPurpose);
     final worked = attendance.workedTodayMinutes(DateTime.now());
     final start = today?.expectedStart;
@@ -549,27 +547,15 @@ class _ClockCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                SideBySide(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  main: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const _LiveClock(),
-                      const SizedBox(height: 2),
-                      Text(
-                        start != null && end != null
-                            ? '${s.todaysShift}: ${s.shiftTimes(f.time(start), f.time(end))}'
-                            : s.noShiftToday,
-                        style: type.small(),
-                      ),
-                    ],
-                  ),
-                  trailing: Pill(
-                    breakSince != null
-                        ? s.onBreakSince(f.time(breakSince))
-                        : (clockedIn ? s.inSince(f.time(inSince)) : s.notClockedIn),
-                    tone: breakSince != null ? PillTone.wait : (clockedIn ? PillTone.ok : PillTone.neutral),
-                  ),
+                // The clock centred under the map, without the "In since" pill (owner test, 14 Dec 2026).
+                const Center(child: _LiveClock()),
+                const SizedBox(height: 2),
+                Text(
+                  start != null && end != null
+                      ? '${s.todaysShift}: ${s.shiftTimes(f.time(start), f.time(end))}'
+                      : s.noShiftToday,
+                  textAlign: TextAlign.center,
+                  style: type.small(),
                 ),
                 const SizedBox(height: 14),
                 PunchPicker(suggested: suggested, punching: punching, onPunch: onPunch),
@@ -898,6 +884,25 @@ class _MissedPunchCard extends StatelessWidget {
       await onChanged();
     }
 
+    // "Ask HR to fix" opens the request on the missed day itself (owner test, 14 Dec 2026). With
+    // more than one missed day, or one too old to ask about here, the list lets them pick.
+    final askable = [
+      for (final one in mine.unasked)
+        if (requestableDays(mine.today, mine.requestDays).contains(one.date)) one,
+    ];
+    Future<void> ask() async {
+      if (askable.length != 1 || mine.unasked.length != 1 || mine.requestsLeft <= 0) return open();
+      final one = askable.single;
+      final sent = await showFixRequestSheet(
+        context,
+        today: mine.today,
+        days: mine.requestDays,
+        date: one.date,
+        clockOut: one.clockOut,
+      );
+      if (sent == true) await onChanged();
+    }
+
     final edge = sent ? Palette.neutralInk : Palette.waitInk;
     return Padding(
       padding: const EdgeInsets.only(top: 14),
@@ -965,7 +970,7 @@ class _MissedPunchCard extends StatelessWidget {
                   OnlineOnly(
                     child: FilledButton(
                       key: const Key('missed-punch-ask'),
-                      onPressed: open,
+                      onPressed: ask,
                       style: FilledButton.styleFrom(
                         backgroundColor: Palette.waitInk,
                         foregroundColor: Palette.waitBg,
