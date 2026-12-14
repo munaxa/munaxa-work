@@ -90,6 +90,45 @@ const tooMany = (request: Request, response: Response, decision: RateLimitDecisi
 const cameThroughProxy = (request: Request): boolean =>
   request.headers['x-forwarded-for'] !== undefined;
 
+/**
+ * A call that carries a credential. It is not counted against the address, but a refused one is
+ * (S-3, 13 Dec 2026 audit): before this, `Authorization: Bearer junk` skipped the address limit
+ * for ever and every junk token cost a signature check. A person's expired token is refused a few
+ * times at most before the client renews it, far below the limit. Peek, then count once answered:
+ * a burst sent at the same instant can pass the peek together (review L-1, accepted: the burst is
+ * bounded by what one address can have in flight). Calls from inside the network are left alone
+ * (`cameThroughProxy`, review H-1).
+ */
+const checkRefusedCredentials = (
+  {
+    store,
+    limit,
+    now,
+  }: {
+    readonly store: RateLimitStore;
+    readonly limit: number;
+    readonly now: () => number;
+  },
+  request: Request,
+  response: Response,
+  next: NextFunction,
+): void => {
+  if (!cameThroughProxy(request)) {
+    next();
+    return;
+  }
+  const refusedKey = `refused:${request.ip ?? 'unknown'}`;
+  const ahead = store.peek?.(refusedKey, limit, WINDOW_MS, now());
+  if (ahead !== undefined && !ahead.allowed) {
+    tooMany(request, response, ahead);
+    return;
+  }
+  response.on('finish', () => {
+    if (response.statusCode === UNAUTHORIZED) store.hit(refusedKey, limit, WINDOW_MS, now());
+  });
+  next();
+};
+
 /** The anonymous, per-address limit, as plain Express middleware ahead of everything. */
 export const anonymousRateLimitMiddleware = (
   environment: Environment,
@@ -103,30 +142,13 @@ export const anonymousRateLimitMiddleware = (
       next();
       return;
     }
-    if (carriesCredential(request) && !cameThroughProxy(request)) {
-      next();
-      return;
-    }
     if (carriesCredential(request)) {
-      // A credential is not counted against the address, but a refused one is (S-3, 13 Dec 2026
-      // audit): before this, `Authorization: Bearer junk` skipped the address limit for ever and
-      // every junk token cost a signature check. A person's expired token is refused a few times
-      // at most before the client renews it, far below the limit. Peek, then count once answered:
-      // a burst sent at the same instant can pass the peek together (review L-1, accepted: the
-      // burst is bounded by what one address can have in flight).
-      const refusedKey = `refused:${request.ip ?? 'unknown'}`;
-      const limit = environment.RATE_LIMIT_ANONYMOUS_IP_PER_MINUTE;
-      const ahead = store.peek?.(refusedKey, limit, WINDOW_MS, now());
-      if (ahead !== undefined && !ahead.allowed) {
-        tooMany(request, response, ahead);
-        return;
-      }
-      response.on('finish', () => {
-        if (response.statusCode === UNAUTHORIZED) {
-          store.hit(refusedKey, limit, WINDOW_MS, now());
-        }
-      });
-      next();
+      checkRefusedCredentials(
+        { store, limit: environment.RATE_LIMIT_ANONYMOUS_IP_PER_MINUTE, now },
+        request,
+        response,
+        next,
+      );
       return;
     }
     // `request.ip` honours TRUST_PROXY_HOPS and nothing else, so a client cannot pick its bucket.
