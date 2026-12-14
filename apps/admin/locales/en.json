@@ -92,7 +92,7 @@
       "attendanceDays": "Days",
       "attendanceCorrections": "Corrections",
       "attendanceRota": "Shifts and rota",
-      "workSites": "Clock-in areas",
+      "workSites": "Work sites",
       "leaveRequests": "Requests",
       "leaveBalances": "Balances",
       "claims": "Claims and overtime",
@@ -736,7 +736,8 @@
         "entities": "Legal entities",
         "week": "Work week",
         "holidays": "Public holidays",
-        "general": "Language and numbers"
+        "general": "Language and numbers",
+        "sites": "Work sites"
       },
       "lead": {
         "chart": "Departments, positions and who leads them. Click any box to see or change it.",
@@ -746,13 +747,33 @@
         "entities": "The company's legal registrations.",
         "week": "The days the company works, which leave and attendance count against.",
         "holidays": "Public holidays ahead. Nobody is expected at work on them.",
-        "general": "The language, calendar, time zone and numbers everyone starts with."
+        "general": "The language, calendar, time zone and numbers everyone starts with.",
+        "sites": "The places people may clock in from the Munaxa Work app. While a site is on, clocking in outside every area is refused."
       },
       "addDepartment": "+ Add a department",
       "addPositionButton": "+ Add a position",
       "asOf": "As of",
       "show": "Show",
-      "timeReadOnly": "You can see the work week and holidays, but not change them."
+      "timeReadOnly": "You can see the work week and holidays, but not change them.",
+      "delete": {
+        "button": "Delete",
+        "inUse": "In use",
+        "inUseHint": "Move the people or sub-departments that use it first, then it can be deleted.",
+        "unitTitle": "Delete this department?",
+        "unitMessage": "It leaves the org chart and the lists from today. Its history stays for past records.",
+        "positionTitle": "Delete this position?",
+        "positionMessage": "Nobody can be given this position from today. Past contracts that name it keep it.",
+        "levelTitle": "Delete this level?",
+        "levelMessage": "New departments can no longer be of this level.",
+        "entityTitle": "Delete this legal entity?",
+        "entityMessage": "The registration is closed from today. Past payroll and records under it stay as they are."
+      },
+      "deleted": {
+        "unit": "Department deleted.",
+        "position": "Position deleted.",
+        "level": "Level deleted.",
+        "entity": "Legal entity deleted."
+      }
     },
     "people": {
       "lead": "Everyone your company employs or has employed.",
@@ -963,7 +984,9 @@
       "signInBlocked": "Their sign-in is ended. They were signed out everywhere.",
       "signInAllowed": "They can sign in again with the password they had.",
       "timeLimitSet": "Time limit saved.",
-      "leaveTypeDeleted": "Leave type deleted."
+      "leaveTypeDeleted": "Leave type deleted.",
+      "claimTypeDeleted": "Claim type deleted.",
+      "claimTypeBack": "Claim type brought back."
     },
     "unit": {
       "day": {
@@ -1554,7 +1577,14 @@
       "expensesLead": "Reimbursement claims people send, HR's decisions on them, and the kinds of expense. Overtime and work from home are under Attendance.",
       "typesTitle": "Settings › Claim types",
       "typesButton": "Claim types",
-      "typesInSettings": "Claim types are in Settings"
+      "typesInSettings": "Claim types are in Settings",
+      "delete": "Delete",
+      "deleteHint": "Nobody can ask for this type any more. Claims already made with it stay as they are. You can bring it back from Deleted types.",
+      "deleteConfirm": "Delete this claim type",
+      "deleted": "Deleted",
+      "deletedTypes": "Deleted types",
+      "bringBack": "Bring back",
+      "deleteTitle": "Delete this claim type?"
     },
     "hire": {
       "title": "New employee",
@@ -1676,7 +1706,8 @@
       "limitsHint": "Leave a limit empty for no limit. Approved requests do not change; requests still waiting are checked against the new limits when they are decided.",
       "delete": "Delete",
       "deleteHint": "Nobody can ask for this leave type any more, and it leaves this list. Requests and balances already made with it stay as they are.",
-      "deleteConfirm": "Delete this leave type"
+      "deleteConfirm": "Delete this leave type",
+      "deleteTitle": "Delete this leave type?"
     },
     "standIns": {
       "open": "Approvers’ stand-ins: who decides when an approver is away",
@@ -3722,6 +3753,20 @@
         "pending": "Waiting for approval",
         "rejected": "Rejected"
       }
+    },
+    "confirmDelete": {
+      "yes": "Yes, delete",
+      "cancel": "Cancel",
+      "workSiteTitle": "Remove this work site?",
+      "workSiteMessage": "People can no longer clock in at this place. Punches already made there stay as they are.",
+      "holidayTitle": "Remove this public holiday?",
+      "holidayMessage": "This day becomes a normal working day again for attendance and leave.",
+      "taskTitle": "Remove this task?",
+      "taskMessage": "It leaves this draft plan. New employees will not get it once the plan is published.",
+      "logoTitle": "Remove the company logo?",
+      "logoMessage": "Payslips will print without a logo until you upload a new one.",
+      "timeLimitTitle": "Remove the time limit?",
+      "timeLimitMessage": "Steps of this flow will have no time limit and will not be marked late."
     }
   },
   "identity": {

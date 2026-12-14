@@ -138,6 +138,16 @@ export const factsOf = (
   };
 };
 
+/** A deleted item is closed, never erased (owner, 14 Dec 2026): the pages leave it out. */
+const open = <TItem extends { readonly status: string }>(
+  items: readonly TItem[],
+): readonly TItem[] => items.filter((one) => one.status !== 'closed');
+
+const openNodes = (nodes: readonly OrganizationTreeNode[]): readonly OrganizationTreeNode[] =>
+  nodes
+    .filter((one) => one.unit.status !== 'closed')
+    .map((one) => ({ ...one, children: openNodes(one.children) }));
+
 export const loadStructure = async (asOf?: string): Promise<CompanyStructure> => {
   const query = asOf === undefined ? '' : `?asOf=${encodeURIComponent(asOf)}`;
   const [tree, unitTypes, legalEntities, settings, positions, employments] = await Promise.all([
@@ -148,7 +158,8 @@ export const loadStructure = async (asOf?: string): Promise<CompanyStructure> =>
     apiRead<Paged<PositionView>>(`/organization/positions?page=1&size=${PAGE_SIZE}`),
     everyEmployment(asOf),
   ]);
-  const units = flatten(tree?.roots ?? []);
+  const openTree = tree === undefined ? undefined : { ...tree, roots: openNodes(tree.roots) };
+  const units = flatten(openTree?.roots ?? []);
   const postures = await Promise.all(
     units.map((one) =>
       apiRead<readonly EstablishmentPostureView[]>(
@@ -166,12 +177,12 @@ export const loadStructure = async (asOf?: string): Promise<CompanyStructure> =>
     ]),
   );
   return {
-    tree,
+    tree: openTree,
     units,
-    unitTypes: unitTypes ?? [],
-    legalEntities: legalEntities ?? [],
+    unitTypes: open(unitTypes ?? []),
+    legalEntities: open(legalEntities ?? []),
     settings,
-    positions: itemsOf(positions),
+    positions: open(itemsOf(positions)),
     employments,
     facts,
   };

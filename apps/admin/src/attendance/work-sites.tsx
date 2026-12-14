@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Button } from '@munaxa/ui';
 import type { SiteRuleView, WorkSitesView, WorkSiteView } from '@work/attendance/contracts';
 
+import { ConfirmDelete } from '../shell/confirm-delete';
 import { FormCard, SelectInput, TextInput, type Choice } from '../shell/form-kit';
 import type { Language, Translate } from '../shell/locale';
 
@@ -56,7 +57,7 @@ const pickerLabels = (t: Translate): PeoplePickerLabels => ({
 });
 
 const editHref = (language: Language, siteId: string): string =>
-  `/attendance/work-sites?lang=${language}&edit=${encodeURIComponent(siteId)}`;
+  `/organization?view=sites&lang=${language}&edit=${encodeURIComponent(siteId)}`;
 
 /** Whether the check is on, in one sentence, so nobody has to infer it from a table. */
 export const CheckingNotice = ({
@@ -108,14 +109,15 @@ const SiteRow = ({
           label={t('admin.workSites.change')}
           strong={false}
         />
-        <form action={removeWorkSite}>
-          <input type="hidden" name="back" value={back} />
-          <input type="hidden" name="siteId" value={site.id} />
-          <input type="hidden" name="expectedVersion" value={site.version} />
-          <Button type="submit" variant="outline" size="sm" className={WORK_OUTLINE}>
-            {t('admin.workSites.remove')}
-          </Button>
-        </form>
+        <ConfirmDelete
+          action={removeWorkSite}
+          fields={{ back, siteId: site.id, expectedVersion: String(site.version) }}
+          label={t('admin.workSites.remove')}
+          title={t('admin.confirmDelete.workSiteTitle')}
+          message={t('admin.confirmDelete.workSiteMessage')}
+          confirm={t('admin.confirmDelete.yes')}
+          cancel={t('admin.confirmDelete.cancel')}
+        />
       </span>
     </td>
   </tr>
@@ -276,7 +278,7 @@ const RulesTable = ({
         language={language}
         position={position}
         href={(number) =>
-          `/attendance/work-sites?lang=${language}&rulesPage=${String(number)}#people`
+          `/organization?view=sites&lang=${language}&rulesPage=${String(number)}#people`
         }
         empty={rules.length === 0 ? t('admin.workSites.noRules') : undefined}
       >

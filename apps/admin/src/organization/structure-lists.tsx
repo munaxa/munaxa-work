@@ -6,6 +6,8 @@ import type { Translate } from '../shell/locale';
 import { personName } from './chart';
 import { textIn, type Language } from './locale';
 import type { CompanyStructure } from './structure-data';
+import { EntityDelete, LevelDelete, PositionDelete, UnitDelete } from './structure-delete';
+import type { SessionProfile } from '../shell/session-profile';
 
 /**
  * The list pages of Settings > Company structure (owner, 13 Dec 2026): the same menu on the left,
@@ -18,6 +20,7 @@ export const STRUCTURE_VIEWS = [
   'positions',
   'levels',
   'entities',
+  'sites',
   'week',
   'holidays',
   'general',
@@ -28,6 +31,9 @@ export interface ListProps {
   readonly t: Translate;
   readonly language: Language;
   readonly structure: CompanyStructure;
+  /** Where a Delete comes back to, and who is looking: Delete shows only with both. */
+  readonly back?: string;
+  readonly profile?: SessionProfile | undefined;
 }
 
 const Th = ({ children }: { readonly children?: ReactNode }): ReactNode => (
@@ -63,7 +69,7 @@ const Table = ({
   </div>
 );
 
-export const DepartmentsList = ({ t, language, structure }: ListProps): ReactNode => (
+export const DepartmentsList = ({ t, language, structure, ...rest }: ListProps): ReactNode => (
   <Table
     heads={[
       t('admin.org.unitName'),
@@ -72,9 +78,11 @@ export const DepartmentsList = ({ t, language, structure }: ListProps): ReactNod
       t('admin.org.panel.head'),
       t('admin.org.panel.people'),
       t('admin.org.board.open'),
+      '',
     ]}
   >
-    {structure.units.map(({ node, parentId }) => {
+    {structure.units.map((placed) => {
+      const { node, parentId } = placed;
       const facts = structure.facts.get(node.unit.id);
       const parent = structure.units.find((one) => one.node.unit.id === parentId)?.node.unit;
       return (
@@ -97,6 +105,7 @@ export const DepartmentsList = ({ t, language, structure }: ListProps): ReactNod
           <Td>{personName(facts?.head, language) ?? t('admin.org.noHead')}</Td>
           <Td>{facts?.people.length ?? 0}</Td>
           <Td>{facts?.open ?? 0}</Td>
+          <UnitDelete t={t} structure={structure} unit={placed} {...rest} />
         </tr>
       );
     })}
@@ -104,7 +113,7 @@ export const DepartmentsList = ({ t, language, structure }: ListProps): ReactNod
 );
 
 /** Every position, where it is budgeted or held, who holds it and whether any place is open. */
-export const PositionsList = ({ t, language, structure }: ListProps): ReactNode => {
+export const PositionsList = ({ t, language, structure, ...rest }: ListProps): ReactNode => {
   const units = [...structure.facts.entries()];
   const unitName = (unitId: string): string =>
     textIn(structure.units.find((one) => one.node.unit.id === unitId)?.node.unit.name, language);
@@ -116,6 +125,7 @@ export const PositionsList = ({ t, language, structure }: ListProps): ReactNode 
         t('admin.org.grade'),
         t('admin.org.list.heldBy'),
         t('admin.org.list.status'),
+        '',
       ]}
     >
       {structure.positions.map((position) => {
@@ -151,6 +161,7 @@ export const PositionsList = ({ t, language, structure }: ListProps): ReactNode 
                 <Pill tone="neutral">{t('admin.org.list.notUsed')}</Pill>
               )}
             </Td>
+            <PositionDelete t={t} structure={structure} position={position} {...rest} />
           </tr>
         );
       })}
@@ -158,13 +169,14 @@ export const PositionsList = ({ t, language, structure }: ListProps): ReactNode 
   );
 };
 
-export const LevelsList = ({ t, language, structure }: ListProps): ReactNode => (
+export const LevelsList = ({ t, language, structure, ...rest }: ListProps): ReactNode => (
   <Table
     heads={[
       t('admin.org.levelName'),
       t('admin.org.ordinal'),
       t('admin.org.list.units'),
       t('admin.org.carriesLegalEntity'),
+      '',
     ]}
   >
     {[...structure.unitTypes]
@@ -175,12 +187,13 @@ export const LevelsList = ({ t, language, structure }: ListProps): ReactNode => 
           <Td>{type.ordinal}</Td>
           <Td>{structure.units.filter((one) => one.node.unit.unitTypeId === type.id).length}</Td>
           <Td>{type.carriesLegalEntity ? t('admin.org.list.yes') : t('admin.org.list.no')}</Td>
+          <LevelDelete t={t} structure={structure} level={type} {...rest} />
         </tr>
       ))}
   </Table>
 );
 
-export const EntitiesList = ({ t, language, structure }: ListProps): ReactNode => (
+export const EntitiesList = ({ t, language, structure, ...rest }: ListProps): ReactNode => (
   <Table
     heads={[
       t('admin.org.registeredName'),
@@ -188,6 +201,7 @@ export const EntitiesList = ({ t, language, structure }: ListProps): ReactNode =
       t('admin.org.country'),
       t('admin.org.currency'),
       t('admin.org.registeredUnit'),
+      '',
     ]}
   >
     {structure.legalEntities.map((entity) => (
@@ -204,6 +218,7 @@ export const EntitiesList = ({ t, language, structure }: ListProps): ReactNode =
             language,
           ) || '—'}
         </Td>
+        <EntityDelete t={t} structure={structure} entity={entity} {...rest} />
       </tr>
     ))}
   </Table>
@@ -267,7 +282,7 @@ export const StructureMenu = ({
         current={current}
         entries={[
           { key: 'entities', href: to('entities'), count: structure.legalEntities.length },
-          { key: 'sites', href: `/attendance/work-sites?lang=${language}` },
+          { key: 'sites', href: to('sites') },
         ]}
       />
       <MenuGroup
@@ -283,10 +298,7 @@ export const StructureMenu = ({
         t={t}
         title={t('admin.org.menu.group.general')}
         current={current}
-        entries={[
-          { key: 'general', href: to('general') },
-          { key: 'invitations', href: `/access?lang=${language}` },
-        ]}
+        entries={[{ key: 'general', href: to('general') }]}
       />
     </SideMenu>
   );

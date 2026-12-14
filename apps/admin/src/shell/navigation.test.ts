@@ -97,7 +97,7 @@ describe('the navigation map', () => {
       '/attendance?view=days',
       '/attendance?view=corrections',
       '/attendance?view=setup',
-      '/attendance/work-sites',
+      '/organization?view=sites',
       '/leave/setup',
       '/payroll/expenses',
       '/organization',
@@ -297,10 +297,11 @@ describe('the current screen', () => {
     expect(current('/attendance')).toBe('attendance');
     // Attendance's parts are buttons on its page, so the rail keeps Attendance marked in all of them.
     expect(current('/attendance', 'days')).toBe('attendance');
-    expect(current('/attendance/work-sites')).toBe('attendance');
     expect(current('/attendance/days/0190/2026-12-06')).toBe('attendance');
     // Company structure is the org chart page with its own menu (owner, 13 Dec 2026).
     expect(current('/organization')).toBe('organizationSetup');
+    // Work sites moved here from Attendance (owner, 14 Dec 2026).
+    expect(current('/organization', 'sites')).toBe('organizationSetup');
     expect(current('/organization/setup')).toBe('organizationSetup');
     expect(current('/payroll/expenses')).toBe('expenseClaims');
     expect(current('/leave/requests/0190')).toBe('leave');

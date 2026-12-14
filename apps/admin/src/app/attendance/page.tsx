@@ -158,7 +158,6 @@ const AttendancePage = async ({ searchParams }: PageProps): Promise<ReactNode> =
         <AttendanceBody
           {...{ t, language, data, register, jobs, date, today }}
           profile={profile}
-          workSites={holds(profile, 'attendance.policy.manage')}
           rights={{
             manage: holds(profile, 'attendance.schedule.manage'),
             roster: holds(profile, 'attendance.roster.manage'),

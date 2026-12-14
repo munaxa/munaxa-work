@@ -11,6 +11,7 @@ import {
   TextInput,
 } from '../shell/form-kit';
 
+import { ConfirmDelete } from '../shell/confirm-delete';
 import { textIn, type Language } from './locale';
 import { addTask, draftPlanVersion, publishPlanVersion, removeTask } from './onboarding-actions';
 import { TASK_KINDS, TASK_OWNERS } from './task-template';
@@ -60,11 +61,14 @@ const TaskList = ({
               {t('admin.onboarding.daysFromStart')}: {template.dueOffsetDays}
             </span>
             {editable ? (
-              <InlineAction
+              <ConfirmDelete
                 action={removeTask}
-                back={back}
-                fields={{ planVersionId: template.planVersionId, code: template.code }}
+                fields={{ back, planVersionId: template.planVersionId, code: template.code }}
                 label={t('admin.onboarding.remove')}
+                title={t('admin.confirmDelete.taskTitle')}
+                message={t('admin.confirmDelete.taskMessage')}
+                confirm={t('admin.confirmDelete.yes')}
+                cancel={t('admin.confirmDelete.cancel')}
               />
             ) : null}
           </li>

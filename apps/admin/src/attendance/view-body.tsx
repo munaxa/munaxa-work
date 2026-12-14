@@ -127,7 +127,6 @@ export const AttendanceBody = ({
   jobs,
   date,
   today,
-  workSites,
   rights,
   profile,
 }: {
@@ -138,12 +137,11 @@ export const AttendanceBody = ({
   readonly jobs: ReadonlyMap<string, JobPerson>;
   readonly date: string;
   readonly today: string;
-  readonly workSites: boolean;
   readonly rights: SetupRights;
   readonly profile: SessionProfile | undefined;
 }): ReactNode => (
   <>
-    <ViewTabs t={t} language={language} current={data.view} workSites={workSites} />
+    <ViewTabs t={t} language={language} current={data.view} />
     <RecalculationNotice t={t} awaiting={register.dashboard?.awaitingRecalculation} action={null} />
     {data.view === 'overview' || data.view === 'setup' ? null : (
       <SummaryTiles t={t} language={language} dashboard={register.dashboard} today={today} />
