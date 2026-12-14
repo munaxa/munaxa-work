@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 
+import { SideMenu, SideMenuGroup, SideMenuRow } from '../shell/side-menu';
 import { Pill } from '../shell/page-tabs';
 import type { Translate } from '../shell/locale';
 import { personName } from './chart';
@@ -225,24 +226,18 @@ const MenuGroup = ({
   readonly entries: readonly MenuEntry[];
   readonly current: string;
 }): ReactNode => (
-  <div className="flex flex-col gap-1">
-    <h2 className="px-3 pt-3 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-      {title}
-    </h2>
+  <SideMenuGroup title={title}>
     {entries.map((entry) => (
-      <a
+      <SideMenuRow
         key={entry.key}
         href={entry.href}
-        aria-current={entry.key === current ? 'page' : undefined}
-        className={`flex justify-between rounded-lg px-3 py-2 text-sm ${entry.key === current ? 'border-s-2 border-[#b8457a] bg-[#f7eef2] font-semibold text-[#3b0d22]' : 'hover:bg-muted'}`}
+        current={entry.key === current}
+        {...(entry.count === undefined ? {} : { count: entry.count })}
       >
-        <span>{t(`admin.org.menu.${entry.key}`)}</span>
-        {entry.count === undefined ? null : (
-          <span className="text-muted-foreground tabular-nums">{entry.count}</span>
-        )}
-      </a>
+        {t(`admin.org.menu.${entry.key}`)}
+      </SideMenuRow>
     ))}
-  </div>
+  </SideMenuGroup>
 );
 
 /** The page's own menu, grouped as in the approved design. */
@@ -254,10 +249,7 @@ export const StructureMenu = ({
 }: ListProps & { readonly current: StructureView }): ReactNode => {
   const to = (view: StructureView): string => `/organization?view=${view}&lang=${language}`;
   return (
-    <nav
-      aria-label={t('admin.org.menu.label')}
-      className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-3"
-    >
+    <SideMenu label={t('admin.org.menu.label')}>
       <MenuGroup
         t={t}
         title={t('admin.org.menu.group.structure')}
@@ -296,6 +288,6 @@ export const StructureMenu = ({
           { key: 'invitations', href: `/access?lang=${language}` },
         ]}
       />
-    </nav>
+    </SideMenu>
   );
 };
