@@ -54,7 +54,6 @@ interface PageProps {
 const single = (value: string | string[] | undefined): string | undefined =>
   Array.isArray(value) ? value[0] : value;
 
-
 const ReviewPage = async ({ params, searchParams }: PageProps): Promise<ReactNode> => {
   const { reviewId } = await params;
   const requested = single((await searchParams)['lang']);
@@ -112,7 +111,6 @@ const ReviewPage = async ({ params, searchParams }: PageProps): Promise<ReactNod
         <a className="text-sm underline underline-offset-4" href="/performance">
           {t('performance.label.backToPerformance')}
         </a>
-
       </Page>
     </div>
   );

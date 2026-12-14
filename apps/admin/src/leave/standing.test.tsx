@@ -311,5 +311,4 @@ describe("one employment's leave standing", () => {
     expect(markup).not.toContain('<input');
     expect(markup).not.toContain('<select');
   });
-
 });

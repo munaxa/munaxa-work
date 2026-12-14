@@ -349,7 +349,6 @@ const EmployeeRecordPage = async ({ params, searchParams }: PageProps): Promise<
         )}
 
         <RecordBody t={t} language={language} record={record} access={access} tab={tab} />
-
       </Page>
     </div>
   );

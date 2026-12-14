@@ -213,4 +213,3 @@ export const shownOf = (
   listing === undefined ? undefined : (
     <Isolated>{`${String(listing.items.length)} / ${String(listing.total)}`}</Isolated>
   );
-

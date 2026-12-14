@@ -3,12 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
 import { leaveTranslator } from './locale';
-import {
-  DaysSection,
-  RequestNarrative,
-  RequestSummary,
-  typeOf,
-} from './request';
+import { DaysSection, RequestNarrative, RequestSummary, typeOf } from './request';
 import { ApprovalSection } from './approval';
 import { ANNUAL, EMPLOYMENT_A } from './leave.fixture';
 import { aRequestDetail, anUnapprovedChain } from './detail.fixture';

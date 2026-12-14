@@ -14,11 +14,7 @@ import {
   type Translate,
 } from '../../payroll/locale';
 import type { PayrollPeriodView } from '@work/payroll/contracts';
-import {
-  PayrollOverview,
-  RunsSection,
-  answeredNothing,
-} from '../../payroll/workspace';
+import { PayrollOverview, RunsSection, answeredNothing } from '../../payroll/workspace';
 import { PeriodsSection } from '../../payroll/configuration';
 import { RunPayrollSection } from '../../payroll/controls';
 import { legalEntityChoices, type PayrollSetup } from '../../payroll/setup-forms';

@@ -291,5 +291,3 @@ export const DecidedSection = ({
 };
 
 export const QueueSummary = Summary;
-
-

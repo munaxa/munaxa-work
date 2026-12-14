@@ -12,6 +12,7 @@ import { instantOf, leaveYearFor, type LeaveYear } from '../domain/leave-year.js
 import { accept, refuse, type LeaveResult } from '../domain/leave-rejection.js';
 import { permits, type RequestFacts } from '../domain/eligibility.js';
 import { resolvePolicy, ruleSatisfiedBy } from './policy-resolution.js';
+import { openTypeThen } from './retired-type.js';
 import { noWorkingCalendar, withWorkingCalendar } from './working-calendar-fallback.js';
 import type { LeavePolicyState } from '../domain/leave-policy.js';
 import type { EmploymentForLeave, WorkingDays } from './leave-ports.js';
@@ -58,20 +59,6 @@ export interface Plan {
   readonly breakdown: Breakdown;
   readonly balanceMinutes: number;
 }
-
-/**
- * A deleted (retired) type takes no new requests (owner, 14 Dec 2026); what was already asked with
- * it stays. Otherwise the request goes on to find its rule.
- */
-const openTypeThen = async <TValue>(
-  transaction: Transaction,
-  dependencies: LeaveDependencies,
-  leaveTypeId: string,
-  next: () => Promise<LeaveResult<TValue>>,
-): Promise<LeaveResult<TValue>> => {
-  const type = await dependencies.stores.types.byId(transaction, leaveTypeId);
-  return type?.status === 'superseded' ? refuse('leave_type_not_published') : next();
-};
 
 export const planRequest = async (
   transaction: Transaction,

@@ -39,13 +39,22 @@ const LoansPage = async ({ searchParams }: PageProps): Promise<ReactNode> => {
   return (
     <div dir={directionOf(language)} lang={language}>
       <Page width="wide">
-        <PageHeader title={t('admin.loans.title')} description={t('admin.loans.lead')} actions={record} />
+        <PageHeader
+          title={t('admin.loans.title')}
+          description={t('admin.loans.lead')}
+          actions={record}
+        />
         <FlashBanner flash={context.flash} language={language} />
         {loans.kind === 'ok' ? (
           <div className="flex flex-col gap-6">
             <LoanFigures t={t} loans={loans.value.items} />
             <Panel title={t('admin.loans.all')}>
-              <LoanList t={t} language={language} loans={loans.value.items} jobs={jobLookup(people)} />
+              <LoanList
+                t={t}
+                language={language}
+                loans={loans.value.items}
+                jobs={jobLookup(people)}
+              />
               {loans.value.total > (page + 1) * 50 ? (
                 <a
                   className="text-sm font-semibold text-primary hover:underline"

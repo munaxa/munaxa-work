@@ -113,7 +113,6 @@ const ApplicationPage = async ({ params, searchParams }: PageProps): Promise<Rea
           />
           <OffersSection t={t} language={language} offers={snapshot.offers} />
         </Stack>
-
       </Page>
     </div>
   );

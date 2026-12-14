@@ -208,5 +208,4 @@ describe('the leave register', () => {
     expect(markup).not.toContain('<input');
     expect(markup).toContain(escaped(en('leave.notice.recalculationIsApi')));
   });
-
 });

@@ -228,7 +228,6 @@ const LeaveStandingPage = async ({ params, searchParams }: PageProps): Promise<R
             actors={actors}
           />
         )}
-
       </Page>
     </div>
   );

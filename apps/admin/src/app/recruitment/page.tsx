@@ -117,7 +117,6 @@ const RecruitmentPage = async ({ searchParams }: PageProps): Promise<ReactNode> 
             </Stack>
           </>
         )}
-
       </Page>
     </div>
   );

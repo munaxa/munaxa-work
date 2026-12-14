@@ -204,5 +204,3 @@ export const CareerSection = ({
       <CareerFacts t={t} summary={record.career} />
     </RecordSection>
   );
-
-

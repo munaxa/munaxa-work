@@ -218,5 +218,3 @@ export const DecisionsSection = ({
     </HiringSection>
   );
 };
-
-

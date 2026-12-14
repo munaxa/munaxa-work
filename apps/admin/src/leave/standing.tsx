@@ -321,5 +321,3 @@ export const ProjectionSection = ({
     </LeaveSection>
   );
 };
-
-

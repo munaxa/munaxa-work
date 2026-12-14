@@ -104,7 +104,6 @@ const PayrollResultPage = async ({ params, searchParams }: PageProps): Promise<R
           <EarningsSection t={t} earnings={payslip.earnings} language={language} />
           <DeductionLinesSection t={t} deductions={payslip.deductions} />
         </Stack>
-
       </Page>
     </div>
   );

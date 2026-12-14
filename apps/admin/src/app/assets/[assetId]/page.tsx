@@ -43,7 +43,6 @@ interface PageProps {
   readonly searchParams: Promise<SearchParameters>;
 }
 
-
 const AssetPage = async ({ params, searchParams }: PageProps): Promise<ReactNode> => {
   const { assetId } = await params;
   const page = await pageContext(`/assets/${encodeURIComponent(assetId)}`, searchParams);
@@ -99,7 +98,6 @@ const AssetPage = async ({ params, searchParams }: PageProps): Promise<ReactNode
           <AssetFacts {...props} />
           <CustodySections {...props} />
         </Stack>
-
       </Page>
     </div>
   );

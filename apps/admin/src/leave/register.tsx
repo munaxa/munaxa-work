@@ -372,5 +372,3 @@ export const ReconciliationSection = ({
     </LeaveSection>
   );
 };
-
-

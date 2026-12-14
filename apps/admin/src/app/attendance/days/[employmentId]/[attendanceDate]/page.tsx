@@ -250,7 +250,6 @@ const AttendanceDayPage = async ({ params, searchParams }: PageProps): Promise<R
         ) : null}
 
         <DaySections t={t} language={language} detail={detail} jobs={jobs} actors={actors} />
-
       </Page>
     </div>
   );

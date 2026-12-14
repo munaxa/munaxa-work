@@ -250,7 +250,6 @@ export const ImportsSection = ({
   </Card>
 );
 
-
 /**
  * One employment's change log, and what is scheduled for it.
  *

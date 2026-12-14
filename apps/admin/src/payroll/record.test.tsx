@@ -12,12 +12,7 @@ import {
   PaymentsSection,
   ReconciliationSection,
 } from './outputs';
-import {
-  DeductionLinesSection,
-  EarningsSection,
-  PayslipSummary,
-  PayslipTotals,
-} from './payslip';
+import { DeductionLinesSection, EarningsSection, PayslipSummary, PayslipTotals } from './payslip';
 import {
   aBlockingException,
   aPayslip,

@@ -222,8 +222,6 @@ export const DeductionLinesSection = ({
     </PayrollSection>
   );
 
-
-
 /**
  * What the country pack asked a person to check on this payslip (8 Dec 2026): a wage below the
  * legal minimum, a Social Security ceiling not published yet, an exemption without its certificate.

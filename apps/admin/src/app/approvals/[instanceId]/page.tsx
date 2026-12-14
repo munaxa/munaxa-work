@@ -104,7 +104,6 @@ const ApprovalPage = async ({ params, searchParams }: PageProps): Promise<ReactN
           <TimelineSection t={t} language={language} history={approval.history} />
           <PortStatusSection t={t} language={language} status={approval.status} />
         </Stack>
-
       </Page>
     </div>
   );

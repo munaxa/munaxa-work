@@ -15,11 +15,7 @@ import {
   LearningSection,
 } from './record-operations';
 import { LettersSection } from './record-letters';
-import {
-  AssetsSection,
-  CareerSection,
-  RelationsSection,
-} from './record-governance';
+import { AssetsSection, CareerSection, RelationsSection } from './record-governance';
 import { aFullRecord, aWithheldRecord, anEmptyRecord } from './record.fixture';
 
 /**

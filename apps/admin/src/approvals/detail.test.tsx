@@ -3,12 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
 import { approvalsTranslator } from './locale';
-import {
-  ApprovalSummary,
-  BranchesSection,
-  ChainSection,
-  DecisionsSection,
-} from './detail';
+import { ApprovalSummary, BranchesSection, ChainSection, DecisionsSection } from './detail';
 import { PortStatusSection, TimelineSection } from './timeline';
 import { aHistoryEntry, anApprovalStatus, anInstanceDetail } from './approvals.fixture';
 
@@ -196,5 +191,4 @@ describe('one approval', () => {
       expect([control, markup.includes(control)]).toEqual([control, false]);
     }
   });
-
 });

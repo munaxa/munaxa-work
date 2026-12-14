@@ -3,11 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
 import { hiringTranslator } from './locale';
-import {
-  DecisionsSection,
-  Headcount,
-  RequisitionSummary,
-} from './requisition';
+import { DecisionsSection, Headcount, RequisitionSummary } from './requisition';
 import { PipelineSection } from './pipeline';
 import { ApplicationSummary, HistorySection } from './application';
 import { InterviewsSection, OffersSection, PanelSection } from './panel';

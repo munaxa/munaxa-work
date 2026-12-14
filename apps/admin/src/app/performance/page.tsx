@@ -69,7 +69,6 @@ interface PageProps {
 const single = (value: string | string[] | undefined): string | undefined =>
   Array.isArray(value) ? value[0] : value;
 
-
 const PerformancePage = async ({ searchParams }: PageProps): Promise<ReactNode> => {
   const parameters = await searchParams;
   const requested = single(parameters['lang']);
@@ -113,7 +112,6 @@ const PerformancePage = async ({ searchParams }: PageProps): Promise<ReactNode> 
             </Stack>
           </>
         )}
-
       </Page>
     </div>
   );

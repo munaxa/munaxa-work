@@ -292,7 +292,6 @@ export const shownOf = (
     <Isolated>{`${String(listing.items.length)} / ${String(listing.total)}`}</Isolated>
   );
 
-
 /**
  * Free text somebody wrote, isolated so its own language decides its direction.
  *
