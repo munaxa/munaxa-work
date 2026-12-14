@@ -91,6 +91,79 @@ void main() {
     expect(find.text('Waiting for HR'), findsWidgets);
   });
 
+  String daysAgo(int days) {
+    final day = DateTime.now().subtract(Duration(days: days));
+    return '${day.year}-${day.month.toString().padLeft(2, '0')}-${day.day.toString().padLeft(2, '0')}';
+  }
+
+  testWidgets('Ask HR to fix on Home opens the request on the missed day, not today (owner test, 14 Dec 2026)', (
+    tester,
+  ) async {
+    final date = daysAgo(3);
+    final backend = FakeBackend()..missedPunches.add({'attendanceDate': date, 'kind': 'missing_clock_in'});
+    await pump(tester, backend);
+    await tester.ensureVisible(find.byKey(const Key('missed-punch-ask')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('missed-punch-ask')));
+    await tester.pumpAndSettle();
+    expect(find.text('Ask HR to fix a punch'), findsOneWidget);
+    expect(find.text('Choose the day'), findsNothing);
+
+    await tester.tap(find.byKey(const Key('fix-time')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Choose this time'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('fix-reason')), 'Forgot my phone.');
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('fix-send')));
+    await settle(tester);
+    await tester.pumpAndSettle();
+
+    final sent = backend.fixRequests.single;
+    expect(sent['attendanceDate'], date);
+    expect(sent['punchKind'], 'clock_in');
+  });
+
+  testWidgets('Ask HR to add a punch leaves the day for the employee to choose (owner test, 14 Dec 2026)', (
+    tester,
+  ) async {
+    final backend = FakeBackend()
+      ..missedPunches.add({'attendanceDate': daysAgo(2), 'kind': 'missing_clock_out'})
+      ..missedPunches.add({'attendanceDate': daysAgo(4), 'kind': 'missing_clock_in'});
+    await pump(tester, backend);
+    await tester.tap(find.byType(WaitingBell));
+    await tester.pumpAndSettle();
+    await tester.tap(find.descendant(of: find.byType(NotificationsSheet), matching: find.text('Missed punches')));
+    await settle(tester);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('ask-hr-punch')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('ask-hr-punch')));
+    await tester.pumpAndSettle();
+    expect(find.text('Choose the day'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('fix-time')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Choose this time'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('fix-reason')), 'Forgot my phone.');
+    await tester.pump();
+    // No day chosen yet: nothing can be sent.
+    expect(tester.widget<FilledButton>(find.byKey(const Key('fix-send'))).onPressed, isNull);
+  });
+
+  testWidgets('a missed day older than the request window says to speak to HR', (tester) async {
+    final backend = FakeBackend()..missedPunches.add({'attendanceDate': daysAgo(10), 'kind': 'missing_clock_out'});
+    await pump(tester, backend);
+    await tester.tap(find.byType(WaitingBell));
+    await tester.pumpAndSettle();
+    await tester.tap(find.descendant(of: find.byType(NotificationsSheet), matching: find.text('Missed punches')));
+    await settle(tester);
+    await tester.pumpAndSettle();
+    expect(find.text('Too long ago to ask in the app. Speak to HR.'), findsOneWidget);
+    expect(find.text('Ask HR to fix'), findsNothing);
+  });
+
   testWidgets('no card when nothing was missed', (tester) async {
     await pump(tester, FakeBackend());
     expect(find.text('You missed a punch'), findsNothing);

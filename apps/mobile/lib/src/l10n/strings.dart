@@ -677,6 +677,9 @@ class S {
   String get clockInWord => _t('Clock-in', 'تسجيل دخول');
   String get clockOutWord => _t('Clock-out', 'تسجيل خروج');
   String get whichDay => _t('Day', 'اليوم');
+  String get chooseDay => _t('Choose the day', 'اختر اليوم');
+  String get tooOldToAsk =>
+      _t('Too long ago to ask in the app. Speak to HR.', 'مضى وقت طويل على هذا اليوم. تحدّث إلى الموارد البشرية.');
   String get realTime => _t('The real time', 'الوقت الصحيح');
   String get whatHappened => _t('What happened', 'ماذا حدث');
   String get whatHappenedHint =>

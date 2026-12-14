@@ -50,11 +50,14 @@ class MissedPunchesScreen extends StatelessWidget {
                 Note(s.missedPunchHint),
                 const SizedBox(height: 12),
                 for (final one in missed)
+                  // A missed day older than the request window cannot be asked about here: say so
+                  // instead of opening the request on another day (owner test, 14 Dec 2026).
                   Padding(
                     padding: const EdgeInsets.only(bottom: 10),
                     child: MissedPunchRow(
                       missed: one,
                       asked: mine.asked(one.date, clockOut: one.clockOut),
+                      tooOld: !requestableDays(mine.today, mine.requestDays).contains(one.date),
                       canAsk: mine.requestsLeft > 0,
                       onAsk: () => ask(date: one.date, clockOut: one.clockOut),
                     ),
@@ -97,12 +100,22 @@ class MissedPunchesScreen extends StatelessWidget {
 
 /// One missed punch: which one, on which day, and the way to ask HR to fix it.
 class MissedPunchRow extends StatelessWidget {
-  const MissedPunchRow({super.key, required this.missed, this.asked = false, this.canAsk = true, this.onAsk});
+  const MissedPunchRow({
+    super.key,
+    required this.missed,
+    this.asked = false,
+    this.tooOld = false,
+    this.canAsk = true,
+    this.onAsk,
+  });
 
   final MissedPunch missed;
 
   /// HR already has an open request for this punch.
   final bool asked;
+
+  /// Older than the days a request may be for: HR fixes it directly.
+  final bool tooOld;
   final bool canAsk;
   final VoidCallback? onAsk;
 
@@ -131,6 +144,8 @@ class MissedPunchRow extends StatelessWidget {
               alignment: AlignmentDirectional.centerEnd,
               child: asked
                   ? Pill(app.s.fixRequestState('requested'), tone: PillTone.wait)
+                  : tooOld
+                  ? Text(app.s.tooOldToAsk, style: app.type.small())
                   : OnlineOnly(
                       child: FilledButton.tonal(onPressed: canAsk ? onAsk : null, child: Text(app.s.askHrToFix)),
                     ),
