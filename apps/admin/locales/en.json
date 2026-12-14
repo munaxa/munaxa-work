@@ -22,6 +22,7 @@
     },
     "shell": {
       "skipToContent": "Skip to content",
+      "openingPage": "Opening the page",
       "workspace": "Workspace",
       "mainNavigation": "Main",
       "navigation": "Navigation",
