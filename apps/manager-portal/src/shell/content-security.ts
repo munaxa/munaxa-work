@@ -1,3 +1,5 @@
+import { loadPortalProcessEnvironment } from '@work/config';
+
 /**
  * The Content-Security-Policy of every page, with a fresh nonce (2026-12-13 security audit, S-4).
  *
@@ -39,6 +41,10 @@ export const pageContentSecurityPolicy = ({
     "worker-src 'self' blob:",
     ...(production ? ['upgrade-insecure-requests'] : []),
   ].join('; ');
+
+/** Whether this is a production build (`next build`, `next start`), from the checked environment. */
+export const productionBuild = (): boolean =>
+  loadPortalProcessEnvironment().NODE_ENV === 'production';
 
 /** A fresh, unguessable nonce for one page: 128 random bits, base64. */
 export const freshNonce = (): string => {

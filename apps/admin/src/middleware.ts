@@ -15,7 +15,7 @@ import {
   languageDecision,
 } from './shell/language-choice';
 import { FLASH_COOKIE, FLASH_PARAMETER } from './shell/form-result-names';
-import { freshNonce, pageContentSecurityPolicy } from './shell/content-security';
+import { freshNonce, pageContentSecurityPolicy, productionBuild } from './shell/content-security';
 
 /** `host[:port]`: letters, digits, dots and hyphens only, so no userinfo, path or second host. */
 const HOST_HEADER = /^[a-z0-9-]+(?:\.[a-z0-9-]+)*(?::\d{1,5})?$/;
@@ -78,7 +78,7 @@ export const middleware = (request: NextRequest): NextResponse => {
     // S-4: a nonce per page. Next reads it from the request's policy and puts it on its scripts;
     // the browser gets the same policy, which replaces the configured one for this page.
     const policy = pageContentSecurityPolicy({
-      production: process.env.NODE_ENV === 'production',
+      production: productionBuild(),
       nonce: freshNonce(),
     });
     headers.set('content-security-policy', policy);

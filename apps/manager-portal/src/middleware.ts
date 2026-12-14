@@ -8,7 +8,7 @@ import {
   REFRESH_ATTEMPT_SECONDS,
   sessionDecision,
 } from './shell/session';
-import { freshNonce, pageContentSecurityPolicy } from './shell/content-security';
+import { freshNonce, pageContentSecurityPolicy, productionBuild } from './shell/content-security';
 
 const HOST_HEADER = /^[a-z0-9-]+(?:\.[a-z0-9-]+)*(?::\d{1,5})?$/;
 
@@ -49,7 +49,7 @@ export const middleware = (request: NextRequest): NextResponse => {
     // S-4: a nonce per page. Next reads it from the request's policy and puts it on its scripts;
     // the browser gets the same policy, which replaces the configured one for this page.
     const policy = pageContentSecurityPolicy({
-      production: process.env.NODE_ENV === 'production',
+      production: productionBuild(),
       nonce: freshNonce(),
     });
     const headers = new Headers(request.headers);

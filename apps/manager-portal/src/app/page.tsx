@@ -288,6 +288,18 @@ const ofMember = <TItem extends { readonly employmentId: string }>(
 ): readonly TItem[] =>
   member === undefined ? items : items.filter((item) => item.employmentId === member.employmentId);
 
+/** The home page with the whole waiting list, or back to the first few, for the same person. */
+const waitingToggleHref = (
+  language: Language,
+  member: EmploymentSummary | undefined,
+  allWaiting: boolean,
+): string =>
+  `${BASE_PATH}/?${new URLSearchParams({
+    lang: language,
+    ...(member === undefined ? {} : { member: member.employmentId }),
+    ...(allWaiting ? {} : { waiting: 'all' }),
+  }).toString()}#waiting`;
+
 const Team = ({
   team,
   language,
@@ -307,11 +319,6 @@ const Team = ({
   const lookups = { members, types: team.types, t, language };
   const showPerson = member === undefined;
   const allWaiting = single(parameters['waiting']) === 'all';
-  const toggleHref = `${BASE_PATH}/?${new URLSearchParams({
-    lang: language,
-    ...(member === undefined ? {} : { member: member.employmentId }),
-    ...(allWaiting ? {} : { waiting: 'all' }),
-  }).toString()}#waiting`;
 
   return (
     <>
@@ -324,7 +331,7 @@ const Team = ({
         oneMember={member !== undefined}
         lookups={lookups}
         all={allWaiting}
-        toggleHref={toggleHref}
+        toggleHref={waitingToggleHref(language, member, allWaiting)}
       />
       <Panel icon="layers" title={t('claims.heading')}>
         <p className="-mt-2 text-sm text-muted-foreground">
