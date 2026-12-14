@@ -3117,7 +3117,54 @@
       "offerIssued": "Offer given to the candidate.",
       "offerAccepted": "Recorded: the candidate accepted.",
       "offerDeclined": "Recorded: the candidate declined.",
-      "hired": "Hired. The new employee is in All employees."
+      "hired": "Hired. The new employee is in All employees.",
+      "board": {
+        "title": "Recruitment",
+        "lead": "Approved headcount, open jobs and everybody applying to them.",
+        "tabs": "Recruitment views",
+        "tab": {
+          "jobs": "Open jobs",
+          "pipeline": "Pipeline",
+          "candidates": "Candidates",
+          "requests": "Headcount requests"
+        },
+        "newJob": "+ New job opening",
+        "addCandidate": "+ Add a candidate",
+        "waiting": "Applications waiting for a decision",
+        "review": "Review now",
+        "openJobs": "Open jobs",
+        "closingSoon": "{count} closing this week",
+        "inPipeline": "In the pipeline",
+        "acrossJobs": "across all jobs",
+        "offers": "Offers out",
+        "offersHint": "waiting for an answer",
+        "hired": "Hired",
+        "hiredHint": "ready for onboarding",
+        "col": {
+          "job": "Job",
+          "department": "Department",
+          "places": "Places",
+          "pipeline": "Pipeline",
+          "applied": "Applied",
+          "status": "Status"
+        },
+        "open": "Open",
+        "advertise": "Advertise",
+        "notAdvertised": "Not advertised yet",
+        "placesOf": "{filled} of {requested}",
+        "opened": "opened {date}",
+        "closes": "Closes {date}",
+        "noJobs": "No open jobs. Use \"New job opening\" to ask for headcount.",
+        "column": {
+          "received": "Applied",
+          "screening": "Screening",
+          "interview": "Interview",
+          "offered": "Offer",
+          "hired": "Hired"
+        },
+        "noCards": "Nobody here.",
+        "more": "+{count} more"
+      }
     },
     "onboarding": {
       "unknownJoiner": "A joiner you cannot see",
@@ -3156,7 +3203,39 @@
       "started": "Onboarding started.",
       "advanced": "Onboarding moved on.",
       "taskDone": "Task done.",
-      "taskWaived": "Task marked as not needed."
+      "taskWaived": "Task marked as not needed.",
+      "board": {
+        "lead": "New joiners and the checklist each one is working through.",
+        "start": "+ Start onboarding",
+        "checklistsButton": "Checklists",
+        "tabs": "Onboarding views",
+        "tab": {
+          "joiners": "Joiners",
+          "waiting": "Not started yet",
+          "overdue": "Overdue tasks",
+          "checklists": "Checklists"
+        },
+        "overdue": "Tasks past their date",
+        "seeOverdue": "See overdue",
+        "joiners": "Joiners in onboarding",
+        "joinersHint": "not finished yet",
+        "waiting": "Not started yet",
+        "waitingHint": "have a job, no checklist",
+        "finished": "Finished",
+        "finishedHint": "all tasks done",
+        "checklists": "Checklists",
+        "checklistsHint": "ready to use",
+        "lateTasks": "{count} overdue",
+        "open": "Open",
+        "none": "No joiners yet. Start onboarding from \"Not started yet\".",
+        "col": {
+          "joiner": "Joiner",
+          "checklist": "Checklist",
+          "firstDay": "First day",
+          "status": "Status",
+          "next": "Next step"
+        }
+      }
     },
     "attendanceList": {
       "apply": "Apply",
