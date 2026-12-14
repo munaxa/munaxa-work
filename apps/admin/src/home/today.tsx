@@ -137,12 +137,12 @@ const MiniFigure = ({
 }): ReactNode => (
   <a
     href={href}
-    className={`work-lift group flex min-w-0 items-center gap-3 rounded-xl border border-border border-s-4 bg-card px-4 py-3 ${EDGE[tone]}`}
+    className={`work-lift group flex min-w-0 items-center gap-2.5 rounded-xl border border-border border-s-4 bg-card px-3 py-3 ${EDGE[tone]}`}
   >
     <span className="font-display text-2xl font-bold tabular-nums text-[var(--work-ink,var(--foreground))]">
       <CountUp value={value} durationMs={900} />
     </span>
-    <span className="min-w-0 flex-1 text-sm font-semibold leading-snug text-foreground">
+    <span className="min-w-0 flex-1 text-sm font-semibold leading-snug break-words text-foreground">
       {label}
     </span>
     <span
