@@ -22,6 +22,12 @@ export const signInForWork = (value: string): string => {
 };
 
 export const portalEnvironmentSchema = z.object({
+  /**
+   * Set by Next itself: `production` under `next build` and `next start`. The websites read it for
+   * their script policy, which allows `eval` only for `next dev`'s hot reload.
+   */
+  NODE_ENV: z.string().optional(),
+
   /** Where the product's API lives. A URL, validated, so a typo fails at startup. */
   WORK_API_URL: z.string().url().default('http://127.0.0.1:3000'),
 

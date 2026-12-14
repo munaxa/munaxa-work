@@ -12,7 +12,10 @@ import type {
   ApproveEstablishmentCommand,
   SetEstablishmentCommand,
 } from '../application/establishment.use-case.js';
-import type { ReadEstablishmentPosture } from '../application/structure-queries.js';
+import type {
+  ReadEstablishmentPosture,
+  ReadVacancyTotal,
+} from '../application/structure-queries.js';
 
 import { VersionedBody } from './organization.dto.js';
 import { SetEstablishmentBody } from './planning.dto.js';
@@ -65,6 +68,24 @@ export class EstablishmentController {
         establishmentId,
         expectedVersion: body.expectedVersion,
       } satisfies ApproveEstablishmentCommand),
+    );
+  }
+
+  @Get('establishment/vacancies')
+  @ApiOperation({
+    summary: 'Approved places nobody fills, over every unit, in one answer',
+    description:
+      'The sum of vacant over every unit and position, by the same arithmetic as the per-unit ' +
+      'posture. For a dashboard that would otherwise ask once per unit.',
+  })
+  @ApiQuery({ name: 'asOf', required: false })
+  @ApiOkResponse({ description: 'The date read and the vacant total.' })
+  public async vacancies(@Query('asOf') asOf?: string): Promise<unknown> {
+    return unwrapOrThrow(
+      await this.dispatcher.ask({
+        queryName: 'organization.vacancy-total',
+        ...(asOf === undefined ? {} : { asOf: new Date(asOf) }),
+      } satisfies ReadVacancyTotal),
     );
   }
 

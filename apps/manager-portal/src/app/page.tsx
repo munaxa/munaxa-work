@@ -15,7 +15,8 @@ import { SessionKeepAlive } from '../shell/session-keep-alive';
 import { TeamFrame, menuSearchEntries } from '../shell/team-frame';
 import { WaitingBell } from '../shell/waiting-bell';
 import { TeamClaims } from '../team/claims';
-import { TeamRequests, type Lookups } from '../team/requests';
+import { TeamRequests } from '../team/requests';
+import { WaitingPanel } from '../team/waiting-panel';
 import { isManagersClaim, isManagersLeave, waitingItems } from '../team/waiting';
 import type {
   ClaimView,
@@ -44,6 +45,15 @@ const problemOf = (outcome: ApiOutcome<unknown>): AccessProblem | undefined => {
       return 'unavailable';
   }
 };
+
+/**
+ * How much of each list the home page draws (2026-12-13 speed audit, item 9). Every waiting item
+ * carries two decision forms, and a long team made the page heavy to send and slow to show; the
+ * rest is one press away ("Show all", or the person's own page). The waiting list's own limit is
+ * in team/waiting-panel.tsx.
+ */
+const OTHER_CLAIMS_SHOWN = 10;
+const OTHER_LEAVE_SHOWN = 10;
 
 const itemsOf = <TItem,>(outcome: ApiOutcome<Paged<TItem>>): readonly TItem[] =>
   outcome.kind === 'ok' ? outcome.value.items : [];
@@ -155,7 +165,7 @@ const barTools = (
     <WaitingBell
       items={waitingItems({ ...team, t, language })}
       t={t}
-      pageHref={`${BASE_PATH}/?lang=${language}`}
+      pageHref={`${BASE_PATH}/?lang=${language}&waiting=all`}
     />
   ),
 });
@@ -271,69 +281,24 @@ const MemberPicker = ({
     </div>
   );
 
-/** What waits for this manager's decision, with its count, each with the two decisions. */
-const WaitingPanel = ({
-  leave,
-  claims,
-  oneMember,
-  lookups,
-}: {
-  readonly leave: readonly LeaveRequestView[];
-  readonly claims: readonly ClaimView[];
-  readonly oneMember: boolean;
-  readonly lookups: Lookups;
-}): ReactNode => {
-  const { t, language } = lookups;
-  const waiting = leave.length + claims.length;
-
-  return (
-    <Panel
-      id="waiting"
-      icon="hourglass"
-      title={t('team.pending')}
-      actions={
-        <span
-          className="me-chip-count inline-flex min-w-9 items-center justify-center rounded-full px-3 py-1 text-lg font-bold"
-          aria-label={t('ui.team.waitingCount', { count: `${waiting}` })}
-        >
-          {waiting}
-        </span>
-      }
-    >
-      <p className="-mt-2 text-sm text-muted-foreground">
-        {oneMember ? t('ui.team.waitingLead') : t('ui.team.waitingLeadTeam')}
-      </p>
-      {waiting === 0 ? (
-        <Empty icon="listChecks">{t('team.noPending')}</Empty>
-      ) : (
-        <div className="flex flex-col gap-2">
-          <TeamRequests
-            requests={leave}
-            decidable
-            showPerson={!oneMember}
-            empty={null}
-            lookups={lookups}
-          />
-          <TeamClaims
-            claims={claims}
-            members={lookups.members}
-            showPerson={!oneMember}
-            empty={null}
-            t={t}
-            language={language}
-          />
-        </div>
-      )}
-    </Panel>
-  );
-};
-
 /** Only the picked person's items, or everybody's when nobody is picked. */
 const ofMember = <TItem extends { readonly employmentId: string }>(
   items: readonly TItem[],
   member: EmploymentSummary | undefined,
 ): readonly TItem[] =>
   member === undefined ? items : items.filter((item) => item.employmentId === member.employmentId);
+
+/** The home page with the whole waiting list, or back to the first few, for the same person. */
+const waitingToggleHref = (
+  language: Language,
+  member: EmploymentSummary | undefined,
+  allWaiting: boolean,
+): string =>
+  `${BASE_PATH}/?${new URLSearchParams({
+    lang: language,
+    ...(member === undefined ? {} : { member: member.employmentId }),
+    ...(allWaiting ? {} : { waiting: 'all' }),
+  }).toString()}#waiting`;
 
 const Team = ({
   team,
@@ -353,6 +318,7 @@ const Team = ({
   const waitingClaims = claims.filter(isManagersClaim);
   const lookups = { members, types: team.types, t, language };
   const showPerson = member === undefined;
+  const allWaiting = single(parameters['waiting']) === 'all';
 
   return (
     <>
@@ -364,13 +330,15 @@ const Team = ({
         claims={waitingClaims}
         oneMember={member !== undefined}
         lookups={lookups}
+        all={allWaiting}
+        toggleHref={waitingToggleHref(language, member, allWaiting)}
       />
       <Panel icon="layers" title={t('claims.heading')}>
         <p className="-mt-2 text-sm text-muted-foreground">
           {member === undefined ? t('ui.team.claimsLeadTeam') : t('ui.team.claimsLead')}
         </p>
         <TeamClaims
-          claims={claims.filter((claim) => !isManagersClaim(claim)).slice(0, 30)}
+          claims={claims.filter((claim) => !isManagersClaim(claim)).slice(0, OTHER_CLAIMS_SHOWN)}
           members={members}
           showPerson={showPerson}
           empty={<Empty icon="wallet">{t('claims.none')}</Empty>}
@@ -380,7 +348,9 @@ const Team = ({
       </Panel>
       <Panel icon="calendar" title={t('ui.team.leaveTitle')}>
         <TeamRequests
-          requests={requests.filter((request) => !isManagersLeave(request)).slice(0, 20)}
+          requests={requests
+            .filter((request) => !isManagersLeave(request))
+            .slice(0, OTHER_LEAVE_SHOWN)}
           decidable={false}
           showPerson={showPerson}
           empty={<Empty icon="calendar">{t('team.noDecided')}</Empty>}

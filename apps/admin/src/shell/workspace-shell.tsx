@@ -16,6 +16,7 @@ import {
 import { directionOf, isLanguage, translator, type Language, type Translate } from './locale';
 import type { RailCounts, ShellSession } from './shell-session';
 import { IdNamer } from './id-namer';
+import { PendingPage } from './navigation-pending';
 import { OnThisPage } from './on-this-page';
 import { PageTrail, WorkTopBar, nameIn } from './top-bar';
 import { ColumnResize } from './column-resize';
@@ -270,6 +271,10 @@ const Rail = ({
   </Sidebar>
 );
 
+const railFooter = (t: Translate, pathname: string, language: Language): ReactNode => (
+  <RailFooter t={t} pathname={pathname} language={language} />
+);
+
 /**
  * The application shell: the sidebar, the drawer, the language switch and the page.
  *
@@ -299,9 +304,7 @@ export const WorkspaceShell = ({
   const hash = useHash(pathname);
   const where: Location = { pathname, view: parameters?.get('view') ?? undefined, hash };
   const groups = railGroupsFor(t, where, language, session);
-  const footer = session.signedIn ? (
-    <RailFooter t={t} pathname={pathname} language={language} />
-  ) : null;
+  const footer = session.signedIn ? railFooter(t, pathname, language) : null;
 
   return (
     <div lang={language} dir={directionOf(language)}>
@@ -329,9 +332,13 @@ export const WorkspaceShell = ({
           }
         >
           <PageTrail t={t} groups={groups} language={language} />
-          <div key={pathname} className="work-page">
+          <PendingPage
+            where={`${pathname}?${String(parameters)}`}
+            pageKey={pathname}
+            label={t('admin.shell.openingPage')}
+          >
             {children}
-          </div>
+          </PendingPage>
           <OnThisPage pathname={pathname} label={t('admin.shell.onThisPage')} />
           <IdNamer pathname={pathname} language={language} />
           <ColumnResize pathname={pathname} />

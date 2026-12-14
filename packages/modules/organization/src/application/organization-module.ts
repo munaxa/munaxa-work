@@ -34,6 +34,7 @@ import {
 import {
   listPlacementHistoryHandler,
   readEstablishmentPostureHandler,
+  readVacancyTotalHandler,
   readHierarchyHandler,
   readUnitAncestryHandler,
   resolveGoverningLegalEntityHandler,
@@ -169,6 +170,7 @@ const queriesOf = (
     readUnitAncestryHandler(dependencies),
     resolveGoverningLegalEntityHandler(dependencies),
     readEstablishmentPostureHandler(dependencies),
+    readVacancyTotalHandler(dependencies),
     listPlacementHistoryHandler(dependencies),
 
     exportStructureHandler(dependencies),

@@ -5,10 +5,11 @@
 // adjusted for what Next's App Router actually emits:
 //
 // - `script-src 'self' 'unsafe-inline'`: the App Router streams its payload in inline <script>
-//   tags. A nonce would remove `'unsafe-inline'`, but it needs every page rendered dynamically and
-//   the middleware to mint it; that is the next step, not this one. What this policy already
-//   forbids is every script from another origin, `eval`, plugins, `<base>` rewriting and framing,
-//   which are the directives that turn a partial injection into account takeover or clickjacking.
+//   tags. That is for responses the middleware does not see (static files, API routes): every
+//   page gets a stricter policy with a per-request nonce instead, from the middleware
+//   (src/shell/content-security.ts, 2026-12-13 audit S-4), which replaces this header. What this
+//   policy already forbids is every script from another origin, `eval`, plugins, `<base>`
+//   rewriting and framing, which turn a partial injection into account takeover or clickjacking.
 // - `'unsafe-eval'` only under `next dev`, whose hot reload needs it. Never in a production build.
 // - `connect-src 'self'` plus Munaxa's own map host: the admin talks to the Work API and Identity
 //   through its own origin (the load balancer routes /api/v1 and /api/auth). The clock-in areas

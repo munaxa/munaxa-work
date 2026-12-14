@@ -30,6 +30,8 @@ import {
  */
 
 const WINDOW_MS = 60_000;
+/** A refused credential, as a plain number: `response.statusCode` is not typed as the enum. */
+const UNAUTHORIZED = 401;
 const SESSION_COOKIE = /(?:^|;\s*)(?:__Host-)?mx_session=/;
 
 export interface RateLimitOptions {
@@ -58,6 +60,75 @@ const decisionHeaders = (decision: RateLimitDecision): Record<string, string> =>
 
 const TOO_MANY = 'Too many requests. Wait a moment and try again.';
 
+const tooMany = (request: Request, response: Response, decision: RateLimitDecision): void => {
+  for (const [name, value] of Object.entries(decisionHeaders(decision))) {
+    response.setHeader(name, value);
+  }
+  response
+    .status(HttpStatus.TOO_MANY_REQUESTS)
+    .type('application/problem+json')
+    .send(
+      JSON.stringify({
+        type: 'about:blank',
+        title: 'Too Many Requests',
+        status: HttpStatus.TOO_MANY_REQUESTS,
+        detail: TOO_MANY,
+        instance: request.originalUrl,
+      }),
+    );
+};
+
+/**
+ * Whether the call came in through the load balancer, which always adds `X-Forwarded-For`.
+ *
+ * Work's own websites call the API inside the network, without it, on behalf of every visitor: by
+ * address they are one client, so counting their refused cookies there would let one person's junk
+ * cookie refuse everybody's calls through that website (review 14 Dec, H-1). Their calls are
+ * limited per user once signed in; a refused one costs what an anonymous page load costs. Nobody
+ * outside can reach the API without passing the load balancer.
+ */
+const cameThroughProxy = (request: Request): boolean =>
+  request.headers['x-forwarded-for'] !== undefined;
+
+/**
+ * A call that carries a credential. It is not counted against the address, but a refused one is
+ * (S-3, 13 Dec 2026 audit): before this, `Authorization: Bearer junk` skipped the address limit
+ * for ever and every junk token cost a signature check. A person's expired token is refused a few
+ * times at most before the client renews it, far below the limit. Peek, then count once answered:
+ * a burst sent at the same instant can pass the peek together (review L-1, accepted: the burst is
+ * bounded by what one address can have in flight). Calls from inside the network are left alone
+ * (`cameThroughProxy`, review H-1).
+ */
+const checkRefusedCredentials = (
+  {
+    store,
+    limit,
+    now,
+  }: {
+    readonly store: RateLimitStore;
+    readonly limit: number;
+    readonly now: () => number;
+  },
+  request: Request,
+  response: Response,
+  next: NextFunction,
+): void => {
+  if (!cameThroughProxy(request)) {
+    next();
+    return;
+  }
+  const refusedKey = `refused:${request.ip ?? 'unknown'}`;
+  const ahead = store.peek?.(refusedKey, limit, WINDOW_MS, now());
+  if (ahead !== undefined && !ahead.allowed) {
+    tooMany(request, response, ahead);
+    return;
+  }
+  response.on('finish', () => {
+    if (response.statusCode === UNAUTHORIZED) store.hit(refusedKey, limit, WINDOW_MS, now());
+  });
+  next();
+};
+
 /** The anonymous, per-address limit, as plain Express middleware ahead of everything. */
 export const anonymousRateLimitMiddleware = (
   environment: Environment,
@@ -67,8 +138,17 @@ export const anonymousRateLimitMiddleware = (
   const now = options.now ?? Date.now;
 
   return (request: Request, response: Response, next: NextFunction): void => {
-    if (isHealth(request) || carriesCredential(request)) {
+    if (isHealth(request)) {
       next();
+      return;
+    }
+    if (carriesCredential(request)) {
+      checkRefusedCredentials(
+        { store, limit: environment.RATE_LIMIT_ANONYMOUS_IP_PER_MINUTE, now },
+        request,
+        response,
+        next,
+      );
       return;
     }
     // `request.ip` honours TRUST_PROXY_HOPS and nothing else, so a client cannot pick its bucket.
@@ -78,25 +158,14 @@ export const anonymousRateLimitMiddleware = (
       WINDOW_MS,
       now(),
     );
-    for (const [name, value] of Object.entries(decisionHeaders(decision))) {
-      response.setHeader(name, value);
-    }
     if (decision.allowed) {
+      for (const [name, value] of Object.entries(decisionHeaders(decision))) {
+        response.setHeader(name, value);
+      }
       next();
       return;
     }
-    response
-      .status(HttpStatus.TOO_MANY_REQUESTS)
-      .type('application/problem+json')
-      .send(
-        JSON.stringify({
-          type: 'about:blank',
-          title: 'Too Many Requests',
-          status: HttpStatus.TOO_MANY_REQUESTS,
-          detail: TOO_MANY,
-          instance: request.originalUrl,
-        }),
-      );
+    tooMany(request, response, decision);
   };
 };
 

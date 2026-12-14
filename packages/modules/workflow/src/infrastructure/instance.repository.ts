@@ -22,6 +22,7 @@ import {
 } from './workflow-record-rows.js';
 import { insertRow, mutable, pageOf, predicateFor, type Filter } from './row-writer.js';
 import { dueForReminderRows } from './step-due-reminders.js';
+import { instancesByIds } from './instance-batch-read.js';
 
 /**
  * Running approvals, and the steps they are made of.
@@ -52,6 +53,11 @@ export class PostgresInstanceRepository
     );
 
     return rows[0] === undefined ? undefined : instanceState(rows[0]);
+  }
+
+  /** A page of the queue's approvals in one read (instance-batch-read.ts). */
+  public byIds(transaction: Transaction, ids: readonly string[]): Promise<WorkflowInstanceState[]> {
+    return instancesByIds(transaction, ids);
   }
 
   /**
