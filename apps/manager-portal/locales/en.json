@@ -123,7 +123,9 @@
       "claimsLeadTeam": "Overtime and expense claims your team sent.",
       "leaveTitle": "Leave requests",
       "days": "{count} days",
-      "oneDay": "1 day"
+      "oneDay": "1 day",
+      "showAll": "Show all {count}",
+      "showFewer": "Show fewer"
     }
   }
 }

@@ -4,6 +4,7 @@ import { DocumentBuilder, SwaggerModule, type OpenAPIObject } from '@nestjs/swag
 import type { Environment } from '@work/config';
 
 import { ProblemDetailsFilter } from './errors/problem-details.filter.js';
+import { applyCompression } from './security/compression.js';
 import { applyFileUploadBody } from './security/file-upload-body.js';
 import { applyRateLimits } from './security/rate-limit.js';
 import { applySecurityHeaders } from './security/security-headers.js';
@@ -24,6 +25,8 @@ export const configureApplication = (
   // and a flood of anonymous calls is refused before authentication spends anything on it (M-5).
   applySecurityHeaders(application, environment);
   applyRateLimits(application, environment);
+  // After the limits, so a refused call is not compressed for nothing; before every route (P-5).
+  applyCompression(application);
   applyFileUploadBody(application, environment);
 
   application.useGlobalFilters(new ProblemDetailsFilter());

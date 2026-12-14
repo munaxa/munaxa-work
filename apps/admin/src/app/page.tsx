@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { Suspense, type ReactNode } from 'react';
 import { redirect } from 'next/navigation';
 import { Card } from '@munaxa/ui';
 
@@ -10,10 +10,10 @@ import { isSignedIn } from '../shell/platform-session';
 import { holds, nameIn, type SessionProfile } from '../shell/session-profile';
 import type { Language, Translate } from '../shell/locale';
 import { todayIn } from '../attendance/exact';
-import { Decisions, loadHome, summaryText } from '../home/sections';
+import { Decisions, loadHome, summaryText, type HomeData } from '../home/sections';
 import { dayInWords } from '../home/overview';
 import { HomeButtons, HomeFigures, PayrollPanel, WeekPanels, partOfDay } from '../home/home-board';
-import { loadHomeMore } from '../home/home-more';
+import { loadHomeMore, type HomeMore } from '../home/home-more';
 import { QuickActions } from '../home/quick-actions';
 import { PageHeading } from '../shell/page-tabs';
 import { UiIcon } from '../shell/ui-icons';
@@ -174,33 +174,54 @@ const Greeting = ({
   );
 };
 
-const HomePage = async ({
-  searchParams,
+/** The greeting once the day's figures are in, with the one-line summary under it. */
+const GreetingWithSummary = async ({
+  data,
+  ...greeting
 }: {
-  readonly searchParams: Promise<SearchParameters>;
+  readonly data: Promise<HomeData>;
+  readonly t: Translate;
+  readonly language: Language;
+  readonly profile: SessionProfile | undefined;
+  readonly today: string;
+}): Promise<ReactNode> => <Greeting {...greeting} summary={summaryText(greeting.t, await data)} />;
+
+/** Grey blocks in the shape of the board, while its figures are read. */
+const BoardSkeleton = (): ReactNode => (
+  <div className="flex flex-col gap-6" aria-busy="true">
+    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      {Array.from({ length: 4 }, (_, index) => (
+        <div key={index} className="h-28 animate-pulse rounded-2xl bg-muted" />
+      ))}
+    </div>
+    <div className="grid gap-6 lg:grid-cols-3">
+      {Array.from({ length: 3 }, (_, index) => (
+        <div key={index} className="h-64 animate-pulse rounded-2xl bg-muted" />
+      ))}
+    </div>
+  </div>
+);
+
+/** Everything on Home that depends on the API's figures. */
+const Board = async ({
+  t,
+  language,
+  profile,
+  loads,
+}: {
+  readonly t: Translate;
+  readonly language: Language;
+  readonly profile: SessionProfile | undefined;
+  readonly loads: {
+    readonly data: Promise<HomeData>;
+    readonly more: Promise<HomeMore>;
+    readonly setUp: Promise<boolean>;
+  };
 }): Promise<ReactNode> => {
-  const { language, t, profile } = await pageContext('/', searchParams);
-
-  if (!(await isSignedIn())) return <AccessState state="unauthenticated" language={language} />;
-
-  sendToOwnApp(profile, selfServiceOf(profile), language);
-
-  const today = todayIn(new Date());
-  const [data, more, setUp] = await Promise.all([
-    loadHome(profile, today, language),
-    loadHomeMore(profile, today, language, t),
-    isSetUp(profile),
-  ]);
+  const [data, more, setUp] = await Promise.all([loads.data, loads.more, loads.setUp]);
 
   return (
-    <div className="mx-auto flex w-full max-w-[96rem] flex-col gap-6 p-6 md:p-8">
-      <Greeting
-        t={t}
-        language={language}
-        profile={profile}
-        today={today}
-        summary={summaryText(t, data)}
-      />
+    <>
       <HomeFigures
         t={t}
         language={language}
@@ -219,6 +240,43 @@ const HomePage = async ({
         <WeekPanels t={t} language={language} more={more} />
       </div>
       {setUp ? null : <GetStarted t={t} language={language} profile={profile} />}
+    </>
+  );
+};
+
+/**
+ * The greeting and the quick actions are on screen at once; the figures stream in behind grey
+ * blocks as the API answers (2026-12-13 speed audit, item 5). Before, nothing showed until the
+ * slowest of about twenty reads had answered.
+ */
+const HomePage = async ({
+  searchParams,
+}: {
+  readonly searchParams: Promise<SearchParameters>;
+}): Promise<ReactNode> => {
+  const { language, t, profile } = await pageContext('/', searchParams);
+
+  if (!(await isSignedIn())) return <AccessState state="unauthenticated" language={language} />;
+
+  sendToOwnApp(profile, selfServiceOf(profile), language);
+
+  const today = todayIn(new Date());
+  // Started together here and awaited where they are shown, so no read waits on another.
+  const loads = {
+    data: loadHome(profile, today, language),
+    more: loadHomeMore(profile, today, language, t),
+    setUp: isSetUp(profile),
+  };
+  const greeting = { t, language, profile, today };
+
+  return (
+    <div className="mx-auto flex w-full max-w-[96rem] flex-col gap-6 p-6 md:p-8">
+      <Suspense fallback={<Greeting {...greeting} summary={undefined} />}>
+        <GreetingWithSummary {...greeting} data={loads.data} />
+      </Suspense>
+      <Suspense fallback={<BoardSkeleton />}>
+        <Board t={t} language={language} profile={profile} loads={loads} />
+      </Suspense>
       <QuickActions t={t} language={language} profile={profile} />
     </div>
   );

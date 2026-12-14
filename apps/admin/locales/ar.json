@@ -22,6 +22,7 @@
     },
     "shell": {
       "skipToContent": "تخطٍّ إلى المحتوى",
+      "openingPage": "جارٍ فتح الصفحة",
       "workspace": "مساحة العمل",
       "mainNavigation": "الرئيسية",
       "navigation": "التنقّل",

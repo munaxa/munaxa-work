@@ -165,6 +165,30 @@ describe('the establishment', () => {
       expect((await posture(harness, unitId, MARCH))[0]).toMatchObject({ filled: 5, vacant: 0 });
     }));
 
+  it('totals vacancies over the company in one answer, the same as adding up each unit', async () =>
+    asTenant(TENANT_A, async () => {
+      const filled = new StubbedFilledHeadcount();
+      const harness = harnessFor(TENANT_A, undefined, filled);
+      const { unitId, positionId } = await aUnitAndPosition(harness);
+
+      await setAndApprove(harness, positionId, unitId, 3, JANUARY);
+      // A later budget replaces the first: only the one in force counts.
+      await setAndApprove(harness, positionId, unitId, 10, JUNE);
+      filled.set(positionId, unitId, 4);
+
+      const total = async (asOf: Date): Promise<number> =>
+        assertSucceeded(
+          await ask<{ vacant: number }>(harness, { queryName: 'organization.vacancy-total', asOf }),
+        ).vacant;
+      const perUnit = async (asOf: Date): Promise<number> =>
+        (await posture(harness, unitId, asOf)).reduce((sum, one) => sum + one.vacant, 0);
+
+      expect(await total(MARCH)).toBe(0);
+      expect(await total(MARCH)).toBe(await perUnit(MARCH));
+      expect(await total(SEPTEMBER)).toBe(6);
+      expect(await total(SEPTEMBER)).toBe(await perUnit(SEPTEMBER));
+    }));
+
   it('refuses a budget against a position or a unit that does not exist here', async () =>
     asTenant(TENANT_A, async () => {
       const harness = harnessFor(TENANT_A);

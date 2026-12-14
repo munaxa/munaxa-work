@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
+import { prerender } from 'react-dom/static';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { browserCookies, signedIn } from '../test/setup';
@@ -19,12 +19,17 @@ import homePage from './page';
 const en = translator('en');
 const ar = translator('ar');
 
-const render = async (lang?: string): Promise<string> =>
-  renderToStaticMarkup(
-    (await homePage({
-      searchParams: Promise.resolve(lang === undefined ? {} : { lang }),
-    })) as ReactNode,
-  );
+/**
+ * The whole page once every streamed part has arrived: Home shows its figures behind Suspense
+ * (speed audit, item 5), which a one-pass render would leave as their grey placeholders.
+ */
+const render = async (lang?: string): Promise<string> => {
+  const page = (await homePage({
+    searchParams: Promise.resolve(lang === undefined ? {} : { lang }),
+  })) as ReactNode;
+  const { prelude } = await prerender(page);
+  return (await new Response(prelude).text()).replaceAll(/<!--\/?\$[!?]?-->/g, '');
+};
 
 const escaped = (text: string): string =>
   text

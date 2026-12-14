@@ -1,6 +1,3 @@
-import type { EstablishmentPostureView, OrganizationTree } from '@work/organization/contracts';
-
-import { flatten } from '../organization/structure-data';
 import type { Employee } from '../reports/sources';
 import { apiRead } from '../shell/api-request';
 import { holds, type SessionProfile } from '../shell/session-profile';
@@ -22,9 +19,6 @@ export interface PeopleFacts {
   /** Working employees with no Jordan payroll profile; absent unless every batch was read. */
   readonly withoutPayrollProfile?: number;
 }
-
-/** And at most this many units' establishments for "Open positions". */
-export const HOME_UNIT_LIMIT = 50;
 
 export const whenHeld = async <TValue>(
   held: boolean,
@@ -111,27 +105,13 @@ export const peopleFrom = (jobs: readonly Employee[], today: string): PeopleFact
 };
 
 /**
- * Approved places nobody fills, over every unit. Left out (not 0) when there are more units than
- * Home reads or any unit's read failed (review 13 Dec L-1): a short sum would look complete.
+ * Approved places nobody fills, over every unit, in one read (2026-12-13 speed audit, item 5).
+ * Home used to read the hierarchy and then each unit's establishment: one call per unit on every
+ * load. Left out (not 0) when the read fails: a guessed figure would look complete.
  */
 export const openPositions = async (): Promise<number | undefined> => {
-  const tree = await apiRead<OrganizationTree>('/organization/hierarchy');
-  if (tree === undefined) return undefined;
-  const units = flatten(tree.roots);
-  if (units.length > HOME_UNIT_LIMIT) return undefined;
-  const postures = await Promise.all(
-    units.map((one) =>
-      apiRead<readonly EstablishmentPostureView[]>(
-        `/organization/units/${one.node.unit.id}/establishment`,
-      ),
-    ),
+  const total = await apiRead<{ readonly vacant?: number }>(
+    '/organization/establishment/vacancies',
   );
-  return openFrom(postures);
+  return typeof total?.vacant === 'number' ? total.vacant : undefined;
 };
-
-export const openFrom = (
-  postures: readonly (readonly EstablishmentPostureView[] | undefined)[],
-): number | undefined =>
-  postures.some((one) => one === undefined)
-    ? undefined
-    : postures.flat().reduce((sum, posture) => sum + Math.max(0, posture?.vacant ?? 0), 0);

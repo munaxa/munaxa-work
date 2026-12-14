@@ -29,6 +29,39 @@ export interface ResolvedPolicy {
   readonly assignment: PolicyAssignmentState;
 }
 
+/**
+ * Reads shared by several resolutions in one transaction (P-4, 13 Dec 2026 audit).
+ *
+ * A balances page resolves one rule per person and leave type. Each resolution used to read the
+ * person's assignments again and then every assigned policy one by one, so fifteen leave types
+ * cost about fifteen times sixteen queries for one person (measured live 14 Dec: 266-696 ms). The
+ * same assignments and the same policies answer every type, so a caller that resolves many rules
+ * in one transaction passes one of these and each row is read once. The rules applied are the same:
+ * only where the rows come from changes. Never shared across transactions.
+ */
+export interface PolicyReadCache {
+  readonly candidates: Map<string, Promise<readonly PolicyAssignmentState[]>>;
+  readonly policies: Map<string, Promise<LeavePolicyState | undefined>>;
+}
+
+export const policyReadCache = (): PolicyReadCache => ({
+  candidates: new Map(),
+  policies: new Map(),
+});
+
+const cached = <TValue>(
+  map: Map<string, Promise<TValue>> | undefined,
+  key: string,
+  read: () => Promise<TValue>,
+): Promise<TValue> => {
+  if (map === undefined) return read();
+  const existing = map.get(key);
+  if (existing !== undefined) return existing;
+  const reading = read();
+  map.set(key, reading);
+  return reading;
+};
+
 export const resolvePolicy = async (
   transaction: Transaction,
   dependencies: LeaveDependencies,
@@ -37,18 +70,25 @@ export const resolvePolicy = async (
     readonly leaveTypeId: string;
     readonly onDate: string;
   },
+  cache?: PolicyReadCache,
 ): Promise<LeaveResult<ResolvedPolicy>> => {
   const scopeIds = scopesOf(request.employment);
-  const candidates = await dependencies.stores.assignments.candidates(
-    transaction,
-    scopeIds,
-    request.onDate,
+  const candidates = await cached(
+    cache?.candidates,
+    `${scopeIds.join(',')}|${request.onDate}`,
+    () => dependencies.stores.assignments.candidates(transaction, scopeIds, request.onDate),
   );
   const applicable = candidates.filter((one) => coversDate(one, request.onDate));
 
   if (applicable.length === 0) return refuse('no_policy_assigned');
 
-  const policies = await policiesFor(transaction, dependencies, applicable, request.leaveTypeId);
+  const policies = await policiesFor(
+    transaction,
+    dependencies,
+    applicable,
+    request.leaveTypeId,
+    cache,
+  );
   const matched = applicable.filter((one) => policies.has(one.leavePolicyId));
 
   if (matched.length === 0) return refuse('no_policy_assigned');
@@ -73,11 +113,14 @@ const policiesFor = async (
   dependencies: LeaveDependencies,
   assignments: readonly PolicyAssignmentState[],
   leaveTypeId: string,
+  cache?: PolicyReadCache,
 ): Promise<ReadonlyMap<string, LeavePolicyState>> => {
   const found = new Map<string, LeavePolicyState>();
 
   for (const assignment of assignments) {
-    const policy = await dependencies.stores.policies.byId(transaction, assignment.leavePolicyId);
+    const policy = await cached(cache?.policies, assignment.leavePolicyId, () =>
+      dependencies.stores.policies.byId(transaction, assignment.leavePolicyId),
+    );
 
     // Only a **published** version governs anybody. A draft assigned by mistake is invisible here
     // rather than quietly binding, which is the whole point of publication being a separate act.

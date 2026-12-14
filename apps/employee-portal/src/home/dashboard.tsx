@@ -8,6 +8,14 @@ import type { LeaveRequestView, LeaveTypeView } from '../leave/views';
 import { shortDate, statusOf, type MyAnnouncement } from './figures';
 
 /** The things an employee does most, large enough for a thumb on a phone. */
+/**
+ * The start of an announcement, for a one-line preview. Only one line shows, so sending the whole
+ * text made the home page heavier for nothing (2026-12-13 speed audit, item 9).
+ */
+const PREVIEW_CHARACTERS = 160;
+const preview = (text: string): string =>
+  text.length <= PREVIEW_CHARACTERS ? text : `${text.slice(0, PREVIEW_CHARACTERS).trimEnd()}…`;
+
 export const QuickActions = ({
   t,
   language,
@@ -146,7 +154,7 @@ export const LatestAnnouncements = ({
                     {named(item.title, language) ?? ''}
                   </span>
                   <span className="line-clamp-1 text-sm text-muted-foreground">
-                    {named(item.body, language) ?? ''}
+                    {preview(named(item.body, language) ?? '')}
                   </span>
                 </span>
                 <span className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground">
