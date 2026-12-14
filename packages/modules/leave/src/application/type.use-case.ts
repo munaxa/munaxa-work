@@ -2,6 +2,7 @@ import { success, type Command, type CommandHandler } from '@work/kernel';
 
 import { LeaveType, type DefineLeaveType } from '../domain/leave-type.js';
 import { LeaveEvents, leaveEvent } from '../domain/leave-events.js';
+import { isoOf } from '../domain/leave-year.js';
 import {
   conflicted,
   currentActor,
@@ -195,7 +196,7 @@ export const retireLeaveTypeHandler = (
 
       if (found === undefined) return notFound<LeaveTypeRetired>('leave type');
 
-      const retired = LeaveType.rehydrate(found).retire();
+      const retired = LeaveType.rehydrate(found).retire(isoOf(dependencies.clock.now()));
 
       if (!retired.ok) return refusedBy<LeaveTypeRetired>(retired.error);
 

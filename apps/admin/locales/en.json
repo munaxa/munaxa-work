@@ -1706,7 +1706,7 @@
       "backdate": "Days back a request may start",
       "limitsHint": "Leave a limit empty for no limit. Approved requests do not change; requests still waiting are checked against the new limits when they are decided.",
       "delete": "Delete",
-      "deleteHint": "Nobody can ask for this leave type any more, and it leaves this list. Requests and balances already made with it stay as they are.",
+      "deleteHint": "Nobody can ask for this leave type any more, and it leaves this list. No new days build up on it from today. Requests and days already earned stay, and are still paid when someone leaves.",
       "deleteConfirm": "Delete this leave type",
       "deleteTitle": "Delete this leave type?"
     },

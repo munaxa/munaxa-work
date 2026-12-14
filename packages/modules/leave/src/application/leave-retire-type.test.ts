@@ -12,7 +12,7 @@ import {
   withOpeningBalance,
 } from './leave-scenarios.js';
 import type { Configured } from './leave-scenarios.js';
-import type { LeaveTypeView } from '../contracts/views.js';
+import type { LeaveBalanceView, LeaveTypeView } from '../contracts/views.js';
 
 /**
  * Deleting a leave type (owner, 14 Dec 2026: "Add delete button to leave types"). The type is
@@ -102,6 +102,40 @@ describe('deleting a leave type', () => {
         expectedVersion: waiting.version,
       });
       expect(decided.ok ? 'ok' : JSON.stringify(decided.error)).toBe('ok');
+    });
+  });
+
+  it('stops new days from the delete day and keeps the days already earned (owner, 14 Dec)', async () => {
+    // The clock stands at 15 June 2026, so the type is deleted on that day.
+    const c = await configured({
+      accrual: { accrualMethod: 'monthly', accrualAmountMinutes: 2 * DAY, prorationBasis: 'none' },
+    });
+    const month = (start: string, end: string) =>
+      attempt(c.harness, {
+        commandName: 'leave.run-accrual',
+        leavePolicyId: c.leavePolicyId,
+        periodStart: start,
+        periodEnd: end,
+      });
+    const earned = async (): Promise<number> => {
+      await send(c.harness, { commandName: 'leave.recalculate-balances' });
+      const page = await ask<{ items: readonly LeaveBalanceView[] }>(c.harness, {
+        queryName: 'leave.balances',
+        employmentId: c.employmentId,
+      });
+      return page.items.reduce((sum, one) => sum + one.accruedMinutes, 0);
+    };
+    await c.harness.as(ADMINISTRATOR, async () => {
+      expect((await month('2026-05-01', '2026-05-31')).ok).toBe(true);
+      expect(await earned()).toBe(2 * DAY);
+
+      expect((await retire(c)).ok).toBe(true);
+
+      // The month it was deleted in began before the delete, so it is still given.
+      expect((await month('2026-06-01', '2026-06-30')).ok).toBe(true);
+      const july = await month('2026-07-01', '2026-07-31');
+      expect(july.ok ? '' : JSON.stringify(july.error)).toContain('leave_type_deleted');
+      expect(await earned()).toBe(4 * DAY);
     });
   });
 
