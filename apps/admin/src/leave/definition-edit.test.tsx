@@ -155,10 +155,10 @@ describe('deleting a leave type (owner, 14 Dec 2026)', () => {
       />,
     );
 
-  it('asks once more, saying requests already made stay, and sends the version it saw', () => {
+  it('asks once more, saying requests and earned days stay, and sends the version it saw', () => {
     const markup = draw(SICK, true);
     expect(markup).toContain('Delete this leave type');
-    expect(markup).toContain('Requests and balances already made with it stay');
+    expect(markup).toContain('Requests and days already earned stay');
     expect(markup).toContain(`value="${SICK.leaveTypeId}"`);
     expect(markup).toContain('name="expectedVersion" value="2"');
   });
