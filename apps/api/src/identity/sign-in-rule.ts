@@ -14,13 +14,9 @@ import { ApiForbiddenResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nes
 import type { Request } from 'express';
 
 import { forbidden } from './employee-logins.refusals.js';
-import {
-  IdentityAccountsClient,
-  PASSWORD_RULES,
-  type PasswordRule,
-  type SignInRule,
-} from './identity-accounts.client.js';
+import { IdentityAccountsClient } from './identity-accounts.client.js';
 import { PlatformPermissionChecker } from './permission-checker.js';
+import { PASSWORD_RULES, type PasswordRule, type SignInRule } from './sign-in-rule.parse.js';
 import {
   MANAGE,
   WORK_ROLES_CLIENT,

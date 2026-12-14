@@ -36,8 +36,10 @@ Future<String?> addPasskeyOnThisPhone(AppState app) async {
     return 'passkey_failed';
   }
   if (credential is! Map<String, Object?>) return 'passkey_failed';
+  // A promoted local does not stay promoted inside the closure below.
+  final Map<String, Object?> signedCredential = credential;
   final added = await session.withAccessToken(
-    (token) => session.identity.addPasskey(token, handle: handle, credential: credential),
+    (token) => session.identity.addPasskey(token, handle: handle, credential: signedCredential),
   );
   return added.ok ? null : (added.error ?? 'failed');
 }

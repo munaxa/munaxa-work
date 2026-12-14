@@ -212,6 +212,15 @@ export const initialsOf = (name: string): string =>
     .join('')
     .toUpperCase();
 
+/** A menu entry that opens another page. */
+const goTo = (id: string, label: string, href: string) => ({
+  id,
+  label,
+  onSelect: () => {
+    window.location.assign(href);
+  },
+});
+
 /**
  * Who is signed in, in which company, and what they can do about it: switch company, manage
  * two-step sign-in and passkeys, sign out. The platform's `UserMenu`, so the menu's keyboard and focus are the
@@ -250,31 +259,11 @@ export const AccountMenu = ({
     label={label}
     className="work-account h-9 rounded-xl bg-card shadow-xs"
     actions={[
-      {
-        id: 'switch',
-        label: switchLabel,
-        onSelect: () => {
-          window.location.assign(switchHref);
-        },
-      },
-      {
-        id: 'two-step',
-        label: twoStepLabel,
-        onSelect: () => {
-          window.location.assign(twoStepHref);
-        },
-      },
+      goTo('switch', switchLabel, switchHref),
+      goTo('two-step', twoStepLabel, twoStepHref),
       ...(passkeysLabel === undefined || passkeysHref === undefined
         ? []
-        : [
-            {
-              id: 'passkeys',
-              label: passkeysLabel,
-              onSelect: () => {
-                window.location.assign(passkeysHref);
-              },
-            },
-          ]),
+        : [goTo('passkeys', passkeysLabel, passkeysHref)]),
       {
         id: 'sign-out',
         label: signOutLabel,

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 
 import { initialsOf } from './initials';
 import { BASE_PATH } from './base-path';
-import { Icon } from './icons';
+import { Icon, type IconName } from './icons';
 import { otherThan, type Language, type Translate } from './locale';
 import { tabHref } from './portal-tabs';
 import { organisationSwitchHref, passkeysHref, recoveryCodesHref } from './session';
@@ -27,6 +27,24 @@ const Drawer = ({
       {menu}
     </div>
   </details>
+);
+
+/** One entry of the account menu. */
+const MenuLink = ({
+  href,
+  icon,
+  label,
+}: {
+  readonly href: string;
+  readonly icon: IconName;
+  readonly label: string;
+}): ReactNode => (
+  <li>
+    <a className="me-menu-link" href={href}>
+      <Icon name={icon} size={18} />
+      {label}
+    </a>
+  </li>
 );
 
 /** The reader's initials, opening their account menu. */
@@ -64,30 +82,22 @@ const AccountMenu = ({
         )}
       </div>
       <ul className="flex flex-col gap-0.5 pt-2 text-sm">
-        <li>
-          <a className="me-menu-link" href={tabHref('profile', language)}>
-            <Icon name="user" size={18} />
-            {t('portal.tabs.profile')}
-          </a>
-        </li>
-        <li>
-          <a className="me-menu-link" href={recoveryCodesHref(language, `${BASE_PATH}/`)}>
-            <Icon name="shield" size={18} />
-            {t('portal.recoveryCodes')}
-          </a>
-        </li>
-        <li>
-          <a className="me-menu-link" href={passkeysHref(language)}>
-            <Icon name="shield" size={18} />
-            {t('portal.passkeys')}
-          </a>
-        </li>
-        <li>
-          <a className="me-menu-link" href={organisationSwitchHref(language, `${BASE_PATH}/`)}>
-            <Icon name="switch" size={18} />
-            {t('portal.switchOrganisation')}
-          </a>
-        </li>
+        <MenuLink
+          href={tabHref('profile', language)}
+          icon="user"
+          label={t('portal.tabs.profile')}
+        />
+        <MenuLink
+          href={recoveryCodesHref(language, `${BASE_PATH}/`)}
+          icon="shield"
+          label={t('portal.recoveryCodes')}
+        />
+        <MenuLink href={passkeysHref(language)} icon="shield" label={t('portal.passkeys')} />
+        <MenuLink
+          href={organisationSwitchHref(language, `${BASE_PATH}/`)}
+          icon="switch"
+          label={t('portal.switchOrganisation')}
+        />
         <li className="mt-1 border-t border-border pt-1">
           <SignOut label={t('portal.signOut')} home={`${BASE_PATH}/`} />
         </li>
