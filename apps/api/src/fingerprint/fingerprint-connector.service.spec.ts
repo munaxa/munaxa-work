@@ -61,7 +61,11 @@ const harness = (options: {
     (parameters: readonly unknown[]) => readonly unknown[],
   ])[] = [
     ['from attendance_connector_key', keyRows],
-    ['regexp_replace', (parameters) => (parameters[1] === '2023000004' ? [{ id: JOB }] : [])],
+    [
+      'regexp_replace',
+      (parameters) =>
+        parameters[1] === '2023000004' ? [{ id: JOB, exact: false, current: true }] : [],
+    ],
     ['from attendance_time_event e', () => options.nearby ?? []],
   ];
   /** Answers a statement by what it reads; the unmatched list is only written. */
