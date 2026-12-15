@@ -160,6 +160,7 @@ const prepare = async (
     kind: command.kind,
     source: command.source,
     ...optional(command),
+    ...keyedOf(command),
     reportedAt,
     receivedAt: now,
     zone,
@@ -277,7 +278,6 @@ const optional = (
     | 'sourceReference'
     | 'deviceReference'
     | 'capturedOffline'
-    | 'keyedDevice'
     | 'location'
     | 'workSiteId'
     | 'note'
@@ -289,10 +289,13 @@ const optional = (
   ...(command.sourceReference === undefined ? {} : { sourceReference: command.sourceReference }),
   ...(command.deviceReference === undefined ? {} : { deviceReference: command.deviceReference }),
   ...(command.capturedOffline === undefined ? {} : { capturedOffline: command.capturedOffline }),
-  ...(command.keyedDevice === true && command.source === 'device' ? { keyedDevice: true } : {}),
   ...(command.location === undefined ? {} : { location: command.location }),
   ...(command.workSiteId === undefined ? {} : { workSiteId: command.workSiteId }),
   ...(command.note === undefined ? {} : { note: command.note }),
   ...(command.importBatchId === undefined ? {} : { importBatchId: command.importBatchId }),
   ...(command.metadata === undefined ? {} : { metadata: command.metadata }),
 });
+
+/** Only a fingerprint connector's reading, and only as `device` (15 Dec 2026). */
+const keyedOf = (command: RecordEventCommand): Pick<RecordTimeEvent, 'keyedDevice'> =>
+  command.keyedDevice === true && command.source === 'device' ? { keyedDevice: true } : {};
