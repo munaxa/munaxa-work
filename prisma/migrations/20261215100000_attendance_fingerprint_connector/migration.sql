@@ -69,8 +69,9 @@ create unique index attendance_device_number_employment_key
   on attendance_device_number (tenant_id, employment_id)
   where deleted_at is null;
 
+-- Letter case does not make a different number (a1 and A1 are one person's number).
 create unique index attendance_device_number_number_key
-  on attendance_device_number (tenant_id, device_number)
+  on attendance_device_number (tenant_id, upper(device_number))
   where deleted_at is null;
 
 call app_protect_table('attendance_device_number');

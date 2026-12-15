@@ -59,6 +59,12 @@ export const ownNumbers = (transaction: Transaction): Promise<readonly NumberRow
 /** The device number's digits without leading zeros, in SQL (parameter $2). */
 const DIGITS_OF_NUMBER = "ltrim(regexp_replace($2, '[^0-9]', '', 'g'), '0')";
 
+/**
+ * In SQL: the employee number and device number ($2) may be compared by digits at all. Only when
+ * one of them has no letters (222 and xxx222): yyy222 and xxx222 are different people.
+ */
+const DIGITS_MAY_FIT = "($2 !~ '[A-Za-z]' or e.employment_number !~ '[A-Za-z]')";
+
 export const employmentsForNumber = async (
   transaction: Transaction,
   deviceNumber: string,
@@ -72,13 +78,14 @@ export const employmentsForNumber = async (
     );
     if (own.length > 0) return own.map((row) => row.employment_id);
   }
-  const rows = await transaction.execute<{ id: string; exact: boolean; current: boolean }>(
-    `select e.id, upper(e.employment_number) = upper($2) as exact, e.end_date is null as current
+  const rows = await transaction.execute<MatchRow>(
+    `select e.id, e.employment_number, upper(e.employment_number) = upper($2) as exact,
+            e.end_date is null as current
        from employment e
       where e.tenant_id = $1
         and e.deleted_at is null
         and (upper(e.employment_number) = upper($2)
-             or (${DIGITS_OF_NUMBER} <> ''
+             or (${DIGITS_OF_NUMBER} <> '' and ${DIGITS_MAY_FIT}
                  and ltrim(regexp_replace(e.employment_number, '[^0-9]', '', 'g'), '0')
                      = ${DIGITS_OF_NUMBER}))
         and ($3::boolean is false or not exists (
@@ -88,7 +95,7 @@ export const employmentsForNumber = async (
       limit 10`,
     [transaction.tenantId, deviceNumber, ownNumbersUsed],
   );
-  return pickMatch(rows);
+  return pickMatch(deviceNumber, rows);
 };
 
 /**
@@ -96,15 +103,33 @@ export const employmentsForNumber = async (
  * case ignored, wins. Otherwise the same digits, leading zeros ignored (A-222 and 222, or
  * EMP-2023-000004 and 2023000004). When the digits fit more than one current employee
  * (A-222 and B-222), the number matches nobody rather than a guess: HR sees it on the list.
- * The digits fallback only ever fits a current employee, never one who has left.
+ * The digits fallback only ever fits a current employee, never one who has left, and never when
+ * both numbers have letters (yyy222 is not xxx222).
  */
-export const pickMatch = (
-  rows: readonly { readonly id: string; readonly exact: boolean; readonly current: boolean }[],
-): readonly string[] => {
+export interface MatchRow {
+  readonly id: string;
+  readonly employment_number: string;
+  readonly exact: boolean;
+  readonly current: boolean;
+}
+
+const LETTER = /[A-Za-z]/;
+const digitsOf = (value: string): string => value.replace(/[^0-9]/g, '').replace(/^0+/, '');
+
+/** Whether a device number and an employee number are the same by digits (222 and xxx222). */
+export const fitsByDigits = (deviceNumber: string, employmentNumber: string): boolean => {
+  if (LETTER.test(deviceNumber) && LETTER.test(employmentNumber)) return false;
+  const digits = digitsOf(deviceNumber);
+  return digits !== '' && digits === digitsOf(employmentNumber);
+};
+
+export const pickMatch = (deviceNumber: string, rows: readonly MatchRow[]): readonly string[] => {
   const exact = rows.filter((row) => row.exact);
   if (exact.length > 0) return exact.map((row) => row.id);
-  const current = rows.filter((row) => row.current);
-  return current.length === 1 ? [current[0]!.id] : [];
+  const current = rows.filter(
+    (row) => row.current && fitsByDigits(deviceNumber, row.employment_number),
+  );
+  return current.length === 1 ? current.map((row) => row.id) : [];
 };
 
 /** The person's current name and employee number, for the connector's Employees check. */
@@ -157,7 +182,7 @@ export const numberTakenByAnother = async (
                       where e.tenant_id = $1 and e.id <> $3 and e.deleted_at is null
                         and e.end_date is null
                         and (upper(e.employment_number) = upper($2)
-                             or (${DIGITS_OF_NUMBER} <> ''
+                             or (${DIGITS_OF_NUMBER} <> '' and ${DIGITS_MAY_FIT}
                                  and ltrim(regexp_replace(e.employment_number, '[^0-9]', '', 'g'), '0')
                                      = ${DIGITS_OF_NUMBER}))
                         and not exists (

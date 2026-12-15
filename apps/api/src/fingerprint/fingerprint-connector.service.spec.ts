@@ -64,7 +64,9 @@ const harness = (options: {
     [
       'regexp_replace',
       (parameters) =>
-        parameters[1] === '2023000004' ? [{ id: JOB, exact: false, current: true }] : [],
+        parameters[1] === '2023000004'
+          ? [{ id: JOB, employment_number: 'EMP-2023-000004', exact: false, current: true }]
+          : [],
     ],
     ['from attendance_time_event e', () => options.nearby ?? []],
   ];
