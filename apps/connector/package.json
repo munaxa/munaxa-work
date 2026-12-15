@@ -1,0 +1,33 @@
+{
+  "name": "munaxa-attendance-connector",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Munaxa Attendance Connector: reads fingerprint punches from the customer's attendance database (read only) and sends them to Munaxa Work. A Windows service with a settings page on this computer.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "build": "node scripts/bundle.mjs",
+    "start": "node dist/connector.cjs run --data ./.data",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "exe": "node scripts/make-exe.mjs"
+  },
+  "dependencies": {
+    "mdb-reader": "^3.2.2",
+    "mssql": "^12.8.4",
+    "mysql2": "^3.27.0",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@types/mssql": "^12.3.2",
+    "@types/node": "^22.10.0",
+    "@types/pg": "^8.23.1",
+    "esbuild": "^0.28.2",
+    "postject": "^1.0.0-alpha.6",
+    "typescript": "^5.7.3",
+    "vitest": "^3.2.4"
+  }
+}

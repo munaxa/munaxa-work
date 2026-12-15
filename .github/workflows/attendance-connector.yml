@@ -1,0 +1,140 @@
+name: Attendance Connector
+
+# The fingerprint Attendance Connector (apps/connector): a Windows service that reads punches from
+# the customer's attendance database and sends them to Work. Tests on Linux; builds the single
+# .exe and the installer on Windows; from main, publishes the installer as a pre-release.
+# NOT code-signed (owner, 15 Dec 2026): Windows shows "Unknown publisher" at install.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/connector/**'
+      - '.github/workflows/attendance-connector.yml'
+  pull_request:
+    paths:
+      - 'apps/connector/**'
+      - '.github/workflows/attendance-connector.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: attendance-connector-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  # node:sqlite needs 22.13 or newer; the .exe carries this Node.
+  NODE_VERSION: '22'
+  # WinSW 2.12.0 (MIT), the service wrapper: pinned by its SHA-256 (checked 15 Dec 2026).
+  WINSW_URL: https://github.com/winsw/winsw/releases/download/v2.12.0/WinSW-x64.exe
+  WINSW_SHA256: 05b82d46ad331cc16bdc00de5c6332c1ef818df8ceefcd49c726553209b3a0da
+
+jobs:
+  test:
+    name: Test the connector
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/connector
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - name: The bundle starts
+        run: node dist/connector.cjs version
+
+  windows:
+    name: Build the Windows installer
+    needs: test
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: apps/connector
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run build
+        env:
+          CONNECTOR_VERSION: 1.0.${{ github.run_number }}
+      - name: One .exe with Node inside
+        run: npm run exe
+      - name: The .exe starts and serves its settings page on this computer only
+        run: |
+          & .\dist\MunaxaAttendanceConnector.exe version
+          $data = Join-Path $env:RUNNER_TEMP 'connector-data'
+          $p = Start-Process -FilePath .\dist\MunaxaAttendanceConnector.exe -ArgumentList 'run','--data',$data -PassThru -NoNewWindow
+          Start-Sleep -Seconds 4
+          $r = Invoke-WebRequest -Uri http://localhost:8765/setup -UseBasicParsing
+          if ($r.StatusCode -ne 200 -or $r.Content -notmatch 'Munaxa') { throw 'The settings page did not answer.' }
+          $listen = Get-NetTCPConnection -LocalPort 8765 -State Listen
+          if ($listen | Where-Object { $_.LocalAddress -ne '127.0.0.1' }) { throw 'The page listens beyond this computer.' }
+          Stop-Process -Id $p.Id
+      - name: The service wrapper (pinned)
+        run: |
+          Invoke-WebRequest -Uri $env:WINSW_URL -OutFile dist\MunaxaAttendanceConnectorService.exe -UseBasicParsing
+          $sum = (Get-FileHash dist\MunaxaAttendanceConnectorService.exe -Algorithm SHA256).Hash.ToLower()
+          if ($sum -ne $env:WINSW_SHA256) { throw "WinSW checksum changed: $sum" }
+      - name: The installer
+        env:
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup --no-progress -y; $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" }
+          & $iscc "/DAppVersion=1.0.$env:RUN_NUMBER" installer\connector.iss
+          if ($LASTEXITCODE -ne 0) { throw 'Inno Setup failed.' }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: connector-installer
+          path: apps/connector/dist/MunaxaAttendanceConnectorSetup-*.exe
+          retention-days: 7
+          if-no-files-found: error
+
+  publish:
+    name: Publish the pre-release
+    needs: windows
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      # Only this job can write; it runs no build code, only publishes the file the build made.
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: connector-installer
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.run_number }}
+          SHA: ${{ github.sha }}
+        run: |
+          file="MunaxaAttendanceConnectorSetup-1.0.${RUN}.exe"
+          sum=$(sha256sum "$file" | cut -d' ' -f1)
+          {
+            echo "Munaxa Attendance Connector 1.0.${RUN} for Windows (commit ${SHA})."
+            echo
+            echo "Install it on the computer that has the fingerprint software or can reach its database."
+            echo "It is not code-signed: if Windows says it protected your PC, choose More info, then Run anyway."
+            echo "After installing, open http://localhost:8765 on that computer."
+            echo
+            echo "SHA-256 of the installer: ${sum}"
+          } > notes.md
+          gh release create "attendance-connector-1.0.${RUN}" "$file" \
+            --repo "${GITHUB_REPOSITORY}" --target "${SHA}" --prerelease \
+            --title "Munaxa Attendance Connector 1.0.${RUN}" --notes-file notes.md
