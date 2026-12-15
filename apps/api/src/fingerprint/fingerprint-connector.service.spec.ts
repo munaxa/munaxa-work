@@ -44,6 +44,32 @@ const harness = (options: {
   const sent: Command[] = [];
   const unmatched: unknown[][] = [];
   const contexts: string[] = [];
+  const keyRows = (parameters: readonly unknown[]): readonly unknown[] =>
+    options.revoked !== true && parameters[0] === TENANT && parameters[1] === KEY
+      ? [
+          {
+            id: KEY,
+            name: 'Amman head office',
+            secret_digest: made.digest,
+            revoked_at: null,
+            created_at: new Date('2026-12-15T09:00:00Z'),
+          },
+        ]
+      : [];
+  const routes: readonly (readonly [
+    string,
+    (parameters: readonly unknown[]) => readonly unknown[],
+  ])[] = [
+    ['from attendance_connector_key', keyRows],
+    ['regexp_replace', (parameters) => (parameters[1] === '2023000004' ? [{ id: JOB }] : [])],
+    ['from attendance_time_event e', () => options.nearby ?? []],
+  ];
+  /** Answers a statement by what it reads; the unmatched list is only written. */
+  const rowsFor = (statement: string, parameters: readonly unknown[]): readonly unknown[] => {
+    if (statement.includes('insert into attendance_device_unmatched'))
+      unmatched.push([...parameters]);
+    return routes.find(([needle]) => statement.includes(needle))?.[1](parameters) ?? [];
+  };
   const unitOfWork: UnitOfWork = {
     execute: <T>(work: (transaction: Transaction) => Promise<T>): Promise<T> => {
       const context = currentContext();
@@ -52,37 +78,8 @@ const harness = (options: {
       const transaction: Transaction = {
         tenantId: context.tenantId,
         collect: () => undefined,
-        execute: <R>(statement: string, parameters: readonly unknown[] = []) => {
-          if (statement.includes('from attendance_connector_key')) {
-            const found =
-              options.revoked !== true && parameters[0] === TENANT && parameters[1] === KEY;
-            return Promise.resolve(
-              (found
-                ? [
-                    {
-                      id: KEY,
-                      name: 'Amman head office',
-                      secret_digest: made.digest,
-                      revoked_at: null,
-                      created_at: new Date('2026-12-15T09:00:00Z'),
-                    },
-                  ]
-                : []) as unknown as readonly R[],
-            );
-          }
-          if (statement.includes('from employment e') && statement.includes('regexp_replace')) {
-            return Promise.resolve(
-              (parameters[1] === '2023000004' ? [{ id: JOB }] : []) as unknown as readonly R[],
-            );
-          }
-          if (statement.includes('insert into attendance_device_unmatched')) {
-            unmatched.push([...parameters]);
-          }
-          if (statement.includes('from attendance_time_event e')) {
-            return Promise.resolve((options.nearby ?? []) as unknown as readonly R[]);
-          }
-          return Promise.resolve([] as readonly R[]);
-        },
+        execute: <R>(statement: string, parameters: readonly unknown[] = []) =>
+          Promise.resolve(rowsFor(statement, parameters) as readonly R[]),
       };
       return work(transaction);
     },
@@ -98,11 +95,7 @@ const harness = (options: {
     },
   } as unknown as Dispatcher;
   const licensing: Pick<LicensingGate, 'admit'> = { admit: () => Promise.resolve() };
-  const service = new FingerprintConnectorService(
-    unitOfWork,
-    dispatcher,
-    licensing as LicensingGate,
-  );
+  const service = new FingerprintConnectorService(unitOfWork, dispatcher, licensing);
   return { service, sent, unmatched, contexts, key: made.key };
 };
 
