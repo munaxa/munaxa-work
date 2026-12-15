@@ -7,7 +7,7 @@ describe('device number matching (owner, 15 Dec 2026)', () => {
   it('takes numbers as the device table holds them', () => {
     for (const ok of ['222', 'xxx222', 'EMP-2023-000004', 'A.12/3'])
       expect(DEVICE_NUMBER.test(ok)).toBe(true);
-    for (const bad of ['', ' 22', '-22', 'a b', 'x'.repeat(33)])
+    for (const bad of ['', ' 22', '-22', 'a b', '22\n', '2\t2', 'x'.repeat(33)])
       expect(DEVICE_NUMBER.test(bad)).toBe(false);
   });
 
@@ -27,12 +27,13 @@ describe('device number matching (owner, 15 Dec 2026)', () => {
         { id: 'b', exact: false, current: true },
       ]),
     ).toEqual([]);
-    // A person who left and came back keeps one current employment: still a match.
+    // The digits never fit someone who has left.
     expect(
       pickMatch([
         { id: 'now', exact: false, current: true },
         { id: 'before', exact: false, current: false },
       ]),
-    ).toEqual(['now', 'before']);
+    ).toEqual(['now']);
+    expect(pickMatch([{ id: 'before', exact: false, current: false }])).toEqual([]);
   });
 });

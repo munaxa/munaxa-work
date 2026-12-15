@@ -96,14 +96,15 @@ export const employmentsForNumber = async (
  * case ignored, wins. Otherwise the same digits, leading zeros ignored (A-222 and 222, or
  * EMP-2023-000004 and 2023000004). When the digits fit more than one current employee
  * (A-222 and B-222), the number matches nobody rather than a guess: HR sees it on the list.
+ * The digits fallback only ever fits a current employee, never one who has left.
  */
 export const pickMatch = (
   rows: readonly { readonly id: string; readonly exact: boolean; readonly current: boolean }[],
 ): readonly string[] => {
   const exact = rows.filter((row) => row.exact);
   if (exact.length > 0) return exact.map((row) => row.id);
-  if (rows.filter((row) => row.current).length > 1) return [];
-  return rows.map((row) => row.id);
+  const current = rows.filter((row) => row.current);
+  return current.length === 1 ? [current[0]!.id] : [];
 };
 
 /** The person's current name and employee number, for the connector's Employees check. */
