@@ -13669,6 +13669,79 @@
           "defaultPortals"
         ]
       },
+      "ConnectorHelloBody": {
+        "type": "object",
+        "properties": {
+          "version": { "type": "string", "description": "The connector's version." },
+          "summary": { "$ref": "#/components/schemas/ConnectorSummaryBody" }
+        },
+        "required": ["version"]
+      },
+      "ConnectorNumberBody": {
+        "type": "object",
+        "properties": { "number": { "type": "string" }, "nameOnDevice": { "type": "string" } },
+        "required": ["number"]
+      },
+      "ConnectorNumbersBody": {
+        "type": "object",
+        "properties": {
+          "numbers": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/ConnectorNumberBody" }
+          }
+        },
+        "required": ["numbers"]
+      },
+      "ConnectorPunchBody": {
+        "type": "object",
+        "properties": {
+          "ref": {
+            "type": "string",
+            "description": "The connector's own reference, echoed in the answer."
+          },
+          "number": {
+            "type": "string",
+            "description": "The user number on the device, as its table holds it."
+          },
+          "at": {
+            "format": "date-time",
+            "type": "string",
+            "description": "When the finger was read, with its offset."
+          },
+          "direction": {
+            "type": "string",
+            "enum": ["in", "out", "break_start", "break_end", "unknown"]
+          },
+          "device": {
+            "type": "string",
+            "description": "The reader it came from, as the customer named it."
+          },
+          "nameOnDevice": {
+            "type": "string",
+            "description": "The name on the device, for HR when the number matches nobody."
+          }
+        },
+        "required": ["ref", "number", "at", "direction"]
+      },
+      "ConnectorPunchesBody": {
+        "type": "object",
+        "properties": {
+          "punches": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/ConnectorPunchBody" }
+          }
+        },
+        "required": ["punches"]
+      },
+      "ConnectorSummaryBody": {
+        "type": "object",
+        "properties": {
+          "sentToday": { "type": "number" },
+          "waiting": { "type": "number" },
+          "unmatched": { "type": "number" },
+          "errors": { "type": "number" }
+        }
+      },
       "CorrectDirectlyBody": {
         "type": "object",
         "properties": {
@@ -15028,6 +15101,26 @@
         },
         "required": ["expectedVersion", "effectiveTo"]
       },
+      "DeviceNumberBody": {
+        "type": "object",
+        "properties": {
+          "deviceNumber": {
+            "type": "string",
+            "description": "The person's number on the device, as the device holds it."
+          }
+        },
+        "required": ["deviceNumber"]
+      },
+      "DeviceSettingBody": {
+        "type": "object",
+        "properties": {
+          "ownNumbers": {
+            "type": "boolean",
+            "description": "Whether the company's devices use their own numbers."
+          }
+        },
+        "required": ["ownNumbers"]
+      },
       "DraftOfferBody": {
         "type": "object",
         "properties": {
@@ -15746,6 +15839,20 @@
           "expectedVersion": { "type": "number" }
         },
         "required": ["status", "expectedVersion"]
+      },
+      "NewConnectorKeyBody": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The site the key is for, as people call it."
+          },
+          "workSiteId": {
+            "type": "string",
+            "description": "The work site, when it is one of the clock-in sites."
+          }
+        },
+        "required": ["name"]
       },
       "NominateSuccessorBody": {
         "type": "object",
