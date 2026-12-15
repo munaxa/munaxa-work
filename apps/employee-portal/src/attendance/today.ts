@@ -15,18 +15,17 @@ export interface TodayActivity {
   readonly lastOut?: OwnPunch;
   /** In, on a break, out, or not yet in. */
   readonly state: 'in' | 'break' | 'out' | 'none';
-  /** Minutes worked so far today, breaks left out, counted to `nowMs` while still in. */
+  /**
+   * Minutes worked today, breaks left out: only a start with its stop counts (owner, 15 Dec 2026),
+   * so a stretch still open adds nothing until it is closed.
+   */
   readonly workedMinutes: number;
   readonly punches: readonly OwnPunch[];
 }
 
 const at = (punch: OwnPunch): number => new Date(punch.occurredAt).getTime();
 
-export const todayActivity = (
-  punches: readonly OwnPunch[],
-  today: string,
-  nowMs: number,
-): TodayActivity => {
+export const todayActivity = (punches: readonly OwnPunch[], today: string): TodayActivity => {
   const mine = punches
     .filter((punch) => punch.attendanceDate === today && !Number.isNaN(at(punch)))
     .sort((a, b) => at(a) - at(b));
@@ -41,7 +40,6 @@ export const todayActivity = (
       since = undefined;
     }
   }
-  if (since !== undefined) workedMs += Math.max(0, nowMs - since);
 
   const last = mine.at(-1);
   const state =

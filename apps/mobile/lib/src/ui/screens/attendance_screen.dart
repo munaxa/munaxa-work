@@ -133,13 +133,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
           children: [
             for (final (i, date) in dates.indexed) ...[
               if (i > 0) Divider(height: 1, color: Palette.hairline),
-              _DayRow(
-                date: date,
-                day: byDate[Formats.civil(date)],
-                today: data.today,
-                now: DateTime.now(),
-                punchesToday: data,
-              ),
+              _DayRow(date: date, day: byDate[Formats.civil(date)], today: data.today, punchesToday: data),
             ],
           ],
         ),
@@ -179,18 +173,11 @@ class _Figure extends StatelessWidget {
 }
 
 class _DayRow extends StatelessWidget {
-  const _DayRow({
-    required this.date,
-    required this.day,
-    required this.today,
-    required this.now,
-    required this.punchesToday,
-  });
+  const _DayRow({required this.date, required this.day, required this.today, required this.punchesToday});
 
   final DateTime date;
   final AttendanceDay? day;
   final String today;
-  final DateTime now;
   final MyAttendance punchesToday;
 
   @override
@@ -214,14 +201,18 @@ class _DayRow extends StatelessWidget {
       _ when d.onLeave => ('', Pill(s.dayLeave, tone: PillTone.info)),
       _ when d.dayKind == 'holiday' => ('', Pill(s.dayHoliday)),
       _ when d.restDay && d.firstIn == null => ('', Pill(s.dayRest)),
-      _ when isToday && punchesToday.inSince != null => (
-        '${f.time(punchesToday.inSince!)} – … · ${f.duration(punchesToday.workedTodayMinutes(now))}',
+      // The day of the stretch still open (today, or yesterday for a shift through midnight): its
+      // start only. A duration needs a start and a stop (owner, 15 Dec 2026).
+      _ when punchesToday.inSince != null && punchesToday.inSinceDate == civil => (
+        '${f.time(punchesToday.inSince!)} – …',
         Pill(s.dayWorking, tone: PillTone.ok),
       ),
       _ when d.firstIn == null && !isToday => (s.noTimes, Pill(s.dayAbsent, tone: PillTone.danger)),
       _ when d.firstIn == null => (s.noTimes, Pill(s.notClockedIn)),
       _ => (
-        '${f.time(d.firstIn!)} – ${d.lastOut == null ? '…' : f.time(d.lastOut!)} · ${f.duration(d.workedMinutes)}',
+        d.lastOut == null
+            ? '${f.time(d.firstIn!)} – …'
+            : '${f.time(d.firstIn!)} – ${f.time(d.lastOut!)} · ${f.duration(d.workedMinutes)}',
         _isLate(d)
             ? Pill(s.late, tone: PillTone.wait)
             : (_isMissing(d, today) ? Pill(s.missingTimes, tone: PillTone.wait) : Pill(s.dayOnTime, tone: PillTone.ok)),

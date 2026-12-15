@@ -717,8 +717,10 @@ class FakeBackend {
         },
       ],
       'recentPunches': [
-        if (clockedIn) {'kind': 'clock_in', 'occurredAt': inAt},
+        if (clockedIn) {'kind': 'clock_in', 'occurredAt': inAt, 'attendanceDate': today},
       ],
+      if (clockedIn) 'openSince': inAt,
+      if (clockedIn) 'openDate': today,
       'locationRequired': locationRequired,
       'missedPunches': missedPunches,
       'ownRequests': [

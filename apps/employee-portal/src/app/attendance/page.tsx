@@ -167,7 +167,7 @@ const AttendancePage = async ({ t, language, parameters }: MeContext): Promise<R
           language={language}
         />
         <div className="flex flex-col gap-4">
-          <TodayTimeline attendance={attendance} nowMs={Date.now()} t={t} language={language} />
+          <TodayTimeline attendance={attendance} t={t} language={language} />
           <MonthlySummary
             worked={figures.workedDays}
             working={figures.workingDays}

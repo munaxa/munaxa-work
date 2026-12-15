@@ -97,6 +97,13 @@ export interface OwnAttendanceView {
   /** Yesterday's and today's punches, earliest first: enough to say "in since 07:52". */
   readonly recentPunches: readonly OwnPunchView[];
   /**
+   * The clock-in still open now, and the date it belongs to; absent when not at work (owner test,
+   * 15 Dec 2026). A clock-in forgotten on an earlier day is not open: the app must not offer to
+   * close it, nor count its hours into today. See `own-open-stretch.ts`.
+   */
+  readonly openSince?: Date;
+  readonly openDate?: string;
+  /**
    * Whether this person's clock-in is checked against a work site (ADR-0084). When true, a punch
    * without the phone's location, or from outside the area, is refused, so the app asks for the
    * location first. Never which site, nor where it is.

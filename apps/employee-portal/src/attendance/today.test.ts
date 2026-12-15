@@ -21,7 +21,7 @@ const day = (over: Partial<OwnDay> & Pick<OwnDay, 'attendanceDate'>): OwnDay => 
 });
 
 describe('todayActivity', () => {
-  it('counts worked time without the break, up to now while still in', () => {
+  it('counts worked time without the break, and nothing for a stretch still open (owner, 15 Dec 2026)', () => {
     const activity = todayActivity(
       [
         punch('clock_in', '07:00'),
@@ -30,24 +30,19 @@ describe('todayActivity', () => {
         punch('clock_in', '06:00', '2026-12-09'),
       ],
       '2026-12-10',
-      Date.parse('2026-12-10T12:00:00Z'),
     );
 
     expect(activity.state).toBe('in');
-    expect(activity.workedMinutes).toBe(270);
+    expect(activity.workedMinutes).toBe(180);
     expect(activity.firstIn?.occurredAt).toBe('2026-12-10T07:00:00Z');
     expect(activity.punches).toHaveLength(3);
   });
 
   it('stops counting at the clock-out, and says nothing before the first punch', () => {
     expect(
-      todayActivity(
-        [punch('clock_in', '07:00'), punch('clock_out', '15:00')],
-        '2026-12-10',
-        Date.parse('2026-12-10T20:00:00Z'),
-      ),
+      todayActivity([punch('clock_in', '07:00'), punch('clock_out', '15:00')], '2026-12-10'),
     ).toMatchObject({ state: 'out', workedMinutes: 480 });
-    expect(todayActivity([], '2026-12-10', 0)).toMatchObject({ state: 'none', workedMinutes: 0 });
+    expect(todayActivity([], '2026-12-10')).toMatchObject({ state: 'none', workedMinutes: 0 });
   });
 });
 

@@ -529,16 +529,21 @@ class AttendanceDay {
 }
 
 class Punch {
-  const Punch({required this.kind, required this.at, this.offline = false, this.purpose});
+  const Punch({required this.kind, required this.at, this.offline = false, this.purpose, this.date = ''});
 
   factory Punch.from(Json map) => Punch(
     kind: _string(map['kind']),
     at: _instant(map['occurredAt']) ?? DateTime.now(),
     offline: map['capturedOffline'] == true,
     purpose: map['purpose'] is String ? map['purpose'] as String : null,
+    date: _string(map['attendanceDate']),
   );
 
   final String kind;
+
+  /// The attendance date the server put the punch on, `YYYY-MM-DD`: an overnight shift's morning
+  /// punches stay on the evening before.
+  final String date;
 
   /// What it was for, when not ordinary work: `hourly_leave` or `overtime` (6 Dec 2026).
   final String? purpose;
@@ -615,6 +620,8 @@ class MyAttendance {
     this.requestDays = 7,
     this.requestsPerMonth = 5,
     this.requestsUsed = 0,
+    this.openSince,
+    this.openDate,
   });
 
   factory MyAttendance.from(Object? json) {
@@ -640,6 +647,8 @@ class MyAttendance {
       requestDays: allowance['days'] is num ? _int(allowance['days']) : 7,
       requestsPerMonth: allowance['perMonth'] is num ? _int(allowance['perMonth']) : 5,
       requestsUsed: _int(allowance['usedThisMonth']),
+      openSince: _instant(map['openSince']),
+      openDate: _optional(map['openDate']),
     );
   }
 
@@ -687,33 +696,72 @@ class MyAttendance {
     return null;
   }
 
-  /// While at work (the last punch a clock-in, or a break's start or end), since the last clock-in.
-  DateTime? get inSince {
-    if (punches.isEmpty || punches.last.kind == 'clock_out') return null;
-    for (final punch in punches.reversed) {
-      if (punch.kind == 'clock_in') return punch.at;
+  /// The server's answer to "at work now?" (owner test, 15 Dec 2026): the clock-in still open and
+  /// the date it belongs to. A clock-in forgotten on an earlier day is not open, so the app neither
+  /// offers to close it nor counts its hours into today; a shift through midnight still is.
+  final DateTime? openSince;
+  final String? openDate;
+
+  /// The punches of today's attendance date, in order.
+  List<Punch> get todaysPunches => punches.where((p) => p.date == today).toList();
+
+  /// The punches of the stretch of work still open, earliest first; empty when not at work.
+  List<Punch> get _openPunches {
+    if (openSince != null) {
+      return punches.where((p) => !p.at.isBefore(openSince!)).toList();
     }
-    return null;
+    // Nothing open from an earlier day: only today's own punches can be (also what a server from
+    // before 15 Dec 2026, which does not send `openSince`, is read as).
+    final mine = todaysPunches;
+    if (mine.isEmpty || mine.last.kind == 'clock_out') return const [];
+    final from = mine.lastIndexWhere((p) => p.kind == 'clock_in');
+    return from < 0 ? const [] : mine.sublist(from);
+  }
+
+  /// At work since this clock-in; null when not at work.
+  DateTime? get inSince {
+    final open = _openPunches;
+    return open.isEmpty ? null : open.first.at;
+  }
+
+  /// The attendance date of the open stretch: today, or yesterday for a shift through midnight.
+  String? get inSinceDate {
+    final open = _openPunches;
+    return open.isEmpty ? null : (openDate ?? open.first.date);
   }
 
   /// On a break now: since when.
-  DateTime? get onBreakSince => punches.isNotEmpty && punches.last.kind == 'break_start' ? punches.last.at : null;
+  DateTime? get onBreakSince {
+    final open = _openPunches;
+    return open.isNotEmpty && open.last.kind == 'break_start' ? open.last.at : null;
+  }
 
-  /// Minutes worked today from today's punches: from each clock-in or break end to the next
-  /// clock-out or break start, plus the open one.
-  int workedTodayMinutes(DateTime now) {
+  /// The punch the next choice follows from: the last one of the open stretch, or a clock-out of
+  /// today (to come back from hourly leave). A clock-in left open on an earlier day is not one:
+  /// the next punch is a new clock-in, never a clock-out for yesterday.
+  Punch? get lastPunchNow {
+    final open = _openPunches;
+    if (open.isNotEmpty) return open.last;
+    final mine = todaysPunches;
+    return mine.isNotEmpty && mine.last.kind == 'clock_out' ? mine.last : null;
+  }
+
+  /// Minutes worked today: from each clock-in or break end of today's punches to the clock-out or
+  /// break start that closes it. Only a start with its stop counts (owner, 15 Dec 2026): a stretch
+  /// still open adds nothing until it is closed, and nothing from another day is counted.
+  int get workedTodayMinutes {
     var total = 0;
     DateTime? openedAt;
-    for (final punch in punches) {
+    for (final punch in todaysPunches) {
       if (punch.kind == 'clock_in' || punch.kind == 'break_end') {
         openedAt = punch.at;
       } else if ((punch.kind == 'clock_out' || punch.kind == 'break_start') && openedAt != null) {
-        total += punch.at.difference(openedAt).inMinutes;
+        final minutes = punch.at.difference(openedAt).inMinutes;
+        if (minutes > 0) total += minutes;
         openedAt = null;
       }
     }
-    if (openedAt != null) total += now.difference(openedAt).inMinutes;
-    return total < 0 ? 0 : total;
+    return total;
   }
 }
 

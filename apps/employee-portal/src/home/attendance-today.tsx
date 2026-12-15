@@ -50,12 +50,10 @@ const STATUS: Readonly<Record<string, Status>> = { in: 'success', break: 'warnin
 /** Today's punches in order, and how long the reader has worked so far. */
 export const AttendanceToday = ({
   attendance,
-  nowMs,
   t,
   language,
 }: {
   readonly attendance: OwnAttendance | undefined;
-  readonly nowMs: number;
   readonly t: Translate;
   readonly language: Language;
 }): ReactNode => {
@@ -68,7 +66,7 @@ export const AttendanceToday = ({
       </Panel>
     );
   }
-  const activity = todayActivity(attendance.recentPunches, attendance.today, nowMs);
+  const activity = todayActivity(attendance.recentPunches, attendance.today);
 
   return (
     <Panel icon="clock" title={t('ui.home.attendanceToday')} more={more}>

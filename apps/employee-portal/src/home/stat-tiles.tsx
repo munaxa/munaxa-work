@@ -12,21 +12,19 @@ import { Tile } from '../shell/page-parts';
 import { tabHref } from '../shell/portal-tabs';
 import { WAITING, amountIn, leading, todayLine } from './figures';
 
-/** Today in one tile: in since, on a break, out, or not in yet, and the time worked so far. */
+/** Today in one tile: in since, on a break, out, or not in yet, and the time worked so far (closed stretches only). */
 const TodayTile = ({
   attendance,
-  nowMs,
   t,
   language,
 }: {
   readonly attendance: OwnAttendance | undefined;
-  readonly nowMs: number;
   readonly t: Translate;
   readonly language: Language;
 }): ReactNode => {
   const activity =
     attendance?.linked === true
-      ? todayActivity(attendance.recentPunches, attendance.today, nowMs)
+      ? todayActivity(attendance.recentPunches, attendance.today)
       : undefined;
 
   return (
@@ -57,7 +55,6 @@ export const StatTiles = ({
   claims,
   attendance,
   payslip,
-  nowMs,
   t,
   language,
 }: {
@@ -67,7 +64,6 @@ export const StatTiles = ({
   readonly claims: readonly ClaimView[];
   readonly attendance: OwnAttendance | undefined;
   readonly payslip: OwnPayslipSummary | undefined;
-  readonly nowMs: number;
   readonly t: Translate;
   readonly language: Language;
 }): ReactNode => {
@@ -94,7 +90,7 @@ export const StatTiles = ({
         hint={t('home.waitingHint')}
         href={`${tabHref('requests', language)}&status=pending`}
       />
-      <TodayTile attendance={attendance} nowMs={nowMs} t={t} language={language} />
+      <TodayTile attendance={attendance} t={t} language={language} />
       <Tile
         icon="coins"
         tone="lavender"

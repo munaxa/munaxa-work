@@ -133,16 +133,14 @@ const PunchStep = ({
 /** Today's punches as a timeline, earliest first, with what each was for. */
 export const TodayTimeline = ({
   attendance,
-  nowMs,
   t,
   language,
 }: {
   readonly attendance: OwnAttendance;
-  readonly nowMs: number;
   readonly t: Translate;
   readonly language: Language;
 }): ReactNode => {
-  const activity = todayActivity(attendance.recentPunches, attendance.today, nowMs);
+  const activity = todayActivity(attendance.recentPunches, attendance.today);
 
   return (
     <Panel
