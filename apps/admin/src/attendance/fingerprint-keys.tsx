@@ -62,7 +62,7 @@ const KeyRow = ({
   back,
   row,
   now,
-}: FingerprintFingerprintProps & {
+}: FingerprintProps & {
   readonly row: ConnectorKeyView;
   readonly now: Date;
 }): ReactNode => (

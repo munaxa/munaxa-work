@@ -2,7 +2,7 @@ import type { WebSystemSettings } from '../config.js';
 import type { RawReading } from '../normalize.js';
 import { wallText } from '../time-zone.js';
 
-import { HttpError, joinUrl, requestJson } from './http-json.js';
+import { HttpError, isPrivateHost, joinUrl, requestJson } from './http-json.js';
 import {
   MAX_ROWS,
   SourceError,
@@ -50,7 +50,7 @@ export class ZkBioSource implements Source {
 
   private options(): { insecure: boolean; proxy?: string } {
     return {
-      insecure: this.settings.trustServerCertificate,
+      insecure: this.settings.trustServerCertificate && isPrivateHost(this.settings.address),
       ...(this.proxy === undefined ? {} : { proxy: this.proxy }),
     };
   }

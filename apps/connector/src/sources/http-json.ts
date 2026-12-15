@@ -172,3 +172,31 @@ export const joinUrl = (
   for (const [key, value] of Object.entries(query ?? {})) url.searchParams.set(key, value);
   return url.toString();
 };
+
+/**
+ * Whether an address is on the company's own network: a private or loopback IP, a name without
+ * dots, or a .local / .lan / .internal / .home.arpa name. Only there may a certificate that cannot
+ * be checked be trusted (review L-5).
+ */
+export const isPrivateHost = (address: string): boolean => {
+  let host: string;
+  try {
+    host = new URL(address).hostname.toLowerCase().replace(/^\[|\]$/g, '');
+  } catch {
+    return false;
+  }
+  const v4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(host);
+  if (v4 !== null) {
+    const [a, b] = [Number(v4[1]), Number(v4[2])];
+    return (
+      a === 10 ||
+      a === 127 ||
+      (a === 172 && b >= 16 && b <= 31) ||
+      (a === 192 && b === 168) ||
+      (a === 169 && b === 254)
+    );
+  }
+  if (host.includes(':')) return host === '::1' || /^f[cd]/.test(host) || /^fe[89ab]/.test(host);
+  if (!host.includes('.')) return true;
+  return /\.(local|lan|internal|home\.arpa)$/.test(host);
+};

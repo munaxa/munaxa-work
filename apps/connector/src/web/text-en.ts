@@ -223,6 +223,12 @@ export const EN = {
     'The query must be one SELECT (or WITH ... SELECT), without ";" and without words that change data.',
   'database.noLastSent': 'The query must use @last_sent.',
   'access.noFile': 'Choose the Access file.',
+  'access.localOnly': 'The Access file must be on this computer (C:\\...), not a network path.',
+  'database.tooPowerful': 'This database user can change data. Use a user that can only read.',
+  'form.retypeSecret':
+    'The address changed: type the password or key again, so it is not sent to the new address by mistake.',
+  'web.trustPrivateOnly':
+    'Trusting a certificate that cannot be checked is allowed only for an address on your own network.',
   'access.cannotOpen': 'Cannot open the Access file.',
   'access.noTable': 'The Access file has no such table.',
   'access.windowsOnly': 'An own query on an Access file works only on Windows.',

@@ -74,6 +74,7 @@ export class SettingsWebsite {
   private readonly sessions = new Sessions();
   private readonly limit = new SignInLimit();
   private server: Server | undefined;
+  private signIns: Promise<unknown> = Promise.resolve();
 
   public constructor(
     private readonly settings: Settings,
@@ -82,6 +83,12 @@ export class SettingsWebsite {
     private readonly box: SecretBox,
     private readonly port: number,
   ) {}
+
+  private serial<T>(work: () => Promise<T>): Promise<T> {
+    const next = this.signIns.then(work, work);
+    this.signIns = next.catch(() => undefined);
+    return next;
+  }
 
   public listen(): Promise<void> {
     return new Promise((resolve, reject) => {
@@ -236,15 +243,17 @@ export class SettingsWebsite {
     }
     if (!session.signedIn) {
       if (form !== undefined && path === '/sign-in') {
-        const locked = this.limit.lockedMinutes();
-        if (locked > 0)
-          return html(
-            authPage(lang, t, session.csrf, 'signIn', t('form.tooManyTries', { minutes: locked })),
-          );
-        if (!(await verifyPassword(form.get('password') ?? '', this.settings.get().passwordHash))) {
+        // One password check at a time, so parallel tries cannot get past the lock (review L-1).
+        const problem = await this.serial(async () => {
+          const locked = this.limit.lockedMinutes();
+          if (locked > 0) return t('form.tooManyTries', { minutes: locked });
+          if (await verifyPassword(form.get('password') ?? '', this.settings.get().passwordHash)) {
+            return undefined;
+          }
           this.limit.failed();
-          return html(authPage(lang, t, session.csrf, 'signIn', t('form.wrongPassword')));
-        }
+          return t('form.wrongPassword');
+        });
+        if (problem !== undefined) return html(authPage(lang, t, session.csrf, 'signIn', problem));
         this.limit.succeeded();
         this.sessions.end(session.id);
         this.redirect(res, '/', this.sessions.start(true));

@@ -1,5 +1,5 @@
 import type { Config } from './config.js';
-import { MunaxaClient, MunaxaError, BATCH, type Summary } from './munaxa-client.js';
+import { BATCH, MunaxaClient, MunaxaError, NUMBERS_BATCH, type Summary } from './munaxa-client.js';
 import { normalise, numberOf } from './normalize.js';
 import type { SecretBox } from './secret-box.js';
 import { makeSource } from './sources/make-source.js';
@@ -279,8 +279,8 @@ export class Syncer {
       }));
       const client = this.client(config);
       const saved = [];
-      for (let i = 0; i < users.length; i += 3000) {
-        const part = users.slice(i, i + 3000);
+      for (let i = 0; i < users.length; i += NUMBERS_BATCH) {
+        const part = users.slice(i, i + NUMBERS_BATCH);
         const answers = new Map((await client.numbers(part)).map((a) => [a.number, a]));
         for (const user of part) {
           const answer = answers.get(user.number);

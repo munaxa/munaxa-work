@@ -34,6 +34,11 @@ Where things are kept
     connector.db   punches waiting to be sent, and the activity log (90 days)
     logs\          the service's own log
 
+Access files
+  The service runs as its own Windows account (NT SERVICE\MunaxaAttendanceConnector), not as
+  SYSTEM. An Access file under C:\Program Files can be read as it is. If the file is in a
+  person's own folder, give that account Read on it, or move it. Network paths are refused.
+
 Install note
   The installer is not code-signed. If Windows says "Windows protected your PC", choose
   "More info", then "Run anyway".

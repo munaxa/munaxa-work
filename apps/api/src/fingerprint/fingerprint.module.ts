@@ -7,7 +7,8 @@ import { DatabaseModule } from '../persistence/database.module.js';
 import { FingerprintAdminService } from './fingerprint-admin.service.js';
 import { FingerprintConnectorService } from './fingerprint-connector.service.js';
 import { FingerprintAdminController } from './fingerprint-admin.controller.js';
-import { ConnectorKeyGuard, FingerprintConnectorController } from './fingerprint.controller.js';
+import { ConnectorKeyGuard } from './connector-key-guard.js';
+import { FingerprintConnectorController } from './fingerprint.controller.js';
 
 /**
  * Fingerprint devices (owner approved the Munaxa Attendance Connector design, 15 Dec 2026): the

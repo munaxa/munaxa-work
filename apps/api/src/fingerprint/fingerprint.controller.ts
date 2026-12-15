@@ -1,16 +1,4 @@
-import {
-  Body,
-  Controller,
-  HttpCode,
-  Inject,
-  Injectable,
-  Post,
-  Req,
-  UnauthorizedException,
-  UseGuards,
-  type CanActivate,
-  type ExecutionContext,
-} from '@nestjs/common';
+import { Body, Controller, HttpCode, Inject, Post, Req, UseGuards } from '@nestjs/common';
 import {
   ApiHeader,
   ApiOkResponse,
@@ -18,43 +6,17 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
-import type { Request } from 'express';
 
 import { PublicRoute } from '../tenancy/public-route.decorator.js';
 
 import { ConnectorHelloBody, ConnectorNumbersBody, ConnectorPunchesBody } from './connector.dto.js';
-import type { ConnectorCaller } from './connector-answers.js';
+import {
+  callerOf,
+  CONNECTOR_KEY_HEADER,
+  ConnectorKeyGuard,
+  type ConnectorRequest,
+} from './connector-key-guard.js';
 import { FingerprintConnectorService } from './fingerprint-connector.service.js';
-
-/** The header the connector sends its key in. Not `Authorization`: that is Platform's to verify. */
-export const CONNECTOR_KEY_HEADER = 'x-munaxa-connector-key';
-
-type ConnectorRequest = Request & { connector?: ConnectorCaller };
-
-/**
- * Checks the connection key before anything else runs, validation included, so a caller without
- * a key learns nothing about the body it sent. The key's company and site ride on the request.
- */
-@Injectable()
-export class ConnectorKeyGuard implements CanActivate {
-  public constructor(
-    @Inject(FingerprintConnectorService) private readonly connector: FingerprintConnectorService,
-  ) {}
-
-  public async canActivate(context: ExecutionContext): Promise<boolean> {
-    const request = context.switchToHttp().getRequest<ConnectorRequest>();
-    const header = request.headers[CONNECTOR_KEY_HEADER];
-    const caller = await this.connector.authenticate(Array.isArray(header) ? header[0] : header);
-    if (caller === undefined) throw new UnauthorizedException('Not a usable connection key.');
-    request.connector = caller;
-    return true;
-  }
-}
-
-const callerOf = (request: ConnectorRequest): ConnectorCaller => {
-  if (request.connector === undefined) throw new UnauthorizedException();
-  return request.connector;
-};
 
 /**
  * What the Munaxa Attendance Connector calls (owner approved the design, 15 Dec 2026). Reachable

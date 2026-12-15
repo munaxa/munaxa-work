@@ -164,7 +164,13 @@ export const usersStatement = (
 };
 
 const FORBIDDEN =
-  /\b(insert|update|delete|merge|drop|alter|create|truncate|exec|execute|grant|revoke|into|call|attach|copy|pragma|set)\b/i;
+  /\b(insert|update|delete|merge|drop|alter|create|truncate|exec|execute|grant|revoke|into|call|attach|copy|pragma|set|openquery|openrowset|opendatasource|openxml|waitfor|dblink\w*|lo_\w+|pg_read\w*|pg_write\w*|pg_ls_dir|pg_sleep\w*|pg_terminate_backend|pg_cancel_backend|nextval|setval|sleep|benchmark|load_file|outfile|dumpfile|get_lock|database|procedure|handler|lock|unlock|for\s+update|for\s+share)\b|\b(xp|sp)_\w+|\\\\/i;
+
+/**
+ * Access only: a query may not reach another file (`IN 'path'`, `[;DATABASE=path]`) or a network
+ * path, which would let the settings page make Windows open files elsewhere (review M-1).
+ */
+const ACCESS_FORBIDDEN = /\bin\s*['"]|database\s*=|\\\\|\[\s*;/i;
 
 /**
  * The customer's own query, checked to be one SELECT. `@last_sent` is replaced by a parameter:
@@ -178,6 +184,10 @@ export const ownQuery = (engine: Engine, query: string, from: string): Statement
   }
   const stripped = text.replace(/'(?:[^']|'')*'/g, "''");
   if (FORBIDDEN.test(stripped.replace(/@last_sent/gi, ''))) {
+    throw new SourceError('database.onlySelect');
+  }
+  // On the raw text: a path is written inside quotes, which the check above does not look into.
+  if (engine === 'access' && ACCESS_FORBIDDEN.test(text)) {
     throw new SourceError('database.onlySelect');
   }
   const uses = text.match(/@last_sent/gi)?.length ?? 0;

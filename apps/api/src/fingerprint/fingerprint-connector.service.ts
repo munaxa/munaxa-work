@@ -122,8 +122,9 @@ export class FingerprintConnectorService {
     caller: ConnectorCaller,
     numbers: readonly { readonly number: string; readonly nameOnDevice?: string }[],
   ): Promise<readonly NumberAnswer[]> {
-    return runInContext(machineFor(caller), () =>
-      this.unitOfWork.execute(async (transaction) => {
+    return runInContext(machineFor(caller), async () => {
+      await this.licensing.admit(RECORD);
+      return this.unitOfWork.execute(async (transaction) => {
         const own = await ownNumbersOn(transaction);
         const matches = new Map<string, string>();
         for (const { number } of numbers) {
@@ -156,8 +157,8 @@ export class FingerprintConnectorService {
             ...(name === undefined ? {} : { name }),
           };
         });
-      }),
-    );
+      });
+    });
   }
 
   /** Records a batch of readings, oldest first, and answers each by its reference. */

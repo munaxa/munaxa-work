@@ -12,8 +12,12 @@ declare const __CONNECTOR_VERSION__: string | undefined;
 export const VERSION: string =
   typeof __CONNECTOR_VERSION__ === 'string' ? __CONNECTOR_VERSION__ : '1.0.0';
 export const KEY_HEADER = 'x-munaxa-connector-key';
-/** At most this many readings per request (Work takes 500). */
-export const BATCH = 500;
+/**
+ * At most this many readings per request, and device users per Employees check request: both stay
+ * under Work's 100 kB request limit even with the longest names (review L-6).
+ */
+export const BATCH = 200;
+export const NUMBERS_BATCH = 300;
 
 export type PunchResult = 'recorded' | 'already' | 'merged' | 'unmatched' | 'refused';
 

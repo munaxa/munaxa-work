@@ -26,6 +26,15 @@ import { ownQuery } from './sql-text.js';
 
 type Row = Record<string, unknown>;
 
+/**
+ * Only a file on this computer's own drives: never a network path (\\server\share, //server) or a
+ * device path (\\?\, \\.\), which would make the service open files elsewhere (review M-1).
+ */
+export const isLocalFile = (file: string, platform: string = process.platform): boolean => {
+  if (/^[\\/]{2}/.test(file)) return false;
+  return platform !== 'win32' || /^[A-Za-z]:[\\/]/.test(file);
+};
+
 const tableRows = (reader: MDBReader, name: string, columns?: readonly string[]): Row[] => {
   const found = reader.getTableNames().find((table) => table.toLowerCase() === name.toLowerCase());
   if (found === undefined) throw new SourceError('access.noTable', name);
@@ -120,6 +129,7 @@ export class AccessSource implements Source {
   private reader(): MDBReader {
     const file = this.settings.accessFile.trim();
     if (file === '') throw new SourceError('access.noFile');
+    if (!isLocalFile(file)) throw new SourceError('access.localOnly');
     try {
       statSync(file);
       return new MDBReader(
@@ -175,6 +185,7 @@ export class AccessSource implements Source {
     const s = this.settings;
     if (s.mode === 'query') {
       const statement = ownQuery('access', s.query, wallText(from, this.zone).replace(' ', 'T'));
+      if (!isLocalFile(s.accessFile.trim())) throw new SourceError('access.localOnly');
       const rows = await runAccessQuery(
         s.accessFile.trim(),
         this.password,

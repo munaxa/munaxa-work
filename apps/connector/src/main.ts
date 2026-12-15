@@ -5,6 +5,7 @@ import { mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 import { loadConfig, saveConfig, type Config } from './config.js';
+import { checkDataFolder } from './folder-guard.js';
 import { VERSION } from './munaxa-client.js';
 import { SecretBox } from './secret-box.js';
 import { Store } from './store.js';
@@ -34,8 +35,15 @@ const dataDirOf = (args: readonly string[]): string => {
   return resolve('data');
 };
 
-const run = async (dataDir: string): Promise<void> => {
+const run = async (dataDir: string, chosen: boolean): Promise<void> => {
   mkdirSync(dataDir, { recursive: true, mode: 0o700 });
+  // The installed service's own folder must be locked; a folder given with --data is a test's.
+  const unsafe = chosen ? undefined : checkDataFolder(dataDir);
+  if (unsafe !== undefined) {
+    throw new Error(
+      `The data folder ${dataDir} is not locked (${unsafe}). Reinstall the connector to lock it.`,
+    );
+  }
   const box = new SecretBox(dataDir);
   const store = new Store(dataDir);
   let config: Config = loadConfig(dataDir);
@@ -96,7 +104,7 @@ const main = async (): Promise<void> => {
     process.exitCode = 2;
     return;
   }
-  await run(dataDir);
+  await run(dataDir, dataAt >= 0);
 };
 
 main().catch((error: unknown) => {

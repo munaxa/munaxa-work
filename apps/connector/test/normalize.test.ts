@@ -86,8 +86,27 @@ describe('own query', () => {
       'SELECT * INTO copy FROM t WHERE b > @last_sent',
       'WITH x AS (SELECT 1) UPDATE t SET a = 1 WHERE b > @last_sent',
       'SELECT * FROM t',
+      // Review M-2: side effects a rollback cannot undo.
+      "SELECT * FROM OPENQUERY(linked, 'DELETE FROM t') WHERE b > @last_sent",
+      "SELECT dblink_exec('host=x', 'DELETE FROM t') WHERE now() > @last_sent",
+      "SELECT lo_export(1, '/tmp/x') WHERE now() > @last_sent",
+      'SELECT pg_sleep(100) WHERE now() > @last_sent',
+      "SELECT nextval('s') WHERE now() > @last_sent",
+      "SELECT LOAD_FILE('/etc/passwd') WHERE NOW() > @last_sent",
+      "SELECT 1 FROM t WHERE b > @last_sent AND xp_cmdshell('dir') = 1",
     ];
     for (const q of bad) expect(() => ownQuery('sqlserver', q, 'x'), q).toThrow(SourceError);
+  });
+
+  it('keeps an Access query inside its own file (review M-1)', () => {
+    const outside = [
+      "SELECT * FROM CHECKINOUT IN '\\\\host\\share\\x.mdb' WHERE CHECKTIME > @last_sent",
+      'SELECT * FROM [;DATABASE=C:\\other.mdb].CHECKINOUT WHERE CHECKTIME > @last_sent',
+    ];
+    for (const q of outside) expect(() => ownQuery('access', q, 'x'), q).toThrow(SourceError);
+    expect(() =>
+      ownQuery('access', 'SELECT * FROM CHECKINOUT WHERE CHECKTIME > @last_sent', 'x'),
+    ).not.toThrow();
   });
 
   it('does not mistake a word inside quotes for a command', () => {

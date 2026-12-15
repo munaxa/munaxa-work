@@ -98,6 +98,24 @@ jobs:
           if (-not (Test-Path $iscc)) { choco install innosetup --no-progress -y; $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" }
           & $iscc "/DAppVersion=1.0.$env:RUN_NUMBER" installer\connector.iss
           if ($LASTEXITCODE -ne 0) { throw 'Inno Setup failed.' }
+      - name: Install it, as a customer would, and check the service and its folder
+        run: |
+          $setup = Get-ChildItem dist\MunaxaAttendanceConnectorSetup-*.exe | Select-Object -First 1
+          Start-Process -FilePath $setup.FullName -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait
+          Start-Sleep -Seconds 8
+          $svc = Get-CimInstance Win32_Service -Filter "Name='MunaxaAttendanceConnector'"
+          if ($svc.State -ne 'Running') { throw "The service is $($svc.State)." }
+          if ($svc.StartName -ne 'NT SERVICE\MunaxaAttendanceConnector') { throw "The service runs as $($svc.StartName)." }
+          $r = Invoke-WebRequest -Uri http://localhost:8765/setup -UseBasicParsing
+          if ($r.StatusCode -ne 200) { throw 'The settings page did not answer.' }
+          $acl = Get-Acl "$env:ProgramData\Munaxa\Attendance Connector"
+          $acl.Owner
+          $acl.Access | Format-Table IdentityReference, FileSystemRights, AccessControlType -AutoSize
+          $broad = 'S-1-1-0','S-1-5-32-545','S-1-5-11','S-1-5-4'
+          foreach ($a in $acl.Access) {
+            $sid = $a.IdentityReference.Translate([System.Security.Principal.SecurityIdentifier]).Value
+            if ($broad -contains $sid) { throw "The data folder is open to $sid." }
+          }
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: connector-installer

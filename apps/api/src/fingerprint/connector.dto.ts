@@ -27,8 +27,8 @@ import { PUNCH_DIRECTIONS, type PunchDirection } from './punch-rules.js';
 
 /** At most this many readings in one request; the connector sends more in several. */
 export const MAX_PUNCHES = 500;
-/** At most this many device users in one Employees check. */
-export const MAX_NUMBERS = 3000;
+/** At most this many device users in one call; the connector sends 300 at a time (L-6). */
+export const MAX_NUMBERS = 500;
 
 const DEVICE_NUMBER = /^[0-9]{1,20}$/;
 

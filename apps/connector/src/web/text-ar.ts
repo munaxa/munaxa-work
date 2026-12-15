@@ -221,6 +221,12 @@ export const AR: Readonly<Record<TextKey, string>> = {
     'يجب أن يكون الاستعلام SELECT واحدًا (أو WITH ... SELECT) بدون ";" وبدون كلمات تغيّر البيانات.',
   'database.noLastSent': 'يجب أن يستخدم الاستعلام @last_sent.',
   'access.noFile': 'اختر ملف Access.',
+  'access.localOnly': 'يجب أن يكون ملف Access على هذا الجهاز (C:\\...)، لا على مسار شبكة.',
+  'database.tooPowerful':
+    'مستخدم قاعدة البيانات هذا يستطيع تغيير البيانات. استخدم مستخدمًا للقراءة فقط.',
+  'form.retypeSecret':
+    'تغيّر العنوان: اكتب كلمة المرور أو المفتاح مرة أخرى حتى لا يُرسل إلى العنوان الجديد بالخطأ.',
+  'web.trustPrivateOnly': 'الوثوق بشهادة لا يمكن التحقق منها مسموح فقط لعنوان على شبكتك الخاصة.',
   'access.cannotOpen': 'تعذّر فتح ملف Access.',
   'access.noTable': 'لا يوجد هذا الجدول في ملف Access.',
   'access.windowsOnly': 'الاستعلام الخاص على ملف Access يعمل على Windows فقط.',

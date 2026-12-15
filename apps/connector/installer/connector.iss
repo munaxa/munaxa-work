@@ -41,12 +41,21 @@ Source: "README.txt"; DestDir: "{app}"; Flags: ignoreversion isreadme
 Name: "{commonappdata}\Munaxa\Attendance Connector"
 
 [Run]
-; The data folder: no inherited rights; SYSTEM and Administrators only.
-Filename: "{sys}\icacls.exe"; Parameters: """{commonappdata}\Munaxa\Attendance Connector"" /inheritance:r /grant:r *S-1-5-18:(OI)(CI)F *S-1-5-32-544:(OI)(CI)F"; Flags: runhidden waituntilterminated
+; The service first, so its own account exists; then it runs as that virtual account
+; (NT SERVICE\MunaxaAttendanceConnector), not as SYSTEM (review M-1).
 Filename: "{app}\MunaxaAttendanceConnectorService.exe"; Parameters: "stop"; Flags: runhidden waituntilterminated
+Filename: "{app}\MunaxaAttendanceConnectorService.exe"; Parameters: "uninstall"; Flags: runhidden waituntilterminated
 Filename: "{app}\MunaxaAttendanceConnectorService.exe"; Parameters: "install"; Flags: runhidden waituntilterminated
+Filename: "{sys}\sc.exe"; Parameters: "config MunaxaAttendanceConnector obj= ""NT SERVICE\MunaxaAttendanceConnector"""; Flags: runhidden waituntilterminated
+; The folders: owned by Administrators, nothing inherited (review L-2). The parent is readable by
+; users and changeable only by Windows and Administrators; the data folder is open only to Windows,
+; Administrators and the service.
+Filename: "{sys}\icacls.exe"; Parameters: """{commonappdata}\Munaxa"" /setowner *S-1-5-32-544 /C"; Flags: runhidden waituntilterminated
+Filename: "{sys}\icacls.exe"; Parameters: """{commonappdata}\Munaxa"" /inheritance:r /grant:r *S-1-5-18:(OI)(CI)F *S-1-5-32-544:(OI)(CI)F *S-1-5-32-545:RX"; Flags: runhidden waituntilterminated
+Filename: "{sys}\icacls.exe"; Parameters: """{commonappdata}\Munaxa\Attendance Connector"" /setowner *S-1-5-32-544 /T /C"; Flags: runhidden waituntilterminated
+Filename: "{sys}\icacls.exe"; Parameters: """{commonappdata}\Munaxa\Attendance Connector"" /inheritance:r /grant:r *S-1-5-18:(OI)(CI)F *S-1-5-32-544:(OI)(CI)F ""NT SERVICE\MunaxaAttendanceConnector:(OI)(CI)M"" /T /C"; Flags: runhidden waituntilterminated
 Filename: "{app}\MunaxaAttendanceConnectorService.exe"; Parameters: "start"; Flags: runhidden waituntilterminated
-Filename: "http://localhost:8765"; Description: "Open the settings page"; Flags: postinstall shellexec nowait
+Filename: "http://localhost:8765"; Description: "Open the settings page"; Flags: postinstall shellexec nowait skipifsilent
 
 [UninstallRun]
 Filename: "{app}\MunaxaAttendanceConnectorService.exe"; Parameters: "stop"; Flags: runhidden waituntilterminated; RunOnceId: "StopService"

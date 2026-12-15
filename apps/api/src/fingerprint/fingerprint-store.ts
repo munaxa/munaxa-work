@@ -145,6 +145,12 @@ export const workSiteExists = async (
  * Remembers a number that matched nobody. `punches` is how many punches for it the connector is
  * holding right now (it sends them all again each time), so it is replaced, not added to.
  */
+/**
+ * The most device numbers one key keeps on HR's list (security review L-3): a real site has far
+ * fewer; past this, new numbers are not listed (their punches still wait on the connector).
+ */
+export const MAX_UNMATCHED_PER_KEY = 2000;
+
 export const noteUnmatched = async (
   transaction: Transaction,
   keyId: string,
@@ -160,7 +166,9 @@ export const noteUnmatched = async (
     `insert into attendance_device_unmatched
             (tenant_id, connector_key_id, device_number, name_on_device, first_seen_at,
              last_seen_at, punches, created_at, created_by, updated_at, updated_by, version)
-     values ($1, $2, $3, $4, $5, $5, coalesce($6, 0), $5, $7, $5, $7, 1)
+     select $1, $2, $3, $4, $5, $5, coalesce($6, 0), $5, $7, $5, $7, 1
+      where (select count(*) from attendance_device_unmatched u
+              where u.tenant_id = $1 and u.connector_key_id = $2 and u.deleted_at is null) < $8
      on conflict (tenant_id, connector_key_id, device_number) do update
         set name_on_device = coalesce(excluded.name_on_device,
                                       attendance_device_unmatched.name_on_device),
@@ -177,6 +185,7 @@ export const noteUnmatched = async (
       now,
       number.punches ?? null,
       actor,
+      MAX_UNMATCHED_PER_KEY,
     ],
   );
 };

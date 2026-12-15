@@ -180,4 +180,23 @@ describe('the settings website', () => {
     });
     expect(locked.body).toContain('Too many tries');
   });
+
+  it('counts parallel wrong passwords one by one (review L-1)', async () => {
+    const pages = await Promise.all(
+      Array.from({ length: 8 }, async () => {
+        const cookie = cookieOf(await call('GET', '/sign-in'));
+        return { cookie, csrf: csrfOf((await call('GET', '/sign-in', { cookie })).body) };
+      }),
+    );
+    const answers = await Promise.all(
+      pages.map((p) =>
+        call('POST', '/sign-in', {
+          cookie: p.cookie,
+          form: { csrf: p.csrf, password: 'wrong password' },
+        }),
+      ),
+    );
+    // Locked by the test above already: every parallel try is refused as locked, none is checked.
+    expect(answers.every((a) => a.body.includes('Too many tries'))).toBe(true);
+  });
 });

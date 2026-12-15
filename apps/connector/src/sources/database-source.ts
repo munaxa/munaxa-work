@@ -141,6 +141,42 @@ const postgres = async (s: DatabaseSettings, password: string, zone: string): Pr
   };
 };
 
+/**
+ * Refuses a login that could change data (review M-2): everything is rolled back, but a powerful
+ * login could still reach linked servers, files or other databases. The guide asks for a user
+ * that can only read; this makes that a rule.
+ */
+const tooPowerful = async (
+  engine: DatabaseSettings['engine'],
+  runner: Runner,
+): Promise<boolean> => {
+  if (engine === 'sqlserver') {
+    const [row] = await runner.run({
+      text: `SELECT IS_SRVROLEMEMBER('sysadmin') AS a, IS_MEMBER('db_owner') AS b,
+                    IS_MEMBER('db_datawriter') AS c, IS_MEMBER('db_ddladmin') AS d,
+                    HAS_PERMS_BY_NAME(NULL, NULL, 'CONTROL SERVER') AS e`,
+      values: [],
+    });
+    return ['a', 'b', 'c', 'd', 'e'].some((k) => Number(row?.[k] ?? 0) === 1);
+  }
+  if (engine === 'postgres') {
+    const [row] = await runner.run({
+      text: `SELECT (rolsuper OR rolcreaterole OR rolcreatedb OR rolbypassrls) AS a
+               FROM pg_roles WHERE rolname = current_user`,
+      values: [],
+    });
+    return row?.['a'] === true;
+  }
+  const grants = await runner.run({ text: 'SHOW GRANTS', values: [] });
+  return grants.some((row) =>
+    Object.values(row).some((grant) =>
+      /\b(ALL PRIVILEGES|INSERT|UPDATE|DELETE|DROP|ALTER|CREATE|SUPER|FILE|PROCESS|SHUTDOWN|GRANT OPTION|EXECUTE)\b/i.test(
+        String(grant),
+      ),
+    ),
+  );
+};
+
 const ISO_WALL = (instant: Date, zone: string): string =>
   `${wallText(instant, zone).replace(' ', 'T')}:00`;
 
@@ -174,6 +210,9 @@ export class DatabaseSource implements Source {
   private async withRunner<T>(work: (runner: Runner) => Promise<T>): Promise<T> {
     const runner = await this.open();
     try {
+      if (await tooPowerful(this.settings.engine, runner)) {
+        throw new SourceError('database.tooPowerful');
+      }
       return await work(runner);
     } catch (error) {
       if (error instanceof SourceError) throw error;

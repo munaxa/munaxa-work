@@ -10,7 +10,9 @@ import {
 } from '../config.js';
 import { checkAddress } from '../munaxa-client.js';
 import type { SecretBox } from '../secret-box.js';
+import { isLocalFile } from '../sources/access-source.js';
 import { BIOSTAR_EVENTS } from '../sources/biostar-source.js';
+import { isPrivateHost } from '../sources/http-json.js';
 import { isZone } from '../time-zone.js';
 
 /**
@@ -57,6 +59,14 @@ export const sourceForm = (form: URLSearchParams, config: Config, box: SecretBox
       return { ok: false, key: 'database.badName' };
     }
     const network = engine !== 'access';
+    // A new place must not get the saved password (review M-3): type it again.
+    const moved = engine !== d.engine || str(form, 'server') !== d.server || port !== d.port;
+    if (network && moved && d.password !== '' && (form.get('password') ?? '') === '') {
+      return { ok: false, key: 'form.retypeSecret' };
+    }
+    if (!network && !isLocalFile(str(form, 'accessFile', 260))) {
+      return { ok: false, key: 'access.localOnly' };
+    }
     const database: DatabaseSettings = {
       ...d,
       engine,
@@ -94,6 +104,16 @@ export const sourceForm = (form: URLSearchParams, config: Config, box: SecretBox
       return { ok: false, key: 'web.missing' };
     }
   }
+  const w = config.web;
+  if (
+    (address !== w.address || kind !== config.source) &&
+    w.password !== '' &&
+    (form.get('password') ?? '') === ''
+  ) {
+    return { ok: false, key: 'form.retypeSecret' };
+  }
+  if (on(form, 'trust') && !isPrivateHost(address))
+    return { ok: false, key: 'web.trustPrivateOnly' };
   const events = form.getAll('event').filter((e) => e in BIOSTAR_EVENTS);
   return {
     ok: true,
@@ -122,6 +142,10 @@ export const munaxaForm = (form: URLSearchParams, config: Config, box: SecretBox
   }
   const key = (form.get('key') ?? '').trim();
   if (key !== '' && !KEY.test(key)) return { ok: false, key: 'munaxa.keyRefused' };
+  // The saved key goes only to the address it was saved for (review M-3).
+  if (address !== config.munaxa.address && key === '' && config.munaxa.key !== '') {
+    return { ok: false, key: 'form.retypeSecret' };
+  }
   const useProxy = on(form, 'useProxy');
   const proxy = str(form, 'proxy');
   if (useProxy) {

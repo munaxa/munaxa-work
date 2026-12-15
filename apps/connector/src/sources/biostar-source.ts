@@ -1,7 +1,7 @@
 import type { WebSystemSettings } from '../config.js';
 import type { RawReading } from '../normalize.js';
 
-import { joinUrl, requestJson } from './http-json.js';
+import { isPrivateHost, joinUrl, requestJson } from './http-json.js';
 import {
   MAX_ROWS,
   SourceError,
@@ -56,7 +56,7 @@ export class BioStarSource implements Source {
 
   private options(): { insecure: boolean; proxy?: string } {
     return {
-      insecure: this.settings.trustServerCertificate,
+      insecure: this.settings.trustServerCertificate && isPrivateHost(this.settings.address),
       ...(this.proxy === undefined ? {} : { proxy: this.proxy }),
     };
   }
