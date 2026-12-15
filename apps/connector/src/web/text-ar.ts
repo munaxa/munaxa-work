@@ -197,7 +197,8 @@ export const AR: Readonly<Record<TextKey, string>> = {
   'sync.oldRead': 'قُرئت البصمات القديمة مرة واحدة من {from} إلى {until}: {added} جديدة.',
   'sync.dropped': '{count} بصمة انتظرت طويلًا وحُذفت.',
   'sync.skipped': '{count} صفًا بلا رقم أو وقت صالح وتم تخطيها.',
-  'sync.tooManyRows': 'أرجعت قراءة واحدة {count} صفًا، وهو الحد الأقصى. البقية في المزامنة التالية.',
+  'sync.tooManyRows':
+    'أرجعت قراءة واحدة {count} صفًا، وهو الحد الأقصى. البقية في المزامنة التالية.',
   'sync.refused': 'رفضت Munaxa بصمة {number} في {at} ({reason}).',
   'sync.badDates': 'اختر تاريخ "من" لا يأتي بعد تاريخ "إلى".',
   'sync.failed': 'توقفت المزامنة بسبب مشكلة غير متوقعة.',
