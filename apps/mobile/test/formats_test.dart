@@ -127,12 +127,77 @@ void main() {
       'linked': true,
       'today': '2026-12-01',
       'recentPunches': [
-        {'kind': 'clock_in', 'occurredAt': '2026-12-01T05:00:00Z'},
-        {'kind': 'clock_out', 'occurredAt': '2026-12-01T07:00:00Z'},
-        {'kind': 'clock_in', 'occurredAt': '2026-12-01T08:00:00Z'},
+        {'kind': 'clock_in', 'occurredAt': '2026-12-01T05:00:00Z', 'attendanceDate': '2026-12-01'},
+        {'kind': 'clock_out', 'occurredAt': '2026-12-01T07:00:00Z', 'attendanceDate': '2026-12-01'},
+        {'kind': 'clock_in', 'occurredAt': '2026-12-01T08:00:00Z', 'attendanceDate': '2026-12-01'},
       ],
+      'openSince': '2026-12-01T08:00:00Z',
+      'openDate': '2026-12-01',
     });
-    expect(attendance.inSince, isNotNull);
-    expect(attendance.workedTodayMinutes(DateTime.parse('2026-12-01T09:30:00Z')), 210);
+    expect(attendance.inSince, DateTime.parse('2026-12-01T08:00:00Z').toLocal());
+    // Only a start with its stop counts (owner, 15 Dec 2026): the open stretch adds nothing yet.
+    expect(attendance.workedTodayMinutes, 120);
+    expect(attendance.lastPunchNow?.kind, 'clock_in');
+  });
+
+  group('a clock-in forgotten yesterday (owner test, 15 Dec 2026)', () {
+    // Monday 09:41 in, never out; Tuesday the app opens at 17:00 Amman.
+    const monday = {'kind': 'clock_in', 'occurredAt': '2026-12-14T06:41:54Z', 'attendanceDate': '2026-12-14'};
+
+    test('is not open today: the next punch is a clock-in, and nothing is counted', () {
+      final attendance = MyAttendance.from({
+        'linked': true,
+        'today': '2026-12-15',
+        'recentPunches': [monday],
+      });
+      expect(attendance.inSince, isNull);
+      expect(attendance.inSinceDate, isNull);
+      expect(attendance.lastPunchNow, isNull);
+      expect(attendance.workedTodayMinutes, 0);
+    });
+
+    test('after today’s clock-in, only today’s punch is open, with no hours yet', () {
+      final attendance = MyAttendance.from({
+        'linked': true,
+        'today': '2026-12-15',
+        'recentPunches': [
+          monday,
+          {'kind': 'clock_in', 'occurredAt': '2026-12-15T14:00:52Z', 'attendanceDate': '2026-12-15'},
+        ],
+        'openSince': '2026-12-15T14:00:52Z',
+        'openDate': '2026-12-15',
+      });
+      expect(attendance.inSince, DateTime.parse('2026-12-15T14:00:52Z').toLocal());
+      expect(attendance.inSinceDate, '2026-12-15');
+      expect(attendance.workedTodayMinutes, 0);
+    });
+
+    test('an older server that sends no openSince is read from today’s punches only', () {
+      final attendance = MyAttendance.from({
+        'linked': true,
+        'today': '2026-12-15',
+        'recentPunches': [monday],
+      });
+      expect(attendance.inSince, isNull);
+    });
+  });
+
+  test('a shift through midnight stays open the morning after', () {
+    final attendance = MyAttendance.from({
+      'linked': true,
+      'today': '2026-12-15',
+      'recentPunches': [
+        {'kind': 'clock_in', 'occurredAt': '2026-12-14T19:00:00Z', 'attendanceDate': '2026-12-14'},
+        {'kind': 'break_start', 'occurredAt': '2026-12-15T00:30:00Z', 'attendanceDate': '2026-12-14'},
+      ],
+      'openSince': '2026-12-14T19:00:00Z',
+      'openDate': '2026-12-14',
+    });
+    expect(attendance.inSince, DateTime.parse('2026-12-14T19:00:00Z').toLocal());
+    expect(attendance.inSinceDate, '2026-12-14');
+    expect(attendance.onBreakSince, isNotNull);
+    expect(attendance.lastPunchNow?.kind, 'break_start');
+    // Nothing of yesterday's shift is counted as today's.
+    expect(attendance.workedTodayMinutes, 0);
   });
 }

@@ -129,7 +129,7 @@ class _HomeScreenState extends State<HomeScreen> {
     _freshness = AppScope.read(context).freshness..addListener(_reload);
     _reload();
     _locate(ask: false);
-    // The "worked so far" line moves on while the screen is open.
+    // The clock and the shift lines move on while the screen is open.
     _tick = Timer.periodic(const Duration(minutes: 1), (_) {
       if (mounted) setState(() {});
     });
@@ -528,10 +528,11 @@ class _ClockCard extends StatelessWidget {
     }
     final today = attendance.todayRecord;
     // Where the person is now: the last punch the server recorded (no punch waits on the phone).
-    final lastKind = attendance.punches.isEmpty ? null : attendance.punches.last.kind;
-    final lastPurpose = attendance.punches.isEmpty ? null : attendance.punches.last.purpose;
-    final suggested = suggestedPunch(lastKind, lastPurpose);
-    final worked = attendance.workedTodayMinutes(DateTime.now());
+    // A clock-in forgotten on an earlier day is not where the person is now (owner test, 15 Dec 2026):
+    // the next punch is then a clock-in, never a clock-out for that day.
+    final last = attendance.lastPunchNow;
+    final suggested = suggestedPunch(last?.kind, last?.purpose);
+    final worked = attendance.workedTodayMinutes;
     final start = today?.expectedStart;
     final end = today?.expectedEnd;
     return CardBox(

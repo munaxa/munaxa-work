@@ -107,14 +107,13 @@ const Home = async ({ profile, t, language, parameters }: MeContext): Promise<Re
         claims={home.claims}
         attendance={home.attendance}
         payslip={home.payslip}
-        nowMs={nowMs}
         t={t}
         language={language}
       />
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 2xl:grid-cols-3">
         <QuickActions t={t} language={language} />
         <LeaveRing balances={home.balances} types={home.types} t={t} language={language} />
-        <AttendanceToday attendance={home.attendance} nowMs={nowMs} t={t} language={language} />
+        <AttendanceToday attendance={home.attendance} t={t} language={language} />
         <LatestRequests requests={home.requests} types={home.types} t={t} language={language} />
         <LeaveCalendar
           requests={home.requests}

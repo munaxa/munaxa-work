@@ -35,6 +35,7 @@ import {
   type OwnEventKind,
   type OwnPunchPurpose,
 } from './self-service-views.js';
+import { ownOpenStretch } from './own-open-stretch.js';
 import { ownMissedPunches, ownRecentFixes, ownRequestsAndAllowance } from './own-missed-punches.js';
 
 /**
@@ -174,6 +175,7 @@ const readOwn = async (
     ...range,
     days,
     recentPunches: currentPunches(events, own),
+    ...(await ownOpenStretch(transaction, dependencies, own, zone)),
     locationRequired: sitesFor(sites, rule).length > 0,
     missedPunches: await ownMissedPunches(transaction, dependencies, own, today),
     recentFixes: await ownRecentFixes(transaction, dependencies, own, today),
