@@ -741,6 +741,100 @@
         "tags": ["attendance"]
       }
     },
+    "/api/v1/attendance/fingerprint": {
+      "get": {
+        "operationId": "FingerprintAdminController_view_v1",
+        "parameters": [],
+        "responses": {
+          "200": { "description": "The page in one read." },
+          "403": { "description": "Requires `attendance.policy.manage`." }
+        },
+        "summary": "Fingerprint devices: keys, connector status, unmatched numbers",
+        "tags": ["attendance"]
+      }
+    },
+    "/api/v1/attendance/fingerprint/keys": {
+      "post": {
+        "operationId": "FingerprintAdminController_createKey_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/NewConnectorKeyBody" } }
+          }
+        },
+        "responses": {
+          "200": { "description": "`{ id, key, hint }`" },
+          "403": { "description": "Requires `attendance.policy.manage`." }
+        },
+        "summary": "Make a connection key for a site. The key is shown only here.",
+        "tags": ["attendance"]
+      }
+    },
+    "/api/v1/attendance/fingerprint/keys/{keyId}": {
+      "delete": {
+        "operationId": "FingerprintAdminController_revokeKey_v1",
+        "parameters": [
+          { "name": "keyId", "required": true, "in": "path", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "`{ id, revoked: true }`" },
+          "403": { "description": "Requires `attendance.policy.manage`." }
+        },
+        "summary": "Revoke a connection key; its connector stops at once",
+        "tags": ["attendance"]
+      }
+    },
+    "/api/v1/attendance/fingerprint/numbers/{employmentId}": {
+      "put": {
+        "operationId": "FingerprintAdminController_setNumber_v1",
+        "parameters": [
+          { "name": "employmentId", "required": true, "in": "path", "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/DeviceNumberBody" } }
+          }
+        },
+        "responses": {
+          "200": { "description": "`{ employmentId, deviceNumber }`" },
+          "403": { "description": "Requires `attendance.policy.manage`." }
+        },
+        "summary": "Set a person's own device number",
+        "tags": ["attendance"]
+      },
+      "delete": {
+        "operationId": "FingerprintAdminController_clearNumber_v1",
+        "parameters": [
+          { "name": "employmentId", "required": true, "in": "path", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "`{ employmentId }`" },
+          "403": { "description": "Requires `attendance.policy.manage`." }
+        },
+        "summary": "Back to the employee number's digits",
+        "tags": ["attendance"]
+      }
+    },
+    "/api/v1/attendance/fingerprint/settings": {
+      "put": {
+        "operationId": "FingerprintAdminController_settings_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/DeviceSettingBody" } }
+          }
+        },
+        "responses": {
+          "200": { "description": "`{ ownNumbers }`" },
+          "403": { "description": "Requires `attendance.policy.manage`." }
+        },
+        "summary": "Whether the company's devices use their own numbers",
+        "tags": ["attendance"]
+      }
+    },
     "/api/v1/attendance/imports": {
       "get": {
         "operationId": "AttendanceTransferController_imports_v1",
@@ -2532,6 +2626,87 @@
         },
         "summary": "Draft a salary structure",
         "tags": ["compensation"]
+      }
+    },
+    "/api/v1/connector/hello": {
+      "post": {
+        "operationId": "FingerprintConnectorController_hello_v1",
+        "parameters": [
+          {
+            "name": "x-munaxa-connector-key",
+            "in": "header",
+            "description": "The connection key made in Work admin.",
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/ConnectorHelloBody" } }
+          }
+        },
+        "responses": {
+          "200": { "description": "`{ site, serverTime }`" },
+          "401": { "description": "No usable connection key." }
+        },
+        "summary": "The connector says it is running (version and counts only)",
+        "tags": ["fingerprint connector"]
+      }
+    },
+    "/api/v1/connector/numbers": {
+      "post": {
+        "operationId": "FingerprintConnectorController_numbers_v1",
+        "parameters": [
+          {
+            "name": "x-munaxa-connector-key",
+            "in": "header",
+            "description": "The connection key made in Work admin.",
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/ConnectorNumbersBody" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "`{ numbers: [{ number, matched, employeeNumber?, name? }] }`" },
+          "401": { "description": "No usable connection key." }
+        },
+        "summary": "Which device user numbers match an employee (Employees check)",
+        "tags": ["fingerprint connector"]
+      }
+    },
+    "/api/v1/connector/punches": {
+      "post": {
+        "operationId": "FingerprintConnectorController_punches_v1",
+        "parameters": [
+          {
+            "name": "x-munaxa-connector-key",
+            "in": "header",
+            "description": "The connection key made in Work admin.",
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/ConnectorPunchesBody" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "`{ results: [{ ref, result, reason? }] }`; result is recorded, already, merged, unmatched or refused."
+          },
+          "401": { "description": "No usable connection key." }
+        },
+        "summary": "Record fingerprint readings, answered one by one",
+        "tags": ["fingerprint connector"]
       }
     },
     "/api/v1/documents": {
