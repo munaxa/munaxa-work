@@ -35,3 +35,21 @@ describe('the punch queue', () => {
     expect(store.waiting(10).map((r) => r.ref)).toEqual(['new']);
   });
 });
+
+describe('request size', () => {
+  it('splits long Arabic readings so a body stays under the limit (review L-6)', async () => {
+    const { MAX_BODY_BYTES, punchWire, underBodyLimit } = await import('../src/munaxa-client.js');
+    const long = 'ع'.repeat(120);
+    const readings = Array.from({ length: 200 }, (_, i) => ({
+      ...reading(`r${String(i)}`, i),
+      device: 'ج'.repeat(128),
+      name: long,
+    }));
+    const part = underBodyLimit(readings, punchWire);
+    expect(part.length).toBeGreaterThan(0);
+    expect(part.length).toBeLessThan(200);
+    expect(Buffer.byteLength(JSON.stringify({ punches: part.map(punchWire) }))).toBeLessThan(
+      MAX_BODY_BYTES,
+    );
+  });
+});

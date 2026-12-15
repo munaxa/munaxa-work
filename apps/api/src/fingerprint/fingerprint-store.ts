@@ -169,6 +169,8 @@ export const noteUnmatched = async (
      select $1, $2, $3, $4, $5, $5, coalesce($6, 0), $5, $7, $5, $7, 1
       where (select count(*) from attendance_device_unmatched u
               where u.tenant_id = $1 and u.connector_key_id = $2 and u.deleted_at is null) < $8
+         or exists (select 1 from attendance_device_unmatched u
+                     where u.tenant_id = $1 and u.connector_key_id = $2 and u.device_number = $3)
      on conflict (tenant_id, connector_key_id, device_number) do update
         set name_on_device = coalesce(excluded.name_on_device,
                                       attendance_device_unmatched.name_on_device),

@@ -1,5 +1,13 @@
 import type { Config } from './config.js';
-import { BATCH, MunaxaClient, MunaxaError, NUMBERS_BATCH, type Summary } from './munaxa-client.js';
+import {
+  BATCH,
+  MunaxaClient,
+  MunaxaError,
+  NUMBERS_BATCH,
+  punchWire,
+  underBodyLimit,
+  type Summary,
+} from './munaxa-client.js';
 import { normalise, numberOf } from './normalize.js';
 import type { SecretBox } from './secret-box.js';
 import { makeSource } from './sources/make-source.js';
@@ -182,7 +190,7 @@ export class Syncer {
     const counts = { recorded: 0, merged: 0, already: 0, unmatched: 0, refused: 0 };
     let after: { atMs: number; ref: string } | undefined;
     for (let batch = 0; batch < MAX_BATCHES; batch += 1) {
-      const waiting = this.store.waiting(BATCH, after);
+      const waiting = underBodyLimit(this.store.waiting(BATCH, after), punchWire);
       if (waiting.length === 0) break;
       const answers = new Map((await client.punches(waiting)).map((a) => [a.ref, a]));
       const nowMs = this.now();
@@ -279,8 +287,9 @@ export class Syncer {
       }));
       const client = this.client(config);
       const saved = [];
-      for (let i = 0; i < users.length; i += NUMBERS_BATCH) {
-        const part = users.slice(i, i + NUMBERS_BATCH);
+      for (let i = 0; i < users.length;) {
+        const part = underBodyLimit(users.slice(i, i + NUMBERS_BATCH), (u) => u);
+        i += part.length;
         const answers = new Map((await client.numbers(part)).map((a) => [a.number, a]));
         for (const user of part) {
           const answer = answers.get(user.number);

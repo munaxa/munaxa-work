@@ -18,6 +18,29 @@ export const KEY_HEADER = 'x-munaxa-connector-key';
  */
 export const BATCH = 200;
 export const NUMBERS_BATCH = 300;
+/** And never more bytes than this in one request body (Work refuses over 100 kB). */
+export const MAX_BODY_BYTES = 90_000;
+
+/** The longest front part of `items` whose JSON stays under MAX_BODY_BYTES (always at least one). */
+export const underBodyLimit = <T>(items: readonly T[], wire: (item: T) => unknown): T[] => {
+  const kept: T[] = [];
+  let bytes = 64;
+  for (const item of items) {
+    bytes += Buffer.byteLength(JSON.stringify(wire(item))) + 1;
+    if (kept.length > 0 && bytes > MAX_BODY_BYTES) break;
+    kept.push(item);
+  }
+  return kept;
+};
+
+export const punchWire = (r: Reading): Record<string, string> => ({
+  ref: r.ref,
+  number: r.number,
+  at: r.at,
+  direction: r.direction,
+  ...(r.device === undefined ? {} : { device: r.device }),
+  ...(r.name === undefined ? {} : { nameOnDevice: r.name }),
+});
 
 export type PunchResult = 'recorded' | 'already' | 'merged' | 'unmatched' | 'refused';
 
@@ -116,14 +139,7 @@ export class MunaxaClient {
 
   public async punches(readings: readonly Reading[]): Promise<readonly PunchAnswer[]> {
     const json = (await this.post('punches', {
-      punches: readings.map((r) => ({
-        ref: r.ref,
-        number: r.number,
-        at: r.at,
-        direction: r.direction,
-        ...(r.device === undefined ? {} : { device: r.device }),
-        ...(r.name === undefined ? {} : { nameOnDevice: r.name }),
-      })),
+      punches: readings.map(punchWire),
     })) as { results?: unknown } | undefined;
     if (!Array.isArray(json?.results)) throw new MunaxaError('munaxa.failed');
     return json.results as PunchAnswer[];
