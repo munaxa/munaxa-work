@@ -30,7 +30,8 @@ export const MAX_PUNCHES = 500;
 /** At most this many device users in one call; the connector sends 300 at a time (L-6). */
 export const MAX_NUMBERS = 500;
 
-const DEVICE_NUMBER = /^[0-9]{1,20}$/;
+/** As the device's table holds it, letters included (owner, 15 Dec 2026): A-222, 222, xxx22. */
+export const DEVICE_NUMBER = /^[A-Za-z0-9][A-Za-z0-9._/-]{0,31}$/;
 
 export class ConnectorPunchBody {
   @ApiProperty({ description: "The connector's own reference, echoed in the answer." })
@@ -38,7 +39,7 @@ export class ConnectorPunchBody {
   @Length(1, 128)
   public readonly ref!: string;
 
-  @ApiProperty({ description: 'The user number on the device. Digits only.' })
+  @ApiProperty({ description: 'The user number on the device, as its table holds it.' })
   @Matches(DEVICE_NUMBER)
   public readonly number!: string;
 
@@ -160,7 +161,7 @@ export class DeviceSettingBody {
 }
 
 export class DeviceNumberBody {
-  @ApiProperty({ description: "The person's number on the device. Digits only." })
+  @ApiProperty({ description: "The person's number on the device, as the device holds it." })
   @Matches(DEVICE_NUMBER)
   public readonly deviceNumber!: string;
 }

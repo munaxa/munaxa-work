@@ -3921,7 +3921,7 @@
       "punchesWaiting": "Punches waiting",
       "lastSeen": "Last seen",
       "numbers": "Device numbers",
-      "numbersLead": "Each person's number on the fingerprint device is their employee number without letters and dashes. Example: EMP-2023-000004 is 2023000004 on the device.",
+      "numbersLead": "Each person's number on the fingerprint device is their employee number, as it is (EMP-222 or 222) or without letters and dashes (EMP-2023-000004 is 2023000004). An exact match comes first; digits alone match only when they fit one employee.",
       "ownNumbers": "Our devices already use other numbers for some people",
       "ownNumbersHint": "Turn this on only if people are already enrolled on the device under other numbers. You can then set those people's device numbers here. Some older devices accept at most 9 digits.",
       "save": "Save",

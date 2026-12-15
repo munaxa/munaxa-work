@@ -168,7 +168,7 @@ export const EN = {
   employeesLead:
     'Each person on the fingerprint device needs the same number as an employee in Munaxa Work.',
   employeesRule:
-    'Device user number = employee number without letters and dashes. Example: EMP-2023-000004 is 2023000004 on the device.',
+    'Device user number = employee number, as it is (EMP-222 or 222) or without letters and dashes (EMP-2023-000004 is 2023000004 on the device).',
   deviceUsers: 'Device users',
   matched: 'Matched',
   notMatched: 'Not matched',

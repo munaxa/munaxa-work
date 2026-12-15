@@ -6,11 +6,14 @@ import { SourceError } from '../src/sources/source.js';
 import { wallText, wallTextToInstant, withOffset } from '../src/time-zone.js';
 
 describe('readings', () => {
-  it('keeps digits only as the user number', () => {
+  it('keeps the user number as the table holds it', () => {
     expect(numberOf(' 2023000004 ')).toBe('2023000004');
     expect(numberOf(2023000004)).toBe('2023000004');
-    expect(numberOf('EMP-1')).toBeUndefined();
+    expect(numberOf('xxx222')).toBe('xxx222');
+    expect(numberOf('EMP-1')).toBe('EMP-1');
     expect(numberOf('')).toBeUndefined();
+    expect(numberOf('a b')).toBeUndefined();
+    expect(numberOf('x'.repeat(33))).toBeUndefined();
   });
 
   it('reads ZKTeco and word directions', () => {
@@ -52,7 +55,7 @@ describe('readings', () => {
     const rows = [
       { number: '2023000004', time: '2026-12-15 09:13:00', direction: 'I', device: 'Gate' },
       { number: '2023000004', time: '2026-12-15 09:13:00', direction: 'I', device: 'Gate' },
-      { number: 'abc', time: '2026-12-15 09:13:00' },
+      { number: 'not a number', time: '2026-12-15 09:13:00' },
       { number: '7', time: 'not a time' },
     ];
     const { readings, skipped } = normalise(rows, 'Asia/Amman', true);

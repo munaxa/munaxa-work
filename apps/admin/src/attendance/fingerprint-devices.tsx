@@ -200,8 +200,7 @@ const SetNumberForm = ({
       label={t('admin.fingerprint.deviceNumber')}
       required
       dir="ltr"
-      inputMode="numeric"
-      maxLength={20}
+      maxLength={32}
     />
   </FormCard>
 );

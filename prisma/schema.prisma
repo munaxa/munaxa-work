@@ -6364,7 +6364,7 @@ model AttendanceDeviceNumber {
   id            String    @id @default(dbgenerated("app_uuid_v7()")) @db.Uuid
   tenant_id     String    @db.Uuid
   employment_id String    @db.Uuid
-  device_number String    @db.VarChar(20)
+  device_number String    @db.VarChar(32)
   created_at    DateTime  @db.Timestamptz(6)
   created_by    String    @db.VarChar(255)
   updated_at    DateTime  @db.Timestamptz(6)
@@ -6398,7 +6398,7 @@ model AttendanceDeviceUnmatched {
   id               String    @id @default(dbgenerated("app_uuid_v7()")) @db.Uuid
   tenant_id        String    @db.Uuid
   connector_key_id String    @db.Uuid
-  device_number    String    @db.VarChar(20)
+  device_number    String    @db.VarChar(32)
   name_on_device   String?   @db.VarChar(120)
   first_seen_at    DateTime  @db.Timestamptz(6)
   last_seen_at     DateTime  @db.Timestamptz(6)

@@ -16,8 +16,9 @@ Settings
   2. Munaxa connection: paste the connection key. Make it in Munaxa Work:
      Attendance > Fingerprint devices > Connection keys > New key. Press "Save and test".
   3. Sync settings: how often to send (5 minutes by default) and from which date.
-  4. Employees check: every person on the devices needs the same number as their employee
-     number in Munaxa Work, without letters and dashes (EMP-2023-000004 is 2023000004).
+  4. Employees check: every person on the devices needs their employee number from Munaxa
+     Work, as it is (EMP-222 or 222) or without letters and dashes (EMP-2023-000004 is
+     2023000004).
 
 Forgot the password?
   An administrator on this computer opens Command Prompt as administrator and runs:

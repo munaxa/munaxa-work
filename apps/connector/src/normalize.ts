@@ -4,7 +4,7 @@ import type { Reading } from './store.js';
 import { wallTextToInstant, wallToInstant, withOffset } from './time-zone.js';
 
 /**
- * Every source's rows become the same reading: digits for the number, a true instant with the
+ * Every source's rows become the same reading: the number as the table holds it, a true instant with the
  * device zone's offset, in / out / break / unknown, and a stable reference so a row read twice is
  * the same reading. No vendor column goes further than this file.
  */
@@ -55,11 +55,14 @@ export const directionOf = (value: unknown): Direction => {
   return DIRECTIONS[String(value).trim().toLowerCase()] ?? 'unknown';
 };
 
-/** The user number as digits, or undefined when the device stored something else. */
+/**
+ * The user number exactly as the table holds it, letters included (owner, 15 Dec 2026: A-222,
+ * 222, xxx22), or undefined when it is empty or too long. Work matches it to the employee number.
+ */
 export const numberOf = (value: unknown): string | undefined => {
   if (value === undefined || value === null) return undefined;
   const text = String(value).trim();
-  return /^[0-9]{1,20}$/.test(text) ? text : undefined;
+  return /^[A-Za-z0-9][A-Za-z0-9._/-]{0,31}$/.test(text) ? text : undefined;
 };
 
 const textOf = (value: unknown, max: number): string | undefined => {

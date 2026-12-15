@@ -10,8 +10,8 @@
 --     key or a key from another company all find nothing. `last_seen_*` is the connector's own
 --     report (version and counts only), for the status column.
 --   * `attendance_device_number` is a person's number on the fingerprint device when it is not the
---     employee number's digits (owner, 15 Dec 2026: one number per employee, EMP-2023-000004 is
---     2023000004 on the device). Only companies that turned on "own device numbers" write here.
+--     employee number (owner, 15 Dec 2026: one number per employee; the device may hold it as it is,
+--     A-222 or 222, or as its digits: EMP-2023-000004 is 2023000004 on the device). Only companies that turned on "own device numbers" write here.
 --   * `attendance_device_setting` holds that one switch per company.
 --   * `attendance_device_unmatched` lists the device numbers that matched nobody, per key, so HR can
 --     fix them. Numbers, the name on the device and counts only: the punches themselves wait on the
@@ -53,7 +53,7 @@ create table attendance_device_number (
   id             uuid primary key default app_uuid_v7(),
   tenant_id      uuid not null,
   employment_id  uuid not null,
-  device_number  varchar(20) not null,
+  device_number  varchar(32) not null,
   created_at     timestamptz(6) not null,
   created_by     varchar(255) not null,
   updated_at     timestamptz(6) not null,
@@ -61,7 +61,8 @@ create table attendance_device_number (
   deleted_at     timestamptz(6),
   deleted_by     varchar(255),
   version        integer not null,
-  constraint attendance_device_number_digits_check check (device_number ~ '^[0-9]{1,20}$')
+  constraint attendance_device_number_format_check
+    check (device_number ~ '^[A-Za-z0-9][A-Za-z0-9._/-]{0,31}$')
 );
 
 create unique index attendance_device_number_employment_key
@@ -102,7 +103,7 @@ create table attendance_device_unmatched (
   id                 uuid primary key default app_uuid_v7(),
   tenant_id          uuid not null,
   connector_key_id   uuid not null,
-  device_number      varchar(20) not null,
+  device_number      varchar(32) not null,
   name_on_device     varchar(120),
   first_seen_at      timestamptz(6) not null,
   last_seen_at       timestamptz(6) not null,
@@ -114,7 +115,8 @@ create table attendance_device_unmatched (
   deleted_at         timestamptz(6),
   deleted_by         varchar(255),
   version            integer not null,
-  constraint attendance_device_unmatched_digits_check check (device_number ~ '^[0-9]{1,20}$'),
+  constraint attendance_device_unmatched_format_check
+    check (device_number ~ '^[A-Za-z0-9][A-Za-z0-9._/-]{0,31}$'),
   constraint attendance_device_unmatched_punches_check check (punches >= 0)
 );
 
@@ -126,7 +128,12 @@ call app_protect_table('attendance_device_unmatched');
 comment on table attendance_device_unmatched is
   'Device numbers that matched no employee, per connection key. Numbers and counts only.';
 
--- Matching a device number to the employee number's digits, without a scan of every employment.
+-- Matching a device number to an employee number (owner, 15 Dec 2026: numbers are sent as they
+-- are in the table, letters included): the same number, letter case ignored, first; else the
+-- same digits, leading zeros ignored. Both without a scan of every employment.
+create index employment_number_upper_idx
+  on employment (tenant_id, (upper(employment_number)))
+  where deleted_at is null;
 create index employment_number_digits_idx
-  on employment (tenant_id, (regexp_replace(employment_number, '[^0-9]', '', 'g')))
+  on employment (tenant_id, (ltrim(regexp_replace(employment_number, '[^0-9]', '', 'g'), '0')))
   where deleted_at is null;

@@ -56,6 +56,9 @@ export const ownNumbers = (transaction: Transaction): Promise<readonly NumberRow
  * Of several employments with the number (a rehire keeps no old number, but be careful) the one
  * still running, then the one that started last, comes first.
  */
+/** The device number's digits without leading zeros, in SQL (parameter $2). */
+const DIGITS_OF_NUMBER = "ltrim(regexp_replace($2, '[^0-9]', '', 'g'), '0')";
+
 export const employmentsForNumber = async (
   transaction: Transaction,
   deviceNumber: string,
@@ -64,23 +67,42 @@ export const employmentsForNumber = async (
   if (ownNumbersUsed) {
     const own = await transaction.execute<{ employment_id: string }>(
       `select employment_id from attendance_device_number
-        where tenant_id = $1 and device_number = $2 and deleted_at is null`,
+        where tenant_id = $1 and upper(device_number) = upper($2) and deleted_at is null`,
       [transaction.tenantId, deviceNumber],
     );
     if (own.length > 0) return own.map((row) => row.employment_id);
   }
-  const rows = await transaction.execute<{ id: string }>(
-    `select e.id from employment e
+  const rows = await transaction.execute<{ id: string; exact: boolean; current: boolean }>(
+    `select e.id, upper(e.employment_number) = upper($2) as exact, e.end_date is null as current
+       from employment e
       where e.tenant_id = $1
-        and regexp_replace(e.employment_number, '[^0-9]', '', 'g') = $2
         and e.deleted_at is null
+        and (upper(e.employment_number) = upper($2)
+             or (${DIGITS_OF_NUMBER} <> ''
+                 and ltrim(regexp_replace(e.employment_number, '[^0-9]', '', 'g'), '0')
+                     = ${DIGITS_OF_NUMBER}))
         and ($3::boolean is false or not exists (
               select 1 from attendance_device_number n
                where n.tenant_id = e.tenant_id and n.employment_id = e.id and n.deleted_at is null))
-      order by e.end_date is not null, e.start_date desc
-      limit 5`,
+      order by exact desc, e.end_date is not null, e.start_date desc
+      limit 10`,
     [transaction.tenantId, deviceNumber, ownNumbersUsed],
   );
+  return pickMatch(rows);
+};
+
+/**
+ * The employee a device number belongs to (owner, 15 Dec 2026): the same employee number, letter
+ * case ignored, wins. Otherwise the same digits, leading zeros ignored (A-222 and 222, or
+ * EMP-2023-000004 and 2023000004). When the digits fit more than one current employee
+ * (A-222 and B-222), the number matches nobody rather than a guess: HR sees it on the list.
+ */
+export const pickMatch = (
+  rows: readonly { readonly id: string; readonly exact: boolean; readonly current: boolean }[],
+): readonly string[] => {
+  const exact = rows.filter((row) => row.exact);
+  if (exact.length > 0) return exact.map((row) => row.id);
+  if (rows.filter((row) => row.current).length > 1) return [];
   return rows.map((row) => row.id);
 };
 
@@ -128,12 +150,15 @@ export const numberTakenByAnother = async (
 ): Promise<boolean> => {
   const rows = await transaction.execute<{ taken: boolean }>(
     `select (exists (select 1 from attendance_device_number
-                      where tenant_id = $1 and device_number = $2 and deleted_at is null
-                        and employment_id <> $3)
+                      where tenant_id = $1 and upper(device_number) = upper($2)
+                        and deleted_at is null and employment_id <> $3)
           or exists (select 1 from employment e
                       where e.tenant_id = $1 and e.id <> $3 and e.deleted_at is null
                         and e.end_date is null
-                        and regexp_replace(e.employment_number, '[^0-9]', '', 'g') = $2
+                        and (upper(e.employment_number) = upper($2)
+                             or (${DIGITS_OF_NUMBER} <> ''
+                                 and ltrim(regexp_replace(e.employment_number, '[^0-9]', '', 'g'), '0')
+                                     = ${DIGITS_OF_NUMBER}))
                         and not exists (
                           select 1 from attendance_device_number n
                            where n.tenant_id = e.tenant_id and n.employment_id = e.id
