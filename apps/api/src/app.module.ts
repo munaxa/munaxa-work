@@ -16,6 +16,7 @@ import { EmploymentModule } from './employment/employment.module.js';
 import { RecruitmentModule } from './recruitment/recruitment.module.js';
 import { OnboardingModule } from './onboarding/onboarding.module.js';
 import { AttendanceModule } from './attendance/attendance.module.js';
+import { FingerprintModule } from './fingerprint/fingerprint.module.js';
 import { LeaveModule } from './leave/leave.module.js';
 import { CompensationModule } from './compensation/compensation.module.js';
 import { PayrollModule } from './payroll/payroll.module.js';
@@ -55,6 +56,7 @@ import { loggingOptions } from './observability/logging.js';
     RecruitmentModule,
     OnboardingModule,
     AttendanceModule,
+    FingerprintModule,
     LeaveModule,
     CompensationModule,
     PayrollModule,

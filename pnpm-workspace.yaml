@@ -9,5 +9,8 @@
 # infrastructure,contracts,api}. Layers live inside a module, never above it (ADR-0023).
 packages:
   - 'apps/*'
+  # The Munaxa Attendance Connector is a Windows program of its own, built into one .exe with its
+  # own lockfile (apps/connector/package-lock.json). It shares no package with the workspace.
+  - '!apps/connector'
   - 'packages/*'
   - 'packages/modules/*'

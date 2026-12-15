@@ -10,3 +10,4 @@ landing
 munaxalanding.bak
 *.md
 storybook-static/
+apps/connector/package-lock.json

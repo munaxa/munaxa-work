@@ -56,6 +56,7 @@ export interface RecordEventCommand extends Command {
   /** What the client says. Defaults to now; never trusted beyond the policy's tolerance. */
   readonly reportedAt?: Date;
   readonly capturedOffline?: boolean;
+  readonly keyedDevice?: boolean;
   readonly location?: PunchLocation;
   readonly workSiteId?: string;
   readonly note?: string;
@@ -158,6 +159,7 @@ const prepare = async (
     kind: command.kind,
     source: command.source,
     ...optional(command),
+    ...keyedOf(command),
     reportedAt,
     receivedAt: now,
     zone,
@@ -292,3 +294,6 @@ const optional = (
   ...(command.importBatchId === undefined ? {} : { importBatchId: command.importBatchId }),
   ...(command.metadata === undefined ? {} : { metadata: command.metadata }),
 });
+// Only a fingerprint connector's reading, and only as `device` (15 Dec 2026).
+const keyedOf = (command: RecordEventCommand): Pick<RecordTimeEvent, 'keyedDevice'> =>
+  command.keyedDevice === true && command.source === 'device' ? { keyedDevice: true } : {};

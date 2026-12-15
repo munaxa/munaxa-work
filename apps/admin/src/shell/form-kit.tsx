@@ -265,6 +265,17 @@ export const FlashBanner = ({
       {flash.tone === 'success' && flash.handover !== undefined ? (
         <SetupCodeCard handover={flash.handover} language={language} />
       ) : null}
+      {flash.tone === 'success' && flash.connectionKey !== undefined ? (
+        <div className="mt-2 flex flex-col gap-2">
+          <code
+            dir="ltr"
+            className="block rounded-lg border border-border bg-background px-3 py-2 font-mono text-sm break-all select-all"
+          >
+            {flash.connectionKey}
+          </code>
+          <p>{t('admin.fingerprint.keyOnce')}</p>
+        </div>
+      ) : null}
       {flash.tone === 'danger' && explained !== undefined ? <p>{explained}</p> : null}
       {SIGN_IN_AGAIN.has(flash.message) ? (
         <p>

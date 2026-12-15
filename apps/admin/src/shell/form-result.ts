@@ -38,7 +38,17 @@ export interface Flash {
    * administrator returns to, from this short-lived `httpOnly` cookie and nowhere else.
    */
   readonly handover?: SetupCodeHandover;
+  /**
+   * A fingerprint connector's connection key (15 Dec 2026): shown once, like a setup code, from
+   * this short-lived `httpOnly` cookie and nowhere else. Work keeps only its digest.
+   */
+  readonly connectionKey?: string;
 }
+
+const CONNECTION_KEY = /^mxk_[A-Za-z0-9_-]{43}_[A-Za-z0-9_-]{43}$/;
+
+const connectionKeyOf = (value: unknown): { readonly connectionKey?: string } =>
+  typeof value === 'string' && CONNECTION_KEY.test(value) ? { connectionKey: value } : {};
 
 /** What an employee with no email types to choose their password. */
 export interface SetupCodeHandover {
@@ -88,6 +98,7 @@ const decode = (value: string | undefined): Flash | undefined => {
       ...(typeof parsed.status === 'number' ? { status: parsed.status } : {}),
       ...(typeof parsed.detail === 'string' ? { detail: parsed.detail } : {}),
       ...countsField(parsed.counts),
+      ...connectionKeyOf(parsed.connectionKey),
       ...(handoverOf(parsed.handover) === undefined
         ? {}
         : { handover: handoverOf(parsed.handover) as SetupCodeHandover }),
@@ -218,6 +229,21 @@ export const finish = async (
 
   (await cookies()).set(FLASH_COOKIE, encode(flash), { ...PORTAL_COOKIE, maxAge: FLASH_SECONDS });
   redirect(withFlash(outcome.kind === 'ok' && next !== undefined ? next : back, id));
+};
+
+/** A new connection key, shown once on the page the administrator returns to (15 Dec 2026). */
+export const finishWithConnectionKey = async (
+  outcome: WriteOutcome<{ readonly key?: unknown }>,
+  back: string,
+): Promise<never> => {
+  const key = outcome.kind === 'ok' ? connectionKeyOf(outcome.value?.key) : {};
+  if (outcome.kind !== 'ok' || key.connectionKey === undefined) {
+    return finish(outcome.kind === 'ok' ? { kind: 'failed', status: 0 } : outcome, back, '');
+  }
+  const id = randomUUID();
+  const flash: Flash = { id, tone: 'success', message: 'admin.result.connectionKeyMade', ...key };
+  (await cookies()).set(FLASH_COOKIE, encode(flash), { ...PORTAL_COOKIE, maxAge: FLASH_SECONDS });
+  redirect(withFlash(back, id));
 };
 
 /** Says what happened with numbers in it ("12 days recalculated, 3 could not be"). */

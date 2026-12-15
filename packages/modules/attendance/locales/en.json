@@ -347,7 +347,7 @@
     "source": {
       "api": "API",
       "correction": "Correction",
-      "device": "Device",
+      "device": "Fingerprint",
       "import": "Import",
       "manual": "Manual",
       "mobile": "Mobile",

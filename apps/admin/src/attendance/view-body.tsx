@@ -7,6 +7,7 @@ import type { SessionProfile } from '../shell/session-profile';
 import type { AttendanceRegister } from './api';
 import { CorrectionsView, loadCorrectionsList, type CorrectionsList } from './corrections-view';
 import { DaysView, loadDaysList, type DaysList } from './days-view';
+import { FingerprintDevices } from './fingerprint-devices';
 import { ExceptionsView, loadExceptionsList, type ExceptionsList } from './exceptions-view';
 import type { Language, Translate } from './locale';
 import { loadOverviewExtras, OverviewView, type OverviewExtras } from './overview-view';
@@ -28,7 +29,8 @@ export type ViewData =
   | { readonly view: 'days'; readonly list: DaysList }
   | { readonly view: 'corrections'; readonly list: CorrectionsList }
   | { readonly view: 'setup'; readonly list: SetupList }
-  | { readonly view: 'overtime'; readonly claims: ClaimsData };
+  | { readonly view: 'overtime'; readonly claims: ClaimsData }
+  | { readonly view: 'devices' };
 
 export const loadView = async (
   view: View,
@@ -59,6 +61,9 @@ export const loadView = async (
       return { view, list: await loadCorrectionsList(parameter, jobs, language) };
     case 'overtime':
       return { view, claims: await loadClaims(profile, language) };
+    case 'devices':
+      // The view reads its own data: it is the only one with a write form of its own per row.
+      return { view };
     default:
       return { view: 'setup', list: loadSetupList(parameter) };
   }
@@ -113,6 +118,8 @@ const OneView = ({
           typesHref={`/payroll/expenses?view=types&lang=${language}`}
         />
       );
+    case 'devices':
+      return <FingerprintDevices t={t} language={language} profile={profile} />;
     default:
       return <ShiftsView {...{ t, language, register, jobs, rights }} list={data.list} />;
   }
@@ -143,7 +150,7 @@ export const AttendanceBody = ({
   <>
     <ViewTabs t={t} language={language} current={data.view} />
     <RecalculationNotice t={t} awaiting={register.dashboard?.awaitingRecalculation} action={null} />
-    {data.view === 'overview' || data.view === 'setup' ? null : (
+    {data.view === 'overview' || data.view === 'setup' || data.view === 'devices' ? null : (
       <SummaryTiles t={t} language={language} dashboard={register.dashboard} today={today} />
     )}
     <OneView {...{ t, language, data, register, jobs, date, today, rights, profile }} />

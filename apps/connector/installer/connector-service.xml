@@ -1,0 +1,23 @@
+<!--
+  The Windows service around the connector (WinSW 2.12.0, renamed MunaxaAttendanceConnectorService.exe).
+  It starts with Windows, before anyone signs in, and is started again if it stops.
+-->
+<service>
+  <id>MunaxaAttendanceConnector</id>
+  <name>Munaxa Attendance Connector</name>
+  <description>Sends fingerprint punches from this computer to Munaxa Work. Settings: http://localhost:8765</description>
+  <executable>%BASE%\MunaxaAttendanceConnector.exe</executable>
+  <arguments>run</arguments>
+  <startmode>Automatic</startmode>
+  <delayedAutoStart>true</delayedAutoStart>
+  <onfailure action="restart" delay="10 sec"/>
+  <onfailure action="restart" delay="30 sec"/>
+  <onfailure action="restart" delay="2 min"/>
+  <resetfailure>1 hour</resetfailure>
+  <stoptimeout>15 sec</stoptimeout>
+  <logpath>%ProgramData%\Munaxa\Attendance Connector\logs</logpath>
+  <log mode="roll-by-size">
+    <sizeThreshold>2048</sizeThreshold>
+    <keepFiles>5</keepFiles>
+  </log>
+</service>
