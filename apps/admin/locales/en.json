@@ -991,7 +991,12 @@
       "leaveTypeDeleted": "Leave type deleted.",
       "claimTypeDeleted": "Claim type deleted.",
       "claimTypeBack": "Claim type brought back.",
-      "signInRule": "The sign-in rule has been saved."
+      "signInRule": "The sign-in rule has been saved.",
+      "connectionKeyMade": "Connection key made.",
+      "connectionKeyRevoked": "Key revoked. Its connector can no longer send punches.",
+      "deviceNumbersSaved": "Device number setting saved.",
+      "deviceNumberSaved": "Device number saved.",
+      "deviceNumberCleared": "This person now uses their employee number on the device."
     },
     "unit": {
       "day": {
@@ -1205,7 +1210,8 @@
         "days": "Days",
         "corrections": "Corrections",
         "setup": "Shifts and rota",
-        "overtime": "Overtime and work from home"
+        "overtime": "Overtime and work from home",
+        "devices": "Fingerprint devices"
       },
       "awaiting": "{count} days changed after they were calculated and need recalculating.",
       "recalculate": "Recalculate now",
@@ -3851,7 +3857,9 @@
       "logoTitle": "Remove the company logo?",
       "logoMessage": "Payslips will print without a logo until you upload a new one.",
       "timeLimitTitle": "Remove the time limit?",
-      "timeLimitMessage": "Steps of this flow will have no time limit and will not be marked late."
+      "timeLimitMessage": "Steps of this flow will have no time limit and will not be marked late.",
+      "connectionKeyTitle": "Revoke this connection key?",
+      "connectionKeyMessage": "The connector using it stops sending punches at once. Punches already sent stay. Make a new key to connect it again."
     },
     "signIn": {
       "title": "Sign-in and passkeys",
@@ -3883,6 +3891,46 @@
       "save": "Save",
       "own": "Your own passkeys",
       "ownLink": "Manage my passkeys"
+    },
+    "fingerprint": {
+      "keys": "Connection keys",
+      "keysLead": "One key per site. The Munaxa Attendance Connector on that site's computer uses it to send fingerprint punches.",
+      "noKeys": "No connection keys yet. Make one for each site with a fingerprint device.",
+      "site": "Site",
+      "key": "Key",
+      "connector": "Connector",
+      "waiting": "Punches waiting",
+      "made": "Made",
+      "version": "Version",
+      "working": "Working",
+      "neverSeen": "Not connected yet",
+      "notSeenSince": "Not seen since {when}",
+      "revoked": "Revoked",
+      "revoke": "Revoke",
+      "newKey": "New key",
+      "newKeyLead": "Name the site, then copy the key into the connector's Munaxa connection page. The key is shown only once.",
+      "newKeySubmit": "Make key",
+      "workSite": "Work site (optional)",
+      "workSiteHint": "Only to link the key to one of your clock-in sites.",
+      "keyOnce": "Copy this key now and paste it into the connector. It is shown only once; Munaxa Work keeps no copy.",
+      "unmatched": "Device numbers that match nobody",
+      "unmatchedLead": "Their punches wait on the connector's computer for 30 days and are sent as soon as the number matches. Change the number on the device to the employee number, or set the person's own device number below.",
+      "noUnmatched": "Every device number matches an employee.",
+      "deviceNumber": "Device number",
+      "nameOnDevice": "Name on the device",
+      "punchesWaiting": "Punches waiting",
+      "lastSeen": "Last seen",
+      "numbers": "Device numbers",
+      "numbersLead": "Each person's number on the fingerprint device is their employee number without letters and dashes. Example: EMP-2023-000004 is 2023000004 on the device.",
+      "ownNumbers": "Our devices already use other numbers for some people",
+      "ownNumbersHint": "Turn this on only if people are already enrolled on the device under other numbers. You can then set those people's device numbers here. Some older devices accept at most 9 digits.",
+      "save": "Save",
+      "ownList": "People with their own device number",
+      "noOwn": "Nobody has their own device number. Everybody uses their employee number.",
+      "person": "Person",
+      "useEmployeeNumber": "Use employee number",
+      "setNumber": "Set a device number",
+      "setNumberLead": "For a person enrolled on the device under a number other than their employee number."
     }
   },
   "identity": {

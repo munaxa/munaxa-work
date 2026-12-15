@@ -6334,6 +6334,87 @@ model AttendanceMissedPunchAlert {
   @@map("attendance_missed_punch_alert")
 }
 
+/// A connection key for the fingerprint connector, one per site (15 Dec 2026). The secret's
+/// SHA-256 digest and its last four characters only; the key itself is shown once.
+model AttendanceConnectorKey {
+  id                String    @id @default(dbgenerated("app_uuid_v7()")) @db.Uuid
+  tenant_id         String    @db.Uuid
+  name              String    @db.VarChar(120)
+  work_site_id      String?   @db.Uuid
+  secret_digest     String    @db.VarChar(64)
+  key_hint          String    @db.VarChar(8)
+  revoked_at        DateTime? @db.Timestamptz(6)
+  revoked_by        String?   @db.VarChar(255)
+  last_seen_at      DateTime? @db.Timestamptz(6)
+  last_seen_version String?   @db.VarChar(32)
+  last_seen_summary Json      @default("{}")
+  created_at        DateTime  @db.Timestamptz(6)
+  created_by        String    @db.VarChar(255)
+  updated_at        DateTime  @db.Timestamptz(6)
+  updated_by        String    @db.VarChar(255)
+  deleted_at        DateTime? @db.Timestamptz(6)
+  deleted_by        String?   @db.VarChar(255)
+  version           Int
+
+  @@map("attendance_connector_key")
+}
+
+/// A person's own number on the fingerprint device, when it is not the employee number's digits.
+model AttendanceDeviceNumber {
+  id            String    @id @default(dbgenerated("app_uuid_v7()")) @db.Uuid
+  tenant_id     String    @db.Uuid
+  employment_id String    @db.Uuid
+  device_number String    @db.VarChar(20)
+  created_at    DateTime  @db.Timestamptz(6)
+  created_by    String    @db.VarChar(255)
+  updated_at    DateTime  @db.Timestamptz(6)
+  updated_by    String    @db.VarChar(255)
+  deleted_at    DateTime? @db.Timestamptz(6)
+  deleted_by    String?   @db.VarChar(255)
+  version       Int
+
+  @@map("attendance_device_number")
+}
+
+/// Whether a company's fingerprint devices use their own numbers (one row per company).
+model AttendanceDeviceSetting {
+  id          String    @id @default(dbgenerated("app_uuid_v7()")) @db.Uuid
+  tenant_id   String    @db.Uuid
+  own_numbers Boolean
+  created_at  DateTime  @db.Timestamptz(6)
+  created_by  String    @db.VarChar(255)
+  updated_at  DateTime  @db.Timestamptz(6)
+  updated_by  String    @db.VarChar(255)
+  deleted_at  DateTime? @db.Timestamptz(6)
+  deleted_by  String?   @db.VarChar(255)
+  version     Int
+
+  @@unique([tenant_id], map: "attendance_device_setting_tenant_key")
+  @@map("attendance_device_setting")
+}
+
+/// A device number that matched no employee, per connection key. Numbers and counts only.
+model AttendanceDeviceUnmatched {
+  id               String    @id @default(dbgenerated("app_uuid_v7()")) @db.Uuid
+  tenant_id        String    @db.Uuid
+  connector_key_id String    @db.Uuid
+  device_number    String    @db.VarChar(20)
+  name_on_device   String?   @db.VarChar(120)
+  first_seen_at    DateTime  @db.Timestamptz(6)
+  last_seen_at     DateTime  @db.Timestamptz(6)
+  punches          Int
+  created_at       DateTime  @db.Timestamptz(6)
+  created_by       String    @db.VarChar(255)
+  updated_at       DateTime  @db.Timestamptz(6)
+  updated_by       String    @db.VarChar(255)
+  deleted_at       DateTime? @db.Timestamptz(6)
+  deleted_by       String?   @db.VarChar(255)
+  version          Int
+
+  @@unique([tenant_id, connector_key_id, device_number], map: "attendance_device_unmatched_number_key")
+  @@map("attendance_device_unmatched")
+}
+
 /// Loans and salary advances HR recorded (8 Dec 2026). Terms only; repayments are payroll lines.
 model Loan {
   id                String    @id @default(dbgenerated("app_uuid_v7()")) @db.Uuid

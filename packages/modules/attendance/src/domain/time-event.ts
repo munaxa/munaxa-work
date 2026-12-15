@@ -83,6 +83,13 @@ export interface RecordTimeEvent {
    * taken at its own time (audit C-1). Absent: the policy default, seven days.
    */
   readonly offlineBacklogHours?: number;
+  /**
+   * A reading a keyed fingerprint reader stored and the connector sent later (owner, 15 Dec 2026:
+   * a registered, keyed device is trusted for when the finger was read). Only the fingerprint
+   * connector's service sets it, and only with source `device`; its backlog is at least
+   * {@link KEYED_DEVICE_BACKLOG_HOURS}, so a connector that was off for weeks still sends true times.
+   */
+  readonly keyedDevice?: boolean;
   readonly supersedesEventId?: string;
   readonly location?: PunchLocation;
   readonly workSiteId?: string;
@@ -177,8 +184,15 @@ export const selfReportedLate = (
   SELF_REPORTED.includes(event.source) &&
   Math.abs(event.clockSkewSeconds) > toleranceSeconds;
 
+/** Sixty-two days: the connector keeps unsent readings for thirty, and may be sent back a month. */
+export const KEYED_DEVICE_BACKLOG_HOURS = 62 * 24;
+
 const backlogHoursOf = (request: RecordTimeEvent): number => {
   const policy = request.offlineBacklogHours ?? DEFAULT_BACKLOG_HOURS;
+
+  if (request.keyedDevice === true && request.source === 'device') {
+    return Math.max(policy, KEYED_DEVICE_BACKLOG_HOURS);
+  }
 
   return SELF_REPORTED.includes(request.source)
     ? Math.min(policy, SELF_REPORTED_BACKLOG_HOURS)

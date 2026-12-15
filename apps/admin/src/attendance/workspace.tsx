@@ -25,6 +25,8 @@ export const VIEWS = [
   'corrections',
   'setup',
   'overtime',
+  // Fingerprint devices: connection keys for the connector (15 Dec 2026).
+  'devices',
 ] as const;
 export type View = (typeof VIEWS)[number];
 

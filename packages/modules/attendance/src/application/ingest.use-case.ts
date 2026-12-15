@@ -56,6 +56,8 @@ export interface RecordEventCommand extends Command {
   /** What the client says. Defaults to now; never trusted beyond the policy's tolerance. */
   readonly reportedAt?: Date;
   readonly capturedOffline?: boolean;
+  /** Set only by the fingerprint connector's service, with source `device` (15 Dec 2026). */
+  readonly keyedDevice?: boolean;
   readonly location?: PunchLocation;
   readonly workSiteId?: string;
   readonly note?: string;
@@ -275,6 +277,7 @@ const optional = (
     | 'sourceReference'
     | 'deviceReference'
     | 'capturedOffline'
+    | 'keyedDevice'
     | 'location'
     | 'workSiteId'
     | 'note'
@@ -286,6 +289,7 @@ const optional = (
   ...(command.sourceReference === undefined ? {} : { sourceReference: command.sourceReference }),
   ...(command.deviceReference === undefined ? {} : { deviceReference: command.deviceReference }),
   ...(command.capturedOffline === undefined ? {} : { capturedOffline: command.capturedOffline }),
+  ...(command.keyedDevice === true && command.source === 'device' ? { keyedDevice: true } : {}),
   ...(command.location === undefined ? {} : { location: command.location }),
   ...(command.workSiteId === undefined ? {} : { workSiteId: command.workSiteId }),
   ...(command.note === undefined ? {} : { note: command.note }),
