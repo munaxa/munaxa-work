@@ -165,6 +165,9 @@ class FakeBackend {
   /// Days before today with a punch missing, as `/me/attendance` lists them (owner, 9 Dec 2026).
   final List<Map<String, Object?>> missedPunches = [];
 
+  /// Days before today on My attendance, as `/me/attendance` lists them; none unless a test adds them.
+  final List<Map<String, Object?>> earlierDays = [];
+
   /// Requests to HR to fix a missed punch, as the app sent them (owner, 10 Dec 2026).
   final List<Map<String, Object?>> fixRequests = [];
 
@@ -704,6 +707,7 @@ class FakeBackend {
       'today': today,
       'zone': 'Asia/Amman',
       'days': [
+        ...earlierDays,
         {
           'attendanceDate': today,
           'dayKind': 'working',

@@ -87,7 +87,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     final byDate = {for (final d in data.days) d.date: d};
     final worked = data.days.fold<int>(0, (sum, d) => sum + d.workedMinutes);
     final late = data.days.where(_isLate).length;
-    final missing = data.days.where((d) => _isMissing(d, data.today)).length;
+    final missing = data.days.where((d) => _isMissing(d, data)).length;
     return [
       CardBox(
         child: Row(
@@ -149,8 +149,18 @@ bool _isLate(AttendanceDay d) {
   return !d.restDay && start != null && first != null && first.isAfter(start.add(const Duration(minutes: 1)));
 }
 
-bool _isMissing(AttendanceDay d, String today) =>
-    d.date.compareTo(today) < 0 && !d.restDay && (d.firstIn == null) != (d.lastOut == null);
+/// A day before today with a punch missing: one side absent, a clock-out not after the clock-in,
+/// or a missed punch the server still lists for HR (owner test, 15 Dec 2026: a clock-out then a
+/// clock-in never closed has both times but is not a finished day).
+bool _isMissing(AttendanceDay d, MyAttendance data) =>
+    d.date.compareTo(data.today) < 0 &&
+    !d.restDay &&
+    ((d.firstIn == null) != (d.lastOut == null) ||
+        !_closed(d) && d.firstIn != null ||
+        data.missedPunches.any((m) => m.date == d.date));
+
+/// A start with its stop after it: the only day that shows a duration (owner, 15 Dec 2026).
+bool _closed(AttendanceDay d) => d.firstIn != null && d.lastOut != null && d.lastOut!.isAfter(d.firstIn!);
 
 class _Figure extends StatelessWidget {
   const _Figure({required this.label, required this.value});
@@ -210,12 +220,12 @@ class _DayRow extends StatelessWidget {
       _ when d.firstIn == null && !isToday => (s.noTimes, Pill(s.dayAbsent, tone: PillTone.danger)),
       _ when d.firstIn == null => (s.noTimes, Pill(s.notClockedIn)),
       _ => (
-        d.lastOut == null
-            ? '${f.time(d.firstIn!)} – …'
-            : '${f.time(d.firstIn!)} – ${f.time(d.lastOut!)} · ${f.duration(d.workedMinutes)}',
-        _isLate(d)
-            ? Pill(s.late, tone: PillTone.wait)
-            : (_isMissing(d, today) ? Pill(s.missingTimes, tone: PillTone.wait) : Pill(s.dayOnTime, tone: PillTone.ok)),
+        _closed(d) && !_isMissing(d, punchesToday)
+            ? '${f.time(d.firstIn!)} – ${f.time(d.lastOut!)} · ${f.duration(d.workedMinutes)}'
+            : '${f.time(d.firstIn!)} – …',
+        _isMissing(d, punchesToday)
+            ? Pill(s.missingTimes, tone: PillTone.wait)
+            : (_isLate(d) ? Pill(s.late, tone: PillTone.wait) : Pill(s.dayOnTime, tone: PillTone.ok)),
       ),
     };
     return Padding(
