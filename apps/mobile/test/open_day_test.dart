@@ -4,6 +4,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:munaxa_work/src/ui/munaxa_work_app.dart';
 
 import 'fake_backend.dart';
+import 'tab_helper.dart';
 
 /// My attendance shows a duration only for a start with its stop (owner, 15 Dec 2026). A day with
 /// a clock-out and then a clock-in never closed has both times, but is a missed punch, not 0 min.
@@ -47,7 +48,7 @@ void main() {
     await tester.runAsync(app.start);
     await settle(tester);
 
-    await tester.tap(find.byType(NavigationDestination).at(0));
+    await tester.tap(tabButton(0));
     await settle(tester);
     await tester.ensureVisible(find.text(app.s.myAttendance));
     await settle(tester);

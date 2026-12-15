@@ -6,6 +6,7 @@ import 'package:munaxa_work/src/ui/munaxa_work_app.dart';
 import 'package:munaxa_work/src/ui/screens/leave_detail_sheet.dart';
 
 import 'fake_backend.dart';
+import 'tab_helper.dart';
 
 /// Owner test, 5 Dec 2026: tapping her own leave shows who approves it, in order, and where each
 /// step stands, with a cancel button below while it waits.
@@ -31,7 +32,7 @@ void main() {
     await tester.pumpWidget(MunaxaWorkApp(app: app));
     await tester.runAsync(app.start);
     await settle(tester);
-    await tester.tap(find.byType(NavigationDestination).at(1));
+    await tester.tap(tabButton(1));
     await settle(tester);
     return backend;
   }

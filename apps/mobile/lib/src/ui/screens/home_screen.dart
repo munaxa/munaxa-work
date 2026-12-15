@@ -9,12 +9,12 @@ import '../../app/app_state.dart';
 import '../../app/location.dart';
 import '../../app/punch_sender.dart';
 import '../../theme/theme.dart';
-import '../widgets/brand.dart';
 import '../widgets/clock_map.dart';
 import '../widgets/common.dart';
 import '../widgets/leave_widgets.dart';
 import '../widgets/punch_choices.dart';
 import '../widgets/request_timeline.dart';
+import '../widgets/time_card.dart';
 import '../widgets/waiting_bell.dart';
 import 'fix_request_sheet.dart';
 import 'missed_punches_screen.dart';
@@ -22,6 +22,7 @@ import 'ask_leave_sheet.dart';
 import 'announcements_screen.dart';
 import 'ask_letter_sheet.dart';
 import 'attendance_screen.dart';
+import 'me_screen.dart';
 import 'my_requests_screen.dart';
 import 'team_screen.dart';
 
@@ -121,6 +122,15 @@ class _HomeScreenState extends State<HomeScreen> {
   /// A position this recent is sent as it is; an older one is read again at the punch.
   static const _fresh = Duration(minutes: 2);
 
+  /// The punch picked under •••, for as long as the likely punch stays the same.
+  PunchChoice? _chosen;
+  String? _chosenFor;
+
+  /// Once the time card has scrolled away, a small clock bar with the punch stays at the top.
+  final _scroll = ScrollController();
+  bool _compact = false;
+  final _cardKey = GlobalKey();
+
   @override
   void initState() {
     super.initState();
@@ -129,6 +139,13 @@ class _HomeScreenState extends State<HomeScreen> {
     _freshness = AppScope.read(context).freshness..addListener(_reload);
     _reload();
     _locate(ask: false);
+    // The bar comes in only once the big punch button has gone under the top of the screen.
+    _scroll.addListener(() {
+      final card = _cardKey.currentContext?.size?.height;
+      final from = card == null ? double.infinity : card - 60 - MediaQuery.paddingOf(context).top;
+      final compact = _scroll.hasClients && _scroll.offset > from;
+      if (compact != _compact) setState(() => _compact = compact);
+    });
     // The clock and the shift lines move on while the screen is open.
     _tick = Timer.periodic(const Duration(minutes: 1), (_) {
       if (mounted) setState(() {});
@@ -139,6 +156,7 @@ class _HomeScreenState extends State<HomeScreen> {
   void dispose() {
     _freshness.removeListener(_reload);
     _tick?.cancel();
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -175,68 +193,150 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
     final data = _data;
-    final page = RefreshIndicator(
-      color: Palette.brand,
+    final attendance = data?.attendance;
+    // Where the person is now: the last punch the server recorded (no punch waits on the phone).
+    // A clock-in forgotten on an earlier day is not where the person is now (owner test, 15 Dec
+    // 2026): the next punch is then a clock-in, never a clock-out for that day.
+    final last = attendance?.lastPunchNow;
+    final suggested = suggestedPunch(last?.kind, last?.purpose);
+    // After a punch the likely next one changes: the button follows it again.
+    if (_chosenFor != suggested.id) {
+      _chosenFor = suggested.id;
+      _chosen = null;
+    }
+    final chosen = _chosen ?? suggested;
+    final canPunch = attendance != null && attendance.linked;
+    final page = MunaxaRefresh(
       onRefresh: () async {
         await Future.wait([_reload(), _locate(ask: false)]);
       },
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: EdgeInsets.zero,
+      child: SingleChildScrollView(
+        controller: _scroll,
+        physics: MunaxaRefresh.pullPhysics,
+        // The time card and the panel are one column: everything is built at once, so a card
+        // below a tall time card (large text) is there to scroll to.
+        child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _Band(app: app, onOpenTeam: () => widget.openTab('team')),
+          HeroBackdrop(
+            key: _cardKey,
+            watermarkTop: 70,
+            // Never translated (owner, 1 Dec 2026).
+            brandLabel: 'Munaxa Work',
+            child: _TimeCard(
+              data: data,
+              chosen: chosen,
+              punching: _punching,
+              onPunch: _punch,
+              onChoose: (choice) => setState(() => _chosen = choice),
+              onRetry: _reload,
+              access: _access,
+              onOpenTeam: () => widget.openTab('team'),
+              onLocationSettings: () async {
+                await app.location.openSettings();
+              },
+            ),
+          ),
+          // The panel is pulled up over the bottom of the burgundy top.
           Transform.translate(
-            offset: const Offset(0, -72),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+            offset: const Offset(0, -2),
+            child: HeroPanel(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  _ClockCard(
-                    data: data,
-                    punching: _punching,
-                    onPunch: _punch,
-                    onRetry: _reload,
-                    here: _here,
-                    access: _access,
-                    place: _place,
-                    onPlace: (place) {
-                      if (mounted && place != _place) setState(() => _place = place);
-                    },
-                    onLocationSettings: () async {
-                      await app.location.openSettings();
-                    },
-                  ),
+                  if (data == null) const Skeleton(blocks: [96, 64, 64]),
+                  if (data != null) ...[
+                    // Each kind in its own section, cards of one size (owner, 8 Dec 2026).
+                    // No pay card on Home (owner, 13 Dec 2026): pay lives in its own tab.
+                    _sectionTitle(app, app.s.myLeaveDays, first: true),
+                    _leaveCards(app, data),
+                  ],
                   // A missed punch the morning after (owner, 9 Dec 2026), until HR fixes it.
-                  if (data != null && (data.attendance?.missedPunches.isNotEmpty ?? false))
-                    _MissedPunchCard(mine: data.attendance!, onChanged: _reload),
+                  if (data != null && (attendance?.missedPunches.isNotEmpty ?? false))
+                    _MissedPunchCard(mine: attendance!, onChanged: _reload),
                   // A stand-in is told whom they approve for, and until when (owner, 13 Dec 2026).
                   for (final cover in app.me?.standingInFor ?? const <StandingInFor>[])
                     _StandInCard(cover: cover, onOpen: () => widget.openTab('team')),
                   // Announcements keep their own card (owner, 9 Dec 2026: read ones are never lost).
                   if (data != null) AnnouncementHomeCard(announcements: data.announcements, onChanged: _reload),
-                  // Each kind in its own section, cards of one size (owner, 8 Dec 2026: design approved).
+                  // Where the phone is, on Munaxa's map, with the work site's name.
+                  if (canPunch) ...[
+                    const SizedBox(height: 14),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(18),
+                      child: _MapStrip(
+                        here: _here,
+                        access: _access,
+                        place: _place,
+                        onPlace: (place) {
+                          if (mounted && place != _place) setState(() => _place = place);
+                        },
+                      ),
+                    ),
+                  ],
                   if (data != null) ...[
-                    // No pay card on Home (owner, 13 Dec 2026): pay lives in its own tab.
-                    _sectionTitle(app, app.s.myLeaveDays),
-                    _leaveCards(app, data),
                     _sectionTitle(app, app.s.quickActions),
                     _tiles(app, data),
                     const SizedBox(height: 14),
                     _requestsCard(app, data),
                   ],
+                  const SizedBox(height: 18),
+                  Center(
+                    child: Text(
+                      app.s.version(appVersion, app.config.environmentLabel),
+                      style: app.type.tiny(),
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                  // Room for the glass tab bar that floats over the end of the list.
+                  SizedBox(height: MediaQuery.paddingOf(context).bottom + 24),
                 ],
               ),
             ),
           ),
         ],
+        ),
       ),
     );
-    return page;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: ColoredBox(
+        color: Palette.page,
+        child: Stack(
+          children: [
+            // Burgundy behind the top, so pulling down shows the time card's colour, not a gap.
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              height: 360,
+              child: DecoratedBox(decoration: BoxDecoration(gradient: Palette.heroGradient)),
+            ),
+            page,
+            if (_compact && canPunch)
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                child: _CompactClock(
+                  chosen: chosen,
+                  punching: _punching,
+                  onPunch: _punch,
+                  onTop: () => _scroll.animateTo(
+                    0,
+                    duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 350),
+                    curve: Curves.easeOutCubic,
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
   }
 
-  Widget _sectionTitle(AppState app, String title) => Padding(
-    padding: const EdgeInsetsDirectional.only(top: 18, bottom: 8, start: 2),
+  Widget _sectionTitle(AppState app, String title, {bool first = false}) => Padding(
+    padding: EdgeInsetsDirectional.only(top: first ? 4 : 18, bottom: 8, start: 2),
     child: Semantics(header: true, child: Text(title, style: app.type.heading())),
   );
 
@@ -298,9 +398,20 @@ class _HomeScreenState extends State<HomeScreen> {
           icon: Icons.event_outlined,
           title: s.askForLeave,
           detail: _mainBalance(app, data),
+          ask: true,
           onTap: () => _ask(data),
         ),
       ),
+      if (data.canAskForLetter)
+        OnlineOnly(
+          child: _Tile(
+            icon: Icons.description_outlined,
+            title: s.askForLetter,
+            detail: waitingLetters == 0 ? s.lettersHint : s.lettersInProgress(waitingLetters),
+            ask: true,
+            onTap: () => _askLetter(letters!),
+          ),
+        ),
       _Tile(
         icon: Icons.schedule_outlined,
         title: s.myAttendance,
@@ -315,15 +426,6 @@ class _HomeScreenState extends State<HomeScreen> {
             : s.latestPayslip(app.formats.month(data.latestPayslip!.periodStart).split(' ').first),
         onTap: () => widget.openTab('pay'),
       ),
-      if (data.canAskForLetter)
-        OnlineOnly(
-          child: _Tile(
-            icon: Icons.description_outlined,
-            title: s.askForLetter,
-            detail: waitingLetters == 0 ? s.lettersHint : s.lettersInProgress(waitingLetters),
-            onTap: () => _askLetter(letters!),
-          ),
-        ),
       _Tile(
         icon: Icons.campaign_outlined,
         title: s.allAnnouncements,
@@ -341,6 +443,7 @@ class _HomeScreenState extends State<HomeScreen> {
           title: s.approvals,
           detail: data.waitingForMe == 0 ? s.nothingWaiting : s.waitingForYou(data.waitingForMe),
           highlight: data.waitingForMe > 0,
+          count: data.waitingForMe > 0 ? '${data.waitingForMe}' : null,
           onTap: () => widget.openTab('team'),
         ),
     ];
@@ -439,71 +542,29 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
-class _Band extends StatelessWidget {
-  const _Band({required this.app, required this.onOpenTeam});
-
-  final AppState app;
-  final VoidCallback onOpenTeam;
-
-  @override
-  Widget build(BuildContext context) {
-    final type = app.type;
-    final company = app.profile?.organizationName.inLanguage(app.language);
-    final name = app.profile?.displayName.inLanguage(app.language) ?? '';
-    final today = app.formats.longDay(DateTime.now());
-    return Container(
-      color: Palette.band,
-      padding: EdgeInsets.fromLTRB(20, MediaQuery.paddingOf(context).top + 16, 20, 92),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const Expanded(child: MunaxaWorkLogo(height: 26)),
-              // For everyone (owner, 9 Dec 2026): announcements and missed punches; for a manager
-              // what waits for their answer too.
-              WaitingBell(onOpenTeam: onOpenTeam),
-              const SizedBox(width: 10),
-              if (name.isNotEmpty) OwnAvatar(name),
-            ],
-          ),
-          const SizedBox(height: 18),
-          Text(company == null ? today : '$today · $company', style: type.small(color: Palette.onBandMuted)),
-          const SizedBox(height: 6),
-          Semantics(
-            header: true,
-            child: Text(
-              app.firstName.isEmpty ? app.s.helloNoName : app.s.hello(app.firstName),
-              style: type.display(color: Palette.onBand),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ClockCard extends StatelessWidget {
-  const _ClockCard({
+/// The time card (owner, 16 Dec 2026: option B): the day, the bell and my picture, a greeting,
+/// the time now in big figures, today's shift as a line with a dot for now, and the punch.
+class _TimeCard extends StatelessWidget {
+  const _TimeCard({
     required this.data,
+    required this.chosen,
     required this.punching,
     required this.onPunch,
+    required this.onChoose,
     required this.onRetry,
-    required this.here,
     required this.access,
-    required this.place,
-    required this.onPlace,
+    required this.onOpenTeam,
     required this.onLocationSettings,
   });
 
   final HomeData? data;
+  final PunchChoice chosen;
   final bool punching;
   final void Function(PunchChoice choice) onPunch;
+  final ValueChanged<PunchChoice> onChoose;
   final VoidCallback onRetry;
-  final PunchLocation? here;
   final LocationAccess? access;
-  final String? place;
-  final ValueChanged<String?> onPlace;
+  final VoidCallback onOpenTeam;
   final VoidCallback onLocationSettings;
 
   @override
@@ -512,95 +573,249 @@ class _ClockCard extends StatelessWidget {
     final s = app.s;
     final type = app.type;
     final f = app.formats;
+    final company = app.profile?.organizationName.inLanguage(app.language);
+    final today = f.longDay(DateTime.now());
     final attendance = data?.attendance;
-    if (data == null) {
-      return const Skeleton(blocks: [300]);
-    }
-    if (attendance == null) {
-      return CardBox(
-        radius: 18,
-        shadow: true,
-        child: StatusPanel(message: problemText(app, data!.attendanceProblem!), onRetry: onRetry),
-      );
-    }
-    if (!attendance.linked) {
-      return CardBox(radius: 18, shadow: true, child: Text(s.notLinked, style: type.body()));
-    }
-    final today = attendance.todayRecord;
-    // Where the person is now: the last punch the server recorded (no punch waits on the phone).
-    // A clock-in forgotten on an earlier day is not where the person is now (owner test, 15 Dec 2026):
-    // the next punch is then a clock-in, never a clock-out for that day.
-    final last = attendance.lastPunchNow;
-    final suggested = suggestedPunch(last?.kind, last?.purpose);
-    final worked = attendance.workedTodayMinutes;
-    final start = today?.expectedStart;
-    final end = today?.expectedEnd;
-    return CardBox(
-      radius: 18,
-      shadow: true,
-      padding: EdgeInsets.zero,
+    return Padding(
+      padding: EdgeInsets.fromLTRB(20, MediaQuery.paddingOf(context).top + 10, 20, 30),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _MapStrip(here: here, access: access, place: place, onPlace: onPlace),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(18, 14, 18, 18),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // The clock centred under the map, without the "In since" pill (owner test, 14 Dec 2026).
-                const Center(child: _LiveClock()),
-                const SizedBox(height: 2),
-                Text(
-                  start != null && end != null
-                      ? '${s.todaysShift}: ${s.shiftTimes(f.time(start), f.time(end))}'
-                      : s.noShiftToday,
-                  textAlign: TextAlign.center,
-                  style: type.small(),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  company == null ? today : '$today · $company',
+                  style: type.small(color: Palette.onBandMuted, weight: FontWeight.w600),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                 ),
-                const SizedBox(height: 14),
-                PunchPicker(suggested: suggested, punching: punching, onPunch: onPunch),
-                const SizedBox(height: 12),
-                _Line(icon: Icons.schedule, text: s.workedSoFar(f.duration(worked))),
-                const SizedBox(height: 6),
-                _locationLine(app),
-              ],
+              ),
+              // For everyone (owner, 9 Dec 2026): announcements and missed punches; for a manager
+              // what waits for their answer too.
+              WaitingBell(onOpenTeam: onOpenTeam),
+              const SizedBox(width: 8),
+              const MeButton(),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Semantics(
+            header: true,
+            child: Text(
+              app.firstName.isEmpty ? s.helloNoName : s.hello(app.firstName),
+              style: type.title(color: Palette.onBand),
             ),
           ),
+          const SizedBox(height: 4),
+          if (data == null)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 40),
+              child: Center(child: CircularProgressIndicator(color: Palette.onBand.withValues(alpha: 0.7))),
+            )
+          else if (attendance == null)
+            _problem(app, problemText(app, data!.attendanceProblem!))
+          else if (!attendance.linked)
+            _problem(app, s.notLinked, retry: false)
+          else
+            ..._clock(app, attendance),
         ],
       ),
     );
   }
 
+  Widget _problem(AppState app, String message, {bool retry = true}) => Padding(
+    padding: const EdgeInsets.only(top: 18),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(message, style: app.type.body(color: Palette.onBand)),
+        if (retry) ...[
+          const SizedBox(height: 12),
+          HeroPill(app.s.tryAgain, onTap: onRetry),
+        ],
+      ],
+    ),
+  );
+
+  List<Widget> _clock(AppState app, MyAttendance attendance) {
+    final s = app.s;
+    final f = app.formats;
+    final todayRecord = attendance.todayRecord;
+    final start = todayRecord?.expectedStart;
+    final end = todayRecord?.expectedEnd;
+    return [
+      Text(s.workedSoFar(f.duration(attendance.workedTodayMinutes)), style: app.type.small(color: Palette.onBandMuted)),
+      const SizedBox(height: 10),
+      const _LiveClock(size: 64, color: Colors.white),
+      const SizedBox(height: 12),
+      Text(
+        start != null && end != null ? '${s.todaysShift}: ${s.shiftTimes(f.time(start), f.time(end))}' : s.noShiftToday,
+        style: app.type.small(color: Palette.onBand, weight: FontWeight.w600),
+      ),
+      if (start != null && end != null) ...[const SizedBox(height: 8), _ShiftLine(start: start, end: end)],
+      const SizedBox(height: 20),
+      PunchPicker(chosen: chosen, punching: punching, onPunch: onPunch, onChoose: onChoose),
+      const SizedBox(height: 12),
+      _locationLine(app),
+    ];
+  }
+
   /// Says plainly what happens with the phone's location, and how to turn it on when it is off.
   Widget _locationLine(AppState app) {
     final s = app.s;
+    final color = Palette.onBandMuted;
     if (data?.attendance?.workFromHomeToday ?? false) {
-      return _Line(icon: Icons.home_work_outlined, text: s.workFromHomeToday);
+      return _Line(icon: Icons.home_work_outlined, text: s.workFromHomeToday, color: color);
     }
     final checked = data?.attendance?.locationRequired ?? false;
     final off = access == LocationAccess.serviceOff
         ? (checked ? s.locationNeededServiceOff : s.locationServiceOff)
         : (checked ? s.locationNeededOff : s.locationRefused);
     return switch (access) {
-      LocationAccess.granted => _Line(icon: Icons.my_location, text: checked ? s.locationChecked : s.locationSaved),
+      LocationAccess.granted => _Line(
+        icon: Icons.my_location,
+        text: checked ? s.locationChecked : s.locationSaved,
+        color: color,
+      ),
       LocationAccess.deniedForever || LocationAccess.serviceOff => _Line(
         icon: Icons.location_off_outlined,
         text: off,
+        color: color,
         action: access == LocationAccess.deniedForever ? s.openSettings : null,
         onAction: onLocationSettings,
       ),
-      _ => _Line(icon: Icons.location_on_outlined, text: s.locationWillAsk),
+      _ => _Line(icon: Icons.location_on_outlined, text: s.locationWillAsk, color: color),
     };
+  }
+}
+
+/// Today's shift as a line: the part already gone bright, a dot for now.
+class _ShiftLine extends StatelessWidget {
+  const _ShiftLine({required this.start, required this.end});
+
+  final DateTime start;
+  final DateTime end;
+
+  @override
+  Widget build(BuildContext context) {
+    final total = end.difference(start).inSeconds;
+    final gone = DateTime.now().difference(start).inSeconds;
+    final part = total <= 0 ? 0.0 : (gone / total).clamp(0.0, 1.0);
+    return ExcludeSemantics(
+      child: SizedBox(
+        height: 16,
+        child: LayoutBuilder(
+          builder: (context, box) {
+            final width = box.maxWidth;
+            return Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Positioned.fill(
+                  top: 5,
+                  bottom: 5,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: Palette.onBand.withValues(alpha: 0.18),
+                      borderRadius: BorderRadius.circular(3),
+                    ),
+                  ),
+                ),
+                PositionedDirectional(
+                  start: 0,
+                  top: 5,
+                  bottom: 5,
+                  width: width * part,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(color: Palette.onBand, borderRadius: BorderRadius.circular(3)),
+                  ),
+                ),
+                if (part > 0 && part < 1)
+                  PositionedDirectional(
+                    start: (width * part - 8).clamp(0.0, width - 16),
+                    top: 0,
+                    child: Container(
+                      width: 16,
+                      height: 16,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                        boxShadow: [BoxShadow(color: Colors.white.withValues(alpha: 0.5), blurRadius: 10)],
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+/// The small clock bar that stays at the top once the time card has scrolled away (owner,
+/// 16 Dec 2026). The punch here is the same one as on the big button; the time opens the card.
+class _CompactClock extends StatelessWidget {
+  const _CompactClock({required this.chosen, required this.punching, required this.onPunch, required this.onTop});
+
+  final PunchChoice chosen;
+  final bool punching;
+  final void Function(PunchChoice choice) onPunch;
+  final VoidCallback onTop;
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final s = app.s;
+    return Container(
+      decoration: BoxDecoration(
+        gradient: Palette.heroGradient,
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.25), blurRadius: 16, offset: const Offset(0, 4))],
+      ),
+      padding: EdgeInsets.fromLTRB(18, MediaQuery.paddingOf(context).top + 6, 12, 10),
+      child: Row(
+        children: [
+          Expanded(
+            child: InkWell(
+              onTap: onTop,
+              borderRadius: BorderRadius.circular(8),
+              child: const Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: _LiveClock(size: 26, color: Colors.white),
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Flexible(
+            flex: 2,
+            child: OnlineOnly(
+            child: FilledButton.icon(
+              key: const Key('punch-compact'),
+              onPressed: punching ? null : () => onPunch(chosen),
+              style: FilledButton.styleFrom(
+                backgroundColor: Colors.white,
+                foregroundColor: const Color(0xFF6E1E43),
+                minimumSize: const Size(0, 44),
+                shape: const StadiumBorder(),
+                textStyle: app.type.button().copyWith(fontWeight: FontWeight.w700),
+              ),
+              icon: Icon(chosen.icon, size: 20),
+              label: Text(chosen.label(s), maxLines: 1, overflow: TextOverflow.ellipsis),
+            ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
 
 /// A small icon and a short muted sentence, with an optional link after it.
 class _Line extends StatelessWidget {
-  const _Line({required this.icon, required this.text, this.action, this.onAction});
+  const _Line({required this.icon, required this.text, this.action, this.onAction, this.color});
 
   final IconData icon;
   final String text;
+  final Color? color;
   final String? action;
   final VoidCallback? onAction;
 
@@ -612,14 +827,14 @@ class _Line extends StatelessWidget {
       children: [
         Padding(
           padding: const EdgeInsets.only(top: 1),
-          child: Icon(icon, size: 14, color: Palette.muted),
+          child: Icon(icon, size: 14, color: color ?? Palette.muted),
         ),
         const SizedBox(width: 6),
         Expanded(
           child: Wrap(
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Text(text, style: type.tiny()),
+              Text(text, style: type.tiny(color: color)),
               if (action != null)
                 InkWell(
                   onTap: onAction,
@@ -627,7 +842,10 @@ class _Line extends StatelessWidget {
                     padding: const EdgeInsetsDirectional.only(start: 6),
                     child: Text(
                       action!,
-                      style: type.tiny(color: Palette.brandText, weight: FontWeight.w600),
+                      style: type.tiny(
+                        color: color == null ? Palette.brandText : Palette.onBand,
+                        weight: FontWeight.w600,
+                      ).copyWith(decoration: color == null ? null : TextDecoration.underline),
                     ),
                   ),
                 ),
@@ -641,7 +859,10 @@ class _Line extends StatelessWidget {
 
 /// The time now, to the second. Only this text redraws each second, never the map.
 class _LiveClock extends StatefulWidget {
-  const _LiveClock();
+  const _LiveClock({this.size = 30, this.color});
+
+  final double size;
+  final Color? color;
 
   @override
   State<_LiveClock> createState() => _LiveClockState();
@@ -671,10 +892,20 @@ class _LiveClockState extends State<_LiveClock> {
     return Semantics(
       label: app.s.timeNow(app.formats.time(_now)),
       excludeSemantics: true,
-      child: Text(
-        app.formats.clock(_now),
-        textDirection: TextDirection.ltr,
-        style: app.type.figure(size: 30).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: AlignmentDirectional.centerStart,
+        child: Text(
+          app.formats.clock(_now),
+          textDirection: TextDirection.ltr,
+          style: app.type
+              .figure(size: widget.size, color: widget.color)
+              .copyWith(
+                height: 1.05,
+                letterSpacing: widget.size > 40 ? -2 : 0,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+        ),
       ),
     );
   }
@@ -797,35 +1028,102 @@ class _StripCard extends StatelessWidget {
   }
 }
 
+/// A quick action card (owner, 16 Dec 2026): the ones that ask for something are burgundy with a +,
+/// the others are light with an arrow. Each opens the same screen as before.
 class _Tile extends StatelessWidget {
-  const _Tile({required this.icon, required this.title, required this.detail, this.onTap, this.highlight = false});
+  const _Tile({
+    required this.icon,
+    required this.title,
+    required this.detail,
+    this.onTap,
+    this.highlight = false,
+    this.ask = false,
+    this.count,
+  });
 
   final IconData icon;
   final String title;
   final String detail;
   final VoidCallback? onTap;
   final bool highlight;
+  final bool ask;
+
+  /// A red number at the top corner ("2 new", "3"); none when null.
+  final String? count;
 
   @override
   Widget build(BuildContext context) {
-    final type = AppScope.of(context).type;
-    return CardBox(
-      onTap: onTap,
-      padding: const EdgeInsets.all(14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, color: Palette.brand, size: 22),
-          const SizedBox(height: 6),
-          Text(title, style: type.strong()),
-          const SizedBox(height: 2),
-          Text(
-            detail,
-            style: highlight ? type.small(color: Palette.waitInk, weight: FontWeight.w600) : type.small(),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
+    final app = AppScope.of(context);
+    final type = app.type;
+    final ink = ask ? Palette.onBand : Palette.ink;
+    final corner = count != null
+        ? Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            decoration: BoxDecoration(color: Palette.count, borderRadius: BorderRadius.circular(12)),
+            child: Text(count!, style: type.tiny(color: Palette.onCount, weight: FontWeight.w700)),
+          )
+        : Container(
+            width: 26,
+            height: 26,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: ask ? Colors.white : Palette.hairline,
+            ),
+            child: Icon(
+              ask ? Icons.add_rounded : (app.s.isArabic ? Icons.chevron_left : Icons.chevron_right),
+              size: 18,
+              color: ask ? const Color(0xFF6E1E43) : Palette.muted,
+            ),
+          );
+    return Material(
+      color: ask ? null : Palette.card,
+      borderRadius: BorderRadius.circular(20),
+      clipBehavior: Clip.antiAlias,
+      child: Ink(
+        decoration: BoxDecoration(
+          gradient: ask ? Palette.heroGradient : null,
+          borderRadius: BorderRadius.circular(20),
+          border: ask ? null : Border.all(color: Palette.hairline),
+        ),
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: 38,
+                      height: 38,
+                      decoration: BoxDecoration(
+                        color: ask ? Colors.white.withValues(alpha: 0.16) : Palette.brandTint,
+                        borderRadius: BorderRadius.circular(11),
+                      ),
+                      child: Icon(icon, color: ask ? Palette.onBand : Palette.brand, size: 20),
+                    ),
+                    const Spacer(),
+                    ExcludeSemantics(child: corner),
+                  ],
+                ),
+                const Spacer(),
+                const SizedBox(height: 12),
+                Text(title, style: type.strong(color: ink)),
+                const SizedBox(height: 2),
+                Text(
+                  detail,
+                  style: highlight
+                      ? type.small(color: ask ? Palette.onBand : Palette.waitInk, weight: FontWeight.w600)
+                      : type.small(color: ask ? Palette.onBandMuted : null),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
           ),
-        ],
+        ),
       ),
     );
   }

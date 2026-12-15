@@ -6,6 +6,7 @@ import '../../api/work_api.dart';
 import '../../app/app_state.dart';
 import '../../theme/theme.dart';
 import '../widgets/common.dart';
+import '../widgets/time_card.dart';
 import '../widgets/leave_widgets.dart';
 import 'ask_leave_sheet.dart';
 import 'balance_sheet.dart';
@@ -63,6 +64,7 @@ class LeaveScreen extends StatelessWidget {
         return PlainPage(
           title: s.leaveTitle,
           onRefresh: reload,
+          hero: result is ApiOk<LeaveData> ? _hero(context, app, result.value, reload) : null,
           children: switch (result) {
             null => [const Skeleton()],
             ApiOk(:final value) => _content(context, app, value, reload),
@@ -70,6 +72,33 @@ class LeaveScreen extends StatelessWidget {
           },
         );
       },
+    );
+  }
+
+  /// The first balance in big figures and the one "New request" (owner, 13 Dec 2026: leave, hourly
+  /// leave, overtime, reimbursement), on the burgundy top (owner, 16 Dec 2026).
+  Widget _hero(BuildContext context, AppState app, LeaveData data, Future<void> Function() reload) {
+    final first = currentBalances(data.balances, civilDate(DateTime.now())).firstOrNull;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (first != null) ...[
+          HeroFigure(
+            label: leaveTypeName(app, data.types, first.leaveTypeId),
+            value: _hourly(data.types, first.leaveTypeId)
+                ? app.formats.hours(first.availableMinutes)
+                : app.formats.days(first.availableMinutes),
+          ),
+          const SizedBox(height: 18),
+        ],
+        OnlineOnly(
+          child: HeroButton(
+            label: app.s.newRequest,
+            icon: Icons.add_rounded,
+            onPressed: () => _newRequest(context, data, reload),
+          ),
+        ),
+      ],
     );
   }
 
@@ -130,15 +159,6 @@ class LeaveScreen extends StatelessWidget {
             );
           },
         ),
-      const SizedBox(height: 16),
-      // One "New request" (owner, 13 Dec 2026): leave, hourly leave, overtime, reimbursement.
-      OnlineOnly(
-        child: FilledButton.icon(
-          onPressed: () => _newRequest(context, data, reload),
-          icon: const Icon(Icons.add),
-          label: Text(s.newRequest),
-        ),
-      ),
       SectionTitle(s.myRequests),
       if (data.requests.isEmpty)
         CardBox(

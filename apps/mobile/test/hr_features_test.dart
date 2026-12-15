@@ -7,6 +7,7 @@ import 'package:munaxa_work/src/ui/widgets/clock_map.dart';
 
 import 'fake_backend.dart';
 import 'punch_helper.dart';
+import 'tab_helper.dart';
 
 /// Owner pick, 2 Dec 2026 (P1 items 1 to 6): balance and last pay cards, recent requests, the clock
 /// card on Munaxa's map with location evidence, my profile, letters, and my password and devices.
@@ -36,9 +37,10 @@ void main() {
   }
 
   Future<void> openFromMe(WidgetTester tester, String row) async {
-    await tester.tap(find.text('Me'));
+    await tester.tap(meButton);
     await settle(tester);
-    await tester.scrollUntilVisible(find.text(row), 200, scrollable: find.byType(Scrollable).first);
+    await tester.scrollUntilVisible(find.text(row), 200, scrollable: find.byType(Scrollable).last);
+    await showMiddle(tester, find.text(row));
     await tester.tap(find.text(row));
     await settle(tester);
   }
@@ -59,7 +61,7 @@ void main() {
       expect(find.text('Issued'), findsOneWidget);
       expect(find.text('Reference HR-2026-0412'), findsOneWidget);
       expect(find.text('Waiting'), findsOneWidget);
-      await tester.ensureVisible(find.text('See all'));
+      await showMiddle(tester, find.text('See all'));
       await tester.pump();
       await tester.tap(find.text('See all'));
       await settle(tester);
@@ -132,7 +134,7 @@ void main() {
 
     testWidgets('ask for a letter from Home', (tester) async {
       final backend = await pump(tester);
-      await tester.ensureVisible(find.text('Ask for a letter'));
+      await showMiddle(tester, find.text('Ask for a letter'));
       await tester.pump();
       await tester.tap(find.text('Ask for a letter'));
       await settle(tester);
@@ -169,7 +171,7 @@ void main() {
 
     testWidgets('my profile in Arabic', (tester) async {
       await pump(tester, null, 'ar');
-      await tester.tap(find.text('حسابي'));
+      await tester.tap(meButton);
       await settle(tester);
       await tester.scrollUntilVisible(find.text('ملفي الشخصي'), 200, scrollable: find.byType(Scrollable).first);
       await tester.tap(find.text('ملفي الشخصي'));
@@ -261,7 +263,7 @@ void main() {
     testWidgets('a company without letters or profile grants shows neither', (tester) async {
       await pump(tester, FakeBackend()..grants = ['leave.read-own', 'attendance.read-own']);
       expect(find.text('Ask for a letter'), findsNothing);
-      await tester.tap(find.text('Me'));
+      await tester.tap(meButton);
       await settle(tester);
       expect(find.text('My profile'), findsNothing);
       expect(find.text('My letters'), findsNothing);

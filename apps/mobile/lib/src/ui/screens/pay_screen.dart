@@ -5,6 +5,7 @@ import '../../api/work_api.dart';
 import '../../app/app_state.dart';
 import '../../theme/theme.dart';
 import '../widgets/common.dart';
+import '../widgets/time_card.dart';
 import 'loans_section.dart';
 import 'payslip_screen.dart';
 
@@ -37,6 +38,8 @@ class _PayScreenState extends State<PayScreen> {
       builder: (context, result, reload) => PlainPage(
         title: app.s.payTitle,
         onRefresh: reload,
+        // My latest pay on the burgundy top (owner, 16 Dec 2026).
+        hero: result is ApiOk<List<Payslip>> && result.value.isNotEmpty ? _latest(context, app, result.value.first) : null,
         children: switch (result) {
           null => [const Skeleton()],
           ApiOk(:final value) when value.isEmpty => [
@@ -50,51 +53,47 @@ class _PayScreenState extends State<PayScreen> {
     );
   }
 
+  void _open(BuildContext context, Payslip slip) => Navigator.of(context).push(
+    MaterialPageRoute<void>(builder: (_) => PayslipScreen(payslipId: slip.id, summary: slip)),
+  );
+
+  Widget _latest(BuildContext context, AppState app, Payslip latest) {
+    final s = app.s;
+    final f = app.formats;
+    final type = app.type;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          '${f.month(latest.periodStart)} · ${s.paidOn(f.dayMonth(latest.paymentDate))}',
+          style: type.small(color: Palette.onBandMuted, weight: FontWeight.w600),
+        ),
+        const SizedBox(height: 6),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: AlignmentDirectional.centerStart,
+          child: Text(
+            f.money(latest.net.amount, latest.net.currency),
+            style: type
+                .figure(color: Palette.onBand, size: 48)
+                .copyWith(height: 1.05, letterSpacing: -1.5, fontFeatures: const [FontFeature.tabularFigures()]),
+            textDirection: TextDirection.ltr,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(s.netPay, style: type.small(color: Palette.onBandMuted)),
+        const SizedBox(height: 18),
+        HeroButton(label: s.seeDetails, icon: Icons.receipt_long_rounded, onPressed: () => _open(context, latest)),
+      ],
+    );
+  }
+
   List<Widget> _list(BuildContext context, AppState app, List<Payslip> slips) {
     final s = app.s;
     final f = app.formats;
     final type = app.type;
-    final latest = slips.first;
-    void open(Payslip slip) => Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => PayslipScreen(payslipId: slip.id, summary: slip),
-      ),
-    );
+    void open(Payslip slip) => _open(context, slip);
     return [
-      Container(
-        decoration: BoxDecoration(color: Palette.band, borderRadius: BorderRadius.circular(18)),
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              '${f.month(latest.periodStart)} · ${s.paidOn(f.dayMonth(latest.paymentDate))}',
-              style: type.small(color: Palette.onBandMuted),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              f.money(latest.net.amount, latest.net.currency),
-              style: type.display(color: Palette.onBand),
-              textDirection: TextDirection.ltr,
-            ),
-            const SizedBox(height: 2),
-            Text(s.netPay, style: type.small(color: Palette.onBandMuted)),
-            const SizedBox(height: 16),
-            FilledButton(
-              onPressed: () => open(latest),
-              style: FilledButton.styleFrom(
-                // White on the burgundy band in both themes (owner test, 9 Dec 2026: the dark card
-                // colour with burgundy words could not be read).
-                backgroundColor: Palette.onBand,
-                foregroundColor: Palette.band,
-                minimumSize: const Size.fromHeight(48),
-                textStyle: type.strong(color: Palette.band),
-              ),
-              child: Text(s.seeDetails),
-            ),
-          ],
-        ),
-      ),
       if (slips.length > 1) ...[
         SectionTitle(s.earlier),
         CardBox(

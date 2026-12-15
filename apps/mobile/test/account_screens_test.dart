@@ -7,6 +7,7 @@ import 'package:munaxa_work/src/auth/token_store.dart';
 import 'package:munaxa_work/src/ui/munaxa_work_app.dart';
 
 import 'fake_backend.dart';
+import 'tab_helper.dart';
 
 /// Owner request, 1 Dec 2026 (Identity ADR-0014): two-step is the person's choice and is set in
 /// the app; Microsoft or Google sign-in takes the email typed in the app; a forgotten password is
@@ -132,7 +133,7 @@ void main() {
   testWidgets('two-step: the person turns it on and off in the app', (tester) async {
     final backend = FakeBackend();
     await pump(tester, backend);
-    await tester.tap(find.text('Me'));
+    await tester.tap(meButton);
     await settle(tester);
     await tester.ensureVisible(find.text('Two-step sign-in'));
     await tester.pump();

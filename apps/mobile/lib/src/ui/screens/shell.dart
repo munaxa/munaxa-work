@@ -2,15 +2,14 @@ import 'package:flutter/material.dart';
 
 import '../../theme/theme.dart';
 import '../widgets/common.dart';
+import '../widgets/time_card.dart';
 import 'announcements_screen.dart';
 import 'missed_punches_screen.dart';
 import 'home_screen.dart';
 import 'leave_screen.dart';
-import 'me_screen.dart';
 import 'passkeys_screen.dart';
 import 'pay_screen.dart';
 import 'team_screen.dart';
-import '../../app/app_state.dart';
 
 /// The signed-in app: five tabs at the bottom (Team only for someone with direct reports).
 class Shell extends StatefulWidget {
@@ -120,16 +119,20 @@ class _ShellState extends State<Shell> {
     } else if (requested != null) {
       _tab = requested;
     }
+    // Me is no longer a tab (owner, 16 Dec 2026): the picture at the top right of every tab
+    // opens it as a panel.
     final tabs = [
-      ('home', Icons.home_outlined, Icons.home, s.tabHome),
-      ('leave', Icons.event_outlined, Icons.event, s.tabLeave),
-      ('pay', Icons.receipt_long_outlined, Icons.receipt_long, s.tabPay),
-      if (app.canSeeTeam) ('team', Icons.groups_outlined, Icons.groups, s.tabTeam),
-      ('me', Icons.person_outline, Icons.person, s.tabMe),
+      ('home', Icons.home_outlined, Icons.home_rounded, s.tabHome),
+      ('leave', Icons.event_outlined, Icons.event_rounded, s.tabLeave),
+      ('pay', Icons.receipt_long_outlined, Icons.receipt_long_rounded, s.tabPay),
+      if (app.canSeeTeam) ('team', Icons.groups_outlined, Icons.groups_rounded, s.tabTeam),
     ];
     final index = tabs.indexWhere((t) => t.$1 == _tab).clamp(0, tabs.length - 1);
     final current = tabs[index].$1;
+    final waiting = app.waiting.length;
     return Scaffold(
+      // The page runs under the glass bar, so it shows through.
+      extendBody: true,
       // A short cross-fade between tabs; none when the phone asks for less motion.
       body: AnimatedSwitcher(
         duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 180),
@@ -139,41 +142,27 @@ class _ShellState extends State<Shell> {
             'leave' => const LeaveScreen(),
             'pay' => const PayScreen(),
             'team' => const TeamScreen(),
-            'me' => const MeScreen(),
             _ => HomeScreen(openTab: (tab) => setState(() => _tab = tab)),
           },
         ),
       ),
-      bottomNavigationBar: DecoratedBox(
-        decoration: BoxDecoration(
-          border: Border(top: BorderSide(color: Palette.hairline)),
-        ),
-        child: NavigationBar(
-          selectedIndex: index,
-          onDestinationSelected: (i) => setState(() => _tab = tabs[i].$1),
-          destinations: [
-            for (final t in tabs)
-              NavigationDestination(
-                icon: _withCount(app, t.$1, Icon(t.$2)),
-                selectedIcon: _withCount(app, t.$1, Icon(t.$3)),
-                label: t.$4,
-              ),
-          ],
-        ),
+      bottomNavigationBar: GlassTabBar(
+        selected: index,
+        onSelect: (i) => setState(() => _tab = tabs[i].$1),
+        items: [
+          for (final t in tabs)
+            GlassTab(
+              id: t.$1,
+              icon: t.$2,
+              selectedIcon: t.$3,
+              label: t.$4,
+              // The Team tab carries the number of requests and claims waiting for my answer
+              // (owner, 8 Dec 2026); no number when nothing waits.
+              count: t.$1 == 'team' ? waiting : 0,
+              countLabel: t.$1 == 'team' && waiting > 0 ? s.waitingForYou(waiting) : null,
+            ),
+        ],
       ),
-    );
-  }
-
-  /// The Team tab carries the number of requests and claims waiting for my answer (owner, 8 Dec
-  /// 2026); no number when nothing waits.
-  Widget _withCount(AppState app, String tab, Widget icon) {
-    final count = tab == 'team' ? app.waiting.length : 0;
-    return Badge(
-      isLabelVisible: count > 0,
-      label: Text(count > 99 ? '99+' : '$count'),
-      backgroundColor: Palette.count,
-      textColor: Palette.onCount,
-      child: Semantics(label: count > 0 ? AppScope.read(context).s.waitingForYou(count) : null, child: icon),
     );
   }
 }

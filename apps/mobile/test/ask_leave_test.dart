@@ -9,6 +9,7 @@ import 'package:munaxa_work/src/ui/screens/balance_sheet.dart';
 import 'package:munaxa_work/src/ui/widgets/list_picker.dart';
 
 import 'fake_backend.dart';
+import 'tab_helper.dart';
 
 /// Owner test, 6 Dec 2026: sending leave said "Could not reach Munaxa Work" on a working phone (the
 /// submission sent version 0 and the API answered 400); leave types in groups with Annual leave
@@ -35,7 +36,7 @@ void main() {
     await tester.pumpWidget(MunaxaWorkApp(app: app));
     await tester.runAsync(app.start);
     await settle(tester);
-    await tester.tap(find.byType(NavigationDestination).at(1));
+    await tester.tap(tabButton(1));
     await settle(tester);
     return backend;
   }

@@ -4,6 +4,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:munaxa_work/src/ui/munaxa_work_app.dart';
 
 import 'fake_backend.dart';
+import 'tab_helper.dart';
 
 /// Overtime and reimbursement beside leave (owner ask, 2 Dec 2026; Work ADR-0087).
 void main() {
@@ -28,7 +29,7 @@ void main() {
     await tester.pumpWidget(MunaxaWorkApp(app: app));
     await tester.runAsync(app.start);
     await settle(tester);
-    await tester.tap(find.byType(NavigationDestination).at(1));
+    await tester.tap(tabButton(1));
     await settle(tester);
     return backend;
   }

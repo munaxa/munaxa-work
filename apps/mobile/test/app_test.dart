@@ -5,10 +5,10 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:munaxa_work/src/auth/token_store.dart';
 import 'package:munaxa_work/src/l10n/strings.dart';
 import 'package:munaxa_work/src/ui/munaxa_work_app.dart';
-import 'package:munaxa_work/src/ui/widgets/brand.dart';
 
 import 'fake_backend.dart';
 import 'punch_helper.dart';
+import 'tab_helper.dart';
 
 void main() {
   setUpAll(() async {
@@ -76,7 +76,9 @@ void main() {
     final backend = FakeBackend();
     await pumpApp(tester, backend);
 
-    // The choices sit on the home page itself, the likely one already chosen (owner ask 7 Dec).
+    // The likely one is on the big button; ••• beside it lists all eight (owner, 16 Dec 2026).
+    await tester.tap(find.byKey(const Key('punch-more')));
+    await tester.pumpAndSettle();
     expect(find.text('What is this punch for?'), findsOneWidget);
     for (final label in [
       'Start work',
@@ -90,6 +92,8 @@ void main() {
     ]) {
       expect(find.text(label), findsOneWidget);
     }
+    await tester.tap(find.text('Out on hourly leave'));
+    await tester.pumpAndSettle();
     await punchFor(tester, 'Out on hourly leave');
     for (var i = 0; i < 5; i++) {
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
@@ -137,8 +141,8 @@ void main() {
     final semantics = tester.ensureSemantics();
     await pumpApp(tester, FakeBackend(), language: 'ar');
     expect(find.text('مرحبًا، رانيا'), findsOneWidget);
-    // The logo artwork, the same in every language, named in Latin letters for screen readers.
-    expect(find.byType(MunaxaWorkLogo), findsOneWidget);
+    // The Munaxa mark on the time card, the same in every language, named in Latin letters for
+    // screen readers.
     expect(find.bySemanticsLabel(RegExp('Munaxa Work')), findsWidgets);
     final direction = Directionality.of(tester.element(find.text('مرحبًا، رانيا')));
     expect(direction, TextDirection.rtl);
@@ -245,18 +249,24 @@ void main() {
 
       await settle();
       expect(tester.takeException(), isNull);
-      for (var tab = 1; tab < 5; tab++) {
-        await tester.tap(find.byType(NavigationDestination).at(tab));
+      for (var tab = 1; tab < 4; tab++) {
+        await tester.tap(tabButton(tab));
         await settle();
         expect(tester.takeException(), isNull, reason: 'tab $tab');
       }
+      // Me opens from my picture at the top right (owner, 16 Dec 2026: no Me tab).
+      await tester.tap(meButton);
+      await settle();
+      expect(tester.takeException(), isNull, reason: 'me');
+      await tester.tap(find.byKey(const Key('me-done')));
+      await settle();
 
       // The screens opened from the tabs: my attendance, asking for leave, a payslip.
       final s = S.of(language);
       Future<void> openAndBack(String tab, Finder target, String reason) async {
-        await tester.tap(find.byType(NavigationDestination).at(tab == 'home' ? 0 : 2));
+        await tester.tap(tabButton(tab == 'home' ? 0 : 2));
         await settle();
-        await tester.ensureVisible(target);
+        await showMiddle(tester, target);
         await settle();
         await tester.tap(target);
         await settle();
@@ -268,9 +278,9 @@ void main() {
 
       await openAndBack('home', find.text(s.myAttendance), 'attendance');
       await openAndBack('pay', find.text(s.seeDetails), 'payslip');
-      await tester.tap(find.byType(NavigationDestination).at(0));
+      await tester.tap(tabButton(0));
       await settle();
-      await tester.ensureVisible(find.text(s.askForLeave));
+      await showMiddle(tester, find.text(s.askForLeave));
       await settle();
       await tester.tap(find.text(s.askForLeave));
       await settle();
@@ -297,7 +307,8 @@ void main() {
 
       await settle();
       for (var tab = 0; tab < 5; tab++) {
-        await tester.tap(find.byType(NavigationDestination).at(tab));
+        // The last round is Me, opened from my picture (owner, 16 Dec 2026: no Me tab).
+        await tester.tap(tab < 4 ? tabButton(tab) : meButton);
         await settle();
         await expectLater(tester, meetsGuideline(androidTapTargetGuideline), reason: 'tab $tab');
         await expectLater(tester, meetsGuideline(iOSTapTargetGuideline), reason: 'tab $tab');

@@ -8,6 +8,7 @@ import 'package:munaxa_work/src/app/push.dart';
 import 'package:munaxa_work/src/ui/munaxa_work_app.dart';
 
 import 'fake_backend.dart';
+import 'package:munaxa_work/src/ui/widgets/time_card.dart';
 
 /// Push notifications (Work ADR-0089): the phone is registered after sign-in and forgotten at
 /// sign-out, a push that arrives while the app is open is shown in the app, and a tapped one
@@ -102,9 +103,8 @@ void main() {
     await tester.tap(find.text('Open'));
     await settle(tester);
     expect(find.text('Leave request to approve'), findsNothing);
-    final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));
-    expect(bar.destinations.length, greaterThan(bar.selectedIndex));
-    expect((bar.destinations[bar.selectedIndex] as NavigationDestination).label, 'Team');
+    final bar = tester.widget<GlassTabBar>(find.byType(GlassTabBar));
+    expect(bar.items[bar.selected].label, 'Team');
   });
 
   testWidgets('a tapped notification about my own request opens Leave', (tester) async {
@@ -114,8 +114,8 @@ void main() {
 
     push.tapped.add('requests');
     await settle(tester);
-    final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));
-    expect((bar.destinations[bar.selectedIndex] as NavigationDestination).label, 'Leave');
+    final bar = tester.widget<GlassTabBar>(find.byType(GlassTabBar));
+    expect(bar.items[bar.selected].label, 'Leave');
   });
 
   test('a build without Firebase settings has push off', () {

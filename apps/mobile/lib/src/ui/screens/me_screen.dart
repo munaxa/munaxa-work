@@ -24,7 +24,10 @@ Uri privacyPolicyPage(String language) =>
 
 /// Who I am here, and this phone's settings.
 class MeScreen extends StatelessWidget {
-  const MeScreen({super.key});
+  const MeScreen({super.key, this.panel = false});
+
+  /// Opened from my picture at the top right (owner, 16 Dec 2026: no Me tab): a title with Done.
+  final bool panel;
 
   @override
   Widget build(BuildContext context) {
@@ -37,10 +40,7 @@ class MeScreen extends StatelessWidget {
     final company = app.profile?.organizationName.inLanguage(app.language);
     final manager = me?.manager?.name.inLanguage(app.language);
     final number = me?.employment?.number;
-    return PlainPage(
-      title: s.tabMe,
-      onRefresh: app.loadProfile,
-      children: [
+    final children = <Widget>[
         CardBox(
           child: Row(
             children: [
@@ -194,6 +194,37 @@ class MeScreen extends StatelessWidget {
             s.version(appVersion, app.config.environmentLabel),
             style: type.tiny(),
             textDirection: TextDirection.ltr,
+          ),
+        ),
+    ];
+    if (!panel) return PlainPage(title: s.tabMe, onRefresh: app.loadProfile, children: children);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 8, 4),
+          child: Row(
+            children: [
+              Expanded(
+                child: Semantics(header: true, child: Text(s.tabMe, style: type.title())),
+              ),
+              TextButton(
+                key: const Key('me-done'),
+                onPressed: () => Navigator.of(context).pop(),
+                child: Text(s.done, style: type.strong(color: Palette.brandText)),
+              ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: RefreshIndicator(
+            color: Palette.brand,
+            onRefresh: app.loadProfile,
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: EdgeInsets.fromLTRB(16, 8, 16, MediaQuery.paddingOf(context).bottom + 24),
+              children: children,
+            ),
           ),
         ),
       ],
