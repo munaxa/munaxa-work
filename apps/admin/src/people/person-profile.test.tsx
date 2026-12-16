@@ -62,12 +62,13 @@ const aProfile = (overrides: Readonly<Record<string, unknown>> = {}): PersonProf
   ...overrides,
 });
 
-const page = (profile: PersonProfileView, reader: SessionProfile) => ({
+const page = (profile: PersonProfileView, reader: SessionProfile, adding?: string) => ({
   t,
   language: 'en' as const,
   profile,
   reader,
   back: '/people/p-1?lang=en',
+  adding,
 });
 
 /**
@@ -84,16 +85,25 @@ describe('the person page', () => {
     expect(markup).not.toContain('old@example.test');
     expect(markup).toContain(t('admin.person.stopUsing'));
     expect(markup).toContain(t('admin.person.addContact'));
+    // The form itself opens in place only when asked for (owner pick 16 Dec 2026, design B).
+    expect(markup).toContain('add=contact#contact');
+    expect(markup).not.toContain('name="value"');
+    expect(
+      html(<ContactsSection {...page(aProfile(), holding('people.contact.manage'), 'contact')} />),
+    ).toContain('name="value"');
   });
 
   it('offers no form to somebody who may only read', () => {
     const reader = holding('people.person.read');
     const profile = aProfile();
 
-    expect(html(<ContactsSection {...page(profile, reader)} />)).not.toContain('<form');
-    expect(html(<AddressesSection {...page(profile, reader)} />)).not.toContain('<form');
-    expect(html(<EmergencySection {...page(profile, reader)} />)).not.toContain('<form');
-    expect(html(<NameSection {...page(profile, reader)} />)).toBe('');
+    for (const adding of [undefined, 'contact', 'address', 'emergency', 'name']) {
+      expect(html(<ContactsSection {...page(profile, reader, adding)} />)).not.toContain('<form');
+      expect(html(<AddressesSection {...page(profile, reader, adding)} />)).not.toContain('<form');
+      expect(html(<EmergencySection {...page(profile, reader, adding)} />)).not.toContain('<form');
+      expect(html(<NameSection {...page(profile, reader, adding)} />)).not.toContain('<form');
+    }
+    expect(html(<NameSection {...page(profile, reader)} />)).not.toContain('add=name');
   });
 
   it('says a withheld section was withheld, rather than showing it as empty', () => {
@@ -116,5 +126,18 @@ describe('the person page', () => {
     expect(html(<NameSection {...page(profile, holding('people.person.manage'))} />)).toContain(
       t('admin.person.changeName'),
     );
+    expect(
+      html(<AddressesSection {...page(profile, holding('people.address.manage'), 'address')} />),
+    ).toContain('name="countryCode"');
+    expect(
+      html(
+        <EmergencySection
+          {...page(profile, holding('people.emergency-contact.manage'), 'emergency')}
+        />,
+      ),
+    ).toContain('name="telephone"');
+    expect(
+      html(<NameSection {...page(profile, holding('people.person.manage'), 'name')} />),
+    ).toContain(t('admin.person.saveName'));
   });
 });

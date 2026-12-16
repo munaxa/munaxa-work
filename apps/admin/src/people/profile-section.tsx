@@ -18,6 +18,7 @@ export const ProfileSection = ({
   title,
   open,
   openLabel,
+  openTitle,
   openHref,
   children,
 }: {
@@ -28,6 +29,8 @@ export const ProfileSection = ({
   readonly open: boolean;
   /** The button that opens the form, absent for a reader who may not use it. */
   readonly openLabel?: string | undefined;
+  /** What the button does, in full, for a screen reader and as its tooltip. */
+  readonly openTitle?: string | undefined;
   readonly openHref: string;
   readonly children: ReactNode;
 }): ReactNode => (
@@ -39,6 +42,7 @@ export const ProfileSection = ({
         openLabel === undefined || open ? undefined : (
           <a
             href={`${openHref}#${id}`}
+            {...(openTitle === undefined ? {} : { title: openTitle, 'aria-label': openTitle })}
             className="rounded-lg border border-border px-3 py-1.5 text-sm font-semibold text-primary hover:bg-muted"
           >
             {openLabel}

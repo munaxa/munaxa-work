@@ -145,6 +145,7 @@ export const ContactsSection = ({
       title={t('admin.person.contacts')}
       open={open}
       openLabel={canManage ? `+ ${t('admin.person.add')}` : undefined}
+      openTitle={t('admin.person.addContact')}
       openHref={opener(back, 'contact')}
     >
       {withheld ? (
@@ -226,6 +227,7 @@ export const AddressesSection = (props: PersonPageProps): ReactNode => {
       title={t('admin.person.addresses')}
       open={canManage && adding === 'address'}
       openLabel={canManage ? `+ ${t('admin.person.add')}` : undefined}
+      openTitle={t('admin.person.addAddress')}
       openHref={opener(back, 'address')}
     >
       {withheld ? (
@@ -322,6 +324,7 @@ export const EmergencySection = ({
       title={t('admin.person.emergency')}
       open={canManage && adding === 'emergency'}
       openLabel={canManage ? `+ ${t('admin.person.add')}` : undefined}
+      openTitle={t('admin.person.addEmergency')}
       openHref={opener(back, 'emergency')}
     >
       {withheld ? (
@@ -366,6 +369,7 @@ export const NameSection = ({
       title={t('admin.person.legalName')}
       open={open}
       openLabel={canManage ? t('admin.person.card.change') : undefined}
+      openTitle={t('admin.person.changeName')}
       openHref={opener(back, 'name')}
     >
       <div className="flex flex-col text-sm">
