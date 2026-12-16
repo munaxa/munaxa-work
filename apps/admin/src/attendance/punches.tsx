@@ -276,11 +276,10 @@ const CORRECTION_HEADINGS = [
  * The justification is the requester's own words and is isolated so its own language decides its
  * direction: an English sentence in an Arabic table otherwise loses its full stop to the front.
  *
- * **The same section serves both screens, and it says which it is on.** On the register it is every
- * outstanding correction across the tenant; on a day it is one employment's, because
- * `correctionFilters` accepts `employmentId`, `state` and `kind` and publishes **no date filter** —
- * so a day cannot narrow them to itself, and the section says so rather than letting a reader
- * assume it has.
+ * **The same section serves both screens.** On the register it is every outstanding correction
+ * across the tenant; on a day it is that day's corrections only (owner test 16 Dec 2026: the day
+ * used to list the person's first fifty corrections from every date, with no pages), with a link
+ * to all of the person's corrections on Attendance > Corrections, which has filters and pages.
  */
 export const CorrectionsSection = ({
   t,
@@ -289,17 +288,37 @@ export const CorrectionsSection = ({
   jobs,
   corrections,
   actors,
-  scopedToEmployment = false,
+  allHref,
 }: DayProps & {
   readonly corrections: Listing<CorrectionView> | undefined;
   readonly actors?: ReadonlyMap<string, JobPerson>;
-  readonly scopedToEmployment?: boolean;
+  /** On a day: where all of this person's corrections are listed, with filters and pages. */
+  readonly allHref?: string;
 }): ReactNode => {
   const title = t('attendance.label.corrections');
 
   if (corrections === undefined) return <Refused t={t} title={title} />;
+  const all =
+    allHref === undefined ? undefined : (
+      <a href={allHref} className="text-sm font-medium text-primary hover:underline">
+        {t('attendance.label.allCorrectionsOfPerson')}
+      </a>
+    );
   if (corrections.items.length === 0) {
-    return <Clear t={t} title={title} message="attendance.label.noCorrections" />;
+    return (
+      <>
+        <Clear
+          t={t}
+          title={title}
+          message={
+            allHref === undefined
+              ? 'attendance.label.noCorrections'
+              : 'attendance.label.noCorrectionsOnDay'
+          }
+        />
+        {all}
+      </>
+    );
   }
 
   return (
@@ -317,7 +336,7 @@ export const CorrectionsSection = ({
           />
         ))}
       </Rows>
-      {scopedToEmployment ? <Note t={t} message="attendance.notice.correctionScope" /> : undefined}
+      {all}
     </AttendanceSection>
   );
 };
