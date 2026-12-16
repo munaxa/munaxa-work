@@ -107,7 +107,7 @@ describe('employee pictures across the admin website', () => {
 
     const without = renderToStaticMarkup(<PersonName name="Noa Salem" number="EMP-3" />);
     expect(without).not.toContain('<img');
-    expect(without).toContain('N\u200cS');
+    expect(without).toContain('NS');
   });
 
   it('asks for a picture only for a reference People wrote, and keeps Arabic initials apart', () => {

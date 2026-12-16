@@ -19,6 +19,7 @@ const SIZES = {
   row: 'size-10 text-sm',
   md: 'size-14 text-xl',
   lg: 'size-20 text-2xl',
+  xl: 'size-36 text-4xl',
 } as const;
 
 /** `accent` for headers and the Employees list; `rose` for the soft circles in tables. */
@@ -38,8 +39,8 @@ export const photoAddress = (
     : undefined;
 
 /** The first letters of a name's first two words, for the circle before it. */
-export const initialsOf = (name: string | undefined): string =>
-  (name ?? '')
+export const initialsOf = (name: string | undefined): string => {
+  const letters = (name ?? '')
     .trim()
     .split(/\s+/u)
     .filter((word) => word !== '')
@@ -50,9 +51,10 @@ export const initialsOf = (name: string | undefined): string =>
         .replace(/^ال(?=\p{L}{2})/u, '')
         .slice(0, 1)
         .toUpperCase(),
-    )
-    // Kept apart so two Arabic letters do not join into one shape.
-    .join('‌');
+    );
+  // Arabic letters are kept apart so two of them do not join into one shape.
+  return letters.join(letters.some((letter) => /\p{Script=Arabic}/u.test(letter)) ? '\u200c' : '');
+};
 
 export const PersonAvatar = ({
   personId,
