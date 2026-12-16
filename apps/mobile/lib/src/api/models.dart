@@ -498,6 +498,8 @@ class AttendanceDay {
     this.expectedEnd,
     this.firstIn,
     this.lastOut,
+    this.lateMinutes = 0,
+    this.earlyLeaveMinutes = 0,
   });
 
   factory AttendanceDay.from(Json map) => AttendanceDay(
@@ -511,6 +513,8 @@ class AttendanceDay {
     expectedEnd: _instant(map['expectedEndAt']),
     firstIn: _instant(map['firstInAt']),
     lastOut: _instant(map['lastOutAt']),
+    lateMinutes: _int(map['lateMinutes']),
+    earlyLeaveMinutes: _int(map['earlyLeaveMinutes']),
   );
 
   final String date;
@@ -523,6 +527,14 @@ class AttendanceDay {
   final DateTime? expectedEnd;
   final DateTime? firstIn;
   final DateTime? lastOut;
+
+  /// Minutes late and minutes left early past the grace HR set: the server's calculation decides
+  /// both (owner, 16 Dec 2026), so the app never guesses from the shift times. 0 when on time.
+  final int lateMinutes;
+  final int earlyLeaveMinutes;
+
+  bool get late => lateMinutes > 0;
+  bool get leftEarly => earlyLeaveMinutes > 0;
 
   bool get onLeave => leaveState == 'applied';
   bool get restDay => dayKind == 'rest' || dayKind == 'holiday';

@@ -314,7 +314,10 @@ class S {
   // Attendance
   String get week => _t('Week', 'الأسبوع');
   String get late => _t('Late', 'تأخير');
-  String get missingTimes => _t('Missing times', 'أوقات ناقصة');
+  String get leftEarly => _t('Left early', 'خروج مبكر');
+  String lateBy(String duration) => _t('Late $duration', 'تأخير $duration');
+  String leftEarlyBy(String duration) => _t('Left early $duration', 'خروج مبكر $duration');
+  String get missingTimes => _t('Missing punch', 'بصمة ناقصة');
   String get previousWeek => _t('Previous week', 'الأسبوع السابق');
   String get nextWeek => _t('Next week', 'الأسبوع التالي');
   String get dayOnTime => _t('Worked', 'تم العمل');
