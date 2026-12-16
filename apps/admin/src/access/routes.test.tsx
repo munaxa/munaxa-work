@@ -137,6 +137,54 @@ describe('one member’s roles', () => {
     expect(markup).toContain('20/11/2026');
   });
 
+  it('lays the roles out by area with a switch each, and names them in Arabic', async () => {
+    const catalogue = {
+      roles: [
+        {
+          key: 'work-hr-officer',
+          name: 'Munaxa Work - HR officer',
+          description: 'Keeps HR records.',
+          requiresMfa: true,
+        },
+        {
+          key: 'work-employee',
+          name: 'Munaxa Work - employee',
+          description: 'Own records only.',
+          requiresMfa: false,
+        },
+        {
+          key: 'work-extra-letters',
+          name: 'Munaxa Work - extra: issue letters',
+          description: 'Letters.',
+          requiresMfa: false,
+        },
+      ],
+    };
+    const held = {
+      ...HELD,
+      roles: [{ key: 'work-employee', assignedAt: '2026-11-20T09:00:00.000Z' }],
+    };
+    vi.stubGlobal(
+      'fetch',
+      routed([
+        [`/identity/members/${MEMBER}`, () => json(DESCRIBED)],
+        ['/identity/work-roles', () => json(catalogue)],
+        [`/identity/members/${MEMBER}/work-roles`, () => json(held)],
+      ]),
+    );
+
+    const english = await memberPage();
+    expect(english).toContain(en('admin.roles.area.hr'));
+    expect(english).toContain(en('admin.users.extras'));
+    expect(english).toContain('aria-checked="true"');
+    expect(english).toContain('aria-checked="false"');
+    expect(english).toContain('Keeps HR records day to day and approves at the HR step.');
+
+    const arabic = await memberPage('ar');
+    expect(arabic).toContain('موظف الموارد البشرية');
+    expect(arabic).toContain('إصدار الخطابات');
+  });
+
   it('says role changes are not available yet when Identity is not set up for it', async () => {
     vi.stubGlobal(
       'fetch',

@@ -1077,7 +1077,76 @@
       "take": "Take away",
       "notSetUpTitle": "Role changes are not available yet",
       "notSetUpDetail": "Roles for this company are managed by Munaxa and cannot be changed from here yet. Nothing is wrong with your account.",
-      "email": "Sign-in address"
+      "email": "Sign-in address",
+      "hasCount": "Has {held} of {total}",
+      "heldNow": "Roles they have now",
+      "more": "More",
+      "less": "Less",
+      "twoStep": "Two-step",
+      "cancel": "Cancel",
+      "takeTitle": "Take away “{role}” from {name}?",
+      "takeMessage": "They lose what this role lets them do within a few seconds, with no new sign-in. You can give it again later.",
+      "area": {
+        "company": "Company",
+        "hr": "People and HR",
+        "pay": "Pay",
+        "daily": "Everyday work",
+        "other": "Other roles"
+      },
+      "catalogue": {
+        "work-org-admin": {
+          "name": "Organisation administrator",
+          "line": "Company setup, who signs in and their roles, and approval workflows."
+        },
+        "work-hr-admin": {
+          "name": "HR administrator",
+          "line": "Owns the HR records, approves leave and attendance, gives new hires their login."
+        },
+        "work-hr-officer": {
+          "name": "HR officer",
+          "line": "Keeps HR records day to day and approves at the HR step."
+        },
+        "work-payroll-admin": {
+          "name": "Payroll administrator",
+          "line": "Prepares payroll. Cannot approve or pay it."
+        },
+        "work-payroll-approver": {
+          "name": "Payroll approver",
+          "line": "Approves, finalises and pays payroll. Prepares nothing."
+        },
+        "work-salary-viewer": {
+          "name": "Salary viewer",
+          "line": "The only way to see salaries. Opens nothing on its own."
+        },
+        "work-manager": {
+          "name": "Manager",
+          "line": "Their own team only: approves leave and reads reviews."
+        },
+        "work-company-doctor": {
+          "name": "Company doctor",
+          "line": "Decides the doctor step of sick leave. Sees nothing else."
+        },
+        "work-employee": {
+          "name": "Employee",
+          "line": "Their own leave, attendance, payslips and requests only."
+        },
+        "work-extra-letters": {
+          "name": "Issue letters",
+          "line": "Asks for and issues employee letters. No salary in letters."
+        },
+        "work-extra-assets": {
+          "name": "Hand over assets",
+          "line": "Hands company items to employees and records their return."
+        },
+        "work-extra-announcements": {
+          "name": "Write announcements",
+          "line": "Writes, plans and sends company announcements."
+        },
+        "work-extra-punch-fixes": {
+          "name": "Approve punch fixes",
+          "line": "Approves requests to fix a missed punch, never for their own day."
+        }
+      }
     },
     "login": {
       "title": "Employee login",
