@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import { Card } from '@munaxa/ui';
 import type {
   PersonAddressView,
   PersonContactView,
@@ -11,11 +10,11 @@ import {
   BilingualInput,
   CheckboxInput,
   FieldRow,
-  FormCard,
   InlineAction,
   SelectInput,
   TextInput,
 } from '../shell/form-kit';
+import { formatDate } from '../shell/format';
 import type { Language, Translate } from '../shell/locale';
 import { holds, type SessionProfile } from '../shell/session-profile';
 
@@ -24,9 +23,9 @@ import {
   addPersonAddress,
   addPersonContact,
   closePersonContact,
-  recordPersonName,
 } from './person-actions';
 import { textIn } from './locale';
+import { OpenForm, ProfileSection, opener } from './profile-section';
 
 /**
  * A person's page (walkthrough 2 Dec, F11): who they are, how to reach them, where they live and
@@ -42,12 +41,12 @@ export interface PersonPageProps {
   readonly profile: PersonProfileView;
   readonly reader: SessionProfile | undefined;
   readonly back: string;
+  /** The form the page was opened with (`?add=`), shown open in its section (16 Dec 2026). */
+  readonly adding?: string | undefined;
 }
 
 const current = <T extends { readonly effectiveTo?: string }>(rows: readonly T[] | undefined) =>
   (rows ?? []).filter((row) => row.effectiveTo === undefined);
-
-const day = (value: string): string => value.slice(0, 10);
 
 const Withheld = ({ t }: { readonly t: Translate }): ReactNode => (
   <p className="text-sm text-muted-foreground">{t('admin.person.withheld')}</p>
@@ -68,15 +67,21 @@ const ContactRow = ({
   readonly canManage: boolean;
   readonly back: string;
 }): ReactNode => (
-  <li className="flex flex-wrap items-center gap-3 text-sm">
-    <span className="min-w-24 text-muted-foreground">
-      {t(`admin.person.channels.${contact.channel}`)} ·{' '}
-      {t(`admin.person.purposes.${contact.purpose}`)}
+  <li className="flex items-center justify-between gap-3 border-t border-border py-3 text-sm first:border-t-0 first:pt-0">
+    <span className="flex min-w-0 flex-col">
+      <span className="flex items-center gap-2 text-xs text-muted-foreground">
+        {t(`admin.person.channels.${contact.channel}`)} ·{' '}
+        {t(`admin.person.purposes.${contact.purpose}`)}
+        {contact.isPrimary ? (
+          <span className="work-pill-success rounded-full px-2 py-0.5 text-[11px] font-semibold">
+            {t('admin.person.primary')}
+          </span>
+        ) : null}
+      </span>
+      <bdi dir="ltr" className="font-semibold [overflow-wrap:anywhere]">
+        {contact.value}
+      </bdi>
     </span>
-    <bdi dir="ltr">{contact.value}</bdi>
-    {contact.isPrimary ? (
-      <span className="text-xs text-muted-foreground">{t('admin.person.primary')}</span>
-    ) : null}
     {canManage ? (
       <InlineAction
         action={closePersonContact}
@@ -88,20 +93,66 @@ const ContactRow = ({
   </li>
 );
 
-export const ContactsSection = ({ t, profile, reader, back }: PersonPageProps): ReactNode => {
+const ContactForm = ({
+  t,
+  profile,
+  back,
+}: Pick<PersonPageProps, 't' | 'profile' | 'back'>): ReactNode => (
+  <OpenForm t={t} action={addPersonContact} back={back} submitLabel={t('admin.person.add')}>
+    <input type="hidden" name="personId" value={profile.person.personId} />
+    <FieldRow>
+      <SelectInput
+        name="channel"
+        label={t('admin.person.channel')}
+        required
+        choices={['mobile', 'email', 'phone'].map((value) => ({
+          value,
+          label: t(`admin.person.channels.${value}`),
+        }))}
+      />
+      <SelectInput
+        name="purpose"
+        label={t('admin.person.purpose')}
+        required
+        choices={['personal', 'work'].map((value) => ({
+          value,
+          label: t(`admin.person.purposes.${value}`),
+        }))}
+      />
+    </FieldRow>
+    <TextInput name="value" label={t('admin.person.value')} required dir="ltr" />
+    <CheckboxInput name="isPrimary" label={t('admin.person.makePrimary')} />
+  </OpenForm>
+);
+
+export const ContactsSection = ({
+  t,
+  profile,
+  reader,
+  back,
+  adding,
+}: PersonPageProps): ReactNode => {
   const canManage = holds(reader, 'people.contact.manage');
   const withheld = profile.withheld.includes('contacts') || profile.contacts === undefined;
   const contacts = current(profile.contacts);
+  const open = canManage && adding === 'contact';
 
   return (
-    <Card className="flex flex-col gap-3 p-6">
-      <h2 className="text-lg font-medium">{t('admin.person.contacts')}</h2>
+    <ProfileSection
+      id="contact"
+      icon="phone"
+      title={t('admin.person.contacts')}
+      open={open}
+      openLabel={canManage ? `+ ${t('admin.person.add')}` : undefined}
+      openTitle={t('admin.person.addContact')}
+      openHref={opener(back, 'contact')}
+    >
       {withheld ? (
         <Withheld t={t} />
       ) : contacts.length === 0 ? (
         <Nothing t={t} />
       ) : (
-        <ul className="flex flex-col gap-2">
+        <ul className="flex flex-col">
           {contacts.map((contact) => (
             <ContactRow
               key={contact.contactId}
@@ -113,39 +164,8 @@ export const ContactsSection = ({ t, profile, reader, back }: PersonPageProps): 
           ))}
         </ul>
       )}
-      {canManage ? (
-        <FormCard
-          title={t('admin.person.addContact')}
-          action={addPersonContact}
-          back={back}
-          submitLabel={t('admin.person.add')}
-        >
-          <input type="hidden" name="personId" value={profile.person.personId} />
-          <FieldRow>
-            <SelectInput
-              name="channel"
-              label={t('admin.person.channel')}
-              required
-              choices={['mobile', 'email', 'phone'].map((value) => ({
-                value,
-                label: t(`admin.person.channels.${value}`),
-              }))}
-            />
-            <SelectInput
-              name="purpose"
-              label={t('admin.person.purpose')}
-              required
-              choices={['personal', 'work'].map((value) => ({
-                value,
-                label: t(`admin.person.purposes.${value}`),
-              }))}
-            />
-          </FieldRow>
-          <TextInput name="value" label={t('admin.person.value')} required dir="ltr" />
-          <CheckboxInput name="isPrimary" label={t('admin.person.makePrimary')} />
-        </FormCard>
-      ) : null}
-    </Card>
+      {open ? <ContactForm t={t} profile={profile} back={back} /> : null}
+    </ProfileSection>
   );
 };
 
@@ -161,8 +181,8 @@ const addressText = (address: PersonAddressView, language: Language): string =>
     .join(', ');
 
 const AddressForm = ({ t, language, profile, back }: PersonPageProps): ReactNode => (
-  <FormCard
-    title={t('admin.person.addAddress')}
+  <OpenForm
+    t={t}
     description={t('admin.person.addressLead')}
     action={addPersonAddress}
     back={back}
@@ -190,40 +210,47 @@ const AddressForm = ({ t, language, profile, back }: PersonPageProps): ReactNode
       />
     </FieldRow>
     <TextInput name="effectiveFrom" label={t('admin.person.from')} type="date" />
-  </FormCard>
+  </OpenForm>
 );
 
 export const AddressesSection = (props: PersonPageProps): ReactNode => {
-  const { t, language, profile, reader } = props;
+  const { t, language, profile, reader, back, adding } = props;
   const withheld = profile.withheld.includes('addresses') || profile.addresses === undefined;
   const addresses = current(profile.addresses);
+  const canManage = holds(reader, 'people.address.manage');
 
   return (
-    <Card className="flex flex-col gap-3 p-6">
-      <h2 className="text-lg font-medium">{t('admin.person.addresses')}</h2>
+    <ProfileSection
+      id="address"
+      icon="mapPin"
+      title={t('admin.person.addresses')}
+      open={canManage && adding === 'address'}
+      openLabel={canManage ? `+ ${t('admin.person.add')}` : undefined}
+      openTitle={t('admin.person.addAddress')}
+      openHref={opener(back, 'address')}
+    >
       {withheld ? (
         <Withheld t={t} />
       ) : addresses.length === 0 ? (
         <Nothing t={t} />
       ) : (
-        <ul className="flex flex-col gap-2 text-sm">
+        <ul className="flex flex-col text-sm">
           {addresses.map((address) => (
-            <li key={address.addressId}>
-              <span className="text-muted-foreground">
-                {t(`admin.person.addressKinds.${address.kind}`)}
-              </span>
-              {' · '}
-              {addressText(address, language)}
+            <li
+              key={address.addressId}
+              className="flex flex-col border-t border-border py-3 first:border-t-0 first:pt-0"
+            >
               <span className="text-xs text-muted-foreground">
-                {' '}
-                ({t('admin.person.since')} {day(address.effectiveFrom)})
+                {t(`admin.person.addressKinds.${address.kind}`)} · {t('admin.person.since')}{' '}
+                <bdi>{formatDate(address.effectiveFrom, language)}</bdi>
               </span>
+              <span className="font-semibold">{addressText(address, language)}</span>
             </li>
           ))}
         </ul>
       )}
-      {holds(reader, 'people.address.manage') ? <AddressForm {...props} /> : null}
-    </Card>
+      {canManage && adding === 'address' ? <AddressForm {...props} /> : null}
+    </ProfileSection>
   );
 };
 
@@ -238,23 +265,21 @@ const EmergencyRow = ({
   readonly language: Language;
   readonly contact: PersonEmergencyContactView;
 }): ReactNode => (
-  <li>
-    {textIn(contact.name, language)}
-    <span className="text-muted-foreground">
-      {' '}
-      · {t(`admin.person.relationships.${contact.relationshipCode}`)} ·{' '}
+  <li className="flex items-center justify-between gap-3 border-t border-border py-3 first:border-t-0 first:pt-0">
+    <span className="flex flex-col">
+      <span className="text-xs text-muted-foreground">
+        {t(`admin.person.relationships.${contact.relationshipCode}`)}
+      </span>
+      <span className="font-semibold">{textIn(contact.name, language)}</span>
     </span>
-    <bdi dir="ltr">{contact.telephone}</bdi>
+    <bdi dir="ltr" className="font-semibold">
+      {contact.telephone}
+    </bdi>
   </li>
 );
 
 const EmergencyForm = ({ t, language, profile, back }: PersonPageProps): ReactNode => (
-  <FormCard
-    title={t('admin.person.addEmergency')}
-    action={addEmergencyContact}
-    back={back}
-    submitLabel={t('admin.person.add')}
-  >
+  <OpenForm t={t} action={addEmergencyContact} back={back} submitLabel={t('admin.person.add')}>
     <input type="hidden" name="personId" value={profile.person.personId} />
     <BilingualInput name="name" label={t('admin.person.name')} language={language} required />
     <FieldRow>
@@ -275,7 +300,7 @@ const EmergencyForm = ({ t, language, profile, back }: PersonPageProps): ReactNo
         dir="ltr"
       />
     </FieldRow>
-  </FormCard>
+  </OpenForm>
 );
 
 export const EmergencySection = ({
@@ -284,20 +309,29 @@ export const EmergencySection = ({
   profile,
   reader,
   back,
+  adding,
 }: PersonPageProps): ReactNode => {
   const withheld =
     profile.withheld.includes('emergencyContacts') || profile.emergencyContacts === undefined;
   const contacts = current(profile.emergencyContacts);
+  const canManage = holds(reader, 'people.emergency-contact.manage');
 
   return (
-    <Card className="flex flex-col gap-3 p-6">
-      <h2 className="text-lg font-medium">{t('admin.person.emergency')}</h2>
+    <ProfileSection
+      id="emergency"
+      icon="heartPulse"
+      title={t('admin.person.emergency')}
+      open={canManage && adding === 'emergency'}
+      openLabel={canManage ? `+ ${t('admin.person.add')}` : undefined}
+      openTitle={t('admin.person.addEmergency')}
+      openHref={opener(back, 'emergency')}
+    >
       {withheld ? (
         <Withheld t={t} />
       ) : contacts.length === 0 ? (
         <Nothing t={t} />
       ) : (
-        <ul className="flex flex-col gap-2 text-sm">
+        <ul className="flex flex-col text-sm">
           {contacts.map((contact) => (
             <EmergencyRow
               key={contact.emergencyContactId}
@@ -308,30 +342,9 @@ export const EmergencySection = ({
           ))}
         </ul>
       )}
-      {holds(reader, 'people.emergency-contact.manage') ? (
+      {canManage && adding === 'emergency' ? (
         <EmergencyForm t={t} language={language} profile={profile} reader={reader} back={back} />
       ) : null}
-    </Card>
+    </ProfileSection>
   );
 };
-
-export const NameSection = ({ t, language, profile, reader, back }: PersonPageProps): ReactNode =>
-  holds(reader, 'people.person.manage') ? (
-    <FormCard
-      title={t('admin.person.changeName')}
-      description={t('admin.person.changeNameLead')}
-      action={recordPersonName}
-      back={back}
-      submitLabel={t('admin.person.saveName')}
-    >
-      <input type="hidden" name="personId" value={profile.person.personId} />
-      <BilingualInput
-        name="legalName"
-        label={t('admin.person.legalName')}
-        language={language}
-        required
-        defaultValue={profile.person.legalName}
-      />
-      <TextInput name="effectiveFrom" label={t('admin.person.from')} type="date" />
-    </FormCard>
-  ) : null;

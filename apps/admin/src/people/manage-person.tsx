@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react';
-import { Badge, Section } from '@munaxa/ui';
+import { Badge } from '@munaxa/ui';
 import type { EmploymentView } from '@work/employment/contracts';
 
 import { loadEmploymentLogin, type EmploymentLogin } from '../access/sign-ins';
 import { apiRead } from '../shell/api-request';
 import type { Language, Translate } from '../shell/locale';
+import { Panel } from '../shell/page-parts';
 import { holds, type SessionProfile } from '../shell/session-profile';
 
 /**
@@ -96,15 +97,15 @@ const JobsTable = ({
   <table className="w-full text-sm">
     <thead className="text-start text-xs text-muted-foreground">
       <tr>
-        <th className="py-1 text-start font-medium">{t('admin.person.manage.job')}</th>
-        <th className="py-1 text-start font-medium">{t('admin.person.manage.state')}</th>
-        <th className="py-1 text-start font-medium">{t('admin.person.manage.signsIn')}</th>
+        <th className="px-3 py-2 text-start font-medium">{t('admin.person.manage.job')}</th>
+        <th className="px-3 py-2 text-start font-medium">{t('admin.person.manage.state')}</th>
+        <th className="px-3 py-2 text-start font-medium">{t('admin.person.manage.signsIn')}</th>
       </tr>
     </thead>
     <tbody>
       {jobs.map(({ job, login }) => (
         <tr key={job.employmentId} className="border-t border-border">
-          <td className="py-2">
+          <td className="px-3 py-3">
             <a
               className="underline underline-offset-4"
               href={`/employment/${encodeURIComponent(job.employmentId)}?lang=${language}`}
@@ -112,12 +113,12 @@ const JobsTable = ({
               <bdi dir="ltr">{job.employmentNumber}</bdi>
             </a>
           </td>
-          <td className="py-2">
+          <td className="px-3 py-3">
             <Badge tone={TONE[job.status] ?? 'muted'}>
               {t(`admin.person.manage.jobStatus.${job.status}`)}
             </Badge>
           </td>
-          <td className="py-2">
+          <td className="px-3 py-3">
             <SignIn t={t} language={language} login={login} />
           </td>
         </tr>
@@ -142,27 +143,33 @@ export const ManagePersonSection = ({
   if (jobs === undefined) return null;
   const working = jobs.some(({ job }) => job.status !== 'ended');
   const canHire = holds(reader, 'employment.employment.manage');
+  const hireHref = `/employment/new?personId=${encodeURIComponent(personId)}&lang=${language}`;
   return (
-    <Section title={t('admin.person.manage.title')}>
-      <p className="text-sm text-muted-foreground">{t('admin.person.manage.lead')}</p>
-      {jobs.length === 0 ? (
-        <p className="text-sm">{t('admin.person.manage.noJobs')}</p>
-      ) : (
-        <JobsTable t={t} language={language} jobs={jobs} />
-      )}
-      {canHire ? (
-        <p className="flex flex-wrap items-center gap-3 text-sm">
-          <a
-            className="underline underline-offset-4"
-            href={`/employment/new?personId=${encodeURIComponent(personId)}&lang=${language}`}
-          >
-            {t(working ? 'admin.person.manage.anotherJob' : 'admin.person.manage.rehire')}
-          </a>
-          {working || jobs.length === 0 ? null : (
-            <span className="text-muted-foreground">{t('admin.person.manage.rehireHint')}</span>
-          )}
-        </p>
-      ) : null}
-    </Section>
+    <div id="jobs" className="scroll-mt-24">
+      <Panel
+        icon="briefcase"
+        title={t('admin.person.manage.title')}
+        actions={
+          canHire ? (
+            <a
+              href={hireHref}
+              className="rounded-lg border border-border px-3 py-1.5 text-sm font-semibold text-primary hover:bg-muted"
+            >
+              + {t(working ? 'admin.person.manage.anotherJob' : 'admin.person.manage.rehire')}
+            </a>
+          ) : undefined
+        }
+      >
+        <p className="text-sm text-muted-foreground">{t('admin.person.manage.lead')}</p>
+        {jobs.length === 0 ? (
+          <p className="text-sm">{t('admin.person.manage.noJobs')}</p>
+        ) : (
+          <JobsTable t={t} language={language} jobs={jobs} />
+        )}
+        {canHire && !working && jobs.length > 0 ? (
+          <p className="text-sm text-muted-foreground">{t('admin.person.manage.rehireHint')}</p>
+        ) : null}
+      </Panel>
+    </div>
   );
 };
