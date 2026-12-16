@@ -24,14 +24,14 @@ afterEach(closeStaged);
 const RANA = 'acct-rana';
 
 const holding =
-  (accountId: string, roles: readonly string[]): Route =>
+  (accountId: string, roles: readonly string[], identifier = 'rana@nour.example'): Route =>
   (asked) =>
     asked.method === 'GET' && asked.path === `members/${accountId}/roles`
       ? {
           status: 200,
           body: {
             accountId,
-            identifier: 'rana@nour.example',
+            identifier,
             status: 'active',
             roles: roles.map((key) => ({ key, assignedAt: '2026-12-02T09:00:00.000Z' })),
           },
@@ -45,11 +45,27 @@ const takes: Route = (asked) => {
     : undefined;
 };
 
+/** Identity holding these roles for the account; a DELETE really takes one away. */
+const identityHolding = (accountId: string, roles: readonly string[]): Route[] => {
+  const held = new Set(roles);
+  return [
+    (asked) => holding(accountId, [...held])(asked),
+    (asked) => {
+      const answer = takes(asked);
+      if (answer !== undefined) held.delete(asked.path.split('/').at(-1) ?? '');
+      return answer;
+    },
+  ];
+};
+
 /** Rana signs in here and holds roles, but has no job: an outside person. */
-const admitRana = async (routes: Route[]): Promise<{ staged: Stage; membershipId: string }> => {
+const admitRana = async (
+  routes: Route[],
+  session: Parameters<typeof stage>[1] = ADMIN,
+): Promise<{ staged: Stage; membershipId: string }> => {
   const staged = await stage(
     [directoryOf({ [RANA]: login(RANA, 'rana@nour.example', false) }), ...routes],
-    ADMIN,
+    session,
   );
   const admitted = await request(staged.server)
     .post('/api/v1/identity/members')
@@ -60,10 +76,9 @@ const admitRana = async (routes: Route[]): Promise<{ staged: Stage; membershipId
 
 describe('removing an outside person from the company', () => {
   it('takes away every Work role in Identity, then ends the membership with the reason', async () => {
-    const { staged, membershipId } = await admitRana([
-      holding(RANA, ['work-payroll-approver', 'work-salary-viewer']),
-      takes,
-    ]);
+    const { staged, membershipId } = await admitRana(
+      identityHolding(RANA, ['work-payroll-approver', 'work-salary-viewer']),
+    );
 
     const removed = await request(staged.server)
       .post(`/api/v1/identity/members/${membershipId}/removal`)
@@ -104,6 +119,57 @@ describe('removing an outside person from the company', () => {
     expect(staged.asked.some((asked) => asked.method === 'DELETE')).toBe(false);
   });
 
+  it('refuses the protected owner account even with no roles left (review M-1)', async () => {
+    const { staged, membershipId } = await admitRana([
+      holding(RANA, [], 'Admin.Tamer@munaxa.com'),
+      takes,
+    ]);
+
+    const refused = await request(staged.server)
+      .post(`/api/v1/identity/members/${membershipId}/removal`)
+      .set(TOKEN)
+      .send({ reason: 'no' });
+
+    expect(codeOf(refused)).toEqual([422, 'work.remove_protected']);
+  });
+
+  it('takes away a role given while the removal ran (review L-2)', async () => {
+    let reads = 0;
+    const { staged, membershipId } = await admitRana([
+      (asked) => {
+        if (asked.method !== 'GET' || asked.path !== `members/${RANA}/roles`) return undefined;
+        reads += 1;
+        return holding(RANA, reads === 1 ? ['work-salary-viewer'] : ['work-manager'])(asked);
+      },
+      takes,
+    ]);
+
+    const removed = await request(staged.server)
+      .post(`/api/v1/identity/members/${membershipId}/removal`)
+      .set(TOKEN)
+      .send({ reason: 'gone' });
+
+    expect(removed.status).toBe(200);
+    expect(
+      staged.asked.filter((asked) => asked.method === 'DELETE').map((asked) => asked.path),
+    ).toEqual([`members/${RANA}/roles/work-salary-viewer`, `members/${RANA}/roles/work-manager`]);
+  });
+
+  it('refuses one’s own account before any role is taken (review L-1)', async () => {
+    const { staged, membershipId } = await admitRana(identityHolding(RANA, ['work-manager']), {
+      ...ADMIN,
+      principal: { platformUserId: RANA },
+    });
+
+    const refused = await request(staged.server)
+      .post(`/api/v1/identity/members/${membershipId}/removal`)
+      .set(TOKEN)
+      .send({ reason: 'me' });
+
+    expect(codeOf(refused)).toEqual([422, 'work.remove_self']);
+    expect(staged.asked.some((asked) => asked.method === 'DELETE')).toBe(false);
+  });
+
   it('refuses an employee: they leave through their employment', async () => {
     const staged = await stage(
       [
@@ -132,7 +198,7 @@ describe('removing an outside person from the company', () => {
   it('keeps the membership when Identity refuses a role, so it can be tried again', async () => {
     let refusing = true;
     const { staged, membershipId } = await admitRana([
-      holding(RANA, ['work-payroll-approver']),
+      (asked) => holding(RANA, refusing ? ['work-payroll-approver'] : [])(asked),
       (asked) =>
         refusing && asked.method === 'DELETE'
           ? { status: 403, body: { code: 'reauthentication-required' } }

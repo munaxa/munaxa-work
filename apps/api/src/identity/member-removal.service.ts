@@ -5,17 +5,20 @@ import {
   Logger,
   NotFoundException,
   Optional,
-  UnprocessableEntityException,
 } from '@nestjs/common';
+import type { Environment } from '@work/config';
 import {
   IdentityDispatcher,
   unwrapOrThrow,
+  type DescribeMember,
   type MemberPlatformAccount,
   type MemberPlatformAccountView,
   type RemoveOutsideMember,
 } from '@work/identity';
 import type { Request } from 'express';
 
+import { ENVIRONMENT } from '../configuration/environment.provider.js';
+import { isOwn, protectedAccounts, refusalFor, refused } from './member-removal.rules.js';
 import { PlatformPermissionChecker } from './permission-checker.js';
 import {
   MANAGE,
@@ -26,33 +29,23 @@ import {
   roleChangeLogger,
   type WorkRolesLimiter,
 } from './work-role-calls.js';
-import type { IdentityWorkRolesClient } from './work-roles.client.js';
-
-/** The administrator role: never removed this way (Identity keeps the last one; Munaxa staff help). */
-export const ADMINISTRATOR_ROLE = 'work-org-admin';
-/** An employee's sign-in: they leave through their employment, never through this button. */
-export const EMPLOYEE_ROLE = 'work-employee';
+import type { IdentityWorkRolesClient, WorkRoleCall } from './work-roles.client.js';
 
 interface Described {
   readonly employments?: readonly { readonly status: string }[];
 }
 
-const refused = (code: string, message: string): UnprocessableEntityException =>
-  new UnprocessableEntityException({ message, code });
-
 /**
  * "Remove from company" for an outside person (owner, 16 Dec 2026): somebody who signs in to Work
  * and holds roles, but has no job here, so they are not in Employees.
  *
- *     POST /api/v1/identity/members/:membershipId/removal  { reason }  → { membershipId, rolesRemoved, status }
- *
- * Needs `identity.membership.manage` (sensitive: a second factor). Refused, before anything changes,
- * for an administrator and for anybody with a job or the employee role. Then every Munaxa Work role
- * is taken away in Identity, one by one, so Identity's own rules apply to each (never oneself, a
- * confirmed session for privileged roles) and it audits each. Only when all are gone is the Work
+ * Needs `identity.membership.manage` (sensitive: a second factor). Refused, before anything
+ * changes, for oneself, a protected account, an administrator and anybody with a job or the employee
+ * role (`member-removal.rules.ts`). Then every Munaxa Work role is taken away in Identity, one by
+ * one, so Identity's own rules apply to each and it audits each. Only when all are gone is the Work
  * membership ended (reason kept), which closes their portals and takes them off the list. A refusal
- * part-way leaves the membership as it was, so the administrator sees the person still there and
- * can try again. Their account and any other Munaxa app's roles are not touched.
+ * part-way leaves the membership as it was, so it can be tried again. A role given in between is
+ * taken away after the end too (review L-2). Their account and other Munaxa apps are not touched.
  */
 @Injectable()
 export class MemberRemovalService {
@@ -64,6 +57,7 @@ export class MemberRemovalService {
     @Inject(IdentityDispatcher) private readonly dispatcher: IdentityDispatcher,
     @Inject(WORK_ROLES_CLIENT) private readonly identity: IdentityWorkRolesClient,
     @Optional() @Inject(WORK_ROLES_LIMITER) private readonly limiter?: WorkRolesLimiter,
+    @Optional() @Inject(ENVIRONMENT) private readonly environment?: Environment,
   ) {}
 
   public async remove(
@@ -74,8 +68,14 @@ export class MemberRemovalService {
     if (!(await this.checker.holds(MANAGE))) throw new ForbiddenException(`Requires ${MANAGE}.`);
     const call = roleCallFor(request, this.limiter);
     const account = await this.accountOf(membershipId);
+    if (isOwn(request, membershipId, account.platformUserId)) {
+      throw refused('work.remove_self', 'You cannot remove yourself from the company.');
+    }
     const described = unwrapOrThrow(
-      await this.dispatcher.ask<Described>({ queryName: 'identity.describe-member', membershipId }),
+      await this.dispatcher.ask<Described, DescribeMember>({
+        queryName: 'identity.describe-member',
+        membershipId,
+      }),
     );
     if ((described.employments ?? []).some((link) => link.status === 'linked')) {
       throw refused(
@@ -85,33 +85,26 @@ export class MemberRemovalService {
     }
     const held = await this.identity.memberRoles(call, account.platformUserId);
     const keys = held.roles.map((role) => role.key);
-    if (keys.includes(ADMINISTRATOR_ROLE)) {
-      throw refused(
-        'work.remove_administrator',
-        'An administrator cannot be removed. Take away the administrator role first, if another administrator remains.',
-      );
-    }
-    if (keys.includes(EMPLOYEE_ROLE)) {
-      throw refused(
-        'work.remove_has_job',
-        'This person is an employee. End their employment instead.',
-      );
-    }
-    for (const key of keys) {
-      try {
-        await this.identity.change('DELETE', call, account.platformUserId, key);
-        this.record('DELETE', membershipId, key, 'changed:removal', call.correlationId);
-      } catch (error: unknown) {
-        this.record('DELETE', membershipId, key, `refused:${codeOf(error)}`, call.correlationId);
-        throw error;
-      }
-    }
+    const refusal = refusalFor(
+      { identifier: held.identifier, keys },
+      account.platformUserId,
+      protectedAccounts(this.environment?.WORK_PROTECTED_ACCOUNTS),
+    );
+    if (refusal !== undefined) throw refusal;
+    await this.takeAll(call, membershipId, account.platformUserId, keys);
     const ended = unwrapOrThrow(
-      await this.dispatcher.send<{ status: string }>({
+      await this.dispatcher.send<{ status: string }, RemoveOutsideMember>({
         commandName: 'identity.remove-outside-member',
         membershipId,
         reason,
-      } satisfies RemoveOutsideMember),
+      }),
+    );
+    const late = await this.identity.memberRoles(call, account.platformUserId);
+    await this.takeAll(
+      call,
+      membershipId,
+      account.platformUserId,
+      late.roles.map((r) => r.key),
     );
     this.logger.log(
       JSON.stringify({
@@ -122,6 +115,23 @@ export class MemberRemovalService {
       }),
     );
     return { membershipId, rolesRemoved: keys, status: ended.status };
+  }
+
+  private async takeAll(
+    call: WorkRoleCall,
+    membershipId: string,
+    accountId: string,
+    keys: readonly string[],
+  ): Promise<void> {
+    for (const key of keys) {
+      try {
+        await this.identity.change('DELETE', call, accountId, key);
+        this.record('DELETE', membershipId, key, 'changed:removal', call.correlationId);
+      } catch (error: unknown) {
+        this.record('DELETE', membershipId, key, `refused:${codeOf(error)}`, call.correlationId);
+        throw error;
+      }
+    }
   }
 
   /** The member's account, found in this tenant only; the query itself requires `MANAGE`. */

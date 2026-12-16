@@ -97,6 +97,7 @@ describe('an outside person', () => {
     expect(render(accessOf(['work-org-admin']))).not.toContain(
       en('admin.roles.outside.removeButton'),
     );
+    expect(render(accessOf(['work-org-admin']))).not.toContain(en('admin.roles.outside.addName'));
     expect(render(accessOf(['work-payroll-approver']), { self: true })).toBe('');
     expect(render(accessOf(['work-employee']))).toBe('');
   });

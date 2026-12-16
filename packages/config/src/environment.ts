@@ -159,6 +159,12 @@ export const environmentSchema = z.object({
    * sign-in. `required` puts the H-5 rule back for a deployment that wants it.
    */
   WORK_SENSITIVE_PERMISSIONS_MFA: z.enum(['required', 'off']).default('off'),
+  /**
+   * Sign-ins "Remove from company" always refuses, whatever roles they hold at the moment: a
+   * comma-separated list of addresses or Identity account ids (owner rule, 16 Dec 2026: the owner's
+   * own account must never be removable, even after another administrator took its roles away).
+   */
+  WORK_PROTECTED_ACCOUNTS: z.string().max(2000).default('admin.tamer@munaxa.com'),
 
   /**
    * Where entitlements come from — `NONE` (default, nothing gated, as before; refused in

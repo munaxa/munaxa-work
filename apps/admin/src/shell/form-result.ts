@@ -142,6 +142,8 @@ const CODE_KEYS: Readonly<Record<string, string>> = {
   // Removing an outside person from the company (16 Dec 2026).
   'work.remove_administrator': 'admin.problem.removeAdministrator',
   'work.remove_has_job': 'admin.problem.removeHasJob',
+  'work.remove_self': 'admin.problem.removeSelf',
+  'work.remove_protected': 'admin.problem.removeProtected',
   'work.member_account_disabled': 'admin.problem.accountDisabled',
   'work.role_assignment_too_large': 'admin.problem.tooManyRoles',
   'work.role_administration_unavailable': 'admin.problem.rolesUnavailable',

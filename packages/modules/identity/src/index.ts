@@ -45,6 +45,7 @@ export type {
   AdmitMember,
   RemoveOutsideMember,
 } from './application/membership-lifecycle.use-case.js';
+export type { DescribeMember } from './application/identity-queries.js';
 export { REMOVAL_REASON_MAX } from './application/membership-lifecycle.use-case.js';
 export { EMPLOYMENT_LINK_IS_CALLER } from './application/employment-linking.use-case.js';
 export {

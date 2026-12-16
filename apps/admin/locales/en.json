@@ -839,6 +839,8 @@
       "segregation": "One person cannot both prepare and approve the same pay or payroll work. Take the other role away first.",
       "lastAdministrator": "This would leave the company with no administrator. Give the role to someone else first.",
       "removeAdministrator": "An administrator cannot be removed. Take away their administrator role first, if another administrator remains.",
+      "removeSelf": "You cannot remove yourself from the company.",
+      "removeProtected": "This account is protected and cannot be removed.",
       "removeHasJob": "This person has a job here. End their employment instead, so their records stay in order.",
       "memberNotActive": "This person is suspended or has left, so they cannot be given a role.",
       "accountDisabled": "This person cannot sign in at the moment, so they cannot be given a role.",

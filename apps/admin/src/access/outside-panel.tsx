@@ -96,7 +96,7 @@ export const OutsidePanel = ({
         <div>
           <StatusPill tone="warning">{t('admin.roles.outside.badge')}</StatusPill>
         </div>
-        {canName ? (
+        {canName && !administrator ? (
           <EditNameButton
             words={words}
             membershipId={membershipId}
