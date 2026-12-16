@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import type { JobPerson } from '../shell/choices';
 import { PersonName } from '../shell/job-name';
 import { Card } from '@munaxa/ui';
 import type {
@@ -27,6 +28,8 @@ export interface BoardProps {
   readonly back: string;
   readonly letters: LettersForDisplay;
   readonly names: ReadonlyMap<string, string>;
+  /** The jobs with their pictures, for the face beside each name (owner test 16 Dec 2026). */
+  readonly faces?: ReadonlyMap<string, JobPerson>;
   readonly canApprove: boolean;
   readonly canIssue: boolean;
   readonly today: string;
@@ -199,7 +202,7 @@ export const RequestsTable = (props: BoardProps): ReactNode => {
   );
 };
 
-export const IssuedTable = ({ t, language, letters, names }: BoardProps): ReactNode => {
+export const IssuedTable = ({ t, language, letters, names, faces }: BoardProps): ReactNode => {
   const letterName = nameMap(letters.templates, language);
   if (letters.issued.length === 0) {
     return <p className="text-sm text-muted-foreground">{t('admin.letters.noIssued')}</p>;
@@ -223,7 +226,11 @@ export const IssuedTable = ({ t, language, letters, names }: BoardProps): ReactN
                 {letter.referenceNumber}
               </td>
               <td className="px-4 py-3">
-                <PersonName name={names.get(letter.employmentId) ?? '—'} />
+                <PersonName
+                  name={names.get(letter.employmentId) ?? '—'}
+                  personId={faces?.get(letter.employmentId)?.personId}
+                  photo={faces?.get(letter.employmentId)?.photo}
+                />
               </td>
               <td className="px-4 py-3">
                 <Chip>{letterName.get(letter.letterTemplateId) ?? '—'}</Chip>

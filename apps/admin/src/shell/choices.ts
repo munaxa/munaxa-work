@@ -8,6 +8,7 @@ import type {
 import type { PersonView } from '@work/people/contracts';
 
 import { apiRead } from './api-request';
+import { photoReferences } from './person-photos';
 import type { Choice } from './form-kit';
 import type { Language } from './locale';
 
@@ -134,7 +135,38 @@ export interface JobPerson {
   /** The employee number (`EMP-2026-000123`) people sign in with and HR quotes. */
   readonly number: string;
   readonly ended: boolean;
+  /** The person behind the job, for their picture. */
+  readonly personId?: string;
+  /**
+   * People's reference to their picture (`people-photo.<id>`), present only when the reader may
+   * read the person and People holds one (owner test 16 Dec 2026: the photo on every screen).
+   */
+  readonly photo?: string;
 }
+
+/** A job named for the reader, with the person's picture only when they may read the person. */
+const jobPersonOf = (
+  employment: EmploymentView,
+  language: Language,
+  photos: ReadonlyMap<string, string>,
+): JobPerson => {
+  const name = nameIn(employment.personName, language);
+  const photo = name === undefined ? undefined : photos.get(employment.personId);
+  return {
+    employmentId: employment.employmentId,
+    ...(name === undefined ? {} : { name }),
+    number: employment.employmentNumber,
+    ended: employment.status === 'ended',
+    personId: employment.personId,
+    ...(photo === undefined ? {} : { photo }),
+  };
+};
+
+/** The pictures, unless the caller only names people in text (labels, imports). */
+const picturesWanted = (
+  options: { readonly photos?: boolean } | undefined,
+): Promise<ReadonlyMap<string, string>> =>
+  options?.photos === false ? Promise.resolve(new Map()) : photoReferences();
 
 const JOB_PAGE = 100;
 const JOB_PAGES = 10;
@@ -153,26 +185,45 @@ interface PagedJobs {
  * people gets numbers only; one who may not read jobs gets an empty list, and the screens then fall
  * back to the identifier.
  */
-export const jobPeople = async (language: Language): Promise<readonly JobPerson[]> => {
+export const jobPeople = async (
+  language: Language,
+  options?: { readonly photos?: boolean },
+): Promise<readonly JobPerson[]> => {
   const found: JobPerson[] = [];
+  // Asked alongside the first page of jobs, not after: the pictures are one shared read per request.
+  const pictures = picturesWanted(options);
   for (let page = 1; page <= JOB_PAGES; page += 1) {
-    const answer = await apiRead<PagedJobs>(
-      `/employments?page=${String(page)}&size=${String(JOB_PAGE)}`,
-    );
+    const [answer, photos] = await Promise.all([
+      apiRead<PagedJobs>(`/employments?page=${String(page)}&size=${String(JOB_PAGE)}`),
+      pictures,
+    ]);
     const items = itemsOf(answer);
-    for (const employment of items) {
-      const name = nameIn(employment.personName, language);
-      found.push({
-        employmentId: employment.employmentId,
-        ...(name === undefined ? {} : { name }),
-        number: employment.employmentNumber,
-        ended: employment.status === 'ended',
-      });
-    }
+    for (const employment of items) found.push(jobPersonOf(employment, language, photos));
     const total = answer === undefined || Array.isArray(answer) ? undefined : answer.total;
     if (items.length < JOB_PAGE || (total !== undefined && found.length >= total)) break;
   }
   return found;
+};
+
+/**
+ * Job to name, and job to the whole person with their picture, from one read of the jobs: for the
+ * screens that print names from a map and put a face beside them (owner test 16 Dec 2026).
+ */
+export const namesAndFaces = async (
+  language: Language,
+): Promise<{
+  readonly names: ReadonlyMap<string, string>;
+  readonly faces: ReadonlyMap<string, JobPerson>;
+}> => {
+  const jobs = await jobPeople(language);
+  return {
+    names: new Map(
+      jobs.flatMap((job) =>
+        job.name === undefined ? [] : [[job.employmentId, job.name] as const],
+      ),
+    ),
+    faces: new Map(jobs.map((job) => [job.employmentId, job] as const)),
+  };
 };
 
 /** The same jobs as a lookup by employment, built once for a page. */
@@ -204,20 +255,17 @@ export const completeJobs = async (
     ),
   ].slice(0, MISSING_AT_MOST);
   if (missing.length === 0) return jobs;
-  const found = await Promise.all(
-    missing.map((id) => apiRead<OneEmployment>(`/employments/${encodeURIComponent(id)}`)),
-  );
+  const [found, photos] = await Promise.all([
+    Promise.all(
+      missing.map((id) => apiRead<OneEmployment>(`/employments/${encodeURIComponent(id)}`)),
+    ),
+    photoReferences(),
+  ]);
   const all = new Map(jobs);
   for (const answer of found) {
     const employment = answer?.employment;
     if (employment === undefined) continue;
-    const name = nameIn(employment.personName, language);
-    all.set(employment.employmentId, {
-      employmentId: employment.employmentId,
-      ...(name === undefined ? {} : { name }),
-      number: employment.employmentNumber,
-      ended: employment.status === 'ended',
-    });
+    all.set(employment.employmentId, jobPersonOf(employment, language, photos));
   }
   return all;
 };

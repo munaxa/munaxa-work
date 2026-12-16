@@ -10,6 +10,7 @@ import type {
 
 import type { Language } from './locale';
 import { ApproveAll, DecideCell, DecideHeading, type Approval } from './decide';
+import type { JobPerson } from '../shell/choices';
 import { PersonName } from '../shell/job-name';
 import { StatusPill, type PillTone } from '../shell/page-parts';
 import { translator as adminTranslator } from '../shell/locale';
@@ -63,6 +64,8 @@ interface SectionProps {
   readonly language: Language;
   /** Employment to person name, where the reader may see it (F21); the short identifier otherwise. */
   readonly names?: ReadonlyMap<string, string>;
+  /** The jobs with their pictures, for the face beside each name (owner test 16 Dec 2026). */
+  readonly faces?: ReadonlyMap<string, JobPerson>;
   /** Present when the reader may approve pay changes (F22). */
   readonly approval?: Approval;
 }
@@ -70,6 +73,22 @@ interface SectionProps {
 /** Whose pay this is: the person's name where known, else the short identifier. */
 const whose = (employmentId: string, names: ReadonlyMap<string, string> | undefined): string =>
   names?.get(employmentId) ?? short(employmentId);
+
+/** Whose pay this is, with their picture beside the name (owner test 16 Dec 2026). */
+const Whose = ({
+  employmentId,
+  names,
+  faces,
+}: {
+  readonly employmentId: string;
+  readonly names: ReadonlyMap<string, string> | undefined;
+  readonly faces: ReadonlyMap<string, JobPerson> | undefined;
+}): ReactNode => {
+  const face = faces?.get(employmentId);
+  return (
+    <PersonName name={whose(employmentId, names)} personId={face?.personId} photo={face?.photo} />
+  );
+};
 
 /** An identifier, shortened for a table cell. Never a name this screen does not own. */
 export const short = (id: string | undefined): string =>
@@ -141,6 +160,7 @@ export const RecurringSection = ({
   t,
   language,
   names,
+  faces,
   approval,
   recurring,
 }: SectionProps & { readonly recurring: readonly RecurringCompensationView[] }): ReactNode => (
@@ -171,7 +191,7 @@ export const RecurringSection = ({
           {recurring.map((record) => (
             <tr key={record.recurringId}>
               <td>
-                <PersonName name={whose(record.employmentId, names)} />
+                <Whose employmentId={record.employmentId} names={names} faces={faces} />
               </td>
               <td>{record.componentCode}</td>
               <td>{money(record.amount)}</td>
@@ -198,6 +218,7 @@ export const RecurringSection = ({
 export const OneTimeSection = ({
   t,
   names,
+  faces,
   approval,
   oneTime,
 }: SectionProps & { readonly oneTime: readonly OneTimeCompensationView[] }): ReactNode => (
@@ -222,7 +243,7 @@ export const OneTimeSection = ({
           {oneTime.map((item) => (
             <tr key={item.oneTimeId}>
               <td>
-                <PersonName name={whose(item.employmentId, names)} />
+                <Whose employmentId={item.employmentId} names={names} faces={faces} />
               </td>
               <td>{item.componentCode}</td>
               <td>{money(item.amount)}</td>
@@ -246,6 +267,7 @@ export const AdjustmentsSection = ({
   t,
   language,
   names,
+  faces,
   approval,
   adjustments,
 }: SectionProps & {
@@ -274,7 +296,7 @@ export const AdjustmentsSection = ({
           {adjustments.map((item) => (
             <tr key={item.adjustmentId}>
               <td>
-                <PersonName name={whose(item.employmentId, names)} />
+                <Whose employmentId={item.employmentId} names={names} faces={faces} />
               </td>
               <td>{money(item.previousAmount)}</td>
               <td>{money(item.newAmount)}</td>

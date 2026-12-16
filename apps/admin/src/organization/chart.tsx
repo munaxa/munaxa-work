@@ -3,6 +3,7 @@ import type { EmploymentView } from '@work/employment/contracts';
 import type { OrganizationTreeNode } from '@work/organization/contracts';
 
 import type { Translate } from '../shell/locale';
+import { PersonAvatar } from '../shell/person-avatar';
 import { StatRow } from '../shell/stat-board';
 import { textIn, type Language } from './locale';
 import type { CompanyStructure, UnitFacts } from './structure-data';
@@ -47,6 +48,28 @@ export const Avatar = ({ name }: { readonly name: string | undefined }): ReactNo
     {initials(name)}
   </span>
 );
+
+/** The unit head's picture, or initials; a dash when nobody heads the unit. */
+const HeadAvatar = ({
+  head,
+  name,
+  photos,
+}: {
+  readonly head: EmploymentView | undefined;
+  readonly name: string | undefined;
+  readonly photos: ReadonlyMap<string, string> | undefined;
+}): ReactNode =>
+  head === undefined || name === undefined ? (
+    <Avatar name={name} />
+  ) : (
+    <PersonAvatar
+      personId={head.personId}
+      photoReference={photos?.get(head.personId)}
+      name={name}
+      size="xs"
+      tone="rose"
+    />
+  );
 
 export const StructureFigures = ({
   t,
@@ -102,7 +125,8 @@ const UnitBox = ({
   top,
 }: ChartProps & { readonly node: OrganizationTreeNode; readonly top: boolean }): ReactNode => {
   const facts = structure.facts.get(node.unit.id);
-  const head = personName(facts?.head, language);
+  const headJob = facts?.head;
+  const head = personName(headJob, language);
   const chosen = selected === node.unit.id;
   const tone = top
     ? 'bg-[#3b0d22] text-white border-[#3b0d22]'
@@ -120,7 +144,7 @@ const UnitBox = ({
       </span>
       <span className="font-semibold">{textIn(node.unit.name, language)}</span>
       <span className="flex items-center gap-2 text-sm">
-        <Avatar name={head} />
+        <HeadAvatar head={headJob} name={head} photos={structure.photos} />
         {head ?? t('admin.org.noHead')}
       </span>
       <span className="flex justify-between gap-2 text-xs opacity-80">
