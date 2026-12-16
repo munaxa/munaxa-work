@@ -96,6 +96,25 @@ describe('the members list', () => {
     expect(markup).toContain(en('admin.roles.memberStatus.active'));
   });
 
+  it('leaves out somebody removed from the company (owner, 16 Dec 2026)', async () => {
+    const gone = { id: '0190a000-0000-7000-8000-0000000000g1', status: 'ended' };
+    vi.stubGlobal(
+      'fetch',
+      routed([
+        [
+          '/identity/members',
+          () => json({ items: [DESCRIBED.membership, gone], total: 2, page: 1, pageSize: 25 }),
+        ],
+        [`/identity/members/${MEMBER}`, () => json(DESCRIBED)],
+      ]),
+    );
+
+    const markup = await listPage();
+
+    expect(markup).toContain('Sara Haddad');
+    expect(markup).not.toContain(`/access/${gone.id}`);
+  });
+
   it('still lists a member whose profile could not be read', async () => {
     vi.stubGlobal(
       'fetch',

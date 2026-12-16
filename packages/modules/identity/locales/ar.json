@@ -9,6 +9,8 @@
       "membership_not_suspendable": "لا يمكن إيقاف إلا عضو فعّال.",
       "membership_not_reinstatable": "لا يمكن إعادة تفعيل إلا عضو موقوف.",
       "membership_not_rejoinable": "لم يغادر هذا الشخص، فلا شيء يُستأنف.",
+      "membership_remove_self": "لا يمكنك إزالة نفسك من الشركة.",
+      "membership_remove_has_job": "لهذا الشخص وظيفة هنا. أنهِ توظيفه بدلاً من ذلك ليبقى سجله سليماً.",
       "membership_already_ended": "سبق أن غادر هذا الشخص هذه المؤسسة.",
 
       "invitation_already_pending": "توجد دعوة مفتوحة لهذا العنوان. أعد إرسالها بدل إصدار دعوة أخرى.",

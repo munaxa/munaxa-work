@@ -3939,6 +3939,26 @@
         "tags": ["identity"]
       }
     },
+    "/api/v1/identity/members/{membershipId}/removal": {
+      "post": {
+        "operationId": "MemberRemovalController_remove_v1",
+        "parameters": [
+          { "name": "membershipId", "required": true, "in": "path", "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/RemoveMemberBody" } }
+          }
+        },
+        "responses": {
+          "200": { "description": "`{ membershipId, rolesRemoved, status: \"ended\" }`" },
+          "403": { "description": "Requires identity.membership.manage, or `work.mfa_required`." }
+        },
+        "summary": "Remove an outside person from the company: every Work role, then the membership",
+        "tags": ["identity"]
+      }
+    },
     "/api/v1/identity/members/{membershipId}/setup-code": {
       "post": {
         "operationId": "EmployeeNumberLoginsController_setupCode_v1",
@@ -17034,6 +17054,7 @@
         },
         "required": ["expectedVersion", "on"]
       },
+      "RemoveMemberBody": { "type": "object", "properties": {} },
       "RenameUnitBody": {
         "type": "object",
         "properties": {

@@ -4,6 +4,12 @@ import { Page, Stack } from '@munaxa/ui';
 
 import { loadMemberAccess, notSetUp, type MemberAccess } from '../../../access/api';
 import { MemberCard } from '../../../access/member-card';
+import {
+  NAME_PERMISSION,
+  OutsidePanel,
+  REMOVE_PERMISSION,
+  isOutside,
+} from '../../../access/outside-panel';
 import { NotSetUp, RolesSection, memberName } from '../../../access/sections';
 import { JobLinkSection, jobLinkProps, mayLink } from '../../../access/job-link';
 import { SignInSection } from '../../../access/login-sections';
@@ -43,6 +49,31 @@ const signInLine = (t: Translate, access: MemberAccess): string | undefined => {
   return held === undefined || held.toLowerCase().startsWith('employee:') ? undefined : held;
 };
 
+/** The outside person's panel; the pop-up names them by sign-in when they have no name yet. */
+const outsideOf = (
+  context: Awaited<ReturnType<typeof pageContext>>,
+  access: MemberAccess,
+  membershipId: string,
+  self: boolean,
+  shownAs: { readonly title: string; readonly identifier: string | undefined },
+): ReactNode => (
+  <OutsidePanel
+    t={context.t}
+    language={context.language}
+    access={access}
+    membershipId={membershipId}
+    title={
+      access.member?.displayName === undefined
+        ? (shownAs.identifier ?? shownAs.title)
+        : shownAs.title
+    }
+    back={context.back}
+    self={self}
+    canName={holds(context.profile, NAME_PERMISSION)}
+    canRemove={holds(context.profile, REMOVE_PERMISSION)}
+  />
+);
+
 /** The side column: the person's card, then how they sign in and the job they are linked to. */
 const MemberSide = ({
   t,
@@ -54,6 +85,7 @@ const MemberSide = ({
   back,
   canManage,
   canReset,
+  outside,
   self,
   jobLink,
 }: {
@@ -66,6 +98,8 @@ const MemberSide = ({
   readonly back: string;
   readonly canManage: boolean;
   readonly canReset: boolean;
+  /** An outside person's name and Remove (owner, 16 Dec 2026), or nothing. */
+  readonly outside: ReactNode;
   readonly self: boolean;
   readonly jobLink: Awaited<ReturnType<typeof jobLinkProps>>;
 }): ReactNode => (
@@ -77,6 +111,7 @@ const MemberSide = ({
       identifier={identifier}
       member={access.member}
     />
+    {outside}
     <div className="work-panel flex flex-col gap-4 rounded-2xl border border-border bg-card p-5">
       <SignInSection
         t={t}
@@ -108,7 +143,11 @@ const MemberRolesPage = async ({ params, searchParams }: PageProps): Promise<Rea
   const title =
     access.member === undefined
       ? t('admin.roles.memberTitle')
-      : memberName(t, language, access.member);
+      : access.member.displayName === undefined &&
+          (access.member.signIn?.displayName ?? undefined) === undefined &&
+          isOutside(access)
+        ? t('admin.roles.outside.noName')
+        : memberName(t, language, access.member);
   const identifier = signInLine(t, access);
 
   return (
@@ -131,6 +170,7 @@ const MemberRolesPage = async ({ params, searchParams }: PageProps): Promise<Rea
             back={context.back}
             canManage={holds(context.profile, LOGIN_PERMISSION)}
             canReset={holds(context.profile, RESET_PERMISSION)}
+            outside={outsideOf(context, access, membershipId, self, { title, identifier })}
             self={self}
             jobLink={jobLink}
           />

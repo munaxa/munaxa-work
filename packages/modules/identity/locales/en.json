@@ -9,6 +9,8 @@
       "membership_not_suspendable": "Only an active member can be suspended.",
       "membership_not_reinstatable": "Only a suspended member can be reinstated.",
       "membership_not_rejoinable": "This person has not left, so there is nothing to rejoin.",
+      "membership_remove_self": "You cannot remove yourself from the company.",
+      "membership_remove_has_job": "This person has a job here. End their employment instead, so their records stay in order.",
       "membership_already_ended": "This person has already left this organization.",
 
       "invitation_already_pending": "An invitation to this address is already open. Resend it instead of issuing another.",

@@ -30,7 +30,11 @@ import { membershipRecipientHandler } from './membership-recipient.query.js';
 import { membershipStandingHandler } from './membership-standing.query.js';
 import { memberPlatformAccountHandler } from './member-platform-account.query.js';
 import { inviteMemberHandler, revokeInvitationHandler } from './invite-member.use-case.js';
-import { admitMemberHandler, changeMembershipHandler } from './membership-lifecycle.use-case.js';
+import {
+  admitMemberHandler,
+  changeMembershipHandler,
+  removeOutsideMemberHandler,
+} from './membership-lifecycle.use-case.js';
 import { reviseProfileHandler, revisePreferenceHandler } from './member-profile.use-case.js';
 import { grantPortalHandler, revokePortalHandler } from './portal-access.use-case.js';
 import { onMembershipEnded } from './on-membership-ended.js';
@@ -55,6 +59,14 @@ import { moveLoginToJobHandler } from './move-login.use-case.js';
  * A permission that existed in code but not in the administration screen would be invisible
  * until a customer found it, and manual registration is how that happens.
  */
+/** Admitting, changing and removing a membership (`membership-lifecycle.use-case.ts`). */
+const membershipCommands = (dependencies: IdentityDependencies) =>
+  [
+    admitMemberHandler(dependencies),
+    changeMembershipHandler(dependencies),
+    removeOutsideMemberHandler(dependencies),
+  ] as const;
+
 export const identityModule = (dependencies: IdentityDependencies): WorkModule => ({
   name: 'identity',
 
@@ -62,10 +74,9 @@ export const identityModule = (dependencies: IdentityDependencies): WorkModule =
     inviteMemberHandler(dependencies),
     revokeInvitationHandler(dependencies),
     acceptInvitationHandler(dependencies),
-    admitMemberHandler(dependencies),
+    ...membershipCommands(dependencies),
     addEmployeeLoginHandler(dependencies),
     withdrawEmployeeLoginHandler(dependencies),
-    changeMembershipHandler(dependencies),
     grantPortalHandler(dependencies),
     revokePortalHandler(dependencies),
     linkEmploymentHandler(dependencies),

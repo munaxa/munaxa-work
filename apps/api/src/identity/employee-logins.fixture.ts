@@ -24,6 +24,7 @@ import { EmployeeNumberLoginsService } from './employee-logins.numbers.js';
 import { EmployeeLoginsService } from './employee-logins.service.js';
 import { IdentityAccountsClient } from './identity-accounts.client.js';
 import { MemberAdmissionController } from './member-admission.controller.js';
+import { MemberRemovalController, MemberRemovalService } from './member-removal.controller.js';
 import { grantsForSession } from './mfa-sensitive-permissions.js';
 import { PlatformPermissionChecker } from './permission-checker.js';
 import { runWithGrants } from './request-grants.js';
@@ -178,12 +179,14 @@ export const stage = async (routes: Route[], session: Session): Promise<Stage> =
       EmployeeLoginsController,
       EmployeeNumberLoginsController,
       MemberAdmissionController,
+      MemberRemovalController,
       EmployeeLoginBlockController,
       SignInRuleController,
     ],
     providers: [
       EmployeeLoginsService,
       EmployeeLoginBlockService,
+      MemberRemovalService,
       SignInRuleService,
       EmployeeNumberLoginsService,
       { provide: IdentityDispatcher, useValue: new IdentityDispatcher(dispatcher) },

@@ -22,6 +22,7 @@ import { EmployeeLoginsService } from './employee-logins.service.js';
 import { IdentityAccountsClient } from './identity-accounts.client.js';
 import { InvitationAcceptanceController } from './invitation-acceptance.controller.js';
 import { MemberAdmissionController } from './member-admission.controller.js';
+import { MemberRemovalController, MemberRemovalService } from './member-removal.controller.js';
 import { SignInRuleController, SignInRuleService } from './sign-in-rule.js';
 import { workRolesBaseFrom } from './work-roles.client.js';
 import { WORK_ROLES_CLIENT } from './work-role-calls.js';
@@ -47,6 +48,7 @@ import { WorkRolesController } from './work-roles.controller.js';
     EmployeeLoginRehireController,
     EmployeeLoginBlockController,
     MemberAdmissionController,
+    MemberRemovalController,
     InvitationAcceptanceController,
     SignInRuleController,
   ],
@@ -56,6 +58,7 @@ import { WorkRolesController } from './work-roles.controller.js';
     EmployeeNumberLoginsService,
     EmployeeLoginRehireService,
     EmployeeLoginBlockService,
+    MemberRemovalService,
     SignInRuleService,
     {
       provide: IdentityDispatcher,
