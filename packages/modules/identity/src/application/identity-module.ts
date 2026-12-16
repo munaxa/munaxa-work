@@ -59,6 +59,14 @@ import { moveLoginToJobHandler } from './move-login.use-case.js';
  * A permission that existed in code but not in the administration screen would be invisible
  * until a customer found it, and manual registration is how that happens.
  */
+/** Admitting, changing and removing a membership (`membership-lifecycle.use-case.ts`). */
+const membershipCommands = (dependencies: IdentityDependencies) =>
+  [
+    admitMemberHandler(dependencies),
+    changeMembershipHandler(dependencies),
+    removeOutsideMemberHandler(dependencies),
+  ] as const;
+
 export const identityModule = (dependencies: IdentityDependencies): WorkModule => ({
   name: 'identity',
 
@@ -66,11 +74,9 @@ export const identityModule = (dependencies: IdentityDependencies): WorkModule =
     inviteMemberHandler(dependencies),
     revokeInvitationHandler(dependencies),
     acceptInvitationHandler(dependencies),
-    admitMemberHandler(dependencies),
+    ...membershipCommands(dependencies),
     addEmployeeLoginHandler(dependencies),
     withdrawEmployeeLoginHandler(dependencies),
-    changeMembershipHandler(dependencies),
-    removeOutsideMemberHandler(dependencies),
     grantPortalHandler(dependencies),
     revokePortalHandler(dependencies),
     linkEmploymentHandler(dependencies),
