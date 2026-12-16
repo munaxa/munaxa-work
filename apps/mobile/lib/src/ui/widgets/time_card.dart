@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -13,10 +14,9 @@ import 'common.dart';
 
 /// The burgundy top: soft rose light at the top right, plum at the left, deep at the bottom.
 class HeroBackdrop extends StatelessWidget {
-  const HeroBackdrop({super.key, required this.child, this.watermarkTop = 40, this.brandLabel});
+  const HeroBackdrop({super.key, required this.child, this.brandLabel});
 
   final Widget child;
-  final double watermarkTop;
 
   /// What a screen reader says for the mark ("Munaxa Work", in Latin in every language); silent
   /// when null.
@@ -39,7 +39,8 @@ class HeroBackdrop extends StatelessWidget {
             // Always on the right, in Arabic too (owner, 14 Dec 2026 for sign-in; 16 Dec for Home).
             Positioned(
               right: -70,
-              top: watermarkTop,
+              // One place and size on every tab (owner test, 16 Dec 2026: "unify the M").
+              top: 30,
               child: IgnorePointer(
                 child: Semantics(
                   image: brandLabel != null,
@@ -322,19 +323,21 @@ class GlassTabBar extends StatelessWidget {
             ),
           ],
         ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(34),
-          child: BackdropFilter(
-            filter: ui.ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+        child: _Frosted(
             child: Container(
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(34),
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: dark
-                      ? [const Color(0x66403A3E), const Color(0x571E1A1E)]
-                      : [const Color(0x8CFFFFFF), const Color(0x66FFFFFF)],
+                  colors: _Frosted.live
+                      ? (dark
+                            ? [const Color(0x66403A3E), const Color(0x571E1A1E)]
+                            : [const Color(0x8CFFFFFF), const Color(0x66FFFFFF)])
+                      // Without the live blur, nearly solid so the page behind stays quiet.
+                      : (dark
+                            ? [const Color(0xF22E282C), const Color(0xEB1E1A1E)]
+                            : [const Color(0xF5FFFFFF), const Color(0xEBFBF8FA)]),
                 ),
                 border: Border.all(
                   color: dark ? Colors.white.withValues(alpha: 0.16) : Colors.white.withValues(alpha: 0.75),
@@ -351,8 +354,28 @@ class GlassTabBar extends StatelessWidget {
               ),
             ),
           ),
-        ),
       ),
+    );
+  }
+}
+
+/// The glass under the tab bar. On iPhone a live blur of the page behind; on Android a plain
+/// near-solid bar, because a live blur redrawn on every scroll made the app stutter there (owner
+/// test, 16 Dec 2026).
+class _Frosted extends StatelessWidget {
+  const _Frosted({required this.child});
+
+  final Widget child;
+
+  static bool get live => defaultTargetPlatform == TargetPlatform.iOS;
+
+  @override
+  Widget build(BuildContext context) {
+    final rounded = ClipRRect(borderRadius: BorderRadius.circular(34), child: child);
+    if (!live) return rounded;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(34),
+      child: BackdropFilter(filter: ui.ImageFilter.blur(sigmaX: 14, sigmaY: 14), child: child),
     );
   }
 }
