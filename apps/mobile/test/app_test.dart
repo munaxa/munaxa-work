@@ -59,7 +59,8 @@ void main() {
     await pumpApp(tester, backend);
     expect(find.text('Hello, Rania'), findsOneWidget);
     expect(find.text('Punch: End work'), findsOneWidget);
-    expect(find.textContaining('08:00 to 16:00'), findsOneWidget);
+    // No shift line on the time card (owner test, 16 Dec 2026).
+    expect(find.textContaining('08:00 to 16:00'), findsNothing);
     expect(find.textContaining('1 waiting for you'), findsOneWidget);
     expect(find.text('Team'), findsOneWidget);
 
