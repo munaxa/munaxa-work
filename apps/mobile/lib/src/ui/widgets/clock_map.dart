@@ -37,7 +37,8 @@ class LiveClockMap extends StatefulWidget {
 
 class _LiveClockMapState extends State<LiveClockMap> {
   static const _amman = LatLng(31.9539, 35.9106);
-  static const _zoom = 15.0;
+  // A little wider, so the streets around show (owner test, 16 Dec 2026).
+  static const _zoom = 14.0;
 
   /// The map's own place labels, smallest first: a neighbourhood, then a town or city.
   static const _placeLayers = ['places_subplace', 'places_locality'];
