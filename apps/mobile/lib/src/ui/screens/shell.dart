@@ -136,14 +136,17 @@ class _ShellState extends State<Shell> {
       // A short cross-fade between tabs; none when the phone asks for less motion.
       body: AnimatedSwitcher(
         duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 180),
+        // Its own layer, so the glass bar's blur does not make the page draw again.
         child: KeyedSubtree(
           key: ValueKey(current),
-          child: switch (current) {
+          child: RepaintBoundary(
+            child: switch (current) {
             'leave' => const LeaveScreen(),
             'pay' => const PayScreen(),
             'team' => const TeamScreen(),
             _ => HomeScreen(openTab: (tab) => setState(() => _tab = tab)),
-          },
+            },
+          ),
         ),
       ),
       bottomNavigationBar: GlassTabBar(

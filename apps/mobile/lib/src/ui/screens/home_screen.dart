@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -128,7 +130,10 @@ class _HomeScreenState extends State<HomeScreen> {
 
   /// Once the time card has scrolled away, a small clock bar with the punch stays at the top.
   final _scroll = ScrollController();
-  bool _compact = false;
+  /// How far the time card has folded away, 0 to 1: the big clock fades and shrinks while the
+  /// small clock bar fades in (owner test, 16 Dec 2026). Only the two clocks follow it, never
+  /// the whole page.
+  final _fold = ValueNotifier<double>(0);
   final _cardKey = GlobalKey();
 
   @override
@@ -139,12 +144,16 @@ class _HomeScreenState extends State<HomeScreen> {
     _freshness = AppScope.read(context).freshness..addListener(_reload);
     _reload();
     _locate(ask: false);
-    // The bar comes in only once the big punch button has gone under the top of the screen.
+    // A photo that failed to load at sign-in (a slow start, a token being renewed) is read again
+    // here, so my picture at the top right shows it (owner test, 16 Dec 2026).
+    final app = AppScope.read(context);
+    if (app.ownPhoto == null) unawaited(app.loadOwnPhoto());
+    // The card folds away over the scroll that takes the big punch button under the top.
     _scroll.addListener(() {
       final card = _cardKey.currentContext?.size?.height;
-      final from = card == null ? double.infinity : card - 60 - MediaQuery.paddingOf(context).top;
-      final compact = _scroll.hasClients && _scroll.offset > from;
-      if (compact != _compact) setState(() => _compact = compact);
+      if (card == null || !_scroll.hasClients) return;
+      final span = math.max(1.0, card - 60 - MediaQuery.paddingOf(context).top);
+      _fold.value = (_scroll.offset / span).clamp(0.0, 1.0);
     });
     // The clock and the shift lines move on while the screen is open.
     _tick = Timer.periodic(const Duration(minutes: 1), (_) {
@@ -157,6 +166,7 @@ class _HomeScreenState extends State<HomeScreen> {
     _freshness.removeListener(_reload);
     _tick?.cancel();
     _scroll.dispose();
+    _fold.dispose();
     super.dispose();
   }
 
@@ -208,7 +218,8 @@ class _HomeScreenState extends State<HomeScreen> {
     final canPunch = attendance != null && attendance.linked;
     final page = MunaxaRefresh(
       onRefresh: () async {
-        await Future.wait([_reload(), _locate(ask: false)]);
+        // My photo too, so one HR added since sign-in shows on my picture (owner test, 16 Dec 2026).
+        await Future.wait([_reload(), _locate(ask: false), app.loadOwnPhoto()]);
       },
       child: SingleChildScrollView(
         controller: _scroll,
@@ -230,6 +241,7 @@ class _HomeScreenState extends State<HomeScreen> {
               onPunch: _punch,
               onChoose: (choice) => setState(() => _chosen = choice),
               onRetry: _reload,
+              fold: _fold,
               access: _access,
               onOpenTeam: () => widget.openTab('team'),
               onLocationSettings: () async {
@@ -313,12 +325,13 @@ class _HomeScreenState extends State<HomeScreen> {
               child: DecoratedBox(decoration: BoxDecoration(gradient: Palette.heroGradient)),
             ),
             page,
-            if (_compact && canPunch)
+            if (canPunch)
               Positioned(
                 top: 0,
                 left: 0,
                 right: 0,
                 child: _CompactClock(
+                  fold: _fold,
                   chosen: chosen,
                   punching: _punching,
                   onPunch: _punch,
@@ -552,6 +565,7 @@ class _TimeCard extends StatelessWidget {
     required this.onPunch,
     required this.onChoose,
     required this.onRetry,
+    required this.fold,
     required this.access,
     required this.onOpenTeam,
     required this.onLocationSettings,
@@ -563,6 +577,7 @@ class _TimeCard extends StatelessWidget {
   final void Function(PunchChoice choice) onPunch;
   final ValueChanged<PunchChoice> onChoose;
   final VoidCallback onRetry;
+  final ValueListenable<double> fold;
   final LocationAccess? access;
   final VoidCallback onOpenTeam;
   final VoidCallback onLocationSettings;
@@ -646,7 +661,9 @@ class _TimeCard extends StatelessWidget {
     return [
       Text(s.workedSoFar(f.duration(attendance.workedTodayMinutes)), style: app.type.small(color: Palette.onBandMuted)),
       const SizedBox(height: 10),
-      const _LiveClock(size: 64, color: Colors.white),
+      // The big clock fades and shrinks towards the top as the page scrolls up, and the small
+      // clock bar takes over (owner test, 16 Dec 2026).
+      _FoldOut(fold: fold, child: const _LiveClock(size: 72, color: Colors.white)),
       const SizedBox(height: 12),
       Text(
         start != null && end != null ? '${s.todaysShift}: ${s.shiftTimes(f.time(start), f.time(end))}' : s.noShiftToday,
@@ -752,59 +769,110 @@ class _ShiftLine extends StatelessWidget {
   }
 }
 
-/// The small clock bar that stays at the top once the time card has scrolled away (owner,
-/// 16 Dec 2026). The punch here is the same one as on the big button; the time opens the card.
+/// The small clock bar at the top once the time card has scrolled away (owner, 16 Dec 2026), and
+/// how it comes in (owner test, 16 Dec 2026: "fade to animate clock small size"): first the
+/// burgundy bar fades in over the card, then the time grows in from large to its small size as the
+/// big clock goes, then the punch button. The punch is the same one as on the big button; the time
+/// takes the page back to the top.
 class _CompactClock extends StatelessWidget {
-  const _CompactClock({required this.chosen, required this.punching, required this.onPunch, required this.onTop});
+  const _CompactClock({
+    required this.fold,
+    required this.chosen,
+    required this.punching,
+    required this.onPunch,
+    required this.onTop,
+  });
 
+  final ValueListenable<double> fold;
   final PunchChoice chosen;
   final bool punching;
   final void Function(PunchChoice choice) onPunch;
   final VoidCallback onTop;
 
+  static double _part(double t, double from, double to) =>
+      Curves.easeOut.transform(((t - from) / (to - from)).clamp(0.0, 1.0));
+
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
     final s = app.s;
-    return Container(
-      decoration: BoxDecoration(
-        gradient: Palette.heroGradient,
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.25), blurRadius: 16, offset: const Offset(0, 4))],
+    final still = MediaQuery.disableAnimationsOf(context);
+    final clock = RepaintBoundary(
+      child: InkWell(
+        onTap: onTop,
+        borderRadius: BorderRadius.circular(8),
+        child: const Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: _LiveClock(size: 26, color: Colors.white),
+        ),
       ),
-      padding: EdgeInsets.fromLTRB(18, MediaQuery.paddingOf(context).top + 6, 12, 10),
-      child: Row(
-        children: [
-          Expanded(
-            child: InkWell(
-              onTap: onTop,
-              borderRadius: BorderRadius.circular(8),
-              child: const Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: _LiveClock(size: 26, color: Colors.white),
-              ),
+    );
+    final button = OnlineOnly(
+      child: FilledButton.icon(
+        key: const Key('punch-compact'),
+        onPressed: punching ? null : () => onPunch(chosen),
+        style: FilledButton.styleFrom(
+          backgroundColor: Colors.white,
+          foregroundColor: const Color(0xFF6E1E43),
+          minimumSize: const Size(0, 44),
+          shape: const StadiumBorder(),
+          textStyle: app.type.button().copyWith(fontWeight: FontWeight.w700),
+        ),
+        icon: Icon(chosen.icon, size: 20),
+        label: Text(chosen.label(s), maxLines: 1, overflow: TextOverflow.ellipsis),
+      ),
+    );
+    return ValueListenableBuilder<double>(
+      valueListenable: fold,
+      builder: (context, t, _) {
+        final bar = _part(t, 0.28, 0.5);
+        if (bar == 0) return const SizedBox.shrink();
+        final time = _part(t, 0.4, 0.72);
+        final punch = _part(t, 0.7, 0.95);
+        return Opacity(
+          opacity: bar,
+          child: Container(
+            decoration: BoxDecoration(
+              gradient: Palette.heroGradient,
+              boxShadow: [
+                BoxShadow(color: Colors.black.withValues(alpha: 0.25 * punch), blurRadius: 16, offset: const Offset(0, 4)),
+              ],
+            ),
+            padding: EdgeInsets.fromLTRB(18, MediaQuery.paddingOf(context).top + 6, 12, 10),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Opacity(
+                    opacity: time,
+                    child: still
+                        ? clock
+                        : Transform.scale(
+                            scale: 1.8 - 0.8 * time,
+                            alignment: AlignmentDirectional.centerStart.resolve(Directionality.of(context)),
+                            child: clock,
+                          ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Flexible(
+                  flex: 2,
+                  child: punch == 0
+                      ? const SizedBox(height: 44)
+                      : IgnorePointer(
+                          ignoring: punch < 0.6,
+                          child: Opacity(
+                            opacity: punch,
+                            child: still
+                                ? button
+                                : Transform.translate(offset: Offset(0, -10 * (1 - punch)), child: button),
+                          ),
+                        ),
+                ),
+              ],
             ),
           ),
-          const SizedBox(width: 10),
-          Flexible(
-            flex: 2,
-            child: OnlineOnly(
-            child: FilledButton.icon(
-              key: const Key('punch-compact'),
-              onPressed: punching ? null : () => onPunch(chosen),
-              style: FilledButton.styleFrom(
-                backgroundColor: Colors.white,
-                foregroundColor: const Color(0xFF6E1E43),
-                minimumSize: const Size(0, 44),
-                shape: const StadiumBorder(),
-                textStyle: app.type.button().copyWith(fontWeight: FontWeight.w700),
-              ),
-              icon: Icon(chosen.icon, size: 20),
-              label: Text(chosen.label(s), maxLines: 1, overflow: TextOverflow.ellipsis),
-            ),
-            ),
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 }
@@ -857,7 +925,40 @@ class _Line extends StatelessWidget {
   }
 }
 
-/// The time now, to the second. Only this text redraws each second, never the map.
+/// The big clock while the time card folds away: it shrinks and fades as it rises to the top,
+/// where the small clock takes over. With reduced motion it only fades.
+class _FoldOut extends StatelessWidget {
+  const _FoldOut({required this.fold, required this.child});
+
+  final ValueListenable<double> fold;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final still = MediaQuery.disableAnimationsOf(context);
+    return ValueListenableBuilder<double>(
+      valueListenable: fold,
+      child: RepaintBoundary(child: child),
+      builder: (context, t, child) {
+        // Gone by the time it reaches the bar, about half way.
+        final eased = Curves.easeIn.transform((t / 0.5).clamp(0.0, 1.0));
+        return Opacity(
+          opacity: 1 - eased,
+          child: still
+              ? child
+              : Transform.scale(
+                  scale: 1 - 0.45 * eased,
+                  alignment: AlignmentDirectional.topStart.resolve(Directionality.of(context)),
+                  child: child,
+                ),
+        );
+      },
+    );
+  }
+}
+
+/// The time now, hours and minutes (owner test, 16 Dec 2026: no seconds). It moves on at each new
+/// minute and when the app comes back to the screen, so it is never left on an old time.
 class _LiveClock extends StatefulWidget {
   const _LiveClock({this.size = 30, this.color});
 
@@ -868,21 +969,41 @@ class _LiveClock extends StatefulWidget {
   State<_LiveClock> createState() => _LiveClockState();
 }
 
-class _LiveClockState extends State<_LiveClock> {
-  late final Timer _timer;
+class _LiveClockState extends State<_LiveClock> with WidgetsBindingObserver {
+  Timer? _timer;
   DateTime _now = DateTime.now();
 
   @override
   void initState() {
     super.initState();
-    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (mounted) setState(() => _now = DateTime.now());
+    WidgetsBinding.instance.addObserver(this);
+    _next();
+  }
+
+  /// Wakes at the start of the next minute, then again a minute later.
+  void _next() {
+    _timer?.cancel();
+    final now = DateTime.now();
+    final wait = Duration(seconds: 60 - now.second, milliseconds: 20 - now.millisecond);
+    _timer = Timer(wait, () {
+      if (!mounted) return;
+      setState(() => _now = DateTime.now());
+      _next();
     });
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted) {
+      setState(() => _now = DateTime.now());
+      _next();
+    }
+  }
+
+  @override
   void dispose() {
-    _timer.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    _timer?.cancel();
     super.dispose();
   }
 
@@ -896,13 +1017,13 @@ class _LiveClockState extends State<_LiveClock> {
         fit: BoxFit.scaleDown,
         alignment: AlignmentDirectional.centerStart,
         child: Text(
-          app.formats.clock(_now),
+          app.formats.time(_now),
           textDirection: TextDirection.ltr,
           style: app.type
               .figure(size: widget.size, color: widget.color)
               .copyWith(
                 height: 1.05,
-                letterSpacing: widget.size > 40 ? -2 : 0,
+                letterSpacing: widget.size > 40 ? -2.5 : 0,
                 fontFeatures: const [FontFeature.tabularFigures()],
               ),
         ),
