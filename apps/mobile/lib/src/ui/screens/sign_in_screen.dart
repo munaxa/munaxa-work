@@ -6,6 +6,7 @@ import '../../app/app_state.dart';
 import '../../auth/session.dart';
 import '../../theme/theme.dart';
 import '../widgets/brand.dart';
+import '../widgets/code_boxes.dart';
 import '../widgets/common.dart';
 import 'forgot_password_screen.dart';
 import 'setup_code_screen.dart';
@@ -476,31 +477,43 @@ class _TwoStepFormState extends State<_TwoStepForm> {
         const SizedBox(height: 8),
         Text(_recovery ? s.recoveryBody : s.twoStepBody, style: type.body(color: Palette.muted)),
         const SizedBox(height: 16),
-        TextField(
-          key: ValueKey(_recovery),
-          controller: _code,
-          autofocus: true,
-          enabled: !working,
-          textAlign: TextAlign.center,
-          textDirection: TextDirection.ltr,
-          keyboardType: _recovery ? TextInputType.visiblePassword : TextInputType.number,
-          autofillHints: _recovery ? null : const [AutofillHints.oneTimeCode],
-          inputFormatters: _recovery
-              ? [LengthLimitingTextInputFormatter(40)]
-              : [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
-          autocorrect: false,
-          enableSuggestions: false,
-          style: _recovery ? type.body() : type.figure(size: 26).copyWith(letterSpacing: 8),
-          decoration: InputDecoration(
-            labelText: _recovery ? s.recoveryCode : s.twoStepCode,
-            floatingLabelAlignment: FloatingLabelAlignment.center,
+        if (_recovery)
+          TextField(
+            key: const ValueKey(true),
+            controller: _code,
+            autofocus: true,
+            enabled: !working,
+            textAlign: TextAlign.center,
+            textDirection: TextDirection.ltr,
+            keyboardType: TextInputType.visiblePassword,
+            inputFormatters: [LengthLimitingTextInputFormatter(40)],
+            autocorrect: false,
+            enableSuggestions: false,
+            style: type.body(),
+            decoration: InputDecoration(
+              labelText: s.recoveryCode,
+              floatingLabelAlignment: FloatingLabelAlignment.center,
+            ),
+            onSubmitted: (_) => _submit(app),
+          )
+        else ...[
+          // Six rounded gray boxes, a dash in the middle, no coloured ring (owner, 16 Dec 2026).
+          ExcludeSemantics(
+            child: Text(s.twoStepCode, style: type.small(color: Palette.ink, weight: FontWeight.w500)),
           ),
-          onChanged: (value) {
+          const SizedBox(height: 8),
+          CodeBoxes(
+            key: const ValueKey(false),
+            controller: _code,
+            label: s.twoStepCode,
+            enabled: !working,
             // Six digits are the whole code: no need to reach for the button.
-            if (!_recovery && value.length == 6) _submit(app);
-          },
-          onSubmitted: (_) => _submit(app),
-        ),
+            onChanged: (value) {
+              if (value.length == 6) _submit(app);
+            },
+            onSubmitted: (_) => _submit(app),
+          ),
+        ],
         if (error != null) ...[
           const SizedBox(height: 12),
           ErrorNote(s.signInError(error, retryAfterSeconds: session.retryAfterSeconds)),
