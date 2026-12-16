@@ -55,15 +55,18 @@ const outsideOf = (
   access: MemberAccess,
   membershipId: string,
   self: boolean,
-  title: string,
-  identifier: string | undefined,
+  shownAs: { readonly title: string; readonly identifier: string | undefined },
 ): ReactNode => (
   <OutsidePanel
     t={context.t}
     language={context.language}
     access={access}
     membershipId={membershipId}
-    title={access.member?.displayName === undefined ? (identifier ?? title) : title}
+    title={
+      access.member?.displayName === undefined
+        ? (shownAs.identifier ?? shownAs.title)
+        : shownAs.title
+    }
     back={context.back}
     self={self}
     canName={holds(context.profile, NAME_PERMISSION)}
@@ -167,7 +170,7 @@ const MemberRolesPage = async ({ params, searchParams }: PageProps): Promise<Rea
             back={context.back}
             canManage={holds(context.profile, LOGIN_PERMISSION)}
             canReset={holds(context.profile, RESET_PERMISSION)}
-            outside={outsideOf(context, access, membershipId, self, title, identifier)}
+            outside={outsideOf(context, access, membershipId, self, { title, identifier })}
             self={self}
             jobLink={jobLink}
           />
