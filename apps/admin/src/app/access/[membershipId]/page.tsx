@@ -49,6 +49,28 @@ const signInLine = (t: Translate, access: MemberAccess): string | undefined => {
   return held === undefined || held.toLowerCase().startsWith('employee:') ? undefined : held;
 };
 
+/** The outside person's panel; the pop-up names them by sign-in when they have no name yet. */
+const outsideOf = (
+  context: Awaited<ReturnType<typeof pageContext>>,
+  access: MemberAccess,
+  membershipId: string,
+  self: boolean,
+  title: string,
+  identifier: string | undefined,
+): ReactNode => (
+  <OutsidePanel
+    t={context.t}
+    language={context.language}
+    access={access}
+    membershipId={membershipId}
+    title={access.member?.displayName === undefined ? (identifier ?? title) : title}
+    back={context.back}
+    self={self}
+    canName={holds(context.profile, NAME_PERMISSION)}
+    canRemove={holds(context.profile, REMOVE_PERMISSION)}
+  />
+);
+
 /** The side column: the person's card, then how they sign in and the job they are linked to. */
 const MemberSide = ({
   t,
@@ -60,8 +82,7 @@ const MemberSide = ({
   back,
   canManage,
   canReset,
-  canName,
-  canRemove,
+  outside,
   self,
   jobLink,
 }: {
@@ -74,8 +95,8 @@ const MemberSide = ({
   readonly back: string;
   readonly canManage: boolean;
   readonly canReset: boolean;
-  readonly canName: boolean;
-  readonly canRemove: boolean;
+  /** An outside person's name and Remove (owner, 16 Dec 2026), or nothing. */
+  readonly outside: ReactNode;
   readonly self: boolean;
   readonly jobLink: Awaited<ReturnType<typeof jobLinkProps>>;
 }): ReactNode => (
@@ -87,17 +108,7 @@ const MemberSide = ({
       identifier={identifier}
       member={access.member}
     />
-    <OutsidePanel
-      t={t}
-      language={language}
-      access={access}
-      membershipId={membershipId}
-      title={access.member?.displayName === undefined ? (identifier ?? title) : title}
-      back={back}
-      self={self}
-      canName={canName}
-      canRemove={canRemove}
-    />
+    {outside}
     <div className="work-panel flex flex-col gap-4 rounded-2xl border border-border bg-card p-5">
       <SignInSection
         t={t}
@@ -156,8 +167,7 @@ const MemberRolesPage = async ({ params, searchParams }: PageProps): Promise<Rea
             back={context.back}
             canManage={holds(context.profile, LOGIN_PERMISSION)}
             canReset={holds(context.profile, RESET_PERMISSION)}
-            canName={holds(context.profile, NAME_PERMISSION)}
-            canRemove={holds(context.profile, REMOVE_PERMISSION)}
+            outside={outsideOf(context, access, membershipId, self, title, identifier)}
             self={self}
             jobLink={jobLink}
           />

@@ -62,6 +62,17 @@ const heldNames = (access: MemberAccess, language: Language): string => {
     .join(language === 'ar' ? '، ' : ', ');
 };
 
+/** The member, when the panel is shown for them: an outside person, still here, not oneself. */
+const shown = (access: MemberAccess, self: boolean): MemberAccess['member'] => {
+  const member = access.member;
+  if (member === undefined || self || member.status === 'ended') return undefined;
+  return isOutside(access) ? member : undefined;
+};
+
+const holdsAdministrator = (access: MemberAccess): boolean =>
+  access.held.kind === 'ok' &&
+  access.held.value.roles.some((role) => role.key === ADMINISTRATOR_ROLE);
+
 export const OutsidePanel = ({
   t,
   language,
@@ -84,12 +95,11 @@ export const OutsidePanel = ({
   readonly canName: boolean;
   readonly canRemove: boolean;
 }): ReactNode => {
-  const member = access.member;
-  if (member === undefined || self || member.status === 'ended' || !isOutside(access)) return null;
+  const member = shown(access, self);
+  if (member === undefined) return null;
   const words = wordsOf(t, title, heldNames(access, language));
-  const administrator =
-    access.held.kind === 'ok' && access.held.value.roles.some((r) => r.key === ADMINISTRATOR_ROLE);
-  const named = member.displayName !== undefined;
+  const administrator = holdsAdministrator(access);
+  const name = member.displayName ?? {};
   return (
     <>
       <div className="work-panel flex flex-col gap-3 rounded-2xl border border-border bg-card p-5 text-start">
@@ -101,9 +111,9 @@ export const OutsidePanel = ({
             words={words}
             membershipId={membershipId}
             back={back}
-            named={named}
-            nameEn={(member.displayName === undefined ? undefined : member.displayName.en) ?? ''}
-            nameAr={(member.displayName === undefined ? undefined : member.displayName.ar) ?? ''}
+            named={member.displayName !== undefined}
+            nameEn={name.en ?? ''}
+            nameAr={name.ar ?? ''}
           />
         ) : null}
         <p className="rounded-xl bg-muted px-3 py-2 text-xs text-muted-foreground">
