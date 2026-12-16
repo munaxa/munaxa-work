@@ -91,7 +91,17 @@ export const PeopleGroup = ({
             window.location.assign(hit.href);
           }}
         >
-          <span className="text-muted-foreground">{navIcon('people')}</span>
+          {hit.photo === undefined ? (
+            <span className="text-muted-foreground">{navIcon('people')}</span>
+          ) : (
+            // The person's own picture (owner test 16 Dec 2026), from this portal's no-store route.
+            <img
+              src={hit.photo}
+              alt=""
+              aria-hidden="true"
+              className="size-6 shrink-0 rounded-full object-cover"
+            />
+          )}
           <span className="min-w-0 flex-1">
             <span className="block truncate">{hit.name}</span>
             <span dir="ltr" className="block truncate text-xs text-muted-foreground">

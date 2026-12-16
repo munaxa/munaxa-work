@@ -6,7 +6,7 @@ import { directionOf, translator as lettersTranslator } from '../../letters/loca
 import { LetterTypesCard } from '../../letters/manage';
 import { FindingsSection } from '../../letters/sections';
 import { companyToday } from '../../reports/dates';
-import { employmentNames } from '../../shell/choices';
+import { namesAndFaces } from '../../shell/choices';
 import { FlashBanner } from '../../shell/form-kit';
 import type { Translate } from '../../shell/locale';
 import { BUTTON_OUTLINE, BUTTON_PRIMARY, PageHeading, PageTabs } from '../../shell/page-tabs';
@@ -81,7 +81,7 @@ export default async function LettersPage({
   const { language, t, profile, back } = context;
   const lt = lettersTranslator(language);
   const view = viewOf(context.parameter('view'));
-  const [letters, names] = await Promise.all([loadLetters(), employmentNames(language)]);
+  const [letters, { names, faces }] = await Promise.all([loadLetters(), namesAndFaces(language)]);
   const types = view === 'types';
 
   return (
@@ -112,6 +112,7 @@ export default async function LettersPage({
           back={back}
           letters={letters}
           names={names}
+          faces={faces}
           canApprove={holds(profile, 'letter.approve')}
           canIssue={holds(profile, 'letter.issue')}
           today={companyToday()}

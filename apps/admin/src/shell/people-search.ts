@@ -4,6 +4,7 @@ import type { EmploymentView } from '@work/employment/contracts';
 import type { PersonView } from '@work/people/contracts';
 
 import { apiRead } from './api-request';
+import { photoAddress } from './person-avatar';
 import { isLanguage, type Language } from './locale';
 
 /**
@@ -25,6 +26,8 @@ export interface PeopleHit {
   /** The job has ended: still found, so HR can open a former employee, but marked. */
   readonly ended: boolean;
   readonly href: string;
+  /** The person's picture address, when People holds one the reader may see (16 Dec 2026). */
+  readonly photo?: string;
 }
 
 const LIMIT = 8;
@@ -63,22 +66,28 @@ const jobHit = (
   const numbers = [job.employmentNumber, job.externalEmployeeNumber, person?.personNumber].filter(
     (value): value is string => value !== undefined && value !== '',
   );
+  const photo = photoAddress(person?.personId, person?.photoDocumentId);
   return {
     key: `job:${job.employmentId}`,
     name: name ?? job.employmentNumber,
     detail: numbers.join(' · '),
     ended: job.status === 'ended',
     href: jobHref(job.employmentId, language),
+    ...(photo === undefined ? {} : { photo }),
   };
 };
 
-const personHit = (person: PersonView, language: Language): PeopleHit => ({
-  key: `person:${person.personId}`,
-  name: nameIn(person.legalName, language) ?? person.personNumber,
-  detail: person.personNumber,
-  ended: false,
-  href: personHref(person.personId, language),
-});
+const personHit = (person: PersonView, language: Language): PeopleHit => {
+  const photo = photoAddress(person.personId, person.photoDocumentId);
+  return {
+    key: `person:${person.personId}`,
+    name: nameIn(person.legalName, language) ?? person.personNumber,
+    detail: person.personNumber,
+    ended: false,
+    href: personHref(person.personId, language),
+    ...(photo === undefined ? {} : { photo }),
+  };
+};
 
 /** The people the term names: by number or name, or by exact email when it looks like one. */
 const peopleFor = async (term: string): Promise<readonly PersonView[]> => {

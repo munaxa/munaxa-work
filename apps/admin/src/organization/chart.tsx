@@ -3,6 +3,7 @@ import type { EmploymentView } from '@work/employment/contracts';
 import type { OrganizationTreeNode } from '@work/organization/contracts';
 
 import type { Translate } from '../shell/locale';
+import { PersonAvatar } from '../shell/person-avatar';
 import { StatRow } from '../shell/stat-board';
 import { textIn, type Language } from './locale';
 import type { CompanyStructure, UnitFacts } from './structure-data';
@@ -120,7 +121,19 @@ const UnitBox = ({
       </span>
       <span className="font-semibold">{textIn(node.unit.name, language)}</span>
       <span className="flex items-center gap-2 text-sm">
-        <Avatar name={head} />
+        {head === undefined ? (
+          <Avatar name={head} />
+        ) : (
+          <PersonAvatar
+            personId={facts?.head?.personId}
+            photoReference={
+              facts?.head === undefined ? undefined : structure.photos?.get(facts.head.personId)
+            }
+            name={head}
+            size="xs"
+            tone="rose"
+          />
+        )}
         {head ?? t('admin.org.noHead')}
       </span>
       <span className="flex justify-between gap-2 text-xs opacity-80">

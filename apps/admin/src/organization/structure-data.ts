@@ -10,6 +10,7 @@ import type {
 } from '@work/organization/contracts';
 
 import { apiRead } from '../shell/api-request';
+import { photoReferences } from '../shell/person-photos';
 
 /**
  * Settings > Company structure (redesigned, owner 13 Dec 2026): what the org chart, the list pages
@@ -106,6 +107,8 @@ export interface CompanyStructure {
    */
   readonly employmentsComplete: boolean;
   readonly facts: ReadonlyMap<string, UnitFacts>;
+  /** Person to People's picture reference, for the faces on the chart (owner test 16 Dec 2026). */
+  readonly photos?: ReadonlyMap<string, string>;
 }
 
 /** The person at the top of a unit's own reporting lines, if anybody is placed there. */
@@ -166,14 +169,17 @@ const openNodes = (nodes: readonly OrganizationTreeNode[]): readonly Organizatio
 
 export const loadStructure = async (asOf?: string): Promise<CompanyStructure> => {
   const query = asOf === undefined ? '' : `?asOf=${encodeURIComponent(asOf)}`;
-  const [tree, unitTypes, legalEntities, settings, positions, everyone] = await Promise.all([
-    apiRead<OrganizationTree>(`/organization/hierarchy${query}`),
-    apiRead<readonly OrganizationUnitTypeView[]>('/organization/unit-types'),
-    apiRead<readonly LegalEntityView[]>('/organization/legal-entities'),
-    apiRead<TenantSettingsView>('/organization/tenant-settings'),
-    apiRead<Paged<PositionView>>(`/organization/positions?page=1&size=${PAGE_SIZE}`),
-    everyEmployment(asOf),
-  ]);
+  const [tree, unitTypes, legalEntities, settings, positions, everyone, photos] = await Promise.all(
+    [
+      apiRead<OrganizationTree>(`/organization/hierarchy${query}`),
+      apiRead<readonly OrganizationUnitTypeView[]>('/organization/unit-types'),
+      apiRead<readonly LegalEntityView[]>('/organization/legal-entities'),
+      apiRead<TenantSettingsView>('/organization/tenant-settings'),
+      apiRead<Paged<PositionView>>(`/organization/positions?page=1&size=${PAGE_SIZE}`),
+      everyEmployment(asOf),
+      photoReferences(),
+    ],
+  );
   const employments = everyone.items;
   const openTree = tree === undefined ? undefined : { ...tree, roots: openNodes(tree.roots) };
   const units = flatten(openTree?.roots ?? []);
@@ -203,6 +209,7 @@ export const loadStructure = async (asOf?: string): Promise<CompanyStructure> =>
     employments,
     employmentsComplete: everyone.complete,
     facts,
+    photos,
   };
 };
 

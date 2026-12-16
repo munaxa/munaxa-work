@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 
 import type { JobPerson } from '../shell/choices';
 import { PageNumbers, positionOf } from '../shell/page-numbers';
+import { PersonAvatar } from '../shell/person-avatar';
 import { UiIcon } from '../shell/ui-icons';
 
 import { instant, minutes } from './exact';
@@ -17,14 +18,6 @@ import { dayHref } from './register';
  * employee list"), ten a page, each opening their day. Shown under the tiles, with a way to close
  * it, so the reader never leaves the Overview.
  */
-
-/** Up to two initials of a name. */
-const initialsOf = (name: string): string =>
-  name
-    .split(/\s+/u)
-    .slice(0, 2)
-    .map((word) => word.slice(0, 1))
-    .join('');
 
 /** The person's name, or their number when the reader may not see the name. */
 const NameLines = ({
@@ -43,29 +36,27 @@ const NameLines = ({
     </>
   );
 
-/** The person: initials, the name and the employee number under it. */
+/** The person: their picture or initials, the name and the employee number under it. */
 export const PersonCell = ({
   job,
   employmentId,
 }: {
   readonly job: JobPerson | undefined;
   readonly employmentId: string;
-}): ReactNode => {
-  const initials = initialsOf(job?.name ?? job?.number ?? '?');
-  return (
-    <span className="flex items-center gap-3">
-      <span
-        aria-hidden="true"
-        className="work-tone-rose grid size-10 shrink-0 place-items-center rounded-full font-display text-sm font-semibold text-[var(--work-ink)]"
-      >
-        {initials}
-      </span>
-      <span className="flex min-w-0 flex-col">
-        <NameLines job={job} employmentId={employmentId} />
-      </span>
+}): ReactNode => (
+  <span className="flex items-center gap-3">
+    <PersonAvatar
+      personId={job?.personId}
+      photoReference={job?.photo}
+      name={job?.name ?? job?.number ?? '?'}
+      size="row"
+      tone="rose"
+    />
+    <span className="flex min-w-0 flex-col">
+      <NameLines job={job} employmentId={employmentId} />
     </span>
-  );
-};
+  </span>
+);
 
 /** "Open day →", the way into one person's day. */
 export const OpenDay = ({ t, href }: AttendanceProps & { readonly href: string }): ReactNode => (
