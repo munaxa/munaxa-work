@@ -1,5 +1,6 @@
 import type { Transaction } from '@work/kernel';
 
+import type { DayExceptionState } from '../domain/attendance-day-state.js';
 import { civilDateAt } from '../domain/zoned-time.js';
 
 import { currentActor } from './attendance-context.js';
@@ -41,6 +42,34 @@ export const ownMissedPunches = async (
     offset: 0,
   });
   return missedPunchesOf(exceptions.items.filter((one) => one.employmentId === own));
+};
+
+/**
+ * The caller's late arrivals and early departures in the range read (owner, 16 Dec 2026). Every
+ * state is read; `withPunctuality` keeps the ones that still mark a day. Two kinds a day at most,
+ * so a month never comes near the limit.
+ */
+export const ownPunctuality = async (
+  transaction: Transaction,
+  dependencies: AttendanceDependencies,
+  own: string,
+  range: { readonly fromDate: string; readonly toDate: string },
+): Promise<readonly DayExceptionState[]> => {
+  const found: DayExceptionState[] = [];
+
+  // One after the other: both reads share the transaction's connection.
+  for (const kind of ['late_arrival', 'early_departure']) {
+    const page = await dependencies.stores.exceptions.search(transaction, {
+      employmentId: own,
+      kind,
+      fromDate: range.fromDate,
+      toDate: range.toDate,
+      limit: 200,
+      offset: 0,
+    });
+    found.push(...page.items);
+  }
+  return found;
 };
 
 /**
