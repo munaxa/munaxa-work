@@ -121,19 +121,28 @@ const withEarning = async (
       rules.set(key, resolved.ok ? resolved.value.policy : {});
     }
 
-    const rule = rules.get(key) ?? {};
-    const pending = notYetEarned(rule, balance, employment?.startDate, today);
-    const months = earningByMonth(rule, balance, employment?.startDate);
-    const view = balanceView(balance);
-    views.push({
-      ...view,
-      ...(pending > 0
-        ? { availableMinutes: view.availableMinutes - pending, notYetEarnedMinutes: pending }
-        : {}),
-      ...(months.length > 0 ? { earnedByMonth: months } : {}),
-    });
+    views.push(viewWithEarning(rules.get(key) ?? {}, balance, employment?.startDate, today));
   }
   return views;
+};
+
+/** One balance's view with the days not earned yet today and the month-by-month earning. */
+const viewWithEarning = (
+  rule: Pick<LeavePolicyState, 'serviceBands'>,
+  balance: BalanceState,
+  startDate: string | undefined,
+  today: string,
+): LeaveBalanceView => {
+  const pending = notYetEarned(rule, balance, startDate, today);
+  const months = earningByMonth(rule, balance, startDate);
+  const view = balanceView(balance);
+  return {
+    ...view,
+    ...(pending > 0
+      ? { availableMinutes: view.availableMinutes - pending, notYetEarnedMinutes: pending }
+      : {}),
+    ...(months.length > 0 ? { earnedByMonth: months } : {}),
+  };
 };
 
 export interface ReadBalanceAsOf extends Query {
