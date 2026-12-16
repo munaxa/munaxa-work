@@ -46,40 +46,60 @@ export const MyDays = ({
           </tr>
         </thead>
         <tbody>
-          {days.map((day) => {
-            const status = dayStatusOf(day, attendance.today, missed);
-            // A duration only for a start with its stop (owner, 15 Dec 2026).
-            const closed = status.key !== 'missingPunch' && status.key !== 'atWork';
-
-            return (
-              <tr key={day.attendanceDate}>
-                <td>
-                  <time dateTime={day.attendanceDate} className="font-semibold">
-                    {dayLabel(day.attendanceDate, language)}
-                  </time>
-                </td>
-                <td dir="ltr">{clockTime(day.firstInAt, attendance.zone, language)}</td>
-                <td dir="ltr">{clockTime(day.lastOutAt, attendance.zone, language)}</td>
-                <td dir="ltr">
-                  {closed && day.workedMinutes > 0 ? duration(day.workedMinutes) : '—'}
-                </td>
-                <td>
-                  <StatusPill status={status.tone}>
-                    {t(`ui.attendance.status.${status.key}`)}
-                  </StatusPill>
-                  <PunctualityMarks day={day} t={t} />
-                  {day.leaveMinutes > 0 && status.key !== 'leave' ? (
-                    <span className="ms-2 text-xs text-muted-foreground">
-                      {t('attendance.onLeave', { time: duration(day.leaveMinutes) })}
-                    </span>
-                  ) : null}
-                </td>
-              </tr>
-            );
-          })}
+          {days.map((day) => (
+            <DayRow
+              key={day.attendanceDate}
+              day={day}
+              attendance={attendance}
+              missed={missed}
+              t={t}
+              language={language}
+            />
+          ))}
         </tbody>
       </table>
     </div>
+  );
+};
+
+/** One of the reader's days: times, worked time, and what the day was with its marks. */
+const DayRow = ({
+  day,
+  attendance,
+  missed,
+  t,
+  language,
+}: {
+  readonly day: OwnDay;
+  readonly attendance: OwnAttendance;
+  readonly missed: ReadonlySet<string>;
+  readonly t: Translate;
+  readonly language: Language;
+}): ReactNode => {
+  const status = dayStatusOf(day, attendance.today, missed);
+  // A duration only for a start with its stop (owner, 15 Dec 2026).
+  const closed = status.key !== 'missingPunch' && status.key !== 'atWork';
+
+  return (
+    <tr>
+      <td>
+        <time dateTime={day.attendanceDate} className="font-semibold">
+          {dayLabel(day.attendanceDate, language)}
+        </time>
+      </td>
+      <td dir="ltr">{clockTime(day.firstInAt, attendance.zone, language)}</td>
+      <td dir="ltr">{clockTime(day.lastOutAt, attendance.zone, language)}</td>
+      <td dir="ltr">{closed && day.workedMinutes > 0 ? duration(day.workedMinutes) : '—'}</td>
+      <td>
+        <StatusPill status={status.tone}>{t(`ui.attendance.status.${status.key}`)}</StatusPill>
+        <PunctualityMarks day={day} t={t} />
+        {day.leaveMinutes > 0 && status.key !== 'leave' ? (
+          <span className="ms-2 text-xs text-muted-foreground">
+            {t('attendance.onLeave', { time: duration(day.leaveMinutes) })}
+          </span>
+        ) : null}
+      </td>
+    </tr>
   );
 };
 
