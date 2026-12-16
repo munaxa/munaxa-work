@@ -41,7 +41,11 @@ export type {
   WithdrawEmployeeLogin,
 } from './application/employee-login-withdrawal.use-case.js';
 export type { AcceptInvitation } from './application/accept-invitation.use-case.js';
-export type { AdmitMember } from './application/membership-lifecycle.use-case.js';
+export type {
+  AdmitMember,
+  RemoveOutsideMember,
+} from './application/membership-lifecycle.use-case.js';
+export { REMOVAL_REASON_MAX } from './application/membership-lifecycle.use-case.js';
 export { EMPLOYMENT_LINK_IS_CALLER } from './application/employment-linking.use-case.js';
 export {
   MEMBERSHIP_ENDED,

@@ -3,7 +3,15 @@ import { success, type Command, type CommandHandler } from '@work/kernel';
 import { TenantMembership } from '../domain/tenant-membership.js';
 import { WorkforceUser } from '../domain/workforce-user.js';
 
-import { currentTenant, notFound, originOfCurrentRequest, refusedBy } from './identity-context.js';
+import type { IdentityRejection } from '../domain/identity-rejection.js';
+
+import {
+  currentTenant,
+  isCallersMembership,
+  notFound,
+  originOfCurrentRequest,
+  refusedBy,
+} from './identity-context.js';
 import { IdentityPermissions } from './identity-permissions.js';
 import type { IdentityDependencies } from './identity-dependencies.js';
 
@@ -147,4 +155,76 @@ export const changeMembershipHandler = (
 
       return success({ membershipId: membership.id, status: membership.currentStatus });
     }),
+});
+
+/**
+ * "Remove from company" for an outside person (owner, 16 Dec 2026): somebody who signs in to Work
+ * and holds roles but has no job here. The API takes their Work roles away in Identity first, then
+ * sends this to end the membership, so they leave the Users and roles list.
+ *
+ * Unlike `change-membership` it reads the version itself: the administrator confirmed a pop-up,
+ * not a form with a version on it, and ending is final, so two removals racing end it once and
+ * the second is refused as already ended. Never one's own membership, and never somebody with a
+ * job attached: an employee leaves through their employment, which keeps their records in order.
+ */
+export interface RemoveOutsideMember extends Command {
+  readonly commandName: 'identity.remove-outside-member';
+  readonly membershipId: string;
+  readonly reason: string;
+}
+
+export const REMOVAL_REASON_MAX = 500;
+
+export const removeOutsideMemberHandler = (
+  dependencies: IdentityDependencies,
+): CommandHandler<RemoveOutsideMember, MembershipChanged> => ({
+  commandName: 'identity.remove-outside-member',
+  permission: IdentityPermissions.membershipManage,
+
+  validate: (command) => {
+    const reason = command.reason.trim();
+    if (reason === '') return [{ field: 'reason', message: 'must state why' }];
+    if (reason.length > REMOVAL_REASON_MAX) {
+      return [
+        { field: 'reason', message: `must be ${String(REMOVAL_REASON_MAX)} characters or fewer` },
+      ];
+    }
+    return [];
+  },
+
+  handle: async (command) =>
+    dependencies.unitOfWork.execute(async (transaction) => {
+      const state = await dependencies.stores.memberships.byId(transaction, command.membershipId);
+      if (state === undefined) return notFound('membership');
+      if (isCallersMembership(state)) return refusedBy(rejection('membership_remove_self'));
+
+      const links = await dependencies.stores.employmentLinks.forMembership(
+        transaction,
+        command.membershipId,
+      );
+      if (links.some((link) => link.status === 'linked')) {
+        return refusedBy(rejection('membership_remove_has_job'));
+      }
+
+      const membership = TenantMembership.rehydrate(state);
+      const outcome = membership.end(
+        command.reason.trim(),
+        originOfCurrentRequest(),
+        dependencies.clock.now(),
+      );
+      if (!outcome.ok) return refusedBy(outcome.error);
+
+      await dependencies.stores.memberships.update(
+        transaction,
+        membership.snapshot(),
+        state.version,
+      );
+      transaction.collect(membership.pullEvents());
+      return success({ membershipId: membership.id, status: membership.currentStatus });
+    }),
+});
+
+const rejection = (reason: string): IdentityRejection => ({
+  reason,
+  messageKey: `identity.rejection.${reason}`,
 });

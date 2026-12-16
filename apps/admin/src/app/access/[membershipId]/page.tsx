@@ -4,6 +4,12 @@ import { Page, Stack } from '@munaxa/ui';
 
 import { loadMemberAccess, notSetUp, type MemberAccess } from '../../../access/api';
 import { MemberCard } from '../../../access/member-card';
+import {
+  NAME_PERMISSION,
+  OutsidePanel,
+  REMOVE_PERMISSION,
+  isOutside,
+} from '../../../access/outside-panel';
 import { NotSetUp, RolesSection, memberName } from '../../../access/sections';
 import { JobLinkSection, jobLinkProps, mayLink } from '../../../access/job-link';
 import { SignInSection } from '../../../access/login-sections';
@@ -54,6 +60,8 @@ const MemberSide = ({
   back,
   canManage,
   canReset,
+  canName,
+  canRemove,
   self,
   jobLink,
 }: {
@@ -66,6 +74,8 @@ const MemberSide = ({
   readonly back: string;
   readonly canManage: boolean;
   readonly canReset: boolean;
+  readonly canName: boolean;
+  readonly canRemove: boolean;
   readonly self: boolean;
   readonly jobLink: Awaited<ReturnType<typeof jobLinkProps>>;
 }): ReactNode => (
@@ -76,6 +86,17 @@ const MemberSide = ({
       title={title}
       identifier={identifier}
       member={access.member}
+    />
+    <OutsidePanel
+      t={t}
+      language={language}
+      access={access}
+      membershipId={membershipId}
+      title={access.member?.displayName === undefined ? (identifier ?? title) : title}
+      back={back}
+      self={self}
+      canName={canName}
+      canRemove={canRemove}
     />
     <div className="work-panel flex flex-col gap-4 rounded-2xl border border-border bg-card p-5">
       <SignInSection
@@ -108,7 +129,11 @@ const MemberRolesPage = async ({ params, searchParams }: PageProps): Promise<Rea
   const title =
     access.member === undefined
       ? t('admin.roles.memberTitle')
-      : memberName(t, language, access.member);
+      : access.member.displayName === undefined &&
+          (access.member.signIn?.displayName ?? undefined) === undefined &&
+          isOutside(access)
+        ? t('admin.roles.outside.noName')
+        : memberName(t, language, access.member);
   const identifier = signInLine(t, access);
 
   return (
@@ -131,6 +156,8 @@ const MemberRolesPage = async ({ params, searchParams }: PageProps): Promise<Rea
             back={context.back}
             canManage={holds(context.profile, LOGIN_PERMISSION)}
             canReset={holds(context.profile, RESET_PERMISSION)}
+            canName={holds(context.profile, NAME_PERMISSION)}
+            canRemove={holds(context.profile, REMOVE_PERMISSION)}
             self={self}
             jobLink={jobLink}
           />

@@ -139,6 +139,9 @@ const CODE_KEYS: Readonly<Record<string, string>> = {
   'work.segregation_of_duties': 'admin.problem.segregation',
   'work.last_administrator': 'admin.problem.lastAdministrator',
   'work.member_not_active': 'admin.problem.memberNotActive',
+  // Removing an outside person from the company (16 Dec 2026).
+  'work.remove_administrator': 'admin.problem.removeAdministrator',
+  'work.remove_has_job': 'admin.problem.removeHasJob',
   'work.member_account_disabled': 'admin.problem.accountDisabled',
   'work.role_assignment_too_large': 'admin.problem.tooManyRoles',
   'work.role_administration_unavailable': 'admin.problem.rolesUnavailable',

@@ -119,7 +119,9 @@ export const loadMembers = async (page: number): Promise<ApiOutcome<MemberList>>
     `/identity/members?page=${String(page)}&pageSize=${String(PAGE_SIZE)}`,
   );
   if (listed.kind !== 'ok') return listed;
-  const memberships = listed.value.items ?? [];
+  // Somebody removed from the company (owner, 16 Dec 2026) has left: they are off this list.
+  const all = listed.value.items ?? [];
+  const memberships = all.filter((membership) => membership.status !== 'ended');
   const [descriptions, signIns] = await Promise.all([
     Promise.all(memberships.map((membership) => describe(membership.id))),
     loadSignIns(memberships.map((membership) => membership.id)),
@@ -130,7 +132,7 @@ export const loadMembers = async (page: number): Promise<ApiOutcome<MemberList>>
       members: memberships.map((membership, index) =>
         memberOf(membership, descriptions[index], signIns.get(membership.id)),
       ),
-      total: listed.value.total ?? memberships.length,
+      total: (listed.value.total ?? all.length) - (all.length - memberships.length),
     },
   };
 };
