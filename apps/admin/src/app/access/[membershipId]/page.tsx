@@ -1,8 +1,9 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
-import { Page, PageHeader, Stack } from '@munaxa/ui';
+import { Page, Stack } from '@munaxa/ui';
 
 import { loadMemberAccess, notSetUp, type MemberAccess } from '../../../access/api';
+import { MemberCard } from '../../../access/member-card';
 import { NotSetUp, RolesSection, memberName } from '../../../access/sections';
 import { JobLinkSection, jobLinkProps, mayLink } from '../../../access/job-link';
 import { SignInSection } from '../../../access/login-sections';
@@ -14,7 +15,8 @@ import { directionOf, type Language, type Translate } from '../../../shell/local
 import { pageContext, type SearchParameters } from '../../../shell/page-context';
 
 /**
- * One member's Munaxa Work roles, with Give and Take away for each role Identity offers.
+ * One member's Munaxa Work roles, with an on/off switch for each role Identity offers, beside their
+ * card, sign-in and job (owner pick 16 Dec 2026, design A "switch list").
  *
  * No `loading.tsx` here or above: this page saves, and Next 15.5 drops the redirect back to a page
  * under a loading boundary (`shell/loading-boundaries.test.ts`).
@@ -41,6 +43,61 @@ const signInLine = (t: Translate, access: MemberAccess): string | undefined => {
   return held === undefined || held.toLowerCase().startsWith('employee:') ? undefined : held;
 };
 
+/** The side column: the person's card, then how they sign in and the job they are linked to. */
+const MemberSide = ({
+  t,
+  language,
+  title,
+  identifier,
+  access,
+  membershipId,
+  back,
+  canManage,
+  canReset,
+  self,
+  jobLink,
+}: {
+  readonly t: Translate;
+  readonly language: Language;
+  readonly title: string;
+  readonly identifier: string | undefined;
+  readonly access: MemberAccess;
+  readonly membershipId: string;
+  readonly back: string;
+  readonly canManage: boolean;
+  readonly canReset: boolean;
+  readonly self: boolean;
+  readonly jobLink: Awaited<ReturnType<typeof jobLinkProps>>;
+}): ReactNode => (
+  <aside className="flex flex-col gap-4">
+    <MemberCard
+      t={t}
+      language={language}
+      title={title}
+      identifier={identifier}
+      member={access.member}
+    />
+    <div className="work-panel flex flex-col gap-4 rounded-2xl border border-border bg-card p-5">
+      <SignInSection
+        t={t}
+        signIn={access.signIn}
+        membershipId={membershipId}
+        back={back}
+        canManage={canManage}
+        canReset={canReset}
+        self={self}
+      />
+      <JobLinkSection
+        t={t}
+        language={language}
+        membershipId={membershipId}
+        back={back}
+        {...jobLink}
+      />
+    </div>
+  </aside>
+);
+
 const MemberRolesPage = async ({ params, searchParams }: PageProps): Promise<ReactNode> => {
   const { membershipId } = await params;
   const context = await pageContext(`/access/${encodeURIComponent(membershipId)}`, searchParams);
@@ -62,25 +119,29 @@ const MemberRolesPage = async ({ params, searchParams }: PageProps): Promise<Rea
             {t('admin.roles.back')}
           </a>
         </p>
-        <PageHeader title={title} description={identifier ?? t('admin.roles.memberLead')} />
         <FlashBanner flash={context.flash} language={language} />
-        <SignInSection
-          t={t}
-          signIn={access.signIn}
-          membershipId={membershipId}
-          back={context.back}
-          canManage={holds(context.profile, LOGIN_PERMISSION)}
-          canReset={holds(context.profile, RESET_PERMISSION)}
-          self={self}
-        />
-        <JobLinkSection
-          t={t}
-          language={language}
-          membershipId={membershipId}
-          back={context.back}
-          {...jobLink}
-        />
-        <MemberRolesBody t={t} language={language} back={context.back} access={access} />
+        <div className="grid items-start gap-5 lg:grid-cols-[20rem_minmax(0,1fr)]">
+          <MemberSide
+            t={t}
+            language={language}
+            title={title}
+            identifier={identifier}
+            access={access}
+            membershipId={membershipId}
+            back={context.back}
+            canManage={holds(context.profile, LOGIN_PERMISSION)}
+            canReset={holds(context.profile, RESET_PERMISSION)}
+            self={self}
+            jobLink={jobLink}
+          />
+          <MemberRolesBody
+            t={t}
+            language={language}
+            back={context.back}
+            access={access}
+            memberLabel={title}
+          />
+        </div>
       </Page>
     </div>
   );
@@ -91,11 +152,13 @@ const MemberRolesBody = ({
   language,
   back,
   access,
+  memberLabel,
 }: {
   readonly t: Translate;
   readonly language: Language;
   readonly back: string;
   readonly access: MemberAccess;
+  readonly memberLabel: string;
 }): ReactNode => {
   if (notSetUp(access.catalogue) || notSetUp(access.held)) return <NotSetUp t={t} />;
   if (access.catalogue.kind !== 'ok') {
@@ -120,6 +183,7 @@ const MemberRolesBody = ({
         catalogue={access.catalogue.value.roles}
         held={access.held.value.roles}
         membershipId={access.held.value.membershipId}
+        memberLabel={memberLabel}
         back={back}
       />
     </Stack>

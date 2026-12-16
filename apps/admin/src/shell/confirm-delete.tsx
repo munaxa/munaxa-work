@@ -14,7 +14,8 @@ interface DialogFormProps {
   readonly onCancel: () => void;
 }
 
-const DialogForm = ({
+/** The pop-up's form: what will happen, Cancel, and the one button that sends it. */
+export const DialogForm = ({
   action,
   fields,
   title,
