@@ -47,6 +47,13 @@ class FakeBackend {
   /// 2026): Sick leave listed before Annual leave, and one hourly type.
   bool usualLeaveTypes = false;
 
+  /// Annual leave earned a twelfth a month (owner, 16 Dec 2026), with its months.
+  bool earnsMonthly = false;
+
+  /// More of my own leave requests and claims, after the usual ones.
+  final List<Map<String, Object?>> moreRequests = [];
+  final List<Map<String, Object?>> moreClaims = [];
+
   /// More leave types and claim types after the usual ones (pictures of a full company list).
   final List<Map<String, Object?>> moreLeaveTypes = [];
   final List<Map<String, Object?>> moreClaimTypes = [];
@@ -356,6 +363,19 @@ class FakeBackend {
             'adjustedMinutes': 480,
             'expiredMinutes': 0,
             'availableMinutes': 6720,
+            if (earnsMonthly) ...{
+              'openingMinutes': 0,
+              'carriedInMinutes': 0,
+              'accruedMinutes': 10080,
+              'consumedMinutes': 2400,
+              'adjustedMinutes': 0,
+              // By December the year's 21 days are all earned; 5 taken.
+              'availableMinutes': 10080 - 2400,
+              'earnedByMonth': [
+                for (var k = 1; k <= 12; k++)
+                  {'month': '2026-${k.toString().padLeft(2, '0')}', 'earnedMinutes': 10080 * k ~/ 12},
+              ],
+            },
           },
         ],
       }),
@@ -456,6 +476,7 @@ class FakeBackend {
             },
           ],
         },
+        ...moreClaims,
       ]),
       ('GET', '/my-team/leave/claims') => _json([
         if (teamClaim)
@@ -489,6 +510,7 @@ class FakeBackend {
                 {'step': 'line_manager', 'decision': 'approved', 'decidedAt': '2026-12-04T09:00:00Z'},
             ],
           },
+          ...moreRequests,
         ],
       }),
       ('POST', '/me/leave/requests/r-1/withdrawal') => _withdrawRequest(),

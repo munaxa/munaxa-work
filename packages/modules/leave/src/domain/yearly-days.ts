@@ -152,3 +152,45 @@ export const notYetEarned = (
 
   return balance.accruedMinutes - Math.floor((balance.accruedMinutes * begun) / total);
 };
+
+/** One month of a year's days being earned: the month (`2026-03`) and how much is earned by its start. */
+export interface EarnedByMonth {
+  readonly month: string;
+  readonly earnedMinutes: number;
+}
+
+const monthName = (index: number): string =>
+  `${String(Math.floor(index / 12)).padStart(4, '0')}-${String((index % 12) + 1).padStart(2, '0')}`;
+
+/**
+ * How a year's days add up, month by month (owner, 16 Dec 2026: "add up to end of year balance and
+ * sum each month, because the total will not be added at once"). Each month with the total earned
+ * by its start, by the same rule as `notYetEarned`, so the last month reaches the whole grant and
+ * the month of today matches what can be taken today. Empty where the days are not earned monthly.
+ */
+export const earningByMonth = (
+  policy: Pick<LeavePolicyState, 'serviceBands'>,
+  balance: {
+    readonly accruedMinutes: number;
+    readonly leaveYearStart: string;
+    readonly leaveYearEnd: string;
+  },
+  employmentStart: string | undefined,
+): readonly EarnedByMonth[] => {
+  if (policy.serviceBands === undefined || policy.serviceBands.length === 0) return [];
+  if (balance.accruedMinutes <= 0) return [];
+
+  const from =
+    employmentStart !== undefined && employmentStart > balance.leaveYearStart
+      ? employmentStart
+      : balance.leaveYearStart;
+  const first = monthIndex(from);
+  const total = monthIndex(balance.leaveYearEnd) - first + 1;
+
+  if (total <= 0 || total > 24) return [];
+
+  return Array.from({ length: total }, (_, k) => ({
+    month: monthName(first + k),
+    earnedMinutes: Math.floor((balance.accruedMinutes * (k + 1)) / total),
+  }));
+};

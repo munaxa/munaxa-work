@@ -3,7 +3,7 @@ import { success, type Query, type QueryHandler, type Transaction } from '@work/
 import { accrue } from '../domain/accrual.js';
 import { figuresFrom } from '../domain/balance.js';
 import { isoOf, leaveYearFor } from '../domain/leave-year.js';
-import { notYetEarned } from '../domain/yearly-days.js';
+import { earningByMonth, notYetEarned } from '../domain/yearly-days.js';
 import type { BalanceState } from '../domain/balance.js';
 import type { LeavePolicyState } from '../domain/leave-policy.js';
 import { balanceView, ledgerView } from './leave-views.js';
@@ -121,17 +121,17 @@ const withEarning = async (
       rules.set(key, resolved.ok ? resolved.value.policy : {});
     }
 
-    const pending = notYetEarned(rules.get(key) ?? {}, balance, employment?.startDate, today);
+    const rule = rules.get(key) ?? {};
+    const pending = notYetEarned(rule, balance, employment?.startDate, today);
+    const months = earningByMonth(rule, balance, employment?.startDate);
     const view = balanceView(balance);
-    views.push(
-      pending > 0
-        ? {
-            ...view,
-            availableMinutes: view.availableMinutes - pending,
-            notYetEarnedMinutes: pending,
-          }
-        : view,
-    );
+    views.push({
+      ...view,
+      ...(pending > 0
+        ? { availableMinutes: view.availableMinutes - pending, notYetEarnedMinutes: pending }
+        : {}),
+      ...(months.length > 0 ? { earnedByMonth: months } : {}),
+    });
   }
   return views;
 };

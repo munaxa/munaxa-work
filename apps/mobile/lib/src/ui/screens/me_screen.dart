@@ -197,7 +197,7 @@ class MeScreen extends StatelessWidget {
           ),
         ),
     ];
-    if (!panel) return PlainPage(title: s.tabMe, onRefresh: app.loadProfile, children: children);
+    if (!panel) return PlainPage(title: s.tabYou, onRefresh: app.loadProfile, children: children);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

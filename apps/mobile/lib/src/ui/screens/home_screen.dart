@@ -628,8 +628,6 @@ class _TimeCard extends StatelessWidget {
               // For everyone (owner, 9 Dec 2026): announcements and missed punches; for a manager
               // what waits for their answer too.
               WaitingBell(onOpenTeam: onOpenTeam),
-              const SizedBox(width: 8),
-              const MeButton(),
             ],
           ),
           const SizedBox(height: 14),

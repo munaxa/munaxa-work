@@ -222,6 +222,7 @@ class S {
   String get tabPay => _t('Pay', 'الراتب');
   String get tabTeam => _t('Team', 'فريقي');
   String get tabMe => _t('Me', 'حسابي');
+  String get tabYou => _t('You', 'أنت');
 
   // Home
   String hello(String name) => _t('Hello, $name', 'مرحبًا، $name');
@@ -319,6 +320,14 @@ class S {
   String leftEarlyBy(String duration) => _t('Left early $duration', 'خروج مبكر $duration');
   String get missingTimes => _t('Missing punch', 'بصمة ناقصة');
   String get previousWeek => _t('Previous week', 'الأسبوع السابق');
+  String get periodLast7Days => _t('Last 7 days', 'آخر 7 أيام');
+  String get periodThisMonth => _t('This month', 'هذا الشهر');
+  String get periodLastMonth => _t('Last month', 'الشهر الماضي');
+  String get periodPickDates => _t('Pick dates', 'اختر التواريخ');
+  String get periodWorked => _t('Time worked', 'مجموع ساعات العمل');
+  String get periodBack => _t('Earlier', 'الفترة السابقة');
+  String get periodOn => _t('Later', 'الفترة التالية');
+  String periodTooLong(int days) => _t('Choose up to $days days', 'اختر $days يومًا على الأكثر');
   String get nextWeek => _t('Next week', 'الأسبوع التالي');
   String get dayOnTime => _t('Worked', 'تم العمل');
   String get dayWorking => _t('Working', 'في العمل');
@@ -827,6 +836,14 @@ class S {
   );
   String get recentRequests => _t('Recent requests', 'أحدث الطلبات');
   String get seeAll => _t('See all', 'عرض الكل');
+  String get earnedMonthByMonth => _t('Earned month by month', 'تُكتسب شهرًا بشهر');
+  String atYearEnd(String date) => _t('By $date', 'حتى $date');
+  String get atYearEndHelp =>
+      _t('If you take no more leave this year', 'إذا لم تأخذ إجازة أخرى هذه السنة');
+  String earnedSoFar(String amount) => _t('Earned so far: $amount', 'المكتسب حتى الآن: $amount');
+  String get earnedThisMonth => _t('This month', 'هذا الشهر');
+  String showMore(int count) => _t('Show $count more', 'عرض المزيد ($count)');
+  String get showLess => _t('Show less', 'عرض أقل');
   String askedOn(String date) => _t('Asked on $date', 'طُلب في $date');
 
   // Letters

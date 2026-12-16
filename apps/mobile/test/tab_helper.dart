@@ -5,8 +5,8 @@ import 'package:munaxa_work/src/ui/widgets/time_card.dart';
 /// The glass tab bar's buttons, in order: Home, Leave, Pay, Team (owner, 16 Dec 2026: no Me tab).
 Finder tabButton(int index) => find.byKey(Key('tab-${const ['home', 'leave', 'pay', 'team'][index]}'));
 
-/// My picture at the top right of the tab on screen; it opens Me.
-Finder get meButton => find.byKey(const Key('me-button')).first;
+/// The You tab, with my photo (owner, 16 Dec 2026).
+Finder get meButton => find.byKey(const Key('tab-me')).first;
 
 /// Scrolls [target] to the middle of the screen, clear of the small clock bar that Home keeps at
 /// the top once the time card has scrolled away.

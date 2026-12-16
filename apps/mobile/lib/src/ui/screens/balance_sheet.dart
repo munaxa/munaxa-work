@@ -124,6 +124,12 @@ class BalanceDetails extends StatelessWidget {
               ],
             ),
           ),
+          // The year's days, month by month, up to what is left at the end of the year (owner,
+          // 16 Dec 2026: "the total will not be added at once, each month will add its balance").
+          if (balance.earnedByMonth.isNotEmpty && !hourly) ...[
+            const SizedBox(height: 12),
+            MonthByMonth(balance: balance),
+          ],
         ],
       ),
     );
@@ -216,6 +222,149 @@ class _Line extends StatelessWidget {
         children: [
           Expanded(child: Text(label, style: strong ? app.type.strong() : app.type.body())),
           Text(value, style: strong ? app.type.strong(color: Palette.brandText) : app.type.strong()),
+        ],
+      ),
+    );
+  }
+}
+
+/// Each month of the year with what it adds and the running total, this month marked, the months
+/// to come lighter; above them what will be left at the end of the year.
+class MonthByMonth extends StatelessWidget {
+  const MonthByMonth({super.key, required this.balance, this.today});
+
+  final LeaveBalance balance;
+
+  /// For tests; else today on this phone.
+  final DateTime? today;
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final s = app.s;
+    final f = app.formats;
+    final type = app.type;
+    final now = today ?? DateTime.now();
+    final thisMonth = '${now.year.toString().padLeft(4, '0')}-${now.month.toString().padLeft(2, '0')}';
+    final months = balance.earnedByMonth;
+    final soFar = months.lastWhere((m) => m.month.compareTo(thisMonth) <= 0, orElse: () => (month: '', minutes: 0));
+    final end = balance.leaveYearEnd.isEmpty ? null : f.dayMonth(balance.leaveYearEnd);
+    return CardBox(
+      key: const Key('month-by-month'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Semantics(header: true, child: Text(s.earnedMonthByMonth, style: type.heading())),
+          const SizedBox(height: 10),
+          // What is left at the end of the year when nothing more is taken.
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            decoration: BoxDecoration(color: Palette.brandTint, borderRadius: BorderRadius.circular(14)),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(end == null ? s.leftNow : s.atYearEnd(end), style: type.strong()),
+                      Text(s.atYearEndHelp, style: type.tiny()),
+                    ],
+                  ),
+                ),
+                Text(f.days(balance.atYearEndMinutes), style: type.figure(size: 22, color: Palette.brandText)),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(s.earnedSoFar(f.daysExact(soFar.minutes)), style: type.small()),
+          const SizedBox(height: 6),
+          for (final (i, m) in months.indexed)
+            _MonthRow(
+              month: f.shortMonth(m.month),
+              adds: '+${f.daysExact(m.minutes - (i == 0 ? 0 : months[i - 1].minutes))}',
+              total: f.daysExact(m.minutes),
+              state: m.month == thisMonth
+                  ? _MonthState.now
+                  : (m.month.compareTo(thisMonth) < 0 ? _MonthState.past : _MonthState.coming),
+              label: s.earnedThisMonth,
+              last: i == months.length - 1,
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+enum _MonthState { past, now, coming }
+
+class _MonthRow extends StatelessWidget {
+  const _MonthRow({
+    required this.month,
+    required this.adds,
+    required this.total,
+    required this.state,
+    required this.label,
+    required this.last,
+  });
+
+  final String month;
+  final String adds;
+  final String total;
+  final _MonthState state;
+  final String label;
+  final bool last;
+
+  @override
+  Widget build(BuildContext context) {
+    final type = AppScope.of(context).type;
+    final coming = state == _MonthState.coming;
+    final ink = coming ? Palette.muted : Palette.ink;
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      decoration: BoxDecoration(
+        border: last ? null : Border(bottom: BorderSide(color: Palette.hairline)),
+      ),
+      child: Row(
+        children: [
+          // A filled dot for an earned month, a ring for one to come.
+          Container(
+            width: 10,
+            height: 10,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: coming ? null : Palette.brand,
+              border: coming ? Border.all(color: Palette.border, width: 1.5) : null,
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text(month, style: state == _MonthState.now ? type.strong() : type.body(color: ink)),
+                if (state == _MonthState.now)
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    decoration: BoxDecoration(color: Palette.brand, borderRadius: BorderRadius.circular(10)),
+                    child: Text(label, style: type.tiny(color: Palette.onBand, weight: FontWeight.w700)),
+                  ),
+              ],
+            ),
+          ),
+          Text(adds, style: type.small(color: coming ? Palette.muted : Palette.okInk)),
+          const SizedBox(width: 12),
+          ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: 84),
+            child: Text(
+              total,
+              textAlign: TextAlign.end,
+              maxLines: 1,
+              softWrap: false,
+              style: state == _MonthState.now ? type.strong(color: Palette.brandText) : type.body(color: ink),
+            ),
+          ),
         ],
       ),
     );

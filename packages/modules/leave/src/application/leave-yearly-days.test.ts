@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { LeaveBalanceView, LeavePolicyView } from '../contracts/index.js';
 import { datesBetween } from '../domain/leave-year.js';
-import { notYetEarned } from '../domain/yearly-days.js';
+import { earningByMonth, notYetEarned } from '../domain/yearly-days.js';
 import { ADMINISTRATOR, APPROVER, ask, attempt, configured, send } from './leave-scenarios.js';
 import type { Configured } from './leave-scenarios.js';
 
@@ -238,6 +238,35 @@ describe('yearly leave days by years of service', () => {
     expect(notYetEarned({}, year, '2020-01-01', '2027-01-15')).toBe(0);
   });
 
+  it('lists each month with what is earned by its start, up to the year (owner, 16 Dec 2026)', () => {
+    const rule = { serviceBands: JORDAN };
+    const year = {
+      accruedMinutes: 14 * DAY,
+      leaveYearStart: '2027-01-01',
+      leaveYearEnd: '2027-12-31',
+    };
+    const months = earningByMonth(rule, year, '2020-01-01');
+
+    expect(months.map((m) => m.month)).toEqual(
+      Array.from({ length: 12 }, (_, k) => `2027-${String(k + 1).padStart(2, '0')}`),
+    );
+    expect(months[0]?.earnedMinutes).toBe(560);
+    expect(months[5]?.earnedMinutes).toBe(3360);
+    expect(months[11]?.earnedMinutes).toBe(14 * DAY);
+    // Each month agrees with what can be taken on its first day.
+    for (const [k, m] of months.entries()) {
+      expect(m.earnedMinutes).toBe(
+        14 * DAY - notYetEarned(rule, year, '2020-01-01', `${m.month}-01`),
+      );
+      if (k > 0) expect(m.earnedMinutes).toBeGreaterThanOrEqual(months[k - 1]?.earnedMinutes ?? 0);
+    }
+    // A joiner in July: six months to the share; nothing for a rule without monthly earning.
+    const joiner = earningByMonth(rule, { ...year, accruedMinutes: 3368 }, '2027-07-02');
+    expect(joiner.map((m) => m.month)[0]).toBe('2027-07');
+    expect(joiner.at(-1)?.earnedMinutes).toBe(3368);
+    expect(earningByMonth({}, year, '2020-01-01')).toEqual([]);
+  });
+
   it('refuses leave bigger than the days earned by its first day', async () => {
     const c = await configured({
       workingDates: datesBetween('2026-02-01', '2026-02-28'),
@@ -256,6 +285,11 @@ describe('yearly leave days by years of service', () => {
       // On 20 January one twelfth of 21 days can be taken; the rest is earned month by month.
       expect(page.items[0]?.availableMinutes).toBe(840);
       expect(page.items[0]?.notYetEarnedMinutes).toBe(21 * DAY - 840);
+      // Month by month to the year's 21 days (owner, 16 Dec 2026).
+      const months = page.items[0]?.earnedByMonth ?? [];
+      expect(months).toHaveLength(12);
+      expect(months[0]).toEqual({ month: '2026-01', earnedMinutes: 840 });
+      expect(months[11]).toEqual({ month: '2026-12', earnedMinutes: 21 * DAY });
 
       // By February 21 of 21 days are two twelfths: 3.5 days.
       const raise = (toDate: string) =>

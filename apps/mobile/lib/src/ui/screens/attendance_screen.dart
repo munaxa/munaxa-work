@@ -6,20 +6,36 @@ import '../../app/app_state.dart';
 import '../../l10n/formats.dart';
 import '../../theme/theme.dart';
 import '../widgets/common.dart';
+import '../widgets/range_calendar.dart';
 
-/// My attendance, a week at a time: what the clock recorded each day, read only.
+/// The periods to choose from (owner, 16 Dec 2026: "the user should be able to select a period to
+/// display, not only each week alone").
+enum AttendancePeriod { week, month, lastMonth, dates }
+
+/// My attendance for a period I choose: the last 7 days, this month, last month or my own dates.
+/// What the clock recorded each day, read only.
 class AttendanceScreen extends StatefulWidget {
   const AttendanceScreen({super.key});
+
+  /// The longest period of my own dates, and how far back they may start.
+  static const maxDays = 92;
+  static const backDays = 366;
 
   @override
   State<AttendanceScreen> createState() => _AttendanceScreenState();
 }
 
 class _AttendanceScreenState extends State<AttendanceScreen> {
-  /// 0 is the week ending today, 1 the week before, and so on.
-  int _weeksBack = 0;
-  String? _today;
+  AttendancePeriod _period = AttendancePeriod.week;
+
+  /// The days on screen, first and last. Unknown until the server says what today is.
+  DateTime? _from;
+  DateTime? _to;
+  DateTime? _today;
   ApiResult<MyAttendance>? _result;
+
+  /// The server gives at most 31 days in one read.
+  static const _perRead = 31;
 
   @override
   void initState() {
@@ -29,25 +45,109 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
 
   Future<void> _load() async {
     final app = AppScope.read(context);
-    final query = <String, String>{};
-    final today = _today == null ? null : Formats.civilDateOf(_today!);
-    if (today != null && _weeksBack > 0) {
-      final to = today.subtract(Duration(days: 7 * _weeksBack));
-      query['to'] = Formats.civil(to);
-      query['from'] = Formats.civil(to.subtract(const Duration(days: 6)));
-    }
     setState(() => _result = null);
-    final result = await app.api.get('/me/attendance', MyAttendance.from, query: query);
+    final from = _from;
+    final to = _to;
+    if (from == null || to == null) {
+      // First the last 7 days, which also says what today is.
+      final result = await app.api.get('/me/attendance', MyAttendance.from);
+      if (!mounted) return;
+      if (result is ApiSignedOut) return app.signOut();
+      if (result is ApiOk<MyAttendance>) {
+        final today = Formats.civilDateOf(result.value.today) ?? DateTime.now();
+        _today = today;
+        _to = today;
+        _from = today.subtract(const Duration(days: 6));
+      }
+      setState(() => _result = result);
+      return;
+    }
+    // A period longer than one read is read in parts, newest first, and put together.
+    final reads = <Future<ApiResult<MyAttendance>>>[];
+    for (var end = to; !end.isBefore(from); end = end.subtract(const Duration(days: _perRead))) {
+      final start = end.subtract(const Duration(days: _perRead - 1));
+      reads.add(
+        app.api.get(
+          '/me/attendance',
+          MyAttendance.from,
+          query: {'from': Formats.civil(start.isBefore(from) ? from : start), 'to': Formats.civil(end)},
+        ),
+      );
+    }
+    final results = await Future.wait(reads);
     if (!mounted) return;
-    if (result is ApiOk<MyAttendance>) _today ??= result.value.today;
-    if (result is ApiSignedOut) return app.signOut();
-    setState(() => _result = result);
+    final failed = results.where((r) => r is! ApiOk<MyAttendance>).firstOrNull;
+    if (failed is ApiSignedOut) return app.signOut();
+    if (failed != null) return setState(() => _result = failed);
+    final parts = [for (final r in results) (r as ApiOk<MyAttendance>).value];
+    setState(() => _result = ApiOk(parts.first.withDays([for (final part in parts) ...part.days])));
   }
 
-  void _move(int delta) {
-    _weeksBack = (_weeksBack + delta).clamp(0, 12);
+  /// Picks a period. My own dates open the calendar.
+  Future<void> _choose(AttendancePeriod period) async {
+    final today = _today;
+    if (today == null) return;
+    switch (period) {
+      case AttendancePeriod.week:
+        _from = today.subtract(const Duration(days: 6));
+        _to = today;
+      case AttendancePeriod.month:
+        _from = DateTime(today.year, today.month);
+        _to = today;
+      case AttendancePeriod.lastMonth:
+        _from = DateTime(today.year, today.month - 1);
+        _to = DateTime(today.year, today.month, 0);
+      case AttendancePeriod.dates:
+        final s = AppScope.read(context).s;
+        final picked = await showRangeCalendar(
+          context,
+          firstDate: today.subtract(const Duration(days: AttendanceScreen.backDays)),
+          lastDate: today,
+          labels: calendarLabels(s),
+          initial: _from == null || _to == null ? null : DateTimeRange(start: _from!, end: _to!),
+        );
+        if (picked == null || !mounted) return;
+        if (picked.end.difference(picked.start).inDays >= AttendanceScreen.maxDays) {
+          showToast(context, s.periodTooLong(AttendanceScreen.maxDays));
+          return;
+        }
+        _from = picked.start;
+        _to = picked.end;
+    }
+    _period = period;
+    await _load();
+  }
+
+  /// The same period one step back (-1) or on (1): a week, a month, or as many days as my own dates.
+  void _step(int direction) {
+    final from = _from;
+    final to = _to;
+    final today = _today;
+    if (from == null || to == null || today == null) return;
+    switch (_period) {
+      case AttendancePeriod.month || AttendancePeriod.lastMonth:
+        final start = DateTime(from.year, from.month + direction);
+        final end = DateTime(start.year, start.month + 1, 0);
+        _from = start;
+        _to = end.isAfter(today) ? today : end;
+      case AttendancePeriod.week || AttendancePeriod.dates:
+        final days = to.difference(from).inDays + 1;
+        _from = from.add(Duration(days: days * direction));
+        _to = to.add(Duration(days: days * direction));
+        if (_to!.isAfter(today)) {
+          _to = today;
+          _from = today.subtract(Duration(days: days - 1));
+        }
+    }
     _load();
   }
+
+  bool get _atToday => _to != null && _today != null && !_to!.isBefore(_today!);
+
+  bool get _atOldest =>
+      _from == null ||
+      _today == null ||
+      !_from!.isAfter(_today!.subtract(const Duration(days: AttendanceScreen.backDays)));
 
   @override
   Widget build(BuildContext context) {
@@ -66,35 +166,85 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-          children: switch (result) {
-            null => [const Skeleton()],
-            ApiOk(:final value) when !value.linked => [StatusPanel(message: s.notLinked)],
-            ApiOk(:final value) => _week(app, value),
-            _ => [StatusPanel(message: problemText(app, result), onRetry: _load)],
-          },
+          children: [
+            if (_today != null) _periods(app),
+            ...switch (result) {
+              null => [const Skeleton()],
+              ApiOk(:final value) when !value.linked => [StatusPanel(message: s.notLinked)],
+              ApiOk(:final value) => _days(app, value),
+              _ => [StatusPanel(message: problemText(app, result), onRetry: _load)],
+            },
+          ],
         ),
       ),
     );
   }
 
-  List<Widget> _week(AppState app, MyAttendance data) {
+  /// The choice of period, as chips in one row that scrolls sideways when the text is large.
+  Widget _periods(AppState app) {
+    final s = app.s;
+    String label(AttendancePeriod p) => switch (p) {
+      AttendancePeriod.week => s.periodLast7Days,
+      AttendancePeriod.month => s.periodThisMonth,
+      AttendancePeriod.lastMonth => s.periodLastMonth,
+      AttendancePeriod.dates => s.periodPickDates,
+    };
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      // The chips wrap onto a second line when the text is large.
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (final p in AttendancePeriod.values)
+            ChoiceChip(
+              key: Key('period-${p.name}'),
+              selected: _period == p,
+              showCheckmark: false,
+              visualDensity: VisualDensity.compact,
+              avatar: p == AttendancePeriod.dates
+                  ? Icon(Icons.calendar_month_outlined, size: 18, color: _period == p ? Palette.onBand : Palette.brandText)
+                  : null,
+              label: Text(label(p)),
+              labelStyle: app.type.small(
+                color: _period == p ? Palette.onBand : Palette.ink,
+                weight: FontWeight.w600,
+              ),
+              selectedColor: Palette.brand,
+              backgroundColor: Palette.card,
+              side: BorderSide(color: _period == p ? Palette.brand : Palette.border),
+              shape: const StadiumBorder(),
+              onSelected: (_) => _choose(p),
+            ),
+        ],
+      ),
+    );
+  }
+
+  List<Widget> _days(AppState app, MyAttendance data) {
     final s = app.s;
     final type = app.type;
     final f = app.formats;
     final today = Formats.civilDateOf(data.today) ?? DateTime.now();
-    final end = today.subtract(Duration(days: 7 * _weeksBack));
-    final dates = [for (var i = 6; i >= 0; i--) end.subtract(Duration(days: i))];
-    final byDate = {for (final d in data.days) d.date: d};
-    final worked = data.days.fold<int>(0, (sum, d) => sum + d.workedMinutes);
-    final late = data.days.where((d) => d.late).length;
-    final early = data.days.where((d) => d.leftEarly).length;
-    final missing = data.days.where((d) => _isMissing(d, data)).length;
+    final from = _from ?? today.subtract(const Duration(days: 6));
+    final to = _to ?? today;
+    final count = to.difference(from).inDays + 1;
+    // Newest first when the period is long, so today is at the top; a week reads in order.
+    final dates = [for (var i = 0; i < count; i++) from.add(Duration(days: i))];
+    final ordered = count > 7 ? dates.reversed.toList() : dates;
+    final inPeriod = {for (final d in dates) Formats.civil(d)};
+    final days = data.days.where((d) => inPeriod.contains(d.date)).toList();
+    final byDate = {for (final d in days) d.date: d};
+    final worked = days.fold<int>(0, (sum, d) => sum + d.workedMinutes);
+    final late = days.where((d) => d.late).length;
+    final early = days.where((d) => d.leftEarly).length;
+    final missing = days.where((d) => _isMissing(d, data)).length;
     return [
       CardBox(
         child: Row(
           children: [
             Expanded(
-              child: _Figure(label: s.thisWeek, value: f.duration(worked)),
+              child: _Figure(label: s.periodWorked, value: f.duration(worked)),
             ),
             Expanded(
               child: _Figure(label: s.late, value: '$late'),
@@ -112,20 +262,22 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       Row(
         children: [
           IconButton(
-            tooltip: s.previousWeek,
-            onPressed: _weeksBack >= 12 ? null : () => _move(1),
+            key: const Key('period-back'),
+            tooltip: s.periodBack,
+            onPressed: _atOldest ? null : () => _step(-1),
             icon: const Icon(Icons.chevron_left),
           ),
           Expanded(
             child: Text(
-              f.range(Formats.civil(dates.first), Formats.civil(dates.last)),
+              f.range(Formats.civil(from), Formats.civil(to)),
               style: type.strong(),
               textAlign: TextAlign.center,
             ),
           ),
           IconButton(
-            tooltip: s.nextWeek,
-            onPressed: _weeksBack == 0 ? null : () => _move(-1),
+            key: const Key('period-on'),
+            tooltip: s.periodOn,
+            onPressed: _atToday ? null : () => _step(1),
             icon: const Icon(Icons.chevron_right),
           ),
         ],
@@ -135,7 +287,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
         child: Column(
           children: [
-            for (final (i, date) in dates.indexed) ...[
+            for (final (i, date) in ordered.indexed) ...[
               if (i > 0) Divider(height: 1, color: Palette.hairline),
               _DayRow(date: date, day: byDate[Formats.civil(date)], today: data.today, punchesToday: data),
             ],
