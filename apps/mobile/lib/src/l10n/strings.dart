@@ -321,8 +321,6 @@ class S {
   String get missingTimes => _t('Missing punch', 'بصمة ناقصة');
   String get previousWeek => _t('Previous week', 'الأسبوع السابق');
   String get periodLast7Days => _t('Last 7 days', 'آخر 7 أيام');
-  String get periodThisMonth => _t('This month', 'هذا الشهر');
-  String get periodLastMonth => _t('Last month', 'الشهر الماضي');
   String get periodPickDates => _t('Pick dates', 'اختر التواريخ');
   String get periodWorked => _t('Time worked', 'مجموع ساعات العمل');
   String get periodBack => _t('Earlier', 'الفترة السابقة');
@@ -836,12 +834,9 @@ class S {
   );
   String get recentRequests => _t('Recent requests', 'أحدث الطلبات');
   String get seeAll => _t('See all', 'عرض الكل');
-  String get earnedMonthByMonth => _t('Earned month by month', 'تُكتسب شهرًا بشهر');
-  String atYearEnd(String date) => _t('By $date', 'حتى $date');
-  String get atYearEndHelp =>
-      _t('If you take no more leave this year', 'إذا لم تأخذ إجازة أخرى هذه السنة');
-  String earnedSoFar(String amount) => _t('Earned so far: $amount', 'المكتسب حتى الآن: $amount');
-  String get earnedThisMonth => _t('This month', 'هذا الشهر');
+  String get upToYearEnd => _t('Up to end of year', 'حتى نهاية السنة');
+  String upToYearEndHelp(String perMonth, String year) =>
+      _t('$perMonth added each month, $year by the end of the year', 'يُضاف $perMonth كل شهر، $year بنهاية السنة');
   String showMore(int count) => _t('Show $count more', 'عرض المزيد ($count)');
   String get showLess => _t('Show less', 'عرض أقل');
   String askedOn(String date) => _t('Asked on $date', 'طُلب في $date');

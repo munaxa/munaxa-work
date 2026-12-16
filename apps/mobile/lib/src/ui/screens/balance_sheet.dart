@@ -23,6 +23,10 @@ Future<void> showBalanceSheet(
   builder: (_) => BalanceDetails(balance: balance, types: types, requests: requests),
 );
 
+/// Today, for the month reached in "Up to end of year"; tests set another day.
+@visibleForTesting
+DateTime Function() balanceToday = DateTime.now;
+
 /// The minutes of this person's requests of [leaveTypeId] that wait for approval: not taken from
 /// the balance yet, but they will be if approved.
 int waitingMinutes(List<LeaveRequest> requests, String leaveTypeId) =>
@@ -42,7 +46,9 @@ class BalanceDetails extends StatelessWidget {
     final type = app.type;
     final hourly = types.where((t) => t.id == balance.leaveTypeId).firstOrNull?.unit == 'hours';
     String amount(int minutes) => hourly ? app.formats.hours(minutes) : app.formats.days(minutes);
+    String amountExact(int minutes) => app.formats.daysExact(minutes);
     final waiting = waitingMinutes(requests, balance.leaveTypeId);
+    final earned = hourly ? null : earnedSoFar(balance, balanceToday());
     final taken = balance.consumedMinutes;
     final left = balance.availableMinutes;
     final year = balance.leaveYearStart.isEmpty || balance.leaveYearEnd.isEmpty
@@ -117,6 +123,15 @@ class BalanceDetails extends StatelessWidget {
                     label: s.balanceAdjusted,
                     value: '${balance.adjustedMinutes > 0 ? '+' : '−'}${amount(balance.adjustedMinutes.abs())}',
                   ),
+                // This year's days come a month at a time (owner, 16 Dec 2026): what has come so far,
+                // 1.75 days in the first month of 21 a year, 3.5 in the second, up to the year's days.
+                if (earned != null)
+                  _Line(
+                    key: const Key('up-to-year-end'),
+                    label: s.upToYearEnd,
+                    detail: s.upToYearEndHelp(amountExact(earned.perMonth), amount(earned.year)),
+                    value: amountExact(earned.soFar),
+                  ),
                 _Line(label: s.balanceTaken, value: amount(taken)),
                 if (balance.expiredMinutes > 0) _Line(label: s.balanceExpired, value: amount(balance.expiredMinutes)),
                 _Line(label: s.balanceWaiting, value: amount(waiting)),
@@ -124,12 +139,6 @@ class BalanceDetails extends StatelessWidget {
               ],
             ),
           ),
-          // The year's days, month by month, up to what is left at the end of the year (owner,
-          // 16 Dec 2026: "the total will not be added at once, each month will add its balance").
-          if (balance.earnedByMonth.isNotEmpty && !hourly) ...[
-            const SizedBox(height: 12),
-            MonthByMonth(balance: balance),
-          ],
         ],
       ),
     );
@@ -203,9 +212,10 @@ class _Key extends StatelessWidget {
 }
 
 class _Line extends StatelessWidget {
-  const _Line({required this.label, required this.value, this.strong = false, this.last = false});
+  const _Line({super.key, required this.label, required this.value, this.detail, this.strong = false, this.last = false});
 
   final String label;
+  final String? detail;
   final String value;
   final bool strong;
   final bool last;
@@ -220,7 +230,16 @@ class _Line extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Expanded(child: Text(label, style: strong ? app.type.strong() : app.type.body())),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(label, style: strong ? app.type.strong() : app.type.body()),
+                if (detail != null) Text(detail!, style: app.type.tiny()),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
           Text(value, style: strong ? app.type.strong(color: Palette.brandText) : app.type.strong()),
         ],
       ),
@@ -228,145 +247,13 @@ class _Line extends StatelessWidget {
   }
 }
 
-/// Each month of the year with what it adds and the running total, this month marked, the months
-/// to come lighter; above them what will be left at the end of the year.
-class MonthByMonth extends StatelessWidget {
-  const MonthByMonth({super.key, required this.balance, this.today});
 
-  final LeaveBalance balance;
-
-  /// For tests; else today on this phone.
-  final DateTime? today;
-
-  @override
-  Widget build(BuildContext context) {
-    final app = AppScope.of(context);
-    final s = app.s;
-    final f = app.formats;
-    final type = app.type;
-    final now = today ?? DateTime.now();
-    final thisMonth = '${now.year.toString().padLeft(4, '0')}-${now.month.toString().padLeft(2, '0')}';
-    final months = balance.earnedByMonth;
-    final soFar = months.lastWhere((m) => m.month.compareTo(thisMonth) <= 0, orElse: () => (month: '', minutes: 0));
-    final end = balance.leaveYearEnd.isEmpty ? null : f.dayMonth(balance.leaveYearEnd);
-    return CardBox(
-      key: const Key('month-by-month'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Semantics(header: true, child: Text(s.earnedMonthByMonth, style: type.heading())),
-          const SizedBox(height: 10),
-          // What is left at the end of the year when nothing more is taken.
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            decoration: BoxDecoration(color: Palette.brandTint, borderRadius: BorderRadius.circular(14)),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(end == null ? s.leftNow : s.atYearEnd(end), style: type.strong()),
-                      Text(s.atYearEndHelp, style: type.tiny()),
-                    ],
-                  ),
-                ),
-                Text(f.days(balance.atYearEndMinutes), style: type.figure(size: 22, color: Palette.brandText)),
-              ],
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(s.earnedSoFar(f.daysExact(soFar.minutes)), style: type.small()),
-          const SizedBox(height: 6),
-          for (final (i, m) in months.indexed)
-            _MonthRow(
-              month: f.shortMonth(m.month),
-              adds: '+${f.daysExact(m.minutes - (i == 0 ? 0 : months[i - 1].minutes))}',
-              total: f.daysExact(m.minutes),
-              state: m.month == thisMonth
-                  ? _MonthState.now
-                  : (m.month.compareTo(thisMonth) < 0 ? _MonthState.past : _MonthState.coming),
-              label: s.earnedThisMonth,
-              last: i == months.length - 1,
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-enum _MonthState { past, now, coming }
-
-class _MonthRow extends StatelessWidget {
-  const _MonthRow({
-    required this.month,
-    required this.adds,
-    required this.total,
-    required this.state,
-    required this.label,
-    required this.last,
-  });
-
-  final String month;
-  final String adds;
-  final String total;
-  final _MonthState state;
-  final String label;
-  final bool last;
-
-  @override
-  Widget build(BuildContext context) {
-    final type = AppScope.of(context).type;
-    final coming = state == _MonthState.coming;
-    final ink = coming ? Palette.muted : Palette.ink;
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      decoration: BoxDecoration(
-        border: last ? null : Border(bottom: BorderSide(color: Palette.hairline)),
-      ),
-      child: Row(
-        children: [
-          // A filled dot for an earned month, a ring for one to come.
-          Container(
-            width: 10,
-            height: 10,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: coming ? null : Palette.brand,
-              border: coming ? Border.all(color: Palette.border, width: 1.5) : null,
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Wrap(
-              spacing: 8,
-              runSpacing: 4,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Text(month, style: state == _MonthState.now ? type.strong() : type.body(color: ink)),
-                if (state == _MonthState.now)
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                    decoration: BoxDecoration(color: Palette.brand, borderRadius: BorderRadius.circular(10)),
-                    child: Text(label, style: type.tiny(color: Palette.onBand, weight: FontWeight.w700)),
-                  ),
-              ],
-            ),
-          ),
-          Text(adds, style: type.small(color: coming ? Palette.muted : Palette.okInk)),
-          const SizedBox(width: 12),
-          ConstrainedBox(
-            constraints: const BoxConstraints(minWidth: 84),
-            child: Text(
-              total,
-              textAlign: TextAlign.end,
-              maxLines: 1,
-              softWrap: false,
-              style: state == _MonthState.now ? type.strong(color: Palette.brandText) : type.body(color: ink),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+/// The year's days earned by this month, for a balance earned a twelfth a month: so far, one
+/// month's share and the whole year. Null where the days are not earned month by month.
+({int soFar, int perMonth, int year})? earnedSoFar(LeaveBalance balance, DateTime today) {
+  final months = balance.earnedByMonth;
+  if (months.isEmpty) return null;
+  final now = '${today.year.toString().padLeft(4, '0')}-${today.month.toString().padLeft(2, '0')}';
+  final reached = months.where((m) => m.month.compareTo(now) <= 0);
+  return (soFar: reached.isEmpty ? 0 : reached.last.minutes, perMonth: months.first.minutes, year: months.last.minutes);
 }

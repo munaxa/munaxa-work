@@ -693,7 +693,18 @@ class _TimeCard extends StatelessWidget {
               ),
             ),
           ),
-          PositionedDirectional(start: 16, end: 16, bottom: 46, child: _placePill(app)),
+          // Where the phone is sits at the top corner of the map, at most half its width, so the
+          // map and my dot in the middle stay clear (owner test, 16 Dec 2026).
+          PositionedDirectional(
+            start: 12,
+            top: 34,
+            child: LayoutBuilder(
+              builder: (context, _) => ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width / 2 - 44),
+                child: _placePill(app),
+              ),
+            ),
+          ),
         ],
       ),
     );
@@ -737,12 +748,10 @@ class _TimeCard extends StatelessWidget {
       final where = place == null ? s.yourLocation : s.nearPlace(place!);
       label = accuracy == null ? where : '$where · ${s.withinMetres(accuracy)}';
     }
-    return Align(
-      alignment: AlignmentDirectional.centerStart,
-      child: Semantics(
+    return Semantics(
         liveRegion: true,
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
           decoration: BoxDecoration(
             color: Palette.card.withValues(alpha: 0.95),
             borderRadius: BorderRadius.circular(20),
@@ -751,12 +760,12 @@ class _TimeCard extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(at == null ? Icons.location_searching : Icons.place, size: 16, color: Palette.brandText),
-              const SizedBox(width: 6),
+              Icon(at == null ? Icons.location_searching : Icons.place, size: 14, color: Palette.brandText),
+              const SizedBox(width: 5),
               Flexible(
                 child: Text(
                   label,
-                  style: app.type.small(color: Palette.ink, weight: FontWeight.w600),
+                  style: app.type.tiny(color: Palette.ink, weight: FontWeight.w600),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -764,7 +773,6 @@ class _TimeCard extends StatelessWidget {
             ],
           ),
         ),
-      ),
     );
   }
 

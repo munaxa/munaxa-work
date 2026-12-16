@@ -103,13 +103,6 @@ class Formats {
     return value == 1 ? '1 day' : '$text days';
   }
 
-  /// "Mar", "آذار": a month's short name from `2026-03`.
-  String shortMonth(String month) {
-    final date = civilDateOf('$month-01');
-    if (date == null) return month;
-    return _date('MMM').format(date);
-  }
-
   /// A leave request's length: hours for hourly leave ("2 h 30 min"), days otherwise.
   String leaveLength(int minutes, {required bool hourly}) => hourly ? duration(minutes) : days(minutes);
 

@@ -2,7 +2,9 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:munaxa_work/src/api/models.dart';
 import 'package:munaxa_work/src/ui/munaxa_work_app.dart';
+import 'package:munaxa_work/src/ui/screens/balance_sheet.dart';
 
 import 'fake_backend.dart';
 import 'tab_helper.dart';
@@ -71,35 +73,48 @@ void main() {
     expect(find.descendant(of: find.byKey(const Key('my-claims')), matching: find.byKey(const Key('show-more'))), findsNothing);
   });
 
-  testWidgets('annual leave shows the year month by month up to the end of the year', (tester) async {
+  testWidgets('annual leave shows Up to end of year as one line of its details', (tester) async {
     await pump(
       tester,
       FakeBackend()
         ..usualLeaveTypes = true
         ..earnsMonthly = true,
-      size: const Size(390, 1800),
+      size: const Size(390, 1400),
     );
     await tap(tester, tabButton(1));
     await tap(tester, find.text('Annual leave').last);
-    final card = find.byKey(const Key('month-by-month'));
-    expect(card, findsOneWidget);
-    expect(find.descendant(of: card, matching: find.text('By 31 Dec')), findsOneWidget);
-    expect(find.descendant(of: card, matching: find.text('+1.75 days')), findsNWidgets(12));
-    expect(find.descendant(of: card, matching: find.text('21 days')), findsOneWidget);
+    final line = find.byKey(const Key('up-to-year-end'));
+    expect(line, findsOneWidget);
+    expect(find.descendant(of: line, matching: find.text('Up to end of year')), findsOneWidget);
+    expect(find.descendant(of: line, matching: find.text('1.75 days added each month, 21 days by the end of the year')), findsOneWidget);
   });
 
-  testWidgets('my attendance for this month asks for the month from its first day', (tester) async {
+  test('Up to end of year grows a month at a time: 1.75, then 3.5, up to 21 days', () {
+    final balance = LeaveBalance(
+      leaveTypeId: 't-annual',
+      availableMinutes: 0,
+      earnedByMonth: [for (var k = 1; k <= 12; k++) (month: '2027-${k.toString().padLeft(2, '0')}', minutes: 10080 * k ~/ 12)],
+    );
+    expect(earnedSoFar(balance, DateTime(2027, 1, 20))?.soFar, 840);
+    expect(earnedSoFar(balance, DateTime(2027, 2, 1))?.soFar, 1680);
+    expect(earnedSoFar(balance, DateTime(2027, 12, 31))?.soFar, 10080);
+    expect(earnedSoFar(balance, DateTime(2026, 12, 31))?.soFar, 0);
+    expect(earnedSoFar(const LeaveBalance(leaveTypeId: 't', availableMinutes: 0), DateTime(2027)), isNull);
+  });
+
+  testWidgets('my attendance shows the last 7 days, with Pick dates for any other period', (tester) async {
     final backend = FakeBackend();
     await pump(tester, backend);
     await tap(tester, find.text('My attendance'));
     expect(find.byKey(const Key('period-week')), findsOneWidget);
-    await tap(tester, find.byKey(const Key('period-month')));
-    final now = DateTime.now();
-    final first = '${now.year}-${now.month.toString().padLeft(2, '0')}-01';
-    expect(backend.urls.where((u) => u.path.endsWith('/me/attendance')).last.queryParameters['from'], first);
-    await tap(tester, find.byKey(const Key('period-lastMonth')));
-    final last = backend.urls.where((u) => u.path.endsWith('/me/attendance')).last.queryParameters;
-    final start = DateTime(now.year, now.month - 1);
-    expect(last['from'], '${start.year}-${start.month.toString().padLeft(2, '0')}-01');
+    expect(find.byKey(const Key('period-dates')), findsOneWidget);
+    expect(find.text('This month'), findsNothing);
+    // One step back reads the 7 days before.
+    await tap(tester, find.byKey(const Key('period-back')));
+    final read = backend.urls.where((u) => u.path.endsWith('/me/attendance')).last.queryParameters;
+    final from = DateTime.parse(read['from']!);
+    final to = DateTime.parse(read['to']!);
+    expect(to.difference(from).inDays, 6);
+    expect(DateTime.now().difference(to).inDays, inInclusiveRange(6, 7));
   });
 }

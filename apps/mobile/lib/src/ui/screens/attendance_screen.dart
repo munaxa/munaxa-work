@@ -9,10 +9,10 @@ import '../widgets/common.dart';
 import '../widgets/range_calendar.dart';
 
 /// The periods to choose from (owner, 16 Dec 2026: "the user should be able to select a period to
-/// display, not only each week alone").
-enum AttendancePeriod { week, month, lastMonth, dates }
+/// display, not only each week alone"; then "only show by default last 7 days and pick a date button").
+enum AttendancePeriod { week, dates }
 
-/// My attendance for a period I choose: the last 7 days, this month, last month or my own dates.
+/// My attendance for a period I choose: the last 7 days (at first) or my own dates.
 /// What the clock recorded each day, read only.
 class AttendanceScreen extends StatefulWidget {
   const AttendanceScreen({super.key});
@@ -91,12 +91,6 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       case AttendancePeriod.week:
         _from = today.subtract(const Duration(days: 6));
         _to = today;
-      case AttendancePeriod.month:
-        _from = DateTime(today.year, today.month);
-        _to = today;
-      case AttendancePeriod.lastMonth:
-        _from = DateTime(today.year, today.month - 1);
-        _to = DateTime(today.year, today.month, 0);
       case AttendancePeriod.dates:
         final s = AppScope.read(context).s;
         final picked = await showRangeCalendar(
@@ -118,26 +112,18 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     await _load();
   }
 
-  /// The same period one step back (-1) or on (1): a week, a month, or as many days as my own dates.
+  /// The same period one step back (-1) or on (1): a week, or as many days as my own dates.
   void _step(int direction) {
     final from = _from;
     final to = _to;
     final today = _today;
     if (from == null || to == null || today == null) return;
-    switch (_period) {
-      case AttendancePeriod.month || AttendancePeriod.lastMonth:
-        final start = DateTime(from.year, from.month + direction);
-        final end = DateTime(start.year, start.month + 1, 0);
-        _from = start;
-        _to = end.isAfter(today) ? today : end;
-      case AttendancePeriod.week || AttendancePeriod.dates:
-        final days = to.difference(from).inDays + 1;
-        _from = from.add(Duration(days: days * direction));
-        _to = to.add(Duration(days: days * direction));
-        if (_to!.isAfter(today)) {
-          _to = today;
-          _from = today.subtract(Duration(days: days - 1));
-        }
+    final days = to.difference(from).inDays + 1;
+    _from = from.add(Duration(days: days * direction));
+    _to = to.add(Duration(days: days * direction));
+    if (_to!.isAfter(today)) {
+      _to = today;
+      _from = today.subtract(Duration(days: days - 1));
     }
     _load();
   }
@@ -185,8 +171,6 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     final s = app.s;
     String label(AttendancePeriod p) => switch (p) {
       AttendancePeriod.week => s.periodLast7Days,
-      AttendancePeriod.month => s.periodThisMonth,
-      AttendancePeriod.lastMonth => s.periodLastMonth,
       AttendancePeriod.dates => s.periodPickDates,
     };
     return Padding(

@@ -11,6 +11,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:munaxa_work/src/ui/munaxa_work_app.dart';
+import 'package:munaxa_work/src/ui/screens/balance_sheet.dart';
 
 import '../fake_backend.dart';
 
@@ -135,14 +136,29 @@ void main() {
     testWidgets('you$sfx', (t) => shot(t, '2-you-tab-open$sfx', language: lang, steps: () => tap(t, find.byKey(const Key('tab-me')))));
     testWidgets('balance$sfx', (t) => shot(
       t,
-      '3-annual-leave-month-by-month$sfx',
+      '3-annual-leave-up-to-end-of-year$sfx',
       language: lang,
-      size: const Size(390, 1500),
+      size: const Size(390, 1150),
       steps: () async {
         await tap(t, find.byKey(const Key('tab-leave')));
         await tap(t, find.text(ar ? 'إجازة سنوية' : 'Annual leave').last);
       },
     ));
+    testWidgets('balance-february$sfx', (t) async {
+      // As it would read on 10 February: two months reached, 3.5 days.
+      balanceToday = () => DateTime(2026, 2, 10);
+      addTearDown(() => balanceToday = DateTime.now);
+      await shot(
+        t,
+        '3-annual-leave-up-to-end-of-year-in-february$sfx',
+        language: lang,
+        size: const Size(390, 1150),
+        steps: () async {
+          await tap(t, find.byKey(const Key('tab-leave')));
+          await tap(t, find.text(ar ? 'إجازة سنوية' : 'Annual leave').last);
+        },
+      );
+    });
     testWidgets('attendance$sfx', (t) => shot(
       t,
       '4-attendance-period$sfx',
@@ -150,7 +166,7 @@ void main() {
       size: const Size(390, 1100),
       steps: () async {
         await tap(t, find.text(ar ? 'حضوري' : 'My attendance'));
-        await tap(t, find.byKey(const Key('period-month')));
+        
       },
     ));
     testWidgets('leave$sfx', (t) => shot(
