@@ -74,6 +74,22 @@ interface SectionProps {
 const whose = (employmentId: string, names: ReadonlyMap<string, string> | undefined): string =>
   names?.get(employmentId) ?? short(employmentId);
 
+/** Whose pay this is, with their picture beside the name (owner test 16 Dec 2026). */
+const Whose = ({
+  employmentId,
+  names,
+  faces,
+}: {
+  readonly employmentId: string;
+  readonly names: ReadonlyMap<string, string> | undefined;
+  readonly faces: ReadonlyMap<string, JobPerson> | undefined;
+}): ReactNode => {
+  const face = faces?.get(employmentId);
+  return (
+    <PersonName name={whose(employmentId, names)} personId={face?.personId} photo={face?.photo} />
+  );
+};
+
 /** An identifier, shortened for a table cell. Never a name this screen does not own. */
 export const short = (id: string | undefined): string =>
   id === undefined ? '—' : `${id.slice(0, 8)}…`;
@@ -175,11 +191,7 @@ export const RecurringSection = ({
           {recurring.map((record) => (
             <tr key={record.recurringId}>
               <td>
-                <PersonName
-                  name={whose(record.employmentId, names)}
-                  personId={faces?.get(record.employmentId)?.personId}
-                  photo={faces?.get(record.employmentId)?.photo}
-                />
+                <Whose employmentId={record.employmentId} names={names} faces={faces} />
               </td>
               <td>{record.componentCode}</td>
               <td>{money(record.amount)}</td>
@@ -231,11 +243,7 @@ export const OneTimeSection = ({
           {oneTime.map((item) => (
             <tr key={item.oneTimeId}>
               <td>
-                <PersonName
-                  name={whose(item.employmentId, names)}
-                  personId={faces?.get(item.employmentId)?.personId}
-                  photo={faces?.get(item.employmentId)?.photo}
-                />
+                <Whose employmentId={item.employmentId} names={names} faces={faces} />
               </td>
               <td>{item.componentCode}</td>
               <td>{money(item.amount)}</td>
@@ -288,11 +296,7 @@ export const AdjustmentsSection = ({
           {adjustments.map((item) => (
             <tr key={item.adjustmentId}>
               <td>
-                <PersonName
-                  name={whose(item.employmentId, names)}
-                  personId={faces?.get(item.employmentId)?.personId}
-                  photo={faces?.get(item.employmentId)?.photo}
-                />
+                <Whose employmentId={item.employmentId} names={names} faces={faces} />
               </td>
               <td>{money(item.previousAmount)}</td>
               <td>{money(item.newAmount)}</td>

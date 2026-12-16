@@ -144,15 +144,29 @@ export interface JobPerson {
   readonly photo?: string;
 }
 
-/** The person and their picture, for a job the reader may read the person of. */
-const pictureOf = (
+/** A job named for the reader, with the person's picture only when they may read the person. */
+const jobPersonOf = (
   employment: EmploymentView,
-  named: boolean,
+  language: Language,
   photos: ReadonlyMap<string, string>,
-): { readonly personId: string; readonly photo?: string } => {
-  const photo = named ? photos.get(employment.personId) : undefined;
-  return { personId: employment.personId, ...(photo === undefined ? {} : { photo }) };
+): JobPerson => {
+  const name = nameIn(employment.personName, language);
+  const photo = name === undefined ? undefined : photos.get(employment.personId);
+  return {
+    employmentId: employment.employmentId,
+    ...(name === undefined ? {} : { name }),
+    number: employment.employmentNumber,
+    ended: employment.status === 'ended',
+    personId: employment.personId,
+    ...(photo === undefined ? {} : { photo }),
+  };
 };
+
+/** The pictures, unless the caller only names people in text (labels, imports). */
+const picturesWanted = (
+  options: { readonly photos?: boolean } | undefined,
+): Promise<ReadonlyMap<string, string>> =>
+  options?.photos === false ? Promise.resolve(new Map()) : photoReferences();
 
 const JOB_PAGE = 100;
 const JOB_PAGES = 10;
@@ -173,28 +187,18 @@ interface PagedJobs {
  */
 export const jobPeople = async (
   language: Language,
-  { photos: withPhotos = true }: { readonly photos?: boolean } = {},
+  options?: { readonly photos?: boolean },
 ): Promise<readonly JobPerson[]> => {
   const found: JobPerson[] = [];
   // Asked alongside the first page of jobs, not after: the pictures are one shared read per request.
-  // A caller that only names people in text (labels, imports) skips them.
-  const pictures = withPhotos ? photoReferences() : Promise.resolve(new Map<string, string>());
+  const pictures = picturesWanted(options);
   for (let page = 1; page <= JOB_PAGES; page += 1) {
     const [answer, photos] = await Promise.all([
       apiRead<PagedJobs>(`/employments?page=${String(page)}&size=${String(JOB_PAGE)}`),
       pictures,
     ]);
     const items = itemsOf(answer);
-    for (const employment of items) {
-      const name = nameIn(employment.personName, language);
-      found.push({
-        employmentId: employment.employmentId,
-        ...(name === undefined ? {} : { name }),
-        number: employment.employmentNumber,
-        ended: employment.status === 'ended',
-        ...pictureOf(employment, name !== undefined, photos),
-      });
-    }
+    for (const employment of items) found.push(jobPersonOf(employment, language, photos));
     const total = answer === undefined || Array.isArray(answer) ? undefined : answer.total;
     if (items.length < JOB_PAGE || (total !== undefined && found.length >= total)) break;
   }
@@ -261,14 +265,7 @@ export const completeJobs = async (
   for (const answer of found) {
     const employment = answer?.employment;
     if (employment === undefined) continue;
-    const name = nameIn(employment.personName, language);
-    all.set(employment.employmentId, {
-      employmentId: employment.employmentId,
-      ...(name === undefined ? {} : { name }),
-      number: employment.employmentNumber,
-      ended: employment.status === 'ended',
-      ...pictureOf(employment, name !== undefined, photos),
-    });
+    all.set(employment.employmentId, jobPersonOf(employment, language, photos));
   }
   return all;
 };
