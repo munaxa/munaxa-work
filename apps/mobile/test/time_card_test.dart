@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:munaxa_work/src/ui/munaxa_work_app.dart';
+import 'package:munaxa_work/src/ui/widgets/time_card.dart';
 
 import 'fake_backend.dart';
 import 'tab_helper.dart';
@@ -54,7 +55,10 @@ void main() {
     await pump(tester, FakeBackend());
     final clock = RegExp(r'^\d\d:\d\d$');
     expect(find.byWidgetPredicate((w) => w is Text && clock.hasMatch(w.data ?? '')), findsWidgets);
-    expect(find.byWidgetPredicate((w) => w is Text && RegExp(r'^\d\d:\d\d:\d\d$').hasMatch(w.data ?? '')), findsNothing);
+    expect(
+      find.byWidgetPredicate((w) => w is Text && RegExp(r'^\d\d:\d\d:\d\d$').hasMatch(w.data ?? '')),
+      findsNothing,
+    );
   });
 
   testWidgets('scrolling: the clock section stays still and no small clock bar comes (owner test, 16 Dec 2026)', (
@@ -70,4 +74,39 @@ void main() {
     expect(find.textContaining('so far today'), findsNothing);
   });
 
+  ScrollPosition homeScroll(WidgetTester tester) => tester
+      .state<ScrollableState>(find.ancestor(of: find.byType(HeroPanel).first, matching: find.byType(Scrollable)).first)
+      .position;
+
+  testWidgets('a finger on the gliding white card stops it (owner test, 16 Dec 2026)', (tester) async {
+    await pump(tester, FakeBackend());
+    final panel = tester.getTopLeft(find.byType(HeroPanel).first);
+    await tester.flingFrom(Offset(panel.dx + 195, panel.dy + 40), const Offset(0, -150), 3000);
+    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(const Duration(milliseconds: 16));
+    final position = homeScroll(tester);
+    expect(position.isScrollingNotifier.value, isTrue);
+    final card = tester.getTopLeft(find.byType(HeroPanel).first);
+    final finger = await tester.startGesture(Offset(card.dx + 195, card.dy + 40));
+    await tester.pump(const Duration(milliseconds: 16));
+    final stoppedAt = position.pixels;
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(position.pixels, stoppedAt);
+    // And it turns back with the finger.
+    await finger.moveBy(const Offset(0, 60));
+    await tester.pump(const Duration(milliseconds: 16));
+    await finger.moveBy(const Offset(0, 60));
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(position.pixels, lessThan(stoppedAt));
+    await finger.up();
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('dragging on the clock section moves the white card too', (tester) async {
+    await pump(tester, FakeBackend());
+    final position = homeScroll(tester);
+    await tester.dragFrom(const Offset(195, 200), const Offset(0, -200));
+    await tester.pumpAndSettle();
+    expect(position.pixels, greaterThan(100));
+  });
 }
