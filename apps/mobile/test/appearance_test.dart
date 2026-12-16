@@ -5,6 +5,7 @@ import 'package:munaxa_work/src/theme/theme.dart';
 import 'package:munaxa_work/src/ui/munaxa_work_app.dart';
 
 import 'fake_backend.dart';
+import 'tab_helper.dart';
 
 /// Light, dark, or as the phone is set (owner, 8 Dec 2026), chosen on Me and kept on the phone.
 void main() {
@@ -31,7 +32,7 @@ void main() {
     await settle(tester);
     expect(Palette.dark, isFalse);
 
-    await tester.tap(find.text('Me'));
+    await tester.tap(meButton);
     await settle(tester);
     await tester.scrollUntilVisible(find.text('Dark'), 200, scrollable: find.byType(Scrollable).first);
     await tester.drag(find.byType(Scrollable).first, const Offset(0, -200));

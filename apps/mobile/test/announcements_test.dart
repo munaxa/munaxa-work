@@ -60,7 +60,7 @@ void main() {
     expect(find.text('Office closed on Thursday'), findsOneWidget);
     expect(find.text('Survey results'), findsNothing);
 
-    await tester.drag(find.byType(ListView).first, const Offset(0, -500));
+    await tester.drag(find.byType(SingleChildScrollView).first, const Offset(0, -500));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Office closed on Thursday'));
     await settle(tester);
@@ -79,7 +79,7 @@ void main() {
     await pump(tester, withAnnouncements());
 
     final all = find.descendant(of: find.byType(AnnouncementHomeCard), matching: find.text('All announcements'));
-    await tester.drag(find.byType(ListView).first, const Offset(0, -500));
+    await tester.drag(find.byType(SingleChildScrollView).first, const Offset(0, -500));
     await tester.pumpAndSettle();
     await tester.tap(all);
     await settle(tester);
@@ -94,7 +94,7 @@ void main() {
   testWidgets('View more opens a card in place and marks it read', (tester) async {
     final backend = withAnnouncements();
     await pump(tester, backend);
-    await tester.drag(find.byType(ListView).first, const Offset(0, -500));
+    await tester.drag(find.byType(SingleChildScrollView).first, const Offset(0, -500));
     await tester.pumpAndSettle();
     await tester.tap(find.descendant(of: find.byType(AnnouncementHomeCard), matching: find.text('All announcements')));
     await settle(tester);

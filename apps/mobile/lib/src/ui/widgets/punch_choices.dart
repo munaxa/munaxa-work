@@ -1,11 +1,10 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 
 import '../../api/models.dart';
 import '../../l10n/strings.dart';
 import '../../theme/theme.dart';
 import 'common.dart';
+import 'time_card.dart';
 
 /// What a tap on the clock is for (owner ask, 6 Dec 2026: "to know what the clock was for"): the
 /// day's start and end, a break, stepping out on hourly leave and coming back, and overtime. Each
@@ -69,132 +68,137 @@ String punchLabel(S s, Punch punch) => punchChoices
 /// The choices on the home page itself, two to a row and all one size, with the likely one chosen
 /// already, and the button under them that makes the punch (owner ask 7 Dec 2026: "let the employee
 /// choose, then punch from the main page", "make the choices aligned, with the same size").
-class PunchPicker extends StatefulWidget {
-  const PunchPicker({super.key, required this.suggested, required this.punching, required this.onPunch});
+/// The punch on the time card (owner, 16 Dec 2026): one big white button with the likely punch,
+/// and a round ••• button beside it that lists all eight. Choosing one there puts it on the big
+/// button; nothing is sent until the big button is pressed.
+class PunchPicker extends StatelessWidget {
+  const PunchPicker({
+    super.key,
+    required this.chosen,
+    required this.punching,
+    required this.onPunch,
+    required this.onChoose,
+  });
 
-  final PunchChoice suggested;
+  /// The punch on the big button: the likely one, or the one picked under •••.
+  final PunchChoice chosen;
   final bool punching;
   final void Function(PunchChoice choice) onPunch;
-
-  @override
-  State<PunchPicker> createState() => _PunchPickerState();
-}
-
-class _PunchPickerState extends State<PunchPicker> {
-  PunchChoice? _chosen;
-
-  @override
-  void didUpdateWidget(PunchPicker old) {
-    super.didUpdateWidget(old);
-    // After a punch the likely next one changes: the choice follows it again.
-    if (old.suggested.id != widget.suggested.id) _chosen = null;
-  }
+  final ValueChanged<PunchChoice> onChoose;
 
   @override
   Widget build(BuildContext context) {
-    final app = AppScope.of(context);
-    final s = app.s;
-    final chosen = _chosen ?? widget.suggested;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Semantics(
-          header: true,
-          child: Text(s.punchWhatFor, style: app.type.small(weight: FontWeight.w600)),
-        ),
-        const SizedBox(height: 8),
-        LayoutBuilder(
-          builder: (context, constraints) {
-            // Two to a row; one to a row when the reader's text is large, so no label is cut.
-            final large = MediaQuery.textScalerOf(context).scale(10) > 15;
-            final width = large ? constraints.maxWidth : (constraints.maxWidth - 8) / 2;
-            // One size for every choice, tall enough for two lines at the reader's text size.
-            final height = math.max(56.0, MediaQuery.textScalerOf(context).scale(20) * 2 + 16);
-            return Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final choice in punchChoices)
-                  SizedBox(
-                    width: width,
-                    height: height,
-                    child: _ChoiceTile(
-                      choice: choice,
-                      selected: choice.id == chosen.id,
-                      onTap: widget.punching ? null : () => setState(() => _chosen = choice),
-                    ),
-                  ),
-              ],
-            );
-          },
-        ),
-        const SizedBox(height: 12),
-        OnlineOnly(
-          child: FilledButton.icon(
-            onPressed: widget.punching ? null : () => widget.onPunch(chosen),
-            icon: widget.punching
-                ? SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2.5, color: Palette.onBand),
-                  )
-                : Icon(chosen.icon),
-            label: Text(s.punchNow(chosen.label(s))),
+    final s = AppScope.of(context).s;
+    return OnlineOnly(
+      child: Row(
+        children: [
+          Expanded(
+            child: HeroButton(
+              key: const Key('punch-button'),
+              label: s.punchNow(chosen.label(s)),
+              icon: chosen.icon,
+              busy: punching,
+              onPressed: () => onPunch(chosen),
+            ),
           ),
-        ),
-      ],
+          const SizedBox(width: 10),
+          GlassCircle(
+            key: const Key('punch-more'),
+            size: 60,
+            label: s.punchWhatFor,
+            onTap: punching
+                ? null
+                : () async {
+                    final picked = await showPunchChoices(context, chosen: chosen);
+                    if (picked != null) onChoose(picked);
+                  },
+            child: Icon(Icons.more_horiz, color: Palette.onBand, size: 28),
+          ),
+        ],
+      ),
     );
   }
 }
 
-class _ChoiceTile extends StatelessWidget {
-  const _ChoiceTile({required this.choice, required this.selected, required this.onTap});
+/// All eight punches in a sheet, the one on the big button ticked.
+Future<PunchChoice?> showPunchChoices(BuildContext context, {required PunchChoice chosen}) {
+  return showModalBottomSheet<PunchChoice>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    showDragHandle: true,
+    builder: (context) {
+      final app = AppScope.of(context);
+      final s = app.s;
+      return SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsetsDirectional.only(start: 4, bottom: 10),
+              child: Semantics(header: true, child: Text(s.punchWhatFor, style: app.type.heading())),
+            ),
+            CardBox(
+              padding: EdgeInsets.zero,
+              child: Column(
+                children: [
+                  for (final (i, choice) in punchChoices.indexed) ...[
+                    if (i > 0) Divider(height: 1, indent: 64, color: Palette.hairline),
+                    _ChoiceRow(
+                      choice: choice,
+                      selected: choice.id == chosen.id,
+                      onTap: () => Navigator.of(context).pop(choice),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    },
+  );
+}
+
+class _ChoiceRow extends StatelessWidget {
+  const _ChoiceRow({required this.choice, required this.selected, required this.onTap});
 
   final PunchChoice choice;
   final bool selected;
-  final VoidCallback? onTap;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
-    final s = app.s;
     return Semantics(
       button: true,
       selected: selected,
-      child: Material(
-        color: selected ? Palette.brandTint : Palette.card,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-          side: BorderSide(color: selected ? Palette.brand : Palette.border, width: selected ? 1.5 : 1),
-        ),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(14),
-          onTap: onTap,
+      child: InkWell(
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 56),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
             child: Row(
               children: [
                 Container(
-                  width: 34,
-                  height: 34,
+                  width: 36,
+                  height: 36,
                   decoration: BoxDecoration(
                     color: selected ? Palette.brand : Palette.brandTint,
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: Icon(choice.icon, size: 18, color: selected ? Palette.onBand : Palette.brand),
+                  child: Icon(choice.icon, size: 19, color: selected ? Palette.onBand : Palette.brand),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 14),
                 Expanded(
                   child: Text(
-                    choice.label(s),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: app.type.small(
-                      color: selected ? Palette.brand : Palette.ink,
-                      weight: selected ? FontWeight.w700 : FontWeight.w500,
-                    ),
+                    choice.label(app.s),
+                    style: app.type.body(weight: selected ? FontWeight.w700 : FontWeight.w500),
                   ),
                 ),
+                if (selected) Icon(Icons.check_rounded, color: Palette.brandText),
               ],
             ),
           ),

@@ -1,14 +1,21 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'tab_helper.dart';
 
-/// Chooses what the punch is for on the home page, then punches (owner ask 7 Dec 2026: the choice
-/// is on the main page, with no pop-up in between).
+/// Punches for [label] from Home: the likely punch is already on the big button; any other is
+/// picked under ••• first (owner, 16 Dec 2026).
 Future<void> punchFor(WidgetTester tester, String label) async {
-  await tester.ensureVisible(find.text(label));
-  await tester.pump();
-  await tester.tap(find.text(label));
-  await tester.pump();
   final button = find.text('Punch: $label');
-  await tester.ensureVisible(button);
+  if (button.evaluate().isEmpty) {
+    final more = find.byKey(const Key('punch-more'));
+    await showMiddle(tester, more);
+    await tester.pump();
+    await tester.tap(more);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(label).last);
+    await tester.pumpAndSettle();
+  }
+  await showMiddle(tester, button);
   await tester.pump();
   await tester.tap(button);
 }

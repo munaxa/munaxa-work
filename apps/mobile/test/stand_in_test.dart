@@ -5,6 +5,7 @@ import 'package:munaxa_work/src/api/models.dart';
 import 'package:munaxa_work/src/ui/munaxa_work_app.dart';
 
 import 'fake_backend.dart';
+import 'tab_helper.dart';
 
 /// Stand-ins in the app (owner, 13 Dec 2026): the stand-in sees "You are approving for X until
 /// ..." on Home, and an employee whose manager is covered sees who decides the waiting step.
@@ -69,7 +70,7 @@ void main() {
   testWidgets('a covered manager’s step names the stand-in while it waits', (tester) async {
     final backend = FakeBackend()..managerCovered = true;
     await open(tester, backend);
-    await tester.tap(find.byType(NavigationDestination).at(1));
+    await tester.tap(tabButton(1));
     await settle(tester);
     expect(find.textContaining('Waiting for Lina Haddad (standing in for Karim Jaber)'), findsOneWidget);
     await tester.tap(find.textContaining('Waiting for Lina Haddad'));

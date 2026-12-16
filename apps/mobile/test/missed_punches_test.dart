@@ -6,6 +6,7 @@ import 'package:munaxa_work/src/ui/screens/missed_punches_screen.dart';
 import 'package:munaxa_work/src/ui/widgets/waiting_bell.dart';
 
 import 'fake_backend.dart';
+import 'tab_helper.dart';
 
 /// A missed punch the morning after (owner, 9 Dec 2026): a card on Home, a folder under the bell
 /// with its number, and the list, which says to ask HR (only HR adds a punch).
@@ -102,7 +103,7 @@ void main() {
     final date = daysAgo(3);
     final backend = FakeBackend()..missedPunches.add({'attendanceDate': date, 'kind': 'missing_clock_in'});
     await pump(tester, backend);
-    await tester.ensureVisible(find.byKey(const Key('missed-punch-ask')));
+    await showMiddle(tester, find.byKey(const Key('missed-punch-ask')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('missed-punch-ask')));
     await tester.pumpAndSettle();

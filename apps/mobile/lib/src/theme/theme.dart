@@ -42,6 +42,19 @@ abstract final class Palette {
   static Color get danger => _pick(0xFFA1262B, 0xFFF07A7F);
   static Color get dangerBg => _pick(0xFFFBE9EA, 0xFF3A1719);
 
+  /// The time card's burgundy top (owner, 16 Dec 2026): the same in both modes, deeper in the dark.
+  static LinearGradient get heroGradient => LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomCenter,
+    colors: dark
+        ? const [Color(0xFF4A1430), Color(0xFF2E0B1B), Color(0xFF14070D)]
+        : const [Color(0xFF7A2550), Color(0xFF5A1736), Color(0xFF3B0D22)],
+    stops: const [0, 0.55, 1],
+  );
+
+  /// The rose light in the top right of the burgundy top.
+  static Color get heroGlow => _pick(0x88C4628E, 0x668A3A60);
+
   /// The dimming behind a pop-up: the usual half black in the light, much deeper in the dark.
   static Color get scrim => _pick(0x8A000000, 0xD9000000);
 }

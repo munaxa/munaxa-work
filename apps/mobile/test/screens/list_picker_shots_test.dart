@@ -13,6 +13,7 @@ import 'package:munaxa_work/src/theme/theme.dart';
 import 'package:munaxa_work/src/ui/munaxa_work_app.dart';
 
 import '../fake_backend.dart';
+import '../tab_helper.dart';
 
 Future<void> _font(String family, List<String> files) async {
   final loader = FontLoader(family);
@@ -89,7 +90,7 @@ void main() {
     await tester.pumpWidget(MunaxaWorkApp(app: app));
     await tester.runAsync(app.start);
     await settle(tester);
-    await tester.tap(find.byType(NavigationDestination).at(1));
+    await tester.tap(tabButton(1));
     await settle(tester);
     await tester.tap(find.byType(FilledButton).first);
     await settle(tester);

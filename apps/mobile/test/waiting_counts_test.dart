@@ -5,6 +5,7 @@ import 'package:munaxa_work/src/ui/munaxa_work_app.dart';
 import 'package:munaxa_work/src/ui/widgets/waiting_bell.dart';
 
 import 'fake_backend.dart';
+import 'package:munaxa_work/src/ui/widgets/time_card.dart';
 
 /// What waits for a manager shows in three places (owner, 8 Dec 2026): a number on the Team tab,
 /// the bell on Home with its list, and the mark on the app icon.
@@ -43,7 +44,7 @@ void main() {
   testWidgets('the Team tab, the bell and the app icon show what waits', (tester) async {
     final badge = await pumpManager(tester);
 
-    expect(countOn(find.byType(NavigationBar), '1'), findsOneWidget);
+    expect(countOn(find.byType(GlassTabBar), '1'), findsOneWidget);
     expect(countOn(find.byType(WaitingBell), '1'), findsOneWidget);
     expect(badge.shown.last, 1);
 

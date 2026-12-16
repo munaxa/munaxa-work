@@ -1,10 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../api/work_api.dart';
 import '../../app/app_state.dart';
 import '../../theme/theme.dart';
+import 'time_card.dart';
 
 /// The app's state, from anywhere below the root.
 class AppScope extends InheritedNotifier<AppState> {
@@ -146,7 +148,9 @@ class Initials extends StatelessWidget {
   }
 }
 
-/// A plain page: a title on the grey background, then scrolling content, pull to refresh.
+/// A tab page in the time card look (owner, 16 Dec 2026): a burgundy top with a big white title,
+/// my picture (it opens Me) and the faint Munaxa mark, then a light panel with the content. The
+/// list pulls down to refresh with the Munaxa mark.
 class PlainPage extends StatelessWidget {
   const PlainPage({
     super.key,
@@ -155,6 +159,7 @@ class PlainPage extends StatelessWidget {
     this.onRefresh,
     this.subtitle,
     this.leading,
+    this.hero,
   });
 
   final String title;
@@ -163,27 +168,68 @@ class PlainPage extends StatelessWidget {
   final Future<void> Function()? onRefresh;
   final Widget? leading;
 
+  /// What the burgundy top shows under the title: a big figure, a white button.
+  final Widget? hero;
+
   @override
   Widget build(BuildContext context) {
     final type = AppScope.of(context).type;
-    final list = ListView(
-      physics: const AlwaysScrollableScrollPhysics(),
-      padding: EdgeInsets.fromLTRB(16, MediaQuery.paddingOf(context).top + 16, 16, 24),
+    final list = SingleChildScrollView(
+      physics: MunaxaRefresh.pullPhysics,
+      child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            ?leading,
-            Expanded(
-              child: Semantics(header: true, child: Text(title, style: type.title())),
+        HeroBackdrop(
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(20, MediaQuery.paddingOf(context).top + 12, 20, 28),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                HeroTitle(title: title, leading: leading),
+                if (subtitle != null) ...[
+                  const SizedBox(height: 2),
+                  Text(subtitle!, style: type.small(color: Palette.onBandMuted)),
+                ],
+                if (hero != null) ...[const SizedBox(height: 18), hero!],
+              ],
             ),
+          ),
+        ),
+        Transform.translate(
+          offset: const Offset(0, -2),
+          child: HeroPanel(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ...children,
+                // Room for the glass tab bar that floats over the end of the list.
+                SizedBox(height: MediaQuery.paddingOf(context).bottom + 24),
+              ],
+            ),
+          ),
+        ),
+      ],
+      ),
+    );
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: ColoredBox(
+        color: Palette.page,
+        child: Stack(
+          children: [
+            // Burgundy behind the top, so pulling down shows the top's colour, not a gap.
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              height: 300,
+              child: DecoratedBox(decoration: BoxDecoration(gradient: Palette.heroGradient)),
+            ),
+            onRefresh == null ? list : MunaxaRefresh(onRefresh: onRefresh!, child: list),
           ],
         ),
-        if (subtitle != null) ...[const SizedBox(height: 4), Text(subtitle!, style: type.small())],
-        const SizedBox(height: 16),
-        ...children,
-      ],
+      ),
     );
-    return onRefresh == null ? list : RefreshIndicator(color: Palette.brand, onRefresh: onRefresh!, child: list);
   }
 }
 
