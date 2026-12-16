@@ -5,11 +5,11 @@ import type { PersonProfileView } from '@work/people/contracts';
 import { leadingJobOf } from '../../../people/employee-jobs';
 import { PersonCard } from '../../../people/person-card';
 import { ManagePersonSection, loadManagedJobs } from '../../../people/manage-person';
+import { NameSection } from '../../../people/person-name';
 import {
   AddressesSection,
   ContactsSection,
   EmergencySection,
-  NameSection,
 } from '../../../people/person-profile';
 import { apiOutcome } from '../../../shell/api-request';
 import { AccessState } from '../../../shell/access-state';

@@ -11,7 +11,8 @@ vi.mock('./person-actions', () => ({
   recordPersonName: vi.fn(),
 }));
 
-import { AddressesSection, ContactsSection, EmergencySection, NameSection } from './person-profile';
+import { NameSection } from './person-name';
+import { AddressesSection, ContactsSection, EmergencySection } from './person-profile';
 import { translator } from '../shell/locale';
 import type { SessionProfile } from '../shell/session-profile';
 
