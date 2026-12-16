@@ -17,8 +17,13 @@ import { createPortal } from 'react-dom';
 
 const SHOWN_FROM = 5;
 
-/** Home is a dashboard of cards to glance at, not a long page to move through. */
-const NEVER_ON = new Set(['/']);
+/**
+ * Home is a dashboard of cards to glance at, not a long page to move through. A person's own page
+ * shows every section at once beside their profile card (owner, 16 Dec 2026: "no need for the
+ * upper menu bar").
+ */
+const NEVER_ON = (pathname: string): boolean =>
+  pathname === '/' || /^\/people\/[0-9a-fA-F-]{36}\/?$/u.test(pathname);
 
 /**
  * Screens where the bar is a row of buttons that each show one section, with the others hidden,
@@ -104,7 +109,7 @@ interface Found {
 /** Finds the page's sections and the bar's place; nothing on a short page or on Home. */
 const findSections = (pathname: string): Found | undefined => {
   const page = document.querySelector<HTMLElement>('.work-page');
-  if (page === null || NEVER_ON.has(pathname)) return undefined;
+  if (page === null || NEVER_ON(pathname)) return undefined;
   const entries = sectionsOf(page);
   const host = entries.length < SHOWN_FROM ? undefined : hostFor(page);
   return host === undefined ? undefined : { host, entries };

@@ -1300,7 +1300,7 @@
     },
     "person": {
       "manage": {
-        "title": "Manage this person",
+        "title": "Jobs and sign-in",
         "lead": "Their jobs and how each one signs in. Open a job to give or change its login, a setup code or the employment number; open Roles and access to change what they can do.",
         "noJobs": "No job yet.",
         "job": "Job",
@@ -1388,6 +1388,16 @@
         "active": "Active",
         "archived": "Archived",
         "merged": "Merged"
+      },
+      "card": {
+        "changePhoto": "Change photo",
+        "cancel": "Cancel",
+        "change": "Change",
+        "employeeNumber": "Employee number",
+        "personNumber": "Person number",
+        "started": "Started",
+        "mainPhone": "Main phone",
+        "bothLanguages": "English · Arabic"
       }
     },
     "colleague": {
