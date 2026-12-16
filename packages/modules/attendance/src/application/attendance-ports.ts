@@ -221,6 +221,9 @@ export interface CorrectionQuery extends Paged {
   readonly employmentId?: string;
   readonly state?: string;
   readonly kind?: string;
+  /** The attendance date the correction concerns, from and to inclusive. */
+  readonly fromDate?: string;
+  readonly toDate?: string;
 }
 
 export interface CorrectionStore {

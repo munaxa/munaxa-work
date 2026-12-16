@@ -16,6 +16,7 @@ import { PersonCell } from './overview-people';
 import { dayHref } from './register';
 import {
   Choose,
+  DateRange,
   FilterRow,
   filtersFrom,
   Head,
@@ -31,17 +32,17 @@ import {
 
 /**
  * Attendance > Corrections (owner mockup, 10 Dec 2026): every change asked for or made to the
- * attendance record, filtered by person, state and kind, ten a page with page numbers, and the
- * open exceptions under it as "Fix these".
+ * attendance record, filtered by the day it concerns (from and to), person, state and kind, ten a
+ * page with page numbers, and the open exceptions under it as "Fix these".
  *
  * A requested correction carries a filled Review button, the others View; both open the person's
- * day, where the correction is decided. The mockup's date range, reason filter and Excel button
- * are left out: corrections can be found by person, state and kind only, and there is no
- * corrections export yet. Who asked and who decided are named, never shown as identifiers.
+ * day, where the correction is decided. The date range was added after the owner's test on 16 Dec
+ * 2026; the mockup's reason filter and Excel button are still left out (no corrections export
+ * yet). Who asked and who decided are named, never shown as identifiers.
  */
 
 const SIZE = 10;
-const FILTERS = ['employmentId', 'state', 'kind'] as const;
+const FILTERS = ['fromDate', 'toDate', 'employmentId', 'state', 'kind'] as const;
 const STATES = ['requested', 'approved', 'rejected', 'applied', 'withdrawn'] as const;
 const KINDS = [
   'add_event',
@@ -143,6 +144,7 @@ const CorrectionFilters = ({
   readonly filters: Readonly<Record<string, string>>;
 }): ReactNode => (
   <FilterRow t={t} view="corrections" language={language}>
+    <DateRange t={t} from={filters['fromDate']} to={filters['toDate']} />
     <Choose
       t={t}
       name="employmentId"

@@ -120,5 +120,6 @@ export const correctionFilters = (tenantId: string, query: CorrectionQuery): Com
   }
   if (query.state !== undefined) clauses.add((value) => `n.state = ${value}`, query.state);
   if (query.kind !== undefined) clauses.add((value) => `n.kind = ${value}`, query.kind);
+  withDates(clauses, 'n', 'attendance_date', query);
   return clauses.compiled();
 };

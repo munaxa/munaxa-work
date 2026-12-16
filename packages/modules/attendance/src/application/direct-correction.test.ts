@@ -4,6 +4,7 @@ import {
   aConfiguredSchedule,
   anAssignedEmployment,
   asActor,
+  ask,
   harnessFor,
   harnessWithStores,
   send,
@@ -57,6 +58,40 @@ describe('HR corrects a punch directly', () => {
       expect(row?.appliedDirectly).toBe(true);
       expect(row?.decidedBy).toBe('user:hr-officer');
       expect(row?.requestedBy).toBe('user:hr-officer');
+    });
+  });
+
+  it('finds corrections by the day they concern (owner test 16 Dec 2026)', async () => {
+    const harness = harnessFor(TENANT_A);
+
+    await asActor(TENANT_A, 'user:hr-officer', async () => {
+      const employmentId = await start(harness);
+
+      await punch(harness, employmentId, 'clock_in', punchAt('08:00'));
+      await send(harness, {
+        commandName: 'attendance.correct-directly',
+        employmentId,
+        attendanceDate: '2026-05-04',
+        kind: 'add_event',
+        proposedKind: 'clock_out',
+        proposedOccurredAt: punchAt('17:00'),
+        reasonCode: 'forgot',
+        justification: 'Left through the loading bay; the supervisor confirmed 17:00.',
+      });
+
+      const totalFor = async (window: Record<string, string>): Promise<number | false> => {
+        const found = await ask<{ total: number }>(harness, {
+          queryName: 'attendance.search-corrections',
+          employmentId,
+          ...window,
+        });
+        return found.ok && found.value.total;
+      };
+
+      expect(await totalFor({ fromDate: '2026-05-04', toDate: '2026-05-04' })).toBe(1);
+      expect(await totalFor({ fromDate: '2026-05-05' })).toBe(0);
+      expect(await totalFor({ toDate: '2026-05-03' })).toBe(0);
+      expect(await totalFor({})).toBe(1);
     });
   });
 

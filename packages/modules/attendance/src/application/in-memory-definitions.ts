@@ -209,13 +209,16 @@ class InMemoryCorrectionStore extends InMemoryStore<CorrectionRequestState> {
       readonly employmentId?: string;
       readonly state?: string;
       readonly kind?: string;
+      readonly fromDate?: string;
+      readonly toDate?: string;
     },
   ): Promise<Page<CorrectionRequestState>> {
     const matched = this.scoped(transaction).filter(
       (row) =>
         equalWhereGiven(row.employmentId, query.employmentId) &&
         equalWhereGiven(row.state, query.state) &&
-        equalWhereGiven(row.kind, query.kind),
+        equalWhereGiven(row.kind, query.kind) &&
+        withinDates(row.attendanceDate, query.fromDate, query.toDate),
     );
 
     return Promise.resolve(paged(matched, query));

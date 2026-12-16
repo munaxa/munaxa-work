@@ -274,9 +274,9 @@ describe('the attendance register', () => {
    * Every read the register makes is a read it shows.
    *
    * The corrections read was issued and rendered nowhere — a request spent on nothing, which is the
-   * sibling of a control that does nothing. The same section serves both screens and says which it
-   * is on: the register spans employments and shows the column, a day is one employment's and says
-   * so, because `correctionFilters` publishes no date filter for a day to narrow by.
+   * sibling of a control that does nothing. The same section serves both screens: the register
+   * spans employments, a day shows that day's corrections and links to all of the person's on
+   * Attendance > Corrections (owner test 16 Dec 2026).
    */
   it('renders the corrections it asks for, across employments', () => {
     const markup = html(
@@ -286,20 +286,35 @@ describe('the attendance register', () => {
     expect(markup).toContain(`<bdi>${EMPLOYMENT_A}</bdi>`);
     expect(markup).toContain(en('attendance.correction.amend_event'));
     expect(markup).toContain(en('attendance.correctionState.requested'));
-    expect(markup).not.toContain(escaped(en('attendance.notice.correctionScope')));
+    expect(markup).not.toContain(escaped(en('attendance.label.allCorrectionsOfPerson')));
   });
 
-  it("says a day corrections list is the employment's, not the day's", () => {
+  it("links a day's corrections to all of the person's, with filters and pages", () => {
     const markup = html(
       <CorrectionsSection
         t={en}
         language="en"
         corrections={aFullRegister().corrections}
-        scopedToEmployment
+        allHref="/attendance?view=corrections"
       />,
     );
 
-    expect(markup).toContain(escaped(en('attendance.notice.correctionScope')));
+    expect(markup).toContain(escaped(en('attendance.label.allCorrectionsOfPerson')));
+    expect(markup).toContain('href="/attendance?view=corrections');
+  });
+
+  it('says a day with no corrections has none on that day, and still links to all', () => {
+    const markup = html(
+      <CorrectionsSection
+        t={en}
+        language="en"
+        corrections={{ items: [], total: 0 }}
+        allHref="/attendance?view=corrections"
+      />,
+    );
+
+    expect(markup).toContain(escaped(en('attendance.label.noCorrectionsOnDay')));
+    expect(markup).toContain(escaped(en('attendance.label.allCorrectionsOfPerson')));
   });
 
   /**
