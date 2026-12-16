@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
@@ -41,16 +42,59 @@ class _LiveClockMapState extends State<LiveClockMap> {
   /// The map's own place labels, smallest first: a neighbourhood, then a town or city.
   static const _placeLayers = ['places_subplace', 'places_locality'];
 
+  /// Pictures of the map already drawn, by language and position (about 10 m). Home shows the
+  /// picture, not a live map, so coming back to Home or to the app draws nothing new (owner test
+  /// on iPhone, 16 Dec 2026: the app lagged after the background and tabs did not show).
+  static final _pictures = <String, ({Uint8List image, String? place})>{};
+
   MapLibreMapController? _controller;
   bool _styleReady = false;
+  bool _synced = false;
+  bool _taking = false;
   Circle? _halo;
   Circle? _dot;
+
+  /// The still picture shown in place of the live map, once the live map has drawn.
+  Uint8List? _picture;
+
+  static String _keyFor(PunchLocation? at, String language) => at == null
+      ? '$language|none'
+      : '$language|${at.latitude.toStringAsFixed(4)}|${at.longitude.toStringAsFixed(4)}';
+
+  @override
+  void initState() {
+    super.initState();
+    _usePicture();
+  }
+
+  /// Shows the picture already drawn for this place, with its place name; false when none.
+  bool _usePicture() {
+    final cached = _pictures[_keyFor(widget.at, widget.language)];
+    if (cached == null) return false;
+    _picture = cached.image;
+    final place = cached.place;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.onPlace(place);
+    });
+    return true;
+  }
 
   @override
   void didUpdateWidget(covariant LiveClockMap old) {
     super.didUpdateWidget(old);
-    final a = old.at, b = widget.at;
-    if (_styleReady && (a?.latitude != b?.latitude || a?.longitude != b?.longitude)) _sync();
+    if (_keyFor(old.at, old.language) == _keyFor(widget.at, widget.language)) return;
+    if (_usePicture()) return;
+    if (_picture != null) {
+      // A new place with no picture yet: the live map draws it once more.
+      _picture = null;
+      _controller = null;
+      _styleReady = false;
+      _synced = false;
+      _halo = null;
+      _dot = null;
+    } else if (_styleReady) {
+      _sync();
+    }
   }
 
   Future<void> _sync() async {
@@ -79,28 +123,77 @@ class _LiveClockMapState extends State<LiveClockMap> {
         await controller.updateCircle(dot, CircleOptions(geometry: point));
       }
       await controller.moveCamera(CameraUpdate.newLatLngZoom(point, _zoom));
+      _synced = true;
     } on Object {
       // The map is a picture beside the punch; it never stands in the way of one.
     }
   }
 
+  /// Once the map has settled: reads the place name, then keeps a still picture of the map and
+  /// lets the live map go.
+  Future<void> _settled() async {
+    if (!_synced || _taking) return;
+    _taking = true;
+    try {
+      final place = await _findPlace();
+      final controller = _controller;
+      if (controller == null || !mounted) return;
+      await controller.waitUntilMapTilesAreLoaded();
+      final image = await controller.takeSnapshot();
+      if (!mounted || image.isEmpty) return;
+      _pictures[_keyFor(widget.at, widget.language)] = (image: image, place: place);
+      setState(() => _picture = image);
+    } on Object {
+      // No picture: the live map stays.
+    } finally {
+      _taking = false;
+    }
+  }
+
   /// The nearest place label the map drew around the pin, in the reader's language.
-  Future<void> _findPlace() async {
+  Future<String?> _findPlace() async {
     final controller = _controller;
     final at = widget.at;
-    if (controller == null || at == null || !mounted) return;
+    if (controller == null || at == null || !mounted) return null;
     final size = context.size;
-    if (size == null) return;
+    if (size == null) return null;
     try {
       final features = await controller.queryRenderedFeaturesInRect(Offset.zero & size, _placeLayers, null);
-      widget.onPlace(nearestPlaceName(features, at, widget.language));
+      final place = nearestPlaceName(features, at, widget.language);
+      if (mounted) widget.onPlace(place);
+      return place;
     } on Object {
-      widget.onPlace(null);
+      if (mounted) widget.onPlace(null);
+      return null;
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final picture = _picture;
+    if (picture != null) {
+      return Stack(
+        fit: StackFit.expand,
+        children: [
+          Image.memory(picture, fit: BoxFit.cover, gaplessPlayback: true, excludeFromSemantics: true),
+          // The live map's credit button is not in the picture; the map data's credit stays.
+          PositionedDirectional(
+            start: 6,
+            bottom: 26,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: const Color(0xD9FFFFFF),
+                borderRadius: BorderRadius.circular(4),
+              ),
+              child: const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                child: Text('© OpenStreetMap', style: TextStyle(fontSize: 10, color: Color(0xFF3A3A3C))),
+              ),
+            ),
+          ),
+        ],
+      );
+    }
     final at = widget.at;
     return MapLibreMap(
       styleString: mapStyleUrl(widget.language),
@@ -122,7 +215,7 @@ class _LiveClockMapState extends State<LiveClockMap> {
         _styleReady = true;
         _sync();
       },
-      onMapIdle: _findPlace,
+      onMapIdle: _settled,
     );
   }
 }

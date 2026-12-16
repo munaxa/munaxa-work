@@ -57,18 +57,17 @@ void main() {
     expect(find.byWidgetPredicate((w) => w is Text && RegExp(r'^\d\d:\d\d:\d\d$').hasMatch(w.data ?? '')), findsNothing);
   });
 
-  testWidgets('scrolling down folds the big clock into the small clock bar', (tester) async {
+  testWidgets('scrolling: the clock section stays still and no small clock bar comes (owner test, 16 Dec 2026)', (
+    tester,
+  ) async {
     await pump(tester, FakeBackend());
-    expect(find.byKey(const Key('punch-compact')), findsNothing);
-    await dragHome(tester, const Offset(0, -200));
-    await tester.pump();
-    // Half way the bar is not there yet; the big clock is fading.
-    expect(find.byKey(const Key('punch-compact')), findsNothing);
-    await dragHome(tester, const Offset(0, -400));
+    final clock = find.byWidgetPredicate((w) => w is Text && RegExp(r'^\d\d:\d\d$').hasMatch(w.data ?? ''));
+    final before = tester.getTopLeft(clock.first);
+    await dragHome(tester, const Offset(0, -500));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('punch-compact')), findsOneWidget);
-    await dragHome(tester, const Offset(0, 900));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('punch-compact')), findsNothing);
+    expect(tester.getTopLeft(clock.first), before);
+    expect(clock, findsOneWidget);
+    expect(find.textContaining('so far today'), findsNothing);
   });
+
 }

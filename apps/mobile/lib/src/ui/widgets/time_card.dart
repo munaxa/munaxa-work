@@ -14,43 +14,24 @@ import 'common.dart';
 
 /// The burgundy top: soft rose light at the top right, plum at the left, deep at the bottom.
 class HeroBackdrop extends StatelessWidget {
-  const HeroBackdrop({super.key, required this.child, this.watermarkTop = 40, this.brandLabel, this.background});
+  const HeroBackdrop({super.key, required this.child, this.brandLabel});
 
   final Widget child;
-  final double watermarkTop;
 
   /// What a screen reader says for the mark ("Munaxa Work", in Latin in every language); silent
   /// when null.
   final String? brandLabel;
 
-  /// Shown under the burgundy, which then lets it show through (owner test, 16 Dec 2026: the map
-  /// behind the time card).
-  final Widget? background;
-
   @override
   Widget build(BuildContext context) {
-    final tint = background == null
-        ? Palette.heroGradient
-        : LinearGradient(
-            begin: Palette.heroGradient.begin,
-            end: Palette.heroGradient.end,
-            stops: Palette.heroGradient.stops,
-            colors: [
-              for (final (i, c) in Palette.heroGradient.colors.indexed) c.withValues(alpha: const [0.92, 0.66, 0.84][i]),
-            ],
-          );
-    final tinted = DecoratedBox(
-      decoration: BoxDecoration(gradient: tint),
+    return DecoratedBox(
+      decoration: BoxDecoration(gradient: Palette.heroGradient),
       child: DecoratedBox(
         decoration: BoxDecoration(
           gradient: RadialGradient(
             center: const Alignment(0.75, -0.85),
             radius: 0.9,
-            // Softer over the map, so the light streets under it do not wash out the text.
-            colors: [
-              background == null ? Palette.heroGlow : Palette.heroGlow.withValues(alpha: Palette.heroGlow.a * 0.35),
-              Palette.heroGlow.withValues(alpha: 0),
-            ],
+            colors: [Palette.heroGlow, Palette.heroGlow.withValues(alpha: 0)],
           ),
         ),
         child: Stack(
@@ -58,7 +39,8 @@ class HeroBackdrop extends StatelessWidget {
             // Always on the right, in Arabic too (owner, 14 Dec 2026 for sign-in; 16 Dec for Home).
             Positioned(
               right: -70,
-              top: watermarkTop,
+              // One place and size on every tab (owner test, 16 Dec 2026: "unify the M").
+              top: 30,
               child: IgnorePointer(
                 child: Semantics(
                   image: brandLabel != null,
@@ -75,13 +57,6 @@ class HeroBackdrop extends StatelessWidget {
           ],
         ),
       ),
-    );
-    if (background == null) return tinted;
-    return Stack(
-      children: [
-        Positioned.fill(child: IgnorePointer(child: ExcludeSemantics(child: background!))),
-        tinted,
-      ],
     );
   }
 }
