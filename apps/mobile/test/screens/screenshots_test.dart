@@ -74,8 +74,8 @@ void main() {
     await tester.runAsync(app.start);
     await settle(tester);
     if (tab != null) {
-      // Me opens from my picture at the top right (owner, 16 Dec 2026: no Me tab).
-      await tester.tap(tab == 'Me' || tab == 'حسابي' ? find.byKey(const Key('me-button')).first : find.text(tab).last);
+      // Me is the You tab (owner, 16 Dec 2026).
+      await tester.tap(tab == 'Me' || tab == 'حسابي' ? find.byKey(const Key('tab-me')).first : find.text(tab).last);
       await settle(tester);
       await tester.pump(const Duration(seconds: 1));
     }

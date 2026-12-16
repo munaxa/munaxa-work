@@ -165,21 +165,17 @@ class LeaveScreen extends StatelessWidget {
           child: Text(s.noLeaveYet, style: type.body(color: Palette.muted)),
         )
       else
-        CardBox(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          child: Column(
-            children: [
-              for (final (i, request) in data.requests.indexed) ...[
-                if (i > 0) Divider(height: 12, color: Palette.hairline),
-                RequestRow(
-                  request: request,
-                  types: data.types,
-                  manager: app.me?.manager,
-                  onTap: () => _open(context, app, data, request, reload),
-                ),
-              ],
-            ],
-          ),
+        FirstFew(
+          key: const Key('my-requests'),
+          rows: [
+            for (final request in data.requests)
+              RequestRow(
+                request: request,
+                types: data.types,
+                manager: app.me?.manager,
+                onTap: () => _open(context, app, data, request, reload),
+              ),
+          ],
         ),
       if (data.requests.isNotEmpty) Note(s.tapToCancel),
       if (data.claimTypes.isNotEmpty) ..._claims(context, app, data, reload),
@@ -232,16 +228,12 @@ class LeaveScreen extends StatelessWidget {
           child: Text(s.noClaimsYet, style: app.type.body(color: Palette.muted)),
         )
       else
-        CardBox(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          child: Column(
-            children: [
-              for (final (i, claim) in data.claims.indexed) ...[
-                if (i > 0) Divider(height: 12, color: Palette.hairline),
-                ClaimRow(claim: claim, manager: app.me?.manager, onTap: () => _openClaim(context, app, claim, reload)),
-              ],
-            ],
-          ),
+        FirstFew(
+          key: const Key('my-claims'),
+          rows: [
+            for (final claim in data.claims)
+              ClaimRow(claim: claim, manager: app.me?.manager, onTap: () => _openClaim(context, app, claim, reload)),
+          ],
         ),
       if (data.claims.isNotEmpty) Note(s.tapToOpenClaim),
     ];
@@ -356,5 +348,51 @@ class LeaveScreen extends StatelessWidget {
     if (!context.mounted) return;
     showToast(context, result is ApiOk ? s.requestCancelled : problemText(app, result));
     await reload();
+  }
+}
+
+/// The newest four rows of a list, with "Show more" under them for the rest and "Show less" to fold
+/// them away again (owner, 16 Dec 2026: "my requests and my overtime should show last 4 transactions
+/// and the user can show more if he wants").
+class FirstFew extends StatefulWidget {
+  const FirstFew({super.key, required this.rows, this.few = 4});
+
+  final List<Widget> rows;
+  final int few;
+
+  @override
+  State<FirstFew> createState() => _FirstFewState();
+}
+
+class _FirstFewState extends State<FirstFew> {
+  bool _all = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final s = app.s;
+    final rest = widget.rows.length - widget.few;
+    final shown = _all || rest <= 0 ? widget.rows : widget.rows.take(widget.few).toList();
+    return CardBox(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (i, row) in shown.indexed) ...[
+            if (i > 0) Divider(height: 12, color: Palette.hairline),
+            row,
+          ],
+          if (rest > 0) ...[
+            Divider(height: 12, color: Palette.hairline),
+            TextButton.icon(
+              key: const Key('show-more'),
+              onPressed: () => setState(() => _all = !_all),
+              icon: Icon(_all ? Icons.expand_less : Icons.expand_more, color: Palette.brandText),
+              label: Text(_all ? s.showLess : s.showMore(rest), style: app.type.strong(color: Palette.brandText)),
+            ),
+          ],
+        ],
+      ),
+    );
   }
 }

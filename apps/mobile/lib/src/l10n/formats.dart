@@ -93,6 +93,16 @@ class Formats {
     return value == 1 ? '1 day' : '$text days';
   }
 
+  /// A month's share of leave, to two decimals as people work it out (14 / 12 = 1.17 days).
+  String daysExact(int minutes) {
+    final value = (minutes / 480 * 100).round() / 100;
+    var text = value.toStringAsFixed(2);
+    if (text.endsWith('0')) text = text.substring(0, text.length - 1);
+    if (text.endsWith('.0')) text = text.substring(0, text.length - 2);
+    if (language == 'ar') return value == 1 ? 'يوم واحد' : '$text يوم';
+    return value == 1 ? '1 day' : '$text days';
+  }
+
   /// A leave request's length: hours for hourly leave ("2 h 30 min"), days otherwise.
   String leaveLength(int minutes, {required bool hourly}) => hourly ? duration(minutes) : days(minutes);
 

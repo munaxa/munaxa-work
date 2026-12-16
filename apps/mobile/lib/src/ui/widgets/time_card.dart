@@ -6,7 +6,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../theme/theme.dart';
-import '../screens/me_screen.dart';
 import 'common.dart';
 
 /// The "time card" look (owner, 16 Dec 2026: option B approved): a deep burgundy top with the
@@ -120,50 +119,7 @@ class GlassCircle extends StatelessWidget {
   }
 }
 
-/// My picture or initials at the top right of every tab. It opens Me (owner, 16 Dec 2026: there is
-/// no Me tab any more).
-class MeButton extends StatelessWidget {
-  const MeButton({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final app = AppScope.of(context);
-    final name = app.profile?.displayName.inLanguage(app.language) ?? '';
-    return GlassCircle(
-      key: const Key('me-button'),
-      label: app.s.tabMe,
-      onTap: () => showMePanel(context),
-      child: name.isEmpty
-          ? Icon(Icons.person, color: Palette.onBand)
-          : Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(shape: BoxShape.circle, color: Palette.onBand.withValues(alpha: 0.12)),
-              alignment: Alignment.center,
-              child: app.ownPhoto == null
-                  ? Text(
-                      Initials.of(name),
-                      textScaler: TextScaler.noScaling,
-                      style: app.type.strong(color: Palette.onBand).copyWith(fontSize: 15, height: 1),
-                    )
-                  : OwnAvatar(name, size: 44),
-            ),
-    );
-  }
-}
-
-/// Me as a panel over the current tab, with Done to close it.
-Future<void> showMePanel(BuildContext context) {
-  return showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    showDragHandle: true,
-    builder: (context) => const FractionallySizedBox(heightFactor: 0.94, child: MeScreen(panel: true)),
-  );
-}
-
-/// The title row of a tab on the burgundy top: a big white title and Me at the end.
+/// The title row of a tab on the burgundy top: a big white title.
 class HeroTitle extends StatelessWidget {
   const HeroTitle({super.key, required this.title, this.trailing = const [], this.leading});
 
@@ -186,8 +142,8 @@ class HeroTitle extends StatelessWidget {
             ),
           ),
         ),
-        for (final one in trailing) ...[one, const SizedBox(width: 8)],
-        const MeButton(),
+        // My picture is the You tab now (owner, 16 Dec 2026), not at the top right.
+        for (final (i, one) in trailing.indexed) ...[if (i > 0) const SizedBox(width: 8), one],
       ],
     );
   }
@@ -388,7 +344,11 @@ class GlassTab {
     required this.label,
     this.count = 0,
     this.countLabel,
+    this.picture,
   });
+
+  /// Drawn in place of the icon: my photo on the You tab (owner, 16 Dec 2026).
+  final Widget? picture;
 
   /// home, leave, pay or team; the button's key is `tab-<id>`.
   final String id;
@@ -414,7 +374,20 @@ class _GlassTabButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
     final color = selected ? Palette.brandText : Palette.ink;
-    final icon = Icon(selected ? item.selectedIcon : item.icon, color: color, size: 24);
+    final picture = item.picture;
+    final icon = picture == null
+        ? Icon(selected ? item.selectedIcon : item.icon, color: color, size: 24)
+        // My photo in a thin ring, burgundy when the tab is open.
+        : Container(
+            width: 26,
+            height: 26,
+            padding: const EdgeInsets.all(1.5),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: selected ? Palette.brandText : Palette.border, width: selected ? 2 : 1),
+            ),
+            child: picture,
+          );
     return Semantics(
       button: true,
       selected: selected,

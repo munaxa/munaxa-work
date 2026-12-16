@@ -7,11 +7,12 @@ import 'announcements_screen.dart';
 import 'missed_punches_screen.dart';
 import 'home_screen.dart';
 import 'leave_screen.dart';
+import 'me_screen.dart';
 import 'passkeys_screen.dart';
 import 'pay_screen.dart';
 import 'team_screen.dart';
 
-/// The signed-in app: five tabs at the bottom (Team only for someone with direct reports).
+/// The signed-in app: Home, Leave, Pay, Team (only for someone with direct reports) and You.
 class Shell extends StatefulWidget {
   const Shell({super.key});
 
@@ -21,6 +22,32 @@ class Shell extends StatefulWidget {
 
 class _ShellState extends State<Shell> {
   String _tab = 'home';
+
+  /// The tabs opened so far: kept built, so switching back is instant.
+  final Set<String> _opened = {'home'};
+
+  /// When the open tabs last read their data again on a switch.
+  DateTime _readAt = DateTime.now();
+
+  /// Shows a tab. A switch more than half a minute after the last read also reads the kept tabs
+  /// again, quietly behind what they show, so what was asked elsewhere shows up there.
+  void _open(String tab) {
+    if (tab == _tab) return;
+    setState(() => _tab = tab);
+    final now = DateTime.now();
+    if (now.difference(_readAt) > const Duration(seconds: 30)) {
+      _readAt = now;
+      AppScope.read(context).freshness.value++;
+    }
+  }
+
+  Widget _page(String tab) => switch (tab) {
+    'leave' => const LeaveScreen(),
+    'pay' => const PayScreen(),
+    'team' => const TeamScreen(),
+    'me' => const MeScreen(),
+    _ => HomeScreen(openTab: _open),
+  };
   late final ValueNotifier<int> _freshness;
 
   @override
@@ -119,34 +146,41 @@ class _ShellState extends State<Shell> {
     } else if (requested != null) {
       _tab = requested;
     }
-    // Me is no longer a tab (owner, 16 Dec 2026): the picture at the top right of every tab
-    // opens it as a panel.
+    // You, with my photo, is the last tab (owner, 16 Dec 2026: in place of the picture at the top
+    // right). In Arabic the bar runs the other way, so it sits at the left end.
+    final name = app.profile?.displayName.inLanguage(app.language) ?? app.me?.employment?.name.inLanguage(app.language) ?? '';
     final tabs = [
       ('home', Icons.home_outlined, Icons.home_rounded, s.tabHome),
       ('leave', Icons.event_outlined, Icons.event_rounded, s.tabLeave),
       ('pay', Icons.receipt_long_outlined, Icons.receipt_long_rounded, s.tabPay),
       if (app.canSeeTeam) ('team', Icons.groups_outlined, Icons.groups_rounded, s.tabTeam),
+      ('me', Icons.person_outline, Icons.person, s.tabYou),
     ];
     final index = tabs.indexWhere((t) => t.$1 == _tab).clamp(0, tabs.length - 1);
-    final current = tabs[index].$1;
+    _opened.add(tabs[index].$1);
     final waiting = app.waiting.length;
     return Scaffold(
       // The page runs under the glass bar, so it shows through.
       extendBody: true,
-      // Tabs switch at once, as on iPhone, with no cross-fade: during a fade the old tab's map
-      // could stay drawn on top on some phones (owner test, 16 Dec 2026).
-      body: KeyedSubtree(
-        key: ValueKey(current),
-        child: switch (current) {
-          'leave' => const LeaveScreen(),
-          'pay' => const PayScreen(),
-          'team' => const TeamScreen(),
-          _ => HomeScreen(openTab: (tab) => setState(() => _tab = tab)),
-        },
+      // Tabs switch at once, as on iPhone, with no cross-fade (owner test, 16 Dec 2026). A tab once
+      // opened stays built underneath, so going back to it shows it at once, scrolled where it was,
+      // with no new reads, layout or map to wait for (owner, 16 Dec 2026: "the lag also when switch
+      // the tabs"). A tab never opened is not built; the hidden ones neither paint nor tick.
+      body: IndexedStack(
+        index: index,
+        children: [
+          for (final (i, t) in tabs.indexed)
+            TickerMode(
+              enabled: i == index,
+              child: _opened.contains(t.$1) || i == index
+                  ? KeyedSubtree(key: ValueKey(t.$1), child: _page(t.$1))
+                  : const SizedBox.shrink(),
+            ),
+        ],
       ),
       bottomNavigationBar: GlassTabBar(
         selected: index,
-        onSelect: (i) => setState(() => _tab = tabs[i].$1),
+        onSelect: (i) => _open(tabs[i].$1),
         items: [
           for (final t in tabs)
             GlassTab(
@@ -158,6 +192,7 @@ class _ShellState extends State<Shell> {
               // (owner, 8 Dec 2026); no number when nothing waits.
               count: t.$1 == 'team' ? waiting : 0,
               countLabel: t.$1 == 'team' && waiting > 0 ? s.waitingForYou(waiting) : null,
+              picture: t.$1 == 'me' && name.isNotEmpty ? OwnAvatar(name, size: 21) : null,
             ),
         ],
       ),

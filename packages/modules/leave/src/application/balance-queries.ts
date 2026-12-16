@@ -3,7 +3,7 @@ import { success, type Query, type QueryHandler, type Transaction } from '@work/
 import { accrue } from '../domain/accrual.js';
 import { figuresFrom } from '../domain/balance.js';
 import { isoOf, leaveYearFor } from '../domain/leave-year.js';
-import { notYetEarned } from '../domain/yearly-days.js';
+import { earningByMonth, notYetEarned } from '../domain/yearly-days.js';
 import type { BalanceState } from '../domain/balance.js';
 import type { LeavePolicyState } from '../domain/leave-policy.js';
 import { balanceView, ledgerView } from './leave-views.js';
@@ -121,19 +121,28 @@ const withEarning = async (
       rules.set(key, resolved.ok ? resolved.value.policy : {});
     }
 
-    const pending = notYetEarned(rules.get(key) ?? {}, balance, employment?.startDate, today);
-    const view = balanceView(balance);
-    views.push(
-      pending > 0
-        ? {
-            ...view,
-            availableMinutes: view.availableMinutes - pending,
-            notYetEarnedMinutes: pending,
-          }
-        : view,
-    );
+    views.push(viewWithEarning(rules.get(key) ?? {}, balance, employment?.startDate, today));
   }
   return views;
+};
+
+/** One balance's view with the days not earned yet today and the month-by-month earning. */
+const viewWithEarning = (
+  rule: Pick<LeavePolicyState, 'serviceBands'>,
+  balance: BalanceState,
+  startDate: string | undefined,
+  today: string,
+): LeaveBalanceView => {
+  const pending = notYetEarned(rule, balance, startDate, today);
+  const months = earningByMonth(rule, balance, startDate);
+  const view = balanceView(balance);
+  return {
+    ...view,
+    ...(pending > 0
+      ? { availableMinutes: view.availableMinutes - pending, notYetEarnedMinutes: pending }
+      : {}),
+    ...(months.length > 0 ? { earnedByMonth: months } : {}),
+  };
 };
 
 export interface ReadBalanceAsOf extends Query {

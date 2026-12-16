@@ -155,6 +155,8 @@ class LeaveBalance {
     this.consumedMinutes = 0,
     this.adjustedMinutes = 0,
     this.expiredMinutes = 0,
+    this.notYetEarnedMinutes = 0,
+    this.earnedByMonth = const [],
   });
 
   factory LeaveBalance.from(Json map) => LeaveBalance(
@@ -168,6 +170,11 @@ class LeaveBalance {
     consumedMinutes: _int(map['consumedMinutes']),
     adjustedMinutes: _int(map['adjustedMinutes']),
     expiredMinutes: _int(map['expiredMinutes']),
+    notYetEarnedMinutes: _int(map['notYetEarnedMinutes']),
+    earnedByMonth: [
+      for (final month in _items(map['earnedByMonth']))
+        if (_string(month['month']).isNotEmpty) (month: _string(month['month']), minutes: _int(month['earnedMinutes'])),
+    ],
   );
 
   static List<LeaveBalance> list(Object? json) => _items(json).map(LeaveBalance.from).toList();
@@ -197,6 +204,16 @@ class LeaveBalance {
 
   /// Given for this year: at the start plus what was earned.
   int get givenMinutes => openingMinutes + accruedMinutes;
+
+  /// Of this year's days, the part still to be earned month by month (not in [availableMinutes]).
+  final int notYetEarnedMinutes;
+
+  /// Where this year's days are earned a twelfth a month: each month (`2026-03`) with what is
+  /// earned by its start, the last reaching the year's days (owner, 16 Dec 2026). Else empty.
+  final List<({String month, int minutes})> earnedByMonth;
+
+  /// What will be left at the end of the year when nothing more is taken.
+  int get atYearEndMinutes => availableMinutes + notYetEarnedMinutes;
 }
 
 /// A day as a civil date (`2026-12-07`), the form leave years are written in.
@@ -663,6 +680,23 @@ class MyAttendance {
       openDate: _optional(map['openDate']),
     );
   }
+
+  /// The same, with these days: a period longer than one read is put together from several.
+  MyAttendance withDays(List<AttendanceDay> days) => MyAttendance(
+    linked: linked,
+    today: today,
+    days: days,
+    punches: punches,
+    locationRequired: locationRequired,
+    workFromHomeToday: workFromHomeToday,
+    missedPunches: missedPunches,
+    fixRequests: fixRequests,
+    requestDays: requestDays,
+    requestsPerMonth: requestsPerMonth,
+    requestsUsed: requestsUsed,
+    openSince: openSince,
+    openDate: openDate,
+  );
 
   /// The person's own requests to HR to fix a missed punch, newest first (owner, 10 Dec 2026).
   final List<FixRequest> fixRequests;

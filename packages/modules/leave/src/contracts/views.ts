@@ -128,6 +128,11 @@ export interface LeaveBalanceView {
    * what can be taken today, this left out; it adds up to the year by the last month.
    */
   readonly notYetEarnedMinutes?: number;
+  /**
+   * Where this year's days are earned a twelfth a month: each month with what is earned by its
+   * start, the last month reaching the year's whole grant (owner, 16 Dec 2026). Absent otherwise.
+   */
+  readonly earnedByMonth?: readonly { readonly month: string; readonly earnedMinutes: number }[];
   readonly entriesDigest: string;
   readonly entryCount: number;
   readonly calculatedAt?: Date;

@@ -23,6 +23,10 @@ Future<void> showBalanceSheet(
   builder: (_) => BalanceDetails(balance: balance, types: types, requests: requests),
 );
 
+/// Today, for the month reached in "Up to end of year"; tests set another day.
+@visibleForTesting
+DateTime Function() balanceToday = DateTime.now;
+
 /// The minutes of this person's requests of [leaveTypeId] that wait for approval: not taken from
 /// the balance yet, but they will be if approved.
 int waitingMinutes(List<LeaveRequest> requests, String leaveTypeId) =>
@@ -42,7 +46,9 @@ class BalanceDetails extends StatelessWidget {
     final type = app.type;
     final hourly = types.where((t) => t.id == balance.leaveTypeId).firstOrNull?.unit == 'hours';
     String amount(int minutes) => hourly ? app.formats.hours(minutes) : app.formats.days(minutes);
+    String amountExact(int minutes) => app.formats.daysExact(minutes);
     final waiting = waitingMinutes(requests, balance.leaveTypeId);
+    final earned = hourly ? null : earnedSoFar(balance, balanceToday());
     final taken = balance.consumedMinutes;
     final left = balance.availableMinutes;
     final year = balance.leaveYearStart.isEmpty || balance.leaveYearEnd.isEmpty
@@ -116,6 +122,15 @@ class BalanceDetails extends StatelessWidget {
                   _Line(
                     label: s.balanceAdjusted,
                     value: '${balance.adjustedMinutes > 0 ? '+' : '−'}${amount(balance.adjustedMinutes.abs())}',
+                  ),
+                // This year's days come a month at a time (owner, 16 Dec 2026): what has come so far,
+                // 1.75 days in the first month of 21 a year, 3.5 in the second, up to the year's days.
+                if (earned != null)
+                  _Line(
+                    key: const Key('up-to-year-end'),
+                    label: s.upToYearEnd,
+                    detail: s.upToYearEndHelp(amountExact(earned.perMonth), amount(earned.year)),
+                    value: amountExact(earned.soFar),
                   ),
                 _Line(label: s.balanceTaken, value: amount(taken)),
                 if (balance.expiredMinutes > 0) _Line(label: s.balanceExpired, value: amount(balance.expiredMinutes)),
@@ -197,9 +212,10 @@ class _Key extends StatelessWidget {
 }
 
 class _Line extends StatelessWidget {
-  const _Line({required this.label, required this.value, this.strong = false, this.last = false});
+  const _Line({super.key, required this.label, required this.value, this.detail, this.strong = false, this.last = false});
 
   final String label;
+  final String? detail;
   final String value;
   final bool strong;
   final bool last;
@@ -214,10 +230,30 @@ class _Line extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Expanded(child: Text(label, style: strong ? app.type.strong() : app.type.body())),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(label, style: strong ? app.type.strong() : app.type.body()),
+                if (detail != null) Text(detail!, style: app.type.tiny()),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
           Text(value, style: strong ? app.type.strong(color: Palette.brandText) : app.type.strong()),
         ],
       ),
     );
   }
+}
+
+
+/// The year's days earned by this month, for a balance earned a twelfth a month: so far, one
+/// month's share and the whole year. Null where the days are not earned month by month.
+({int soFar, int perMonth, int year})? earnedSoFar(LeaveBalance balance, DateTime today) {
+  final months = balance.earnedByMonth;
+  if (months.isEmpty) return null;
+  final now = '${today.year.toString().padLeft(4, '0')}-${today.month.toString().padLeft(2, '0')}';
+  final reached = months.where((m) => m.month.compareTo(now) <= 0);
+  return (soFar: reached.isEmpty ? 0 : reached.last.minutes, perMonth: months.first.minutes, year: months.last.minutes);
 }

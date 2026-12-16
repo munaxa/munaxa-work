@@ -255,12 +255,10 @@ void main() {
         await settle();
         expect(tester.takeException(), isNull, reason: 'tab $tab');
       }
-      // Me opens from my picture at the top right (owner, 16 Dec 2026: no Me tab).
+      // You, the last tab, with my photo (owner, 16 Dec 2026).
       await tester.tap(meButton);
       await settle();
       expect(tester.takeException(), isNull, reason: 'me');
-      await tester.tap(find.byKey(const Key('me-done')));
-      await settle();
 
       // The screens opened from the tabs: my attendance, asking for leave, a payslip.
       final s = S.of(language);
@@ -308,7 +306,7 @@ void main() {
 
       await settle();
       for (var tab = 0; tab < 5; tab++) {
-        // The last round is Me, opened from my picture (owner, 16 Dec 2026: no Me tab).
+        // The last round is You (owner, 16 Dec 2026).
         await tester.tap(tab < 4 ? tabButton(tab) : meButton);
         await settle();
         await expectLater(tester, meetsGuideline(androidTapTargetGuideline), reason: 'tab $tab');
