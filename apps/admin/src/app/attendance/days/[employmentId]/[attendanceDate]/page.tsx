@@ -20,6 +20,7 @@ import {
 } from '../../../../../attendance/day';
 import { CorrectionsSection, EventsSection } from '../../../../../attendance/punches';
 import { DAY_TONE } from '../../../../../attendance/tones';
+import { viewHref } from '../../../../../attendance/view-frame';
 import { PunchFix } from '../../../../../attendance/punch-fix';
 import { WaitingRequests } from '../../../../../attendance/correction-decision';
 import { FlashBanner } from '../../../../../shell/form-kit';
@@ -105,7 +106,12 @@ const DaySections = ({
       corrections={detail.corrections}
       jobs={jobs}
       actors={actors}
-      scopedToEmployment
+      allHref={viewHref(
+        'corrections',
+        language,
+        { employmentId: detail.snapshot.day.employmentId },
+        1,
+      )}
     />
     <DayProvenance t={t} language={language} attendanceDay={detail.snapshot.day} />
   </Stack>

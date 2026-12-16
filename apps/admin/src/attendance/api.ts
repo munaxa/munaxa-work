@@ -220,17 +220,22 @@ export interface DayForDisplay {
  * Everything else about the day, in one round.
  *
  * Three reads beside the snapshot, none of them per row: the employment for its name, the shift
- * list to name a shift, and this employment's corrections. A correction is filtered by employment
- * and date at the server, so a pending one appears on the day it concerns rather than being
- * searched for.
+ * list to name a shift, and this employment's corrections on this date. A correction is filtered
+ * by employment and date at the server, so a pending one appears on the day it concerns rather
+ * than being searched for.
  */
 export const loadDayDetail = async (snapshot: AttendanceDaySnapshot): Promise<DayForDisplay> => {
-  const { employmentId } = snapshot.day;
+  const { employmentId, attendanceDate } = snapshot.day;
+  // This day's corrections only (owner test 16 Dec 2026): all of them, from every date, are on
+  // Attendance > Corrections, which has filters and page numbers.
+  const onDay = `fromDate=${attendanceDate}&toDate=${attendanceDate}`;
 
   const [employment, shifts, corrections] = await Promise.all([
     read<EmploymentSnapshotBody>(`/employments/${employmentId}`).then(employmentOf),
     read<readonly ShiftView[]>('/attendance/shifts'),
-    read<Paged<CorrectionView>>(`/attendance/corrections?employmentId=${employmentId}&${PAGE}`),
+    read<Paged<CorrectionView>>(
+      `/attendance/corrections?employmentId=${employmentId}&${onDay}&${PAGE}`,
+    ),
   ]);
 
   return {

@@ -109,6 +109,9 @@ export interface SearchCorrections extends Query {
   readonly employmentId?: string;
   readonly state?: string;
   readonly kind?: string;
+  /** The attendance date the correction concerns, from and to inclusive. */
+  readonly fromDate?: string;
+  readonly toDate?: string;
   readonly page?: number;
   readonly size?: number;
 }
@@ -137,6 +140,8 @@ export const searchCorrectionsHandler = (
         ...(query.employmentId === undefined ? {} : { employmentId: query.employmentId }),
         ...(query.state === undefined ? {} : { state: query.state }),
         ...(query.kind === undefined ? {} : { kind: query.kind }),
+        ...(query.fromDate === undefined ? {} : { fromDate: query.fromDate }),
+        ...(query.toDate === undefined ? {} : { toDate: query.toDate }),
       });
 
       return success({ items: found.items.map(correctionView), page, size, total: found.total });

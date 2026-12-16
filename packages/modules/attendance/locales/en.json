@@ -90,6 +90,7 @@
     },
     "label": {
       "absenceMinutes": "Absence",
+      "allCorrectionsOfPerson": "All of this person's corrections",
       "anchor": "Anchored",
       "approvedAt": "Approved",
       "approvedBy": "Approved by",
@@ -159,6 +160,7 @@
       "minutesColumn": "Minutes",
       "name": "Name",
       "noCorrections": "No correction has been requested.",
+      "noCorrectionsOnDay": "No correction was asked for or made on this day.",
       "noDays": "No attendance day has been calculated.",
       "noExceptions": "Nothing is flagged on any day.",
       "noImports": "Nothing has been imported.",
@@ -229,7 +231,6 @@
       }
     },
     "notice": {
-      "correctionScope": "Corrections are shown for this employment, not only for this date: Attendance filters them by employment and state, and publishes no date filter for them.",
       "daysAreServerOrdered": "Days are shown in the order the server returned them: Attendance publishes no ordering parameter.",
       "eventsAreOwnPermission": "Punches answer to a separate permission from the day: they carry the device that recorded them and, where a tenant enabled capture, where it happened.",
       "eventsIncludeSuperseded": "Punches replaced by a correction are kept and marked, so a corrected day stays auditable. Nothing here decides which punch is correct.",
