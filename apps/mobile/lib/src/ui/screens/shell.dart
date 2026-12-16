@@ -133,21 +133,16 @@ class _ShellState extends State<Shell> {
     return Scaffold(
       // The page runs under the glass bar, so it shows through.
       extendBody: true,
-      // A short cross-fade between tabs; none when the phone asks for less motion.
-      body: AnimatedSwitcher(
-        duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 180),
-        // Its own layer, so the glass bar's blur does not make the page draw again.
-        child: KeyedSubtree(
-          key: ValueKey(current),
-          child: RepaintBoundary(
-            child: switch (current) {
-            'leave' => const LeaveScreen(),
-            'pay' => const PayScreen(),
-            'team' => const TeamScreen(),
-            _ => HomeScreen(openTab: (tab) => setState(() => _tab = tab)),
-            },
-          ),
-        ),
+      // Tabs switch at once, as on iPhone, with no cross-fade: during a fade the old tab's map
+      // could stay drawn on top on some phones (owner test, 16 Dec 2026).
+      body: KeyedSubtree(
+        key: ValueKey(current),
+        child: switch (current) {
+          'leave' => const LeaveScreen(),
+          'pay' => const PayScreen(),
+          'team' => const TeamScreen(),
+          _ => HomeScreen(openTab: (tab) => setState(() => _tab = tab)),
+        },
       ),
       bottomNavigationBar: GlassTabBar(
         selected: index,

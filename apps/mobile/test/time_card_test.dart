@@ -42,7 +42,8 @@ void main() {
     final backend = await pump(tester, FakeBackend());
     expect(imageOnMe(), findsNothing);
     backend.photo = _photo;
-    await tester.fling(find.byType(SingleChildScrollView).first, const Offset(0, 400), 1500);
+    await dragHome(tester, const Offset(0, 400));
+    await tester.pump();
     await settle(tester);
     await tester.pumpAndSettle();
     await settle(tester);
@@ -59,14 +60,14 @@ void main() {
   testWidgets('scrolling down folds the big clock into the small clock bar', (tester) async {
     await pump(tester, FakeBackend());
     expect(find.byKey(const Key('punch-compact')), findsNothing);
-    await tester.drag(find.byType(SingleChildScrollView).first, const Offset(0, -200));
+    await dragHome(tester, const Offset(0, -200));
     await tester.pump();
     // Half way the bar is not there yet; the big clock is fading.
     expect(find.byKey(const Key('punch-compact')), findsNothing);
-    await tester.drag(find.byType(SingleChildScrollView).first, const Offset(0, -400));
+    await dragHome(tester, const Offset(0, -400));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('punch-compact')), findsOneWidget);
-    await tester.drag(find.byType(SingleChildScrollView).first, const Offset(0, 900));
+    await dragHome(tester, const Offset(0, 900));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('punch-compact')), findsNothing);
   });

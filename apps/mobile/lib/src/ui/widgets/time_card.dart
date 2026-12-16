@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -13,7 +14,7 @@ import 'common.dart';
 
 /// The burgundy top: soft rose light at the top right, plum at the left, deep at the bottom.
 class HeroBackdrop extends StatelessWidget {
-  const HeroBackdrop({super.key, required this.child, this.watermarkTop = 40, this.brandLabel});
+  const HeroBackdrop({super.key, required this.child, this.watermarkTop = 40, this.brandLabel, this.background});
 
   final Widget child;
   final double watermarkTop;
@@ -22,16 +23,34 @@ class HeroBackdrop extends StatelessWidget {
   /// when null.
   final String? brandLabel;
 
+  /// Shown under the burgundy, which then lets it show through (owner test, 16 Dec 2026: the map
+  /// behind the time card).
+  final Widget? background;
+
   @override
   Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(gradient: Palette.heroGradient),
+    final tint = background == null
+        ? Palette.heroGradient
+        : LinearGradient(
+            begin: Palette.heroGradient.begin,
+            end: Palette.heroGradient.end,
+            stops: Palette.heroGradient.stops,
+            colors: [
+              for (final (i, c) in Palette.heroGradient.colors.indexed) c.withValues(alpha: const [0.92, 0.66, 0.84][i]),
+            ],
+          );
+    final tinted = DecoratedBox(
+      decoration: BoxDecoration(gradient: tint),
       child: DecoratedBox(
         decoration: BoxDecoration(
           gradient: RadialGradient(
             center: const Alignment(0.75, -0.85),
             radius: 0.9,
-            colors: [Palette.heroGlow, Palette.heroGlow.withValues(alpha: 0)],
+            // Softer over the map, so the light streets under it do not wash out the text.
+            colors: [
+              background == null ? Palette.heroGlow : Palette.heroGlow.withValues(alpha: Palette.heroGlow.a * 0.35),
+              Palette.heroGlow.withValues(alpha: 0),
+            ],
           ),
         ),
         child: Stack(
@@ -56,6 +75,13 @@ class HeroBackdrop extends StatelessWidget {
           ],
         ),
       ),
+    );
+    if (background == null) return tinted;
+    return Stack(
+      children: [
+        Positioned.fill(child: IgnorePointer(child: ExcludeSemantics(child: background!))),
+        tinted,
+      ],
     );
   }
 }
@@ -322,19 +348,21 @@ class GlassTabBar extends StatelessWidget {
             ),
           ],
         ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(34),
-          child: BackdropFilter(
-            filter: ui.ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+        child: _Frosted(
             child: Container(
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(34),
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: dark
-                      ? [const Color(0x66403A3E), const Color(0x571E1A1E)]
-                      : [const Color(0x8CFFFFFF), const Color(0x66FFFFFF)],
+                  colors: _Frosted.live
+                      ? (dark
+                            ? [const Color(0x66403A3E), const Color(0x571E1A1E)]
+                            : [const Color(0x8CFFFFFF), const Color(0x66FFFFFF)])
+                      // Without the live blur, nearly solid so the page behind stays quiet.
+                      : (dark
+                            ? [const Color(0xF22E282C), const Color(0xEB1E1A1E)]
+                            : [const Color(0xF5FFFFFF), const Color(0xEBFBF8FA)]),
                 ),
                 border: Border.all(
                   color: dark ? Colors.white.withValues(alpha: 0.16) : Colors.white.withValues(alpha: 0.75),
@@ -351,8 +379,28 @@ class GlassTabBar extends StatelessWidget {
               ),
             ),
           ),
-        ),
       ),
+    );
+  }
+}
+
+/// The glass under the tab bar. On iPhone a live blur of the page behind; on Android a plain
+/// near-solid bar, because a live blur redrawn on every scroll made the app stutter there (owner
+/// test, 16 Dec 2026).
+class _Frosted extends StatelessWidget {
+  const _Frosted({required this.child});
+
+  final Widget child;
+
+  static bool get live => defaultTargetPlatform == TargetPlatform.iOS;
+
+  @override
+  Widget build(BuildContext context) {
+    final rounded = ClipRRect(borderRadius: BorderRadius.circular(34), child: child);
+    if (!live) return rounded;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(34),
+      child: BackdropFilter(filter: ui.ImageFilter.blur(sigmaX: 14, sigmaY: 14), child: child),
     );
   }
 }

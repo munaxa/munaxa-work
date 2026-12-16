@@ -134,6 +134,9 @@ class _HomeScreenState extends State<HomeScreen> {
   /// small clock bar fades in (owner test, 16 Dec 2026). Only the two clocks follow it, never
   /// the whole page.
   final _fold = ValueNotifier<double>(0);
+
+  /// The time card's height, measured after it is laid out; the white card starts just under it.
+  double? _heroHeight;
   final _cardKey = GlobalKey();
 
   @override
@@ -151,9 +154,12 @@ class _HomeScreenState extends State<HomeScreen> {
     // The card folds away over the scroll that takes the big punch button under the top.
     _scroll.addListener(() {
       final card = _cardKey.currentContext?.size?.height;
-      if (card == null || !_scroll.hasClients) return;
-      final span = math.max(1.0, card - 60 - MediaQuery.paddingOf(context).top);
-      _fold.value = (_scroll.offset / span).clamp(0.0, 1.0);
+      if (!_scroll.hasClients) return;
+      if (card != null) {
+        final span = math.max(1.0, card - 60 - MediaQuery.paddingOf(context).top);
+        _fold.value = (_scroll.offset / span).clamp(0.0, 1.0);
+      }
+
     });
     // The clock and the shift lines move on while the screen is open.
     _tick = Timer.periodic(const Duration(minutes: 1), (_) {
@@ -216,6 +222,10 @@ class _HomeScreenState extends State<HomeScreen> {
     }
     final chosen = _chosen ?? suggested;
     final canPunch = attendance != null && attendance.linked;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final height = _cardKey.currentContext?.size?.height;
+      if (mounted && height != null && height != _heroHeight) setState(() => _heroHeight = height);
+    });
     final page = MunaxaRefresh(
       onRefresh: () async {
         // My photo too, so one HR added since sign-in shows on my picture (owner test, 16 Dec 2026).
@@ -224,32 +234,17 @@ class _HomeScreenState extends State<HomeScreen> {
       child: SingleChildScrollView(
         controller: _scroll,
         physics: MunaxaRefresh.pullPhysics,
+        // Only the white card takes touches; above it they go to the time card underneath.
+        hitTestBehavior: HitTestBehavior.deferToChild,
         // The time card and the panel are one column: everything is built at once, so a card
         // below a tall time card (large text) is there to scroll to.
         child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          HeroBackdrop(
-            key: _cardKey,
-            watermarkTop: 70,
-            // Never translated (owner, 1 Dec 2026).
-            brandLabel: 'Munaxa Work',
-            child: _TimeCard(
-              data: data,
-              chosen: chosen,
-              punching: _punching,
-              onPunch: _punch,
-              onChoose: (choice) => setState(() => _chosen = choice),
-              onRetry: _reload,
-              fold: _fold,
-              access: _access,
-              onOpenTeam: () => widget.openTab('team'),
-              onLocationSettings: () async {
-                await app.location.openSettings();
-              },
-            ),
-          ),
-          // The panel is pulled up over the bottom of the burgundy top.
+          // Room for the time card, which stays still behind (owner test, 16 Dec 2026: "leave clock
+          // in section fixed"); taps here reach it.
+          SizedBox(height: (_heroHeight ?? 420) - 2),
+          // The panel is pulled up over the bottom of the burgundy top, and slides up over it.
           Transform.translate(
             offset: const Offset(0, -2),
             child: HeroPanel(
@@ -271,21 +266,6 @@ class _HomeScreenState extends State<HomeScreen> {
                     _StandInCard(cover: cover, onOpen: () => widget.openTab('team')),
                   // Announcements keep their own card (owner, 9 Dec 2026: read ones are never lost).
                   if (data != null) AnnouncementHomeCard(announcements: data.announcements, onChanged: _reload),
-                  // Where the phone is, on Munaxa's map, with the work site's name.
-                  if (canPunch) ...[
-                    const SizedBox(height: 14),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(18),
-                      child: _MapStrip(
-                        here: _here,
-                        access: _access,
-                        place: _place,
-                        onPlace: (place) {
-                          if (mounted && place != _place) setState(() => _place = place);
-                        },
-                      ),
-                    ),
-                  ],
                   if (data != null) ...[
                     _sectionTitle(app, app.s.quickActions),
                     _tiles(app, data),
@@ -316,13 +296,54 @@ class _HomeScreenState extends State<HomeScreen> {
         color: Palette.page,
         child: Stack(
           children: [
-            // Burgundy behind the top, so pulling down shows the time card's colour, not a gap.
+            // The time card, still: only the white card moves over it, so nothing under the clock
+            // (the map) is redrawn while scrolling.
             Positioned(
               top: 0,
               left: 0,
               right: 0,
-              height: 360,
-              child: DecoratedBox(decoration: BoxDecoration(gradient: Palette.heroGradient)),
+              child: Stack(
+                children: [
+                  HeroBackdrop(
+                        key: _cardKey,
+                        watermarkTop: 70,
+                        // Never translated (owner, 1 Dec 2026).
+                        brandLabel: 'Munaxa Work',
+                        // Munaxa's map around the phone behind the time card (owner test, 16 Dec 2026).
+                        background: canPunch && _here != null
+                            ? (app.clockMap ?? liveClockMap)(context, _here!, app.language, (place) {
+                                if (mounted && place != _place) setState(() => _place = place);
+                              })
+                            : null,
+                        child: _TimeCard(
+                          data: data,
+                          chosen: chosen,
+                          punching: _punching,
+                          onPunch: _punch,
+                          onChoose: (choice) => setState(() => _chosen = choice),
+                          onRetry: _reload,
+                          here: _here,
+                          place: _place,
+                          access: _access,
+                          onOpenTeam: () => widget.openTab('team'),
+                          onLocationSettings: () async {
+                            await app.location.openSettings();
+                          },
+                        ),
+                      ),
+                  // The time card dims a little as the white card covers it, as behind a sheet.
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: ValueListenableBuilder<double>(
+                        valueListenable: _fold,
+                        builder: (context, t, _) => t == 0
+                            ? const SizedBox.shrink()
+                            : ColoredBox(color: Colors.black.withValues(alpha: 0.35 * t)),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
             page,
             if (canPunch)
@@ -565,7 +586,8 @@ class _TimeCard extends StatelessWidget {
     required this.onPunch,
     required this.onChoose,
     required this.onRetry,
-    required this.fold,
+    required this.here,
+    required this.place,
     required this.access,
     required this.onOpenTeam,
     required this.onLocationSettings,
@@ -577,7 +599,8 @@ class _TimeCard extends StatelessWidget {
   final void Function(PunchChoice choice) onPunch;
   final ValueChanged<PunchChoice> onChoose;
   final VoidCallback onRetry;
-  final ValueListenable<double> fold;
+  final PunchLocation? here;
+  final String? place;
   final LocationAccess? access;
   final VoidCallback onOpenTeam;
   final VoidCallback onLocationSettings;
@@ -601,7 +624,7 @@ class _TimeCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   company == null ? today : '$today · $company',
-                  style: type.small(color: Palette.onBandMuted, weight: FontWeight.w600),
+                  style: type.small(color: Palette.onBand, weight: FontWeight.w600),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -659,11 +682,10 @@ class _TimeCard extends StatelessWidget {
     final start = todayRecord?.expectedStart;
     final end = todayRecord?.expectedEnd;
     return [
-      Text(s.workedSoFar(f.duration(attendance.workedTodayMinutes)), style: app.type.small(color: Palette.onBandMuted)),
+      Text(s.workedSoFar(f.duration(attendance.workedTodayMinutes)), style: app.type.small(color: Palette.onBand)),
       const SizedBox(height: 10),
-      // The big clock fades and shrinks towards the top as the page scrolls up, and the small
-      // clock bar takes over (owner test, 16 Dec 2026).
-      _FoldOut(fold: fold, child: const _LiveClock(size: 72, color: Colors.white)),
+      // Stays where it is; the white card slides up over it (owner test, 16 Dec 2026).
+      const RepaintBoundary(child: _LiveClock(size: 72, color: Colors.white)),
       const SizedBox(height: 12),
       Text(
         start != null && end != null ? '${s.todaysShift}: ${s.shiftTimes(f.time(start), f.time(end))}' : s.noShiftToday,
@@ -672,9 +694,54 @@ class _TimeCard extends StatelessWidget {
       if (start != null && end != null) ...[const SizedBox(height: 8), _ShiftLine(start: start, end: end)],
       const SizedBox(height: 20),
       PunchPicker(chosen: chosen, punching: punching, onPunch: onPunch, onChoose: onChoose),
-      const SizedBox(height: 12),
+      const SizedBox(height: 14),
+      _placePill(app),
+      const SizedBox(height: 10),
       _locationLine(app),
     ];
+  }
+
+  /// Where the phone is, over the map: the work site's name and how close.
+  Widget _placePill(AppState app) {
+    final s = app.s;
+    final at = here;
+    final String label;
+    if (at == null) {
+      label = access == LocationAccess.granted ? s.findingPlace : s.locationNotShown;
+    } else {
+      final accuracy = at.accuracyMetres;
+      final where = place == null ? s.yourLocation : s.nearPlace(place!);
+      label = accuracy == null ? where : '$where · ${s.withinMetres(accuracy)}';
+    }
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: Semantics(
+        liveRegion: true,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+          decoration: BoxDecoration(
+            color: Palette.onBand.withValues(alpha: 0.16),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: Palette.onBand.withValues(alpha: 0.28), width: 0.5),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(at == null ? Icons.location_searching : Icons.place, size: 16, color: Palette.onBand),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  label,
+                  style: app.type.small(color: Palette.onBand, weight: FontWeight.w600),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   /// Says plainly what happens with the phone's location, and how to turn it on when it is off.
@@ -770,9 +837,8 @@ class _ShiftLine extends StatelessWidget {
 }
 
 /// The small clock bar at the top once the time card has scrolled away (owner, 16 Dec 2026), and
-/// how it comes in (owner test, 16 Dec 2026: "fade to animate clock small size"): first the
-/// burgundy bar fades in over the card, then the time grows in from large to its small size as the
-/// big clock goes, then the punch button. The punch is the same one as on the big button; the time
+/// how it comes in (owner test, 16 Dec 2026): as the white card reaches the top, the burgundy bar
+/// fades in, the time grows in from large to its small size, then the punch button. The punch is the same one as on the big button; the time
 /// takes the page back to the top.
 class _CompactClock extends StatelessWidget {
   const _CompactClock({
@@ -825,10 +891,11 @@ class _CompactClock extends StatelessWidget {
     return ValueListenableBuilder<double>(
       valueListenable: fold,
       builder: (context, t, _) {
-        final bar = _part(t, 0.28, 0.5);
+        // In as the white card reaches the top of the screen.
+        final bar = _part(t, 0.8, 0.93);
         if (bar == 0) return const SizedBox.shrink();
-        final time = _part(t, 0.4, 0.72);
-        final punch = _part(t, 0.7, 0.95);
+        final time = _part(t, 0.84, 1);
+        final punch = _part(t, 0.9, 1);
         return Opacity(
           opacity: bar,
           child: Container(
@@ -925,38 +992,6 @@ class _Line extends StatelessWidget {
   }
 }
 
-/// The big clock while the time card folds away: it shrinks and fades as it rises to the top,
-/// where the small clock takes over. With reduced motion it only fades.
-class _FoldOut extends StatelessWidget {
-  const _FoldOut({required this.fold, required this.child});
-
-  final ValueListenable<double> fold;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final still = MediaQuery.disableAnimationsOf(context);
-    return ValueListenableBuilder<double>(
-      valueListenable: fold,
-      child: RepaintBoundary(child: child),
-      builder: (context, t, child) {
-        // Gone by the time it reaches the bar, about half way.
-        final eased = Curves.easeIn.transform((t / 0.5).clamp(0.0, 1.0));
-        return Opacity(
-          opacity: 1 - eased,
-          child: still
-              ? child
-              : Transform.scale(
-                  scale: 1 - 0.45 * eased,
-                  alignment: AlignmentDirectional.topStart.resolve(Directionality.of(context)),
-                  child: child,
-                ),
-        );
-      },
-    );
-  }
-}
-
 /// The time now, hours and minutes (owner test, 16 Dec 2026: no seconds). It moves on at each new
 /// minute and when the app comes back to the screen, so it is never left on an old time.
 class _LiveClock extends StatefulWidget {
@@ -1027,83 +1062,6 @@ class _LiveClockState extends State<_LiveClock> with WidgetsBindingObserver {
                 fontFeatures: const [FontFeature.tabularFigures()],
               ),
         ),
-      ),
-    );
-  }
-}
-
-/// Munaxa's map around the phone, with the place name over it. Without a position, a plain panel
-/// that says why.
-class _MapStrip extends StatelessWidget {
-  const _MapStrip({required this.here, required this.access, required this.place, required this.onPlace});
-
-  final PunchLocation? here;
-  final LocationAccess? access;
-  final String? place;
-  final ValueChanged<String?> onPlace;
-
-  @override
-  Widget build(BuildContext context) {
-    final app = AppScope.of(context);
-    final s = app.s;
-    final type = app.type;
-    final at = here;
-    final String label;
-    if (at == null) {
-      label = access == LocationAccess.granted ? s.findingPlace : s.locationNotShown;
-    } else {
-      final accuracy = at.accuracyMetres;
-      final where = place == null ? s.yourLocation : s.nearPlace(place!);
-      label = accuracy == null ? where : '$where · ${s.withinMetres(accuracy)}';
-    }
-    final builder = app.clockMap ?? liveClockMap;
-    return SizedBox(
-      height: 132,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          if (at != null)
-            ExcludeSemantics(child: builder(context, at, app.language, onPlace))
-          else
-            ColoredBox(
-              color: Palette.brandTint,
-              child: Center(child: Icon(Icons.map_outlined, size: 40, color: Palette.border)),
-            ),
-          PositionedDirectional(
-            start: 10,
-            end: 10,
-            bottom: 10,
-            child: Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: Semantics(
-                liveRegion: true,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: Palette.card.withValues(alpha: 0.94),
-                    borderRadius: BorderRadius.circular(10),
-                    boxShadow: [BoxShadow(color: Palette.band.withValues(alpha: 0.12), blurRadius: 8)],
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(at == null ? Icons.location_searching : Icons.place, size: 16, color: Palette.brand),
-                      const SizedBox(width: 6),
-                      Flexible(
-                        child: Text(
-                          label,
-                          style: type.small(color: Palette.ink, weight: FontWeight.w600),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
       ),
     );
   }
