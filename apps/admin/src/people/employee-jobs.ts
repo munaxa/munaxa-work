@@ -107,3 +107,26 @@ export const matches = (
     job?.employmentNumber,
   ].some((value) => value?.toLowerCase().includes(term) === true);
 };
+
+/**
+ * The job a person's own page leads with (owner pick 16 Dec 2026, profile card): the current one,
+ * else the most recent, named with its position and department. From the person's own jobs, so a
+ * company with more than a page of jobs still shows it.
+ */
+export const leadingJobOf = async (
+  jobs: readonly EmploymentView[],
+  language: Language,
+): Promise<EmployeeJob | undefined> => {
+  const job = [...jobs].sort(preferred)[0];
+  if (job === undefined) return undefined;
+  const [units, positions] = await Promise.all([
+    apiRead<Paged<OrganizationUnitView>>(`/organization/units?${PAGE}`),
+    apiRead<Paged<PositionView>>(`/organization/positions?${PAGE}`),
+  ]);
+  return employeeJobOf(
+    job,
+    new Map((units?.items ?? []).map((unit) => [unit.id, unit] as const)),
+    new Map((positions?.items ?? []).map((item) => [item.id, item] as const)),
+    language,
+  );
+};

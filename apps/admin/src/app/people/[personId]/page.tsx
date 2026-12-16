@@ -2,25 +2,20 @@ import type { ReactNode } from 'react';
 import { notFound } from 'next/navigation';
 import type { PersonProfileView } from '@work/people/contracts';
 
-import { changePersonStatus } from '../../../people/actions';
-import { uploadPersonPhoto } from '../../../people/person-actions';
-import { textIn } from '../../../people/locale';
+import { leadingJobOf } from '../../../people/employee-jobs';
+import { PersonCard } from '../../../people/person-card';
 import { ManagePersonSection, loadManagedJobs } from '../../../people/manage-person';
+import { NameSection } from '../../../people/person-name';
 import {
   AddressesSection,
   ContactsSection,
   EmergencySection,
-  NameSection,
-  type PersonPageProps,
 } from '../../../people/person-profile';
 import { apiOutcome } from '../../../shell/api-request';
-import { currentJobs } from '../../../shell/choices';
 import { AccessState } from '../../../shell/access-state';
-import { FlashBanner, FormCard, InlineAction } from '../../../shell/form-kit';
-import { PersonAvatar } from '../../../shell/person-avatar';
+import { FlashBanner } from '../../../shell/form-kit';
 import { directionOf } from '../../../shell/locale';
 import { pageContext, type SearchParameters } from '../../../shell/page-context';
-import { holds } from '../../../shell/session-profile';
 
 /**
  * One person (walkthrough 2 Dec, F11): the names on the People register now open this page, where
@@ -34,87 +29,12 @@ interface PageProps {
   readonly searchParams: Promise<SearchParameters>;
 }
 
-const PersonHeader = ({
-  t,
-  language,
-  profile,
-  reader,
-  back,
-  job,
-}: PersonPageProps & { readonly job: string | undefined }): ReactNode => {
-  const { person } = profile;
-  const personId = person.personId;
-  return (
-    <header className="flex flex-col gap-2">
-      <a
-        href={`/people?lang=${language}`}
-        className="text-xs text-muted-foreground underline underline-offset-4"
-      >
-        {t('admin.person.back')}
-      </a>
-      <div className="flex items-center gap-4">
-        <PersonAvatar
-          personId={personId}
-          photoReference={person.photoDocumentId}
-          name={textIn(person.legalName, language)}
-          size="lg"
-        />
-        <h1 className="text-2xl font-semibold">{textIn(person.legalName, language)}</h1>
-      </div>
-      <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
-        <span>
-          {person.personNumber} · {t(`admin.person.status.${person.status}`)}
-        </span>
-        {person.status === 'draft' && holds(reader, 'people.person.manage') ? (
-          <InlineAction
-            action={changePersonStatus}
-            back={back}
-            fields={{ personId, status: 'active', expectedVersion: String(person.version) }}
-            label={t('admin.people.activate')}
-          />
-        ) : null}
-        {job === undefined ? null : (
-          <a
-            href={`/employment/${encodeURIComponent(job)}?lang=${language}`}
-            className="underline underline-offset-4"
-          >
-            {t('admin.person.openJob')}
-          </a>
-        )}
-      </div>
-    </header>
-  );
-};
-
-/** The person's picture (3 Dec 2026), for somebody People lets change the person. */
-const PhotoSection = ({ t, profile, reader, back }: PersonPageProps): ReactNode =>
-  holds(reader, 'people.person.manage') ? (
-    <FormCard
-      title={t('admin.person.photo')}
-      description={t('admin.person.photoLead')}
-      action={uploadPersonPhoto}
-      back={back}
-      submitLabel={t('admin.person.photoSave')}
-    >
-      <input type="hidden" name="personId" value={profile.person.personId} />
-      <input
-        type="file"
-        name="photo"
-        accept="image/jpeg,image/png"
-        required
-        aria-label={t('admin.person.photo')}
-        className="text-sm file:me-3 file:rounded-md file:border file:border-border file:bg-card file:px-3 file:py-1.5 file:text-sm"
-      />
-    </FormCard>
-  ) : null;
-
 const PersonPage = async ({ params, searchParams }: PageProps): Promise<ReactNode> => {
   const { personId } = await params;
   const context = await pageContext(`/people/${personId}`, searchParams);
   const { language, t, profile: reader } = context;
-  const [answer, jobs, managed] = await Promise.all([
+  const [answer, managed] = await Promise.all([
     apiOutcome<PersonProfileView>(`/people/${encodeURIComponent(personId)}/profile`),
-    currentJobs(),
     loadManagedJobs(personId, reader),
   ]);
 
@@ -125,30 +45,43 @@ const PersonPage = async ({ params, searchParams }: PageProps): Promise<ReactNod
 
   const profile = answer.value;
   const back = `/people/${encodeURIComponent(personId)}?lang=${language}`;
-  const props = { t, language, profile, reader, back };
+  const props = { t, language, profile, reader, back, adding: context.parameter('add') };
+  const job = await leadingJobOf(
+    (managed ?? []).map((one) => one.job),
+    language,
+  );
+  const login = managed?.find((one) => one.job.employmentId === job?.employmentId)?.login;
+  const rolesHref =
+    login?.hasLogin === true
+      ? `/access/${encodeURIComponent(login.membershipId)}?lang=${language}`
+      : undefined;
 
   return (
     <div
       dir={directionOf(language)}
       lang={language}
-      className="mx-auto flex max-w-4xl flex-col gap-6 p-8"
+      className="mx-auto flex w-full max-w-[96rem] flex-col gap-6 p-6 md:p-8"
     >
-      <PersonHeader {...props} job={jobs.get(personId)} />
-
       <FlashBanner flash={context.flash} language={language} />
-
-      <ManagePersonSection
-        t={t}
-        language={language}
-        personId={personId}
-        jobs={managed}
-        reader={reader}
-      />
-      <PhotoSection {...props} />
-      <ContactsSection {...props} />
-      <AddressesSection {...props} />
-      <EmergencySection {...props} />
-      <NameSection {...props} />
+      {/* Design B (owner pick 16 Dec 2026): the profile card beside the sections, no section bar. */}
+      <div className="grid items-start gap-6 lg:grid-cols-[20rem_minmax(0,1fr)]">
+        <PersonCard {...props} job={job} rolesHref={rolesHref} />
+        <div className="flex min-w-0 flex-col gap-6">
+          <ManagePersonSection
+            t={t}
+            language={language}
+            personId={personId}
+            jobs={managed}
+            reader={reader}
+          />
+          <ContactsSection {...props} />
+          <div className="grid gap-6 xl:grid-cols-2">
+            <AddressesSection {...props} />
+            <EmergencySection {...props} />
+          </div>
+          <NameSection {...props} />
+        </div>
+      </div>
     </div>
   );
 };
