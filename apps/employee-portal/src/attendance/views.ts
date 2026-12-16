@@ -13,6 +13,10 @@ export interface OwnDay {
   readonly absenceMinutes: number;
   readonly leaveState: string;
   readonly leaveMinutes: number;
+  /** Minutes late past the grace HR set (owner, 16 Dec 2026). Absent when on time. */
+  readonly lateMinutes?: number;
+  /** Minutes left early past the grace HR set. Absent when the day ran to its end. */
+  readonly earlyLeaveMinutes?: number;
 }
 
 export interface OwnPunch {

@@ -99,6 +99,8 @@ const TONE: Readonly<Record<string, PillTone>> = {
 export interface JoinerName {
   readonly name?: string;
   readonly number: string;
+  readonly personId?: string;
+  readonly photo?: string;
 }
 
 const lateOf = (overdue: readonly TaskView[]): ReadonlyMap<string, number> => {
@@ -150,6 +152,8 @@ const JoinerLine = ({
             person?.name ?? (person === undefined ? t('admin.onboarding.unknownJoiner') : undefined)
           }
           number={person?.number ?? ''}
+          personId={person?.personId}
+          photo={person?.photo}
         />
       </td>
       <td className="px-4 py-3">{checklist ?? t('admin.onboarding.noChecklist')}</td>

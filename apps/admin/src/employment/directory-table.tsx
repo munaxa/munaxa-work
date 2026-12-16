@@ -180,7 +180,7 @@ const PersonCell = ({
   readonly href: string;
 }): ReactNode => (
   <div className="flex items-center gap-3">
-    <PersonAvatar personId={row.personId} photoReference={undefined} name={row.name} />
+    <PersonAvatar personId={row.personId} photoReference={row.photo} name={row.name} />
     <div className="flex min-w-0 flex-col">
       <a href={href} className="truncate font-semibold hover:underline hover:underline-offset-4">
         {row.name ?? '—'}

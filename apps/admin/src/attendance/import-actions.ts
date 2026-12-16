@@ -44,6 +44,7 @@ const peopleByNumber = async (form: FormData): Promise<ReadonlyMap<string, strin
   const asked = form.get('lang');
   const people = await jobPeople(
     isLanguage(typeof asked === 'string' ? asked : undefined) ? (asked as 'en' | 'ar') : 'en',
+    { photos: false },
   );
   return new Map(
     people

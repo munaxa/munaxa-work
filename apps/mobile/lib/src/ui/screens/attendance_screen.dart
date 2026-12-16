@@ -86,7 +86,8 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     final dates = [for (var i = 6; i >= 0; i--) end.subtract(Duration(days: i))];
     final byDate = {for (final d in data.days) d.date: d};
     final worked = data.days.fold<int>(0, (sum, d) => sum + d.workedMinutes);
-    final late = data.days.where(_isLate).length;
+    final late = data.days.where((d) => d.late).length;
+    final early = data.days.where((d) => d.leftEarly).length;
     final missing = data.days.where((d) => _isMissing(d, data)).length;
     return [
       CardBox(
@@ -97,6 +98,9 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
             ),
             Expanded(
               child: _Figure(label: s.late, value: '$late'),
+            ),
+            Expanded(
+              child: _Figure(label: s.leftEarly, value: '$early'),
             ),
             Expanded(
               child: _Figure(label: s.missingTimes, value: '$missing'),
@@ -141,12 +145,6 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       Note(s.attendanceHelp),
     ];
   }
-}
-
-bool _isLate(AttendanceDay d) {
-  final start = d.expectedStart;
-  final first = d.firstIn;
-  return !d.restDay && start != null && first != null && first.isAfter(start.add(const Duration(minutes: 1)));
 }
 
 /// A day before today with a punch missing: one side absent, a clock-out not after the clock-in,
@@ -200,7 +198,7 @@ class _DayRow extends StatelessWidget {
     final isToday = civil == today;
     final future = civil.compareTo(today) > 0;
     final d = day;
-    final (String detail, Pill pill) = switch (d) {
+    final (String detail, Pill status) = switch (d) {
       _ when future => (
         d?.expectedStart != null && d?.expectedEnd != null
             ? s.shiftTimes(f.time(d!.expectedStart!), f.time(d.expectedEnd!))
@@ -223,11 +221,17 @@ class _DayRow extends StatelessWidget {
         _closed(d) && !_isMissing(d, punchesToday)
             ? '${f.time(d.firstIn!)} – ${f.time(d.lastOut!)} · ${f.duration(d.workedMinutes)}'
             : '${f.time(d.firstIn!)} – …',
-        _isMissing(d, punchesToday)
-            ? Pill(s.missingTimes, tone: PillTone.wait)
-            : (_isLate(d) ? Pill(s.late, tone: PillTone.wait) : Pill(s.dayOnTime, tone: PillTone.ok)),
+        _isMissing(d, punchesToday) ? Pill(s.missingTimes, tone: PillTone.wait) : Pill(s.dayOnTime, tone: PillTone.ok),
       ),
     };
+    // Late and left early, as the server worked them out with HR's grace (owner, 16 Dec 2026).
+    final marks = [
+      if (d != null && !future && d.late) Pill(s.lateBy(f.duration(d.lateMinutes)), tone: PillTone.wait),
+      if (d != null && !future && d.leftEarly)
+        Pill(s.leftEarlyBy(f.duration(d.earlyLeaveMinutes)), tone: PillTone.wait),
+    ];
+    // A worked day that was late or left early shows those marks in place of "Worked".
+    final pills = [if (status.label != s.dayOnTime || marks.isEmpty) status, ...marks];
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 10),
       child: SideBySide(
@@ -238,7 +242,14 @@ class _DayRow extends StatelessWidget {
             if (detail.isNotEmpty) Text(detail, style: type.small(), textDirection: TextDirection.ltr),
           ],
         ),
-        trailing: pill,
+        trailing: pills.length == 1
+            ? pills.single
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  for (final (i, pill) in pills.indexed) ...[if (i > 0) const SizedBox(height: 4), pill],
+                ],
+              ),
       ),
     );
   }

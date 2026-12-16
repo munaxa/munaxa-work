@@ -54,7 +54,7 @@ describe('dayStatusOf', () => {
 
     expect(dayStatusOf(day({ attendanceDate: today, ...open }), today).key).toBe('atWork');
     expect(dayStatusOf(day({ attendanceDate: '2026-12-06', ...open }), today).key).toBe(
-      'noClockOut',
+      'missingPunch',
     );
   });
 
@@ -111,5 +111,41 @@ describe('monthFigures', () => {
       shortDays: 1,
       workingDays: 3,
     });
+  });
+});
+
+describe('missing punch (owner, 16 Dec 2026)', () => {
+  const today = '2026-12-16';
+
+  it('marks a past day with one punch, a clock-out before the clock-in, or a listed missed punch', () => {
+    expect(
+      dayStatusOf(day({ attendanceDate: '2026-12-14', lastOutAt: '2026-12-14T14:00:00Z' }), today)
+        .key,
+    ).toBe('missingPunch');
+    expect(
+      dayStatusOf(
+        day({
+          attendanceDate: '2026-12-15',
+          firstInAt: '2026-12-15T14:00:52Z',
+          lastOutAt: '2026-12-15T14:00:40Z',
+          workedMinutes: 0,
+        }),
+        today,
+      ).key,
+    ).toBe('missingPunch');
+    const both = {
+      attendanceDate: '2026-12-13',
+      firstInAt: '2026-12-13T05:00:00Z',
+      lastOutAt: '2026-12-13T14:00:00Z',
+      workedMinutes: 540,
+    };
+    expect(dayStatusOf(day(both), today).key).toBe('worked');
+    expect(dayStatusOf(day(both), today, new Set(['2026-12-13'])).key).toBe('missingPunch');
+  });
+
+  it('does not call today missing while the person is still at work', () => {
+    expect(
+      dayStatusOf(day({ attendanceDate: today, firstInAt: '2026-12-16T05:00:00Z' }), today).key,
+    ).toBe('atWork');
   });
 });

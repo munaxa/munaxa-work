@@ -77,7 +77,7 @@ export type DayStatusKey =
   | 'holiday'
   | 'leave'
   | 'atWork'
-  | 'noClockOut'
+  | 'missingPunch'
   | 'absent'
   | 'short'
   | 'worked'
@@ -92,7 +92,7 @@ const TONE: Readonly<Record<DayStatusKey, DayTone>> = {
   leave: 'info',
   upcoming: 'muted',
   atWork: 'info',
-  noClockOut: 'warning',
+  missingPunch: 'warning',
   noRecord: 'muted',
   absent: 'danger',
   short: 'warning',
@@ -100,19 +100,41 @@ const TONE: Readonly<Record<DayStatusKey, DayTone>> = {
 };
 
 /** A day that is not a day of work to judge: off, a holiday, on leave, still to come, or today. */
-const notJudged = (day: OwnDay, today: string): DayStatusKey | undefined => {
+const notJudged = (
+  day: OwnDay,
+  today: string,
+  missed: ReadonlySet<string>,
+): DayStatusKey | undefined => {
   if (day.dayKind === 'rest') return 'dayOff';
   if (day.dayKind === 'holiday') return 'holiday';
   if (day.leaveMinutes > 0 && day.workedMinutes === 0) return 'leave';
-  return day.attendanceDate > today ? 'upcoming' : openDay(day, today);
+  return day.attendanceDate > today ? 'upcoming' : openDay(day, today, missed);
 };
 
-/** A day with a clock-in and no clock-out yet, or today with no clock-in yet. */
-const openDay = (day: OwnDay, today: string): DayStatusKey | undefined => {
-  if (day.firstInAt !== undefined && day.lastOutAt === undefined) {
-    return day.attendanceDate === today ? 'atWork' : 'noClockOut';
+/**
+ * A past day with a punch missing (owner, 16 Dec 2026: "also missing punch"), the same rule as the
+ * app: one of the clock-in and clock-out absent, a clock-out not after the clock-in, or a missed
+ * punch HR has not fixed yet. A day with no punch at all is judged as absent instead.
+ */
+const missingPunch = (day: OwnDay, missed: ReadonlySet<string>): boolean => {
+  const hasIn = day.firstInAt !== undefined;
+  const hasOut = day.lastOutAt !== undefined;
+
+  if (missed.has(day.attendanceDate) || hasIn !== hasOut) return true;
+  return hasIn && hasOut && Date.parse(day.lastOutAt ?? '') <= Date.parse(day.firstInAt ?? '');
+};
+
+/** Today at work or not yet in, or a past day with a punch missing. */
+const openDay = (
+  day: OwnDay,
+  today: string,
+  missed: ReadonlySet<string>,
+): DayStatusKey | undefined => {
+  if (day.attendanceDate === today) {
+    if (day.firstInAt === undefined) return 'noRecord';
+    return day.lastOutAt === undefined ? 'atWork' : undefined;
   }
-  return day.attendanceDate === today && day.firstInAt === undefined ? 'noRecord' : undefined;
+  return missingPunch(day, missed) ? 'missingPunch' : undefined;
 };
 
 /** A past day of work, by the time worked and missed. */
@@ -125,8 +147,9 @@ const judged = (day: OwnDay): DayStatusKey => {
 export const dayStatusOf = (
   day: OwnDay,
   today: string,
+  missed: ReadonlySet<string> = new Set(),
 ): { readonly key: DayStatusKey; readonly tone: DayTone } => {
-  const key = notJudged(day, today) ?? judged(day);
+  const key = notJudged(day, today, missed) ?? judged(day);
 
   return { key, tone: TONE[key] };
 };
