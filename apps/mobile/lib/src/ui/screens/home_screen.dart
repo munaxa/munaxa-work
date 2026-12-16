@@ -239,8 +239,10 @@ class _HomeScreenState extends State<HomeScreen> {
         // while it moves"). Which touches also reach the time card is decided by [_ScrollHits].
         hitTestBehavior: HitTestBehavior.opaque,
         // The time card and the panel are one column: everything is built at once, so a card
-        // below a tall time card (large text) is there to scroll to.
-        child: Column(
+        // below a tall time card (large text) is there to scroll to. Its own layer, so a scroll
+        // moves the painted page rather than painting it again.
+        child: RepaintBoundary(
+          child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // Room for the time card, which stays still behind (owner test, 16 Dec 2026: "leave clock
@@ -290,6 +292,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ],
         ),
+        ),
       ),
     );
     return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -306,7 +309,11 @@ class _HomeScreenState extends State<HomeScreen> {
               right: 0,
               child: Stack(
                 children: [
-                  HeroBackdrop(
+                  // Its own layer: while the white card scrolls only the dimming above repaints,
+                  // never the burgundy, the clock or the map (owner, 16 Dec 2026: check for lag).
+                  RepaintBoundary(
+                    key: const Key('time-card-layer'),
+                    child: HeroBackdrop(
                         key: _cardKey,
                         // Never translated (owner, 1 Dec 2026).
                         brandLabel: 'Munaxa Work',
@@ -333,14 +340,17 @@ class _HomeScreenState extends State<HomeScreen> {
                           },
                         ),
                       ),
+                  ),
                   // The time card dims a little as the white card covers it, as behind a sheet.
                   Positioned.fill(
                     child: IgnorePointer(
-                      child: ValueListenableBuilder<double>(
+                      child: RepaintBoundary(
+                        child: ValueListenableBuilder<double>(
                         valueListenable: _fold,
                         builder: (context, t, _) => t == 0
                             ? const SizedBox.shrink()
                             : ColoredBox(color: Colors.black.withValues(alpha: 0.35 * t)),
+                      ),
                       ),
                     ),
                   ),

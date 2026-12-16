@@ -22,6 +22,32 @@ class Shell extends StatefulWidget {
 
 class _ShellState extends State<Shell> {
   String _tab = 'home';
+
+  /// The tabs opened so far: kept built, so switching back is instant.
+  final Set<String> _opened = {'home'};
+
+  /// When the open tabs last read their data again on a switch.
+  DateTime _readAt = DateTime.now();
+
+  /// Shows a tab. A switch more than half a minute after the last read also reads the kept tabs
+  /// again, quietly behind what they show, so what was asked elsewhere shows up there.
+  void _open(String tab) {
+    if (tab == _tab) return;
+    setState(() => _tab = tab);
+    final now = DateTime.now();
+    if (now.difference(_readAt) > const Duration(seconds: 30)) {
+      _readAt = now;
+      AppScope.read(context).freshness.value++;
+    }
+  }
+
+  Widget _page(String tab) => switch (tab) {
+    'leave' => const LeaveScreen(),
+    'pay' => const PayScreen(),
+    'team' => const TeamScreen(),
+    'me' => const MeScreen(),
+    _ => HomeScreen(openTab: _open),
+  };
   late final ValueNotifier<int> _freshness;
 
   @override
@@ -131,26 +157,30 @@ class _ShellState extends State<Shell> {
       ('me', Icons.person_outline, Icons.person, s.tabYou),
     ];
     final index = tabs.indexWhere((t) => t.$1 == _tab).clamp(0, tabs.length - 1);
-    final current = tabs[index].$1;
+    _opened.add(tabs[index].$1);
     final waiting = app.waiting.length;
     return Scaffold(
       // The page runs under the glass bar, so it shows through.
       extendBody: true,
-      // Tabs switch at once, as on iPhone, with no cross-fade: during a fade the old tab's map
-      // could stay drawn on top on some phones (owner test, 16 Dec 2026).
-      body: KeyedSubtree(
-        key: ValueKey(current),
-        child: switch (current) {
-          'leave' => const LeaveScreen(),
-          'pay' => const PayScreen(),
-          'team' => const TeamScreen(),
-          'me' => const MeScreen(),
-          _ => HomeScreen(openTab: (tab) => setState(() => _tab = tab)),
-        },
+      // Tabs switch at once, as on iPhone, with no cross-fade (owner test, 16 Dec 2026). A tab once
+      // opened stays built underneath, so going back to it shows it at once, scrolled where it was,
+      // with no new reads, layout or map to wait for (owner, 16 Dec 2026: "the lag also when switch
+      // the tabs"). A tab never opened is not built; the hidden ones neither paint nor tick.
+      body: IndexedStack(
+        index: index,
+        children: [
+          for (final (i, t) in tabs.indexed)
+            TickerMode(
+              enabled: i == index,
+              child: _opened.contains(t.$1) || i == index
+                  ? KeyedSubtree(key: ValueKey(t.$1), child: _page(t.$1))
+                  : const SizedBox.shrink(),
+            ),
+        ],
       ),
       bottomNavigationBar: GlassTabBar(
         selected: index,
-        onSelect: (i) => setState(() => _tab = tabs[i].$1),
+        onSelect: (i) => _open(tabs[i].$1),
         items: [
           for (final t in tabs)
             GlassTab(

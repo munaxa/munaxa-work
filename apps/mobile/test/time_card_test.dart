@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:munaxa_work/src/ui/munaxa_work_app.dart';
 import 'package:munaxa_work/src/ui/widgets/time_card.dart';
@@ -108,5 +109,20 @@ void main() {
     await tester.dragFrom(const Offset(195, 200), const Offset(0, -200));
     await tester.pumpAndSettle();
     expect(position.pixels, greaterThan(100));
+  });
+
+  testWidgets('scrolling Home does not paint the time card again (owner, 16 Dec 2026: lag)', (tester) async {
+    await pump(tester, FakeBackend());
+    final layer = tester.renderObject<RenderRepaintBoundary>(find.byKey(const Key('time-card-layer')));
+    final panel = tester.getTopLeft(find.byType(HeroPanel).first);
+    final finger = await tester.startGesture(Offset(panel.dx + 195, panel.dy + 40));
+    for (var i = 0; i < 10; i++) {
+      await finger.moveBy(const Offset(0, -15));
+      // The page moved and the dimming changed; the burgundy, clock and map wait for nothing.
+      expect(layer.debugNeedsPaint, isFalse, reason: 'step $i');
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await finger.up();
+    await tester.pumpAndSettle();
   });
 }

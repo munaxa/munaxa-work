@@ -117,4 +117,15 @@ void main() {
     expect(to.difference(from).inDays, 6);
     expect(DateTime.now().difference(to).inDays, inInclusiveRange(6, 7));
   });
+
+  testWidgets('a tab opened once stays as it was: going back reads nothing and keeps its scroll', (tester) async {
+    final backend = FakeBackend();
+    await pump(tester, backend);
+    await tap(tester, tabButton(1));
+    final leaveReads = backend.calls.where((c) => c.endsWith('/me/leave/requests')).length;
+    await tap(tester, tabButton(0));
+    await tap(tester, tabButton(1));
+    expect(backend.calls.where((c) => c.endsWith('/me/leave/requests')).length, leaveReads);
+    expect(find.byKey(const Key('my-requests')), findsOneWidget);
+  });
 }
