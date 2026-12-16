@@ -62,7 +62,7 @@ describe('what the attendance screens are allowed to ask for', () => {
       '/attendance/days/${employmentId}/${attendanceDate}',
       '/employments/${employmentId}',
       '/attendance/shifts',
-      '/attendance/corrections?employmentId=${employmentId}&${PAGE}',
+      '/attendance/corrections?employmentId=${employmentId}&${onDay}&${PAGE}',
       '/attendance/dashboard?onDate=${date}',
     ]);
   });
