@@ -33,6 +33,9 @@ class FakeBackend {
   final List<Map<String, Object?>> decisions = [];
   final List<String> calls = [];
 
+  /// Every address asked for, with its query.
+  final List<Uri> urls = [];
+
   bool clockedIn = true;
 
   /// A direct report's reimbursement waits on the manager's step (owner ask, 5 Dec 2026).
@@ -93,6 +96,7 @@ class FakeBackend {
     if (workDown && request.url.host == realConfig.workOrigin.host) return http.Response('', 503);
     final path = request.url.path;
     calls.add('${request.method} $path');
+    urls.add(request.url);
     if (path == '/api/auth/native/token') return _token(request);
     if (path == '/api/auth/native/revoke') return http.Response('', 200);
     if (path == '/api/auth/native/password' && edgeLimited) {
