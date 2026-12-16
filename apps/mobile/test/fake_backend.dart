@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -19,6 +20,9 @@ class FakeBackend {
   FakeBackend({this.online = true, this.noCompany = false});
 
   bool online;
+
+  /// My photo as HR put it on my record; none when null.
+  Uint8List? photo;
 
   /// The Work server is off while the gateway still answers (503).
   bool workDown = false;
@@ -501,6 +505,9 @@ class FakeBackend {
       }),
       ('POST', '/my-team/leave/requests/r-2/decision') => _decide(request),
       ('GET', '/me/profile') => _json(_profile),
+      ('GET', '/me/profile/photo') => photo == null
+          ? _json({'title': 'No photo'}, 404)
+          : http.Response.bytes(photo!, 200, headers: {'content-type': 'image/png'}),
       ('GET', '/me/letters') => _json(_letters()),
       ('POST', '/me/letters/requests') => _askLetter(request),
       ('GET', '/me/payroll/payslips') => _json({
