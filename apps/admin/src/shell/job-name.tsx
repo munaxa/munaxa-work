@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 
 import type { JobPerson } from './choices';
+import { initialsOf, PersonAvatar, photoAddress } from './person-avatar';
 
 /**
  * A job named for a person to read (owner ask 6 Dec 2026): the employee's name with their employee
@@ -23,19 +24,10 @@ export const JobName = ({
       </span>
     );
   }
-  return <PersonName name={job.name} number={job.number} />;
+  return (
+    <PersonName name={job.name} number={job.number} personId={job.personId} photo={job.photo} />
+  );
 };
-
-/** The first letters of a name's first two words, for the circle before it. */
-const initialsOf = (name: string | undefined): string =>
-  (name ?? '')
-    .split(/\s+/u)
-    .filter((word) => word !== '')
-    .slice(0, 2)
-    // "Al-" (ال) is an article, not a name: "يزن القضاة" gives ي and ق.
-    .map((word) => word.replace(/^ال(?=\p{L}{2})/u, '').slice(0, 1))
-    // Kept apart so two Arabic letters do not join into one shape.
-    .join('\u200c');
 
 /**
  * A person in a table: initials in a soft circle, the name, and the employee number beneath when
@@ -45,20 +37,20 @@ const initialsOf = (name: string | undefined): string =>
 export const PersonName = ({
   name,
   number = '',
+  personId,
+  photo,
 }: {
   readonly name: string | undefined;
   readonly number?: string;
+  /** With `photo`, their picture in the circle instead of initials (owner test 16 Dec 2026). */
+  readonly personId?: string | undefined;
+  readonly photo?: string | undefined;
 }): ReactNode => {
-  const initials = initialsOf(name);
+  const hasPicture = photoAddress(personId, photo) !== undefined;
   return (
     <span className="flex items-center gap-3">
-      {initials === '' ? null : (
-        <span
-          aria-hidden="true"
-          className="work-tone-rose grid size-9 shrink-0 place-items-center rounded-full font-display text-xs font-semibold text-[var(--work-ink)]"
-        >
-          {initials}
-        </span>
+      {!hasPicture && initialsOf(name) === '' ? null : (
+        <PersonAvatar personId={personId} photoReference={photo} name={name} tone="rose" />
       )}
       <span className="flex min-w-0 flex-col">
         <span className="text-sm font-semibold text-foreground">{name ?? <bdi>{number}</bdi>}</span>

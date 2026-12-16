@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Page, PageHeader } from '@munaxa/ui';
 
 import { loadCompensation } from '../../compensation/api';
-import { employmentChoices, employmentNames } from '../../shell/choices';
+import { employmentChoices, namesAndFaces } from '../../shell/choices';
 import { translator as adminTranslator } from '../../shell/locale';
 import { PaySetupCard, SalaryForm } from '../../compensation/setup-forms';
 import { AllowanceForm } from '../../compensation/allowance-form';
@@ -57,9 +57,9 @@ const loadPage = async (
   language: Language,
   parameters: Record<string, string | string[] | undefined>,
 ) => {
-  const [compensation, names, profile, flash, jobs] = await Promise.all([
+  const [compensation, { names, faces }, profile, flash, jobs] = await Promise.all([
     loadCompensation(),
-    employmentNames(language),
+    namesAndFaces(language),
     currentProfile(),
     readFlash(single(parameters['r'])),
     employmentChoices(language),
@@ -73,7 +73,7 @@ const loadPage = async (
     jobs,
     profile,
   };
-  return { compensation, names, flash, approval, pay };
+  return { compensation, names, faces, flash, approval, pay };
 };
 
 /** "Add a bonus" (owner, 13 Dec 2026), for somebody who may record pay. */
@@ -143,8 +143,8 @@ const ViewContent = ({
 }): ReactNode => {
   const t = translator(language);
   const admin = adminTranslator(language);
-  const { compensation, approval, names, pay } = loaded;
-  const decisions = { names, ...(approval === undefined ? {} : { approval }) };
+  const { compensation, approval, names, faces, pay } = loaded;
+  const decisions = { names, faces, ...(approval === undefined ? {} : { approval }) };
   const setup = { t: admin, language, ...pay };
   return (
     <>

@@ -31,7 +31,7 @@ export const namesFor = async (
   const language: Language = isLanguage(requested) ? requested : 'en';
   const wanted = [...new Set(identifiers)].filter((id) => IDENTIFIER.test(id)).slice(0, MOST);
   if (wanted.length === 0) return {};
-  const jobs = jobLookup(await jobPeople(language));
+  const jobs = jobLookup(await jobPeople(language, { photos: false }));
   // A bare identifier that is no job may still be a person: some records keep who decided without
   // the `user:` prefix (owner test 9 Dec, attendance corrections "Decided by").
   const asUser = (id: string): string => (id.startsWith('user:') ? id : `user:${id.toLowerCase()}`);
