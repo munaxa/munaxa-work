@@ -31,12 +31,18 @@ import {
   purposeField,
   purposeMetadata,
   shiftDate,
+  withPunctuality,
   type OwnAttendanceView,
   type OwnEventKind,
   type OwnPunchPurpose,
 } from './self-service-views.js';
 import { ownOpenStretch } from './own-open-stretch.js';
-import { ownMissedPunches, ownRecentFixes, ownRequestsAndAllowance } from './own-missed-punches.js';
+import {
+  ownMissedPunches,
+  ownPunctuality,
+  ownRecentFixes,
+  ownRequestsAndAllowance,
+} from './own-missed-punches.js';
 
 /**
  * An employee's own attendance: their days, today's punches, and clocking in and out (Phase 18,
@@ -164,7 +170,11 @@ const readOwn = async (
     ...(await dependencies.stores.events.forDay(transaction, own, today)),
   ];
   // Re-checked rather than trusted: an access decision should not rest on a store filter.
-  const days = await ownDaysOf(transaction, dependencies, own, found.items);
+  const days = withPunctuality(
+    await ownDaysOf(transaction, dependencies, own, found.items),
+    await ownPunctuality(transaction, dependencies, own, range),
+    own,
+  );
 
   const sites = await dependencies.stores.workSites.all(transaction);
   const rule = await dependencies.stores.siteRules.forEmployment(transaction, own);
