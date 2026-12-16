@@ -73,6 +73,15 @@ export interface OwnDayView {
   readonly absenceMinutes: number;
   readonly leaveState: string;
   readonly leaveMinutes: number;
+  /**
+   * Minutes late past the grace HR set, when the day's calculation found the clock-in late (owner,
+   * 16 Dec 2026: "mark his attendance with late"). The same `late_arrival` the admin screens show,
+   * so the shift's grace and the policy's tolerance decide it, never the screen. Absent when on
+   * time, when HR waived it, or before the day is calculated.
+   */
+  readonly lateMinutes?: number;
+  /** Minutes before the shift's end past HR's grace, from the same calculation (`early_departure`). */
+  readonly earlyLeaveMinutes?: number;
 }
 
 export interface OwnPunchView {
@@ -142,6 +151,46 @@ export interface OwnFixView {
   readonly occurredAt?: string;
   readonly fixedAt: string;
 }
+
+/** The exception states that still mark a day: HR's waiver or a newer calculation clears it. */
+const MARKING_STATES = new Set(['open', 'resolved']);
+
+/**
+ * The days with their late arrival and early departure, as the calculation found them (owner,
+ * 16 Dec 2026). Only the caller's own exceptions, re-checked rather than trusting the store filter.
+ */
+export const withPunctuality = (
+  days: readonly OwnDayView[],
+  exceptions: readonly {
+    readonly employmentId: string;
+    readonly attendanceDate: string;
+    readonly kind: string;
+    readonly state: string;
+    readonly minutes?: number;
+  }[],
+  own: string,
+): OwnDayView[] => {
+  const late = new Map<string, number>();
+  const early = new Map<string, number>();
+
+  for (const one of exceptions) {
+    if (one.employmentId !== own || !MARKING_STATES.has(one.state)) continue;
+    const into =
+      one.kind === 'late_arrival' ? late : one.kind === 'early_departure' ? early : undefined;
+    if (into === undefined) continue;
+    into.set(one.attendanceDate, Math.max(into.get(one.attendanceDate) ?? 0, one.minutes ?? 0));
+  }
+  return days.map((day) => {
+    const lateMinutes = late.get(day.attendanceDate);
+    const earlyLeaveMinutes = early.get(day.attendanceDate);
+
+    return {
+      ...day,
+      ...(lateMinutes === undefined ? {} : { lateMinutes }),
+      ...(earlyLeaveMinutes === undefined ? {} : { earlyLeaveMinutes }),
+    };
+  });
+};
 
 /** How far back the employee sees HR's fixes to their days. */
 export const OWN_FIX_DAYS = 31;
