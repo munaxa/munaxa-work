@@ -20,6 +20,19 @@ export interface PickedDays {
   readonly leftMinutes: number | undefined;
 }
 
+/** "Set leave days" with the person, and the type when known, already chosen (17 Dec 2026). */
+export const setDaysHref = (
+  language: Language,
+  employmentId: string,
+  leaveTypeId: string | undefined,
+): string =>
+  `${SET_DAYS_PAGE}?lang=${language}&employmentId=${encodeURIComponent(employmentId)}${
+    leaveTypeId === undefined ? '' : `&leaveTypeId=${encodeURIComponent(leaveTypeId)}`
+  }&onDate=${new Date().toISOString().slice(0, 10)}#set-days`;
+
+/** Where the card lives. */
+export const SET_DAYS_PAGE = '/leave/setup';
+
 const daysOf = (minutes: number): string => String(Math.round((minutes / DAY_MINUTES) * 100) / 100);
 
 const labelOf = (choices: readonly Choice[], value: string): string =>

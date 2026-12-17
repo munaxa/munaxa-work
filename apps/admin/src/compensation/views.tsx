@@ -17,11 +17,91 @@ import { StatBoard } from '../shell/stat-board';
 export const PAY_VIEWS = ['overview', 'salaries', 'one-time', 'adjustments', 'setup'] as const;
 export type CompensationView = (typeof PAY_VIEWS)[number];
 
+/**
+ * The daily views in the row of links. Pay setup is Settings › Pay (owner, 17 Dec 2026: "pay setup
+ * should be under settings"), opened from the gear shortcut and the menu, not from this row.
+ */
+const WORK_VIEWS: readonly CompensationView[] = ['overview', 'salaries', 'one-time', 'adjustments'];
+
 export const compensationViewOf = (requested: string | undefined): CompensationView =>
   PAY_VIEWS.find((view) => view === requested) ?? 'overview';
 
 export const viewHref = (language: string, view: CompensationView): string =>
   `/compensation?view=${view}&lang=${language}`;
+
+/** The parts of Settings › Pay that Compensation holds, one at a time under tabs (owner pick B). */
+export const SETUP_PARTS = [
+  'allowances',
+  'plans',
+  'structures',
+  'items',
+  'history',
+  'imports',
+] as const;
+export type SetupPart = (typeof SETUP_PARTS)[number];
+
+export const setupPartOf = (requested: string | undefined): SetupPart =>
+  SETUP_PARTS.find((part) => part === requested) ?? 'allowances';
+
+export const setupHref = (language: string, part: SetupPart): string =>
+  `/compensation?view=setup&part=${part}&lang=${language}`;
+
+const TAB =
+  'inline-flex items-center whitespace-nowrap border-b-[3px] px-3.5 py-2.5 text-sm transition-colors';
+
+/**
+ * Settings › Pay's tabs: the payroll settings first (pay groups, deductions, accounts), then
+ * Compensation's parts, so every pay setting sits in one place.
+ */
+export const PaySettingsTabs = ({
+  t,
+  language,
+  current,
+}: {
+  readonly t: Translate;
+  readonly language: string;
+  readonly current: SetupPart | 'payroll';
+}): ReactNode => (
+  <nav aria-label={t('admin.paySettings.tabs')} data-page-tabs="">
+    <ul className="flex flex-wrap gap-1 border-b border-border">
+      {(['payroll', ...SETUP_PARTS] as const).map((part) => (
+        <li key={part}>
+          <a
+            href={
+              part === 'payroll'
+                ? `/payroll?view=setup&lang=${language}`
+                : setupHref(language, part)
+            }
+            aria-current={part === current ? 'page' : undefined}
+            className={`${TAB} -mb-px ${
+              part === current
+                ? 'border-primary font-semibold text-primary'
+                : 'border-transparent text-muted-foreground hover:text-foreground'
+            }`}
+          >
+            {t(`admin.paySettings.tab.${part}`)}
+          </a>
+        </li>
+      ))}
+    </ul>
+  </nav>
+);
+
+/** The small gear on a working page that opens its Settings page (owner rule, 17 Dec 2026). */
+export const SettingsShortcut = ({
+  href,
+  label,
+}: {
+  readonly href: string;
+  readonly label: string;
+}): ReactNode => (
+  <a
+    href={href}
+    className="inline-flex items-center gap-2 rounded-xl border border-border bg-background px-4 py-2.5 text-sm font-semibold hover:bg-muted"
+  >
+    <span aria-hidden="true">⚙</span> {label}
+  </a>
+);
 
 const BUTTON =
   'inline-flex items-center border-b-2 px-1 pb-2.5 text-[15px] font-semibold transition-colors';
@@ -36,9 +116,9 @@ export const CompensationViewButtons = ({
   readonly language: string;
   readonly current: CompensationView;
 }): ReactNode => (
-  <nav aria-label={t('admin.compensationView.views')}>
+  <nav aria-label={t('admin.compensationView.views')} data-page-tabs="">
     <ul className="flex flex-wrap gap-6 border-b border-border">
-      {PAY_VIEWS.map((view) => (
+      {WORK_VIEWS.map((view) => (
         <li key={view}>
           <a
             href={viewHref(language, view)}
@@ -98,7 +178,7 @@ export const CompensationFigures = ({
         key: 'components',
         label: t('admin.compensationView.components'),
         value: dashboard?.componentsConfigured,
-        href: viewHref(language, 'setup'),
+        href: setupHref(language, 'items'),
       },
     ]}
   />
@@ -126,13 +206,13 @@ const shortcuts = (language: string): readonly Shortcut[] => [
   },
   {
     key: 'allowance',
-    href: viewHref(language, 'setup'),
+    href: setupHref(language, 'allowances'),
     icon: 'settings',
     permission: 'compensation.component.manage',
   },
   {
     key: 'imports',
-    href: viewHref(language, 'setup'),
+    href: setupHref(language, 'imports'),
     icon: 'documents',
     permission: 'compensation.manage',
   },

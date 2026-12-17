@@ -58,11 +58,14 @@ export const PolicySteps = ({
   back,
   policy,
   canChange,
+  label,
 }: {
   readonly t: Translate;
   readonly back: string;
   readonly policy: LeavePolicyView;
   readonly canChange: boolean;
+  /** The words on the opener, where the steps are already shown beside it (17 Dec 2026). */
+  readonly label?: string;
 }): ReactNode => {
   const steps = policy.approvalSteps ?? [];
   const summary =
@@ -70,12 +73,12 @@ export const PolicySteps = ({
       ? t('admin.leaveSteps.anyApprover').replace('{count}', String(policy.approvalsRequired))
       : stepsText(t, steps);
   if (!canChange || policy.status === 'superseded') {
-    return <span className="text-muted-foreground">{summary}</span>;
+    return label === undefined ? <span className="text-muted-foreground">{summary}</span> : null;
   }
   return (
     <details className="w-full text-sm">
       <summary className="cursor-pointer text-muted-foreground">
-        {t('admin.leaveSteps.summary').replace('{steps}', summary)}
+        {label ?? t('admin.leaveSteps.summary').replace('{steps}', summary)}
       </summary>
       <form action={setLeaveApprovalSteps} className="mt-2 flex flex-col gap-2">
         <input type="hidden" name="back" value={back} />

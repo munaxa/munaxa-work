@@ -593,7 +593,8 @@
       "counted": {
         "days": "In days",
         "hours": "In hours"
-      }
+      },
+      "changeSteps": "Change approval steps"
     },
     "org": {
       "setup": "Set up your company",
@@ -2886,7 +2887,8 @@
       "goToRequest": "Go to request",
       "problem": {
         "employee": "Choose an employee and a letter."
-      }
+      },
+      "backToTypes": "Back to letter types"
     },
     "assets": {
       "addCategory": "Add a kind of item",
@@ -3683,6 +3685,17 @@
         "openMonths": "Open months: {count}",
         "groups": "Pay groups: {count}",
         "deductions": "Deductions: {count}"
+      },
+      "tabs": "Parts of pay settings",
+      "shortcut": "Pay settings",
+      "tab": {
+        "payroll": "Payroll",
+        "allowances": "Allowances",
+        "plans": "Pay plans",
+        "structures": "Salary structures",
+        "items": "Pay items",
+        "history": "History",
+        "imports": "Imports"
       }
     },
     "bonus": {
@@ -4085,6 +4098,11 @@
         "payments": "Bank payments",
         "details": "Run details"
       }
+    },
+    "leaveStanding": {
+      "noBalanceYet": "No days yet",
+      "leftNow": "left",
+      "setDays": "Set leave days"
     }
   },
   "identity": {

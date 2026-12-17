@@ -130,6 +130,54 @@
       "text_required": "هذا النص مطلوب.",
       "text_requires_both_languages": "المطلوب اللغتان الإنجليزية والعربية.",
       "text_too_long": "هذا النص طويل جدًا."
+    },
+    "plain": {
+      "kind": {
+        "base": "الراتب الأساسي",
+        "allowance": "علاوة",
+        "one_time": "دفعة لمرة واحدة"
+      },
+      "basis": {
+        "fixed_amount": "مبلغ ثابت",
+        "percentage_of_component": "نسبة من بند آخر"
+      },
+      "rounding": {
+        "half-up": "تقريب لأقرب قيمة",
+        "half-even": "تقريب لأقرب زوجي",
+        "down": "تقريب للأسفل",
+        "up": "تقريب للأعلى"
+      },
+      "status": {
+        "draft": "مسودة",
+        "published": "مستخدم",
+        "superseded": "مستبدل",
+        "retired": "لم يعد مستخدماً",
+        "ended": "منتهٍ",
+        "pending": "بانتظار الموافقة",
+        "approved": "معتمد",
+        "rejected": "مرفوض"
+      },
+      "change": {
+        "assigned": "تحديد الراتب",
+        "amended": "تعديل",
+        "superseded": "استبدال",
+        "ended": "إنهاء",
+        "adjusted": "تسوية",
+        "imported": "استيراد",
+        "approved": "اعتماد",
+        "approval_reversed": "سحب الاعتماد",
+        "rejected": "رفض"
+      },
+      "source": {
+        "manual": "إدخال يدوي",
+        "import": "استيراد",
+        "csv": "ملف مستورد"
+      },
+      "progression": {
+        "manual": "نقل يدوي",
+        "annual": "مرة كل سنة",
+        "none": "بلا درجات"
+      }
     }
   }
 }

@@ -130,6 +130,54 @@
       "text_required": "That text is required.",
       "text_requires_both_languages": "Both English and Arabic are required.",
       "text_too_long": "That text is too long."
+    },
+    "plain": {
+      "kind": {
+        "base": "Basic salary",
+        "allowance": "Allowance",
+        "one_time": "One-time pay"
+      },
+      "basis": {
+        "fixed_amount": "Fixed amount",
+        "percentage_of_component": "Percent of another pay item"
+      },
+      "rounding": {
+        "half-up": "Round to nearest",
+        "half-even": "Round to nearest even",
+        "down": "Round down",
+        "up": "Round up"
+      },
+      "status": {
+        "draft": "Draft",
+        "published": "In use",
+        "superseded": "Replaced",
+        "retired": "No longer used",
+        "ended": "Ended",
+        "pending": "Waiting for approval",
+        "approved": "Approved",
+        "rejected": "Rejected"
+      },
+      "change": {
+        "assigned": "Pay set",
+        "amended": "Changed",
+        "superseded": "Replaced",
+        "ended": "Ended",
+        "adjusted": "Adjusted",
+        "imported": "Imported",
+        "approved": "Approved",
+        "approval_reversed": "Approval taken back",
+        "rejected": "Rejected"
+      },
+      "source": {
+        "manual": "Entered by hand",
+        "import": "Imported",
+        "csv": "Imported file"
+      },
+      "progression": {
+        "manual": "Moved by hand",
+        "annual": "Once a year",
+        "none": "No steps"
+      }
     }
   }
 }

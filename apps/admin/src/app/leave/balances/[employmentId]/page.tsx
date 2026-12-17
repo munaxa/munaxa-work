@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
+import type { LeaveBalanceView } from '@work/leave/contracts';
 import { EmptyState, Page, PageHeader, Stack } from '@munaxa/ui';
 
 import { loadStanding, standingAnsweredNothing } from '../../../../leave/api';
@@ -27,6 +28,7 @@ import { pageContext } from '../../../../shell/page-context';
 import { holds } from '../../../../shell/session-profile';
 import { PersonalDays, type PersonalDaysView } from '../../../../leave/personal-days';
 import { AdvanceLeave, type AdvanceView } from '../../../../leave/advance-leave';
+import { setDaysHref } from '../../../../leave/set-days-card';
 /**
  * One employment's leave standing — the screen that answers "why is this balance that number".
  *
@@ -123,6 +125,7 @@ const StandingBody = ({
   context,
   advances,
   personal,
+  balances,
   names,
   actors,
 }: {
@@ -134,18 +137,32 @@ const StandingBody = ({
   readonly context: Awaited<ReturnType<typeof pageContext>>;
   readonly advances: readonly AdvanceView[];
   readonly personal: readonly PersonalDaysView[];
+  readonly balances: readonly LeaveBalanceView[];
   readonly names: ReadonlyMap<string, string>;
   readonly actors: ReadonlyMap<string, JobPerson>;
 }): ReactNode => (
   <>
     <StandingIdentity t={t} language={language} standing={standing} employmentId={employmentId} />
 
+    {holds(context.profile, 'leave.entitlement.manage') ? (
+      <div className="flex justify-end">
+        <a
+          href={setDaysHref(language, employmentId, leaveTypeId)}
+          className="inline-flex h-9 items-center rounded-lg border border-border bg-card px-3 text-sm font-medium hover:bg-muted"
+        >
+          {context.t('admin.leaveStanding.setDays')}
+        </a>
+      </div>
+    ) : null}
+
     <TypeChooser
       t={t}
       language={language}
       types={standing.types}
+      balances={balances}
       employmentId={employmentId}
       selected={leaveTypeId}
+      today={todayIn(new Date())}
     />
 
     <FlashBanner flash={context.flash} language={language} />
@@ -185,7 +202,7 @@ const LeaveStandingPage = async ({ params, searchParams }: PageProps): Promise<R
     `/leave/balances/${encodeURIComponent(employmentId)}`,
     searchParams,
   );
-  const [standing, advances, personal] = await Promise.all([
+  const [standing, advances, personal, everyBalance] = await Promise.all([
     loadStanding(employmentId, {
       ...(leaveTypeId === undefined ? {} : { leaveTypeId }),
       onDate: todayIn(new Date()),
@@ -196,6 +213,12 @@ const LeaveStandingPage = async ({ params, searchParams }: PageProps): Promise<R
     apiRead<{ readonly items: readonly PersonalDaysView[] }>(
       `/leave/personal-days?employmentId=${encodeURIComponent(employmentId)}`,
     ),
+    // The type cards show each type's days left, also while the page is narrowed to one type.
+    leaveTypeId === undefined
+      ? Promise.resolve(undefined)
+      : apiRead<{ readonly items: readonly LeaveBalanceView[] }>(
+          `/leave/balances?employmentId=${encodeURIComponent(employmentId)}&page=1&size=50`,
+        ),
   ]);
   const names = namesOf(standing.types, language);
   const actors = await adjustersOf(standing, language);
@@ -224,6 +247,7 @@ const LeaveStandingPage = async ({ params, searchParams }: PageProps): Promise<R
             context={context}
             advances={advances?.items ?? []}
             personal={personal?.items ?? []}
+            balances={everyBalance?.items ?? standing.balances?.items ?? []}
             names={names}
             actors={actors}
           />

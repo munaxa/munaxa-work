@@ -19,6 +19,7 @@ import { PeriodsSection } from '../../payroll/configuration';
 import { MonthRunsSection } from '../../payroll/month-runs';
 import { legalEntityChoices, type PayrollSetup } from '../../payroll/setup-forms';
 import { PaySettings, payPartOf, type PayPart } from '../../payroll/pay-settings';
+import { PaySettingsTabs } from '../../compensation/views';
 import { loadProvidentSetup, type ProvidentSetupData } from '../../payroll/provident-form';
 import { FlashBanner } from '../../shell/form-kit';
 import { readFlash } from '../../shell/form-result';
@@ -317,6 +318,7 @@ const PayrollPage = async ({ searchParams }: PageProps): Promise<ReactNode> => {
             )
           }
         />
+        {settings ? <PaySettingsTabs t={t} language={language} current="payroll" /> : null}
         <FlashBanner flash={flash} language={language} />
         {nothing ? (
           <AccessState state={access} language={language} screen={screen} />

@@ -593,7 +593,8 @@
       "counted": {
         "days": "بالأيام",
         "hours": "بالساعات"
-      }
+      },
+      "changeSteps": "تغيير خطوات الموافقة"
     },
     "org": {
       "setup": "إعداد شركتك",
@@ -2899,7 +2900,8 @@
       "goToRequest": "الذهاب إلى الطلب",
       "problem": {
         "employee": "اختر موظفاً وخطاباً."
-      }
+      },
+      "backToTypes": "العودة إلى أنواع الخطابات"
     },
     "assets": {
       "addCategory": "إضافة نوع عُهدة",
@@ -3696,6 +3698,17 @@
         "openMonths": "الأشهر المفتوحة: {count}",
         "groups": "مجموعات الرواتب: {count}",
         "deductions": "الاقتطاعات: {count}"
+      },
+      "tabs": "أقسام إعدادات الرواتب",
+      "shortcut": "إعدادات الرواتب",
+      "tab": {
+        "payroll": "الرواتب",
+        "allowances": "العلاوات",
+        "plans": "خطط الأجور",
+        "structures": "هياكل الرواتب",
+        "items": "بنود الأجر",
+        "history": "السجل",
+        "imports": "الاستيراد"
       }
     },
     "bonus": {
@@ -4098,6 +4111,11 @@
         "payments": "دفعات البنك",
         "details": "تفاصيل الدورة"
       }
+    },
+    "leaveStanding": {
+      "noBalanceYet": "لا أيام بعد",
+      "leftNow": "متبقية",
+      "setDays": "تحديد أيام الإجازة"
     }
   },
   "identity": {

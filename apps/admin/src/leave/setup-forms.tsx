@@ -155,6 +155,14 @@ interface PolicyAbilities {
   readonly units?: ReadonlyMap<string, string>;
 }
 
+const policySteps = (t: Translate, policy: LeavePolicyView): readonly string[] => {
+  const steps = policy.approvalSteps ?? [];
+  return steps.length === 0
+    ? [t('admin.flows.anyApprover').replace('{count}', String(policy.approvalsRequired))]
+    : steps.map((step) => t(`admin.leaveSteps.step.${step}`));
+};
+
+/** An approval rule in the same card look as a leave type (owner, 17 Dec 2026). */
 const PolicyRow = ({
   t,
   language,
@@ -167,41 +175,61 @@ const PolicyRow = ({
 }: Props & PolicyAbilities & { readonly policy: LeavePolicyView }): ReactNode => {
   const companyWide = policy.assignments.some((assignment) => assignment.scope === 'tenant');
   return (
-    <li className="flex flex-wrap items-center justify-between gap-2 text-sm">
-      <span>
-        {nameIn(policy.name, language)}{' '}
-        <span className="text-muted-foreground">({policy.code})</span> ·{' '}
-        {t(`admin.value.definition.${policy.status}`)}
-        {companyWide ? ` · ${t('admin.leaveSetup.companyWide')}` : ''}
-      </span>
-      <span className="flex gap-2">
-        {canPublish && policy.status === 'draft' ? (
-          <InlineAction
-            action={publishLeaveDefinition}
+    <FlowRow
+      title={nameIn(policy.name, language)}
+      lines={[
+        `${t(`admin.value.definition.${policy.status}`)} · ${policy.code}`,
+        ...(companyWide ? [t('admin.leaveSetup.companyWide')] : []),
+      ]}
+      muted={policy.status === 'superseded'}
+      chain={
+        <StepChain
+          steps={policySteps(t, policy)}
+          label={t('admin.flows.steps')}
+          start={t('admin.flows.employeeAsks')}
+          done={t('admin.flows.done')}
+        />
+      }
+      actions={
+        <>
+          {canPublish && policy.status === 'draft' ? (
+            <InlineAction
+              action={publishLeaveDefinition}
+              back={back}
+              fields={{
+                kind: 'policy',
+                id: policy.leavePolicyId,
+                expectedVersion: String(policy.version),
+              }}
+              label={t('admin.leaveSetup.publish')}
+            />
+          ) : null}
+          {canAssign && policy.status === 'published' && !companyWide ? (
+            <InlineAction
+              action={assignPolicyToCompany}
+              back={back}
+              fields={{ leavePolicyId: policy.leavePolicyId, effectiveFrom: policy.effectiveFrom }}
+              label={t('admin.leaveSetup.applyToCompany')}
+            />
+          ) : null}
+        </>
+      }
+      below={
+        <div className="flex flex-col gap-1">
+          <PolicySteps
+            t={t}
             back={back}
-            fields={{
-              kind: 'policy',
-              id: policy.leavePolicyId,
-              expectedVersion: String(policy.version),
-            }}
-            label={t('admin.leaveSetup.publish')}
+            policy={policy}
+            canChange={canPublish}
+            label={t('admin.leaveSetup.changeSteps')}
           />
-        ) : null}
-        {canAssign && policy.status === 'published' && !companyWide ? (
-          <InlineAction
-            action={assignPolicyToCompany}
-            back={back}
-            fields={{ leavePolicyId: policy.leavePolicyId, effectiveFrom: policy.effectiveFrom }}
-            label={t('admin.leaveSetup.applyToCompany')}
+          <LimitsChange
+            {...{ t, back, policy, canChange }}
+            unit={units?.get(policy.leaveTypeId) ?? 'days'}
           />
-        ) : null}
-      </span>
-      <PolicySteps t={t} back={back} policy={policy} canChange={canPublish} />
-      <LimitsChange
-        {...{ t, back, policy, canChange }}
-        unit={units?.get(policy.leaveTypeId) ?? 'days'}
-      />
-    </li>
+        </div>
+      }
+    />
   );
 };
 
@@ -214,7 +242,7 @@ export const PoliciesList = ({
     {policies.length === 0 ? (
       <p className="text-sm text-muted-foreground">{rest.t('admin.leaveSetup.noPolicies')}</p>
     ) : (
-      <ul className="flex flex-col gap-2">
+      <ul className="flex flex-col gap-3">
         {policies.map((policy) => (
           <PolicyRow key={policy.leavePolicyId} {...rest} policy={policy} />
         ))}
