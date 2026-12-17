@@ -64,7 +64,8 @@
       "total": "الإجمالي",
       "treatment": "معالجة الرواتب",
       "unavailable": "لم يتم تسجيل الدخول، أو الخدمة غير متاحة.",
-      "version": "الإصدار"
+      "version": "الإصدار",
+      "noAdjustments": "لا توجد تعديلات بعد."
     },
     "rejection": {
       "adjustment_currencies_differ": "يجب أن تكون مبالغ التعديل بعملة واحدة.",
@@ -129,7 +130,9 @@
       "subject_not_found": "لا يوجد سجل تعويض بهذا المعرّف.",
       "text_required": "هذا النص مطلوب.",
       "text_requires_both_languages": "المطلوب اللغتان الإنجليزية والعربية.",
-      "text_too_long": "هذا النص طويل جدًا."
+      "text_too_long": "هذا النص طويل جدًا.",
+      "component_superseded": "استُبدل بند الأجر هذا ببند أحدث. عدّل البند الأحدث.",
+      "plan_superseded": "استُبدلت هذه الخطة بخطة أحدث. عدّل الأحدث."
     },
     "plain": {
       "kind": {

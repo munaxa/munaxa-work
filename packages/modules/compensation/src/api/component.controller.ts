@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Post } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
 import {
   ApiForbiddenResponse,
   ApiNotFoundResponse,
@@ -8,12 +8,13 @@ import {
 } from '@nestjs/swagger';
 
 import type {
+  AmendComponentCommand,
   DefineComponentCommand,
   PublishComponentCommand,
 } from '../application/component.use-case.js';
 import type { ListComponents } from '../application/definition-queries.js';
 
-import { DefineComponentBody, VersionedBody } from './compensation.dto.js';
+import { AmendComponentBody, DefineComponentBody, VersionedBody } from './compensation.dto.js';
 import { CompensationDispatcher } from './compensation-dispatcher.js';
 import { unwrapOrThrow } from './handler-result.js';
 
@@ -66,6 +67,28 @@ export class CompensationComponentController {
         commandName: 'compensation.publish-component',
         componentId,
         expectedVersion: body.expectedVersion,
+      }),
+    );
+  }
+
+  @Patch(':componentId')
+  @ApiOperation({
+    summary: "Change a pay item's name, treatment or proration; counts from the next calculation",
+  })
+  public async amend(
+    @Param('componentId', ParseUUIDPipe) componentId: string,
+    @Body() body: AmendComponentBody,
+  ): Promise<unknown> {
+    return unwrapOrThrow(
+      await this.dispatcher.send<unknown, AmendComponentCommand>({
+        commandName: 'compensation.amend-component',
+        componentId,
+        expectedVersion: body.expectedVersion,
+        ...(body.name === undefined ? {} : { name: body.name }),
+        ...(body.payrollTreatmentCode === undefined
+          ? {}
+          : { payrollTreatmentCode: body.payrollTreatmentCode }),
+        ...(body.proratable === undefined ? {} : { proratable: body.proratable }),
       }),
     );
   }

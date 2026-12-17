@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Post } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
 import {
   ApiForbiddenResponse,
   ApiNotFoundResponse,
@@ -12,6 +12,7 @@ import type {
   DefineCompensationPlanCommand,
   PermitComponentCommand,
   PublishCompensationPlanCommand,
+  RenamePlanCommand,
 } from '../application/plan.use-case.js';
 import type { ListPlans } from '../application/definition-queries.js';
 
@@ -19,6 +20,7 @@ import {
   AssignPlanBody,
   DefinePlanBody,
   PermitComponentBody,
+  RenamePlanBody,
   VersionedBody,
 } from './compensation.dto.js';
 import { CompensationDispatcher } from './compensation-dispatcher.js';
@@ -102,6 +104,22 @@ export class CompensationPlanController {
         commandName: 'compensation.assign-plan',
         compensationPlanId,
         ...body,
+      }),
+    );
+  }
+
+  @Patch(':compensationPlanId')
+  @ApiOperation({ summary: "Change a plan's name" })
+  public async rename(
+    @Param('compensationPlanId', ParseUUIDPipe) compensationPlanId: string,
+    @Body() body: RenamePlanBody,
+  ): Promise<unknown> {
+    return unwrapOrThrow(
+      await this.dispatcher.send<unknown, RenamePlanCommand>({
+        commandName: 'compensation.rename-plan',
+        compensationPlanId,
+        expectedVersion: body.expectedVersion,
+        name: body.name,
       }),
     );
   }

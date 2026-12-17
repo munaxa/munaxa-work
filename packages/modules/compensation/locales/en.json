@@ -64,7 +64,8 @@
       "total": "Total",
       "treatment": "Payroll treatment",
       "unavailable": "Not signed in, or the service is unavailable.",
-      "version": "Version"
+      "version": "Version",
+      "noAdjustments": "No adjustments yet."
     },
     "rejection": {
       "adjustment_currencies_differ": "The amounts on an adjustment must be in one currency.",
@@ -129,7 +130,9 @@
       "subject_not_found": "No such compensation record.",
       "text_required": "That text is required.",
       "text_requires_both_languages": "Both English and Arabic are required.",
-      "text_too_long": "That text is too long."
+      "text_too_long": "That text is too long.",
+      "component_superseded": "This pay item was replaced by a newer one. Change the newer one.",
+      "plan_superseded": "This plan was replaced by a newer one. Change the newer one."
     },
     "plain": {
       "kind": {

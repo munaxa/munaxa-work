@@ -22,6 +22,8 @@ export interface CompensationPlanView {
   readonly code: string;
   readonly name: LocalizedName;
   readonly versionNumber: number;
+  /** The row's version, sent back with "Change" so two changes at once cannot both win. */
+  readonly version: number;
   readonly status: string;
   readonly salaryStructureId?: string;
   readonly defaultCurrencyCode: string;
@@ -130,6 +132,8 @@ export interface CompensationComponentView {
   readonly statutorySourceCode?: string;
   readonly status: string;
   readonly versionNumber: number;
+  /** The row's version, sent back with "Change" so two changes at once cannot both win. */
+  readonly version: number;
 }
 
 /** Where an amount came from, when it was resolved from a percentage. Published so a screen and

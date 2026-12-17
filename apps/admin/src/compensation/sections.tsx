@@ -286,7 +286,7 @@ export const AdjustmentsSection = ({
     <h2 className="text-lg font-medium">{t('compensation.label.adjustments')}</h2>
 
     {adjustments.length === 0 ? (
-      <Empty t={t} />
+      <p className="text-sm opacity-70">{t('compensation.label.noAdjustments')}</p>
     ) : (
       <table className="w-full text-start text-sm">
         <thead>

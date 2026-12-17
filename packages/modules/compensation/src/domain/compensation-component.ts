@@ -97,6 +97,13 @@ export interface DefineCompensationComponent {
   readonly metadata?: Metadata;
 }
 
+/** What "Change" may change on a pay item. */
+export interface ComponentAmendment {
+  readonly name?: BilingualInput;
+  readonly payrollTreatmentCode?: string;
+  readonly proratable?: boolean;
+}
+
 export class CompensationComponent extends CompensationAggregate {
   private constructor(private state: CompensationComponentState) {
     super(state.id, state.tenantId, state.version, 'CompensationComponent');
@@ -151,6 +158,36 @@ export class CompensationComponent extends CompensationAggregate {
     if (this.state.status !== 'draft') return refuse('component_not_draft');
 
     this.state = { ...this.state, status: 'published', publishedAt: at, publishedBy: by };
+    return accept(this.state);
+  }
+
+  /**
+   * "Change" on a pay item (owner test 17 Dec 2026: "I can't edit the configured data"): its name,
+   * its tax and Social Security treatment and whether it is prorated. Its code, kind and how it is
+   * worked out stay, because records and payroll lines refer to them. Pay already finalized keeps
+   * the lines it was calculated with; the change counts from the next calculation.
+   */
+  public amend(change: ComponentAmendment): CompensationResult<CompensationComponentState> {
+    if (this.state.status === 'superseded') return refuse('component_superseded');
+
+    const name =
+      change.name === undefined ? accept(this.state.name) : bilingualFrom(change.name, 'name');
+
+    if (!name.ok) return name;
+
+    const treatment =
+      change.payrollTreatmentCode === undefined
+        ? accept(this.state.payrollTreatmentCode)
+        : checkedTreatmentCode(change.payrollTreatmentCode);
+
+    if (!treatment.ok) return treatment;
+
+    this.state = {
+      ...this.state,
+      name: name.value,
+      payrollTreatmentCode: treatment.value,
+      proratable: change.proratable ?? this.state.proratable,
+    };
     return accept(this.state);
   }
 

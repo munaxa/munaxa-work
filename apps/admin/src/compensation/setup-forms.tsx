@@ -1,11 +1,19 @@
 import type { ReactNode } from 'react';
 import type { CompensationComponentView, CompensationPlanView } from '@work/compensation/contracts';
 
-import { FieldRow, FormCard, SelectInput, TextInput, type Choice } from '../shell/form-kit';
+import {
+  FieldRow,
+  FormCard,
+  SelectInput,
+  TextAreaInput,
+  TextInput,
+  type Choice,
+} from '../shell/form-kit';
 import { holds, type SessionProfile } from '../shell/session-profile';
+import { SearchSelectInput } from '../shell/search-select';
 
 import { AllowanceForm, salaryElements } from './allowance-form';
-import { assignSalary, setUpPay } from './setup-actions';
+import { assignSalary, recordAdjustment, setUpPay } from './setup-actions';
 
 type Translate = (key: string) => string;
 
@@ -112,7 +120,7 @@ export const SalaryForm = ({
       title={t('admin.salary.title')}
       description={t('admin.salary.lead')}
       action={assignSalary}
-      back={`/compensation?lang=${language}`}
+      back={`/compensation?view=salaries&lang=${language}`}
       submitLabel={t('admin.salary.submit')}
     >
       {elements.length > 1 ? (
@@ -130,7 +138,16 @@ export const SalaryForm = ({
         <input type="hidden" name="componentId" value={basic.componentId} />
       )}
       <input type="hidden" name="currencyCode" value={plan.defaultCurrencyCode} />
-      <SelectInput name="employmentId" label={t('admin.salary.job')} choices={jobs} required />
+      {/* "Employee", with a search box (owner test 17 Dec 2026: it said Job but listed people). */}
+      <SearchSelectInput
+        name="employmentId"
+        label={t('admin.salary.employee')}
+        choices={jobs}
+        required
+        placeholder={t('admin.form.choose')}
+        searchPlaceholder={t('admin.salary.employeeSearch')}
+        empty={t('admin.salary.employeeNone')}
+      />
       <FieldRow>
         <TextInput
           name="amount"
@@ -141,6 +158,94 @@ export const SalaryForm = ({
         />
         <TextInput name="effectiveFrom" type="date" label={t('admin.salary.from')} required />
       </FieldRow>
+    </FormCard>
+  );
+};
+
+export const ADJUSTMENT_REASONS = [
+  'merit',
+  'promotion',
+  'correction',
+  'market',
+  'cost-of-living',
+] as const;
+
+/**
+ * "Add an adjustment" (owner test 17 Dec 2026: the Adjustments tab had no way to add one): a new
+ * amount for one pay item of one employee from a date, with the reason and a note, sent for
+ * approval like a salary.
+ */
+export const AdjustmentForm = ({
+  t,
+  language,
+  plans,
+  components,
+  jobs,
+  profile,
+}: {
+  readonly t: Translate;
+  readonly language: string;
+  readonly plans: readonly CompensationPlanView[];
+  readonly components: readonly CompensationComponentView[];
+  readonly jobs: readonly Choice[];
+  readonly profile: SessionProfile | undefined;
+}): ReactNode => {
+  const { plan, basic } = payBasis(plans, components);
+  if (plan === undefined || basic === undefined || !holds(profile, 'compensation.adjust')) {
+    return null;
+  }
+  const elements = salaryElements(components);
+  return (
+    <FormCard
+      title={t('admin.adjustment.title')}
+      description={t('admin.adjustment.lead')}
+      action={recordAdjustment}
+      back={`/compensation?view=adjustments&lang=${language}`}
+      submitLabel={t('admin.adjustment.submit')}
+    >
+      <input type="hidden" name="currencyCode" value={plan.defaultCurrencyCode} />
+      <SearchSelectInput
+        name="employmentId"
+        label={t('admin.salary.employee')}
+        choices={jobs}
+        required
+        placeholder={t('admin.form.choose')}
+        searchPlaceholder={t('admin.salary.employeeSearch')}
+        empty={t('admin.salary.employeeNone')}
+      />
+      <FieldRow>
+        <SelectInput
+          name="componentId"
+          label={t('admin.adjustment.what')}
+          choices={elements.map((one) => ({
+            value: one.componentId,
+            label: language === 'ar' ? one.name.ar : one.name.en,
+          }))}
+          defaultValue={basic.componentId}
+          required
+        />
+        <SelectInput
+          name="reason"
+          label={t('admin.adjustment.reason')}
+          choices={ADJUSTMENT_REASONS.map((reason) => ({
+            value: reason,
+            label: t(`admin.adjustment.reasons.${reason}`),
+          }))}
+          required
+          placeholder={t('admin.form.choose')}
+        />
+      </FieldRow>
+      <FieldRow>
+        <TextInput
+          name="amount"
+          label={`${t('admin.adjustment.newAmount')} (${plan.defaultCurrencyCode})`}
+          inputMode="decimal"
+          dir="ltr"
+          required
+        />
+        <TextInput name="effectiveFrom" type="date" label={t('admin.salary.from')} required />
+      </FieldRow>
+      <TextAreaInput name="note" label={t('admin.adjustment.note')} required />
     </FormCard>
   );
 };

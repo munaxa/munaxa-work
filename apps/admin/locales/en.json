@@ -879,7 +879,8 @@
       "setupCodePrivileged": "This person holds, or recently held, an administrator or approver role, so Munaxa support gives their setup code.",
       "setupCodeLimit": "This company has given as many setup codes as it can today. Try again tomorrow.",
       "setupCodeUnavailable": "Setup codes are not available right now. Try again shortly.",
-      "signInRuleReauthenticate": "Changing how people sign in needs you to confirm it is you. Sign in again, then retry within five minutes."
+      "signInRuleReauthenticate": "Changing how people sign in needs you to confirm it is you. Sign in again, then retry within five minutes.",
+      "fieldShape": "One of the fields is not written the way it should be. Check the short codes and try again."
     },
     "result": {
       "approvalDecided": "Your decision has been recorded.",
@@ -1005,7 +1006,10 @@
       "deviceNumberSaved": "Device number saved.",
       "deviceNumberCleared": "This person now uses their employee number on the device.",
       "resultChecked": "Marked as checked.",
-      "resultUnchecked": "Check mark removed."
+      "resultUnchecked": "Check mark removed.",
+      "adjustmentRecorded": "Adjustment added. It waits for the payroll approver.",
+      "payItemChanged": "Pay item changed. It counts from the next payroll calculation.",
+      "planChanged": "Plan name changed."
     },
     "unit": {
       "day": {
@@ -1536,7 +1540,10 @@
       "amount": "Monthly salary",
       "from": "Paid from",
       "submit": "Save salary",
-      "element": "Pay element"
+      "element": "Pay element",
+      "employee": "Employee",
+      "employeeSearch": "Search by name or employee number",
+      "employeeNone": "No employee matches"
     },
     "payrollGroup": {
       "title": "Payroll group",
@@ -3608,14 +3615,14 @@
       "nameEn": "Name in English",
       "nameAr": "Name in Arabic",
       "code": "Short code",
-      "codeHint": "Lower-case letters, digits, - or _, for example site",
+      "codeHint": "Lower-case letters, digits and -, for example site-allowance",
       "treatment": "Tax and Social Security",
       "treatments": {
         "jo_fixed_allowance": "Taxed, counts for Social Security",
         "jo_site_allowance": "Taxed, outside Social Security (site allowance)"
       },
       "invalid": {
-        "code": "Use 2 to 40 lower-case letters, digits, - or _, starting with a letter.",
+        "code": "Use 2 to 40 lower-case letters, digits or -, starting with a letter.",
         "name": "Enter the name in English and in Arabic.",
         "treatment": "Choose how tax and Social Security treat it."
       }
@@ -4103,6 +4110,32 @@
       "noBalanceYet": "No days yet",
       "leftNow": "left",
       "setDays": "Set leave days"
+    },
+    "adjustment": {
+      "title": "Add an adjustment",
+      "lead": "A new amount for one pay item of one employee, from a date, with the reason. It is paid once the payroll approver approves it.",
+      "submit": "Add adjustment",
+      "what": "What changes",
+      "reason": "Reason",
+      "newAmount": "New amount",
+      "note": "Note (why)",
+      "reasons": {
+        "merit": "Merit",
+        "promotion": "Promotion",
+        "correction": "Correction",
+        "market": "Market rate",
+        "cost-of-living": "Cost of living"
+      },
+      "invalid": {
+        "reason": "Choose a reason.",
+        "note": "Write a short note on why, up to 1,024 characters."
+      }
+    },
+    "payChange": {
+      "change": "Change",
+      "name": "Name",
+      "save": "Save change",
+      "fromNextRun": "Payslips already finalized stay as they are. The change counts from the next payroll calculation."
     }
   },
   "identity": {

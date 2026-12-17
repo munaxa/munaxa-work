@@ -2165,6 +2165,27 @@
         "tags": ["compensation"]
       }
     },
+    "/api/v1/compensation/components/{componentId}": {
+      "patch": {
+        "operationId": "CompensationComponentController_amend_v1",
+        "parameters": [
+          { "name": "componentId", "required": true, "in": "path", "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/AmendComponentBody" } }
+          }
+        },
+        "responses": {
+          "200": { "description": "" },
+          "403": { "description": "The caller lacks the permission the operation requires." },
+          "404": { "description": "No such record in this tenant." }
+        },
+        "summary": "Change a pay item's name, treatment or proration; counts from the next calculation",
+        "tags": ["compensation"]
+      }
+    },
     "/api/v1/compensation/components/{componentId}/publication": {
       "post": {
         "operationId": "CompensationComponentController_publish_v1",
@@ -2391,6 +2412,32 @@
           "404": { "description": "No such record in this tenant." }
         },
         "summary": "Draft a compensation plan version",
+        "tags": ["compensation"]
+      }
+    },
+    "/api/v1/compensation/plans/{compensationPlanId}": {
+      "patch": {
+        "operationId": "CompensationPlanController_rename_v1",
+        "parameters": [
+          {
+            "name": "compensationPlanId",
+            "required": true,
+            "in": "path",
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/RenamePlanBody" } }
+          }
+        },
+        "responses": {
+          "200": { "description": "" },
+          "403": { "description": "The caller lacks the permission the operation requires." },
+          "404": { "description": "No such record in this tenant." }
+        },
+        "summary": "Change a plan's name",
         "tags": ["compensation"]
       }
     },
@@ -12902,6 +12949,22 @@
         },
         "required": ["expectedVersion"]
       },
+      "AmendComponentBody": {
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "number",
+            "description": "The version read. A write that lost a race is refused, not merged."
+          },
+          "name": { "$ref": "#/components/schemas/BilingualNameBody" },
+          "payrollTreatmentCode": {
+            "type": "string",
+            "description": "A country pack's treatment code, such as jo.site_allowance."
+          },
+          "proratable": { "type": "boolean" }
+        },
+        "required": ["expectedVersion"]
+      },
       "AmendDisciplinaryRuleBody": {
         "type": "object",
         "properties": {
@@ -17094,6 +17157,17 @@
         "required": ["expectedVersion", "on"]
       },
       "RemoveMemberBody": { "type": "object", "properties": {} },
+      "RenamePlanBody": {
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "number",
+            "description": "The version read. A write that lost a race is refused, not merged."
+          },
+          "name": { "$ref": "#/components/schemas/BilingualNameBody" }
+        },
+        "required": ["expectedVersion", "name"]
+      },
       "RenameUnitBody": {
         "type": "object",
         "properties": {

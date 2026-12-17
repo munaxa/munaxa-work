@@ -74,7 +74,19 @@ const lookup = (catalogue: unknown, key: string): string | undefined => {
   return typeof value === 'string' ? value : undefined;
 };
 
+/**
+ * A validator's own sentence ("code must match /^[a-z0-9]…$/ regular expression"): never shown as
+ * it is, because a pattern means nothing to the person (owner test 17 Dec 2026).
+ */
+const VALIDATOR_WORDS = /must match .* regular expression|\/\^.*\$\//u;
+
 export const problemText = (detail: string, language: Language): string => {
+  if (VALIDATOR_WORDS.test(detail)) {
+    for (const catalogue of CATALOGUES[language]) {
+      const found = lookup(catalogue, 'admin.problem.fieldShape');
+      if (found !== undefined) return found;
+    }
+  }
   const key = detail.trim().replace(/\.$/, '');
   if (!KEY.test(key)) return detail;
   for (const catalogue of CATALOGUES[language]) {

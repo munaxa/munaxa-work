@@ -247,3 +247,36 @@ export const assignCompensationPlanHandler = (
       return success({ planAssignmentId: built.value.id });
     }),
 });
+
+export interface RenamePlanCommand extends Command {
+  readonly commandName: 'compensation.rename-plan';
+  readonly compensationPlanId: string;
+  readonly expectedVersion: number;
+  readonly name: BilingualInput;
+}
+
+/** "Change" on a plan's name (owner test 17 Dec 2026), by whoever may define plans. */
+export const renamePlanHandler = (
+  dependencies: CompensationDependencies,
+): CommandHandler<RenamePlanCommand, { readonly compensationPlanId: string }> => ({
+  commandName: 'compensation.rename-plan',
+  permission: CompensationPermissions.planManage,
+
+  handle: async (command) =>
+    dependencies.unitOfWork.execute(async (transaction) => {
+      const found = await dependencies.stores.plans.byId(transaction, command.compensationPlanId);
+
+      if (found === undefined) {
+        return notFound<{ readonly compensationPlanId: string }>('compensation plan');
+      }
+
+      const renamed = CompensationPlan.rehydrate(found).rename(command.name);
+
+      if (!renamed.ok) {
+        return refusedBy<{ readonly compensationPlanId: string }>(renamed.error);
+      }
+
+      await dependencies.stores.plans.update(transaction, renamed.value, command.expectedVersion);
+      return success({ compensationPlanId: renamed.value.id });
+    }),
+});

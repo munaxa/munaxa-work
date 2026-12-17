@@ -5,7 +5,7 @@ import { loadCompensation } from '../../compensation/api';
 import { employmentChoices, namesAndFaces, type JobPerson } from '../../shell/choices';
 import { actorJobs } from '../../shell/actors';
 import { translator as adminTranslator } from '../../shell/locale';
-import { PaySetupCard, SalaryForm } from '../../compensation/setup-forms';
+import { AdjustmentForm, PaySetupCard, SalaryForm } from '../../compensation/setup-forms';
 import { AllowanceForm } from '../../compensation/allowance-form';
 import {
   CompensationFigures,
@@ -134,17 +134,29 @@ const SetupView = ({
 }): ReactNode => {
   const t = translator(language);
   const { compensation, pay, people, actors } = loaded;
-  const setup = { t: adminTranslator(language), language, ...pay };
+  const admin = adminTranslator(language);
+  const setup = { t: admin, language, ...pay };
+  const back = setupHref(language, part);
+  const changeItems = holds(pay.profile, 'compensation.component.manage')
+    ? { admin, back }
+    : undefined;
+  const changePlans = holds(pay.profile, 'compensation.plan.manage') ? { admin, back } : undefined;
   return (
     <div className="flex flex-col gap-6">
       {part === 'allowances' ? (
         <>
           <PaySetupCard {...setup} />
           <AllowanceForm {...setup} />
+          <ComponentsSection
+            t={t}
+            language={language}
+            components={compensation.components.filter((one) => one.kind === 'allowance')}
+            change={changeItems}
+          />
         </>
       ) : null}
       {part === 'plans' ? (
-        <PlansSection t={t} language={language} plans={compensation.plans} />
+        <PlansSection t={t} language={language} plans={compensation.plans} change={changePlans} />
       ) : null}
       {part === 'structures' ? (
         <StructuresSection
@@ -157,7 +169,12 @@ const SetupView = ({
         />
       ) : null}
       {part === 'items' ? (
-        <ComponentsSection t={t} language={language} components={compensation.components} />
+        <ComponentsSection
+          t={t}
+          language={language}
+          components={compensation.components}
+          change={changeItems}
+        />
       ) : null}
       {part === 'history' ? (
         <HistorySection
@@ -223,12 +240,15 @@ const ViewContent = ({
         </div>
       ) : null}
       {view === 'adjustments' ? (
-        <AdjustmentsSection
-          t={t}
-          language={language}
-          {...decisions}
-          adjustments={compensation.adjustments}
-        />
+        <div className="flex flex-col gap-6">
+          <AdjustmentForm {...setup} />
+          <AdjustmentsSection
+            t={t}
+            language={language}
+            {...decisions}
+            adjustments={compensation.adjustments}
+          />
+        </div>
       ) : null}
       {view === 'setup' ? <SetupView language={language} loaded={loaded} part={part} /> : null}
     </>

@@ -170,6 +170,18 @@ export class CompensationPlan extends CompensationAggregate {
   }
 
   /** Retiring a version. The records that name it keep naming it; nothing is rewritten. */
+  /** "Change" on a plan (owner test 17 Dec 2026): its name. Its code and currency stay. */
+  public rename(name: BilingualInput): CompensationResult<CompensationPlanState> {
+    if (this.state.status === 'superseded') return refuse('plan_superseded');
+
+    const checked = bilingualFrom(name, 'name');
+
+    if (!checked.ok) return checked;
+
+    this.state = { ...this.state, name: checked.value };
+    return accept(this.state);
+  }
+
   public supersede(): CompensationResult<CompensationPlanState> {
     if (this.state.status !== 'published') return refuse('plan_not_published');
 
