@@ -5,6 +5,7 @@ import type {
 import type { LeaveBalanceView, LeavePolicyView } from '@work/leave/contracts';
 import type { LoanView } from '@work/loans/contracts';
 
+import type { Translate } from '../shell/locale';
 import {
   codeLabel,
   fromMinor,
@@ -298,25 +299,84 @@ export const endOfService = async (request: ReportRequest): Promise<Sheet[]> => 
   ];
 };
 
-// Loans outstanding --------------------------------------------------------------------------------
+// Loans and advances ------------------------------------------------------------------------------
 
 const loanMoney = (value: LoanView['amount'] | undefined): string | undefined =>
   value === undefined ? undefined : fromMinor(value.amountMinor, value.currencyExponent);
 
-const stillOwed = (loan: LoanView): boolean =>
-  loan.state !== 'cancelled' &&
-  (!loan.repaymentsKnown ||
-    loan.remaining === undefined ||
-    BigInt(loan.remaining.amountMinor) > 0n);
+/** Cancelled, fully repaid, being repaid, or not known when Payroll could not be asked. */
+const loanStatus = (loan: LoanView): string => {
+  if (loan.state === 'cancelled') return 'cancelled';
+  if (!loan.repaymentsKnown || loan.remaining === undefined) return 'unknown';
+  return BigInt(loan.remaining.amountMinor) > 0n ? 'repaying' : 'repaid';
+};
 
+const loanColumns = (t: Translate): Column[] => [
+  ...personColumns(t),
+  { header: t('admin.reports.column.kind'), width: 16 },
+  { header: t('admin.reports.column.recordedOn'), kind: 'date' },
+  { header: t('admin.reports.column.firstMonth'), width: 10 },
+  { header: t('admin.reports.column.currency'), width: 9 },
+  moneyColumn(t('admin.reports.column.amount')),
+  { header: t('admin.reports.column.instalments'), kind: 'integer' },
+  moneyColumn(t('admin.reports.column.instalment')),
+  moneyColumn(t('admin.reports.column.repaid')),
+  moneyColumn(t('admin.reports.column.remaining')),
+  { header: t('admin.reports.column.status'), width: 16 },
+  { header: t('admin.reports.column.note'), width: 30 },
+];
+
+const loanRow = (t: Translate, workforce: Workforce, loan: LoanView): CellValue[] => [
+  ...personCells(workforce.byEmployment.get(loan.employmentId), loan.employmentId),
+  codeLabel(t, 'loanKind', loan.kind),
+  loan.recordedAt.slice(0, 10),
+  loan.firstPeriod,
+  loan.amount.currencyCode,
+  loanMoney(loan.amount),
+  loan.instalmentCount,
+  loanMoney(loan.instalment),
+  loanMoney(loan.repaid),
+  loanMoney(loan.remaining),
+  codeLabel(t, 'loanStatus', loanStatus(loan)),
+  loan.state === 'cancelled' ? (loan.cancelReason ?? loan.note) : loan.note,
+];
+
+/** Sheet 2: every instalment Payroll took, month by month, from finalized pay runs. */
+const repaymentSheet = (t: Translate, workforce: Workforce, loans: readonly LoanView[]): Sheet => ({
+  name: sheetTitle(t, 'loanRepayments'),
+  heading: [sheetTitle(t, 'loanRepayments'), t('admin.reports.heading.repaymentsNote')],
+  columns: [
+    ...personColumns(t),
+    { header: t('admin.reports.column.kind'), width: 16 },
+    { header: t('admin.reports.column.recordedOn'), kind: 'date' },
+    { header: t('admin.reports.column.month'), width: 10 },
+    { header: t('admin.reports.column.currency'), width: 9 },
+    moneyColumn(t('admin.reports.column.repaid')),
+  ],
+  rows: loans.flatMap((loan) =>
+    loan.repayments.map((repayment): CellValue[] => [
+      ...personCells(workforce.byEmployment.get(loan.employmentId), loan.employmentId),
+      codeLabel(t, 'loanKind', loan.kind),
+      loan.recordedAt.slice(0, 10),
+      repayment.period,
+      repayment.amount.currencyCode,
+      loanMoney(repayment.amount),
+    ]),
+  ),
+});
+
+/**
+ * Every loan and advance: open, fully repaid and cancelled, with what was repaid each month on a
+ * second sheet (owner, 17 Dec 2026). The report's id stays `loans-outstanding` for saved links.
+ */
 export const loansOutstanding = async (request: ReportRequest): Promise<Sheet[]> => {
   const { t } = request;
   const [workforce, loans] = await Promise.all([
     workforceFor(request, request.from),
     allPages<LoanView>('/loans', { size: 50 }),
   ]);
-  const open = (loans?.items ?? []).filter(
-    (loan) => stillOwed(loan) && employmentInScope(workforce, loan.employmentId),
+  const inScope = (loans?.items ?? []).filter((loan) =>
+    employmentInScope(workforce, loan.employmentId),
   );
   return [
     {
@@ -328,28 +388,9 @@ export const loansOutstanding = async (request: ReportRequest): Promise<Sheet[]>
           ...(loans?.cut === true ? [t('admin.reports.heading.cut')] : []),
         ],
       }),
-      columns: [
-        ...personColumns(t),
-        { header: t('admin.reports.column.kind'), width: 16 },
-        { header: t('admin.reports.column.currency'), width: 9 },
-        moneyColumn(t('admin.reports.column.amount')),
-        { header: t('admin.reports.column.instalments'), kind: 'integer' },
-        moneyColumn(t('admin.reports.column.instalment')),
-        { header: t('admin.reports.column.firstMonth'), width: 10 },
-        moneyColumn(t('admin.reports.column.repaid')),
-        moneyColumn(t('admin.reports.column.remaining')),
-      ],
-      rows: open.map((loan): CellValue[] => [
-        ...personCells(workforce.byEmployment.get(loan.employmentId), loan.employmentId),
-        codeLabel(t, 'loanKind', loan.kind),
-        loan.amount.currencyCode,
-        loanMoney(loan.amount),
-        loan.instalmentCount,
-        loanMoney(loan.instalment),
-        loan.firstPeriod,
-        loanMoney(loan.repaid),
-        loanMoney(loan.remaining),
-      ]),
+      columns: loanColumns(t),
+      rows: inScope.map((loan) => loanRow(t, workforce, loan)),
     },
+    repaymentSheet(t, workforce, inScope),
   ];
 };

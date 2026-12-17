@@ -2068,8 +2068,8 @@
           "lead": "Service, Social Security category and the end-of-service pay owed on a date, per person."
         },
         "loans-outstanding": {
-          "title": "Loans outstanding",
-          "lead": "Loans and salary advances still being repaid: amount, instalment, repaid and remaining."
+          "title": "Loans and advances",
+          "lead": "Every loan and salary advance, open, repaid or cancelled: amount, instalment, repaid, remaining and status, with each month's repayment."
         },
         "birthdays": {
           "title": "Birthdays and work anniversaries",
@@ -2136,7 +2136,8 @@
         "registerNote": "Recurring pay in force on the date, approved items only. Fixed pay is every item paid for work (not expenses, overtime or end-of-service pay).",
         "leaveLiabilityNote": "An estimate: earned annual leave not taken yet, priced as Payroll pays it on leaving (Labour Law Art. 63): fixed pay ÷ 30 for each day.",
         "endOfServiceNote": "An estimate as if each job ended on this date. Only people outside Social Security are owed end-of-service pay (Labour Law Art. 32): one month of fixed pay for each year. Check it with your accountant.",
-        "loansNote": "Loans and advances not fully repaid. What is repaid comes from finalized pay runs."
+        "loansNote": "All loans and advances, including fully repaid and cancelled ones. What is repaid comes from finalized pay runs.",
+        "repaymentsNote": "Each instalment payroll took, by pay month. Only finalized pay runs that were not reversed count."
       },
       "sheet": {
         "employees": "Employees",
@@ -2178,7 +2179,8 @@
         "endOfService": "End of service",
         "loans": "Loans",
         "birthdays": "Birthdays",
-        "assets": "Assets"
+        "assets": "Assets",
+        "loanRepayments": "Repayments"
       },
       "column": {
         "number": "Employee number",
@@ -2537,6 +2539,12 @@
         "loanKind": {
           "loan": "Loan",
           "advance": "Salary advance"
+        },
+        "loanStatus": {
+          "repaying": "Being repaid",
+          "repaid": "Fully repaid",
+          "cancelled": "Cancelled",
+          "unknown": "Could not be read"
         }
       },
       "cell": {
