@@ -34,6 +34,7 @@ import { CorrelationMiddleware } from './observability/correlation.middleware.js
 import { AuthenticatedTenantGuard } from './tenancy/authenticated-tenant.guard.js';
 import { EntitlementGuard } from './licensing/entitlement.guard.js';
 import { LicensingModule } from './licensing/licensing.module.js';
+import { CloudSetupModule } from './cloud-setup/cloud-setup.module.js';
 import { TenantMiddleware } from './tenancy/tenant.middleware.js';
 import { loggingOptions } from './observability/logging.js';
 
@@ -49,6 +50,7 @@ import { loggingOptions } from './observability/logging.js';
     LoggerModule.forRoot(loggingOptions(loadProcessEnvironment())),
     DatabaseModule,
     LicensingModule,
+    CloudSetupModule,
     IdentityModule,
     OrganizationModule,
     PeopleModule,
