@@ -66,6 +66,8 @@ describe('what the payroll screens are allowed to ask for', () => {
       '/runs/${id}/payment-instructions?${PAGE}',
       // What to review before approving (independent audit 9 Dec, finding 11).
       '/runs/${id}/review',
+      // Who has ticked each employee as checked (owner test 17 Dec).
+      '/runs/${id}/checks',
       '/results/${payrollResultId}/payslip',
       '/results/${payrollResultId}/document',
     ]);
@@ -192,8 +194,8 @@ describe('reading one run', () => {
 
     await loadRunDetail(aRun());
 
-    expect(seen).toHaveLength(8);
-    expect(new Set(seen).size).toBe(8);
+    expect(seen).toHaveLength(9);
+    expect(new Set(seen).size).toBe(9);
   });
 });
 
