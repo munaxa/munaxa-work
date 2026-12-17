@@ -330,6 +330,7 @@ export const anEmptyWorkspace = (): PayrollWorkspace => ({
 
 export const aRunDetail = (): RunForDisplay => ({
   run: aRun(),
+  checks: [],
   results: listing([aResult(), anotherResult()], 1398),
   exceptions: [anException()],
   adjustments: [anAdjustment()],

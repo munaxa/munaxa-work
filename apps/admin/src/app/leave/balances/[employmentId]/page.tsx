@@ -248,7 +248,12 @@ const loadAll = async (employmentId: string, leaveTypeId: string | undefined) =>
           `/leave/balances?employmentId=${encodeURIComponent(employmentId)}&page=1&size=50`,
         ),
   ]);
-  return { standing, advances, personal, everyBalance };
+  return {
+    standing,
+    advances: advances?.items ?? [],
+    personal: personal?.items ?? [],
+    balances: everyBalance?.items ?? standing.balances?.items ?? [],
+  };
 };
 
 const LeaveStandingPage = async ({ params, searchParams }: PageProps): Promise<ReactNode> => {
@@ -263,7 +268,7 @@ const LeaveStandingPage = async ({ params, searchParams }: PageProps): Promise<R
     `/leave/balances/${encodeURIComponent(employmentId)}`,
     searchParams,
   );
-  const { standing, advances, personal, everyBalance } = await loadAll(employmentId, leaveTypeId);
+  const { standing, advances, personal, balances } = await loadAll(employmentId, leaveTypeId);
   const names = namesOf(standing.types, language);
   const actors = await adjustersOf(standing, language);
 
@@ -289,9 +294,9 @@ const LeaveStandingPage = async ({ params, searchParams }: PageProps): Promise<R
             employmentId={employmentId}
             leaveTypeId={leaveTypeId}
             context={context}
-            advances={advances?.items ?? []}
-            personal={personal?.items ?? []}
-            balances={everyBalance?.items ?? standing.balances?.items ?? []}
+            advances={advances}
+            personal={personal}
+            balances={balances}
             names={names}
             actors={actors}
           />
