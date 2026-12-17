@@ -11,7 +11,6 @@ import type {
   ReadAccountingOutput,
   ReadPaymentInstructions,
 } from '../application/output-queries.js';
-import type { ListResultChecks, MarkResultChecked } from '../application/result-check.use-case.js';
 
 import { PayrollDispatcher } from './payroll-dispatcher.js';
 import { paged } from './search-filters.js';
