@@ -1727,7 +1727,18 @@
       "deleted": "محذوف",
       "deletedTypes": "الأنواع المحذوفة",
       "bringBack": "استعادة",
-      "deleteTitle": "حذف نوع المطالبة هذا؟"
+      "deleteTitle": "حذف نوع المطالبة هذا؟",
+      "decide": "اعتماد أو رفض",
+      "column": {
+        "employee": "الموظف",
+        "type": "نوع المطالبة",
+        "date": "التاريخ",
+        "claimed": "المبلغ أو الوقت",
+        "status": "الحالة",
+        "steps": "الموافقات",
+        "document": "المستند",
+        "decision": "القرار"
+      }
     },
     "hire": {
       "title": "موظف جديد",

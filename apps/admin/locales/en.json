@@ -1714,7 +1714,18 @@
       "deleted": "Deleted",
       "deletedTypes": "Deleted types",
       "bringBack": "Bring back",
-      "deleteTitle": "Delete this claim type?"
+      "deleteTitle": "Delete this claim type?",
+      "decide": "Approve or reject",
+      "column": {
+        "employee": "Employee",
+        "type": "Claim type",
+        "date": "Date",
+        "claimed": "Amount or time",
+        "status": "Status",
+        "steps": "Approvals",
+        "document": "Document",
+        "decision": "Decision"
+      }
     },
     "hire": {
       "title": "New employee",
