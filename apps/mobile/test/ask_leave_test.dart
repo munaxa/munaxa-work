@@ -161,8 +161,9 @@ void main() {
     expect(find.text('Brought over from last year'), findsOneWidget);
     expect(find.text('4 days'), findsOneWidget); // carried in: 1,920 minutes
     expect(find.text('Given this year'), findsOneWidget);
-    expect(find.text('Changed by HR'), findsOneWidget);
-    expect(find.text('+1 day'), findsOneWidget);
+    // HR's +1 day counts in what was given (14 + 1), not as a line of its own (owner, 17 Dec 2026).
+    expect(find.text('15 days'), findsWidgets);
+    expect(find.text('Changed by HR'), findsNothing);
     expect(find.text('Taken'), findsWidgets);
     expect(find.text('5 days'), findsNWidgets(2)); // taken, and waiting: 2,400 minutes each
     // The fake's one request waits (r-1, Annual leave, 2,400 minutes).

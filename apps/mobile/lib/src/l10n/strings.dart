@@ -358,7 +358,6 @@ class S {
   String get balanceLeft => _t('Left', 'المتبقي');
   String get balanceCarriedIn => _t('Brought over from last year', 'المُرحّل من السنة الماضية');
   String get balanceGiven => _t('Given this year', 'الممنوح هذه السنة');
-  String get balanceAdjusted => _t('Changed by HR', 'تعديل من الموارد البشرية');
   String get balanceExpired => _t('Lapsed unused', 'انتهى دون استخدام');
   String get balanceDetails => _t('Details', 'التفاصيل');
   String get noBalances => _t('No leave balance yet.', 'لا يوجد رصيد إجازات بعد.');

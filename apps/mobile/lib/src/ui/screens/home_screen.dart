@@ -755,8 +755,13 @@ class _TimeCard extends StatelessWidget {
       label = access == LocationAccess.granted ? s.findingPlace : s.locationNotShown;
     } else {
       final accuracy = at.accuracyMetres;
-      final where = place == null ? s.yourLocation : s.nearPlace(place!);
-      label = accuracy == null ? where : '$where · ${s.withinMetres(accuracy)}';
+      // Only how close when no place name is known: the dot already says where (owner, 17 Dec 2026).
+      final near = place;
+      if (near == null) {
+        label = accuracy == null ? s.yourLocation : s.withinMetres(accuracy);
+      } else {
+        label = accuracy == null ? s.nearPlace(near) : '${s.nearPlace(near)} · ${s.withinMetres(accuracy)}';
+      }
     }
     return Semantics(
         liveRegion: true,

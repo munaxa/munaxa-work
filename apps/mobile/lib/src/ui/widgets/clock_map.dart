@@ -177,21 +177,10 @@ class _LiveClockMapState extends State<LiveClockMap> {
         fit: StackFit.expand,
         children: [
           Image.memory(picture, fit: BoxFit.cover, gaplessPlayback: true, excludeFromSemantics: true),
-          // The live map's credit button is not in the picture; the map data's credit stays.
-          PositionedDirectional(
-            start: 6,
-            bottom: 26,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: const Color(0xD9FFFFFF),
-                borderRadius: BorderRadius.circular(4),
-              ),
-              child: const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-                child: Text('© OpenStreetMap', style: TextStyle(fontSize: 10, color: Color(0xFF3A3A3C))),
-              ),
-            ),
-          ),
+          // The phone's dot over the picture: the picture is taken with the map centred on it, and
+          // the map's own snapshot leaves the dot out (owner test, 17 Dec 2026: the dot showed for a
+          // second, then went). The snapshot already carries the map data's credit, so no second one.
+          if (widget.at != null) const Center(child: LocationDot()),
         ],
       );
     }
@@ -219,6 +208,39 @@ class _LiveClockMapState extends State<LiveClockMap> {
       onMapIdle: _settled,
     );
   }
+}
+
+/// The phone's position: a soft halo with a brand dot ringed in white, as on the live map.
+class LocationDot extends StatelessWidget {
+  const LocationDot({super.key});
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: SizedBox(
+      key: const Key('location-dot'),
+      width: 52,
+      height: 52,
+      child: CustomPaint(painter: _DotPainter(Palette.brand)),
+    ),
+  );
+}
+
+class _DotPainter extends CustomPainter {
+  const _DotPainter(this.brand);
+
+  final Color brand;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final centre = size.center(Offset.zero);
+    canvas
+      ..drawCircle(centre, 26, Paint()..color = brand.withValues(alpha: 0.16))
+      ..drawCircle(centre, 11, Paint()..color = Colors.white)
+      ..drawCircle(centre, 8, Paint()..color = brand);
+  }
+
+  @override
+  bool shouldRepaint(covariant _DotPainter old) => old.brand != brand;
 }
 
 /// Of the place features the map drew, the name of the one nearest [at], in [language] when the
