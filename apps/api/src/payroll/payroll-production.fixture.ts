@@ -17,6 +17,7 @@ import {
   PayrollDecisionController,
   PayrollDispatcher,
   PayrollResultController,
+  PayrollResultCheckController,
   PayrollRunDeductionsController,
   PayslipDocumentController,
   MyPayslipDocumentController,
@@ -150,6 +151,7 @@ const nestOver = async (wired: Wired): Promise<INestApplication> => {
     controllers: [
       PayrollConfigurationController,
       PayrollResultController,
+      PayrollResultCheckController,
       PayrollBankAccountController,
       PayrollProvidentFundController,
       PayrollRunDeductionsController,

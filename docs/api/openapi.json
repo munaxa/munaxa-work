@@ -8870,7 +8870,7 @@
     },
     "/api/v1/payroll/results/{payrollResultId}/check": {
       "put": {
-        "operationId": "PayrollResultController_check_v1",
+        "operationId": "PayrollResultCheckController_check_v1",
         "parameters": [
           {
             "name": "payrollResultId",
@@ -9081,7 +9081,7 @@
     },
     "/api/v1/payroll/runs/{payrollRunId}/checks": {
       "get": {
-        "operationId": "PayrollResultController_checks_v1",
+        "operationId": "PayrollResultCheckController_checks_v1",
         "parameters": [
           { "name": "payrollRunId", "required": true, "in": "path", "schema": { "type": "string" } }
         ],

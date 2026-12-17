@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import { ADMIN, APPROVER, calculated, configured } from './payroll-scenarios.js';
 import { ask, attempt, harnessFor, send } from './payroll-test-harness.js';
-import type { PayrollResultCheckView, PayrollResultView } from '../contracts/views.js';
+import type { PayrollResultView } from '../contracts/views.js';
+import type { PayrollResultCheckView } from '../contracts/result-check-view.js';
 
 /**
  * HR's "checked" tick on a pay run's employees (owner, 17 Dec 2026): saved per result, seen by

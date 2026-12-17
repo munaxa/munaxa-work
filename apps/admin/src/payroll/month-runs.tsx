@@ -124,6 +124,76 @@ const NextStep = ({
   return <span className="text-sm text-muted-foreground">{t('admin.monthRuns.nothingYet')}</span>;
 };
 
+/** One month: its dates, where it stands, its runs and what to do next. */
+const MonthRow = ({
+  t,
+  language,
+  month,
+  profile,
+}: {
+  readonly t: Translate;
+  readonly language: Language;
+  readonly month: MonthRuns;
+  readonly profile: SessionProfile | undefined;
+}): ReactNode => {
+  const latest = month.runs[0];
+  return (
+    <Row>
+      <Cell>
+        <span className="font-semibold">{monthName(month.period, language)}</span>
+      </Cell>
+      <Cell>
+        <span className="whitespace-nowrap">
+          <bdi>{day(month.period.periodStart)}</bdi> – <bdi>{day(month.period.periodEnd)}</bdi>
+        </span>
+      </Cell>
+      <Cell>
+        {latest === undefined ? (
+          <span className="text-sm text-muted-foreground">
+            {t('admin.monthRuns.notCalculated')}
+          </span>
+        ) : (
+          <Term t={t} group="status" value={latest.status} tone={RUN_TONE[latest.status]} />
+        )}
+      </Cell>
+      <Cell>
+        <RunList t={t} language={language} runs={month.runs} />
+      </Cell>
+      <Cell numeric>{latest === undefined ? '—' : count(latest.resultCount)}</Cell>
+      <Cell>
+        <NextStep t={t} language={language} month={month} profile={profile} />
+      </Cell>
+    </Row>
+  );
+};
+
+/** The month's runs, newest first, each with its status beside it after the first. */
+const RunList = ({
+  t,
+  language,
+  runs,
+}: {
+  readonly t: Translate;
+  readonly language: Language;
+  readonly runs: readonly PayrollRunView[];
+}): ReactNode =>
+  runs.length === 0 ? (
+    <span className="text-sm text-muted-foreground">—</span>
+  ) : (
+    <ul className="flex flex-col gap-1 text-sm">
+      {runs.map((run, index) => (
+        <li key={run.payrollRunId}>
+          <RunName t={t} language={language} run={run} />
+          {index === 0 ? null : (
+            <span className="ms-2 text-xs text-muted-foreground">
+              {t(`payroll.status.${run.status}`)}
+            </span>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+
 export const MonthRunsSection = ({
   t,
   language,
@@ -155,53 +225,15 @@ export const MonthRunsSection = ({
         ]}
         numeric={[4]}
       >
-        {months.map((month) => {
-          const latest = month.runs[0];
-          return (
-            <Row key={month.period.payrollPeriodId}>
-              <Cell>
-                <span className="font-semibold">{monthName(month.period, language)}</span>
-              </Cell>
-              <Cell>
-                <span className="whitespace-nowrap">
-                  <bdi>{day(month.period.periodStart)}</bdi> –{' '}
-                  <bdi>{day(month.period.periodEnd)}</bdi>
-                </span>
-              </Cell>
-              <Cell>
-                {latest === undefined ? (
-                  <span className="text-sm text-muted-foreground">
-                    {t('admin.monthRuns.notCalculated')}
-                  </span>
-                ) : (
-                  <Term t={t} group="status" value={latest.status} tone={RUN_TONE[latest.status]} />
-                )}
-              </Cell>
-              <Cell>
-                {month.runs.length === 0 ? (
-                  <span className="text-sm text-muted-foreground">—</span>
-                ) : (
-                  <ul className="flex flex-col gap-1 text-sm">
-                    {month.runs.map((run) => (
-                      <li key={run.payrollRunId}>
-                        <RunName t={t} language={language} run={run} />
-                        {run === latest ? null : (
-                          <span className="ms-2 text-xs text-muted-foreground">
-                            {t(`payroll.status.${run.status}`)}
-                          </span>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </Cell>
-              <Cell numeric>{latest === undefined ? '—' : count(latest.resultCount)}</Cell>
-              <Cell>
-                <NextStep t={t} language={language} month={month} profile={profile} />
-              </Cell>
-            </Row>
-          );
-        })}
+        {months.map((month) => (
+          <MonthRow
+            key={month.period.payrollPeriodId}
+            t={t}
+            language={language}
+            month={month}
+            profile={profile}
+          />
+        ))}
       </Rows>
     </PayrollSection>
   );

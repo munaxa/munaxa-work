@@ -14,6 +14,7 @@ import {
   PayrollDispatcher,
   PayrollPermissions,
   PayrollResultController,
+  PayrollResultCheckController,
   PayrollRunDeductionsController,
   PayslipDocumentController,
   MyPayslipDocumentController,
@@ -152,6 +153,7 @@ export const applicationWith = async (
     controllers: [
       PayrollConfigurationController,
       PayrollResultController,
+      PayrollResultCheckController,
       PayrollRunDeductionsController,
       PayslipDocumentController,
       MyPayslipDocumentController,

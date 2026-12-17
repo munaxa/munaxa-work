@@ -172,6 +172,32 @@ const Figure = ({
   </div>
 );
 
+type Totals = ReturnType<typeof totalsOf>;
+
+/** Gross, deductions and net, or a dash each where the run's money could not be added up. */
+const MoneyFigures = ({ t, totals }: PayrollProps & { readonly totals: Totals }): ReactNode =>
+  totals === undefined ? (
+    <>
+      <Figure label={t('payroll.label.gross')} value="—" />
+      <Figure label={t('payroll.label.totalDeductions')} value="—" />
+      <Figure label={t('admin.payrollRunPage.netToBank')} value="—" />
+    </>
+  ) : (
+    <>
+      <Figure label={t('payroll.label.gross')} value={totals.gross} unit={totals.currency} />
+      <Figure
+        label={t('payroll.label.totalDeductions')}
+        value={totals.deductions}
+        unit={totals.currency}
+      />
+      <Figure
+        label={t('admin.payrollRunPage.netToBank')}
+        value={totals.net}
+        unit={totals.currency}
+      />
+    </>
+  );
+
 /** Where the run is, its buttons, and its money. */
 export const RunTop = ({
   t,
@@ -184,40 +210,23 @@ export const RunTop = ({
   readonly run: PayrollRunView;
   readonly results: Listing<PayrollResultView> | undefined;
   readonly actions: ReactNode;
-}): ReactNode => {
-  const totals = totalsOf(results);
-  return (
-    <section className="work-panel flex flex-col gap-5 rounded-2xl border border-border bg-card p-5">
-      <div className="flex flex-wrap items-center gap-3">
-        <h2 className="text-base font-semibold">{t('admin.payrollRunPage.whereItIs')}</h2>
-        <Badge tone={RUN_TONE[run.status] ?? 'muted'}>{t(`payroll.status.${run.status}`)}</Badge>
-      </div>
-      <StepLine t={t} language={language} run={run} />
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Figure
-          label={t('admin.payrollRunPage.peoplePaid')}
-          value={`${count(run.resultCount)} / ${count(run.populationSize)}`}
-        />
-        <Figure
-          label={t('payroll.label.gross')}
-          value={totals?.gross ?? '—'}
-          unit={totals?.currency}
-        />
-        <Figure
-          label={t('payroll.label.totalDeductions')}
-          value={totals?.deductions ?? '—'}
-          unit={totals?.currency}
-        />
-        <Figure
-          label={t('admin.payrollRunPage.netToBank')}
-          value={totals?.net ?? '—'}
-          unit={totals?.currency}
-        />
-      </div>
-      {actions}
-    </section>
-  );
-};
+}): ReactNode => (
+  <section className="work-panel flex flex-col gap-5 rounded-2xl border border-border bg-card p-5">
+    <div className="flex flex-wrap items-center gap-3">
+      <h2 className="text-base font-semibold">{t('admin.payrollRunPage.whereItIs')}</h2>
+      <Badge tone={RUN_TONE[run.status] ?? 'muted'}>{t(`payroll.status.${run.status}`)}</Badge>
+    </div>
+    <StepLine t={t} language={language} run={run} />
+    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <Figure
+        label={t('admin.payrollRunPage.peoplePaid')}
+        value={`${count(run.resultCount)} / ${count(run.populationSize)}`}
+      />
+      <MoneyFigures t={t} totals={totalsOf(results)} />
+    </div>
+    {actions}
+  </section>
+);
 
 /** The side menu beside the run's parts, each with its count where one is known. */
 export const RunMenu = ({

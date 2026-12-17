@@ -20,6 +20,7 @@ import {
   PayrollDecisionController,
   PayrollDispatcher,
   PayrollResultController,
+  PayrollResultCheckController,
   PayrollRunDeductionsController,
   PayslipDocumentController,
   MyPayslipDocumentController,
@@ -246,6 +247,7 @@ const nestFor = async (
     controllers: [
       PayrollConfigurationController,
       PayrollResultController,
+      PayrollResultCheckController,
       PayrollRunDeductionsController,
       PayslipDocumentController,
       MyPayslipDocumentController,

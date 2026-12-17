@@ -6,7 +6,7 @@ import {
   type QueryHandler,
 } from '@work/kernel';
 
-import type { PayrollResultCheckView } from '../contracts/views.js';
+import type { PayrollResultCheckView } from '../contracts/result-check-view.js';
 import { currentActor, notFound } from './payroll-context.js';
 import { PayrollPermissions } from './payroll-permissions.js';
 import type { PayrollDependencies } from './payroll-dependencies.js';
