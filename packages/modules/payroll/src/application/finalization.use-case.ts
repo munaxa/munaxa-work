@@ -150,7 +150,19 @@ const load = async (
     offset: 0,
   });
 
-  return { run, period, group, results: page.items };
+  // A result is read without its lines (result-rows.ts), but the journal is built from the
+  // deductions: without them the Social Security and income tax credits are missing and every run
+  // that withholds anything is refused as unbalanced. One query for the whole run.
+  const deductions = await dependencies.stores.deductions.forResults(
+    transaction,
+    page.items.map((result) => result.payrollResultId),
+  );
+  const results = page.items.map((result) => ({
+    ...result,
+    deductions: deductions.get(result.payrollResultId) ?? [],
+  }));
+
+  return { run, period, group, results };
 };
 
 /** Bounded, and generous: a run larger than this finalizes in pages a later phase can add. */

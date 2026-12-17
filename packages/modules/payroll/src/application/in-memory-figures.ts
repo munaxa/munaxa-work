@@ -61,7 +61,15 @@ const resultStores = (tables: Tables): Pick<PayrollStores, 'results'> => {
           );
 
           if (duplicate) throw new ConstraintViolation('23505');
-          results.set(result.payrollResultId, { ...result, finalized: false });
+          // Held as PostgreSQL returns it (result-rows.ts): the figures without their lines, which
+          // are kept and read by the earning and deduction stores. A use case that needs the lines
+          // must read them there, in memory as in production.
+          results.set(result.payrollResultId, {
+            ...result,
+            earnings: [],
+            deductions: [],
+            finalized: false,
+          });
         }
         return Promise.resolve();
       },

@@ -9,6 +9,7 @@ import { apiSend, type WriteOutcome } from '../shell/api-write';
 import { backOf, bilingual, text } from '../shell/form-data';
 import { finish } from '../shell/form-result';
 import { leaveCode } from './codes';
+import { ruleStartFor } from './rule-start';
 import { stepsFrom } from './step-values';
 import { DOCUMENT_RULES, documentLimitMinutes, unitOf } from './type-values';
 import { missingUsualTypes } from './usual-leave-types';
@@ -20,11 +21,9 @@ import { missingUsualTypes } from './usual-leave-types';
  * Before this, a type took three forms: the type, its rule, then "Apply to the whole company".
  * Now HR names it and chooses days or hours, whether a document is needed and who approves, in
  * order; this makes the type, its rule, publishes both and applies the rule to the whole company
- * from today, each as the signed-in person, so Leave still decides every step. If a step is
+ * from 1 January this year (rule-start.ts), each as the signed-in person, so Leave still decides every step. If a step is
  * refused the ones before stay, and the setup page shows what is left to do.
  */
-
-const today = (): string => new Date().toISOString().slice(0, 10);
 
 type Step = () => Promise<WriteOutcome>;
 
@@ -69,7 +68,7 @@ const ruleOf = (spec: TypeSpec, leaveTypeId: string): Record<string, unknown> =>
   leaveTypeId,
   code: `${spec.code}-rule`.slice(0, 64),
   name: spec.name,
-  effectiveFrom: today(),
+  effectiveFrom: ruleStartFor(),
   approvalSteps: spec.steps,
   limits: {
     halfDayPermitted: spec.unit === 'days',
@@ -81,7 +80,7 @@ const ruleOf = (spec: TypeSpec, leaveTypeId: string): Record<string, unknown> =>
   },
 });
 
-/** The type, its rule, both published, and the rule applied to the whole company from today. */
+/** The type, its rule, both published, and the rule applied to the whole company this year. */
 const makeType = async (spec: TypeSpec): Promise<WriteOutcome> => {
   let leaveTypeId: string | undefined;
   let leavePolicyId: string | undefined;
@@ -109,7 +108,7 @@ const makeType = async (spec: TypeSpec): Promise<WriteOutcome> => {
     () =>
       apiSend('POST', `/leave/policies/${leavePolicyId ?? ''}/assignments`, {
         scope: 'tenant',
-        effectiveFrom: today(),
+        effectiveFrom: ruleStartFor(),
       }),
   ]);
 };
