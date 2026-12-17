@@ -9,6 +9,23 @@ import {
 import type { Environment } from '@work/config';
 import type { Pool } from 'pg';
 
+import {
+  ATTEMPTS,
+  type CloudSetupReport,
+  type CloudSetupRequest,
+  type IdentityAnswer,
+  ORGANISATION_REFUSALS,
+  OWNER_REFUSALS,
+  type Owner,
+  type Step,
+  checkedRequest,
+  companyOf,
+  isRequest,
+  ownerOf,
+  refusalOf,
+} from './cloud-setup.request.js';
+
+export type { CloudSetupReport, CloudSetupRequest } from './cloud-setup.request.js';
 import { ENVIRONMENT } from '../configuration/environment.provider.js';
 import { DATABASE_POOL } from '../persistence/database.module.js';
 
@@ -33,132 +50,10 @@ import { DATABASE_POOL } from '../persistence/database.module.js';
  * ever sent to Control. Off unless WORK_CLOUD_SETUP=enabled. No address or secret is logged.
  */
 
-export interface CloudSetupRequest {
-  readonly id: string;
-  readonly tenant: { readonly slug: string; readonly name: string };
-  readonly organisation: string;
-  /** Control's signed approval to serve the customer's existing organisation (ADR-0011). */
-  readonly approval?: string;
-  readonly administrator: {
-    readonly email: string | null;
-    readonly firstName: string | null;
-    readonly lastName: string | null;
-  };
-}
-
-/** What Identity's invitation came to, in the words Control's report takes. */
-type Invitation = 'invited' | 'recently' | 'exists' | 'unavailable';
-
-export type CloudSetupReport =
-  | { readonly outcome: 'done'; readonly tenantId: string; readonly invitation: Invitation }
-  | { readonly outcome: 'failed'; readonly reason: string };
-
 /** Injected in tests; `globalThis.fetch` otherwise. */
 export const CLOUD_SETUP_FETCH = Symbol('CLOUD_SETUP_FETCH');
-
 const TICK_MS = 30_000;
 const TIMEOUT_MS = 8_000;
-const ORGANISATION = /^[a-z0-9][a-z0-9-]{1,62}[a-z0-9]$/;
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-/** An Identity answer that kept failing this many passes is reported instead of tried again. */
-const ATTEMPTS = 5;
-
-const INVITATIONS: Readonly<Record<string, Invitation>> = {
-  sent: 'invited',
-  'already-sent': 'recently',
-  'not-needed': 'exists',
-  'not-sent': 'unavailable',
-};
-
-interface Owner {
-  readonly organisationId: string;
-  readonly accountId: string;
-  readonly invitation: Invitation;
-}
-
-interface IdentityAnswer {
-  readonly status: number;
-  readonly error: string | undefined;
-  readonly body: Record<string, unknown>;
-}
-
-/** Identity's refusals of a new organisation, as the codes Control shows the operator. */
-const ORGANISATION_REFUSALS: Readonly<Record<string, string | null>> = {
-  organisation_taken: 'ORGANISATION_TAKEN',
-  organisation_reserved: 'ORGANISATION_RESERVED',
-  approval_refused: 'APPROVAL_REFUSED',
-  too_many_organisations: null,
-};
-
-/** Identity's refusals of the first administrator. */
-const OWNER_REFUSALS: Readonly<Record<string, string | null>> = {
-  administrator_exists: 'ADMINISTRATOR_EXISTS',
-  owner_disabled: 'OWNER_DISABLED',
-  invalid_email: 'INVALID_REQUEST',
-};
-
-/**
- * The code to report for an answer that was not a success, or `null` to try again: an outage, a
- * busy or failing Identity, or a refusal that says to wait.
- */
-const refusalOf = (
-  answer: IdentityAnswer | null,
-  known: Readonly<Record<string, string | null>>,
-): string | null => {
-  if (answer === null || answer.status >= 500 || answer.status === 429) return null;
-  const code = answer.error === undefined ? undefined : known[answer.error];
-  return code === undefined ? 'IDENTITY_REFUSED' : code;
-};
-
-const isId = (value: unknown): value is string =>
-  typeof value === 'string' && value.length > 0 && value.length <= 255;
-
-const ownerOf = (body: Record<string, unknown>): Owner | undefined => {
-  const invitation = typeof body.invitation === 'string' ? INVITATIONS[body.invitation] : undefined;
-  if (!isId(body.organisationId) || !isId(body.accountId) || invitation === undefined) {
-    return undefined;
-  }
-  return { organisationId: body.organisationId, accountId: body.accountId, invitation };
-};
-
-/** The request's values, checked, or `undefined` for one this deployment must never act on. */
-const fullName = (administrator: CloudSetupRequest['administrator']): string | undefined => {
-  const name = [administrator.firstName, administrator.lastName]
-    .map((part) => part?.trim() ?? '')
-    .filter((part) => part.length > 0)
-    .join(' ');
-  return name.length > 0 && name.length <= 200 ? name : undefined;
-};
-
-/** The request's values, checked, or `undefined` for one this deployment must never act on. */
-const checkedRequest = (
-  request: CloudSetupRequest,
-): { organisation: string; email: string; name: string; ownerName?: string } | undefined => {
-  const organisation = request.organisation;
-  const email = request.administrator.email?.trim() ?? '';
-  const name = request.tenant.name.trim();
-  const organisationOk = ORGANISATION.test(organisation) && !organisation.startsWith('munaxa');
-  const emailOk = EMAIL.test(email) && email.length <= 254;
-  const nameOk = name.length > 0 && name.length <= 200;
-  if (!organisationOk || !emailOk || !nameOk) return undefined;
-  const ownerName = fullName(request.administrator);
-  return ownerName === undefined
-    ? { organisation, email, name }
-    : { organisation, email, name, ownerName };
-};
-
-/** What the database answered, as the step's value or the code to report. */
-const companyOf = (
-  row: { tenant_id: string | null; outcome: string } | undefined,
-): Step<string> => {
-  const made = row?.outcome === 'created' || row?.outcome === 'exists';
-  if (made && typeof row?.tenant_id === 'string') return { ok: true, value: row.tenant_id };
-  return { ok: false, reason: row?.outcome === 'taken' ? 'COMPANY_TAKEN' : 'INVALID_REQUEST' };
-};
-
-type Step<T> =
-  { readonly ok: true; readonly value: T } | { readonly ok: false; readonly reason: string | null };
 
 @Injectable()
 export class CloudSetupWorker implements OnModuleInit, OnModuleDestroy {
@@ -394,16 +289,3 @@ export class CloudSetupWorker implements OnModuleInit, OnModuleDestroy {
     }
   }
 }
-
-const isRequest = (value: unknown): value is CloudSetupRequest => {
-  const v = value as Partial<CloudSetupRequest> | null;
-  return (
-    typeof v?.id === 'string' &&
-    UUID.test(v.id) &&
-    typeof v.tenant?.slug === 'string' &&
-    typeof v.tenant.name === 'string' &&
-    typeof v.organisation === 'string' &&
-    typeof v.administrator === 'object' &&
-    v.administrator !== null
-  );
-};
