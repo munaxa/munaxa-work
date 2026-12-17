@@ -2636,8 +2636,8 @@
         "jo-overtime-150": "Overtime (rest day or holiday)",
         "jo-leave-payout": "Unused leave paid",
         "jo-end-of-service": "End of service pay",
-        "loan": "Loan instalment",
-        "salary-advance": "Salary advance instalment",
+        "loan": "Other deductions (Loan)",
+        "salary-advance": "Other deductions (Salary advance)",
         "provident-fund": "Provident fund"
       },
       "back": "Back to the payroll result"

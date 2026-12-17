@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { uuidV7 } from '@work/kernel';
 
-import type { DeductionLineView, PayrollResultView } from '../contracts/views.js';
+import type { DeductionLineView, PayrollResultView, PayslipView } from '../contracts/views.js';
 import type { CountryRulePort } from '../domain/country-rule.js';
 import { sourceAnswered } from './cross-module-ports.js';
 import type { LoanSourcePort, LoanTerms } from './loan-source-port.js';
@@ -179,6 +179,38 @@ describe('payroll deducts a recorded loan', () => {
       }),
     );
     expect(repaid.repayments.map((one) => one.amountMinor)).toEqual(['200000', '100000']);
+  });
+
+  it('shows a finalized instalment on the payslip and takes it off net pay (owner, 17 Dec 2026)', async () => {
+    let terms: readonly LoanTerms[] = [];
+    const configuration = await configured({ loans: loansOf(() => terms) });
+    terms = [termsOf(configuration.employmentId, { kind: 'advance' })];
+
+    const run = await calculated(configuration);
+    expect((await finalize(configuration, run.payrollRunId)).ok).toBe(true);
+
+    const { harness } = configuration;
+    const results = await harness.as(ADMIN, () =>
+      ask<{ items: readonly PayrollResultView[] }>(harness, {
+        queryName: 'payroll.results',
+        payrollRunId: run.payrollRunId,
+      }),
+    );
+    const payslip = await harness.as(ADMIN, () =>
+      ask<PayslipView>(harness, {
+        queryName: 'payroll.payslip',
+        payrollResultId: results.items[0]?.payrollResultId,
+      }),
+    );
+    const line = payslip.deductions.find((one) => one.deductionSource === 'loan_advance');
+
+    expect(payslip.finalized).toBe(true);
+    expect(line?.deductionCode).toBe('salary-advance');
+    expect(line?.amount.amountMinor).toBe('150000');
+    expect(BigInt(payslip.gross.amountMinor) - BigInt(payslip.net.amountMinor)).toBe(
+      BigInt(payslip.totalDeductions.amountMinor),
+    );
+    expect(BigInt(payslip.totalDeductions.amountMinor) >= 150_000n).toBe(true);
   });
 
   it('refuses to finalize a run whose loan another run repaid since it was calculated', async () => {

@@ -54,8 +54,8 @@ class _Words {
     'jo-overtime-150' => _t('Overtime (rest day or holiday)', 'عمل إضافي (عطلة أسبوعية أو رسمية)'),
     'jo-leave-payout' => _t('Unused leave paid', 'بدل إجازات غير مستخدمة'),
     'jo-end-of-service' => _t('End of service pay', 'مكافأة نهاية الخدمة'),
-    'loan' => _t('Loan instalment', 'قسط قرض'),
-    'salary-advance' => _t('Salary advance instalment', 'قسط سلفة على الراتب'),
+    'loan' => _t('Other deductions (Loan)', 'اقتطاعات أخرى (قرض)'),
+    'salary-advance' => _t('Other deductions (Salary advance)', 'اقتطاعات أخرى (سلفة على الراتب)'),
     'provident-fund' => _t('Provident fund', 'صندوق الادخار'),
     _ => null,
   };
