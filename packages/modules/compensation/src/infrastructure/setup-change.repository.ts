@@ -1,7 +1,7 @@
 import { auditForInsert } from '@work/persistence';
 import type { Transaction } from '@work/kernel';
 
-import type { SetupChange, SetupChangeStore } from '../application/setup-change.js';
+import type { SetupChange, SetupChangeStore } from '../application/setup-change-port.js';
 
 interface SetupChangeRow {
   readonly subject_kind: 'component' | 'plan';

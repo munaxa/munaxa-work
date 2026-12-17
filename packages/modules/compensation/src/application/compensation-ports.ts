@@ -11,7 +11,7 @@ import type { PlanAssignmentState } from '../domain/plan-assignment.js';
 import type { RecurringState } from '../domain/recurring.js';
 import type { PayGradeState, SalaryStructureState } from '../domain/salary-structure.js';
 import type { PayScaleState, SalaryStepState } from '../domain/pay-scale.js';
-import type { SetupChangeStore } from './setup-change.js';
+import type { SetupChangeStore } from './setup-change-port.js';
 
 /**
  * What the application layer needs from persistence, stated as interfaces it owns.
