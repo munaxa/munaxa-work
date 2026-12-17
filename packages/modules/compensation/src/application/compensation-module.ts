@@ -5,7 +5,11 @@ import {
   CompensationPermissions,
 } from './compensation-permissions.js';
 import { recordAdjustmentHandler } from './adjustment.use-case.js';
-import { defineComponentHandler, publishComponentHandler } from './component.use-case.js';
+import {
+  amendComponentHandler,
+  defineComponentHandler,
+  publishComponentHandler,
+} from './component.use-case.js';
 import { decideCompensationHandler, reverseDecisionHandler } from './decision.use-case.js';
 import { importCompensationHandler } from './import.use-case.js';
 import { recordOneTimeHandler } from './one-time.use-case.js';
@@ -14,6 +18,7 @@ import {
   defineCompensationPlanHandler,
   permitComponentHandler,
   publishCompensationPlanHandler,
+  renamePlanHandler,
 } from './plan.use-case.js';
 import {
   amendRecurringHandler,
@@ -90,6 +95,7 @@ const commandsOf = (
   [
     defineCompensationPlanHandler(dependencies),
     publishCompensationPlanHandler(dependencies),
+    renamePlanHandler(dependencies),
     permitComponentHandler(dependencies),
     assignCompensationPlanHandler(dependencies),
 
@@ -100,6 +106,7 @@ const commandsOf = (
 
     defineComponentHandler(dependencies),
     publishComponentHandler(dependencies),
+    amendComponentHandler(dependencies),
 
     assignRecurringHandler(dependencies),
     amendRecurringHandler(dependencies),

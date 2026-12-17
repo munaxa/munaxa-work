@@ -391,3 +391,29 @@ aside.me-rail .me-rail {
     display: none !important;
   }
 }
+
+/*
+ * Table headers stay in view (owner, 17 Dec 2026: "keep the table header locked, always shown").
+ * A table sits in a box that scrolls sideways, and a sticky cell sticks to its nearest scrolling
+ * box, not to the page. So the box a table sits in also scrolls down once the table is taller than
+ * most of the screen, and the header cells stick to the top of that box. Sticky cells need a
+ * solid fill, or the rows would show through them. Screen only: a printed table is never cut.
+ */
+@media screen {
+  :is(div, section):has(> table) {
+    max-height: 75vh;
+    overflow: auto;
+  }
+  table > thead > tr > th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background-color: var(--card);
+  }
+  table > thead[class*='bg-muted'] > tr > th {
+    background-color: color-mix(in oklab, var(--muted) 50%, var(--card));
+  }
+  table > thead > tr[class*='work-tone-'] > th {
+    background: inherit;
+  }
+}

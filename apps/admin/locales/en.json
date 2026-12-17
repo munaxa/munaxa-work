@@ -593,7 +593,8 @@
       "counted": {
         "days": "In days",
         "hours": "In hours"
-      }
+      },
+      "changeSteps": "Change approval steps"
     },
     "org": {
       "setup": "Set up your company",
@@ -878,7 +879,8 @@
       "setupCodePrivileged": "This person holds, or recently held, an administrator or approver role, so Munaxa support gives their setup code.",
       "setupCodeLimit": "This company has given as many setup codes as it can today. Try again tomorrow.",
       "setupCodeUnavailable": "Setup codes are not available right now. Try again shortly.",
-      "signInRuleReauthenticate": "Changing how people sign in needs you to confirm it is you. Sign in again, then retry within five minutes."
+      "signInRuleReauthenticate": "Changing how people sign in needs you to confirm it is you. Sign in again, then retry within five minutes.",
+      "fieldShape": "One of the fields is not written the way it should be. Check the short codes and try again."
     },
     "result": {
       "approvalDecided": "Your decision has been recorded.",
@@ -1002,7 +1004,12 @@
       "connectionKeyRevoked": "Key revoked. Its connector can no longer send punches.",
       "deviceNumbersSaved": "Device number setting saved.",
       "deviceNumberSaved": "Device number saved.",
-      "deviceNumberCleared": "This person now uses their employee number on the device."
+      "deviceNumberCleared": "This person now uses their employee number on the device.",
+      "resultChecked": "Marked as checked.",
+      "resultUnchecked": "Check mark removed.",
+      "adjustmentRecorded": "Adjustment added. It waits for the payroll approver.",
+      "payItemChanged": "Pay item changed. It counts from the next payroll calculation.",
+      "planChanged": "Plan name changed."
     },
     "unit": {
       "day": {
@@ -1533,7 +1540,10 @@
       "amount": "Monthly salary",
       "from": "Paid from",
       "submit": "Save salary",
-      "element": "Pay element"
+      "element": "Pay element",
+      "employee": "Employee",
+      "employeeSearch": "Search by name or employee number",
+      "employeeNone": "No employee matches"
     },
     "payrollGroup": {
       "title": "Payroll group",
@@ -1704,7 +1714,18 @@
       "deleted": "Deleted",
       "deletedTypes": "Deleted types",
       "bringBack": "Bring back",
-      "deleteTitle": "Delete this claim type?"
+      "deleteTitle": "Delete this claim type?",
+      "decide": "Approve or reject",
+      "column": {
+        "employee": "Employee",
+        "type": "Claim type",
+        "date": "Date",
+        "claimed": "Amount or time",
+        "status": "Status",
+        "steps": "Approvals",
+        "document": "Document",
+        "decision": "Decision"
+      }
     },
     "hire": {
       "title": "New employee",
@@ -2047,8 +2068,8 @@
           "lead": "Service, Social Security category and the end-of-service pay owed on a date, per person."
         },
         "loans-outstanding": {
-          "title": "Loans outstanding",
-          "lead": "Loans and salary advances still being repaid: amount, instalment, repaid and remaining."
+          "title": "Loans and advances",
+          "lead": "Every loan and salary advance, open, repaid or cancelled: amount, instalment, repaid, remaining and status, with each month's repayment."
         },
         "birthdays": {
           "title": "Birthdays and work anniversaries",
@@ -2115,7 +2136,8 @@
         "registerNote": "Recurring pay in force on the date, approved items only. Fixed pay is every item paid for work (not expenses, overtime or end-of-service pay).",
         "leaveLiabilityNote": "An estimate: earned annual leave not taken yet, priced as Payroll pays it on leaving (Labour Law Art. 63): fixed pay ÷ 30 for each day.",
         "endOfServiceNote": "An estimate as if each job ended on this date. Only people outside Social Security are owed end-of-service pay (Labour Law Art. 32): one month of fixed pay for each year. Check it with your accountant.",
-        "loansNote": "Loans and advances not fully repaid. What is repaid comes from finalized pay runs."
+        "loansNote": "All loans and advances, including fully repaid and cancelled ones. What is repaid comes from finalized pay runs.",
+        "repaymentsNote": "Each instalment payroll took, by pay month. Only finalized pay runs that were not reversed count."
       },
       "sheet": {
         "employees": "Employees",
@@ -2157,7 +2179,8 @@
         "endOfService": "End of service",
         "loans": "Loans",
         "birthdays": "Birthdays",
-        "assets": "Assets"
+        "assets": "Assets",
+        "loanRepayments": "Repayments"
       },
       "column": {
         "number": "Employee number",
@@ -2516,6 +2539,12 @@
         "loanKind": {
           "loan": "Loan",
           "advance": "Salary advance"
+        },
+        "loanStatus": {
+          "repaying": "Being repaid",
+          "repaid": "Fully repaid",
+          "cancelled": "Cancelled",
+          "unknown": "Could not be read"
         }
       },
       "cell": {
@@ -2607,8 +2636,8 @@
         "jo-overtime-150": "Overtime (rest day or holiday)",
         "jo-leave-payout": "Unused leave paid",
         "jo-end-of-service": "End of service pay",
-        "loan": "Loan instalment",
-        "salary-advance": "Salary advance instalment",
+        "loan": "Other deductions (Loan)",
+        "salary-advance": "Other deductions (Salary advance)",
         "provident-fund": "Provident fund"
       },
       "back": "Back to the payroll result"
@@ -2884,7 +2913,8 @@
       "goToRequest": "Go to request",
       "problem": {
         "employee": "Choose an employee and a letter."
-      }
+      },
+      "backToTypes": "Back to letter types"
     },
     "assets": {
       "addCategory": "Add a kind of item",
@@ -3604,14 +3634,14 @@
       "nameEn": "Name in English",
       "nameAr": "Name in Arabic",
       "code": "Short code",
-      "codeHint": "Lower-case letters, digits, - or _, for example site",
+      "codeHint": "Lower-case letters, digits and -, for example site-allowance",
       "treatment": "Tax and Social Security",
       "treatments": {
         "jo_fixed_allowance": "Taxed, counts for Social Security",
         "jo_site_allowance": "Taxed, outside Social Security (site allowance)"
       },
       "invalid": {
-        "code": "Use 2 to 40 lower-case letters, digits, - or _, starting with a letter.",
+        "code": "Use 2 to 40 lower-case letters, digits or -, starting with a letter.",
         "name": "Enter the name in English and in Arabic.",
         "treatment": "Choose how tax and Social Security treat it."
       }
@@ -3681,6 +3711,17 @@
         "openMonths": "Open months: {count}",
         "groups": "Pay groups: {count}",
         "deductions": "Deductions: {count}"
+      },
+      "tabs": "Parts of pay settings",
+      "shortcut": "Pay settings",
+      "tab": {
+        "payroll": "Payroll",
+        "allowances": "Allowances",
+        "plans": "Pay plans",
+        "structures": "Salary structures",
+        "items": "Pay items",
+        "history": "History",
+        "imports": "Imports"
       }
     },
     "bonus": {
@@ -4040,6 +4081,80 @@
       "useEmployeeNumber": "Use employee number",
       "setNumber": "Set a device number",
       "setNumberLead": "For a person enrolled on the device under a number other than their employee number."
+    },
+    "monthRuns": {
+      "title": "Pay runs by month",
+      "lead": "One row for each month: where its pay run is, every run it has had, and what to do next.",
+      "month": "Month",
+      "dates": "Dates",
+      "status": "Where it is",
+      "runs": "Runs",
+      "people": "People paid",
+      "next": "Next step",
+      "run": "Run",
+      "kind": {
+        "regular": "first run",
+        "correction": "redo after a cancel",
+        "reversal": "cancel of an earlier run"
+      },
+      "openToCheck": "Open to check and approve",
+      "openToFinish": "Open to finish",
+      "open": "Open",
+      "nothingYet": "Nothing to do",
+      "notCalculated": "Not calculated yet"
+    },
+    "payrollRunPage": {
+      "backToRun": "Back to this pay run",
+      "checked": "Checked",
+      "notChecked": "Not checked yet",
+      "checkedColumn": "Checked",
+      "checkedCount": "{checked} of {total} people checked",
+      "markChecked": "Mark as checked",
+      "markUnchecked": "Mark as not checked",
+      "whereItIs": "Where this run is",
+      "peoplePaid": "People paid",
+      "netToBank": "Net to bank",
+      "tabs": "Parts of this pay run",
+      "tab": {
+        "employees": "Employees",
+        "review": "To check before approving",
+        "problems": "Problems",
+        "approvals": "Approvals",
+        "accounting": "Accounting",
+        "payments": "Bank payments",
+        "details": "Run details"
+      }
+    },
+    "leaveStanding": {
+      "noBalanceYet": "No days yet",
+      "leftNow": "left",
+      "setDays": "Set leave days"
+    },
+    "adjustment": {
+      "title": "Add an adjustment",
+      "lead": "A new amount for one pay item of one employee, from a date, with the reason. It is paid once the payroll approver approves it.",
+      "submit": "Add adjustment",
+      "what": "What changes",
+      "reason": "Reason",
+      "newAmount": "New amount",
+      "note": "Note (why)",
+      "reasons": {
+        "merit": "Merit",
+        "promotion": "Promotion",
+        "correction": "Correction",
+        "market": "Market rate",
+        "cost-of-living": "Cost of living"
+      },
+      "invalid": {
+        "reason": "Choose a reason.",
+        "note": "Write a short note on why, up to 1,024 characters."
+      }
+    },
+    "payChange": {
+      "change": "Change",
+      "name": "Name",
+      "save": "Save change",
+      "fromNextRun": "Payslips already finalized stay as they are. The change counts from the next payroll calculation."
     }
   },
   "identity": {

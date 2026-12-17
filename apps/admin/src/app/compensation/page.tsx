@@ -2,16 +2,22 @@ import type { ReactNode } from 'react';
 import { Page, PageHeader } from '@munaxa/ui';
 
 import { loadCompensation } from '../../compensation/api';
-import { employmentChoices, namesAndFaces } from '../../shell/choices';
-import { translator as adminTranslator } from '../../shell/locale';
-import { PaySetupCard, SalaryForm } from '../../compensation/setup-forms';
+import { employmentChoices, namesAndFaces, type JobPerson } from '../../shell/choices';
+import { actorJobs } from '../../shell/actors';
+import { translator as adminTranslator, type Translate } from '../../shell/locale';
+import { AdjustmentForm, PaySetupCard, SalaryForm } from '../../compensation/setup-forms';
 import { AllowanceForm } from '../../compensation/allowance-form';
 import {
   CompensationFigures,
   CompensationShortcuts,
   CompensationViewButtons,
+  PaySettingsTabs,
+  SettingsShortcut,
   compensationViewOf,
+  setupHref,
+  setupPartOf,
   type CompensationView,
+  type SetupPart,
 } from '../../compensation/views';
 import { FlashBanner } from '../../shell/form-kit';
 import { readFlash } from '../../shell/form-result';
@@ -53,6 +59,14 @@ const single = (value: string | string[] | undefined): string | undefined =>
   Array.isArray(value) ? value[0] : value;
 
 /** The register, the names behind it, and whether this reader may decide pay changes. */
+/** "Name (EMP-…)", or the number alone when the name may not be read. */
+const labelOfJob = (job: JobPerson): string =>
+  job.name === undefined
+    ? job.number
+    : job.number === ''
+      ? job.name
+      : `${job.name} (${job.number})`;
+
 const loadPage = async (
   language: Language,
   parameters: Record<string, string | string[] | undefined>,
@@ -73,7 +87,17 @@ const loadPage = async (
     jobs,
     profile,
   };
-  return { compensation, names, faces, flash, approval, pay };
+  // Who decided each change, by name (owner, 17 Dec 2026: no "user:<id>" on History).
+  const deciders = await actorJobs(
+    compensation.history.map((change) => change.actor),
+    faces,
+    language,
+  );
+  const actors = new Map([...deciders].map(([actor, job]) => [actor, labelOfJob(job)] as const));
+  const people = new Map(
+    [...faces].map(([employmentId, job]) => [employmentId, labelOfJob(job)] as const),
+  );
+  return { compensation, names, faces, flash, approval, pay, actors, people };
 };
 
 /** "Add a bonus" (owner, 13 Dec 2026), for somebody who may record pay. */
@@ -95,38 +119,86 @@ const BonusButton = ({
 
 type Loaded = Awaited<ReturnType<typeof loadPage>>;
 
-/** Pay setup: plans, structures, components, history and imports. */
+interface PartContext {
+  readonly t: ReturnType<typeof translator>;
+  readonly language: Language;
+  readonly loaded: Loaded;
+  readonly setup: Parameters<typeof PaySetupCard>[0];
+  readonly changeItems: { readonly admin: Translate; readonly back: string } | undefined;
+  readonly changePlans: { readonly admin: Translate; readonly back: string } | undefined;
+}
+
+/** One part of Settings › Pay. */
+const setupPart = (part: SetupPart, context: PartContext): ReactNode => {
+  const { t, language, loaded, setup, changeItems, changePlans } = context;
+  const { compensation, people, actors } = loaded;
+  const { components } = compensation;
+  switch (part) {
+    case 'allowances':
+      return (
+        <>
+          <PaySetupCard {...setup} />
+          <AllowanceForm {...setup} />
+          <ComponentsSection
+            {...{ t, language }}
+            components={components.filter((one) => one.kind === 'allowance')}
+            change={changeItems}
+          />
+        </>
+      );
+    case 'plans':
+      return <PlansSection {...{ t, language }} plans={compensation.plans} change={changePlans} />;
+    case 'structures':
+      return (
+        <StructuresSection
+          {...{ t, language }}
+          structures={compensation.structures}
+          grades={compensation.grades}
+          scales={compensation.scales}
+          steps={compensation.steps}
+        />
+      );
+    case 'items':
+      return <ComponentsSection {...{ t, language, components }} change={changeItems} />;
+    case 'history':
+      return (
+        <HistorySection
+          {...{ t, language, actors }}
+          history={compensation.history}
+          future={compensation.future}
+          names={people}
+        />
+      );
+    default:
+      return <ImportsSection {...{ t, language }} imports={compensation.imports} />;
+  }
+};
+
+/**
+ * Settings › Pay, Compensation's part (owner, 17 Dec 2026, pick B): one part at a time under tabs,
+ * the payroll settings one tab away.
+ */
 const SetupView = ({
   language,
   loaded,
+  part,
 }: {
   readonly language: Language;
   readonly loaded: Loaded;
+  readonly part: SetupPart;
 }): ReactNode => {
   const t = translator(language);
-  const { compensation, pay } = loaded;
-  const setup = { t: adminTranslator(language), language, ...pay };
+  const { pay } = loaded;
+  const admin = adminTranslator(language);
+  const setup = { t: admin, language, ...pay };
+  const back = setupHref(language, part);
+  const changeItems = holds(pay.profile, 'compensation.component.manage')
+    ? { admin, back }
+    : undefined;
+  const changePlans = holds(pay.profile, 'compensation.plan.manage') ? { admin, back } : undefined;
   return (
     <div className="flex flex-col gap-6">
-      <PaySetupCard {...setup} />
-      <AllowanceForm {...setup} />
-      <PlansSection t={t} language={language} plans={compensation.plans} />
-      <StructuresSection
-        t={t}
-        language={language}
-        structures={compensation.structures}
-        grades={compensation.grades}
-        scales={compensation.scales}
-        steps={compensation.steps}
-      />
-      <ComponentsSection t={t} language={language} components={compensation.components} />
-      <HistorySection
-        t={t}
-        language={language}
-        history={compensation.history}
-        future={compensation.future}
-      />
-      <ImportsSection t={t} language={language} imports={compensation.imports} />
+      {setupPart(part, { t, language, loaded, setup, changeItems, changePlans })}
     </div>
   );
 };
@@ -134,10 +206,12 @@ const SetupView = ({
 /** The chosen view's content: one view at a time, like Payroll. */
 const ViewContent = ({
   view,
+  part,
   language,
   loaded,
 }: {
   readonly view: CompensationView;
+  readonly part: SetupPart;
   readonly language: Language;
   readonly loaded: Loaded;
 }): ReactNode => {
@@ -167,17 +241,26 @@ const ViewContent = ({
         </div>
       ) : null}
       {view === 'one-time' ? (
-        <OneTimeSection t={t} language={language} {...decisions} oneTime={compensation.oneTime} />
+        <div className="flex flex-col gap-4">
+          {/* "Add a bonus" lives with one-time pay (owner, 17 Dec 2026: not at the top). */}
+          <div className="flex justify-end">
+            <BonusButton language={language} profile={pay.profile} />
+          </div>
+          <OneTimeSection t={t} language={language} {...decisions} oneTime={compensation.oneTime} />
+        </div>
       ) : null}
       {view === 'adjustments' ? (
-        <AdjustmentsSection
-          t={t}
-          language={language}
-          {...decisions}
-          adjustments={compensation.adjustments}
-        />
+        <div className="flex flex-col gap-6">
+          <AdjustmentForm {...setup} />
+          <AdjustmentsSection
+            t={t}
+            language={language}
+            {...decisions}
+            adjustments={compensation.adjustments}
+          />
+        </div>
       ) : null}
-      {view === 'setup' ? <SetupView language={language} loaded={loaded} /> : null}
+      {view === 'setup' ? <SetupView language={language} loaded={loaded} part={part} /> : null}
     </>
   );
 };
@@ -189,20 +272,41 @@ const CompensationPage = async ({ searchParams }: PageProps): Promise<ReactNode>
   const t = translator(language);
   const admin = adminTranslator(language);
   const view = compensationViewOf(single(parameters['view']));
+  const part = setupPartOf(single(parameters['part']));
+  const settings = view === 'setup';
   const loaded = await loadPage(language, parameters);
   const { flash, pay } = loaded;
 
   return (
     <div dir={directionOf(language)} lang={language}>
       <Page width="wide">
-        <PageHeader
-          title={t('compensation.label.compensation')}
-          description={admin('admin.compensationView.lead')}
-          actions={<BonusButton language={language} profile={pay.profile} />}
-        />
+        {settings ? (
+          <PageHeader
+            title={admin('admin.paySettings.title')}
+            description={admin('admin.paySettings.lead')}
+          />
+        ) : (
+          <PageHeader
+            title={t('compensation.label.compensation')}
+            description={admin('admin.compensationView.lead')}
+            actions={
+              holds(pay.profile, 'compensation.component.manage') ||
+              holds(pay.profile, 'compensation.manage') ? (
+                <SettingsShortcut
+                  href={setupHref(language, 'allowances')}
+                  label={admin('admin.paySettings.shortcut')}
+                />
+              ) : undefined
+            }
+          />
+        )}
+        {settings ? (
+          <PaySettingsTabs t={admin} language={language} current={part} />
+        ) : (
+          <CompensationViewButtons t={admin} language={language} current={view} />
+        )}
         <FlashBanner flash={flash} language={language} />
-        <CompensationViewButtons t={admin} language={language} current={view} />
-        <ViewContent view={view} language={language} loaded={loaded} />
+        <ViewContent view={view} part={part} language={language} loaded={loaded} />
       </Page>
     </div>
   );

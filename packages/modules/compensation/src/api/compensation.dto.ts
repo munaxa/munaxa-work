@@ -41,6 +41,11 @@ import {
 
 export const CIVIL_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 export const CODE_PATTERN = /^[a-z0-9][a-z0-9-]{0,62}[a-z0-9]$/;
+/**
+ * A country pack's treatment code, such as `jo.site_allowance`: dots and underscores too, the same
+ * shape the domain accepts (owner test 17 Dec 2026: "Add a bonus" was refused here by CODE_PATTERN).
+ */
+export const TREATMENT_CODE_PATTERN = /^[a-z0-9]([a-z0-9._-]{0,62}[a-z0-9])?$/;
 export const CURRENCY_PATTERN = /^[A-Z]{3}$/;
 /** Whole minor units. A decimal point here is a caller who meant a major unit. */
 export const MINOR_UNITS_PATTERN = /^\d{1,19}$/;
@@ -66,6 +71,37 @@ export class BilingualNameBody {
   @IsString()
   @Length(1, 200)
   public readonly ar!: string;
+}
+
+/** "Change" on a pay item (17 Dec 2026): any of its name, treatment and proration. */
+export class AmendComponentBody extends VersionedBody {
+  @ApiPropertyOptional({ type: BilingualNameBody })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => BilingualNameBody)
+  public readonly name?: BilingualNameBody;
+
+  @ApiPropertyOptional({
+    description: "A country pack's treatment code, such as jo.site_allowance.",
+  })
+  @IsOptional()
+  @Matches(TREATMENT_CODE_PATTERN, {
+    message: 'payrollTreatmentCode is not a known kind of pay item',
+  })
+  public readonly payrollTreatmentCode?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
+  public readonly proratable?: boolean;
+}
+
+/** "Change" on a plan's name (17 Dec 2026). */
+export class RenamePlanBody extends VersionedBody {
+  @ApiProperty({ type: BilingualNameBody })
+  @ValidateNested()
+  @Type(() => BilingualNameBody)
+  public readonly name!: BilingualNameBody;
 }
 
 /** An exact monetary amount. Three fields, and the amount is a string on purpose. */
@@ -266,7 +302,9 @@ export class DefineComponentBody {
   @ApiProperty({
     description: "A code Compensation stores and never interprets. What it means is Payroll's.",
   })
-  @Matches(CODE_PATTERN)
+  @Matches(TREATMENT_CODE_PATTERN, {
+    message: 'payrollTreatmentCode is not a known kind of pay item',
+  })
   public readonly payrollTreatmentCode!: string;
 
   @ApiPropertyOptional({ description: 'Whether Payroll may prorate it. A flag, not arithmetic.' })

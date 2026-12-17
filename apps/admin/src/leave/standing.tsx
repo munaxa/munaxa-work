@@ -113,54 +113,83 @@ export const StandingIdentity = ({
   </Facts>
 );
 
+/** The balance of one type that covers today, or the latest one when none does. */
+const balanceNow = (
+  balances: readonly LeaveBalanceView[],
+  leaveTypeId: string,
+  today: string,
+): LeaveBalanceView | undefined => {
+  const mine = balances.filter((balance) => balance.leaveTypeId === leaveTypeId);
+  return (
+    mine.find(
+      (balance) =>
+        balance.leaveYearStart.slice(0, 10) <= today && balance.leaveYearEnd.slice(0, 10) >= today,
+    ) ?? [...mine].sort((a, b) => b.leaveYearStart.localeCompare(a.leaveYearStart))[0]
+  );
+};
+
+const CARD =
+  'flex min-h-[4.5rem] flex-col justify-between gap-1 rounded-xl border px-3.5 py-2.5 text-sm transition-colors';
+const CARD_ON = 'border-primary bg-primary/10 text-primary shadow-sm';
+const CARD_OFF = 'border-border bg-card text-foreground hover:border-primary/40 hover:bg-muted/50';
+
 /**
- * The leave types this page can be narrowed to.
- *
- * Links rather than a control, because this portal ships no client component and a `<select>` that
- * needed JavaScript to do anything would be a control that does nothing. Every link is a real
- * address a reader can bookmark.
+ * The leave types this page can be narrowed to, as cards with the days left today (owner, 17 Dec
+ * 2026: "show them as cards"). Links rather than a control: every card is a real address.
  */
 export const TypeChooser = ({
   t,
   language,
   types,
+  balances,
   employmentId,
   selected,
+  today,
 }: StandingProps & {
   readonly types: readonly LeaveTypeView[] | undefined;
+  readonly balances: readonly LeaveBalanceView[];
   readonly employmentId: string;
   readonly selected: string | undefined;
+  readonly today: string;
 }): ReactNode => {
   if (types === undefined || types.length === 0) return undefined;
 
   return (
-    <nav className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-      <span className="font-medium uppercase tracking-wide text-muted-foreground">
+    <nav aria-label={t('leave.label.leaveTypeFilter')} className="flex flex-col gap-2">
+      <span className="text-sm font-medium text-muted-foreground">
         {t('leave.label.leaveTypeFilter')}
       </span>
-      <a
-        href={narrowedHref(employmentId, language, undefined)}
-        className={
-          selected === undefined
-            ? 'font-medium text-foreground'
-            : 'text-muted-foreground underline underline-offset-4'
-        }
-      >
-        {t('leave.label.allLeaveTypes')}
-      </a>
-      {types.map((type) => (
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
         <a
-          key={type.leaveTypeId}
-          href={narrowedHref(employmentId, language, type.leaveTypeId)}
-          className={
-            selected === type.leaveTypeId
-              ? 'font-medium text-foreground'
-              : 'text-muted-foreground underline underline-offset-4'
-          }
+          href={narrowedHref(employmentId, language, undefined)}
+          aria-current={selected === undefined ? 'page' : undefined}
+          className={`${CARD} ${selected === undefined ? CARD_ON : CARD_OFF}`}
         >
-          {nameIn(type.name, language)}
+          <span className="font-semibold">{t('leave.label.allLeaveTypes')}</span>
+          <span className="text-xs text-muted-foreground">{count(types.length)}</span>
         </a>
-      ))}
+        {types.map((type) => {
+          const balance = balanceNow(balances, type.leaveTypeId, today);
+          const on = selected === type.leaveTypeId;
+          return (
+            <a
+              key={type.leaveTypeId}
+              href={narrowedHref(employmentId, language, type.leaveTypeId)}
+              aria-current={on ? 'page' : undefined}
+              className={`${CARD} ${on ? CARD_ON : CARD_OFF}`}
+            >
+              <span className="font-semibold leading-snug">
+                <Isolated>{nameIn(type.name, language)}</Isolated>
+              </span>
+              <span className="text-xs text-muted-foreground">
+                {balance === undefined
+                  ? t('admin.leaveStanding.noBalanceYet')
+                  : `${minutes(t, balance.availableMinutes)} ${t('admin.leaveStanding.leftNow')}`}
+              </span>
+            </a>
+          );
+        })}
+      </div>
     </nav>
   );
 };

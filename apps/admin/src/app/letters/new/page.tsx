@@ -22,8 +22,8 @@ const NewLetterPage = async ({ searchParams }: PageProps): Promise<ReactNode> =>
   return (
     <FormPage
       language={language}
-      backHref={`/letters?lang=${language}`}
-      backLabel={t('admin.letters.back')}
+      backHref={`/letters?view=types&lang=${language}`}
+      backLabel={t('admin.letters.backToTypes')}
       title={t('admin.letters.newTitle')}
       lead={t('admin.letters.newLead')}
       flash={context.flash}

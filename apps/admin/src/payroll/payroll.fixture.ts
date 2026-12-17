@@ -330,6 +330,7 @@ export const anEmptyWorkspace = (): PayrollWorkspace => ({
 
 export const aRunDetail = (): RunForDisplay => ({
   run: aRun(),
+  checks: [],
   results: listing([aResult(), anotherResult()], 1398),
   exceptions: [anException()],
   adjustments: [anAdjustment()],
@@ -351,6 +352,7 @@ export const aWithheldRunDetail = (): RunForDisplay => ({
 /** The run reads and answered with nothing. Deliberately not the same as the above. */
 export const anEmptyRunDetail = (): RunForDisplay => ({
   run: aRun(),
+  checks: [],
   results: listing([], 0),
   exceptions: [],
   adjustments: [],

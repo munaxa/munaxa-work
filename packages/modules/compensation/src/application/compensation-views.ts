@@ -79,6 +79,7 @@ export const planView = (
   code: state.code,
   name: state.name,
   versionNumber: state.versionNumber,
+  version: state.version,
   status: state.status,
   defaultCurrencyCode: state.defaultCurrencyCode,
   defaultCurrencyExponent: state.defaultCurrencyExponent,
@@ -158,6 +159,7 @@ export const componentView = (state: CompensationComponentState): CompensationCo
   proratable: state.proratable,
   status: state.status,
   versionNumber: state.versionNumber,
+  version: state.version,
   ...definedOnly({
     basisComponentId: state.basisComponentId,
     percentageBasisPoints: state.percentageBasisPoints,

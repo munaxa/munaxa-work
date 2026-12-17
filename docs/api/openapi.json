@@ -2165,6 +2165,27 @@
         "tags": ["compensation"]
       }
     },
+    "/api/v1/compensation/components/{componentId}": {
+      "patch": {
+        "operationId": "CompensationComponentController_amend_v1",
+        "parameters": [
+          { "name": "componentId", "required": true, "in": "path", "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/AmendComponentBody" } }
+          }
+        },
+        "responses": {
+          "200": { "description": "" },
+          "403": { "description": "The caller lacks the permission the operation requires." },
+          "404": { "description": "No such record in this tenant." }
+        },
+        "summary": "Change a pay item's name, treatment or proration; counts from the next calculation",
+        "tags": ["compensation"]
+      }
+    },
     "/api/v1/compensation/components/{componentId}/publication": {
       "post": {
         "operationId": "CompensationComponentController_publish_v1",
@@ -2391,6 +2412,32 @@
           "404": { "description": "No such record in this tenant." }
         },
         "summary": "Draft a compensation plan version",
+        "tags": ["compensation"]
+      }
+    },
+    "/api/v1/compensation/plans/{compensationPlanId}": {
+      "patch": {
+        "operationId": "CompensationPlanController_rename_v1",
+        "parameters": [
+          {
+            "name": "compensationPlanId",
+            "required": true,
+            "in": "path",
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/RenamePlanBody" } }
+          }
+        },
+        "responses": {
+          "200": { "description": "" },
+          "403": { "description": "The caller lacks the permission the operation requires." },
+          "404": { "description": "No such record in this tenant." }
+        },
+        "summary": "Change a plan's name",
         "tags": ["compensation"]
       }
     },
@@ -8821,6 +8868,31 @@
         "tags": ["payroll"]
       }
     },
+    "/api/v1/payroll/results/{payrollResultId}/check": {
+      "put": {
+        "operationId": "PayrollResultCheckController_check_v1",
+        "parameters": [
+          {
+            "name": "payrollResultId",
+            "required": true,
+            "in": "path",
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/ResultCheckBody" } }
+          }
+        },
+        "responses": {
+          "200": { "description": "" },
+          "403": { "description": "The caller lacks the permission the operation requires." }
+        },
+        "summary": "Tick one result as checked, or take the tick off. Changes no money.",
+        "tags": ["payroll"]
+      }
+    },
     "/api/v1/payroll/results/{payrollResultId}/deductions": {
       "get": {
         "operationId": "PayrollResultController_deductions_v1",
@@ -9004,6 +9076,20 @@
           "403": { "description": "The caller lacks the permission the operation requires." }
         },
         "summary": "Who decided what, and what was reversed",
+        "tags": ["payroll"]
+      }
+    },
+    "/api/v1/payroll/runs/{payrollRunId}/checks": {
+      "get": {
+        "operationId": "PayrollResultCheckController_checks_v1",
+        "parameters": [
+          { "name": "payrollRunId", "required": true, "in": "path", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "" },
+          "403": { "description": "The caller lacks the permission the operation requires." }
+        },
+        "summary": "Which of a run's results HR has marked as checked, by whom and when",
         "tags": ["payroll"]
       }
     },
@@ -12860,6 +12946,22 @@
             "type": "boolean",
             "description": "Deactivation is how an entry leaves service. There is no delete."
           }
+        },
+        "required": ["expectedVersion"]
+      },
+      "AmendComponentBody": {
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "number",
+            "description": "The version read. A write that lost a race is refused, not merged."
+          },
+          "name": { "$ref": "#/components/schemas/BilingualNameBody" },
+          "payrollTreatmentCode": {
+            "type": "string",
+            "description": "A country pack's treatment code, such as jo.site_allowance."
+          },
+          "proratable": { "type": "boolean" }
         },
         "required": ["expectedVersion"]
       },
@@ -17055,6 +17157,17 @@
         "required": ["expectedVersion", "on"]
       },
       "RemoveMemberBody": { "type": "object", "properties": {} },
+      "RenamePlanBody": {
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "number",
+            "description": "The version read. A write that lost a race is refused, not merged."
+          },
+          "name": { "$ref": "#/components/schemas/BilingualNameBody" }
+        },
+        "required": ["expectedVersion", "name"]
+      },
       "RenameUnitBody": {
         "type": "object",
         "properties": {
@@ -17185,6 +17298,16 @@
           "declineReason": { "type": "string" }
         },
         "required": ["expectedVersion", "status"]
+      },
+      "ResultCheckBody": {
+        "type": "object",
+        "properties": {
+          "checked": {
+            "type": "boolean",
+            "description": "true ticks the result as checked, false takes the tick off."
+          }
+        },
+        "required": ["checked"]
       },
       "ReturnCustodyBody": {
         "type": "object",

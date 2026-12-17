@@ -13,7 +13,8 @@ import type {
 } from '@work/compensation/contracts';
 
 import { textIn, type Language } from './locale';
-import { Empty, instant, money, short, type Translate } from './sections';
+import { ComponentChange, PlanChange } from './change-forms';
+import { Empty, dayIn, instant, money, short, type Translate } from './sections';
 
 /**
  * The configuration half of the compensation screen: plans, structures, grades, scales, steps,
@@ -33,11 +34,43 @@ interface SectionProps {
   readonly language: Language;
 }
 
+/** A treatment code in the words the add forms use, where there are some; else as stored. */
+const treatmentWords = (admin: Translate | undefined, code: string): string => {
+  const keys: Readonly<Record<string, string>> = {
+    'jo.fixed_allowance': 'admin.allowance.treatments.jo_fixed_allowance',
+    'jo.site_allowance': 'admin.allowance.treatments.jo_site_allowance',
+    'jo.variable_bonus': 'admin.bonus.treatments.variable',
+    'jo.annual_grant': 'admin.bonus.treatments.annual',
+  };
+  const key = keys[code];
+  return admin === undefined || key === undefined ? code : admin(key);
+};
+
+/** "Change" on each row, for a person who may (owner test 17 Dec 2026). */
+export interface ChangeProps {
+  readonly admin: Translate;
+  readonly back: string;
+}
+
+/**
+ * A stored value in plain words (owner, 17 Dec 2026: no "fixed_amount" or "half-up" on screen). A
+ * value the catalogue does not know is shown as stored, underscores as spaces.
+ */
+export const plain = (t: Translate, group: string, value: string): string => {
+  const key = `compensation.plain.${group}.${value}`;
+  const found = t(key);
+  return found === key ? value.replaceAll('_', ' ') : found;
+};
+
 export const PlansSection = ({
   t,
   language,
   plans,
-}: SectionProps & { readonly plans: readonly CompensationPlanView[] }): ReactNode => (
+  change,
+}: SectionProps & {
+  readonly plans: readonly CompensationPlanView[];
+  readonly change?: ChangeProps | undefined;
+}): ReactNode => (
   <Card className="flex flex-col gap-3 p-6">
     <h2 className="text-lg font-medium">{t('compensation.label.plans')}</h2>
 
@@ -52,6 +85,7 @@ export const PlansSection = ({
             <th className="text-start">{t('compensation.label.version')}</th>
             <th className="text-start">{t('compensation.label.status')}</th>
             <th className="text-start">{t('compensation.label.currency')}</th>
+            {change === undefined ? null : <th className="text-start" />}
           </tr>
         </thead>
         <tbody>
@@ -60,8 +94,13 @@ export const PlansSection = ({
               <td>{plan.code}</td>
               <td>{textIn(plan.name, language)}</td>
               <td>{plan.versionNumber}</td>
-              <td>{plan.status}</td>
+              <td>{plain(t, 'status', plan.status)}</td>
               <td>{plan.defaultCurrencyCode}</td>
+              {change === undefined ? null : (
+                <td>
+                  <PlanChange t={change.admin} language={language} back={change.back} plan={plan} />
+                </td>
+              )}
             </tr>
           ))}
         </tbody>
@@ -120,7 +159,7 @@ const GradeTable = ({
           <td>{money(grade.range.minimum)}</td>
           <td>{money(grade.range.midpoint)}</td>
           <td>{money(grade.range.maximum)}</td>
-          <td>{grade.effectiveFrom}</td>
+          <td>{dayIn(grade.effectiveFrom, language)}</td>
         </tr>
       ))}
     </tbody>
@@ -150,7 +189,7 @@ const ScaleTable = ({
         <tr key={scale.payScaleId}>
           <td>{textIn(scale.name, language)}</td>
           {/* Stored and never acted on: nothing here moves anybody between steps. */}
-          <td>{scale.progressionModel}</td>
+          <td>{plain(t, 'progression', scale.progressionModel)}</td>
           <td>—</td>
           <td>—</td>
         </tr>
@@ -171,8 +210,10 @@ export const ComponentsSection = ({
   t,
   language,
   components,
+  change,
 }: SectionProps & {
   readonly components: readonly CompensationComponentView[];
+  readonly change?: ChangeProps | undefined;
 }): ReactNode => (
   <Card className="flex flex-col gap-3 p-6">
     <h2 className="text-lg font-medium">{t('compensation.label.components')}</h2>
@@ -189,6 +230,7 @@ export const ComponentsSection = ({
             <th className="text-start">{t('compensation.label.basis')}</th>
             <th className="text-start">{t('compensation.label.rounding')}</th>
             <th className="text-start">{t('compensation.label.treatment')}</th>
+            {change === undefined ? null : <th className="text-start" />}
           </tr>
         </thead>
         <tbody>
@@ -196,11 +238,21 @@ export const ComponentsSection = ({
             <tr key={component.componentId}>
               <td>{component.code}</td>
               <td>{textIn(component.name, language)}</td>
-              <td>{component.kind}</td>
-              <td>{component.calculationBasis}</td>
-              <td>{component.roundingMode}</td>
+              <td>{plain(t, 'kind', component.kind)}</td>
+              <td>{plain(t, 'basis', component.calculationBasis)}</td>
+              <td>{plain(t, 'rounding', component.roundingMode)}</td>
               {/* Rendered, never interpreted. What it means for tax is Payroll's country pack's. */}
-              <td>{component.payrollTreatmentCode}</td>
+              <td>{treatmentWords(change?.admin, component.payrollTreatmentCode)}</td>
+              {change === undefined ? null : (
+                <td>
+                  <ComponentChange
+                    t={change.admin}
+                    language={language}
+                    back={change.back}
+                    component={component}
+                  />
+                </td>
+              )}
             </tr>
           ))}
         </tbody>
@@ -234,7 +286,7 @@ export const ImportsSection = ({
         <tbody>
           {imports.map((batch) => (
             <tr key={batch.importBatchId}>
-              <td>{batch.source}</td>
+              <td>{plain(t, 'source', batch.source)}</td>
               <td>{instant(batch.submittedAt, language)}</td>
               <td>{batch.rowsSubmitted}</td>
               <td>{batch.rowsCreated}</td>
@@ -262,9 +314,15 @@ export const HistorySection = ({
   language,
   history,
   future,
+  names,
+  actors,
 }: SectionProps & {
   readonly history: readonly CompensationChangeView[];
   readonly future: readonly RecurringCompensationView[];
+  /** Employment to "Name (EMP-…)", where the reader may see the person (17 Dec 2026). */
+  readonly names?: ReadonlyMap<string, string>;
+  /** `user:<id>` to the person's name, for who decided. */
+  readonly actors?: ReadonlyMap<string, string>;
 }): ReactNode => (
   <Card className="flex flex-col gap-4 p-6">
     <h2 className="text-lg font-medium">{t('compensation.label.history')}</h2>
@@ -285,11 +343,13 @@ export const HistorySection = ({
         <tbody>
           {history.map((change) => (
             <tr key={change.changeId}>
-              <td>{short(change.employmentId)}</td>
-              <td>{change.changeKind}</td>
-              <td>{change.effectiveFrom ?? '—'}</td>
+              <td>{names?.get(change.employmentId) ?? short(change.employmentId)}</td>
+              <td>{plain(t, 'change', change.changeKind)}</td>
+              <td>
+                {change.effectiveFrom === undefined ? '—' : dayIn(change.effectiveFrom, language)}
+              </td>
               <td>{instant(change.recordedAt, language)}</td>
-              <td>{change.actor}</td>
+              <td>{actors?.get(change.actor) ?? change.actor}</td>
             </tr>
           ))}
         </tbody>
@@ -305,6 +365,7 @@ export const HistorySection = ({
 /** What is scheduled and not yet effective. Visible before it takes effect, deliberately. */
 const FutureTable = ({
   t,
+  language,
   future,
 }: SectionProps & { readonly future: readonly RecurringCompensationView[] }): ReactNode =>
   future.length === 0 ? (
@@ -323,7 +384,7 @@ const FutureTable = ({
           <tr key={record.recurringId}>
             <td>{record.componentCode}</td>
             <td>{money(record.amount)}</td>
-            <td>{record.effectiveFrom}</td>
+            <td>{dayIn(record.effectiveFrom, language)}</td>
           </tr>
         ))}
       </tbody>

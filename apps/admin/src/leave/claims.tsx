@@ -2,7 +2,7 @@ import { ConfirmDelete } from '../shell/confirm-delete';
 import { CancelChange } from '../shell/cancel-change';
 import { FlowRow, StepChain } from '../shell/step-chain';
 import type { ReactNode } from 'react';
-import { Button, Card } from '@munaxa/ui';
+import { Button } from '@munaxa/ui';
 
 import {
   BilingualInput,
@@ -11,28 +11,18 @@ import {
   FormCard,
   InlineAction,
   SelectInput,
-  TextAreaInput,
   TextInput,
 } from '../shell/form-kit';
 import type { Language, Translate } from '../shell/locale';
 
-import { Chip, STATE_SWATCH } from './claim-look';
-import { FileLinks } from './file-links';
-import { KIND_SWATCH, stateEdge } from './palette';
+import { ClaimTable } from './claim-tables';
 import {
   addUsualClaimTypes,
   changeClaimType,
-  decideClaim,
   defineClaimType,
   setClaimTypeActive,
 } from './claim-actions';
-import {
-  CLAIM_STEPS,
-  CLAIM_STEP_FIELDS,
-  claimedText,
-  type ClaimTypeView,
-  type ClaimView,
-} from './claim-values';
+import { CLAIM_STEPS, CLAIM_STEP_FIELDS, type ClaimTypeView, type ClaimView } from './claim-values';
 
 /**
  * Overtime and reimbursement claims for HR (owner ask, 2 Dec 2026; ADR-0087): what waits on the
@@ -92,78 +82,6 @@ export const stepProgress = (t: Translate, claim: ClaimView): string => {
     .join(t('admin.leaveSteps.then'));
 };
 
-const ClaimDecision = ({ t, back, claim }: Shared & { readonly claim: ClaimView }): ReactNode => (
-  <form action={decideClaim} className="flex flex-col gap-2">
-    <input type="hidden" name="back" value={back} />
-    <input type="hidden" name="claimId" value={claim.claimId} />
-    <input type="hidden" name="expectedVersion" value={String(claim.version)} />
-    <TextAreaInput name="comment" label={t('admin.leaveDecision.comment')} />
-    <div className="flex flex-wrap gap-2">
-      <Button type="submit" name="decision" value="approved" size="sm">
-        {t('admin.leaveDecision.approve')}
-      </Button>
-      <Button type="submit" name="decision" value="rejected" variant="destructive" size="sm">
-        {t('admin.leaveDecision.reject')}
-      </Button>
-    </div>
-  </form>
-);
-
-const ClaimLine = ({
-  t,
-  language,
-  claim,
-  who,
-}: Shared & { readonly claim: ClaimView; readonly who: string }): ReactNode => (
-  <div className="flex flex-col gap-2 text-sm">
-    <div className="flex flex-wrap items-center gap-2">
-      <span className="font-semibold">{who}</span>
-      <Chip className={`border ${KIND_SWATCH[claim.kind] ?? ''}`}>
-        {claim.typeName?.[language] ?? claim.typeName?.en ?? t(`admin.claims.kind.${claim.kind}`)}
-      </Chip>
-      <Chip className={STATE_SWATCH[claim.state] ?? 'bg-muted text-muted-foreground'}>
-        {t(`admin.claims.state.${claim.state}`)}
-      </Chip>
-      <span className="ms-auto text-base font-bold">
-        {claimedText(claim, t('admin.claims.to'))}
-      </span>
-    </div>
-    <div className="text-muted-foreground">
-      {claim.workDate}
-      {claim.project === undefined ? '' : ` · ${claim.project}`}
-    </div>
-    {claim.approvalSteps.length === 0 ? null : (
-      <div className="text-muted-foreground">
-        {t('admin.claims.approvals')} {stepProgress(t, claim)}
-      </div>
-    )}
-    <ClaimExtras t={t} claim={claim} />
-  </div>
-);
-
-/** The employee's note and the receipt, where there are. */
-const ClaimExtras = ({
-  t,
-  claim,
-}: {
-  readonly t: Translate;
-  readonly claim: ClaimView;
-}): ReactNode => (
-  <>
-    {claim.note === undefined ? null : (
-      <p className="whitespace-pre-wrap rounded-lg bg-muted px-3 py-2">{claim.note}</p>
-    )}
-    {claim.hasDocument ? (
-      <FileLinks
-        className="self-start font-semibold text-primary underline underline-offset-4"
-        href={`/leave/claims/${claim.claimId}/document`}
-        files={claim.documents}
-        label={t('admin.claims.openDocument')}
-      />
-    ) : null}
-  </>
-);
-
 export const ClaimQueue = ({
   claims,
   names,
@@ -174,31 +92,26 @@ export const ClaimQueue = ({
   readonly names: ReadonlyMap<string, string>;
   readonly canDecide: boolean;
 }): ReactNode => {
+  const { t } = shared;
   const waiting = claims.filter((claim) => claim.awaiting === 'hr');
   const others = claims.filter((claim) => claim.awaiting !== 'hr');
   const who = (claim: ClaimView): string =>
-    names.get(claim.employmentId) ?? shared.t('admin.claims.someone');
+    names.get(claim.employmentId) ?? t('admin.claims.someone');
+  const progress = (claim: ClaimView): string => stepProgress(t, claim);
   return (
     <section className="flex flex-col gap-3">
-      <h2 className="text-lg font-semibold">{shared.t('admin.claims.waiting')}</h2>
+      <h2 className="text-lg font-semibold">{t('admin.claims.waiting')}</h2>
       {waiting.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{shared.t('admin.claims.noneWaiting')}</p>
-      ) : null}
-      {waiting.map((claim) => (
-        <Card key={claim.claimId} className={`flex flex-col gap-3 p-4 ${stateEdge(claim.state)}`}>
-          <ClaimLine {...shared} claim={claim} who={who(claim)} />
-          {canDecide ? <ClaimDecision {...shared} claim={claim} /> : null}
-        </Card>
-      ))}
-      <h2 className="text-lg font-semibold">{shared.t('admin.claims.recent')}</h2>
+        <p className="text-sm text-muted-foreground">{t('admin.claims.noneWaiting')}</p>
+      ) : (
+        <ClaimTable {...shared} claims={waiting} who={who} progress={progress} decide={canDecide} />
+      )}
+      <h2 className="text-lg font-semibold">{t('admin.claims.recent')}</h2>
       {others.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{shared.t('admin.claims.noneRecent')}</p>
-      ) : null}
-      {others.map((claim) => (
-        <Card key={claim.claimId} className={`p-4 ${stateEdge(claim.state)}`}>
-          <ClaimLine {...shared} claim={claim} who={who(claim)} />
-        </Card>
-      ))}
+        <p className="text-sm text-muted-foreground">{t('admin.claims.noneRecent')}</p>
+      ) : (
+        <ClaimTable {...shared} claims={others} who={who} progress={progress} decide={false} />
+      )}
     </section>
   );
 };

@@ -105,6 +105,15 @@ export const instant = (at: Date | string | undefined, language: Language): stri
   });
 };
 
+/** A civil date (`2026-12-01`) in the reader's language, the same way on every row. */
+export const dayIn = (date: string, language: Language): string =>
+  new Date(`${date.slice(0, 10)}T12:00:00Z`).toLocaleDateString(
+    language === 'ar' ? 'ar' : 'en-GB',
+    {
+      timeZone: 'UTC',
+    },
+  );
+
 export const Empty = ({ t }: { readonly t: Translate }): ReactNode => (
   <p className="text-sm opacity-70">{t('compensation.label.empty')}</p>
 );
@@ -277,7 +286,7 @@ export const AdjustmentsSection = ({
     <h2 className="text-lg font-medium">{t('compensation.label.adjustments')}</h2>
 
     {adjustments.length === 0 ? (
-      <Empty t={t} />
+      <p className="text-sm opacity-70">{t('compensation.label.noAdjustments')}</p>
     ) : (
       <table className="w-full text-start text-sm">
         <thead>

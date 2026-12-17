@@ -105,11 +105,12 @@ describe('the payroll run record', () => {
   it('opens a specific result rather than whichever came first', () => {
     const markup = html(<ResultsSection t={en} language="en" results={aRunDetail().results} />);
 
+    // With the run, so the result page can lead back to it (owner test 17 Dec).
     expect(markup).toContain(
-      'href="/payroll/results/01900000-0000-7000-8000-0000000000t1?lang=en"',
+      'href="/payroll/results/01900000-0000-7000-8000-0000000000t1?lang=en&amp;run=',
     );
     expect(markup).toContain(
-      'href="/payroll/results/01900000-0000-7000-8000-0000000000t2?lang=en"',
+      'href="/payroll/results/01900000-0000-7000-8000-0000000000t2?lang=en&amp;run=',
     );
   });
 

@@ -7,7 +7,7 @@ import '../widgets/leave_widgets.dart';
 
 /// One leave balance in full (owner ask, 6 Dec 2026: "give me my balance"): what is left now, a bar
 /// of what was taken, what waits for approval and what is left, and where the figures come from:
-/// brought over from last year, given this year, changed by HR, taken, lapsed and waiting.
+/// brought over from last year (when any), given this year (with HR's changes), taken, lapsed and waiting.
 /// Munaxa's own layout; the figures are the balance ledger's own (Work leave balances).
 Future<void> showBalanceSheet(
   BuildContext context, {
@@ -105,7 +105,7 @@ class BalanceDetails extends StatelessWidget {
                   children: [
                     _Key(color: Palette.brand, label: s.balanceTaken),
                     if (waiting > 0) _Key(color: Palette.waitInk, label: s.balanceWaiting),
-                    _Key(color: Palette.brandTint, label: s.balanceLeft, outlined: true),
+                    _Key(color: _leftInk, label: s.balanceLeft),
                   ],
                 ),
               ],
@@ -116,13 +116,13 @@ class BalanceDetails extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
             child: Column(
               children: [
-                _Line(label: s.balanceCarriedIn, value: amount(balance.carriedInMinutes)),
-                _Line(label: s.balanceGiven, value: amount(balance.givenMinutes)),
-                if (balance.adjustedMinutes != 0)
-                  _Line(
-                    label: s.balanceAdjusted,
-                    value: '${balance.adjustedMinutes > 0 ? '+' : '−'}${amount(balance.adjustedMinutes.abs())}',
-                  ),
+                // Only when something was brought over: sick leave and other types that never carry
+                // days over have no such line (owner, 17 Dec 2026).
+                if (balance.carriedInMinutes != 0)
+                  _Line(label: s.balanceCarriedIn, value: amount(balance.carriedInMinutes)),
+                // HR's changes count in what was given, not as a line of their own (owner, 17 Dec 2026),
+                // so the lines still add up to what is left.
+                _Line(label: s.balanceGiven, value: amount(balance.givenMinutes + balance.adjustedMinutes)),
                 // This year's days come a month at a time (owner, 16 Dec 2026): what has come so far,
                 // 1.75 days in the first month of 21 a year, 3.5 in the second, up to the year's days.
                 if (earned != null)
@@ -145,6 +145,10 @@ class BalanceDetails extends StatelessWidget {
   }
 }
 
+/// The left part of the bar: clearly darker than the empty bar behind it, so a bar with nothing
+/// taken yet reads as full, not empty (owner, 17 Dec 2026).
+Color get _leftInk => Palette.brand.withValues(alpha: 0.28);
+
 /// Taken, waiting and left side by side in one bar, in proportion. Nothing given yet: an empty bar.
 class _UsageBar extends StatelessWidget {
   const _UsageBar({required this.taken, required this.waiting, required this.left});
@@ -158,14 +162,14 @@ class _UsageBar extends StatelessWidget {
     final parts = [
       (taken, Palette.brand),
       (waiting, Palette.waitInk),
-      (left, Palette.brandTint),
+      (left, _leftInk),
     ].where((p) => p.$1 > 0).toList();
     return ClipRRect(
       borderRadius: BorderRadius.circular(6),
       child: Container(
         height: 12,
         decoration: BoxDecoration(
-          color: Palette.brandTint,
+          color: Palette.card,
           border: Border.all(color: Palette.border),
         ),
         child: Row(
@@ -183,11 +187,10 @@ class _UsageBar extends StatelessWidget {
 }
 
 class _Key extends StatelessWidget {
-  const _Key({required this.color, required this.label, this.outlined = false});
+  const _Key({required this.color, required this.label});
 
   final Color color;
   final String label;
-  final bool outlined;
 
   @override
   Widget build(BuildContext context) {
@@ -201,7 +204,6 @@ class _Key extends StatelessWidget {
           decoration: BoxDecoration(
             color: color,
             shape: BoxShape.circle,
-            border: outlined ? Border.all(color: Palette.border) : null,
           ),
         ),
         const SizedBox(width: 6),

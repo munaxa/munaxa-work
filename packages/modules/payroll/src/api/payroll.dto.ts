@@ -388,3 +388,10 @@ export class RecordStatutoryProfileBody {
   @Min(1)
   public readonly expectedVersion?: number;
 }
+
+/** HR's "checked" tick on one result of a pay run (17 Dec 2026). */
+export class ResultCheckBody {
+  @ApiProperty({ description: 'true ticks the result as checked, false takes the tick off.' })
+  @IsBoolean()
+  public readonly checked!: boolean;
+}

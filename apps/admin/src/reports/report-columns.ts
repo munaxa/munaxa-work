@@ -53,7 +53,7 @@ export const REPORT_COLUMNS: Readonly<Record<ReportId, readonly string[]>> = {
   'salary-register': [P, 'position', 'currency', 'payItems', 'fixedPay'],
   'leave-liability': [P, 'fixedPay', 'dailyWage', 'unusedDays', 'liability'],
   'end-of-service': [P, 'startDate', 'yearsOfService', 'sscCategory', 'fixedPay', 'liability'],
-  'loans-outstanding': [P, 'kind', 'amount', 'instalment', 'repaid', 'remaining'],
+  'loans-outstanding': [P, 'kind', 'amount', 'repaid', 'remaining', 'status'],
   birthdays: [P, 'what', 'date', 'years', 'daysLeft'],
   'assets-held': [P, 'assetKind', 'assetTag', 'serialNumber', 'issuedOn', 'daysHeld'],
 };

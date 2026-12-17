@@ -17,6 +17,7 @@ import {
   PayrollDecisionController,
   PayrollDispatcher,
   PayrollResultController,
+  PayrollResultCheckController,
   PayrollRunDeductionsController,
   PayslipDocumentController,
   MyPayslipDocumentController,
@@ -68,6 +69,7 @@ const PAYROLL_TABLES = [
   'payroll_earning_line',
   'payroll_result',
   'payroll_statutory_profile',
+  'payroll_result_check',
   'payroll_company_logo',
   'payroll_bank_account',
   'payroll_provident_member',
@@ -149,6 +151,7 @@ const nestOver = async (wired: Wired): Promise<INestApplication> => {
     controllers: [
       PayrollConfigurationController,
       PayrollResultController,
+      PayrollResultCheckController,
       PayrollBankAccountController,
       PayrollProvidentFundController,
       PayrollRunDeductionsController,

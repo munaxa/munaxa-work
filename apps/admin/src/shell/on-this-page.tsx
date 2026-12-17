@@ -88,9 +88,15 @@ const sectionsOf = (page: HTMLElement): Entry[] =>
     })
     .filter((entry) => entry.label !== '');
 
-/** Where the bar goes: straight after the page's title block. */
+/**
+ * Where the bar goes: straight after the page's own tabs when it has them (owner, 17 Dec 2026: the
+ * page tabs sit above the section buttons, not below), else straight after its title block.
+ */
 const hostFor = (page: HTMLElement): HTMLElement | undefined => {
-  const header = page.querySelector('header') ?? page.querySelector('h1');
+  const header =
+    page.querySelector('[data-page-tabs]') ??
+    page.querySelector('header') ??
+    page.querySelector('h1');
   if (header === null) return undefined;
   const existing = page.querySelector<HTMLElement>('[data-on-this-page]');
   if (existing !== null) return existing;

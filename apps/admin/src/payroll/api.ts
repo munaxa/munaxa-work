@@ -10,6 +10,7 @@ import type {
   PayrollGroupView,
   PayrollPeriodView,
   PayrollReconciliationView,
+  PayrollResultCheckView,
   PayrollResultView,
   PayrollRunReviewView,
   PayrollRunView,
@@ -123,6 +124,8 @@ export const loadPayrollWorkspace = async (): Promise<PayrollWorkspace> => {
 /** The run's period code and group name, so the run page names them (owner test 9 Dec). */
 export interface RunNames {
   readonly period?: string;
+  /** The whole period, so the run page can name the month (17 Dec 2026). */
+  readonly periodView?: PayrollPeriodView;
   readonly group?: PayrollGroupView;
 }
 
@@ -134,7 +137,7 @@ export const loadRunNames = async (run: PayrollRunView): Promise<RunNames> => {
   const period = periods?.items.find((item) => item.payrollPeriodId === run.payrollPeriodId);
   const group = groups?.items.find((item) => item.payrollGroupId === run.payrollGroupId);
   return {
-    ...(period === undefined ? {} : { period: period.code }),
+    ...(period === undefined ? {} : { period: period.code, periodView: period }),
     ...(group === undefined ? {} : { group }),
   };
 };
@@ -153,6 +156,8 @@ export interface RunForDisplay {
   readonly payments: Listing<PaymentInstructionView> | undefined;
   /** What to look at before approving. Absent means `payroll.read-result` was refused. */
   readonly review: PayrollRunReviewView | undefined;
+  /** The results HR has marked as checked (17 Dec 2026). Absent means the read was refused. */
+  readonly checks: readonly PayrollResultCheckView[] | undefined;
 }
 
 /**
@@ -177,6 +182,7 @@ export const loadRunDetail = async (run: PayrollRunView): Promise<RunForDisplay>
     accounting,
     payments,
     review,
+    checks,
   ] = await Promise.all([
     read<Paged<PayrollResultView>>(`/runs/${id}/results?${PAGE}`),
     read<{ readonly items: readonly PayrollExceptionView[] }>(`/runs/${id}/exceptions`),
@@ -186,6 +192,7 @@ export const loadRunDetail = async (run: PayrollRunView): Promise<RunForDisplay>
     read<Paged<AccountingLineView>>(`/runs/${id}/accounting-output?${PAGE}`),
     read<Paged<PaymentInstructionView>>(`/runs/${id}/payment-instructions?${PAGE}`),
     read<PayrollRunReviewView>(`/runs/${id}/review`),
+    read<{ readonly items: readonly PayrollResultCheckView[] }>(`/runs/${id}/checks`),
   ]);
 
   return {
@@ -198,6 +205,7 @@ export const loadRunDetail = async (run: PayrollRunView): Promise<RunForDisplay>
     accounting: listing(accounting),
     payments: listing(payments),
     review,
+    checks: itemsOf(checks),
   };
 };
 

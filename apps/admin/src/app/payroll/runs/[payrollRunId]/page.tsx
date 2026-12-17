@@ -11,14 +11,24 @@ import {
   payrollTranslator,
   type Language,
 } from '../../../../payroll/locale';
-import { Isolated, Term } from '../../../../payroll/frame';
-import { ExceptionsSection, RunCounts, RunSummary, runTone } from '../../../../payroll/run';
+import { ExceptionsSection, RunCounts, RunSummary } from '../../../../payroll/run';
+import { count } from '../../../../payroll/exact';
+import {
+  RunBody,
+  RunMenu,
+  RunTitle,
+  RunTop,
+  runLead,
+  runTabOf,
+  type RunTab,
+} from '../../../../payroll/run-page';
 import { ResultsSection } from '../../../../payroll/results';
+import type { ResultChecks } from '../../../../payroll/result-check-cell';
 import { ReviewSection } from '../../../../payroll/review';
 import { RunActions } from '../../../../payroll/controls';
 import { FlashBanner } from '../../../../shell/form-kit';
 import { readFlash } from '../../../../shell/form-result';
-import { currentProfile } from '../../../../shell/session-profile';
+import { currentProfile, holds } from '../../../../shell/session-profile';
 import { employmentNames } from '../../../../shell/choices';
 import {
   AccountingSection,
@@ -56,15 +66,78 @@ interface PageProps {
 const single = (value: string | string[] | undefined): string | undefined =>
   Array.isArray(value) ? value[0] : value;
 
-/** The run's number and kind as the heading, its status beside it, and the way back. */
-const RunHeader = ({
+/** The part of the run the side menu opened. */
+const RunPart = ({
   t,
   language,
   run,
+  names,
+  runNames,
+  detail,
+  checks,
+  tab,
 }: {
   readonly t: ReturnType<typeof payrollTranslator>;
   readonly language: Language;
   readonly run: PayrollRunView;
+  readonly names: Awaited<ReturnType<typeof employmentNames>>;
+  readonly runNames: Awaited<ReturnType<typeof loadRunNames>>;
+  readonly detail: Awaited<ReturnType<typeof loadRunDetail>>;
+  readonly checks?: ResultChecks;
+  readonly tab: RunTab;
+}): ReactNode => {
+  switch (tab) {
+    case 'review':
+      return <ReviewSection t={t} language={language} names={names} review={detail.review} />;
+    case 'problems':
+      return <ExceptionsSection t={t} language={language} exceptions={detail.exceptions} />;
+    case 'approvals':
+      return (
+        <Stack gap={8}>
+          <ApprovalsSection t={t} language={language} approvals={detail.approvals} />
+          <AdjustmentsSection t={t} language={language} adjustments={detail.adjustments} />
+        </Stack>
+      );
+    case 'accounting':
+      return (
+        <Stack gap={8}>
+          <ReconciliationSection t={t} language={language} reconciliation={detail.reconciliation} />
+          <AccountingSection t={t} accounting={detail.accounting} />
+        </Stack>
+      );
+    case 'payments':
+      return <PaymentsSection t={t} payments={detail.payments} />;
+    case 'details':
+      return (
+        <Stack gap={6}>
+          <RunCounts t={t} run={run} />
+          <RunSummary t={t} language={language} run={run} names={runNames} />
+        </Stack>
+      );
+    default:
+      return (
+        <ResultsSection
+          t={t}
+          language={language}
+          names={names}
+          results={detail.results}
+          {...(checks === undefined ? {} : { checks })}
+        />
+      );
+  }
+};
+
+/** The month and run as the heading, what kind of run under it, and the way back. */
+const RunHeading = ({
+  t,
+  language,
+  run,
+  runNames,
+}: {
+  readonly t: ReturnType<typeof payrollTranslator>;
+  readonly language: Language;
+  readonly run: PayrollRunView;
+  readonly runNames: Awaited<ReturnType<typeof loadRunNames>>;
 }): ReactNode => (
   <PageHeader
     above={
@@ -75,15 +148,64 @@ const RunHeader = ({
         {t('payroll.label.backToPayroll')}
       </a>
     }
-    title={
-      <>
-        {t('payroll.label.run')} <Isolated>{String(run.runSequence)}</Isolated>
-      </>
-    }
-    description={<Isolated>{run.runKind}</Isolated>}
-    actions={<Term t={t} group="status" value={run.status} tone={runTone(run.status)} />}
+    title={<RunTitle t={t} language={language} run={run} names={runNames} />}
+    description={runLead(t, run, runNames)}
   />
 );
+
+/** The run's top with its buttons inside it. */
+const RunTopWithActions = ({
+  t,
+  language,
+  run,
+  detail,
+  profile,
+}: {
+  readonly t: ReturnType<typeof payrollTranslator>;
+  readonly language: Language;
+  readonly run: PayrollRunView;
+  readonly detail: Awaited<ReturnType<typeof loadRunDetail>>;
+  readonly profile: Awaited<ReturnType<typeof currentProfile>>;
+}): ReactNode => (
+  <RunTop
+    t={t}
+    language={language}
+    run={run}
+    results={detail.results}
+    actions={
+      <RunActions
+        t={t}
+        language={language}
+        run={run}
+        exceptions={detail.exceptions ?? []}
+        profile={profile}
+        review={detail.review}
+      />
+    }
+  />
+);
+
+/** The counts beside the side menu's parts, where they are known. */
+const countsOf = (
+  detail: Awaited<ReturnType<typeof loadRunDetail>>,
+): Partial<Record<RunTab, string>> => ({
+  ...(detail.results === undefined ? {} : { employees: count(detail.results.total) }),
+  ...(detail.exceptions === undefined ? {} : { problems: count(detail.exceptions.length) }),
+});
+
+/** Which results are ticked, and whether this reader may tick, for the Employees part. */
+const checksOf = (
+  detail: Awaited<ReturnType<typeof loadRunDetail>>,
+  profile: Awaited<ReturnType<typeof currentProfile>>,
+  back: string,
+): ResultChecks | undefined =>
+  detail.checks === undefined
+    ? undefined
+    : {
+        checked: new Set(detail.checks.map((one) => one.payrollResultId)),
+        canMark: holds(profile, 'payroll.read-result'),
+        back,
+      };
 
 const PayrollRunPage = async ({ params, searchParams }: PageProps): Promise<ReactNode> => {
   const { payrollRunId } = await params;
@@ -106,32 +228,28 @@ const PayrollRunPage = async ({ params, searchParams }: PageProps): Promise<Reac
     loadRunNames(run),
   ]);
 
+  const tab: RunTab = runTabOf(single(parameters['tab']));
+  const base = `/payroll/runs/${encodeURIComponent(run.payrollRunId)}?lang=${language}`;
+  const checks = checksOf(detail, profile, `${base}&tab=employees`);
+  const counts = countsOf(detail);
+
   return (
     <div dir={directionOf(language)} lang={language}>
       <Page width="wide">
-        <RunHeader t={t} language={language} run={run} />
+        <RunHeading t={t} language={language} run={run} runNames={runNames} />
 
         <FlashBanner flash={flash} language={language} />
-        <RunCounts t={t} run={run} />
-        <RunSummary t={t} language={language} run={run} names={runNames} />
 
-        <Stack gap={8}>
-          <RunActions
-            t={t}
-            language={language}
-            run={run}
-            exceptions={detail.exceptions ?? []}
-            profile={profile}
-            review={detail.review}
-          />
-          <ReviewSection t={t} language={language} names={names} review={detail.review} />
-          <ResultsSection t={t} language={language} names={names} results={detail.results} />
-          <ExceptionsSection t={t} language={language} exceptions={detail.exceptions} />
-          <ApprovalsSection t={t} language={language} approvals={detail.approvals} />
-          <AdjustmentsSection t={t} language={language} adjustments={detail.adjustments} />
-          <ReconciliationSection t={t} language={language} reconciliation={detail.reconciliation} />
-          <AccountingSection t={t} accounting={detail.accounting} />
-          <PaymentsSection t={t} payments={detail.payments} />
+        <Stack gap={6}>
+          <RunTopWithActions {...{ t, language, run, detail, profile }} />
+          <RunBody
+            menu={<RunMenu t={t} language={language} run={run} current={tab} counts={counts} />}
+          >
+            <RunPart
+              {...{ t, language, run, names, runNames, detail, tab }}
+              {...(checks === undefined ? {} : { checks })}
+            />
+          </RunBody>
         </Stack>
       </Page>
     </div>

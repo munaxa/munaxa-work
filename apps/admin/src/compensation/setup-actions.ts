@@ -1,7 +1,7 @@
 'use server';
 
 import { apiSend, type WriteOutcome } from '../shell/api-write';
-import { backOf, text } from '../shell/form-data';
+import { backOf, bilingual, optionalText, segment, text } from '../shell/form-data';
 import { finish, refuse } from '../shell/form-result';
 import { exponentOf, isCurrencyCode, minorUnits } from '../payroll/currency';
 
@@ -100,7 +100,36 @@ export const assignSalary = async (form: FormData): Promise<void> => {
   );
 };
 
-const ALLOWANCE_CODE = /^[a-z][a-z0-9_-]{1,39}$/;
+/** The server's code shape: lower-case letters, digits and hyphens, not ending in a hyphen. */
+const REASONS = new Set(['merit', 'promotion', 'correction', 'market', 'cost-of-living']);
+
+/** "Add an adjustment" (owner test 17 Dec 2026): a new amount from a date, with why. */
+export const recordAdjustment = async (form: FormData): Promise<void> => {
+  const back = backOf(form);
+  const currencyCode = text(form, 'currencyCode');
+  if (!isCurrencyCode(currencyCode)) return refuse(back, 'admin.paySetup.currencyInvalid');
+  const amountMinor = minorUnits(text(form, 'amount').replace(/,/g, ''), currencyCode);
+  if (amountMinor === undefined) return refuse(back, 'admin.paySetup.amountInvalid');
+  const reason = text(form, 'reason');
+  if (!REASONS.has(reason)) return refuse(back, 'admin.adjustment.invalid.reason');
+  const note = text(form, 'note').trim();
+  if (note === '' || note.length > 1024) return refuse(back, 'admin.adjustment.invalid.note');
+  return finish(
+    await apiSend('POST', '/compensation/adjustments', {
+      employmentId: text(form, 'employmentId'),
+      componentId: text(form, 'componentId'),
+      adjustmentType: reason,
+      newAmount: { amountMinor, currencyCode, currencyExponent: exponentOf(currencyCode) },
+      effectiveFrom: text(form, 'effectiveFrom'),
+      reasonCode: reason,
+      note,
+    }),
+    back,
+    'admin.result.adjustmentRecorded',
+  );
+};
+
+const ALLOWANCE_CODE = /^[a-z][a-z0-9-]{0,38}[a-z0-9]$/;
 
 /**
  * "Add an allowance" (owner, 12 Dec 2026): a monthly fixed allowance such as a site allowance,
@@ -108,7 +137,11 @@ const ALLOWANCE_CODE = /^[a-z][a-z0-9_-]{1,39}$/;
  */
 export const defineAllowance = async (form: FormData): Promise<void> => {
   const back = backOf(form);
-  const code = text(form, 'code').trim().toLowerCase();
+  // Spaces and underscores become hyphens, the one joiner the server takes (owner test 17 Dec).
+  const code = text(form, 'code')
+    .trim()
+    .toLowerCase()
+    .replace(/[\s_]+/gu, '-');
   const en = text(form, 'nameEn').trim();
   const ar = text(form, 'nameAr').trim();
   const treatment = text(form, 'treatment');
@@ -133,5 +166,46 @@ export const defineAllowance = async (form: FormData): Promise<void> => {
     }),
     back,
     'admin.result.allowanceDefined',
+  );
+};
+
+const TREATMENT = /^[a-z0-9]([a-z0-9._-]{0,62}[a-z0-9])?$/u;
+
+/** "Change" on a pay item (owner test 17 Dec 2026): its name, and its treatment where offered. */
+export const amendComponent = async (form: FormData): Promise<void> => {
+  const back = backOf(form);
+  const name = bilingual(form, 'name');
+  if (name.en.trim() === '' || name.ar.trim() === '') {
+    return refuse(back, 'admin.allowance.invalid.name');
+  }
+  const treatment = optionalText(form, 'treatment');
+  if (treatment !== undefined && !TREATMENT.test(treatment)) {
+    return refuse(back, 'admin.allowance.invalid.treatment');
+  }
+  return finish(
+    await apiSend('PATCH', `/compensation/components/${segment(form, 'componentId')}`, {
+      expectedVersion: Number(text(form, 'expectedVersion')),
+      name: { en: name.en.trim(), ar: name.ar.trim() },
+      ...(treatment === undefined ? {} : { payrollTreatmentCode: treatment }),
+    }),
+    back,
+    'admin.result.payItemChanged',
+  );
+};
+
+/** "Change" on a plan's name (owner test 17 Dec 2026). */
+export const renamePlan = async (form: FormData): Promise<void> => {
+  const back = backOf(form);
+  const name = bilingual(form, 'name');
+  if (name.en.trim() === '' || name.ar.trim() === '') {
+    return refuse(back, 'admin.allowance.invalid.name');
+  }
+  return finish(
+    await apiSend('PATCH', `/compensation/plans/${segment(form, 'compensationPlanId')}`, {
+      expectedVersion: Number(text(form, 'expectedVersion')),
+      name: { en: name.en.trim(), ar: name.ar.trim() },
+    }),
+    back,
+    'admin.result.planChanged',
   );
 };

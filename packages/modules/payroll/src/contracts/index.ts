@@ -35,6 +35,7 @@ export type {
   BankAccountView,
   BankAccountVersionView,
 } from './views.js';
+export type { PayrollResultCheckView } from './result-check-view.js';
 export type {
   ProvidentFundTermsView,
   ProvidentFundView,

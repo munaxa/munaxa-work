@@ -39,6 +39,11 @@ export interface NavigationDestination {
   readonly label?: string;
   /** Configuration rather than daily work: the rail marks it with a small gear. */
   readonly setup?: boolean;
+  /**
+   * Other addresses that are this screen too, so the menu marks it there (owner, 17 Dec 2026: all
+   * setup lives under Settings, and its pages keep Settings marked and lead back to it).
+   */
+  readonly also?: readonly string[];
   /** The count shown beside it, when the person can read the figure behind it. */
   readonly badge?: BadgeKey;
   readonly children?: readonly NavigationDestination[];
@@ -208,10 +213,16 @@ export const NAVIGATION: readonly NavigationSection[] = [
       screen('workflow'),
       // Owner, 13 Dec 2026: the setup of Leave, Pay and claims lives under Settings, each with a
       // shortcut button on its own page.
-      screen('leaveSettings', '/leave?view=types', { setup: true }),
-      screen('paySetup', '/payroll?view=setup', { setup: true }),
+      screen('leaveSettings', '/leave?view=types', {
+        setup: true,
+        also: ['/leave?view=policies', '/leave/setup'],
+      }),
+      screen('paySetup', '/payroll?view=setup', {
+        setup: true,
+        also: ['/compensation?view=setup'],
+      }),
       screen('claimTypes', '/payroll/expenses?view=types', { setup: true }),
-      screen('letterTypes', '/letters?view=types', { setup: true }),
+      screen('letterTypes', '/letters?view=types', { setup: true, also: ['/letters/new'] }),
       screen('assetKinds', '/assets?view=kinds', { setup: true }),
       screen('access'),
       screen('signIn', '/sign-in'),
@@ -309,15 +320,18 @@ export interface Location {
  * it, and one that names a *different* view or section is not a match at all. So `/attendance/
  * work-sites` is Clock-in areas rather than Attendance, and `/attendance?view=days` is Days.
  */
-const scoreOf = (entry: NavigationDestination, where: Location): number => {
-  const path = pathOf(entry.href);
+const scoreAt = (href: string, where: Location): number => {
+  const path = pathOf(href);
   if (!underPath(path, where.pathname)) return -1;
-  const view = viewOf(entry.href);
-  const hash = hashOf(entry.href);
+  const view = viewOf(href);
+  const hash = hashOf(href);
   if (view !== undefined && view !== where.view) return -1;
   if (hash !== undefined && hash !== where.hash) return -1;
   return path.length * 4 + (view === undefined ? 0 : 2) + (hash === undefined ? 0 : 1);
 };
+
+const scoreOf = (entry: NavigationDestination, where: Location): number =>
+  Math.max(scoreAt(entry.href, where), ...(entry.also ?? []).map((href) => scoreAt(href, where)));
 
 /** The catalogue key of a destination's name. */
 export const labelOf = (entry: NavigationDestination): string =>

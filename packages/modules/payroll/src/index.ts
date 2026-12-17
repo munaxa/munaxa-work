@@ -149,6 +149,7 @@ export { PayrollRunController } from './api/run.controller.js';
 export { PayrollDecisionController } from './api/decision.controller.js';
 export { PayrollAdjustmentController } from './api/adjustment.controller.js';
 export { PayrollResultController } from './api/result.controller.js';
+export { PayrollResultCheckController } from './api/result-check.controller.js';
 export { MyPayslipsController } from './api/my-payslips.controller.js';
 export {
   MyPayslipDocumentController,

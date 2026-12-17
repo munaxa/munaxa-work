@@ -63,8 +63,10 @@ const page = (
         t={t}
         language={language}
         types={data.types}
+        balances={data.balances?.items ?? []}
         employmentId={EMPLOYMENT_A}
         selected={ANNUAL}
+        today="2026-12-17"
       />,
     ),
     html(<BalancesSection t={t} language={language} balances={data.balances} names={names} />),
@@ -216,8 +218,10 @@ describe("one employment's leave standing", () => {
         t={en}
         language="en"
         types={aFullStanding().types}
+        balances={aFullStanding().balances?.items ?? []}
         employmentId={EMPLOYMENT_A}
         selected={ANNUAL}
+        today="2026-12-17"
       />,
     );
 

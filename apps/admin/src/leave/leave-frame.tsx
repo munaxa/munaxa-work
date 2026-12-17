@@ -92,7 +92,7 @@ export const LeaveTabs = ({
   readonly current: LeaveTab;
   readonly profile: SessionProfile | undefined;
 }): ReactNode => (
-  <nav aria-label={t('admin.leaveFrame.tabs')}>
+  <nav aria-label={t('admin.leaveFrame.tabs')} data-page-tabs="">
     <ul className="flex flex-wrap gap-2">
       {tabsFor(profile, current).map((tab) => (
         <li key={tab}>

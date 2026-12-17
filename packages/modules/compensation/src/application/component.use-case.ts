@@ -145,3 +145,52 @@ export const publishComponentHandler = (
       return success({ componentId: published.value.id, status: published.value.status });
     }),
 });
+
+export interface AmendComponentCommand extends Command {
+  readonly commandName: 'compensation.amend-component';
+  readonly componentId: string;
+  readonly expectedVersion: number;
+  readonly name?: BilingualInput;
+  readonly payrollTreatmentCode?: string;
+  readonly proratable?: boolean;
+}
+
+export interface ComponentAmended {
+  readonly componentId: string;
+}
+
+/**
+ * "Change" on a pay item (owner test 17 Dec 2026). The same permission that defines one. Finalized
+ * pay keeps the lines it was calculated with, so the change counts from the next calculation; the
+ * row's version guards against two people changing it at once.
+ */
+export const amendComponentHandler = (
+  dependencies: CompensationDependencies,
+): CommandHandler<AmendComponentCommand, ComponentAmended> => ({
+  commandName: 'compensation.amend-component',
+  permission: CompensationPermissions.componentManage,
+
+  handle: async (command) =>
+    dependencies.unitOfWork.execute(async (transaction) => {
+      const found = await dependencies.stores.components.byId(transaction, command.componentId);
+
+      if (found === undefined) return notFound<ComponentAmended>('compensation component');
+
+      const amended = CompensationComponent.rehydrate(found).amend({
+        ...(command.name === undefined ? {} : { name: command.name }),
+        ...(command.payrollTreatmentCode === undefined
+          ? {}
+          : { payrollTreatmentCode: command.payrollTreatmentCode }),
+        ...(command.proratable === undefined ? {} : { proratable: command.proratable }),
+      });
+
+      if (!amended.ok) return refusedBy<ComponentAmended>(amended.error);
+
+      await dependencies.stores.components.update(
+        transaction,
+        amended.value,
+        command.expectedVersion,
+      );
+      return success({ componentId: amended.value.id });
+    }),
+});

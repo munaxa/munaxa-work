@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
+import type { LeaveBalanceView } from '@work/leave/contracts';
 import { EmptyState, Page, PageHeader, Stack } from '@munaxa/ui';
 
 import { loadStanding, standingAnsweredNothing } from '../../../../leave/api';
@@ -27,6 +28,7 @@ import { pageContext } from '../../../../shell/page-context';
 import { holds } from '../../../../shell/session-profile';
 import { PersonalDays, type PersonalDaysView } from '../../../../leave/personal-days';
 import { AdvanceLeave, type AdvanceView } from '../../../../leave/advance-leave';
+import { setDaysHref } from '../../../../leave/set-days-card';
 /**
  * One employment's leave standing — the screen that answers "why is this balance that number".
  *
@@ -113,6 +115,68 @@ const adjustersOf = async (
     : actorJobs(adjusters, jobLookup(await jobPeople(language)), language);
 };
 
+/** "Set leave days" for this person and type, on the Leave settings card (owner, 17 Dec 2026). */
+const SetDaysButton = ({
+  language,
+  employmentId,
+  leaveTypeId,
+  context,
+}: {
+  readonly language: Language;
+  readonly employmentId: string;
+  readonly leaveTypeId: string | undefined;
+  readonly context: Awaited<ReturnType<typeof pageContext>>;
+}): ReactNode =>
+  holds(context.profile, 'leave.entitlement.manage') ? (
+    <div className="flex justify-end">
+      <a
+        href={setDaysHref(language, employmentId, leaveTypeId)}
+        className="inline-flex h-9 items-center rounded-lg border border-border bg-card px-3 text-sm font-medium hover:bg-muted"
+      >
+        {context.t('admin.leaveStanding.setDays')}
+      </a>
+    </div>
+  ) : null;
+
+/** Leave given in advance and personal days: what HR changes by hand. */
+const HrChanges = ({
+  employmentId,
+  context,
+  advances,
+  personal,
+  names,
+  types,
+}: {
+  readonly employmentId: string;
+  readonly context: Awaited<ReturnType<typeof pageContext>>;
+  readonly advances: readonly AdvanceView[];
+  readonly personal: readonly PersonalDaysView[];
+  readonly names: ReadonlyMap<string, string>;
+  readonly types: Parameters<typeof AdvanceLeave>[0]['types'];
+}): ReactNode => (
+  <>
+    <AdvanceLeave
+      t={context.t}
+      back={context.back}
+      employmentId={employmentId}
+      advances={advances}
+      types={types}
+      names={names}
+      canChange={holds(context.profile, 'leave.adjust')}
+    />
+    {holds(context.profile, 'leave.adjust') ? (
+      <PersonalDays
+        t={context.t}
+        back={context.back}
+        employmentId={employmentId}
+        rows={personal}
+        types={types}
+        names={names}
+      />
+    ) : null}
+  </>
+);
+
 /** The employment's standing, once something answered: who, which type, advances, sections. */
 const StandingBody = ({
   t,
@@ -123,6 +187,7 @@ const StandingBody = ({
   context,
   advances,
   personal,
+  balances,
   names,
   actors,
 }: {
@@ -134,44 +199,72 @@ const StandingBody = ({
   readonly context: Awaited<ReturnType<typeof pageContext>>;
   readonly advances: readonly AdvanceView[];
   readonly personal: readonly PersonalDaysView[];
+  readonly balances: readonly LeaveBalanceView[];
   readonly names: ReadonlyMap<string, string>;
   readonly actors: ReadonlyMap<string, JobPerson>;
 }): ReactNode => (
   <>
     <StandingIdentity t={t} language={language} standing={standing} employmentId={employmentId} />
 
+    <SetDaysButton {...{ language, employmentId, leaveTypeId, context }} />
+
     <TypeChooser
       t={t}
       language={language}
       types={standing.types}
+      balances={balances}
       employmentId={employmentId}
       selected={leaveTypeId}
+      today={todayIn(new Date())}
     />
 
     <FlashBanner flash={context.flash} language={language} />
-    <AdvanceLeave
-      t={context.t}
-      back={context.back}
-      employmentId={employmentId}
-      advances={advances}
+    <HrChanges
+      {...{ employmentId, context, advances, personal, names }}
       types={standing.types ?? []}
-      names={names}
-      canChange={holds(context.profile, 'leave.adjust')}
     />
-    {holds(context.profile, 'leave.adjust') ? (
-      <PersonalDays
-        t={context.t}
-        back={context.back}
-        employmentId={employmentId}
-        rows={personal}
-        types={standing.types ?? []}
-        names={names}
-      />
-    ) : null}
 
     <StandingSections t={t} language={language} standing={standing} names={names} actors={actors} />
   </>
 );
+
+const itemsIn = <T,>(page: { readonly items: readonly T[] } | undefined): readonly T[] =>
+  page?.items ?? [];
+
+/** The type cards show each type's days left, also while the page is narrowed to one type. */
+const everyBalanceOf = async (
+  employmentId: string,
+  leaveTypeId: string | undefined,
+): Promise<readonly LeaveBalanceView[] | undefined> => {
+  if (leaveTypeId === undefined) return undefined;
+  const page = await apiRead<{ readonly items: readonly LeaveBalanceView[] }>(
+    `/leave/balances?employmentId=${encodeURIComponent(employmentId)}&page=1&size=50`,
+  );
+  return page?.items;
+};
+
+/** Everything the page shows about one employment, read at once. */
+const loadAll = async (employmentId: string, leaveTypeId: string | undefined) => {
+  const [standing, advances, personal, everyBalance] = await Promise.all([
+    loadStanding(employmentId, {
+      ...(leaveTypeId === undefined ? {} : { leaveTypeId }),
+      onDate: todayIn(new Date()),
+    }),
+    apiRead<{ readonly items: readonly AdvanceView[] }>(
+      `/leave/advances?employmentId=${encodeURIComponent(employmentId)}`,
+    ),
+    apiRead<{ readonly items: readonly PersonalDaysView[] }>(
+      `/leave/personal-days?employmentId=${encodeURIComponent(employmentId)}`,
+    ),
+    everyBalanceOf(employmentId, leaveTypeId),
+  ]);
+  return {
+    standing,
+    advances: itemsIn(advances),
+    personal: itemsIn(personal),
+    balances: everyBalance ?? itemsIn(standing.balances),
+  };
+};
 
 const LeaveStandingPage = async ({ params, searchParams }: PageProps): Promise<ReactNode> => {
   const { employmentId } = await params;
@@ -185,18 +278,7 @@ const LeaveStandingPage = async ({ params, searchParams }: PageProps): Promise<R
     `/leave/balances/${encodeURIComponent(employmentId)}`,
     searchParams,
   );
-  const [standing, advances, personal] = await Promise.all([
-    loadStanding(employmentId, {
-      ...(leaveTypeId === undefined ? {} : { leaveTypeId }),
-      onDate: todayIn(new Date()),
-    }),
-    apiRead<{ readonly items: readonly AdvanceView[] }>(
-      `/leave/advances?employmentId=${encodeURIComponent(employmentId)}`,
-    ),
-    apiRead<{ readonly items: readonly PersonalDaysView[] }>(
-      `/leave/personal-days?employmentId=${encodeURIComponent(employmentId)}`,
-    ),
-  ]);
+  const { standing, advances, personal, balances } = await loadAll(employmentId, leaveTypeId);
   const names = namesOf(standing.types, language);
   const actors = await adjustersOf(standing, language);
 
@@ -222,8 +304,9 @@ const LeaveStandingPage = async ({ params, searchParams }: PageProps): Promise<R
             employmentId={employmentId}
             leaveTypeId={leaveTypeId}
             context={context}
-            advances={advances?.items ?? []}
-            personal={personal?.items ?? []}
+            advances={advances}
+            personal={personal}
+            balances={balances}
             names={names}
             actors={actors}
           />

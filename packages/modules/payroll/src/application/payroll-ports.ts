@@ -18,6 +18,7 @@ import type { StatutoryProfileFacts, StatutoryProfileRecord } from '../domain/st
 import type { BankAccountStore } from './bank-account-port.js';
 import type { ProvidentFundStore } from './provident-fund-port.js';
 import type { CompanyLogoStore } from './company-logo-port.js';
+import type { ResultCheckStore } from './result-check-port.js';
 import type { LoanRepaymentStore } from './loan-repayment-port.js';
 import type { ReviewStore } from './review-port.js';
 
@@ -362,4 +363,6 @@ export interface PayrollStores {
   readonly providentFunds: ProvidentFundStore;
   /** Review codes on a run's lines, listed for approval (independent audit 9 Dec, finding 11). */
   readonly reviews: ReviewStore;
+  /** "Checked" ticks on a run's results (owner, 17 Dec 2026). */
+  readonly resultChecks: ResultCheckStore;
 }
