@@ -71,6 +71,10 @@ const LINE: Record<StepState, string> = {
   later: 'bg-border',
 };
 
+/** A time as the API sent it: an ISO string (typed as a Date in the contract). */
+const textOf = (at: Date | string | undefined): string | undefined =>
+  at === undefined ? undefined : typeof at === 'string' ? at : at.toISOString();
+
 /** The five steps across, the one the run is on marked. */
 const StepLine = ({
   t,
@@ -79,9 +83,9 @@ const StepLine = ({
 }: PayrollProps & { readonly language: Language; readonly run: PayrollRunView }): ReactNode => {
   const states = stepsOf(run);
   const when: Partial<Record<(typeof STEPS)[number], string | undefined>> = {
-    calculate: run.calculatedAt,
-    approve: run.approvedAt,
-    finalize: run.finalizedAt,
+    calculate: textOf(run.calculatedAt),
+    approve: textOf(run.approvedAt),
+    finalize: textOf(run.finalizedAt),
   };
   return (
     <ol className="grid grid-cols-5 gap-0">
