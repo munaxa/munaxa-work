@@ -1,7 +1,11 @@
 import { auditForInsert } from '@work/persistence';
 import type { Transaction } from '@work/kernel';
 
-import type { ResultCheck, ResultCheckStore } from '../application/result-check-port.js';
+import type {
+  ResultCheck,
+  ResultCheckStore,
+  TickRemoval,
+} from '../application/result-check-port.js';
 
 /** "Checked" ticks on a pay run's results, in `payroll_result_check`: one row per ticked result. */
 export class PostgresResultCheckRepository implements ResultCheckStore {
@@ -12,7 +16,7 @@ export class PostgresResultCheckRepository implements ResultCheckStore {
                                          checked_at, created_at, created_by, updated_at,
                                          updated_by, version)
        values ($1, $2, $3, $4, $5, $6, $7, $6, $7, 0)
-       on conflict (tenant_id, payroll_result_id) do nothing`,
+       on conflict (tenant_id, payroll_result_id) where deleted_at is null do nothing`,
       [
         transaction.tenantId,
         check.payrollRunId,
@@ -25,10 +29,18 @@ export class PostgresResultCheckRepository implements ResultCheckStore {
     );
   }
 
-  public async unmark(transaction: Transaction, payrollResultId: string): Promise<void> {
+  /** Marks the live tick removed, with who and when (review L-2): the row stays. */
+  public async unmark(
+    transaction: Transaction,
+    payrollResultId: string,
+    removal: TickRemoval,
+  ): Promise<void> {
     await transaction.execute(
-      `delete from payroll_result_check where tenant_id = $1 and payroll_result_id = $2`,
-      [transaction.tenantId, payrollResultId],
+      `update payroll_result_check
+          set deleted_at = $3, deleted_by = $4, updated_at = $3, updated_by = $4,
+              version = version + 1
+        where tenant_id = $1 and payroll_result_id = $2 and deleted_at is null`,
+      [transaction.tenantId, payrollResultId, removal.removedAt, removal.removedBy],
     );
   }
 

@@ -2619,6 +2619,18 @@
         "tags": ["compensation"]
       }
     },
+    "/api/v1/compensation/setup-changes": {
+      "get": {
+        "operationId": "CompensationSetupChangeController_list_v1",
+        "parameters": [],
+        "responses": {
+          "200": { "description": "Up to 100 changes, each with the values before and after." },
+          "403": { "description": "The caller lacks the permission the operation requires." }
+        },
+        "summary": "The latest changes to pay items and pay plans, newest first",
+        "tags": ["compensation"]
+      }
+    },
     "/api/v1/compensation/steps": {
       "get": {
         "operationId": "CompensationStructureController_steps_v1",

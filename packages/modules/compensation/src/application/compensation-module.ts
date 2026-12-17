@@ -20,6 +20,7 @@ import {
   publishCompensationPlanHandler,
   renamePlanHandler,
 } from './plan.use-case.js';
+import { listSetupChangesHandler } from './setup-change.js';
 import {
   amendRecurringHandler,
   assignRecurringHandler,
@@ -131,6 +132,7 @@ const queriesOf = (
     listStepsHandler(dependencies),
     listComponentsHandler(dependencies),
     listImportsHandler(dependencies),
+    listSetupChangesHandler(dependencies),
 
     readEmploymentCompensationHandler(dependencies),
     readFutureChangesHandler(dependencies),

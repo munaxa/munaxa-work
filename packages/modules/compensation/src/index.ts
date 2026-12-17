@@ -69,6 +69,7 @@ export { DefineComponentBody } from './api/compensation.dto.js';
 export { EmploymentCompensationController } from './api/employment.controller.js';
 export { CompensationPlanController } from './api/plan.controller.js';
 export { CompensationComponentController } from './api/component.controller.js';
+export { CompensationSetupChangeController } from './api/setup-change.controller.js';
 
 /**
  * Test infrastructure.

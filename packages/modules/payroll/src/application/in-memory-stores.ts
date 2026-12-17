@@ -9,7 +9,7 @@ import { figureStores } from './in-memory-figures.js';
 import { inMemoryStatutoryProfiles } from './in-memory-statutory.js';
 import { inMemoryLoanRepayments } from './in-memory-loans.js';
 import type { CompanyLogoFile, CompanyLogoStore } from './company-logo-port.js';
-import type { ResultCheck, ResultCheckStore } from './result-check-port.js';
+import type { ResultCheck, ResultCheckStore, TickRemoval } from './result-check-port.js';
 import { inMemoryBankAccounts } from './in-memory-bank-accounts.js';
 import { inMemoryProvidentFunds } from './in-memory-provident.js';
 import { inMemoryReviews } from './in-memory-reviews.js';
@@ -326,12 +326,16 @@ const inMemoryCompanyLogo = (): CompanyLogoStore => {
 /** The ticks, keyed by result like the unique index on the table. */
 const inMemoryResultChecks = (): ResultCheckStore => {
   const held = new Map<string, ResultCheck>();
+  // Removed ticks stay, like the rows the table keeps marked deleted.
+  const removed: (ResultCheck & TickRemoval)[] = [];
   return {
     mark: (_transaction, check) => {
       if (!held.has(check.payrollResultId)) held.set(check.payrollResultId, check);
       return Promise.resolve();
     },
-    unmark: (_transaction, payrollResultId) => {
+    unmark: (_transaction, payrollResultId, removal) => {
+      const tick = held.get(payrollResultId);
+      if (tick !== undefined) removed.push({ ...tick, ...removal });
       held.delete(payrollResultId);
       return Promise.resolve();
     },

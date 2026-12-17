@@ -100,3 +100,5 @@ export type {
   SalaryStepView,
   SalaryStructureView,
 } from './views.js';
+
+export type { CompensationSetupChangeView } from './setup-change-view.js';
