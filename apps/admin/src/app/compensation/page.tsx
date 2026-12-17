@@ -4,7 +4,7 @@ import { Page, PageHeader } from '@munaxa/ui';
 import { loadCompensation } from '../../compensation/api';
 import { employmentChoices, namesAndFaces, type JobPerson } from '../../shell/choices';
 import { actorJobs } from '../../shell/actors';
-import { translator as adminTranslator } from '../../shell/locale';
+import { translator as adminTranslator, type Translate } from '../../shell/locale';
 import { AdjustmentForm, PaySetupCard, SalaryForm } from '../../compensation/setup-forms';
 import { AllowanceForm } from '../../compensation/allowance-form';
 import {
@@ -119,6 +119,61 @@ const BonusButton = ({
 
 type Loaded = Awaited<ReturnType<typeof loadPage>>;
 
+interface PartContext {
+  readonly t: ReturnType<typeof translator>;
+  readonly language: Language;
+  readonly loaded: Loaded;
+  readonly setup: Parameters<typeof PaySetupCard>[0];
+  readonly changeItems: { readonly admin: Translate; readonly back: string } | undefined;
+  readonly changePlans: { readonly admin: Translate; readonly back: string } | undefined;
+}
+
+/** One part of Settings › Pay. */
+const setupPart = (part: SetupPart, context: PartContext): ReactNode => {
+  const { t, language, loaded, setup, changeItems, changePlans } = context;
+  const { compensation, people, actors } = loaded;
+  const { components } = compensation;
+  switch (part) {
+    case 'allowances':
+      return (
+        <>
+          <PaySetupCard {...setup} />
+          <AllowanceForm {...setup} />
+          <ComponentsSection
+            {...{ t, language }}
+            components={components.filter((one) => one.kind === 'allowance')}
+            change={changeItems}
+          />
+        </>
+      );
+    case 'plans':
+      return <PlansSection {...{ t, language }} plans={compensation.plans} change={changePlans} />;
+    case 'structures':
+      return (
+        <StructuresSection
+          {...{ t, language }}
+          structures={compensation.structures}
+          grades={compensation.grades}
+          scales={compensation.scales}
+          steps={compensation.steps}
+        />
+      );
+    case 'items':
+      return <ComponentsSection {...{ t, language, components }} change={changeItems} />;
+    case 'history':
+      return (
+        <HistorySection
+          {...{ t, language, actors }}
+          history={compensation.history}
+          future={compensation.future}
+          names={people}
+        />
+      );
+    default:
+      return <ImportsSection {...{ t, language }} imports={compensation.imports} />;
+  }
+};
+
 /**
  * Settings › Pay, Compensation's part (owner, 17 Dec 2026, pick B): one part at a time under tabs,
  * the payroll settings one tab away.
@@ -133,7 +188,7 @@ const SetupView = ({
   readonly part: SetupPart;
 }): ReactNode => {
   const t = translator(language);
-  const { compensation, pay, people, actors } = loaded;
+  const { pay } = loaded;
   const admin = adminTranslator(language);
   const setup = { t: admin, language, ...pay };
   const back = setupHref(language, part);
@@ -143,52 +198,7 @@ const SetupView = ({
   const changePlans = holds(pay.profile, 'compensation.plan.manage') ? { admin, back } : undefined;
   return (
     <div className="flex flex-col gap-6">
-      {part === 'allowances' ? (
-        <>
-          <PaySetupCard {...setup} />
-          <AllowanceForm {...setup} />
-          <ComponentsSection
-            t={t}
-            language={language}
-            components={compensation.components.filter((one) => one.kind === 'allowance')}
-            change={changeItems}
-          />
-        </>
-      ) : null}
-      {part === 'plans' ? (
-        <PlansSection t={t} language={language} plans={compensation.plans} change={changePlans} />
-      ) : null}
-      {part === 'structures' ? (
-        <StructuresSection
-          t={t}
-          language={language}
-          structures={compensation.structures}
-          grades={compensation.grades}
-          scales={compensation.scales}
-          steps={compensation.steps}
-        />
-      ) : null}
-      {part === 'items' ? (
-        <ComponentsSection
-          t={t}
-          language={language}
-          components={compensation.components}
-          change={changeItems}
-        />
-      ) : null}
-      {part === 'history' ? (
-        <HistorySection
-          t={t}
-          language={language}
-          history={compensation.history}
-          future={compensation.future}
-          names={people}
-          actors={actors}
-        />
-      ) : null}
-      {part === 'imports' ? (
-        <ImportsSection t={t} language={language} imports={compensation.imports} />
-      ) : null}
+      {setupPart(part, { t, language, loaded, setup, changeItems, changePlans })}
     </div>
   );
 };

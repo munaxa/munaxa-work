@@ -11,7 +11,6 @@ import {
   FormCard,
   InlineAction,
   SelectInput,
-  TextAreaInput,
   TextInput,
 } from '../shell/form-kit';
 import type { Language, Translate } from '../shell/locale';

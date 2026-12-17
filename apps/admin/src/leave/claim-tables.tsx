@@ -67,6 +67,63 @@ const Decide = ({ t, back, claim }: Shared & { readonly claim: ClaimView }): Rea
   </details>
 );
 
+const KindCell = ({
+  t,
+  language,
+  claim,
+}: {
+  readonly t: Shared['t'];
+  readonly language: Shared['language'];
+  readonly claim: ClaimView;
+}): ReactNode => (
+  <td className={TD}>
+    <Chip className={`border ${KIND_SWATCH[claim.kind] ?? ''}`}>
+      {claim.typeName?.[language] ?? claim.typeName?.en ?? t(`admin.claims.kind.${claim.kind}`)}
+    </Chip>
+    {claim.project === undefined ? null : (
+      <div className="mt-1 text-xs text-muted-foreground">{claim.project}</div>
+    )}
+  </td>
+);
+
+const ApprovalsCell = ({
+  t,
+  claim,
+  progress,
+}: {
+  readonly t: Shared['t'];
+  readonly claim: ClaimView;
+  readonly progress: string;
+}): ReactNode => (
+  <td className={`${TD} text-xs text-muted-foreground`}>
+    {claim.approvalSteps.length === 0 ? '—' : `${t('admin.claims.approvals')} ${progress}`}
+    {claim.note === undefined ? null : (
+      <p className="mt-1 whitespace-pre-wrap text-foreground">{claim.note}</p>
+    )}
+  </td>
+);
+
+const DocumentCell = ({
+  t,
+  claim,
+}: {
+  readonly t: Shared['t'];
+  readonly claim: ClaimView;
+}): ReactNode => (
+  <td className={TD}>
+    {claim.hasDocument ? (
+      <FileLinks
+        className="font-semibold text-primary underline underline-offset-4"
+        href={`/leave/claims/${claim.claimId}/document`}
+        files={claim.documents}
+        label={t('admin.claims.openDocument')}
+      />
+    ) : (
+      '—'
+    )}
+  </td>
+);
+
 const Row = ({
   t,
   language,
@@ -83,14 +140,7 @@ const Row = ({
 }): ReactNode => (
   <tr className="border-t border-border">
     <td className={`${TD} font-semibold`}>{who}</td>
-    <td className={TD}>
-      <Chip className={`border ${KIND_SWATCH[claim.kind] ?? ''}`}>
-        {claim.typeName?.[language] ?? claim.typeName?.en ?? t(`admin.claims.kind.${claim.kind}`)}
-      </Chip>
-      {claim.project === undefined ? null : (
-        <div className="mt-1 text-xs text-muted-foreground">{claim.project}</div>
-      )}
-    </td>
+    <KindCell t={t} language={language} claim={claim} />
     <td className={`${TD} whitespace-nowrap`}>
       <bdi>{claim.workDate}</bdi>
     </td>
@@ -102,24 +152,8 @@ const Row = ({
         {t(`admin.claims.state.${claim.state}`)}
       </Chip>
     </td>
-    <td className={`${TD} text-xs text-muted-foreground`}>
-      {claim.approvalSteps.length === 0 ? '—' : `${t('admin.claims.approvals')} ${progress}`}
-      {claim.note === undefined ? null : (
-        <p className="mt-1 whitespace-pre-wrap text-foreground">{claim.note}</p>
-      )}
-    </td>
-    <td className={TD}>
-      {claim.hasDocument ? (
-        <FileLinks
-          className="font-semibold text-primary underline underline-offset-4"
-          href={`/leave/claims/${claim.claimId}/document`}
-          files={claim.documents}
-          label={t('admin.claims.openDocument')}
-        />
-      ) : (
-        '—'
-      )}
-    </td>
+    <ApprovalsCell t={t} claim={claim} progress={progress} />
+    <DocumentCell t={t} claim={claim} />
     {decide ? (
       <td className={TD}>
         <Decide t={t} language={language} back={back} claim={claim} />

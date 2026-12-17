@@ -187,11 +187,10 @@ class _UsageBar extends StatelessWidget {
 }
 
 class _Key extends StatelessWidget {
-  const _Key({required this.color, required this.label, this.outlined = false});
+  const _Key({required this.color, required this.label});
 
   final Color color;
   final String label;
-  final bool outlined;
 
   @override
   Widget build(BuildContext context) {
@@ -205,7 +204,6 @@ class _Key extends StatelessWidget {
           decoration: BoxDecoration(
             color: color,
             shape: BoxShape.circle,
-            border: outlined ? Border.all(color: Palette.border) : null,
           ),
         ),
         const SizedBox(width: 6),

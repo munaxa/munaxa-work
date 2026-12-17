@@ -96,6 +96,49 @@ export const PaySetupCard = ({
   );
 };
 
+/** "Employee", with a search box (owner test 17 Dec 2026: it said Job but listed people). */
+const EmployeePicker = ({
+  t,
+  jobs,
+}: {
+  readonly t: Translate;
+  readonly jobs: readonly Choice[];
+}): ReactNode => (
+  <SearchSelectInput
+    name="employmentId"
+    label={t('admin.salary.employee')}
+    choices={jobs}
+    required
+    placeholder={t('admin.form.choose')}
+    searchPlaceholder={t('admin.salary.employeeSearch')}
+    empty={t('admin.salary.employeeNone')}
+  />
+);
+
+/** Which pay item: the basic salary first chosen. */
+const ElementSelect = ({
+  label,
+  language,
+  elements,
+  basicId,
+}: {
+  readonly label: string;
+  readonly language: string;
+  readonly elements: readonly CompensationComponentView[];
+  readonly basicId: string;
+}): ReactNode => (
+  <SelectInput
+    name="componentId"
+    label={label}
+    choices={elements.map((one) => ({
+      value: one.componentId,
+      label: language === 'ar' ? one.name.ar : one.name.en,
+    }))}
+    defaultValue={basicId}
+    required
+  />
+);
+
 /** A basic monthly salary for one job (E16). It waits for the payroll approver when the plan asks. */
 export const SalaryForm = ({
   t,
@@ -124,30 +167,16 @@ export const SalaryForm = ({
       submitLabel={t('admin.salary.submit')}
     >
       {elements.length > 1 ? (
-        <SelectInput
-          name="componentId"
+        <ElementSelect
           label={t('admin.salary.element')}
-          choices={elements.map((one) => ({
-            value: one.componentId,
-            label: language === 'ar' ? one.name.ar : one.name.en,
-          }))}
-          defaultValue={basic.componentId}
-          required
+          {...{ language, elements }}
+          basicId={basic.componentId}
         />
       ) : (
         <input type="hidden" name="componentId" value={basic.componentId} />
       )}
       <input type="hidden" name="currencyCode" value={plan.defaultCurrencyCode} />
-      {/* "Employee", with a search box (owner test 17 Dec 2026: it said Job but listed people). */}
-      <SearchSelectInput
-        name="employmentId"
-        label={t('admin.salary.employee')}
-        choices={jobs}
-        required
-        placeholder={t('admin.form.choose')}
-        searchPlaceholder={t('admin.salary.employeeSearch')}
-        empty={t('admin.salary.employeeNone')}
-      />
+      <EmployeePicker t={t} jobs={jobs} />
       <FieldRow>
         <TextInput
           name="amount"
@@ -169,6 +198,19 @@ export const ADJUSTMENT_REASONS = [
   'market',
   'cost-of-living',
 ] as const;
+
+const ReasonSelect = ({ t }: { readonly t: Translate }): ReactNode => (
+  <SelectInput
+    name="reason"
+    label={t('admin.adjustment.reason')}
+    choices={ADJUSTMENT_REASONS.map((reason) => ({
+      value: reason,
+      label: t(`admin.adjustment.reasons.${reason}`),
+    }))}
+    required
+    placeholder={t('admin.form.choose')}
+  />
+);
 
 /**
  * "Add an adjustment" (owner test 17 Dec 2026: the Adjustments tab had no way to add one): a new
@@ -204,36 +246,14 @@ export const AdjustmentForm = ({
       submitLabel={t('admin.adjustment.submit')}
     >
       <input type="hidden" name="currencyCode" value={plan.defaultCurrencyCode} />
-      <SearchSelectInput
-        name="employmentId"
-        label={t('admin.salary.employee')}
-        choices={jobs}
-        required
-        placeholder={t('admin.form.choose')}
-        searchPlaceholder={t('admin.salary.employeeSearch')}
-        empty={t('admin.salary.employeeNone')}
-      />
+      <EmployeePicker t={t} jobs={jobs} />
       <FieldRow>
-        <SelectInput
-          name="componentId"
+        <ElementSelect
           label={t('admin.adjustment.what')}
-          choices={elements.map((one) => ({
-            value: one.componentId,
-            label: language === 'ar' ? one.name.ar : one.name.en,
-          }))}
-          defaultValue={basic.componentId}
-          required
+          {...{ language, elements }}
+          basicId={basic.componentId}
         />
-        <SelectInput
-          name="reason"
-          label={t('admin.adjustment.reason')}
-          choices={ADJUSTMENT_REASONS.map((reason) => ({
-            value: reason,
-            label: t(`admin.adjustment.reasons.${reason}`),
-          }))}
-          required
-          placeholder={t('admin.form.choose')}
-        />
+        <ReasonSelect t={t} />
       </FieldRow>
       <FieldRow>
         <TextInput

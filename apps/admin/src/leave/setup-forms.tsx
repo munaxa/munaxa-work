@@ -162,6 +162,45 @@ const policySteps = (t: Translate, policy: LeavePolicyView): readonly string[] =
     : steps.map((step) => t(`admin.leaveSteps.step.${step}`));
 };
 
+const PolicyActions = ({
+  t,
+  back,
+  policy,
+  canPublish,
+  canAssign,
+  companyWide,
+}: {
+  readonly t: Translate;
+  readonly back: string;
+  readonly policy: LeavePolicyView;
+  readonly canPublish: boolean;
+  readonly canAssign: boolean;
+  readonly companyWide: boolean;
+}): ReactNode => (
+  <>
+    {canPublish && policy.status === 'draft' ? (
+      <InlineAction
+        action={publishLeaveDefinition}
+        back={back}
+        fields={{
+          kind: 'policy',
+          id: policy.leavePolicyId,
+          expectedVersion: String(policy.version),
+        }}
+        label={t('admin.leaveSetup.publish')}
+      />
+    ) : null}
+    {canAssign && policy.status === 'published' && !companyWide ? (
+      <InlineAction
+        action={assignPolicyToCompany}
+        back={back}
+        fields={{ leavePolicyId: policy.leavePolicyId, effectiveFrom: policy.effectiveFrom }}
+        label={t('admin.leaveSetup.applyToCompany')}
+      />
+    ) : null}
+  </>
+);
+
 /** An approval rule in the same card look as a leave type (owner, 17 Dec 2026). */
 const PolicyRow = ({
   t,
@@ -190,30 +229,7 @@ const PolicyRow = ({
           done={t('admin.flows.done')}
         />
       }
-      actions={
-        <>
-          {canPublish && policy.status === 'draft' ? (
-            <InlineAction
-              action={publishLeaveDefinition}
-              back={back}
-              fields={{
-                kind: 'policy',
-                id: policy.leavePolicyId,
-                expectedVersion: String(policy.version),
-              }}
-              label={t('admin.leaveSetup.publish')}
-            />
-          ) : null}
-          {canAssign && policy.status === 'published' && !companyWide ? (
-            <InlineAction
-              action={assignPolicyToCompany}
-              back={back}
-              fields={{ leavePolicyId: policy.leavePolicyId, effectiveFrom: policy.effectiveFrom }}
-              label={t('admin.leaveSetup.applyToCompany')}
-            />
-          ) : null}
-        </>
-      }
+      actions={<PolicyActions {...{ t, back, policy, canPublish, canAssign, companyWide }} />}
       below={
         <div className="flex flex-col gap-1">
           <PolicySteps
