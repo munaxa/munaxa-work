@@ -16,6 +16,7 @@ import type { PlanAssignmentState } from '../domain/plan-assignment.js';
 import type { PayGradeState, SalaryStructureState } from '../domain/salary-structure.js';
 import type { PayScaleState, SalaryStepState } from '../domain/pay-scale.js';
 import type { CompensationStores } from './compensation-ports.js';
+import { InMemorySetupChangeStore } from './setup-change-port.js';
 
 /**
  * The configuration stores, and the bundle that assembles all fourteen.
@@ -160,4 +161,5 @@ export const inMemoryCompensationStores = (): CompensationStores => ({
   decisions: new InMemoryDecisionStore(),
   changes: new InMemoryChangeStore(),
   imports: new InMemoryImportBatchStore(),
+  setupChanges: new InMemorySetupChangeStore(),
 });

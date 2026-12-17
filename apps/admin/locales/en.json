@@ -4123,7 +4123,8 @@
         "accounting": "Accounting",
         "payments": "Bank payments",
         "details": "Run details"
-      }
+      },
+      "checkedBy": "Checked by {name} on {when} (UTC)"
     },
     "leaveStanding": {
       "noBalanceYet": "No days yet",
@@ -4155,6 +4156,25 @@
       "name": "Name",
       "save": "Save change",
       "fromNextRun": "Payslips already finalized stay as they are. The change counts from the next payroll calculation."
+    },
+    "paySetupChanges": {
+      "title": "Changes to pay setup",
+      "empty": "No pay item or pay plan has been changed yet.",
+      "when": "When (UTC)",
+      "who": "Who",
+      "what": "Pay item or plan",
+      "change": "What changed (before → after)",
+      "yes": "Yes",
+      "no": "No",
+      "field": {
+        "name": "Name",
+        "payrollTreatmentCode": "Tax and social security",
+        "proratable": "Prorated"
+      },
+      "kind": {
+        "component": "Pay item",
+        "plan": "Pay plan"
+      }
     }
   },
   "identity": {

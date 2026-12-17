@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { CompensationComponentView } from '../contracts/views.js';
+import type { CompensationSetupChangeView } from '../contracts/setup-change-view.js';
 import { harnessFor } from './compensation-test-harness.js';
 import { ask, component, send, trySend } from './compensation-scenarios.js';
 
@@ -59,6 +60,21 @@ describe('changing a pay item', () => {
       )
       .catch((error: unknown) => ({ ok: false, error }));
     expect(stale.ok).toBe(false);
+
+    // The old treatment stays visible in History (owner, 17 Dec 2026, review L-1).
+    const history = await harness.as('user:hr', () =>
+      ask<{ readonly items: readonly CompensationSetupChangeView[] }>(harness, {
+        queryName: 'compensation.setup-changes',
+      }),
+    );
+    expect(history.items).toHaveLength(1);
+    expect(history.items[0]).toMatchObject({
+      subjectKind: 'component',
+      subjectId: componentId,
+      previous: { payrollTreatmentCode: 'jo.fixed_allowance' },
+      next: { payrollTreatmentCode: 'jo.site_allowance', name: { en: 'Site allowance' } },
+      changedBy: 'user:hr',
+    });
   });
 
   it('refuses a name in one language only', async () => {

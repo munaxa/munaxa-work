@@ -6,6 +6,7 @@ import {
   CompensationPayrollController,
   CompensationPlanController,
   CompensationRecordController,
+  CompensationSetupChangeController,
   CompensationStructureController,
   EmploymentCompensationController,
 } from '@work/compensation';
@@ -42,6 +43,7 @@ import { IdentityModule } from '../identity/identity.module.js';
     CompensationStructureController,
     EmploymentCompensationController,
     CompensationPlanController,
+    CompensationSetupChangeController,
     CompensationComponentController,
   ],
   providers: [

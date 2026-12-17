@@ -3251,6 +3251,30 @@ model CompensationChange {
   @@map("compensation_change")
 }
 
+/// Each change to a pay item or pay plan definition (review L-1, 17 Dec 2026): the values before
+/// and after, who and when. Append only.
+model CompensationSetupChange {
+  id             String    @id @default(dbgenerated("app_uuid_v7()")) @db.Uuid
+  tenant_id      String    @db.Uuid
+  subject_kind   String    @db.VarChar(16)
+  subject_id     String    @db.Uuid
+  previous_state Json
+  new_state      Json
+  changed_by     String    @db.VarChar(255)
+  changed_at     DateTime  @db.Timestamptz(6)
+  created_at     DateTime  @db.Timestamptz(6)
+  created_by     String    @db.VarChar(255)
+  updated_at     DateTime  @db.Timestamptz(6)
+  updated_by     String    @db.VarChar(255)
+  deleted_at     DateTime? @db.Timestamptz(6)
+  deleted_by     String?   @db.VarChar(255)
+  version        Int
+
+  @@index([tenant_id, changed_at], map: "compensation_setup_change_recent_idx")
+  @@index([tenant_id, subject_kind, subject_id], map: "compensation_setup_change_subject_idx")
+  @@map("compensation_setup_change")
+}
+
 /// What a bulk load covered, wrote, skipped and failed. `rows_skipped` is the count that
 /// demonstrates idempotency rather than merely claiming it.
 model CompensationImportBatch {
@@ -3440,7 +3464,8 @@ model PayrollResultCheck {
   deleted_by        String?   @db.VarChar(255)
   version           Int
 
-  @@unique([tenant_id, payroll_result_id], map: "payroll_result_check_result_key")
+  // One live tick per result: a partial unique index (deleted_at is null) that lives in the
+  // migration, as Prisma cannot state it. A removed tick keeps its row (review L-2).
   @@index([tenant_id, payroll_run_id], map: "payroll_result_check_run_idx")
   @@map("payroll_result_check")
 }

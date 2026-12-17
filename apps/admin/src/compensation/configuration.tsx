@@ -35,7 +35,7 @@ interface SectionProps {
 }
 
 /** A treatment code in the words the add forms use, where there are some; else as stored. */
-const treatmentWords = (admin: Translate | undefined, code: string): string => {
+export const treatmentWords = (admin: Translate | undefined, code: string): string => {
   const keys: Readonly<Record<string, string>> = {
     'jo.fixed_allowance': 'admin.allowance.treatments.jo_fixed_allowance',
     'jo.site_allowance': 'admin.allowance.treatments.jo_site_allowance',

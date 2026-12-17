@@ -88,6 +88,7 @@ const COMPENSATION_TABLES = [
   'compensation_one_time',
   'compensation_recurring',
   'compensation_import_batch',
+  'compensation_setup_change',
   'compensation_plan_component',
   'compensation_plan_assignment',
   'compensation_salary_step',

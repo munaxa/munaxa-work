@@ -15,6 +15,7 @@ import {
 } from './compensation-context.js';
 import { CompensationPermissions } from './compensation-permissions.js';
 import type { CompensationDependencies } from './compensation-dependencies.js';
+import { componentTerms, keepSetupChange } from './setup-change.js';
 
 /**
  * Defining what an employment can be entitled to.
@@ -191,6 +192,12 @@ export const amendComponentHandler = (
         amended.value,
         command.expectedVersion,
       );
+      await keepSetupChange(dependencies, transaction, {
+        subjectKind: 'component',
+        subjectId: found.id,
+        before: componentTerms(found),
+        after: componentTerms(amended.value),
+      });
       return success({ componentId: amended.value.id });
     }),
 });
