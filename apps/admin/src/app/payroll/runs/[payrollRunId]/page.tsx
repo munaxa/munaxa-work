@@ -29,7 +29,8 @@ import { RunActions } from '../../../../payroll/controls';
 import { FlashBanner } from '../../../../shell/form-kit';
 import { readFlash } from '../../../../shell/form-result';
 import { currentProfile, holds } from '../../../../shell/session-profile';
-import { employmentNames } from '../../../../shell/choices';
+import { employmentNames, jobLookup, jobPeople, type JobPerson } from '../../../../shell/choices';
+import { actorJobs } from '../../../../shell/actors';
 import {
   AccountingSection,
   AdjustmentsSection,
@@ -193,19 +194,40 @@ const countsOf = (
   ...(detail.exceptions === undefined ? {} : { problems: count(detail.exceptions.length) }),
 });
 
-/** Which results are ticked, and whether this reader may tick, for the Employees part. */
-const checksOf = (
+/**
+ * Which results are ticked, by whom and when, and whether this reader may tick: only people who
+ * approve payroll (owner, 17 Dec 2026, review L-2).
+ */
+const checksOf = async (
   detail: Awaited<ReturnType<typeof loadRunDetail>>,
   profile: Awaited<ReturnType<typeof currentProfile>>,
+  language: Language,
   back: string,
-): ResultChecks | undefined =>
-  detail.checks === undefined
-    ? undefined
-    : {
-        checked: new Set(detail.checks.map((one) => one.payrollResultId)),
-        canMark: holds(profile, 'payroll.read-result'),
-        back,
-      };
+): Promise<ResultChecks | undefined> => {
+  const ticks = detail.checks;
+  if (ticks === undefined) return undefined;
+  const t = payrollTranslator(language);
+  const who =
+    ticks.length === 0
+      ? new Map<string, JobPerson>()
+      : await actorJobs(
+          ticks.map((one) => one.checkedBy),
+          jobLookup(await jobPeople(language)),
+          language,
+        );
+  return {
+    checked: new Map(
+      ticks.map((one) => [
+        one.payrollResultId,
+        t('admin.payrollRunPage.checkedBy')
+          .replace('{name}', who.get(one.checkedBy)?.name ?? one.checkedBy)
+          .replace('{when}', one.checkedAt.slice(0, 16).replace('T', ' ')),
+      ]),
+    ),
+    canMark: holds(profile, 'payroll.approve'),
+    back,
+  };
+};
 
 const PayrollRunPage = async ({ params, searchParams }: PageProps): Promise<ReactNode> => {
   const { payrollRunId } = await params;
@@ -230,7 +252,7 @@ const PayrollRunPage = async ({ params, searchParams }: PageProps): Promise<Reac
 
   const tab: RunTab = runTabOf(single(parameters['tab']));
   const base = `/payroll/runs/${encodeURIComponent(run.payrollRunId)}?lang=${language}`;
-  const checks = checksOf(detail, profile, `${base}&tab=employees`);
+  const checks = await checksOf(detail, profile, language, `${base}&tab=employees`);
   const counts = countsOf(detail);
 
   return (

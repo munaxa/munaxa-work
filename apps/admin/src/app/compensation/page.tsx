@@ -1,9 +1,12 @@
 import type { ReactNode } from 'react';
 import { Page, PageHeader } from '@munaxa/ui';
+import type { CompensationSetupChangeView } from '@work/compensation/contracts';
 
 import { loadCompensation } from '../../compensation/api';
 import { employmentChoices, namesAndFaces, type JobPerson } from '../../shell/choices';
 import { actorJobs } from '../../shell/actors';
+import { apiRead } from '../../shell/api-request';
+import { SetupChangesSection } from '../../compensation/setup-changes';
 import { translator as adminTranslator, type Translate } from '../../shell/locale';
 import { AdjustmentForm, PaySetupCard, SalaryForm } from '../../compensation/setup-forms';
 import { AllowanceForm } from '../../compensation/allowance-form';
@@ -71,13 +74,17 @@ const loadPage = async (
   language: Language,
   parameters: Record<string, string | string[] | undefined>,
 ) => {
-  const [compensation, { names, faces }, profile, flash, jobs] = await Promise.all([
+  const [compensation, { names, faces }, profile, flash, jobs, setupChanges] = await Promise.all([
     loadCompensation(),
     namesAndFaces(language),
     currentProfile(),
     readFlash(single(parameters['r'])),
     employmentChoices(language),
+    apiRead<{ readonly items: readonly CompensationSetupChangeView[] }>(
+      '/compensation/setup-changes',
+    ),
   ]);
+  const changes = setupChanges?.items ?? [];
   const approval = holds(profile, 'compensation.approve')
     ? { back: `/compensation?lang=${language}`, language }
     : undefined;
@@ -89,7 +96,10 @@ const loadPage = async (
   };
   // Who decided each change, by name (owner, 17 Dec 2026: no "user:<id>" on History).
   const deciders = await actorJobs(
-    compensation.history.map((change) => change.actor),
+    [
+      ...compensation.history.map((change) => change.actor),
+      ...changes.map((change) => change.changedBy),
+    ],
     faces,
     language,
   );
@@ -97,7 +107,7 @@ const loadPage = async (
   const people = new Map(
     [...faces].map(([employmentId, job]) => [employmentId, labelOfJob(job)] as const),
   );
-  return { compensation, names, faces, flash, approval, pay, actors, people };
+  return { compensation, names, faces, flash, approval, pay, actors, people, changes };
 };
 
 /** "Add a bonus" (owner, 13 Dec 2026), for somebody who may record pay. */
@@ -162,12 +172,21 @@ const setupPart = (part: SetupPart, context: PartContext): ReactNode => {
       return <ComponentsSection {...{ t, language, components }} change={changeItems} />;
     case 'history':
       return (
-        <HistorySection
-          {...{ t, language, actors }}
-          history={compensation.history}
-          future={compensation.future}
-          names={people}
-        />
+        <>
+          <SetupChangesSection
+            admin={setup.t}
+            {...{ language, actors }}
+            changes={loaded.changes}
+            components={compensation.components}
+            plans={compensation.plans}
+          />
+          <HistorySection
+            {...{ t, language, actors }}
+            history={compensation.history}
+            future={compensation.future}
+            names={people}
+          />
+        </>
       );
     default:
       return <ImportsSection {...{ t, language }} imports={compensation.imports} />;

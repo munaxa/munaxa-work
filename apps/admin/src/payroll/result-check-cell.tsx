@@ -12,7 +12,8 @@ import type { PayrollProps } from './frame';
  */
 
 export interface ResultChecks {
-  readonly checked: ReadonlySet<string>;
+  /** Each ticked result, with "Checked by … on …" for its tooltip (review L-2). */
+  readonly checked: ReadonlyMap<string, string>;
   readonly canMark: boolean;
   readonly back: string;
 }
@@ -33,7 +34,7 @@ export const CheckCell = ({
         checked ? 'font-bold text-emerald-700 dark:text-emerald-400' : 'text-muted-foreground'
       }
       aria-label={t(checked ? 'admin.payrollRunPage.checked' : 'admin.payrollRunPage.notChecked')}
-      title={t(checked ? 'admin.payrollRunPage.checked' : 'admin.payrollRunPage.notChecked')}
+      title={checks.checked.get(result.payrollResultId) ?? t('admin.payrollRunPage.notChecked')}
     >
       {checked ? '✓' : '○'}
     </span>

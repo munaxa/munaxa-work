@@ -17,6 +17,7 @@ import {
   CompensationChangeRepository,
   ImportBatchRepository,
 } from './audit.repository.js';
+import { SetupChangeRepository } from './setup-change.repository.js';
 import type { CompensationStores } from '../application/compensation-ports.js';
 
 /**
@@ -42,4 +43,5 @@ export const postgresCompensationStores = (): CompensationStores => ({
   decisions: new ApprovalDecisionRepository(),
   changes: new CompensationChangeRepository(),
   imports: new ImportBatchRepository(),
+  setupChanges: new SetupChangeRepository(),
 });

@@ -18,8 +18,12 @@ export type { ResultCheck, ResultCheckStore } from './result-check-port.js';
  * has looked at, so whoever reviews next knows who is done. The tick changes no money and is seen
  * by every reviewer of the run.
  *
- * **Who.** Ticking means having looked at a named person's pay, so both the tick and the list sit
- * behind `payroll.read-result`, the permission that shows that pay. Nobody gains a read here.
+ * **Who.** Seeing the ticks sits behind `payroll.read-result`, the permission that shows that pay.
+ * Ticking is for the people who approve payroll (owner, 17 Dec 2026, review L-2): `payroll.approve`.
+ * Nobody gains a read here.
+ *
+ * **History.** Taking a tick off keeps the row, marked removed with who and when, so nothing about
+ * who checked whom is lost; a new tick after that is a new row.
  */
 
 export interface MarkResultChecked extends Command {
@@ -37,7 +41,7 @@ export const markResultCheckedHandler = (
   dependencies: PayrollDependencies,
 ): CommandHandler<MarkResultChecked, { readonly checked: boolean }> => ({
   commandName: 'payroll.mark-result-checked',
-  permission: PayrollPermissions.readResult,
+  permission: PayrollPermissions.approve,
 
   handle: async (command) =>
     dependencies.unitOfWork.execute(async (transaction) => {
@@ -52,7 +56,10 @@ export const markResultCheckedHandler = (
           checkedAt: dependencies.clock.now(),
         });
       } else {
-        await dependencies.stores.resultChecks.unmark(transaction, result.payrollResultId);
+        await dependencies.stores.resultChecks.unmark(transaction, result.payrollResultId, {
+          removedBy: currentActor(),
+          removedAt: dependencies.clock.now(),
+        });
       }
       return success({ checked: command.checked });
     }),

@@ -19,6 +19,7 @@ import {
 } from './compensation-context.js';
 import { CompensationPermissions } from './compensation-permissions.js';
 import type { CompensationDependencies } from './compensation-dependencies.js';
+import { keepSetupChange } from './setup-change.js';
 
 /**
  * Configuring compensation plans, their component terms and their assignment to a scope.
@@ -277,6 +278,12 @@ export const renamePlanHandler = (
       }
 
       await dependencies.stores.plans.update(transaction, renamed.value, command.expectedVersion);
+      await keepSetupChange(dependencies, transaction, {
+        subjectKind: 'plan',
+        subjectId: found.id,
+        before: { name: found.name },
+        after: { name: renamed.value.name },
+      });
       return success({ compensationPlanId: renamed.value.id });
     }),
 });

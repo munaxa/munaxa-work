@@ -7,7 +7,8 @@ import type { PayrollResultCheckView } from '../contracts/result-check-view.js';
 
 /**
  * HR's "checked" tick on a pay run's employees (owner, 17 Dec 2026): saved per result, seen by
- * every reviewer, the first ticker kept, and behind the permission that shows the pay.
+ * every reviewer, the first ticker kept; seen with the permission that shows the pay, ticked only by
+ * people who approve payroll (review L-2).
  */
 
 type Checks = { readonly items: readonly PayrollResultCheckView[] };
@@ -75,6 +76,25 @@ describe('checked ticks on a pay run', () => {
       }),
     );
     expect(refused.ok).toBe(false);
+  });
+
+  it('lets someone who sees pay but cannot approve payroll read the ticks, not tick (review L-2)', async () => {
+    const harness = harnessFor({ permissions: ['payroll.read', 'payroll.read-result'] });
+    const refused = await harness.as(ADMIN, () =>
+      attempt(harness, {
+        commandName: 'payroll.mark-result-checked',
+        payrollResultId: '01930000-0000-7000-8000-000000000000',
+        checked: true,
+      }),
+    );
+    expect(refused.ok).toBe(false);
+    const list = await harness.as(ADMIN, () =>
+      harness.dispatcher.ask({
+        queryName: 'payroll.result-checks',
+        payrollRunId: '01930000-0000-7000-8000-000000000000',
+      } as never),
+    );
+    expect(list.ok).toBe(true);
   });
 
   it('refuses a person who may not see pay', async () => {
