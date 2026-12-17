@@ -169,7 +169,7 @@ describe('the payroll workspace route', () => {
     const setup = await workspace(undefined, 'setup', 'groups');
 
     expect(runs).toContain('26');
-    expect(runs).toContain(en('payroll.label.runs'));
+    expect(runs).toContain(en('admin.monthRuns.title'));
     expect(setup).toContain('Head office');
   });
 
@@ -229,9 +229,10 @@ describe('the payroll run route', () => {
     await run();
 
     expect(asked[0]).toBe(`${BASE}/runs/${RUN}`);
-    // The run's eight reads (the review list since 9 Dec), the signed-in person's grants (for the actions), the names, and the
-    // periods and groups that name the run's period and group (owner test 9 Dec).
-    expect(asked).toHaveLength(13);
+    // The run's nine reads (the review list since 9 Dec, the checked ticks since 17 Dec), the
+    // signed-in person's grants (for the actions), the names, and the periods and groups that name
+    // the run's period and group (owner test 9 Dec).
+    expect(asked).toHaveLength(14);
   });
 
   it('names the run it was asked for, and opens its results', async () => {
@@ -241,7 +242,7 @@ describe('the payroll run route', () => {
 
     expect(markup).toContain('14');
     expect(markup).toContain(en('payroll.status.calculated'));
-    expect(markup).toContain(`href="/payroll/results/${RESULT}?lang=en"`);
+    expect(markup).toContain(`href="/payroll/results/${RESULT}?lang=en&amp;run=${RUN}"`);
   });
 
   it('links back to payroll', async () => {

@@ -46,6 +46,8 @@ interface PageProps {
   readonly searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
+const RUN_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 const single = (value: string | string[] | undefined): string | undefined =>
   Array.isArray(value) ? value[0] : value;
 
@@ -57,6 +59,10 @@ const PayrollResultPage = async ({ params, searchParams }: PageProps): Promise<R
   const t = payrollTranslator(language);
 
   const payslip = await loadPayslip(payrollResultId);
+  // The run this payslip was opened from (owner, 17 Dec 2026: no way back to the same run to go on
+  // to the next person). Only an identifier-shaped value becomes a link.
+  const fromRun = single(parameters['run']);
+  const run = fromRun !== undefined && RUN_ID.test(fromRun) ? fromRun : undefined;
 
   // A result the API will not resolve — or will not show this caller the figures for — is a page
   // that cannot be rendered honestly, so it is not rendered.
@@ -68,11 +74,19 @@ const PayrollResultPage = async ({ params, searchParams }: PageProps): Promise<R
         <PageHeader
           above={
             <a
-              href={`/payroll?lang=${language}`}
+              href={
+                run === undefined
+                  ? `/payroll?lang=${language}`
+                  : `/payroll/runs/${run}?lang=${language}#run-employees`
+              }
               className="text-xs text-muted-foreground underline underline-offset-4"
               data-print-hide
             >
-              {t('payroll.label.backToPayroll')}
+              {t(
+                run === undefined
+                  ? 'payroll.label.backToPayroll'
+                  : 'admin.payrollRunPage.backToRun',
+              )}
             </a>
           }
           title={

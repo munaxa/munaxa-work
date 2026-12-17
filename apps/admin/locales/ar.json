@@ -1002,7 +1002,9 @@
       "connectionKeyRevoked": "تم إلغاء المفتاح. لم يعد موصّله قادراً على إرسال البصمات.",
       "deviceNumbersSaved": "تم حفظ إعداد أرقام الأجهزة.",
       "deviceNumberSaved": "تم حفظ رقم الجهاز.",
-      "deviceNumberCleared": "يستخدم هذا الشخص الآن رقمه الوظيفي على الجهاز."
+      "deviceNumberCleared": "يستخدم هذا الشخص الآن رقمه الوظيفي على الجهاز.",
+      "resultChecked": "تم التعليم كمراجَع.",
+      "resultUnchecked": "أُزيلت علامة المراجعة."
     },
     "unit": {
       "day": {
@@ -4053,6 +4055,49 @@
       "useEmployeeNumber": "استخدام الرقم الوظيفي",
       "setNumber": "تحديد رقم الجهاز",
       "setNumberLead": "لشخص مسجّل على الجهاز برقم غير رقمه الوظيفي."
+    },
+    "monthRuns": {
+      "title": "مسيرات الرواتب حسب الشهر",
+      "lead": "سطر لكل شهر: أين وصل مسير رواتبه، وكل المسيرات التي مرّ بها، والخطوة التالية.",
+      "month": "الشهر",
+      "dates": "التواريخ",
+      "status": "الحالة",
+      "runs": "المسيرات",
+      "people": "عدد من صُرف لهم",
+      "next": "الخطوة التالية",
+      "run": "المسير",
+      "kind": {
+        "regular": "المسير الأول",
+        "correction": "إعادة بعد إلغاء",
+        "reversal": "إلغاء مسير سابق"
+      },
+      "openToCheck": "افتح للمراجعة والاعتماد",
+      "openToFinish": "افتح للإنهاء",
+      "open": "فتح",
+      "nothingYet": "لا شيء مطلوب",
+      "notCalculated": "لم يُحسب بعد"
+    },
+    "payrollRunPage": {
+      "backToRun": "العودة إلى دورة الرواتب هذه",
+      "checked": "تمت المراجعة",
+      "notChecked": "لم تتم المراجعة بعد",
+      "checkedColumn": "تمت المراجعة",
+      "checkedCount": "تمت مراجعة {checked} من {total}",
+      "markChecked": "تعليم كمراجَع",
+      "markUnchecked": "إلغاء علامة المراجعة",
+      "whereItIs": "أين وصلت هذه الدورة",
+      "peoplePaid": "الموظفون المدفوع لهم",
+      "netToBank": "الصافي إلى البنك",
+      "tabs": "أقسام دورة الرواتب",
+      "tab": {
+        "employees": "الموظفون",
+        "review": "للمراجعة قبل الاعتماد",
+        "problems": "المشكلات",
+        "approvals": "الاعتمادات",
+        "accounting": "المحاسبة",
+        "payments": "دفعات البنك",
+        "details": "تفاصيل الدورة"
+      }
     }
   },
   "identity": {

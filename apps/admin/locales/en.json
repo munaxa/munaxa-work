@@ -1002,7 +1002,9 @@
       "connectionKeyRevoked": "Key revoked. Its connector can no longer send punches.",
       "deviceNumbersSaved": "Device number setting saved.",
       "deviceNumberSaved": "Device number saved.",
-      "deviceNumberCleared": "This person now uses their employee number on the device."
+      "deviceNumberCleared": "This person now uses their employee number on the device.",
+      "resultChecked": "Marked as checked.",
+      "resultUnchecked": "Check mark removed."
     },
     "unit": {
       "day": {
@@ -4040,6 +4042,49 @@
       "useEmployeeNumber": "Use employee number",
       "setNumber": "Set a device number",
       "setNumberLead": "For a person enrolled on the device under a number other than their employee number."
+    },
+    "monthRuns": {
+      "title": "Pay runs by month",
+      "lead": "One row for each month: where its pay run is, every run it has had, and what to do next.",
+      "month": "Month",
+      "dates": "Dates",
+      "status": "Where it is",
+      "runs": "Runs",
+      "people": "People paid",
+      "next": "Next step",
+      "run": "Run",
+      "kind": {
+        "regular": "first run",
+        "correction": "redo after a cancel",
+        "reversal": "cancel of an earlier run"
+      },
+      "openToCheck": "Open to check and approve",
+      "openToFinish": "Open to finish",
+      "open": "Open",
+      "nothingYet": "Nothing to do",
+      "notCalculated": "Not calculated yet"
+    },
+    "payrollRunPage": {
+      "backToRun": "Back to this pay run",
+      "checked": "Checked",
+      "notChecked": "Not checked yet",
+      "checkedColumn": "Checked",
+      "checkedCount": "{checked} of {total} people checked",
+      "markChecked": "Mark as checked",
+      "markUnchecked": "Mark as not checked",
+      "whereItIs": "Where this run is",
+      "peoplePaid": "People paid",
+      "netToBank": "Net to bank",
+      "tabs": "Parts of this pay run",
+      "tab": {
+        "employees": "Employees",
+        "review": "To check before approving",
+        "problems": "Problems",
+        "approvals": "Approvals",
+        "accounting": "Accounting",
+        "payments": "Bank payments",
+        "details": "Run details"
+      }
     }
   },
   "identity": {

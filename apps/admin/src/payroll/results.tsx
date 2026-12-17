@@ -18,6 +18,7 @@ import {
 import { amountOf, count, reference } from './exact';
 import type { Language } from './locale';
 import type { Listing } from './api';
+import { CheckCell, type ResultChecks } from './result-check-cell';
 
 /**
  * What each employment on this run was paid, and the way into one result.
@@ -37,6 +38,11 @@ import type { Listing } from './api';
 
 export interface ResultsProps extends PayrollProps {
   readonly language: Language;
+  /**
+   * Which results HR has marked as checked, and whether this person may mark them (17 Dec 2026).
+   * Absent hides the column.
+   */
+  readonly checks?: ResultChecks;
   /** Employment to person name, where the reader may see it; the identifier is shown otherwise. */
   readonly names?: ReadonlyMap<string, string>;
 }
@@ -45,9 +51,11 @@ const ResultRow = ({
   t,
   language,
   names,
+  checks,
   result,
 }: ResultsProps & { readonly result: PayrollResultView }): ReactNode => (
   <Row>
+    {checks === undefined ? null : <CheckCell t={t} result={result} checks={checks} />}
     {/* The person is what identifies the row, so it is the link. Payroll holds no name; the name
         comes from Employment where the reader may see it (F21), else the identifier is shown whole. */}
     <TD
@@ -58,7 +66,7 @@ const ResultRow = ({
       }
     >
       <a
-        href={`/payroll/results/${result.payrollResultId}?lang=${language}`}
+        href={`/payroll/results/${result.payrollResultId}?lang=${language}&run=${encodeURIComponent(result.payrollRunId)}`}
         className="underline underline-offset-4"
       >
         <Isolated>{names?.get(result.employmentId) ?? reference(result.employmentId)}</Isolated>
@@ -86,6 +94,7 @@ export const ResultsSection = ({
   t,
   language,
   names,
+  checks,
   results,
 }: ResultsProps & { readonly results: Listing<PayrollResultView> | undefined }): ReactNode => {
   const title = t('payroll.label.results');
@@ -99,8 +108,19 @@ export const ResultsSection = ({
 
   return (
     <PayrollSection title={title} description={shownOf(results)}>
+      {checks === undefined ? null : (
+        <p className="text-sm text-muted-foreground">
+          {t('admin.payrollRunPage.checkedCount')
+            .replace(
+              '{checked}',
+              String(results.items.filter((one) => checks.checked.has(one.payrollResultId)).length),
+            )
+            .replace('{total}', String(results.items.length))}
+        </p>
+      )}
       <Rows
         headings={[
+          ...(checks === undefined ? [] : [t('admin.payrollRunPage.checkedColumn')]),
           t('payroll.label.employment'),
           t('payroll.label.gross'),
           t('payroll.label.totalDeductions'),
@@ -108,7 +128,7 @@ export const ResultsSection = ({
           t('payroll.label.calculationVersion'),
           t('payroll.label.finalized'),
         ]}
-        numeric={[1, 2, 3]}
+        numeric={checks === undefined ? [1, 2, 3] : [2, 3, 4]}
       >
         {results.items.map((result) => (
           <ResultRow
@@ -116,6 +136,7 @@ export const ResultsSection = ({
             t={t}
             language={language}
             {...(names === undefined ? {} : { names })}
+            {...(checks === undefined ? {} : { checks })}
             result={result}
           />
         ))}

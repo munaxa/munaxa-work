@@ -241,6 +241,17 @@ export interface PayrollRunReviewView {
   readonly digest: string;
 }
 
+/**
+ * One employee's result in a run that somebody marked as checked while reviewing the run (owner, 17
+ * Dec 2026). A reviewer's note: it changes no figure, and approving does not depend on it.
+ */
+export interface PayrollResultCheckView {
+  readonly payrollResultId: string;
+  readonly payrollRunId: string;
+  readonly checkedBy: string;
+  readonly checkedAt: string;
+}
+
 export interface PayrollAdjustmentView {
   readonly payrollAdjustmentId: string;
   readonly employmentId: string;

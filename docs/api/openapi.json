@@ -8821,6 +8821,31 @@
         "tags": ["payroll"]
       }
     },
+    "/api/v1/payroll/results/{payrollResultId}/check": {
+      "put": {
+        "operationId": "PayrollResultController_check_v1",
+        "parameters": [
+          {
+            "name": "payrollResultId",
+            "required": true,
+            "in": "path",
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/ResultCheckBody" } }
+          }
+        },
+        "responses": {
+          "200": { "description": "" },
+          "403": { "description": "The caller lacks the permission the operation requires." }
+        },
+        "summary": "Tick one result as checked, or take the tick off. Changes no money.",
+        "tags": ["payroll"]
+      }
+    },
     "/api/v1/payroll/results/{payrollResultId}/deductions": {
       "get": {
         "operationId": "PayrollResultController_deductions_v1",
@@ -9004,6 +9029,20 @@
           "403": { "description": "The caller lacks the permission the operation requires." }
         },
         "summary": "Who decided what, and what was reversed",
+        "tags": ["payroll"]
+      }
+    },
+    "/api/v1/payroll/runs/{payrollRunId}/checks": {
+      "get": {
+        "operationId": "PayrollResultController_checks_v1",
+        "parameters": [
+          { "name": "payrollRunId", "required": true, "in": "path", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "" },
+          "403": { "description": "The caller lacks the permission the operation requires." }
+        },
+        "summary": "Which of a run's results HR has marked as checked, by whom and when",
         "tags": ["payroll"]
       }
     },
@@ -17185,6 +17224,16 @@
           "declineReason": { "type": "string" }
         },
         "required": ["expectedVersion", "status"]
+      },
+      "ResultCheckBody": {
+        "type": "object",
+        "properties": {
+          "checked": {
+            "type": "boolean",
+            "description": "true ticks the result as checked, false takes the tick off."
+          }
+        },
+        "required": ["checked"]
       },
       "ReturnCustodyBody": {
         "type": "object",

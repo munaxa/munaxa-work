@@ -14,9 +14,9 @@ import {
   type Translate,
 } from '../../payroll/locale';
 import type { PayrollPeriodView } from '@work/payroll/contracts';
-import { PayrollOverview, RunsSection, answeredNothing } from '../../payroll/workspace';
+import { PayrollOverview, answeredNothing } from '../../payroll/workspace';
 import { PeriodsSection } from '../../payroll/configuration';
-import { RunPayrollSection } from '../../payroll/controls';
+import { MonthRunsSection } from '../../payroll/month-runs';
 import { legalEntityChoices, type PayrollSetup } from '../../payroll/setup-forms';
 import { PaySettings, payPartOf, type PayPart } from '../../payroll/pay-settings';
 import { loadProvidentSetup, type ProvidentSetupData } from '../../payroll/provident-form';
@@ -104,20 +104,16 @@ const PayrollBody = ({
       );
     default:
       return (
-        <Stack gap={8}>
-          <div id="run-payroll" className="scroll-mt-24">
-            <RunPayrollSection
-              t={t}
-              language={language}
-              periods={workspace.periods}
-              runs={workspace.runs}
-              profile={profile}
-            />
-          </div>
-          <div id="pay-runs" className="scroll-mt-24">
-            <RunsSection t={t} language={language} runs={workspace.runs} />
-          </div>
-        </Stack>
+        <div id="pay-runs" className="scroll-mt-24">
+          <span id="run-payroll" className="block scroll-mt-24" />
+          <MonthRunsSection
+            t={t}
+            language={language}
+            periods={workspace.periods}
+            runs={workspace.runs}
+            profile={profile}
+          />
+        </div>
       );
   }
 };

@@ -9,6 +9,7 @@ import { figureStores } from './in-memory-figures.js';
 import { inMemoryStatutoryProfiles } from './in-memory-statutory.js';
 import { inMemoryLoanRepayments } from './in-memory-loans.js';
 import type { CompanyLogoFile, CompanyLogoStore } from './company-logo-port.js';
+import type { ResultCheck, ResultCheckStore } from './result-check-port.js';
 import { inMemoryBankAccounts } from './in-memory-bank-accounts.js';
 import { inMemoryProvidentFunds } from './in-memory-provident.js';
 import { inMemoryReviews } from './in-memory-reviews.js';
@@ -46,6 +47,7 @@ export const inMemoryPayrollStores = (): PayrollStores => {
     bankAccounts: inMemoryBankAccounts(),
     providentFunds: inMemoryProvidentFunds(),
     reviews: inMemoryReviews(tables),
+    resultChecks: inMemoryResultChecks(),
   };
 };
 
@@ -318,5 +320,26 @@ const inMemoryCompanyLogo = (): CompanyLogoStore => {
     },
     read: () => Promise.resolve(held),
     exists: () => Promise.resolve(held !== undefined),
+  };
+};
+
+/** The ticks, keyed by result like the unique index on the table. */
+const inMemoryResultChecks = (): ResultCheckStore => {
+  const held = new Map<string, ResultCheck>();
+  return {
+    mark: (_transaction, check) => {
+      if (!held.has(check.payrollResultId)) held.set(check.payrollResultId, check);
+      return Promise.resolve();
+    },
+    unmark: (_transaction, payrollResultId) => {
+      held.delete(payrollResultId);
+      return Promise.resolve();
+    },
+    forRun: (_transaction, payrollRunId) =>
+      Promise.resolve(
+        [...held.values()]
+          .filter((check) => check.payrollRunId === payrollRunId)
+          .sort((a, b) => a.checkedAt.getTime() - b.checkedAt.getTime()),
+      ),
   };
 };

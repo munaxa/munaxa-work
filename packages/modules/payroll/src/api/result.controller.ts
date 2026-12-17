@@ -1,4 +1,4 @@
-import { Controller, Get, Param, ParseUUIDPipe, Query } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseUUIDPipe, Put, Query } from '@nestjs/common';
 import { ApiForbiddenResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 
 import type {
@@ -11,8 +11,10 @@ import type {
   ReadAccountingOutput,
   ReadPaymentInstructions,
 } from '../application/output-queries.js';
+import type { ListResultChecks, MarkResultChecked } from '../application/result-check.use-case.js';
 
 import { PayrollDispatcher } from './payroll-dispatcher.js';
+import { ResultCheckBody } from './payroll.dto.js';
 import { paged } from './search-filters.js';
 import { unwrapOrThrow } from './handler-result.js';
 
@@ -132,6 +134,34 @@ export class PayrollResultController {
         queryName: 'payroll.payment-instructions',
         payrollRunId,
         ...paged(query),
+      }),
+    );
+  }
+
+  @Get('runs/:payrollRunId/checks')
+  @ApiOperation({ summary: "Which of a run's results HR has marked as checked, by whom and when" })
+  public async checks(
+    @Param('payrollRunId', ParseUUIDPipe) payrollRunId: string,
+  ): Promise<unknown> {
+    return unwrapOrThrow(
+      await this.dispatcher.ask<unknown, ListResultChecks>({
+        queryName: 'payroll.result-checks',
+        payrollRunId,
+      }),
+    );
+  }
+
+  @Put('results/:payrollResultId/check')
+  @ApiOperation({ summary: 'Tick one result as checked, or take the tick off. Changes no money.' })
+  public async check(
+    @Param('payrollResultId', ParseUUIDPipe) payrollResultId: string,
+    @Body() body: ResultCheckBody,
+  ): Promise<unknown> {
+    return unwrapOrThrow(
+      await this.dispatcher.send<unknown, MarkResultChecked>({
+        commandName: 'payroll.mark-result-checked',
+        payrollResultId,
+        checked: body.checked,
       }),
     );
   }

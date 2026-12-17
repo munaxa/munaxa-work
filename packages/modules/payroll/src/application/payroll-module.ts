@@ -59,6 +59,7 @@ import {
 } from './provident-fund.use-case.js';
 import { readLoanRepaymentsHandler } from './loan-repayment-queries.js';
 import { readMyPayslipDocumentHandler, readPayslipDocumentHandler } from './payslip-document.js';
+import { listResultChecksHandler, markResultCheckedHandler } from './result-check.use-case.js';
 
 /**
  * Payroll's module declaration: thirteen commands, twenty queries, one navigation entry.
@@ -121,6 +122,9 @@ const commandsOf = (
     // The company logo printed on payslips.
     uploadCompanyLogoHandler(dependencies),
     removeCompanyLogoHandler(dependencies),
+
+    // HR's "checked" tick on a run's employees (17 Dec 2026).
+    markResultCheckedHandler(dependencies),
   ] as readonly CommandHandler<Command, unknown>[];
 
 const queriesOf = (dependencies: PayrollDependencies): readonly QueryHandler<Query, unknown>[] =>
@@ -144,6 +148,7 @@ const queriesOf = (dependencies: PayrollDependencies): readonly QueryHandler<Que
     readDeductionsHandler(dependencies),
     listRunDeductionsHandler(dependencies),
     readRunReviewHandler(dependencies),
+    listResultChecksHandler(dependencies),
     readPayslipHandler(dependencies),
     readPayslipDocumentHandler(dependencies),
     readCompanyLogoHandler(dependencies),

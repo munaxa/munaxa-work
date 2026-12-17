@@ -3424,6 +3424,27 @@ model PayrollCompanyLogo {
   @@map("payroll_company_logo")
 }
 
+/// "Checked" ticks on a pay run's employees (17 Dec 2026): one row per ticked result, no figures.
+model PayrollResultCheck {
+  id                String    @id @default(dbgenerated("app_uuid_v7()")) @db.Uuid
+  tenant_id         String    @db.Uuid
+  payroll_run_id    String    @db.Uuid
+  payroll_result_id String    @db.Uuid
+  checked_by        String    @db.VarChar(255)
+  checked_at        DateTime  @db.Timestamptz(6)
+  created_at        DateTime  @db.Timestamptz(6)
+  created_by        String    @db.VarChar(255)
+  updated_at        DateTime  @db.Timestamptz(6)
+  updated_by        String    @db.VarChar(255)
+  deleted_at        DateTime? @db.Timestamptz(6)
+  deleted_by        String?   @db.VarChar(255)
+  version           Int
+
+  @@unique([tenant_id, payroll_result_id], map: "payroll_result_check_result_key")
+  @@index([tenant_id, payroll_run_id], map: "payroll_result_check_run_idx")
+  @@map("payroll_result_check")
+}
+
 model PayrollDeductionDefinition {
   id                     String    @id @default(dbgenerated("app_uuid_v7()")) @db.Uuid
   tenant_id              String    @db.Uuid

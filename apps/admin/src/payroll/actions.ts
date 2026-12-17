@@ -198,3 +198,19 @@ export const defineDeduction = async (form: FormData): Promise<void> => {
     'admin.result.deductionDefined',
   );
 };
+
+/**
+ * HR marks one employee's pay in a run as checked, or takes the mark off (owner, 17 Dec 2026: "a
+ * tick beside each employee HR has checked"). The mark is a note for the people reviewing the run;
+ * it changes no figure and approves nothing.
+ */
+export const markResultChecked = async (form: FormData): Promise<void> =>
+  finish(
+    await apiSend('PUT', `/payroll/results/${segment(form, 'payrollResultId')}/check`, {
+      checked: text(form, 'checked') === 'true',
+    }),
+    backOf(form),
+    text(form, 'checked') === 'true'
+      ? 'admin.result.resultChecked'
+      : 'admin.result.resultUnchecked',
+  );
