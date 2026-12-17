@@ -352,6 +352,7 @@ export const aWithheldRunDetail = (): RunForDisplay => ({
 /** The run reads and answered with nothing. Deliberately not the same as the above. */
 export const anEmptyRunDetail = (): RunForDisplay => ({
   run: aRun(),
+  checks: [],
   results: listing([], 0),
   exceptions: [],
   adjustments: [],

@@ -228,6 +228,21 @@ const StandingBody = ({
   </>
 );
 
+const itemsIn = <T,>(page: { readonly items: readonly T[] } | undefined): readonly T[] =>
+  page?.items ?? [];
+
+/** The type cards show each type's days left, also while the page is narrowed to one type. */
+const everyBalanceOf = async (
+  employmentId: string,
+  leaveTypeId: string | undefined,
+): Promise<readonly LeaveBalanceView[] | undefined> => {
+  if (leaveTypeId === undefined) return undefined;
+  const page = await apiRead<{ readonly items: readonly LeaveBalanceView[] }>(
+    `/leave/balances?employmentId=${encodeURIComponent(employmentId)}&page=1&size=50`,
+  );
+  return page?.items;
+};
+
 /** Everything the page shows about one employment, read at once. */
 const loadAll = async (employmentId: string, leaveTypeId: string | undefined) => {
   const [standing, advances, personal, everyBalance] = await Promise.all([
@@ -241,18 +256,13 @@ const loadAll = async (employmentId: string, leaveTypeId: string | undefined) =>
     apiRead<{ readonly items: readonly PersonalDaysView[] }>(
       `/leave/personal-days?employmentId=${encodeURIComponent(employmentId)}`,
     ),
-    // The type cards show each type's days left, also while the page is narrowed to one type.
-    leaveTypeId === undefined
-      ? Promise.resolve(undefined)
-      : apiRead<{ readonly items: readonly LeaveBalanceView[] }>(
-          `/leave/balances?employmentId=${encodeURIComponent(employmentId)}&page=1&size=50`,
-        ),
+    everyBalanceOf(employmentId, leaveTypeId),
   ]);
   return {
     standing,
-    advances: advances?.items ?? [],
-    personal: personal?.items ?? [],
-    balances: everyBalance?.items ?? standing.balances?.items ?? [],
+    advances: itemsIn(advances),
+    personal: itemsIn(personal),
+    balances: everyBalance ?? itemsIn(standing.balances),
   };
 };
 
