@@ -211,6 +211,18 @@ in the header (Identity's page, in Work's colours).
 
 ## A new customer
 
+**In the cloud: from Munaxa Control (17 Dec 2026).** With `WORK_CLOUD_SETUP=enabled` this
+deployment carries out Control's "New customer" by itself (`apps/api/src/cloud-setup`). Every 30
+seconds it collects new companies from Control (`CONTROL_PLANE_TOKEN`), and for each one it asks
+Identity, as Work's own client (`WORK_CLOUD_SETUP_CLIENT_ID` / `_SECRET`, a `work-` client serving
+`*` and listed in Identity's `IDENTITY_OIDC_ORGANISATION_CLIENTS`), for the customer's organisation
+and its first administrator (Work roles, `work-org-admin`, the invitation email). It then makes the
+company with `app_set_up_cloud_tenant`, the one way the runtime role may write a binding: it only
+adds a new tenant for an organisation no tenant is bound to yet, with the owner as its first
+member. Control shows the result, or a short code when something was refused
+(`ORGANISATION_TAKEN`, `ADMINISTRATOR_EXISTS`, `COMPANY_TAKEN`, `PERSON_EXISTS`, ...). The manual
+steps below remain for an environment where it is off.
+
 Munaxa sets a customer up with two operator commands and no chosen password (walkthrough H-1;
 Identity's `docs/runbooks/new-work-customer.md`):
 

@@ -5,6 +5,7 @@ import {
   readPlatformAuthentication,
   type PlatformAuthenticationConfiguration,
 } from './platform-authentication.js';
+import { cloudSetupFields, cloudSetupIssues } from './cloud-setup.js';
 import { tokenGrantIssues } from './grant-source.js';
 import { pushIssues } from './push-source.js';
 
@@ -185,6 +186,7 @@ export const environmentSchema = z.object({
   LICENSE_INSTALLATION_ID: z.string().min(1).max(128).optional(),
   /** The signed revocation list Munaxa delivers with the licence (`mxr1`). Optional. */
   LICENSE_REVOCATION_PATH: z.string().min(1).optional(),
+  ...cloudSetupFields,
 
   /**
    * How many reverse proxies stand in front of the API (M-5). `1` behind one load balancer, `0`
@@ -310,6 +312,7 @@ const refineEnvironment = (environment: Environment): readonly string[] => [
   ...integrationIssues(environment),
   ...pushIssues(environment),
   ...tokenGrantIssues(environment),
+  ...cloudSetupIssues(environment),
 ];
 
 /** M-5: the switches that exist for a developer machine and must never reach production. */
