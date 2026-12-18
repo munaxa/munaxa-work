@@ -162,12 +162,30 @@ describeWithDatabase('a new Work company for a cloud customer (app_set_up_cloud_
     expect(await resolve(intruder, organisation)).toEqual([]);
   });
 
-  it('changes nothing for a person Work already knows', async () => {
+  it('gives a person Work already knows the new company on the same workforce user (review M-2)', async () => {
     const owner = person('known');
-    await setUp(org('known-1'), owner);
+    const first = await setUp(org('known-1'), owner);
     const organisation = org('known-2');
-    await expect(setUp(organisation, owner)).rejects.toThrow('person_exists');
-    expect(await bindings(organisation)).toBe(0);
+    const second = await setUp(organisation, owner);
+    expect(second?.outcome).toBe('created');
+    expect(second?.tenant_id).not.toBe(first?.tenant_id);
+    expect(await resolve(owner, organisation)).toEqual([second?.tenant_id]);
+    const users = await admin.query<{ n: string }>(
+      'select count(*)::text as n from workforce_user where platform_user_id = $1',
+      [owner],
+    );
+    expect(users.rows[0]?.n).toBe('1');
+  });
+
+  it('refuses an issuer that is not an https URL (review L-1)', async () => {
+    const row = (
+      await runtime.query<{ outcome: string }>(
+        'select outcome from app_set_up_cloud_tenant($1, $2, $3, $4)',
+        ['http://identity.invalid', org('plain-http'), person('plain'), ACTOR],
+      )
+    ).rows[0];
+    expect(row?.outcome).toBe('invalid');
+    expect(await bindings(org('plain-http'))).toBe(0);
   });
 
   it('refuses empty values and an actor that is not cloud setup', async () => {

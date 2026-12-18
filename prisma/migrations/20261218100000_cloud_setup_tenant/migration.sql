@@ -13,8 +13,13 @@
 --
 -- A second call for the same organisation and the same owner answers `exists` with the same
 -- tenant (a retry after a lost answer). An organisation already bound to a tenant the owner is not
--- an active member of answers `taken`, and a person who already has a workforce user anywhere
--- answers `person_exists`: neither is changed. Bindings are never moved, revived or retired here.
+-- an active member of answers `taken`. A person who already has an active workforce user is given
+-- the new membership on that same workforce user (one account, many organisations; security review
+-- M-2); only an inactive one answers `person_exists`. Bindings are never moved, revived or retired.
+--
+-- The issuer must be an https URL (review L-1). A binding naming an issuer this deployment does not
+-- trust is inert: Work accepts tokens only from its own PLATFORM_AUTH_ISSUER, so nobody can sign
+-- in to such a tenant.
 --
 -- It runs as its owner (the migration role, which owns these tables and is itself subject to the
 -- forced row-level security), with the new tenant set transaction-locally exactly as
@@ -41,6 +46,7 @@ begin
      or coalesce(btrim(p_platform_tenant_id), '') = ''
      or coalesce(btrim(p_platform_user_id), '') = ''
      or length(p_platform_issuer) > 2048
+     or p_platform_issuer !~ '^https://[A-Za-z0-9.-]+(:[0-9]+)?(/[^[:space:]]*)?$'
      or length(p_platform_tenant_id) > 255
      or length(p_platform_user_id) > 255
      or coalesce(p_actor, '') !~ '^cloud-setup:[A-Za-z0-9._:-]{1,200}$' then
@@ -69,7 +75,10 @@ begin
   end if;
 
   v_tenant := public.app_uuid_v7();
-  v_user := public.app_uuid_v7();
+  -- The person's existing workforce user, when they already work for another company here (M-2).
+  select m.workforce_user_id into v_user
+    from public.app_memberships_of(p_platform_user_id) m
+   limit 1;
   perform set_config('app.tenant_id', v_tenant::text, true);
 
   begin
@@ -86,15 +95,18 @@ begin
     return;
   end;
 
-  begin
-    insert into public.workforce_user
-      (id, platform_user_id, status, created_at, created_by, updated_at, updated_by, version)
-    values
-      (v_user, p_platform_user_id, 'active', now(), p_actor, now(), p_actor, 1);
-  exception when unique_violation then
-    -- The person already belongs to Work somewhere. Nothing of this call is kept.
-    raise exception using errcode = 'P0001', message = 'person_exists';
-  end;
+  if v_user is null then
+    v_user := public.app_uuid_v7();
+    begin
+      insert into public.workforce_user
+        (id, platform_user_id, status, created_at, created_by, updated_at, updated_by, version)
+      values
+        (v_user, p_platform_user_id, 'active', now(), p_actor, now(), p_actor, 1);
+    exception when unique_violation then
+      -- An inactive workforce user for this person: never revived here. Nothing of this call is kept.
+      raise exception using errcode = 'P0001', message = 'person_exists';
+    end;
+  end if;
 
   insert into public.tenant_membership
     (id, tenant_id, workforce_user_id, status, joined_at,
