@@ -2088,6 +2088,10 @@
         "assets-held": {
           "title": "Assets held by employees",
           "lead": "Which company assets each employee holds on a date, and since when."
+        },
+        "shift-roster": {
+          "title": "Shift roster",
+          "lead": "Who works which shift each day of the month, as a grid: one row per person, one column per day (Day, Night or Off), then the days of each shift. The rota import reads the same layout back."
         }
       },
       "field": {
@@ -2190,7 +2194,8 @@
         "loans": "Loans",
         "birthdays": "Birthdays",
         "assets": "Assets",
-        "loanRepayments": "Repayments"
+        "loanRepayments": "Repayments",
+        "shiftRoster": "Shift roster"
       },
       "column": {
         "number": "Employee number",
@@ -2341,7 +2346,9 @@
         "serialNumber": "Serial number",
         "issuedOn": "Handed over on",
         "daysHeld": "Days held",
-        "note": "Note"
+        "note": "Note",
+        "eachDay": "Each day of the month",
+        "daysOf": "Days of"
       },
       "measure": {
         "total": "Total employed",
@@ -2390,7 +2397,11 @@
         "unpaidTime": "Unpaid time",
         "notRecorded": "Not recorded",
         "birthday": "Birthday",
-        "anniversary": "Work anniversary"
+        "anniversary": "Work anniversary",
+        "off": "Off",
+        "planKind": {
+          "off_site": "Off site"
+        }
       },
       "codes": {
         "employmentType": {
@@ -3476,11 +3487,11 @@
       },
       "rota": {
         "title": "Import rota days",
-        "lead": "Who works which shift on which day, or who is resting, on holiday or off site."
+        "lead": "Who works which shift on which day. Use the template (one row a day), or your month roster as it is: code (employee number), month, year, then days 1 to 31 with the shift name (Day, Night) or Off."
       },
       "unreadable": "That file could not be read. Download the template, fill it in and save it as Excel (.xlsx).",
       "notTemplate": "That file is not the Munaxa template: the Employee number column is missing.",
-      "tooMany": "That file has more than 500 rota days. Split it into smaller files and import each one.",
+      "tooMany": "That file has more than 2,000 rota days. Split it into smaller files and import each one.",
       "notAllowed": "You are not allowed to import this.",
       "punchesDone": "Clock-ins imported: {saved} saved, {skipped} already there, {failed} not saved.",
       "punchesDoneFixRow": "Clock-ins imported: {saved} saved, {skipped} already there, {failed} not saved. Check row {firstRow} of the file first.",

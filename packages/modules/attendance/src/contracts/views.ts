@@ -165,6 +165,24 @@ export interface ScheduleView {
   readonly version: number;
 }
 
+/** One planned day of one person (owner test 20 Dec 2026, Shift roster report). */
+export interface PlannedDayView {
+  readonly date: string;
+  /** A roster entry's kind (shift, rest, holiday, off_site), or `unscheduled` with no rota. */
+  readonly kind: string;
+  readonly shiftId?: string;
+}
+
+/** Who is planned on which shift, day by day, for at most a month. */
+export interface PlanView {
+  readonly from: string;
+  readonly to: string;
+  readonly people: readonly {
+    readonly employmentId: string;
+    readonly days: readonly PlannedDayView[];
+  }[];
+}
+
 export interface RosterEntryView {
   readonly rosterEntryId: string;
   readonly employmentId: string;

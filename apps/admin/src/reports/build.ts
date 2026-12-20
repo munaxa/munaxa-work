@@ -13,6 +13,7 @@ import { payrollCost } from './cost-report';
 import { salaryChanges } from './salary-changes-report';
 import { payAudit } from './pay-audit-report';
 import { absence, missedPunches, overtime } from './time-more-reports';
+import { shiftRoster } from './shift-roster-report';
 import { endOfService, leaveLiability, loansOutstanding, salaryRegister } from './money-reports';
 import { assetsHeld, birthdays } from './people-more-reports';
 import type { ReportRequest } from './request';
@@ -44,6 +45,7 @@ const BUILDERS: Readonly<Record<ReportId, (request: ReportRequest) => Promise<Sh
   absence,
   overtime,
   'missed-punches': missedPunches,
+  'shift-roster': shiftRoster,
   'salary-register': salaryRegister,
   'leave-liability': leaveLiability,
   'end-of-service': endOfService,

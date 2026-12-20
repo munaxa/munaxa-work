@@ -32,7 +32,7 @@ const RUN = '6f1e2d3c-4b5a-4987-8a6b-5c4d3e2f1a0b';
 
 describe('the report list', () => {
   it("has the 14 HR reports, the accountant's reports, the bank list and the nine of 13 Dec, titled in both languages", () => {
-    expect(REPORTS).toHaveLength(29);
+    expect(REPORTS).toHaveLength(30);
     expect(REPORTS.map((report) => report.id)).toEqual([...REPORT_IDS]);
     for (const language of ['en', 'ar'] as const) {
       const t = translator(language);
@@ -58,7 +58,7 @@ describe('the report list', () => {
     expect(reportsFor([])).toEqual([]);
     const hr = reportsFor(['employment.export', 'attendance.export', 'leave.export']);
     expect(hr.map((report) => report.group)).not.toContain('pay');
-    expect(hr).toHaveLength(16);
+    expect(hr).toHaveLength(17);
     const pay = reportsFor(['payroll.export', 'compensation.export']).map((report) => report.id);
     expect(pay).toEqual([
       'payroll-summary',

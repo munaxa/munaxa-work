@@ -14,6 +14,7 @@ import type {
   RosterCommand,
 } from '../application/roster.use-case.js';
 import type { ReadRoster } from '../application/definition-queries.js';
+import type { ReadPlan } from '../application/plan-query.js';
 
 import { RosterBody, VersionedBody } from './attendance.dto.js';
 import { DefinePolicyBody } from './definition.dto.js';
@@ -49,6 +50,19 @@ export class AttendanceRosterController {
         from: query['from'] ?? '',
         to: query['to'] ?? '',
         ...(query['employmentId'] === undefined ? {} : { employmentId: query['employmentId'] }),
+      }),
+    );
+  }
+
+  @Get('plan')
+  @ApiOperation({ summary: 'Who is planned on which shift, day by day, for at most a month' })
+  @ApiOkResponse({ description: 'Each active person and their planned days.' })
+  public async readPlan(@Query() query: Record<string, string>): Promise<unknown> {
+    return unwrapOrThrow(
+      await this.dispatcher.ask<unknown, ReadPlan>({
+        queryName: 'attendance.read-plan',
+        from: query['from'] ?? '',
+        to: query['to'] ?? '',
       }),
     );
   }

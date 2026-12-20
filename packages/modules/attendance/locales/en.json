@@ -10,6 +10,7 @@
       "assignment_overlaps": "An assignment already in force covers that period.",
       "assignment_already_ended": "That assignment already has an end date.",
       "days_awaiting_recalculation": "A day in this period is still waiting to be recalculated.",
+      "period_too_long": "That period is longer than one month. Choose a month or less.",
       "period_malformed": "That is not a period this product can freeze.",
       "import_too_large": "That batch holds more rows than one request can carry. Split the file.",
       "export_too_large": "That range holds more days than one export can carry. Narrow the dates.",

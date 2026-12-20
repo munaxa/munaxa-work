@@ -49,6 +49,6 @@ describe('the report builder page', () => {
     expect(html).toContain('Leave liability');
     expect(html).not.toContain('>Who is off<');
     expect(html).toContain('action="/reports/leave-taken"');
-    expect(REPORTS.length).toBe(29);
+    expect(REPORTS.length).toBe(30);
   });
 });

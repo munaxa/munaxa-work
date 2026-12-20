@@ -38,6 +38,8 @@ export const REPORT_IDS = [
   'absence',
   'overtime',
   'missed-punches',
+  // Owner test 20 Dec 2026: who works which shift, as the month grid HR keeps.
+  'shift-roster',
   'salary-register',
   'leave-liability',
   'end-of-service',
@@ -209,6 +211,15 @@ export const REPORTS: readonly ReportDefinition[] = [
   { id: 'absence', group: 'time', ...PERIOD_OF(ATTENDANCE) },
   { id: 'overtime', group: 'time', ...PERIOD_OF(ATTENDANCE) },
   { id: 'missed-punches', group: 'time', ...PERIOD_OF(ATTENDANCE) },
+  // One month at most: the grid has one column per day.
+  {
+    id: 'shift-roster',
+    group: 'time',
+    input: 'period',
+    permission: ATTENDANCE,
+    byDepartment: true,
+    maxDays: 31,
+  },
   {
     id: 'salary-register',
     group: 'pay',
