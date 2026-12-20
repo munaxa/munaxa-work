@@ -193,7 +193,9 @@ const kindOf = (typed: string): { readonly source: string; readonly treatment: s
       .includes(wanted),
   );
   return known === undefined
-    ? { source: 'voluntary', treatment: words }
+    ? // HR's own kind: after tax and SSC (voluntary), its words kept behind `own:` so they never
+      // read as a code the calculation acts on (security review 20 Dec, L-2).
+      { source: 'voluntary', treatment: words === '' ? '' : `own:${words.replace(/[<>]/gu, '')}` }
     : { source: known, treatment: known };
 };
 

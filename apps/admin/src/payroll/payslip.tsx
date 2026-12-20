@@ -158,7 +158,7 @@ export const EarningsSection = ({
               <Isolated>{line.earningSource}</Isolated>
             </Cell>
             <Cell>
-              <Isolated>{line.payrollTreatmentCode}</Isolated>
+              <Isolated>{line.payrollTreatmentCode.replace(/^own:/u, '')}</Isolated>
             </Cell>
             <Cell numeric>
               <Money amount={amountOf(line.amount)} />
@@ -207,7 +207,7 @@ export const DeductionLinesSection = ({
               <Isolated>{line.deductionSource}</Isolated>
             </Cell>
             <Cell>
-              <Isolated>{line.payrollTreatmentCode}</Isolated>
+              <Isolated>{line.payrollTreatmentCode.replace(/^own:/u, '')}</Isolated>
             </Cell>
             <Cell numeric>
               <Money amount={amountOf(line.amount)} />

@@ -20,8 +20,8 @@ import type {
 
 import { notFound } from './attendance-context.js';
 import { EXCEPTION_ORDERS, type ExceptionOrder } from './attendance-ports.js';
-import { DEFAULT_ZONE, resolveExpectation, tenantZone } from './expectation-resolution.js';
-import { expectedOn } from './expected-days.js';
+import { DEFAULT_ZONE, tenantZone } from './expectation-resolution.js';
+import { PLANNED_LIMIT, plannedWithoutDay } from './planned-days.js';
 import { AttendancePermissions } from './attendance-permissions.js';
 import {
   attendanceDayView,
@@ -297,9 +297,6 @@ export interface ReadDashboard extends Query {
   readonly planned?: boolean;
 }
 
-/** The most employments the planned count reads, so one screen stays quick. */
-const PLANNED_LIMIT = 1000;
-
 /** Every day of one date, page by page (a company has more people than one page holds). */
 const allDaysOn = async (
   transaction: Transaction,
@@ -321,24 +318,6 @@ const allDaysOn = async (
 };
 
 /** The people the plan expects on the date who have no attendance day for it. */
-const plannedWithoutDay = async (
-  transaction: Transaction,
-  dependencies: AttendanceDependencies,
-  onDate: string,
-  withDay: ReadonlySet<string>,
-): Promise<string[]> => {
-  const employments = await dependencies.employment.activeEmployments(PLANNED_LIMIT);
-  const found: string[] = [];
-  for (const employment of employments) {
-    if (withDay.has(employment.employmentId)) continue;
-    const resolved = await resolveExpectation(transaction, dependencies, {
-      employmentId: employment.employmentId,
-      attendanceDate: onDate,
-    });
-    if (resolved !== undefined && expectedOn(resolved, onDate)) found.push(employment.employmentId);
-  }
-  return found;
-};
 
 /**
  * Missed punches of the last two weeks before the day, still open (owner, 9 Dec 2026: HR sees the

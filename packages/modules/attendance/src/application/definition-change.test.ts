@@ -172,4 +172,32 @@ describe('Changing a rota from a date', () => {
       expect((await readDay(harness, employmentId, '2026-05-15')).day.dayKind).toBe('rest');
     });
   });
+
+  it('refuses a day outside the cycle and writes nothing (security review M-1)', async () => {
+    const harness = harnessFor(TENANT_A);
+
+    await asTenant(TENANT_A, async () => {
+      const configured = await aConfiguredSchedule(harness);
+      const before = await schedules(harness);
+      const rota = before.find((one) => one.scheduleId === configured.scheduleId);
+      const changed = await send(harness, {
+        commandName: 'attendance.change-schedule',
+        scheduleId: configured.scheduleId,
+        expectedVersion: rota?.version ?? 0,
+        effectiveFrom: '2026-05-11',
+        name: { en: 'Too long', ar: 'طويل' },
+        placements: [0, 365].map((cyclePosition) => ({
+          cyclePosition,
+          shiftId: configured.shiftId,
+        })),
+      });
+
+      expect(changed.ok).toBe(false);
+      const after = await schedules(harness);
+      expect(after).toHaveLength(before.length);
+      expect(after.find((one) => one.scheduleId === configured.scheduleId)?.status).toBe(
+        'published',
+      );
+    });
+  });
 });

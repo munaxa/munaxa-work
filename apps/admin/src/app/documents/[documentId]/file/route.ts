@@ -6,12 +6,25 @@ import { isRequestId } from '../../../../shell/api-file';
  * the attempt either way, and answers with a short-lived address of the file, which the browser is
  * sent to. Where it cannot, the person is told so in words.
  */
+/**
+ * Opening a document is recorded, so only the person's own click on this site may do it: a link or
+ * an image on another site must not make an HR browser write access events (security review
+ * 20 Dec, L-1). Browsers send `Sec-Fetch-Site`; `none` is an address typed or bookmarked.
+ */
+const fromThisSite = (request: Request): boolean => {
+  const site = request.headers.get('sec-fetch-site');
+  return site === null || site === 'same-origin' || site === 'none';
+};
+
 export const GET = async (
-  _request: Request,
+  request: Request,
   { params }: { readonly params: Promise<{ readonly documentId: string }> },
 ): Promise<Response> => {
   const { documentId } = await params;
   if (!isRequestId(documentId)) return new Response('Not found', { status: 404 });
+  if (!fromThisSite(request)) {
+    return new Response('Open this document from the Documents page.', { status: 403 });
+  }
   const answer = await apiSend<{ readonly available?: boolean; readonly url?: string }>(
     'POST',
     `/documents/${documentId}/download`,

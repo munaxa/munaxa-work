@@ -202,7 +202,7 @@ export const DefinitionsSection = ({
               {/* The kind HR typed, or the usual kind in words (owner test 20 Dec 2026). */}
               {definition.payrollTreatmentCode === definition.deductionSource
                 ? t(`admin.payrollDeduction.sources.${definition.deductionSource}`)
-                : definition.payrollTreatmentCode}
+                : definition.payrollTreatmentCode.replace(/^own:/u, '')}
             </Cell>
             <Cell>
               <Isolated>{definition.basis}</Isolated>

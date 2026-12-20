@@ -1,5 +1,8 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
+  ArrayMaxSize,
+  ArrayNotEmpty,
+  IsArray,
   IsBoolean,
   IsIn,
   IsInt,
@@ -451,6 +454,9 @@ export class ChangeScheduleBody {
   public readonly name!: BilingualName;
 
   @ApiProperty({ type: [RotaPlacementBody] })
+  @IsArray()
+  @ArrayNotEmpty()
+  @ArrayMaxSize(366)
   @ValidateNested({ each: true })
   @Type(() => RotaPlacementBody)
   public readonly placements!: RotaPlacementBody[];

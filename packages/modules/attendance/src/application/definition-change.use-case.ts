@@ -235,7 +235,10 @@ export const changeShiftHandler = (
           })),
           expectedVersion: schedule.version,
         });
-        if (moved === undefined) return conflicted<DefinitionChanged>('schedule_change_invalid');
+        // The new shift is already written: a rota that cannot follow it must undo the whole
+        // change, so this throws (the transaction rolls back) rather than answering a refusal
+        // that would be committed (security review 20 Dec, M-1).
+        if (moved === undefined) throw new Error('rota could not follow the changed shift');
         rotasMoved += 1;
         for (const person of moved.people) people.add(person);
       }

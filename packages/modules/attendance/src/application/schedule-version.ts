@@ -5,6 +5,7 @@ import {
   Schedule,
   scheduleAssignment,
   scheduleDay,
+  type ScheduleDayState,
   type ScheduleState,
 } from '../domain/schedule.js';
 
@@ -64,15 +65,30 @@ const moveAssignments = async (
   return moved;
 };
 
-/** The new version's days, one per placement. False when one is refused. */
-const placeDays = async (
-  transaction: Transaction,
-  dependencies: AttendanceDependencies,
+type Placement = { readonly cyclePosition: number; readonly shiftId: string };
+
+/**
+ * The placements fit the rota: at least one, each day of the cycle at most once, and every
+ * position inside the cycle. Checked before anything is written (security review 20 Dec, M-1).
+ */
+export const placementsFit = (placements: readonly Placement[], cycleLengthDays: number): boolean =>
+  placements.length > 0 &&
+  new Set(placements.map((placement) => placement.cyclePosition)).size === placements.length &&
+  placements.every(
+    (placement) =>
+      Number.isInteger(placement.cyclePosition) &&
+      placement.cyclePosition >= 0 &&
+      placement.cyclePosition < cycleLengthDays,
+  );
+
+/** The new version's days, one per placement, built before any write. Undefined when refused. */
+const daysOf = (
   scheduleId: string,
   cycleLengthDays: number,
-  placements: readonly { readonly cyclePosition: number; readonly shiftId: string }[],
-): Promise<boolean> => {
-  const now = dependencies.clock.now();
+  placements: readonly Placement[],
+  now: Date,
+): ScheduleDayState[] | undefined => {
+  const days = [];
   for (const placement of placements) {
     const day = scheduleDay(
       {
@@ -84,10 +100,10 @@ const placeDays = async (
       },
       now,
     );
-    if (!day.ok) return false;
-    await dependencies.stores.scheduleDays.insert(transaction, day.value);
+    if (!day.ok) return undefined;
+    days.push(day.value);
   }
-  return true;
+  return days;
 };
 
 /**
@@ -125,21 +141,14 @@ export const nextSchedule = async (
     },
     now,
   );
-  if (!defined.ok) return undefined;
+  if (!defined.ok || !placementsFit(change.placements, old.cycleLengthDays)) return undefined;
   const schedule = defined.value;
   if (!schedule.publish(change.placements.length, currentActor(), now).ok) return undefined;
+  const days = daysOf(schedule.id, old.cycleLengthDays, change.placements, now);
+  if (days === undefined) return undefined;
+  // Every check is above this line: from here on, the writes go in together or not at all.
   await dependencies.stores.schedules.insert(transaction, schedule.snapshot());
-  if (
-    !(await placeDays(
-      transaction,
-      dependencies,
-      schedule.id,
-      old.cycleLengthDays,
-      change.placements,
-    ))
-  ) {
-    return undefined;
-  }
+  for (const day of days) await dependencies.stores.scheduleDays.insert(transaction, day);
   const retired = Schedule.rehydrate(old);
   retired.supersede();
   await dependencies.stores.schedules.update(
