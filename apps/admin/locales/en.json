@@ -1015,7 +1015,9 @@
       "payItemChanged": "Pay item changed. It counts from the next payroll calculation.",
       "planChanged": "Plan name changed.",
       "legalRegistrationAllowed": "Done. You can now register the company.",
-      "payItemAdded": "Pay item added."
+      "payItemAdded": "Pay item added.",
+      "gradeAdded": "Grade added.",
+      "gradeStepAdded": "Step added."
     },
     "unit": {
       "day": {
@@ -3741,7 +3743,7 @@
         "payroll": "Payroll",
         "allowances": "Allowances",
         "plans": "Pay plans",
-        "structures": "Salary structures",
+        "structures": "Salary grades",
         "items": "Pay items",
         "history": "History",
         "imports": "Imports"
@@ -4267,6 +4269,105 @@
         "missing_break_end": "Break started at {time} never ended",
         "invalid_punch": "Punch at {time} makes no sense"
       }
+    },
+    "salaryHistory": {
+      "title": "Salary history",
+      "none": "No salary yet.",
+      "unavailable": "The salary history could not be read just now.",
+      "raises": "Raises so far: {count}",
+      "starting": "Starting salary",
+      "changed": "Changed",
+      "approved": "Approved",
+      "noApproval": "No approval needed",
+      "waiting": "Waiting for approval",
+      "column": {
+        "from": "From",
+        "what": "What",
+        "amount": "Amount",
+        "change": "Difference",
+        "why": "Why",
+        "enteredBy": "Entered by",
+        "approvedBy": "Approved by"
+      }
+    },
+    "salaryPanel": {
+      "set": "Set salary",
+      "setTitle": "Set the salary",
+      "setNote": "After this the salary is not edited: a later change is a raise or change, approved and kept in the history.",
+      "raise": "Raise or change salary",
+      "raiseNote": "The new amount applies from this date after approval. The old amount stays in the history.",
+      "everyonePaid": "Everyone with a job has a salary."
+    },
+    "grade": {
+      "title": "Salary grades",
+      "lead": "Each grade is a salary range, lowest to highest, with steps if you use them. A salary set in a grade must fall inside its range.",
+      "none": "No salary grades yet. They are optional: a company paying simple salaries needs none.",
+      "add": "Add a grade",
+      "addStep": "Add a step",
+      "nameEn": "Name in English",
+      "nameAr": "Name in Arabic",
+      "minimum": "Lowest salary",
+      "maximum": "Highest salary",
+      "note": "From this date, a salary given in this grade must be between the two amounts.",
+      "save": "Save",
+      "stepNumber": "Step number",
+      "stepAmount": "Salary at this step",
+      "step": "Step {number}",
+      "inGrade": "Salary grade (optional)",
+      "noGrade": "No grade",
+      "column": {
+        "name": "Grade",
+        "minimum": "Lowest",
+        "maximum": "Highest",
+        "steps": "Steps"
+      },
+      "invalid": {
+        "name": "Write the grade's name.",
+        "range": "The highest salary must be at least the lowest.",
+        "step": "The step number must be a whole number from 1 to 99."
+      }
+    },
+    "salaryImport": {
+      "title": "Import salaries",
+      "lead": "Download the template, fill one row per salary, then check the file. You see which rows are fine before anything is saved. Imported salaries wait for approval like any other.",
+      "download": "Download the template",
+      "file": "Filled-in template (.xlsx or .csv)",
+      "check": "Check the file",
+      "checked": "{ok} rows are fine, {problems} have a problem.",
+      "rowProblem": "Row {row}:",
+      "importRows": "Import {count} rows",
+      "done": "Imported: {created} saved, {skipped} already there, {failed} not saved.",
+      "column": {
+        "row": "Row",
+        "employee": "Employee",
+        "employeeNumber": "Employee number",
+        "payItem": "Pay item",
+        "amount": "Amount",
+        "startsOn": "Starts on",
+        "nameEn": "Pay item (English)",
+        "nameAr": "Pay item (Arabic)"
+      },
+      "problem": {
+        "unknownPerson": "no employee has that number.",
+        "unknownItem": "no pay item has that name (see the Pay items sheet).",
+        "badAmount": "the amount is not a number.",
+        "badDate": "the date is not a date (write 2026-12-01)."
+      },
+      "refused": {
+        "unreadable": "That file could not be read. Save it as Excel (.xlsx) and try again.",
+        "noPlan": "Set up pay first (Allowances tab), then import.",
+        "notTemplate": "That file is not the Munaxa template: the Employee number column is missing.",
+        "tooMany": "That file has more than 500 rows. Split it and import each part.",
+        "nothing": "There is nothing left to import.",
+        "notAllowed": "You are not allowed to import salaries.",
+        "failed": "The import did not go through. Try again in a moment."
+      },
+      "sheet": "Salaries",
+      "templateTitle": "Munaxa Work: salaries to import",
+      "how": "One row per salary: employee number, pay item name (from the Pay items sheet), monthly amount, and the date it starts (2026-12-01).",
+      "example": "Example: EMP-2026-000001 | Basic salary | 1,200.000 | 2026-12-01",
+      "itemsSheet": "Pay items",
+      "itemsTitle": "The pay items the import accepts, by name"
     }
   },
   "identity": {

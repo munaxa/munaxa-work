@@ -214,6 +214,29 @@ const dayWithPeople = async (
   return { detail, ...(await correctionPeople(detail, language)) };
 };
 
+const DayHeader = ({
+  t,
+  language,
+  attendanceDay,
+}: {
+  readonly t: ReturnType<typeof attendanceTranslator>;
+  readonly language: Language;
+  readonly attendanceDay: { readonly attendanceDate: string; readonly state: string };
+}): ReactNode => (
+  <PageHeader
+    above={<BackToAttendance t={t} language={language} />}
+    title={
+      <>
+        {t('attendance.label.day')} <Isolated>{civilDay(attendanceDay.attendanceDate)}</Isolated>
+      </>
+    }
+    description={t('attendance.label.dayLead')}
+    actions={
+      <Term t={t} group="day" value={attendanceDay.state} tone={DAY_TONE[attendanceDay.state]} />
+    }
+  />
+);
+
 const AttendanceDayPage = async ({ params, searchParams }: PageProps): Promise<ReactNode> => {
   const { employmentId, attendanceDate } = await params;
   const parameters = await searchParams;
@@ -234,24 +257,7 @@ const AttendanceDayPage = async ({ params, searchParams }: PageProps): Promise<R
   return (
     <div dir={directionOf(language)} lang={language}>
       <Page width="wide">
-        <PageHeader
-          above={<BackToAttendance t={t} language={language} />}
-          title={
-            <>
-              {t('attendance.label.day')}{' '}
-              <Isolated>{civilDay(attendanceDay.attendanceDate)}</Isolated>
-            </>
-          }
-          description={t('attendance.label.dayLead')}
-          actions={
-            <Term
-              t={t}
-              group="day"
-              value={attendanceDay.state}
-              tone={DAY_TONE[attendanceDay.state]}
-            />
-          }
-        />
+        <DayHeader t={t} language={language} attendanceDay={attendanceDay} />
 
         <DayIdentity
           t={t}

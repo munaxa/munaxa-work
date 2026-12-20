@@ -94,6 +94,11 @@ export const assignSalary = async (form: FormData): Promise<void> => {
       componentId: text(form, 'componentId'),
       amount: { amountMinor, currencyCode, currencyExponent: exponentOf(currencyCode) },
       effectiveFrom: text(form, 'effectiveFrom'),
+      // Owner test 20 Dec 2026: a salary may be given in a grade; Compensation refuses an amount
+      // outside the grade's range.
+      ...(optionalText(form, 'payGradeId') === undefined
+        ? {}
+        : { payGradeId: optionalText(form, 'payGradeId') }),
     }),
     backOf(form),
     'admin.result.salaryAssigned',
