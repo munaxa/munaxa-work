@@ -6,6 +6,7 @@ import type { AmendPayrollGroupCommand } from '../application/group.use-case.js'
 import {
   AmendGroupAccountsBody,
   AmendGroupExtraSalariesBody,
+  AmendGroupNameBody,
   AmendGroupOvertimeBody,
 } from './group-accounts.dto.js';
 import { PayrollDispatcher } from './payroll-dispatcher.js';
@@ -23,6 +24,22 @@ import { unwrapOrThrow } from './handler-result.js';
 @Controller({ path: 'payroll', version: '1' })
 export class PayrollGroupAccountsController {
   public constructor(private readonly dispatcher: PayrollDispatcher) {}
+
+  @Patch('groups/:payrollGroupId/name')
+  @ApiOperation({ summary: 'Rename a pay group, in both languages' })
+  public async amendGroupName(
+    @Param('payrollGroupId', ParseUUIDPipe) payrollGroupId: string,
+    @Body() body: AmendGroupNameBody,
+  ): Promise<unknown> {
+    return unwrapOrThrow(
+      await this.dispatcher.send<unknown, AmendPayrollGroupCommand>({
+        commandName: 'payroll.amend-group',
+        payrollGroupId,
+        expectedVersion: body.expectedVersion,
+        name: { en: body.name.en.trim(), ar: body.name.ar.trim() },
+      }),
+    );
+  }
 
   @Patch('groups/:payrollGroupId/accounts')
   @ApiOperation({ summary: "Change a pay group's account codes for the payroll journal" })

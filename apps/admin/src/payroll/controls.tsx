@@ -317,15 +317,7 @@ const DeductionFields = ({
       />
     </FieldRow>
     <FieldRow>
-      <SelectInput
-        name="deductionSource"
-        label={t('admin.payrollDeduction.source')}
-        required
-        choices={DEDUCTION_SOURCES.map((value) => ({
-          value,
-          label: t(`admin.payrollDeduction.sources.${value}`),
-        }))}
-      />
+      <KindInput t={t} />
       <SelectInput
         name="basis"
         label={t('admin.payrollDeduction.basis')}
@@ -340,16 +332,73 @@ const DeductionFields = ({
   </>
 );
 
-/** Adding a deduction everyone in the payroll group has taken, such as union dues. */
+/**
+ * The deduction's kind, typed by HR (owner test 20 Dec 2026: "don't limit the kind to predefined").
+ * The usual kinds are offered as suggestions; anything else is kept as typed and treated as a
+ * voluntary deduction, taken after tax and social security.
+ */
+const KindInput = ({ t }: { readonly t: Translate }): ReactNode => (
+  <label className="flex flex-col gap-1 text-sm">
+    <span className="font-medium">{t('admin.payrollDeduction.source')}</span>
+    <input
+      name="kind"
+      list="deduction-kinds"
+      required
+      maxLength={60}
+      className="h-10 rounded-lg border border-border bg-background px-3"
+    />
+    <datalist id="deduction-kinds">
+      {DEDUCTION_SOURCES.map((value) => (
+        <option key={value} value={t(`admin.payrollDeduction.sources.${value}`)} />
+      ))}
+    </datalist>
+    <span className="text-xs text-muted-foreground">{t('admin.payrollDeduction.kindHint')}</span>
+  </label>
+);
+
+/** Which pay groups the deduction applies to: one, several or all (owner test 20 Dec 2026). */
+const GroupChoice = ({
+  t,
+  language,
+  groups,
+  current,
+}: {
+  readonly t: Translate;
+  readonly language: Language;
+  readonly groups: readonly PayrollGroupView[];
+  readonly current: string;
+}): ReactNode =>
+  groups.length < 2 ? (
+    <input type="hidden" name="payrollGroupId" value={current} />
+  ) : (
+    <fieldset className="flex flex-col gap-2 text-sm">
+      <legend className="font-medium">{t('admin.payrollDeduction.groups')}</legend>
+      {groups.map((one) => (
+        <label key={one.payrollGroupId} className="flex items-center gap-2">
+          <input
+            type="checkbox"
+            name="payrollGroupId"
+            value={one.payrollGroupId}
+            defaultChecked={one.payrollGroupId === current}
+          />
+          {one.name[language] ?? one.name['en'] ?? one.code}
+        </label>
+      ))}
+    </fieldset>
+  );
+
+/** Adding a deduction everyone in the chosen pay groups has taken, such as union dues. */
 export const DeductionForm = ({
   t,
   language,
   group,
+  groups = [],
   profile,
 }: {
   readonly t: Translate;
   readonly language: Language;
   readonly group: PayrollGroupView | undefined;
+  readonly groups?: readonly PayrollGroupView[];
   readonly profile: SessionProfile | undefined;
 }): ReactNode => {
   if (group === undefined || !holds(profile, MANAGE)) return null;
@@ -363,7 +412,7 @@ export const DeductionForm = ({
       back={`/payroll?view=setup&lang=${language}`}
       submitLabel={t('admin.payrollDeduction.save')}
     >
-      <input type="hidden" name="payrollGroupId" value={group.payrollGroupId} />
+      <GroupChoice {...{ t, language, groups }} current={group.payrollGroupId} />
       <input type="hidden" name="currencyCode" value={currencyCode} />
       <DeductionFields t={t} language={language} currencyCode={currencyCode} />
     </FormCard>

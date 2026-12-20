@@ -8,7 +8,9 @@ import {
   Max,
   MaxLength,
   Min,
+  ValidateNested,
 } from 'class-validator';
+import { Type } from 'class-transformer';
 
 /**
  * A pay group's account codes, changed after it was defined (8 Dec 2026). Each field is optional;
@@ -84,4 +86,35 @@ export class AmendGroupOvertimeBody {
   @ApiProperty({ enum: ['fixed_pay', 'basic'] })
   @IsIn(['fixed_pay', 'basic'])
   public readonly overtimeBase!: string;
+}
+
+/** A pay group's name in both languages (owner test 20 Dec 2026: "I can't edit a pay group"). */
+export class GroupNameBody {
+  @ApiProperty()
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(120)
+  public readonly en!: string;
+
+  @ApiProperty()
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(120)
+  public readonly ar!: string;
+}
+
+/**
+ * Renaming a pay group. Its pay frequency, currency and company stay as defined: pay months and
+ * runs were opened on them, and a change would rewrite what past runs meant.
+ */
+export class AmendGroupNameBody {
+  @ApiProperty()
+  @IsInt()
+  @Min(1)
+  public readonly expectedVersion!: number;
+
+  @ApiProperty({ type: GroupNameBody })
+  @ValidateNested()
+  @Type(() => GroupNameBody)
+  public readonly name!: GroupNameBody;
 }

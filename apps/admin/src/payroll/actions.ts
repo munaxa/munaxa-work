@@ -4,6 +4,7 @@ import { apiRead } from '../shell/api-request';
 import { apiSend, type WriteOutcome } from '../shell/api-write';
 import { backOf, bilingual, optionalNumber, optionalText, segment, text } from '../shell/form-data';
 import { finish, refuse } from '../shell/form-result';
+import { translator } from '../shell/locale';
 import { DEDUCTION_SOURCES, exponentOf, isCurrencyCode, minorUnits } from './currency';
 
 /**
@@ -173,30 +174,58 @@ const measureOf = (
   return { ok: true, body: { basis: 'fixed_amount', fixedAmount } };
 };
 
-/** A deduction every member of a payroll group has taken, such as union dues or a loan repayment. */
+/**
+ * The kind HR typed (owner test 20 Dec 2026): one of the usual kinds, written in either language,
+ * keeps its own treatment; anything else is a voluntary deduction (after tax and social security)
+ * that keeps the typed words as its kind.
+ */
+const kindOf = (typed: string): { readonly source: string; readonly treatment: string } => {
+  const words = typed.trim().slice(0, 60);
+  const wanted = words.toLowerCase();
+  const known = DEDUCTION_SOURCES.find((source) =>
+    [
+      source,
+      ...(['en', 'ar'] as const).map((one) =>
+        translator(one)(`admin.payrollDeduction.sources.${source}`),
+      ),
+    ]
+      .map((value) => value.toLowerCase())
+      .includes(wanted),
+  );
+  return known === undefined
+    ? { source: 'voluntary', treatment: words }
+    : { source: known, treatment: known };
+};
+
+/** A deduction every member of the chosen pay groups has taken, such as union dues. */
 export const defineDeduction = async (form: FormData): Promise<void> => {
   const back = backOf(form);
   const measure = measureOf(form);
   if (!measure.ok) return refuse(back, measure.key);
-  const source = text(form, 'deductionSource') || 'voluntary';
-  if (!(DEDUCTION_SOURCES as readonly string[]).includes(source)) {
-    return refuse(back, 'admin.payrollDeduction.sourceUnknown');
+  const kind = kindOf(text(form, 'kind') || text(form, 'deductionSource'));
+  if (kind.treatment === '') return refuse(back, 'admin.payrollDeduction.sourceUnknown');
+  const groups = form
+    .getAll('payrollGroupId')
+    .filter((one): one is string => typeof one === 'string');
+  if (groups.length === 0) return refuse(back, 'admin.payrollDeduction.groupRequired');
+  const body = {
+    code: text(form, 'code').toLowerCase(),
+    name: bilingual(form, 'name'),
+    deductionSource: kind.source,
+    payrollTreatmentCode: kind.treatment,
+    ...measure.body,
+    roundingMode: 'half-up',
+    priority: optionalNumber(form, 'priority') ?? 100,
+  };
+  let outcome = await apiSend('POST', '/payroll/deduction-definitions', {
+    payrollGroupId: groups[0],
+    ...body,
+  });
+  for (const payrollGroupId of groups.slice(1)) {
+    if (outcome.kind !== 'ok') break;
+    outcome = await apiSend('POST', '/payroll/deduction-definitions', { payrollGroupId, ...body });
   }
-
-  return finish(
-    await apiSend('POST', '/payroll/deduction-definitions', {
-      payrollGroupId: text(form, 'payrollGroupId'),
-      code: text(form, 'code').toLowerCase(),
-      name: bilingual(form, 'name'),
-      deductionSource: source,
-      payrollTreatmentCode: source,
-      ...measure.body,
-      roundingMode: 'half-up',
-      priority: optionalNumber(form, 'priority') ?? 100,
-    }),
-    back,
-    'admin.result.deductionDefined',
-  );
+  return finish(outcome, back, 'admin.result.deductionDefined');
 };
 
 /**

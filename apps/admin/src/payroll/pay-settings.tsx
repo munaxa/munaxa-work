@@ -6,14 +6,15 @@ import type { SessionProfile } from '../shell/session-profile';
 
 import { AccountsForm } from './accounts-form';
 import type { PayrollWorkspace } from './api';
-import { DefinitionsSection, GroupsSection } from './configuration';
+import { DefinitionsSection } from './configuration';
+import { PayGroups } from './group-panels';
 import { DeductionForm } from './controls';
 import { ExtraSalariesForm } from './extra-salaries-form';
 import type { Language, Translate } from './locale';
 import { LogoForm } from './logo-form';
 import { OvertimeForm } from './overtime-form';
 import { ProvidentFundSetup, type ProvidentSetupData } from './provident-form';
-import { GroupForm, PeriodForm } from './setup-forms';
+import { PeriodForm } from './setup-forms';
 
 /**
  * Settings › Pay (owner, 13 Dec 2026: approved design). The long page of stacked forms became a
@@ -199,11 +200,8 @@ const PARTS: Readonly<Record<PayPart, (props: PartProps) => ReactNode>> = {
   month: ({ t, language, profile, groups, workspace }) => (
     <PeriodForm {...{ t, language, profile, groups }} periods={workspace.periods?.items ?? []} />
   ),
-  groups: ({ t, language, profile, groups, workspace, legalEntities }) => (
-    <div className="flex flex-col gap-6">
-      <GroupsSection t={t} language={language} groups={workspace.groups} />
-      {groups.length === 0 ? <GroupForm {...{ t, language, legalEntities, profile }} /> : null}
-    </div>
+  groups: ({ t, language, profile, groups, legalEntities }) => (
+    <PayGroups {...{ t, language, groups, legalEntities, profile }} />
   ),
   overtime: ({ t, language, profile, groups }) =>
     groups.map((group) => (
@@ -213,7 +211,7 @@ const PARTS: Readonly<Record<PayPart, (props: PartProps) => ReactNode>> = {
     groups.map((group) => (
       <ExtraSalariesForm key={group.payrollGroupId} {...{ t, language, group, profile }} />
     )),
-  deductions: ({ t, language, profile, workspace }) => (
+  deductions: ({ t, language, profile, workspace, groups }) => (
     <div className="flex flex-col gap-6">
       <DefinitionsSection
         t={t}
@@ -221,7 +219,7 @@ const PARTS: Readonly<Record<PayPart, (props: PartProps) => ReactNode>> = {
         definitions={workspace.definitions}
         group={workspace.definitionsGroup}
       />
-      <DeductionForm {...{ t, language, profile }} group={workspace.definitionsGroup} />
+      <DeductionForm {...{ t, language, profile, groups }} group={workspace.definitionsGroup} />
     </div>
   ),
   providentFund: ({ t, language, provident }) => (

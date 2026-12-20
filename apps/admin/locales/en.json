@@ -1017,7 +1017,8 @@
       "legalRegistrationAllowed": "Done. You can now register the company.",
       "payItemAdded": "Pay item added.",
       "gradeAdded": "Grade added.",
-      "gradeStepAdded": "Step added."
+      "gradeStepAdded": "Step added.",
+      "payGroupRenamed": "Pay group renamed."
     },
     "unit": {
       "day": {
@@ -1393,7 +1394,9 @@
         "voluntary": "Voluntary",
         "loan_advance": "Loan or advance",
         "benefit": "Benefit",
-        "payroll_adjustment": "Payroll adjustment"
+        "payroll_adjustment": "Payroll adjustment",
+        "unpaid_leave": "Unpaid leave",
+        "statutory": "Required by law"
       },
       "basis": "Measured as",
       "fixed": "A fixed amount",
@@ -1404,7 +1407,10 @@
       "percentHint": "Used when it is a percentage, for example 1.5.",
       "percentRequired": "Enter the percentage of gross pay.",
       "amountRequired": "Enter the amount, using no more decimal places than the currency has.",
-      "sourceUnknown": "Choose what the deduction is from the list."
+      "sourceUnknown": "Write the deduction's kind.",
+      "kindHint": "Pick one of the usual kinds or type your own, for example Union dues. A kind of your own is taken after tax and social security.",
+      "groups": "Pay groups it applies to",
+      "groupRequired": "Choose at least one pay group."
     },
     "pay": {
       "approve": "Approve",
@@ -4368,6 +4374,26 @@
       "example": "Example: EMP-2026-000001 | Basic salary | 1,200.000 | 2026-12-01",
       "itemsSheet": "Pay items",
       "itemsTitle": "The pay items the import accepts, by name"
+    },
+    "payGroup": {
+      "add": "Add a pay group",
+      "addNote": "Pay frequency is monthly. The currency and the company cannot change later, because pay months are opened on them.",
+      "change": "Change",
+      "changeNote": "Only the name changes. Pay frequency, currency and company stay as they are, because pay months and runs were opened on them.",
+      "save": "Save",
+      "none": "No pay groups yet. Add one to start paying people.",
+      "nameRequired": "Write the name in both languages.",
+      "column": {
+        "name": "Pay group",
+        "frequency": "Paid",
+        "currency": "Currency"
+      },
+      "frequency": {
+        "monthly": "Monthly",
+        "semi_monthly": "Twice a month",
+        "biweekly": "Every two weeks",
+        "weekly": "Weekly"
+      }
     }
   },
   "identity": {
