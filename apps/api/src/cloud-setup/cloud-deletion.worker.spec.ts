@@ -15,6 +15,8 @@ import {
 /** Carrying out Control's deletion of a cancelled customer's Work data (20 Dec 2026). */
 
 const CONTROL = 'https://control.munaxa.test';
+const ISSUER = 'https://id.munaxa.test';
+const ORGANISATION = '0192cccc-0000-7000-8000-000000000003';
 const TENANT = '0192bbbb-0000-7000-8000-000000000002';
 const REQUEST: DeletionRequest = { id: '0192aaaa-0000-7000-8000-000000000001', tenantId: TENANT };
 
@@ -25,6 +27,9 @@ const environment = (overrides: Partial<Environment> = {}): Environment =>
     CONTROL_PLANE_URL: CONTROL,
     CONTROL_PLANE_TOKEN: 'mxc_control_token_for_tests',
     DOCUMENTS_STORAGE: 'none',
+    PLATFORM_AUTH_ISSUER: ISSUER,
+    WORK_CLOUD_SETUP_CLIENT_ID: 'work-cloud',
+    WORK_CLOUD_SETUP_CLIENT_SECRET: 'work-cloud-secret',
     ...overrides,
   }) as Environment;
 
@@ -32,9 +37,22 @@ const environment = (overrides: Partial<Environment> = {}): Environment =>
 const fakeDatabase = (
   purge: { outcome: string; rows_purged: string } | Error,
   purgedAt: Date | null = null,
+  binding: { platform_issuer: string; platform_tenant_id: string } | null = null,
 ) => {
   const queries: { text: string; values: unknown[] }[] = [];
+  const reads: unknown[][] = [];
   const pool = {
+    connect: () =>
+      Promise.resolve({
+        query: (text: string, values: unknown[] = []) => {
+          if (!text.includes('tenant_platform_binding')) {
+            if (text.includes('set_config')) reads.push(values);
+            return Promise.resolve({ rows: [] });
+          }
+          return Promise.resolve({ rows: binding === null ? [] : [binding] });
+        },
+        release: () => undefined,
+      }),
     query: (text: string, values: unknown[]) => {
       queries.push({ text, values });
       if (text.includes('app_close_tenant')) {
@@ -43,7 +61,7 @@ const fakeDatabase = (
       return purge instanceof Error ? Promise.reject(purge) : Promise.resolve({ rows: [purge] });
     },
   } as unknown as Pool;
-  return { pool, queries };
+  return { pool, queries, reads };
 };
 
 const fakeEraser = () => {
@@ -55,16 +73,33 @@ const fakeEraser = () => {
   return { prefixes, erase };
 };
 
-const fakeControl = (items: unknown[]) => {
+const fakeControl = (
+  items: unknown[],
+  identity: { status: number; body: unknown } | Error = { status: 200, body: {} },
+) => {
   const reports: { url: string; body: unknown }[] = [];
+  const closes: { url: string; body: unknown; authorization: unknown }[] = [];
   const impl = ((url: string, init: RequestInit = {}) => {
+    if (url.startsWith(ISSUER)) {
+      closes.push({
+        url,
+        body: JSON.parse(init.body as string) as unknown,
+        authorization: (init.headers as Record<string, string>).authorization,
+      });
+      if (identity instanceof Error) return Promise.reject(identity);
+      return Promise.resolve({
+        ok: identity.status === 200,
+        status: identity.status,
+        json: () => Promise.resolve(identity.body),
+      });
+    }
     if ((init.method ?? 'GET') === 'GET') {
       return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ items }) });
     }
     reports.push({ url, body: JSON.parse(init.body as string) as unknown });
     return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({}) });
   }) as unknown as typeof fetch;
-  return { impl, reports };
+  return { impl, reports, closes };
 };
 
 describe('deleting a cancelled customer from Work', () => {
@@ -137,6 +172,102 @@ describe('deleting a cancelled customer from Work', () => {
     );
     expect(await worker.tick()).toBe(0);
     expect(db.queries).toEqual([]);
+  });
+
+  describe("the company's sign-in organisation", () => {
+    const bound = { platform_issuer: ISSUER, platform_tenant_id: ORGANISATION };
+
+    it('asks Identity to remove it, by id and with the client that made it, before closing', async () => {
+      const db = fakeDatabase({ outcome: 'purged', rows_purged: '3' }, null, bound);
+      const control = fakeControl([], { status: 200, body: { result: 'erased' } });
+      const worker = new CloudDeletionWorker(
+        environment(),
+        db.pool,
+        control.impl,
+        fakeEraser().erase,
+      );
+
+      expect(await worker.carryOut(REQUEST)).toEqual({ outcome: 'done' });
+      expect(db.reads).toEqual([[TENANT]]);
+      expect(control.closes).toEqual([
+        {
+          url: `${ISSUER}/api/auth/oidc/organisations/close`,
+          body: { organisationId: ORGANISATION, deletion: REQUEST.id },
+          authorization: `Basic ${Buffer.from('work-cloud:work-cloud-secret').toString('base64')}`,
+        },
+      ]);
+      expect(db.queries).toHaveLength(2);
+    });
+
+    it('closes nothing while Identity cannot answer, and reports it once after many passes', async () => {
+      const db = fakeDatabase({ outcome: 'purged', rows_purged: '3' }, null, bound);
+      const control = fakeControl([], new Error('connect ECONNREFUSED'));
+      const worker = new CloudDeletionWorker(
+        environment(),
+        db.pool,
+        control.impl,
+        fakeEraser().erase,
+      );
+      const outcomes = [];
+      for (let pass = 0; pass < DELETION_ATTEMPTS + 1; pass += 1) {
+        outcomes.push(await worker.carryOut(REQUEST));
+      }
+      expect(outcomes.filter((outcome) => outcome !== 'later')).toEqual([
+        { outcome: 'failed', reason: 'IDENTITY_UNAVAILABLE' },
+      ]);
+      expect(db.queries).toEqual([]);
+    });
+
+    it("still deletes the company's data when the organisation is not Work's to remove", async () => {
+      const db = fakeDatabase({ outcome: 'purged', rows_purged: '3' }, null, bound);
+      const control = fakeControl([], {
+        status: 403,
+        body: { error: 'organisation_not_served' },
+      });
+      const worker = new CloudDeletionWorker(
+        environment(),
+        db.pool,
+        control.impl,
+        fakeEraser().erase,
+      );
+      expect(await worker.carryOut(REQUEST)).toEqual({ outcome: 'done' });
+    });
+
+    it('reports a refusal once and deletes nothing', async () => {
+      const db = fakeDatabase({ outcome: 'purged', rows_purged: '3' }, null, bound);
+      const control = fakeControl([], {
+        status: 403,
+        body: { error: 'organisations_not_allowed' },
+      });
+      const worker = new CloudDeletionWorker(
+        environment(),
+        db.pool,
+        control.impl,
+        fakeEraser().erase,
+      );
+      expect(await worker.carryOut(REQUEST)).toEqual({
+        outcome: 'failed',
+        reason: 'IDENTITY_REFUSED',
+      });
+      expect(await worker.carryOut(REQUEST)).toBe('later');
+      expect(db.queries).toEqual([]);
+    });
+
+    it('never calls Identity for a company bound to another issuer', async () => {
+      const db = fakeDatabase({ outcome: 'purged', rows_purged: '3' }, null, {
+        ...bound,
+        platform_issuer: 'https://elsewhere.test',
+      });
+      const control = fakeControl([]);
+      const worker = new CloudDeletionWorker(
+        environment(),
+        db.pool,
+        control.impl,
+        fakeEraser().erase,
+      );
+      expect(await worker.carryOut(REQUEST)).toEqual({ outcome: 'done' });
+      expect(control.closes).toEqual([]);
+    });
   });
 
   it('takes only ids and tenant ids that are UUIDs', () => {

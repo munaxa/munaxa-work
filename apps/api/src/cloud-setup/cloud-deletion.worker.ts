@@ -28,6 +28,9 @@ import { CLOUD_SETUP_FETCH } from './cloud-setup.worker.js';
  * and 7 days before, and once the date passes lists the deletion for this deployment. Every 30
  * seconds this asks Control, with the deployment's existing credential, and for each tenant:
  *
+ *   0. asks Identity to remove the company's sign-in organisation, through the same client that made
+ *      it (`POST /api/auth/oidc/organisations/close`): Identity erases it when Work made it, or only
+ *      lets go of it when the customer's organisation is shared with other products;
  *   1. closes it (`app_close_tenant`): its organisation binding goes, so nobody signs in to it;
  *   2. erases its documents, every stored version of every object under `tenants/<id>/`;
  *   3. an hour after the closure, purges it (`app_purge_tenant`): every row in every table,
@@ -113,6 +116,26 @@ export const s3Eraser =
     }
   };
 
+/** Identity, through the client that made the company's organisation (checked at start). */
+const identityOf = (environment: Environment) => {
+  const issuer = environment.PLATFORM_AUTH_ISSUER ?? '';
+  const id = encodeURIComponent(environment.WORK_CLOUD_SETUP_CLIENT_ID ?? '');
+  const secret = encodeURIComponent(environment.WORK_CLOUD_SETUP_CLIENT_SECRET ?? '');
+  return {
+    url: issuer.replace(/\/+$/, ''),
+    issuer,
+    authorization: `Basic ${Buffer.from(`${id}:${secret}`).toString('base64')}`,
+  };
+};
+
+/** The documents bucket's eraser, or none when documents are not kept in S3. */
+const eraserOf = (environment: Environment): PrefixEraser | null => {
+  const bucket = environment.DOCUMENTS_S3_BUCKET;
+  if (environment.DOCUMENTS_STORAGE !== 's3' || bucket === undefined) return null;
+  const region = environment.DOCUMENTS_S3_REGION;
+  return s3Eraser(new S3Client(region === undefined ? {} : { region }), bucket);
+};
+
 type Outcome = DeletionReport | 'later';
 
 @Injectable()
@@ -122,6 +145,11 @@ export class CloudDeletionWorker implements OnModuleInit, OnModuleDestroy {
   private running = false;
   private readonly enabled: boolean;
   private readonly control: { readonly url: string; readonly token: string };
+  private readonly identity: {
+    readonly url: string;
+    readonly issuer: string;
+    readonly authorization: string;
+  };
   private readonly erase: PrefixEraser | null;
   private readonly fetch: typeof fetch;
   private readonly tries = new Map<string, number>();
@@ -140,19 +168,8 @@ export class CloudDeletionWorker implements OnModuleInit, OnModuleDestroy {
       url: (environment.CONTROL_PLANE_URL ?? '').replace(/\/+$/, ''),
       token: environment.CONTROL_PLANE_TOKEN ?? '',
     };
-    const bucket = environment.DOCUMENTS_S3_BUCKET;
-    this.erase =
-      eraser ??
-      (environment.DOCUMENTS_STORAGE === 's3' && bucket !== undefined
-        ? s3Eraser(
-            new S3Client(
-              environment.DOCUMENTS_S3_REGION === undefined
-                ? {}
-                : { region: environment.DOCUMENTS_S3_REGION },
-            ),
-            bucket,
-          )
-        : null);
+    this.identity = identityOf(environment);
+    this.erase = eraser ?? eraserOf(environment);
   }
 
   public onModuleInit(): void {
@@ -186,27 +203,14 @@ export class CloudDeletionWorker implements OnModuleInit, OnModuleDestroy {
   }
 
   public async carryOut(request: DeletionRequest): Promise<Outcome> {
-    const tenant = request.tenantId;
     try {
-      const closed = await this.pool.query<{ purged_at: Date | null }>(
-        'select closed_at, purged_at from app_close_tenant($1::uuid, $2)',
-        [tenant, `cloud-deletion:${request.id}`],
-      );
-      if (closed.rows[0]?.purged_at == null) {
-        await this.eraseDocuments(tenant);
-        const purged = await this.pool.query<{ outcome: string; rows_purged: string }>(
-          'select outcome, rows_purged::text from app_purge_tenant($1::uuid)',
-          [tenant],
-        );
-        const outcome = purged.rows[0]?.outcome;
-        if (outcome === 'too-soon') return 'later';
-        if (outcome !== 'purged') return this.again(request.id, 'PURGE_UNAVAILABLE');
-        this.logger.log(
-          `Work company ${tenant} deleted (${purged.rows[0]?.rows_purged ?? '0'} rows)`,
-        );
-      }
+      // Before the binding goes: it is the only record of which organisation is the company's.
+      const signIn = await this.closeOrganisation(request);
+      if (signIn !== 'closed') return signIn;
+      const purged = await this.purge(request);
+      if (purged !== 'purged') return purged;
       // Anything stored while the company was closing goes too.
-      await this.eraseDocuments(tenant);
+      await this.eraseDocuments(request.tenantId);
       this.forget(request.id);
       return { outcome: 'done' };
     } catch (error) {
@@ -215,6 +219,89 @@ export class CloudDeletionWorker implements OnModuleInit, OnModuleDestroy {
       }
       this.logger.warn(`Work data deletion step failed: ${(error as Error).name}`);
       return this.again(request.id, 'DELETION_UNAVAILABLE');
+    }
+  }
+
+  /** Closes the company, erases its documents and, an hour after the closure, purges its rows. */
+  private async purge(request: DeletionRequest): Promise<Outcome | 'purged'> {
+    const tenant = request.tenantId;
+    const closed = await this.pool.query<{ purged_at: Date | null }>(
+      'select closed_at, purged_at from app_close_tenant($1::uuid, $2)',
+      [tenant, `cloud-deletion:${request.id}`],
+    );
+    if (closed.rows[0]?.purged_at != null) return 'purged';
+    await this.eraseDocuments(tenant);
+    const purged = await this.pool.query<{ outcome: string; rows_purged: string }>(
+      'select outcome, rows_purged::text from app_purge_tenant($1::uuid)',
+      [tenant],
+    );
+    const outcome = purged.rows[0]?.outcome;
+    if (outcome === 'too-soon') return 'later';
+    if (outcome !== 'purged') return this.again(request.id, 'PURGE_UNAVAILABLE');
+    this.logger.log(`Work company ${tenant} deleted (${purged.rows[0]?.rows_purged ?? '0'} rows)`);
+    return 'purged';
+  }
+
+  /**
+   * Identity's part. `closed` once the organisation is removed, or there is none (a repeat: the
+   * binding goes only after Identity answered), or it is bound to another issuer or served by
+   * another client: then it is not Work's to remove, and the company's data still goes.
+   */
+  private async closeOrganisation(request: DeletionRequest): Promise<Outcome | 'closed'> {
+    const binding = await this.bindingOf(request.tenantId);
+    if (binding === undefined || binding.platform_issuer !== this.identity.issuer) return 'closed';
+    let status: number;
+    let error: string | undefined;
+    try {
+      const response = await this.fetch(`${this.identity.url}/api/auth/oidc/organisations/close`, {
+        method: 'POST',
+        headers: {
+          authorization: this.identity.authorization,
+          'content-type': 'application/json',
+          accept: 'application/json',
+        },
+        body: JSON.stringify({ organisationId: binding.platform_tenant_id, deletion: request.id }),
+        // A redirect would carry the client secret somewhere this deployment was not told about.
+        redirect: 'error',
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      });
+      status = response.status;
+      const body = (await response.json().catch(() => ({}))) as { error?: unknown };
+      error = typeof body.error === 'string' ? body.error : undefined;
+    } catch (failure) {
+      this.logger.warn(`Identity unreachable for a Work deletion: ${(failure as Error).name}`);
+      return this.again(request.id, 'IDENTITY_UNAVAILABLE');
+    }
+    if (status === 200) return 'closed';
+    if (status === 403 && error === 'organisation_not_served') {
+      this.logger.warn(
+        `Work company ${request.tenantId}: its organisation is not Work's to remove`,
+      );
+      return 'closed';
+    }
+    if (status === 400 || status === 403) return this.refuse(request.id, 'IDENTITY_REFUSED');
+    return this.again(request.id, 'IDENTITY_UNAVAILABLE');
+  }
+
+  /** The company's own binding, read in its own context (row-level security). */
+  private async bindingOf(
+    tenant: string,
+  ): Promise<{ platform_issuer: string; platform_tenant_id: string } | undefined> {
+    const client = await this.pool.connect();
+    try {
+      await client.query('begin');
+      await client.query("select set_config('app.tenant_id', $1, true)", [tenant]);
+      const { rows } = await client.query<{ platform_issuer: string; platform_tenant_id: string }>(
+        'select platform_issuer, platform_tenant_id from tenant_platform_binding where tenant_id = $1::uuid',
+        [tenant],
+      );
+      await client.query('commit');
+      return rows[0];
+    } catch (failure) {
+      await client.query('rollback').catch(() => undefined);
+      throw failure;
+    } finally {
+      client.release();
     }
   }
 

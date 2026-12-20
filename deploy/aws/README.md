@@ -88,6 +88,10 @@ clock and emails the customer 30 and 7 days before; when the date passes it list
 `GET /api/v1/products/work/deletions`, and `CloudDeletionWorker` (on with `WORK_CLOUD_SETUP=enabled`)
 carries it out as `work_app`:
 
+0. Identity first, while the binding still names the organisation: `POST /api/auth/oidc/organisations/close`
+   (`organisationId`, `deletion`) with `WORK_CLOUD_SETUP_CLIENT_*` (munaxa-identity#87). Identity erases
+   an organisation Work made and only lets go of a shared one; `organisation_not_served` is not Work's
+   to remove and the deletion goes on.
 1. `app_close_tenant(tenant, 'cloud-deletion:<id>')` records the closure in `tenant_closure` and
    removes the organisation binding, so no token resolves to the company;
 2. every version of every document object under `tenants/<tenant>/` is erased;
