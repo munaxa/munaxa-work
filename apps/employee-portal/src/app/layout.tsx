@@ -5,6 +5,7 @@ import { connection } from 'next/server';
 import { BrandProvider, brandIcons, brandOpenGraphImage, productBrands } from '@munaxa/ui';
 
 import './globals.css';
+import { SoftLinks } from '../shell/soft-links';
 
 const brand = productBrands.work;
 const DESCRIPTION = 'Employee self-service.';
@@ -63,6 +64,7 @@ const RootLayout = async ({ children }: { readonly children: ReactNode }): Promi
   return (
     <html lang="en" dir="ltr">
       <body className="bg-background text-foreground">
+        <SoftLinks />
         <BrandProvider product="work">{children}</BrandProvider>
       </body>
     </html>

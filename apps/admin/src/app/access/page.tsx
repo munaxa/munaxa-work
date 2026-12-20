@@ -14,11 +14,11 @@ import {
   PeopleTable,
   UnreadNote,
   WHO,
-  WhoChips,
   type BoardProps,
   type Who,
 } from '../../access/board';
 import { RolesTab } from '../../access/roles-tab';
+import { WhoChips } from '../../access/who-chips';
 import { InviteColleague } from '../../access/invite-colleague';
 import { AccessState } from '../../shell/access-state';
 import { FlashBanner } from '../../shell/form-kit';
@@ -169,7 +169,16 @@ const Tabbed = ({
         <>
           <AccessFigures {...board} />
           <UnreadNote {...board} />
-          <WhoChips t={t} language={language} who={who} />
+          <WhoChips
+            label={t('admin.users.who.label')}
+            labels={
+              Object.fromEntries(WHO.map((one) => [one, t(`admin.users.who.${one}`)])) as Record<
+                Who,
+                string
+              >
+            }
+            who={who}
+          />
           <WithRole board={board} role={chosen} />
           <PeopleTable {...board} members={withRole(board, chosen)} who={who} />
           <Pager t={t} base={`/access?who=${who}&lang=${language}`} page={page} last={last} />

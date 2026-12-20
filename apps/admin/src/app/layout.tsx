@@ -22,6 +22,7 @@ import './globals.css';
 import { SessionKeepAlive } from '../shell/session-keep-alive';
 import { ensureUsualSetup } from '../shell/usual-setup';
 import { PLATFORM_SESSION_COOKIE, accessTokenIssuedAt } from '../shell/session-continuity';
+import { SoftLinks } from '../shell/soft-links';
 
 const brand = productBrands.work;
 const DESCRIPTION = 'Enterprise HR administration.';
@@ -148,6 +149,7 @@ const RootLayout = async ({ children }: { readonly children: ReactNode }): Promi
   return (
     <html lang={language} dir={directionOf(language)}>
       <body className="bg-background text-foreground">
+        <SoftLinks />
         <BrandProvider product="work">
           <WorkspaceShell session={session} fallbackLanguage={language}>
             {children}

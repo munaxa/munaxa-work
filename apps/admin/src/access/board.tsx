@@ -122,29 +122,6 @@ export const AccessFigures = (props: BoardProps): ReactNode => {
   );
 };
 
-export const WhoChips = ({
-  t,
-  language,
-  who,
-}: {
-  readonly t: Translate;
-  readonly language: Language;
-  readonly who: Who;
-}): ReactNode => (
-  <nav aria-label={t('admin.users.who.label')} className="flex flex-wrap gap-2">
-    {WHO.map((one) => (
-      <a
-        key={one}
-        href={`/access?who=${one}&lang=${language}`}
-        aria-current={one === who ? 'true' : undefined}
-        className={`rounded-full border px-3 py-1 text-sm ${one === who ? 'border-[#5b1a2b] bg-[#5b1a2b] text-white' : 'border-border bg-card'}`}
-      >
-        {t(`admin.users.who.${one}`)}
-      </a>
-    ))}
-  </nav>
-);
-
 const RoleChips = ({
   catalogue,
   roles,
@@ -219,48 +196,58 @@ export const UnreadNote = (props: Pick<BoardProps, 't' | 'members' | 'held'>): R
 
 export const PeopleTable = (props: BoardProps & { readonly who: Who }): ReactNode => {
   const { t, language, members, held, catalogue, who } = props;
-  const rows = members.filter((member) => matches(who, held, member));
-  if (rows.length === 0)
-    return <p className="text-sm text-muted-foreground">{t('admin.roles.noMembers')}</p>;
+  // Every row of the page is drawn; the chips above show or hide them in the browser at once
+  // (owner test, 20 Dec 2026). Each row says which chips it answers to.
+  const shown = members.filter((member) => matches(who, held, member)).length;
   return (
-    <Card className="overflow-x-auto p-0">
-      <table className="w-full text-sm">
-        <thead className="border-b border-border">
-          <tr>
-            <Th>{t('admin.users.column.person')}</Th>
-            <Th>{t('admin.users.column.type')}</Th>
-            <Th>{t('admin.users.column.roles')}</Th>
-            <Th>{t('admin.users.column.status')}</Th>
-            <Th />
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((member) => (
-            <tr key={member.id} className="border-t border-border">
-              <PersonCell t={t} language={language} member={member} />
-              <td className="px-4 py-3">
-                <TypePill t={t} type={typeOf(held, member)} />
-              </td>
-              <td className="px-4 py-3">
-                <RoleChips catalogue={catalogue} roles={held.get(member.id)} />
-              </td>
-              <td className="px-4 py-3">
-                {invited(member)
-                  ? t('admin.login.state.pending')
-                  : t(`admin.roles.memberStatus.${member.status}`)}
-              </td>
-              <td className="px-4 py-3 text-end">
-                <a
-                  href={`/access/${member.id}?lang=${language}`}
-                  className="text-sm font-semibold text-[#5b1a2b] hover:underline"
-                >
-                  {t('admin.users.manage')} →
-                </a>
-              </td>
+    <div data-who-table="" className="flex flex-col gap-2">
+      <p data-who-empty="" hidden={shown > 0} className="text-sm text-muted-foreground">
+        {t('admin.roles.noMembers')}
+      </p>
+      <Card className="overflow-x-auto p-0" hidden={members.length === 0}>
+        <table className="w-full text-sm">
+          <thead className="border-b border-border">
+            <tr>
+              <Th>{t('admin.users.column.person')}</Th>
+              <Th>{t('admin.users.column.type')}</Th>
+              <Th>{t('admin.users.column.roles')}</Th>
+              <Th>{t('admin.users.column.status')}</Th>
+              <Th />
             </tr>
-          ))}
-        </tbody>
-      </table>
-    </Card>
+          </thead>
+          <tbody>
+            {members.map((member) => (
+              <tr
+                key={member.id}
+                className="border-t border-border"
+                data-who={WHO.filter((one) => matches(one, held, member)).join(' ')}
+                hidden={!matches(who, held, member)}
+              >
+                <PersonCell t={t} language={language} member={member} />
+                <td className="px-4 py-3">
+                  <TypePill t={t} type={typeOf(held, member)} />
+                </td>
+                <td className="px-4 py-3">
+                  <RoleChips catalogue={catalogue} roles={held.get(member.id)} />
+                </td>
+                <td className="px-4 py-3">
+                  {invited(member)
+                    ? t('admin.login.state.pending')
+                    : t(`admin.roles.memberStatus.${member.status}`)}
+                </td>
+                <td className="px-4 py-3 text-end">
+                  <a
+                    href={`/access/${member.id}?lang=${language}`}
+                    className="text-sm font-semibold text-[#5b1a2b] hover:underline"
+                  >
+                    {t('admin.users.manage')} →
+                  </a>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </Card>
+    </div>
   );
 };
