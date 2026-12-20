@@ -66,13 +66,12 @@ describe('one attendance day', () => {
   it('keeps a superseded punch visible and marks it from both ends', () => {
     const markup = html(<EventsSection t={en} language="en" events={events} />);
 
-    expect(markup).toContain(EVENT_ORIGINAL);
-    expect(markup).toContain(EVENT_REPLACEMENT);
-    expect(markup).toContain(en('attendance.label.replaced'));
-    expect(markup).toContain(en('attendance.label.supersedes'));
+    // Owner test 20 Dec 2026: the linked punch by kind and time, never by identifier.
+    expect(markup).not.toContain(EVENT_ORIGINAL);
+    expect(markup).not.toContain(EVENT_REPLACEMENT);
+    expect(markup).toContain('Replaced by the HR correction at');
+    expect(markup).toContain('Replaces the ');
     expect(markup).toContain(en('attendance.label.current'));
-    expect(escaped(en('attendance.notice.eventsIncludeSuperseded'))).toBeTruthy();
-    expect(markup).toContain(escaped(en('attendance.notice.eventsIncludeSuperseded')));
   });
 
   /**
@@ -116,7 +115,6 @@ describe('one attendance day', () => {
     expect(markup).toContain('480 min');
     expect(markup).toContain('466 min');
     expect(markup).not.toContain('14 min');
-    expect(markup).toContain(escaped(en('attendance.notice.minutesAsPublished')));
   });
 
   /** The verdict is the module's sentence, its severity and its minutes. */
@@ -135,7 +133,6 @@ describe('one attendance day', () => {
     expect(markup).toContain(en('attendance.exception.undertime'));
     expect(markup).toContain(en('attendance.severity.blocking'));
     expect(markup).toContain('17 min');
-    expect(markup).toContain(escaped(en('attendance.notice.verdictsAreTheDomains')));
   });
 
   /** An exception with no minutes shows the absence, never a zero. */
@@ -223,7 +220,10 @@ describe('one attendance day', () => {
   it('shows how the figure was reached', () => {
     const markup = html(<DayProvenance t={en} language="en" attendanceDay={anAttendanceDay()} />);
 
-    expect(markup).toContain('sha256:9f2c');
-    expect(markup).toContain(en('attendance.label.calculationVersion'));
+    // Owner test 20 Dec 2026: plain lines, no digest or version numbers.
+    expect(markup).not.toContain('sha256:9f2c');
+    expect(markup).toContain(en('attendance.label.workedOutAt'));
+    expect(markup).toContain(en('attendance.label.notYet'));
+    expect(markup).toContain(en('attendance.label.lockedNotYet'));
   });
 });

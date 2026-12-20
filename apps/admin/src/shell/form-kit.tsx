@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Alert, Button, Card, Field, Input, Select, Textarea } from '@munaxa/ui';
 
 import { Checkbox } from './client-checkbox';
+import { DateField, DateRangeField } from './calendar';
 
 import { MFA_SIGN_IN } from './access-state';
 import type { Flash, SetupCodeHandover } from './form-result';
@@ -66,6 +67,64 @@ export const FieldRow = ({ children }: { readonly children: ReactNode }): ReactN
   <div className="grid gap-4 sm:grid-cols-2">{children}</div>
 );
 
+const PlainInput = ({
+  name,
+  type,
+  required,
+  maxLength,
+  defaultValue,
+  dir,
+  inputMode,
+}: {
+  readonly name: string;
+  readonly type: string;
+  readonly required: boolean;
+  readonly maxLength: number;
+  readonly defaultValue: string | undefined;
+  readonly dir: 'ltr' | 'rtl' | undefined;
+  readonly inputMode: 'numeric' | 'decimal' | 'text' | undefined;
+}): ReactNode => (
+  <Input
+    name={name}
+    type={type}
+    required={required}
+    maxLength={type === 'text' ? maxLength : undefined}
+    {...(defaultValue === undefined ? {} : { defaultValue })}
+    {...(dir === undefined ? {} : { dir })}
+    {...(inputMode === undefined ? {} : { inputMode })}
+    {...(type === 'number' ? { step: 'any' } : {})}
+  />
+);
+
+/** A period in one pop-up calendar: first day, last day, OK (owner test, 20 Dec 2026). */
+export const DateRangeInput = ({
+  label,
+  fromName,
+  toName,
+  defaultFrom,
+  defaultTo,
+  required = false,
+  hint,
+}: {
+  readonly label: string;
+  readonly fromName: string;
+  readonly toName: string;
+  readonly defaultFrom?: string;
+  readonly defaultTo?: string;
+  readonly required?: boolean;
+  readonly hint?: string;
+}): ReactNode => (
+  <Field label={label} required={required} {...(hint === undefined ? {} : { hint })}>
+    <DateRangeField
+      fromName={fromName}
+      toName={toName}
+      defaultFrom={defaultFrom}
+      defaultTo={defaultTo}
+      required={required}
+    />
+  </Field>
+);
+
 export const TextInput = ({
   name,
   label,
@@ -88,16 +147,12 @@ export const TextInput = ({
   readonly maxLength?: number;
 }): ReactNode => (
   <Field label={label} required={required} {...(hint === undefined ? {} : { hint })}>
-    <Input
-      name={name}
-      type={type}
-      required={required}
-      maxLength={type === 'text' ? maxLength : undefined}
-      {...(defaultValue === undefined ? {} : { defaultValue })}
-      {...(dir === undefined ? {} : { dir })}
-      {...(inputMode === undefined ? {} : { inputMode })}
-      {...(type === 'number' ? { step: 'any' } : {})}
-    />
+    {type === 'date' ? (
+      // One pop-up calendar for every date (owner test, 20 Dec 2026).
+      <DateField name={name} required={required} defaultValue={defaultValue} />
+    ) : (
+      <PlainInput {...{ name, type, required, maxLength, defaultValue, dir, inputMode }} />
+    )}
   </Field>
 );
 

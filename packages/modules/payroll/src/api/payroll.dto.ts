@@ -186,9 +186,11 @@ export class DefineDeductionBody {
   @IsIn(['unpaid_leave', 'voluntary', 'payroll_adjustment', 'statutory', 'benefit', 'loan_advance'])
   public readonly deductionSource!: string;
 
+  /** A listed code, or `own:` + HR's kind, never equal to a calculation code (review 20 Dec L-2). */
   @ApiProperty({ example: 'voluntary' })
   @IsString()
-  @IsNotEmpty()
+  @MaxLength(70)
+  @Matches(/^(?:[a-z0-9][a-z0-9._-]{0,62}|own:[^\p{Cc}<>]{1,60})$/u)
   public readonly payrollTreatmentCode!: string;
 
   @ApiProperty({ enum: ['fixed_amount', 'basis_points_of_gross'] })

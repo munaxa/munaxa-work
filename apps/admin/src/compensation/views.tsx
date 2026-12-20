@@ -172,7 +172,7 @@ export const CompensationFigures = ({
         key: 'without',
         label: t('admin.compensationView.without'),
         value: dashboard?.employmentsWithoutCompensation,
-        href: viewHref(language, 'salaries'),
+        href: `${viewHref(language, 'salaries')}#without-pay`,
       },
       {
         key: 'components',
@@ -191,13 +191,9 @@ interface Shortcut {
   readonly permission: string;
 }
 
+// Owner test 20 Dec 2026: no general "Set a salary" here; a salary is set from the person, on
+// "Employees without pay" or their own page.
 const shortcuts = (language: string): readonly Shortcut[] => [
-  {
-    key: 'salary',
-    href: viewHref(language, 'salaries'),
-    icon: 'compensation',
-    permission: 'compensation.manage',
-  },
   {
     key: 'bonus',
     href: `/compensation/bonus?lang=${language}`,

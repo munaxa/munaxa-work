@@ -14,13 +14,7 @@ import {
 import type { Language, Translate } from '../shell/locale';
 import { today } from '../shell/page-context';
 
-import {
-  createUnit,
-  definePosition,
-  defineUnitType,
-  registerLegalEntity,
-  saveTenantSettings,
-} from './actions';
+import { createUnit, definePosition, defineUnitType, saveTenantSettings } from './actions';
 
 /**
  * The forms of the company set-up screen (C-2), one component each.
@@ -271,71 +265,7 @@ export const UnitForm = ({
 );
 
 /** Country and currency, as ISO codes, defaulting to Jordan. */
-const CountryFields = ({ t }: { readonly t: Translate }): ReactNode => (
-  <FieldRow>
-    <TextInput
-      name="countryCode"
-      label={t('admin.org.country')}
-      required
-      defaultValue="JO"
-      maxLength={2}
-      dir="ltr"
-    />
-    <TextInput
-      name="currencyCode"
-      label={t('admin.org.currency')}
-      required
-      defaultValue="JOD"
-      maxLength={3}
-      dir="ltr"
-    />
-  </FieldRow>
-);
-
-export const LegalEntityForm = ({
-  t,
-  back,
-  language,
-  units,
-}: FormProps & { readonly language: Language; readonly units: readonly Choice[] }): ReactNode => (
-  <FormCard
-    title={t('admin.org.registration')}
-    description={t('admin.org.registrationLead')}
-    action={registerLegalEntity}
-    back={back}
-    submitLabel={t('admin.org.register')}
-  >
-    <SelectInput
-      name="unitId"
-      label={t('admin.org.registeredUnit')}
-      choices={units}
-      required
-      placeholder={t('admin.form.choose')}
-    />
-    <BilingualInput
-      name="registeredName"
-      label={t('admin.org.registeredName')}
-      language={language}
-    />
-    <FieldRow>
-      <TextInput
-        name="registrationNumber"
-        label={t('admin.org.registrationNumber')}
-        required
-        dir="ltr"
-      />
-      <TextInput name="taxIdentifier" label={t('admin.org.taxIdentifier')} dir="ltr" />
-    </FieldRow>
-    <CountryFields t={t} />
-    <TextInput
-      name="effectiveFrom"
-      type="date"
-      label={t('admin.form.effectiveFrom')}
-      required
-      defaultValue={today()}
-    />
-  </FormCard>
-);
+export { LegalEntityForm } from './legal-entity-form';
 
 export const PositionForm = ({
   t,

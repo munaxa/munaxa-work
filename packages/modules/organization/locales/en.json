@@ -21,7 +21,7 @@
       "registration_number_malformed": "A registration number is required.",
       "legal_entity_closed": "This registration has been closed.",
       "legal_entity_closed_before_it_existed": "A registration cannot close before it was made.",
-      "unit_type_carries_no_legal_entity": "Units of type {type} do not carry a legal registration.",
+      "unit_type_carries_no_legal_entity": "This unit's level cannot hold a legal registration. Choose your company or a legal entity unit.",
 
       "center_closed": "This {kind} centre has been closed.",
       "center_closed_before_it_existed": "A centre cannot close before it opened.",

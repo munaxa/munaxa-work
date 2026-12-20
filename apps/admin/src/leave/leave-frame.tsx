@@ -45,8 +45,8 @@ const TAB_PATH: Readonly<Record<LeaveTab, string>> = {
   requests: '/leave?',
   balances: '/leave/balances?',
   waiting: '/leave?view=waiting&',
-  types: '/leave?view=types&',
-  policies: '/leave?view=policies&',
+  types: '/leave/setup?',
+  policies: '/leave/setup?',
   setup: '/leave/setup?',
 };
 
@@ -72,10 +72,9 @@ export const mayChangeLeaveSettings = (profile: SessionProfile | undefined): boo
   SETUP_RIGHTS.some((right) => holds(profile, right));
 
 /** The tabs this reader has a use for, in the part of Leave they are in. */
-const tabsFor = (profile: SessionProfile | undefined, current: LeaveTab): readonly LeaveTab[] =>
-  isSettingsTab(current)
-    ? SETTINGS_TABS.filter((tab) => tab !== 'setup' || mayChangeLeaveSettings(profile))
-    : DAILY_TABS;
+const tabsFor = (current: LeaveTab): readonly LeaveTab[] =>
+  // Settings › Leave is one page now (owner, 20 Dec 2026): no Leave types / Policies tabs.
+  isSettingsTab(current) ? [] : DAILY_TABS;
 
 const BUTTON = 'rounded-full px-5 py-2.5 text-sm font-semibold whitespace-nowrap transition-colors';
 const ON = 'bg-primary text-primary-foreground shadow-sm';
@@ -85,29 +84,31 @@ export const LeaveTabs = ({
   t,
   language,
   current,
-  profile,
 }: {
   readonly t: Translate;
   readonly language: Language;
   readonly current: LeaveTab;
   readonly profile: SessionProfile | undefined;
-}): ReactNode => (
-  <nav aria-label={t('admin.leaveFrame.tabs')} data-page-tabs="">
-    <ul className="flex flex-wrap gap-2">
-      {tabsFor(profile, current).map((tab) => (
-        <li key={tab}>
-          <a
-            href={leaveTabHref(tab, language)}
-            aria-current={tab === current ? 'page' : undefined}
-            className={`${BUTTON} inline-flex ${tab === current ? ON : OFF}`}
-          >
-            {t(`admin.leaveFrame.tab.${tab}`)}
-          </a>
-        </li>
-      ))}
-    </ul>
-  </nav>
-);
+}): ReactNode => {
+  const tabs = tabsFor(current);
+  return tabs.length === 0 ? null : (
+    <nav aria-label={t('admin.leaveFrame.tabs')} data-page-tabs="">
+      <ul className="flex flex-wrap gap-2">
+        {tabs.map((tab) => (
+          <li key={tab}>
+            <a
+              href={leaveTabHref(tab, language)}
+              aria-current={tab === current ? 'page' : undefined}
+              className={`${BUTTON} inline-flex ${tab === current ? ON : OFF}`}
+            >
+              {t(`admin.leaveFrame.tab.${tab}`)}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+};
 
 export interface LeaveTileCounts {
   readonly dashboard: LeaveDashboardView | undefined;

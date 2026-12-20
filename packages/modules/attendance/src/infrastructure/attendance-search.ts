@@ -103,7 +103,12 @@ export const exceptionFilters = (tenantId: string, query: ExceptionQuery): Compi
   if (query.employmentId !== undefined) {
     clauses.add((value) => `x.employment_id = ${value}::uuid`, query.employmentId);
   }
-  if (query.kind !== undefined) clauses.add((value) => `x.kind = ${value}`, query.kind);
+  // Several kinds, comma separated, for the "To fix" list (owner test 20 Dec 2026).
+  if (query.kind !== undefined && query.kind.includes(',')) {
+    clauses.add((value) => `x.kind = any(${value}::text[])`, query.kind.split(','));
+  } else if (query.kind !== undefined) {
+    clauses.add((value) => `x.kind = ${value}`, query.kind);
+  }
   if (query.severity !== undefined) {
     clauses.add((value) => `x.severity = ${value}`, query.severity);
   }

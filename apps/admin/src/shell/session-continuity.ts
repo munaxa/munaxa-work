@@ -197,9 +197,11 @@ export type RefreshOutcome = 'refreshed' | 'signed-out' | 'unavailable';
  * serves it to a real browser from its source text, exactly as the refresh page runs it.
  *
  * - renewed → back to the page that was asked for, now with a fresh access cookie;
- * - refused (401: no refresh token, or a revoked one) → to sign-in, returning to the same page;
- * - Identity unavailable or rate-limited → back to the page, which says it is signed out; the
- *   attempt marker stops this from becoming a loop, and the next navigation tries again.
+ * - refused (any 4xx but 429: no refresh token, a revoked or expired one, a request Identity will
+ *   not take) → to sign-in, returning to the same page. Owner test 20 Dec 2026: a session opened
+ *   the next day must land on the sign-in page, never on a "signed out" card;
+ * - Identity unavailable or rate-limited → back to the page; the attempt marker stops this from
+ *   becoming a loop, and the next navigation tries again.
  */
 export const refreshAndReturn = async (
   plan: RefreshPlan,
@@ -222,7 +224,8 @@ export const refreshAndReturn = async (
     environment.replace(plan.returnTo);
     return 'refreshed';
   }
-  if (status === 401 && plan.signInUrl !== undefined) {
+  const refused = status >= 400 && status < 500 && status !== 429;
+  if (refused && plan.signInUrl !== undefined) {
     const separator = plan.signInUrl.includes('?') ? '&' : '?';
     environment.replace(
       `${plan.signInUrl}${separator}returnTo=${encodeURIComponent(plan.returnTo)}`,
@@ -230,7 +233,7 @@ export const refreshAndReturn = async (
     return 'signed-out';
   }
   environment.replace(plan.returnTo);
-  return status === 401 ? 'signed-out' : 'unavailable';
+  return refused ? 'signed-out' : 'unavailable';
 };
 
 const TENANT_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

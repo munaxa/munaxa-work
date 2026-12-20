@@ -89,7 +89,7 @@ export const openExpectedDays = async (
   return stored.filter((day) => ids.has(day.id));
 };
 
-const expectedOn = (
+export const expectedOn = (
   resolved: NonNullable<Awaited<ReturnType<typeof resolveExpectation>>>,
   onDate: string,
 ): boolean => {
@@ -191,9 +191,16 @@ const openAndCalculate = async (
 };
 
 /**
+ * How far back the housekeeping opens missing days (owner test 20 Dec 2026). It used to look at the
+ * last two dates only, so the days Testing was switched off never got their no-shows. Two weeks
+ * also matches the missed-punch lookback; a day that already exists is skipped at once.
+ */
+export const HOUSEKEEPING_LOOKBACK_DAYS = 14;
+
+/**
  * The hourly housekeeping, for one company, as its machine (audit M: nothing recalculated days on
  * a timer, so a day stayed stale until somebody pressed a button). Opens the expected days of the
- * last two dates, then recalculates what is stale. Bounded, so a run finishes; the next hour carries
+ * last two weeks, then recalculates what is stale. Bounded, so a run finishes; the next hour carries
  * on where it stopped.
  */
 export const attendanceHousekeeping = async (
@@ -203,7 +210,7 @@ export const attendanceHousekeeping = async (
   const now = dependencies.clock.now();
   const today = civilDateAt(now, await tenantZone(dependencies, civilDateAt(now, DEFAULT_ZONE)));
   const opened = await openAndCalculate(dependencies, {
-    from: addDays(today, -2),
+    from: addDays(today, -HOUSEKEEPING_LOOKBACK_DAYS),
     to: addDays(today, -1),
     limit: options.employments ?? 500,
   });

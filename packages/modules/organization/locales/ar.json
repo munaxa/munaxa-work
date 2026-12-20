@@ -21,7 +21,7 @@
       "registration_number_malformed": "رقم السجل مطلوب.",
       "legal_entity_closed": "أُغلق هذا السجل.",
       "legal_entity_closed_before_it_existed": "لا يمكن إغلاق السجل قبل تاريخ تسجيله.",
-      "unit_type_carries_no_legal_entity": "وحدات من نوع {type} لا تحمل سجلًا قانونيًا.",
+      "unit_type_carries_no_legal_entity": "لا يمكن لمستوى هذه الوحدة أن يحمل سجلًا قانونيًا. اختر شركتك أو وحدة كيان قانوني.",
 
       "center_closed": "أُغلق مركز {kind} هذا.",
       "center_closed_before_it_existed": "لا يمكن إغلاق مركز قبل تاريخ فتحه.",

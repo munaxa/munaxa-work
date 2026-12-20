@@ -9,7 +9,6 @@ import {
   Clear,
   Duration,
   Isolated,
-  Note,
   Reference,
   Refused,
   Row,
@@ -23,6 +22,7 @@ import { JobName } from '../shell/job-name';
 import type { JobPerson } from '../shell/choices';
 import { CORRECTION_TONE } from './tones';
 import type { DayProps } from './day';
+import type { Language } from './locale';
 import type { Listing } from './api';
 
 /**
@@ -63,15 +63,72 @@ const EVENT_HEADINGS = [
   'attendance.label.device',
 ] as const;
 
+/** A punch's wall-clock time in the day's zone, such as 09:28. */
+const clockTime = (value: Date | string, language: Language, zone: string | undefined): string => {
+  try {
+    return new Date(value).toLocaleTimeString(language === 'ar' ? 'ar-JO-u-nu-latn' : 'en-GB', {
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+      ...(zone === undefined ? {} : { timeZone: zone }),
+    });
+  } catch {
+    return new Date(value).toISOString().slice(11, 16);
+  }
+};
+
+/** Which punch replaced this one, or which it replaced, by kind and time. */
+const Linked = ({
+  t,
+  language,
+  zone,
+  replacedBy,
+  replaces,
+}: Pick<DayProps, 't' | 'language' | 'zone'> & {
+  readonly replacedBy: TimeEventView | undefined;
+  readonly replaces: TimeEventView | undefined;
+}): ReactNode => (
+  <Cell>
+    {/* Owner test 20 Dec 2026: the linked punch by its kind and time, never its identifier. */}
+    {replacedBy === undefined ? (
+      <span className="text-sm text-muted-foreground">{t('attendance.label.current')}</span>
+    ) : (
+      <span className="text-sm text-muted-foreground">
+        {t('attendance.label.replacedByPunch')
+          .replace(
+            '{source}',
+            t(
+              replacedBy.source === 'correction' || replacedBy.source === 'manual'
+                ? 'attendance.label.replacedByHr'
+                : 'attendance.label.replacedByOther',
+            ),
+          )
+          .replace('{time}', clockTime(replacedBy.occurredAt, language, zone))}
+      </span>
+    )}
+    {replaces === undefined ? undefined : (
+      <span className="block text-xs text-muted-foreground">
+        {t('attendance.label.replacesPunch')
+          .replace('{time}', clockTime(replaces.occurredAt, language, zone))
+          .replace('{kind}', t(`attendance.event.${replaces.kind}`).toLowerCase())}
+      </span>
+    )}
+  </Cell>
+);
+
 const EventRow = ({
   t,
   language,
   zone,
   event,
   replacedBy,
+  replaces,
 }: DayProps & {
   readonly event: TimeEventView;
-  readonly replacedBy: string | undefined;
+  /** The punch that replaced this one, when a correction did. */
+  readonly replacedBy: TimeEventView | undefined;
+  /** The punch this one replaced, when it is a correction. */
+  readonly replaces: TimeEventView | undefined;
 }): ReactNode => (
   <Row>
     <When>
@@ -89,22 +146,7 @@ const EventRow = ({
     <Cell>
       <Term t={t} group="source" value={event.source} tone="muted" />
     </Cell>
-    <Cell>
-      {replacedBy === undefined ? (
-        <span className="text-sm text-muted-foreground">{t('attendance.label.current')}</span>
-      ) : (
-        <span className="flex flex-col">
-          <span className="text-sm text-muted-foreground">{t('attendance.label.replaced')}</span>
-          <Reference value={replacedBy} />
-        </span>
-      )}
-      {event.supersedesEventId === undefined ? undefined : (
-        <span className="flex flex-col">
-          <span className="text-xs text-muted-foreground">{t('attendance.label.supersedes')}</span>
-          <Reference value={event.supersedesEventId} />
-        </span>
-      )}
-    </Cell>
+    <Linked {...{ t, language, zone, replacedBy, replaces }} />
     <When>
       <Isolated>{instant(event.receivedAt, language, zone)}</Isolated>
     </When>
@@ -144,6 +186,9 @@ export const EventsSection = ({
     return <Clear t={t} title={title} message="attendance.label.noPunches" />;
   }
   const replaced = replacedIn(events);
+  const byId = new Map(events.map((event) => [event.eventId, event]));
+  const eventOf = (id: string | undefined): TimeEventView | undefined =>
+    id === undefined ? undefined : byId.get(id);
 
   return (
     <AttendanceSection title={title} description={<Isolated>{count(events.length)}</Isolated>}>
@@ -155,12 +200,11 @@ export const EventsSection = ({
             language={language}
             zone={zone}
             event={event}
-            replacedBy={replaced.get(event.eventId)}
+            replacedBy={eventOf(replaced.get(event.eventId))}
+            replaces={eventOf(event.supersedesEventId)}
           />
         ))}
       </Rows>
-      <Note t={t} message="attendance.notice.eventsIncludeSuperseded" />
-      <Note t={t} message="attendance.notice.eventsAreOwnPermission" />
     </AttendanceSection>
   );
 };

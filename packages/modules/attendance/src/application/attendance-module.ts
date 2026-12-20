@@ -18,6 +18,7 @@ import {
   withdrawOwnCorrectionHandler,
 } from './own-correction.use-case.js';
 import { addSegmentHandler, defineShiftHandler, publishShiftHandler } from './shift.use-case.js';
+import { changeScheduleHandler, changeShiftHandler } from './definition-change.use-case.js';
 import {
   defineScheduleHandler,
   placeShiftHandler,
@@ -26,6 +27,7 @@ import {
 import { assignScheduleHandler, endAssignmentHandler } from './assignment.use-case.js';
 import { definePolicyHandler, publishPolicyHandler, rosterHandler } from './roster.use-case.js';
 import { freezePeriodHandler } from './snapshot.use-case.js';
+import { readPlanHandler } from './plan-query.js';
 import { openExpectedDaysHandler } from './expected-days.js';
 import {
   changeWorkSiteHandler,
@@ -110,6 +112,8 @@ const commandsOf = (
     defineShiftHandler(dependencies),
     addSegmentHandler(dependencies),
     publishShiftHandler(dependencies),
+    changeShiftHandler(dependencies),
+    changeScheduleHandler(dependencies),
 
     defineScheduleHandler(dependencies),
     placeShiftHandler(dependencies),
@@ -147,6 +151,7 @@ const queriesOf = (dependencies: AttendanceDependencies): readonly QueryHandler<
     listShiftsHandler(dependencies),
     listSchedulesHandler(dependencies),
     readRosterHandler(dependencies),
+    readPlanHandler(dependencies),
     searchCorrectionsHandler(dependencies),
     listImportsHandler(dependencies),
     listWorkSitesHandler(dependencies),

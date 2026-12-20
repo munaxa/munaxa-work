@@ -7,7 +7,8 @@ import { holds, type SessionProfile } from '../shell/session-profile';
 
 import { ClaimFigures } from './claim-look';
 import type { ClaimTypeView, ClaimView } from './claim-values';
-import { ClaimQueue, ClaimTypeForm, ClaimTypes } from './claims';
+import { ClaimQueue } from './claims';
+import { ClaimTypeCards } from './claim-type-cards';
 
 /**
  * Claims, split by where they belong (owner, 10 Dec 2026): overtime and work from home are worked
@@ -71,7 +72,7 @@ export const ClaimsPanel = ({
       {!work || data.claims === undefined ? null : (
         <>
           <ClaimFigures t={t} claims={claims} kinds={kinds} queue="#claims-queue" />
-          <div id="claims-queue" className="max-w-5xl">
+          <div id="claims-queue">
             <ClaimQueue
               {...shared}
               claims={claims}
@@ -82,14 +83,12 @@ export const ClaimsPanel = ({
         </>
       )}
       {types ? (
-        <div className="flex max-w-5xl flex-col gap-6">
-          <ClaimTypes
-            {...shared}
-            types={data.types.filter((type) => kinds.includes(type.kind))}
-            canManage={canManage}
-          />
-          {canManage ? <ClaimTypeForm {...shared} kinds={kinds} /> : null}
-        </div>
+        <ClaimTypeCards
+          {...shared}
+          types={data.types.filter((type) => kinds.includes(type.kind))}
+          kinds={kinds}
+          canManage={canManage}
+        />
       ) : null}
       {show === 'work' && canManage && typesHref !== undefined ? (
         <a

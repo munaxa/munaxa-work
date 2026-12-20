@@ -10,7 +10,13 @@ import { refuse, report } from '../shell/form-result';
 import { isLanguage } from '../shell/locale';
 
 import { COMPANY_ZONE } from './exact';
-import { punchRowsOf, rotaRowsOf, type RotaRow, type RowProblem } from './import-rows';
+import {
+  gridRotaRowsOf,
+  punchRowsOf,
+  rotaRowsOf,
+  type RotaRow,
+  type RowProblem,
+} from './import-rows';
 import { readSheet, type SheetRows } from './sheet-read';
 
 /**
@@ -24,8 +30,9 @@ import { readSheet, type SheetRows } from './sheet-read';
  */
 
 const IMPORT_BATCH = 2000;
-const ROTA_LIMIT = 500;
-const ROTA_AT_ONCE = 5;
+// A month grid is one row per person and day: 60 people for 31 days is 1,860 days.
+const ROTA_LIMIT = 2000;
+const ROTA_AT_ONCE = 10;
 
 interface Imported {
   readonly created: number;
@@ -129,7 +136,9 @@ export const importRota = async (form: FormData): Promise<void> => {
       ),
     ),
   );
-  const parsed = rotaRowsOf(sheet, await peopleByNumber(form), byCode);
+  const people = await peopleByNumber(form);
+  // The template (one day a row) or the month grid HR already keeps (owner, 20 Dec 2026).
+  const parsed = rotaRowsOf(sheet, people, byCode) ?? gridRotaRowsOf(sheet, people, byCode);
   if (parsed === undefined) return refuse(back, 'admin.attendanceImport.notTemplate');
   if (parsed.rows.length > ROTA_LIMIT) return refuse(back, 'admin.attendanceImport.tooMany');
   const results = await saveRota(parsed.rows);

@@ -187,8 +187,15 @@ export interface AssignmentStore {
     transaction: Transaction,
     employmentId: string,
   ): Promise<readonly ScheduleAssignmentState[]>;
+  /** Everyone on one schedule, for moving them to its next version (owner test 20 Dec 2026). */
+  forSchedule(
+    transaction: Transaction,
+    scheduleId: string,
+  ): Promise<readonly ScheduleAssignmentState[]>;
   insert(transaction: Transaction, state: ScheduleAssignmentState): Promise<void>;
   update(transaction: Transaction, state: ScheduleAssignmentState, expected: number): Promise<void>;
+  /** An assignment that has not started yet, moved to a schedule's next version. Soft. */
+  remove(transaction: Transaction, id: string, expected: number): Promise<void>;
 }
 
 export interface RosterStore {

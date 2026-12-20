@@ -6,6 +6,7 @@ import {
   bilingual,
   defined,
   flag,
+  optionalBilingual,
   optionalNumber,
   optionalText,
   segment,
@@ -49,7 +50,9 @@ export const defineClaimType = async (form: FormData): Promise<void> => {
 };
 
 export const changeClaimType = async (form: FormData): Promise<void> => {
+  const name = optionalBilingual(form, 'name');
   const outcome = await apiSend('PATCH', `/leave/claim-types/${segment(form, 'claimTypeId')}`, {
+    ...(name === undefined ? {} : { name }),
     approvalSteps: claimStepsFrom(form),
     attachmentRequired: flag(form, 'attachmentRequired'),
     active: flag(form, 'active'),

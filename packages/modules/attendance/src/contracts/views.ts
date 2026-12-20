@@ -111,6 +111,16 @@ export interface AttendanceExceptionView {
   readonly resolutionReasonCode?: string;
   readonly resolvedAt?: Date;
   readonly resolvedBy?: string;
+  /**
+   * For a missing punch: the punch that has no partner, by its kind and time only, so the "To fix"
+   * list can say "Clock in at 17:00 has no clock out" (owner test 20 Dec 2026). No device, place
+   * or source: those stay behind the punch read.
+   */
+  readonly punch?: {
+    readonly eventId: string;
+    readonly kind: EventKind;
+    readonly occurredAt: Date;
+  };
   readonly version: number;
 }
 
@@ -134,6 +144,9 @@ export interface ShiftView {
   readonly status: string;
   readonly versionNumber: number;
   readonly publishedBy?: string;
+  /** The unpaid break, when the shift has one, so "Change" can show it (owner test 20 Dec 2026). */
+  readonly breakStartLocal?: string;
+  readonly breakEndLocal?: string;
   readonly version: number;
 }
 
@@ -147,7 +160,27 @@ export interface ScheduleView {
   readonly cycleAnchorDate: string;
   readonly status: string;
   readonly versionNumber: number;
+  /** Each working day's shift, so "Change" can show the rota as it is (owner test 20 Dec). */
+  readonly placements?: readonly { readonly cyclePosition: number; readonly shiftId: string }[];
   readonly version: number;
+}
+
+/** One planned day of one person (owner test 20 Dec 2026, Shift roster report). */
+export interface PlannedDayView {
+  readonly date: string;
+  /** A roster entry's kind (shift, rest, holiday, off_site), or `unscheduled` with no rota. */
+  readonly kind: string;
+  readonly shiftId?: string;
+}
+
+/** Who is planned on which shift, day by day, for at most a month. */
+export interface PlanView {
+  readonly from: string;
+  readonly to: string;
+  readonly people: readonly {
+    readonly employmentId: string;
+    readonly days: readonly PlannedDayView[];
+  }[];
 }
 
 export interface RosterEntryView {
@@ -261,6 +294,13 @@ export interface AttendanceDashboardView {
   readonly awaitingRecalculation: number;
   /** Open missed clock-ins and clock-outs on the two weeks before the day (owner, 9 Dec 2026). */
   readonly missedPunches?: number;
+  /**
+   * Asked with `planned`: people the shifts and rotas expect on the day who have no day yet, so not
+   * in yet today, or absent on a past day nobody opened. Already counted in `expected`.
+   */
+  readonly expectedWithoutDay?: number;
+  /** Who they are (employment ids), so the tile's list shows the same people as its figure. */
+  readonly withoutDay?: readonly string[];
 }
 
 /**

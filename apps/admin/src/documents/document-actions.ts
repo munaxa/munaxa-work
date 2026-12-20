@@ -114,15 +114,66 @@ export const uploadDocument = async (form: FormData): Promise<void> => {
     return finish(created, back, 'admin.documents.uploaded');
   }
   return finish(
-    await apiSend('POST', `/documents/${encodeURIComponent(created.value.documentId)}/versions`, {
-      storageReference: stored.reference,
-      originalFileName: file.name.slice(0, 255) || 'document',
-      declaredMediaType: file.type,
-      sizeInBytes: String(file.size),
-      contentHash: createHash('sha256').update(bytes).digest('hex'),
-      source: 'direct',
-    }),
+    await recordVersion(created.value.documentId, file, bytes, stored.reference),
     back,
     'admin.documents.uploaded',
+  );
+};
+
+const recordVersion = (
+  documentId: string,
+  file: File,
+  bytes: Uint8Array,
+  reference: string,
+): ReturnType<typeof apiSend> =>
+  apiSend('POST', `/documents/${encodeURIComponent(documentId)}/versions`, {
+    storageReference: reference,
+    originalFileName: file.name.slice(0, 255) || 'document',
+    declaredMediaType: file.type,
+    sizeInBytes: String(file.size),
+    contentHash: createHash('sha256').update(bytes).digest('hex'),
+    source: 'direct',
+  });
+
+/**
+ * "New version" on a document (owner, 20 Dec 2026): a newer file for the same document, such as a
+ * renewed work permit. The old file stays as an earlier version; the API decides who may.
+ */
+export const uploadNewVersion = async (form: FormData): Promise<void> => {
+  const back = backOf(form);
+  const file = form.get('file');
+  if (!(file instanceof File) || !isAcceptedFile(file)) {
+    return refuse(back, 'admin.documents.badFile');
+  }
+  const stored = await storeBytes(file);
+  if ('problem' in stored) return refuse(back, stored.problem);
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  return finish(
+    await recordVersion(text(form, 'documentId'), file, bytes, stored.reference),
+    back,
+    'admin.documentsPage.versionAdded',
+  );
+};
+
+/**
+ * "Check" on a document waiting to be checked (owner, 20 Dec 2026): HR says the file is what it
+ * claims to be, or rejects it with a reason. The checker is whoever is signed in; the API decides
+ * who may and refuses a second decision on the same file.
+ */
+export const checkDocument = async (form: FormData): Promise<void> => {
+  const back = backOf(form);
+  const decision = text(form, 'decision') === 'rejected' ? 'rejected' : 'verified';
+  const reason = optionalText(form, 'reason');
+  if (decision === 'rejected' && reason === undefined) {
+    return refuse(back, 'admin.documentsPage.reasonNeeded');
+  }
+  return finish(
+    await apiSend(
+      'POST',
+      `/documents/${encodeURIComponent(text(form, 'documentId'))}/verification`,
+      defined({ documentVersionId: text(form, 'documentVersionId'), decision, reason }),
+    ),
+    back,
+    'admin.documentsPage.checked',
   );
 };

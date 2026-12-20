@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Alert, Button, Card } from '@munaxa/ui';
 
 import type { Choice } from '../shell/form-kit';
-import { SelectInput, TextInput } from '../shell/form-kit';
+import { DateRangeInput, SelectInput, TextInput } from '../shell/form-kit';
 import type { Language, Translate } from '../shell/locale';
 import { byEmployee, type ReportDefinition, type ReportId } from './catalogue';
 import { columnKeysOf } from './report-columns';
@@ -89,14 +89,14 @@ const WhenFields = ({
       );
     case 'period':
       return (
-        <>
-          <DateField
-            name="from"
-            label={t('admin.reports.field.from')}
-            value={firstOfMonth(today)}
-          />
-          <DateField name="to" label={t('admin.reports.field.to')} value={today} />
-        </>
+        <DateRangeInput
+          label={`${t('admin.reports.field.from')} – ${t('admin.reports.field.to')}`}
+          fromName="from"
+          toName="to"
+          defaultFrom={firstOfMonth(today)}
+          defaultTo={today}
+          required
+        />
       );
     case 'run':
       return (

@@ -10,12 +10,17 @@
       "assignment_overlaps": "An assignment already in force covers that period.",
       "assignment_already_ended": "That assignment already has an end date.",
       "days_awaiting_recalculation": "A day in this period is still waiting to be recalculated.",
+      "period_too_long": "That period is longer than one month. Choose a month or less.",
       "period_malformed": "That is not a period this product can freeze.",
       "import_too_large": "That batch holds more rows than one request can carry. Split the file.",
       "export_too_large": "That range holds more days than one export can carry. Narrow the dates.",
       "no_own_employment": "Your sign-in is not linked to an employment in this company yet. Ask HR to link it.",
       "site_rule_changed": "This person’s rule was just changed by someone else. Read it again.",
-      "days_not_approved": "A day in this period has not been approved yet. Approve every day before freezing."
+      "days_not_approved": "A day in this period has not been approved yet. Approve every day before freezing.",
+      "shift_change_invalid": "The new times do not make a valid shift. Check the start, end and break.",
+      "schedule_change_invalid": "The rota could not be changed. Check each day's shift.",
+      "shift_not_published": "This shift is not in use, so it cannot be changed or used.",
+      "schedule_not_published": "This rota is not in use, so it cannot be changed or used."
     },
     "correction": {
       "add_event": "Add a punch",
@@ -123,7 +128,7 @@
       "day": "Attendance day",
       "dayFigures": "Expected and worked",
       "dayKind": "Day",
-      "dayLead": "What was expected, what happened, and what the domain flagged.",
+      "dayLead": "What was expected, what happened, and anything to look at.",
       "dayNotFound": "No attendance day with this employment and date was returned.",
       "days": "Attendance days",
       "decidedAt": "Decided",
@@ -218,7 +223,24 @@
       "zone": "Time zone",
       "rawWorkedMinutes": "Worked before rounding",
       "nightMinutes": "Worked at night",
-      "unpaidBreak": "Unpaid break"
+      "unpaidBreak": "Unpaid break",
+      "employee": "Employee",
+      "employeeNumber": "Employee number",
+      "position": "Position",
+      "workedOutAt": "Worked out on",
+      "approvedState": "Approved",
+      "lockedState": "Locked",
+      "changedSince": "Changed since",
+      "notYet": "Not yet",
+      "lockedNotYet": "Not yet (locked when payroll closes)",
+      "approvedByOn": "By {name} on {when}",
+      "approvedOn": "On {when}",
+      "no": "No",
+      "changedOn": "Yes, on {when}",
+      "replacesPunch": "Replaces the {time} {kind}",
+      "replacedByPunch": "Replaced by the {source} at {time}",
+      "replacedByHr": "HR correction",
+      "replacedByOther": "a later punch"
     },
     "leave": {
       "none": "No leave",
@@ -315,7 +337,8 @@
       "own_request_already_open": "You have already asked HR to fix this punch. Wait for HR's answer.",
       "own_request_monthly_limit": "You have used all your requests to fix a punch for this month.",
       "employment_not_in_force": "You were not employed on that day.",
-      "own_employment_unknown": "Your own employment could not be checked just now, so this was not decided. Try again in a moment."
+      "own_employment_unknown": "Your own employment could not be checked just now, so this was not decided. Try again in a moment.",
+      "change_date_out_of_range": "Choose a date from the last 31 days or later."
     },
     "roster": {
       "holiday": "Holiday",

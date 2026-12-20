@@ -8,6 +8,7 @@ import {
 } from '@nestjs/swagger';
 
 import type {
+  AllowLegalRegistrationCommand,
   DefineUnitTypeCommand,
   RetireUnitTypeCommand,
 } from '../application/unit-type.use-case.js';
@@ -63,6 +64,22 @@ export class UnitTypesController {
           ? {}
           : { carriesLegalEntity: body.carriesLegalEntity }),
       } satisfies DefineUnitTypeCommand),
+    );
+  }
+
+  @Patch('unit-types/:unitTypeId/legal-registration')
+  @ApiOperation({ summary: 'Let units of this level hold a legal registration' })
+  @ApiOkResponse({ description: 'The unit type.' })
+  public async allowLegalRegistration(
+    @Param('unitTypeId', ParseUUIDPipe) unitTypeId: string,
+    @Body() body: VersionedBody,
+  ): Promise<unknown> {
+    return unwrapOrThrow(
+      await this.dispatcher.send({
+        commandName: 'organization.allow-legal-registration',
+        unitTypeId,
+        expectedVersion: body.expectedVersion,
+      } satisfies AllowLegalRegistrationCommand),
     );
   }
 

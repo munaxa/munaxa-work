@@ -3,42 +3,13 @@
 import { apiSend } from '../shell/api-write';
 import { backOf, optionalNumber, text } from '../shell/form-data';
 import { finish, refuse } from '../shell/form-result';
+import { bandsOf, carryOf, minutesOf } from './yearly-values';
 
 /**
  * Yearly leave days (owner asks, 7 Dec 2026): the HR manager's days-a-year by years of service and
  * carry-over on a rule, one person's own yearly days, and starting a leave year. The API decides
  * who may and checks every value; days go as minutes of an eight-hour day, as on the balances.
  */
-
-const DAY_MINUTES = 480;
-const BAND_ROWS = 5;
-
-const minutesOf = (days: number): number => Math.round(days * DAY_MINUTES);
-
-/** The filled band rows: "from N years" with "D days". A row with no days is left out. */
-const bandsOf = (form: FormData): { fromYears: number; minutes: number }[] =>
-  Array.from({ length: BAND_ROWS }, (_, index) => ({
-    fromYears: optionalNumber(form, `fromYears${String(index)}`),
-    days: optionalNumber(form, `days${String(index)}`),
-  }))
-    .filter((row) => row.days !== undefined)
-    .map((row) => ({ fromYears: row.fromYears ?? 0, minutes: minutesOf(row.days ?? 0) }));
-
-const carryOf = (form: FormData): Record<string, unknown> => {
-  const method = text(form, 'carryOverMethod') || 'none';
-  const capDays = optionalNumber(form, 'carryOverCapDays');
-  const months = optionalNumber(form, 'carryOverExpiryMonths');
-
-  return {
-    carryOverMethod: method,
-    ...(method === 'capped_minutes' && capDays !== undefined
-      ? { carryOverCapMinutes: minutesOf(capDays) }
-      : {}),
-    ...(method !== 'none' && months !== undefined && months > 0
-      ? { carryOverExpiryMonths: months }
-      : {}),
-  };
-};
 
 export const setYearlyDays = async (form: FormData): Promise<void> => {
   const outcome = await apiSend(

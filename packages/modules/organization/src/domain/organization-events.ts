@@ -20,6 +20,7 @@ export const ORGANIZATION_EVENT_VERSION = 1;
 export const OrganizationEvents = {
   unitTypeDefined: 'organization.unit-type.defined',
   unitTypeRetired: 'organization.unit-type.retired',
+  unitTypeLegalRegistrationAllowed: 'organization.unit-type.legal-registration-allowed',
 
   unitCreated: 'organization.unit.created',
   unitRenamed: 'organization.unit.renamed',

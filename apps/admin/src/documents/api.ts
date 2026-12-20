@@ -85,7 +85,7 @@ export const loadDocuments = async (): Promise<DocumentsForDisplay> => {
 
   if (types === undefined) return EMPTY;
 
-  const register = await read<Page<DocumentView>>('?page=1&size=50');
+  const register = await read<Page<DocumentView>>('?page=1&size=200');
   const document = register?.items[0];
 
   return {

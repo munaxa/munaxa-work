@@ -196,6 +196,39 @@ describe('a session used for more than an hour', () => {
     expect(jar.get('location')).toBe('/api/auth/login?returnTo=%2Fpayroll');
   });
 
+  it.each([400, 403])(
+    'sends a next-day session Identity answers %i to sign-in, not to a signed-out card',
+    async (status) => {
+      const replaced: string[] = [];
+      const outcome = await refreshAndReturn(
+        { returnTo: '/leave', signInUrl: '/api/auth/login', refreshPath: '/api/auth/refresh' },
+        {
+          fetch: () => Promise.resolve({ ok: false, status }),
+          replace: (url) => {
+            replaced.push(url);
+          },
+        },
+      );
+
+      expect([outcome, replaced]).toEqual(['signed-out', ['/api/auth/login?returnTo=%2Fleave']]);
+    },
+  );
+
+  it('returns to the page when rate limited, to try again on the next navigation', async () => {
+    const replaced: string[] = [];
+    const outcome = await refreshAndReturn(
+      { returnTo: '/leave', signInUrl: '/api/auth/login', refreshPath: '/api/auth/refresh' },
+      {
+        fetch: () => Promise.resolve({ ok: false, status: 429 }),
+        replace: (url) => {
+          replaced.push(url);
+        },
+      },
+    );
+
+    expect([outcome, replaced]).toEqual(['unavailable', ['/leave']]);
+  });
+
   it('returns to the page when Identity is unavailable, rather than signing the person out', async () => {
     const replaced: string[] = [];
     const outcome = await refreshAndReturn(

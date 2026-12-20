@@ -41,6 +41,8 @@ export const loadSetupList = (parameter: Parameter): SetupList => {
 
 export interface SetupRights {
   readonly manage: boolean;
+  /** `attendance.schedule.publish`: may change a shift or rota in use (owner test 20 Dec 2026). */
+  readonly publish?: boolean;
   readonly roster: boolean;
   readonly import: boolean;
   /** `attendance.correct.approve`: decides employees' missed-punch requests. */
@@ -87,17 +89,26 @@ export const shiftsShown = (
   language: Language,
 ): readonly ShiftView[] => {
   const words = (filters['q'] ?? '').trim().toLowerCase();
-  return [...shifts]
-    .filter((shift) => filters['status'] === undefined || shift.status === filters['status'])
-    .filter((shift) => filters['kind'] === undefined || shift.kind === filters['kind'])
-    .filter(
-      (shift) =>
-        words === '' ||
-        [shift.code, shift.name.en, shift.name.ar].some((value) =>
-          value.toLowerCase().includes(words),
-        ),
-    )
-    .sort((left, right) => nameIn(left.name, language).localeCompare(nameIn(right.name, language)));
+  return (
+    [...shifts]
+      // A changed shift's old version stays readable but is not listed unless asked for.
+      .filter((shift) =>
+        filters['status'] === undefined
+          ? shift.status !== 'superseded'
+          : shift.status === filters['status'],
+      )
+      .filter((shift) => filters['kind'] === undefined || shift.kind === filters['kind'])
+      .filter(
+        (shift) =>
+          words === '' ||
+          [shift.code, shift.name.en, shift.name.ar].some((value) =>
+            value.toLowerCase().includes(words),
+          ),
+      )
+      .sort((left, right) =>
+        nameIn(left.name, language).localeCompare(nameIn(right.name, language)),
+      )
+  );
 };
 
 /** The rota days the Rota part shows: by person and kind, newest first. */

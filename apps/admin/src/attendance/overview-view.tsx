@@ -40,6 +40,7 @@ const pageNumber = (value: string | undefined): number => {
 
 export const loadOverviewExtras = async (
   date: string,
+  today: string,
   parameter: (name: string) => string | undefined,
 ): Promise<OverviewExtras> => {
   const tile = tileOf(parameter('show'));
@@ -47,7 +48,7 @@ export const loadOverviewExtras = async (
   const [week, fix, people] = await Promise.all([
     loadDashboards(weekEnding(date)),
     loadFixPage(fixPage),
-    tile === undefined ? Promise.resolve(undefined) : loadTileList(tile, date),
+    tile === undefined ? Promise.resolve(undefined) : loadTileList(tile, date, today),
   ]);
   return { week, fix, tile, people, fixPage, listPage: pageNumber(parameter('listPage')) };
 };

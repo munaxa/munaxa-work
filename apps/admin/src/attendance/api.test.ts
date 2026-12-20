@@ -50,7 +50,7 @@ afterEach(() => {
 describe('what the attendance screens are allowed to ask for', () => {
   it('constructs the requests this slice was authorized to make, and no others', () => {
     expect(REQUESTS).toEqual([
-      '/attendance/dashboard?onDate=${onDate}',
+      '/attendance/dashboard?onDate=${onDate}&planned=true',
       '/attendance/exceptions?state=open&${exceptionQuery}',
       '/attendance/days?${dates}&${PAGE}',
       '/attendance/corrections?${PAGE}',
@@ -63,7 +63,7 @@ describe('what the attendance screens are allowed to ask for', () => {
       '/employments/${employmentId}',
       '/attendance/shifts',
       '/attendance/corrections?employmentId=${employmentId}&${onDay}&${PAGE}',
-      '/attendance/dashboard?onDate=${date}',
+      '/attendance/dashboard?onDate=${date}${planned}',
     ]);
   });
 

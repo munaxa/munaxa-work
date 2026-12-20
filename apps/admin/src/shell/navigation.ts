@@ -75,6 +75,8 @@ export const SCREEN_PERMISSIONS: Readonly<Record<string, string | readonly strin
   attendanceCorrections: 'attendance.read',
   attendanceRota: 'attendance.read',
   workSites: 'attendance.policy.manage',
+  // Owner test 20 Dec 2026: fingerprint devices are setup, under Settings.
+  fingerprintDevices: 'attendance.policy.manage',
   // The company doctor opens Leave for their own queue and nothing else (2 Dec 2026).
   leave: ['leave.read', 'leave.approve-medical'],
   leaveBalances: 'leave.read',
@@ -91,6 +93,8 @@ export const SCREEN_PERMISSIONS: Readonly<Record<string, string | readonly strin
   paySetup: 'payroll.manage',
   compensation: 'compensation.read',
   documents: 'document.read',
+  // Owner test 20 Dec 2026: kinds of document are setup, under Settings.
+  documentKinds: 'document.type.manage',
   letters: 'letter.read',
   assets: 'assets.asset.read',
   loans: 'loans.loan.read',
@@ -213,9 +217,10 @@ export const NAVIGATION: readonly NavigationSection[] = [
       screen('workflow'),
       // Owner, 13 Dec 2026: the setup of Leave, Pay and claims lives under Settings, each with a
       // shortcut button on its own page.
-      screen('leaveSettings', '/leave?view=types', {
+      // One page since 20 Dec 2026; the old tab addresses still light it up.
+      screen('leaveSettings', '/leave/setup', {
         setup: true,
-        also: ['/leave?view=policies', '/leave/setup'],
+        also: ['/leave?view=types', '/leave?view=policies'],
       }),
       screen('paySetup', '/payroll?view=setup', {
         setup: true,
@@ -224,6 +229,8 @@ export const NAVIGATION: readonly NavigationSection[] = [
       screen('claimTypes', '/payroll/expenses?view=types', { setup: true }),
       screen('letterTypes', '/letters?view=types', { setup: true, also: ['/letters/new'] }),
       screen('assetKinds', '/assets?view=kinds', { setup: true }),
+      screen('fingerprintDevices', '/attendance?view=devices', { setup: true }),
+      screen('documentKinds', '/documents?view=kinds', { setup: true }),
       screen('access'),
       screen('signIn', '/sign-in'),
       screen('audit'),

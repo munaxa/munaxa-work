@@ -224,7 +224,6 @@ export const ComponentsSection = ({
       <table className="w-full text-start text-sm">
         <thead className="opacity-70">
           <tr>
-            <th className="text-start">{t('compensation.label.code')}</th>
             <th className="text-start">{t('compensation.label.name')}</th>
             <th className="text-start">{t('compensation.label.kind')}</th>
             <th className="text-start">{t('compensation.label.basis')}</th>
@@ -236,7 +235,6 @@ export const ComponentsSection = ({
         <tbody>
           {components.map((component) => (
             <tr key={component.componentId}>
-              <td>{component.code}</td>
               <td>{textIn(component.name, language)}</td>
               <td>{plain(t, 'kind', component.kind)}</td>
               <td>{plain(t, 'basis', component.calculationBasis)}</td>

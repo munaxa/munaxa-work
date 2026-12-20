@@ -100,6 +100,20 @@ class InMemoryScheduleDayStore {
 }
 
 class InMemoryAssignmentStore extends InMemoryStore<ScheduleAssignmentState> {
+  public forSchedule(
+    transaction: Transaction,
+    scheduleId: string,
+  ): Promise<readonly ScheduleAssignmentState[]> {
+    return Promise.resolve(this.scoped(transaction).filter((row) => row.scheduleId === scheduleId));
+  }
+
+  public remove(_transaction: Transaction, id: string, _expected: number): Promise<void> {
+    const index = this.rows.findIndex((row) => row.id === id);
+
+    if (index !== -1) this.rows.splice(index, 1);
+    return Promise.resolve();
+  }
+
   public forEmployment(
     transaction: Transaction,
     employmentId: string,

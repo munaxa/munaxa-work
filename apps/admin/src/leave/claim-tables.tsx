@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Button } from '@munaxa/ui';
 
 import { TextAreaInput } from '../shell/form-kit';
+import { PanelCancel, SidePanel } from '../shell/side-panel';
 import type { Language, Translate } from '../shell/locale';
 
 import { Chip, STATE_SWATCH } from './claim-look';
@@ -42,30 +43,79 @@ const claimedOf = (t: Translate, claim: ClaimView): string => {
 const TH = 'px-3 py-2.5 text-start text-xs font-semibold text-muted-foreground';
 const TD = 'px-3 py-2.5 align-top';
 
-const Decide = ({ t, back, claim }: Shared & { readonly claim: ClaimView }): ReactNode => (
-  <details className="relative">
-    <summary className="inline-flex cursor-pointer list-none items-center rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground">
-      {t('admin.claims.decide')}
-    </summary>
-    <form
-      action={decideClaim}
-      className="absolute end-0 z-10 mt-2 flex w-72 flex-col gap-2 rounded-xl border border-border bg-card p-3 shadow-lg"
-    >
-      <input type="hidden" name="back" value={back} />
-      <input type="hidden" name="claimId" value={claim.claimId} />
-      <input type="hidden" name="expectedVersion" value={String(claim.version)} />
-      <TextAreaInput name="comment" label={t('admin.leaveDecision.comment')} />
-      <div className="flex flex-wrap gap-2">
-        <Button type="submit" name="decision" value="approved" size="sm">
-          {t('admin.leaveDecision.approve')}
-        </Button>
-        <Button type="submit" name="decision" value="rejected" variant="destructive" size="sm">
-          {t('admin.leaveDecision.reject')}
-        </Button>
-      </div>
-    </form>
-  </details>
+/** What was claimed, shown above the decision. */
+const ClaimFacts = ({
+  t,
+  language,
+  claim,
+  who,
+}: Omit<Shared, 'back'> & { readonly claim: ClaimView; readonly who: string }): ReactNode => (
+  <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+    <dt className="text-muted-foreground">{t('admin.claims.column.employee')}</dt>
+    <dd className="font-semibold">{who}</dd>
+    <dt className="text-muted-foreground">{t('admin.claims.column.type')}</dt>
+    <dd>
+      {claim.typeName?.[language] ?? claim.typeName?.en ?? t(`admin.claims.kind.${claim.kind}`)}
+    </dd>
+    <dt className="text-muted-foreground">{t('admin.claims.column.date')}</dt>
+    <dd>
+      <bdi>{claim.workDate}</bdi>
+    </dd>
+    <dt className="text-muted-foreground">{t('admin.claims.column.claimed')}</dt>
+    <dd className="font-semibold tabular-nums">
+      <bdi>{claimedOf(t, claim)}</bdi>
+    </dd>
+    {claim.note === undefined ? null : (
+      <>
+        <dt className="text-muted-foreground">{t('admin.claims.note')}</dt>
+        <dd className="whitespace-pre-wrap">{claim.note}</dd>
+      </>
+    )}
+  </dl>
 );
+
+/**
+ * Approve and Reject on a row waiting for HR (owner test 20 Dec 2026: the squeezed "Approve or
+ * reject" pop-up inside the table is gone). Each button opens a side panel with the claim, a
+ * comment for the employee, and the one button that sends the decision.
+ */
+const DecidePanel = ({
+  t,
+  language,
+  back,
+  claim,
+  who,
+  decision,
+}: Shared & {
+  readonly claim: ClaimView;
+  readonly who: string;
+  readonly decision: 'approved' | 'rejected';
+}): ReactNode => {
+  const approve = decision === 'approved';
+  return (
+    <SidePanel
+      label={t(approve ? 'admin.leaveDecision.approve' : 'admin.leaveDecision.reject')}
+      title={t(approve ? 'admin.claims.approveTitle' : 'admin.claims.rejectTitle')}
+      variant={approve ? 'default' : 'outline'}
+      closeLabel={t('admin.confirmDelete.cancel')}
+    >
+      <ClaimFacts {...{ t, language, claim, who }} />
+      <form action={decideClaim} className="flex flex-col gap-3">
+        <input type="hidden" name="back" value={back} />
+        <input type="hidden" name="claimId" value={claim.claimId} />
+        <input type="hidden" name="expectedVersion" value={String(claim.version)} />
+        <input type="hidden" name="decision" value={decision} />
+        <TextAreaInput name="comment" label={t('admin.leaveDecision.comment')} />
+        <div className="flex flex-wrap justify-end gap-2">
+          <PanelCancel label={t('admin.confirmDelete.cancel')} />
+          <Button type="submit" size="sm" variant={approve ? 'default' : 'destructive'}>
+            {t(approve ? 'admin.leaveDecision.approve' : 'admin.leaveDecision.reject')}
+          </Button>
+        </div>
+      </form>
+    </SidePanel>
+  );
+};
 
 const KindCell = ({
   t,
@@ -156,7 +206,10 @@ const Row = ({
     <DocumentCell t={t} claim={claim} />
     {decide ? (
       <td className={TD}>
-        <Decide t={t} language={language} back={back} claim={claim} />
+        <span className="flex flex-nowrap gap-2">
+          <DecidePanel {...{ t, language, back, claim, who }} decision="approved" />
+          <DecidePanel {...{ t, language, back, claim, who }} decision="rejected" />
+        </span>
       </td>
     ) : null}
   </tr>

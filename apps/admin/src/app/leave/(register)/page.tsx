@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { redirect } from 'next/navigation';
 import type { ReactNode } from 'react';
 import type { LeavePolicyView, LeaveTypeView } from '@work/leave/contracts';
 
@@ -192,11 +193,17 @@ const LeaveBody = ({
  * Balances, Leave setup and Overtime and reimbursement are their own pages under the same top.
  * The company doctor, who holds only their own step, sees only what waits on it.
  */
+/** Leave types and policies are one page in Settings › Leave (owner, 20 Dec 2026). */
+const toSettings = (view: string, language: Language): void => {
+  if (view === 'types' || view === 'policies') redirect(`/leave/setup?lang=${language}`);
+};
+
 const LeavePage = async ({ searchParams }: PageProps): Promise<ReactNode> => {
   const context = await pageContext('/leave', searchParams);
   const { language, profile, parameter } = context;
   const t = leaveTranslator(language);
   const view = viewOf(parameter('view'));
+  toSettings(view, language);
   const today = todayIn(new Date());
   const back = `/leave?${view === 'requests' ? '' : `view=${view}&`}lang=${language}`;
   const [counts, listed, queues, definitions, list] = await Promise.all([

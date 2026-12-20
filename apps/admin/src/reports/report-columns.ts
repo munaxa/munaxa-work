@@ -50,6 +50,7 @@ export const REPORT_COLUMNS: Readonly<Record<ReportId, readonly string[]>> = {
   absence: [P, 'noShowDays', 'absenceHours', 'unpaidHours'],
   overtime: [P, 'overtimeDays', 'overtimeHours', 'approvedHours', 'waitingHours'],
   'missed-punches': ['date', P, 'what', 'followUp', 'fixAsked'],
+  'shift-roster': [P, 'eachDay', 'daysOf'],
   'salary-register': [P, 'position', 'currency', 'payItems', 'fixedPay'],
   'leave-liability': [P, 'fixedPay', 'dailyWage', 'unusedDays', 'liability'],
   'end-of-service': [P, 'startDate', 'yearsOfService', 'sscCategory', 'fixedPay', 'liability'],

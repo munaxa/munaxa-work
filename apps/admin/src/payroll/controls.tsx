@@ -2,30 +2,20 @@ import type { ReactNode } from 'react';
 import { Inline } from '@munaxa/ui';
 import type {
   PayrollExceptionView,
-  PayrollGroupView,
   PayrollPeriodView,
   PayrollRunReviewView,
   PayrollRunView,
 } from '@work/payroll/contracts';
 
-import {
-  BilingualInput,
-  FieldRow,
-  FormCard,
-  InlineAction,
-  SelectInput,
-  TextInput,
-} from '../shell/form-kit';
+import { FormCard, InlineAction, SelectInput } from '../shell/form-kit';
 import { holds, type SessionProfile } from '../shell/session-profile';
 
 import {
   approvePayrollRun,
   calculatePayroll,
-  defineDeduction,
   finalizePayrollRun,
   reversePayrollRun,
 } from './actions';
-import { DEDUCTION_SOURCES } from './currency';
 import { PayrollSection } from './frame';
 import { day } from './exact';
 import { actionsFor, withheldBecause } from './lifecycle';
@@ -46,7 +36,6 @@ const CALCULATE = 'payroll.calculate';
 const APPROVE = 'payroll.approve';
 const FINALIZE = 'payroll.finalize';
 const REVERSE = 'payroll.reverse';
-const MANAGE = 'payroll.manage';
 
 export { exponentOf } from './currency';
 
@@ -265,107 +254,4 @@ export const RunActions = (props: RunActionsProps): ReactNode => {
   );
 };
 
-/** How much: a fixed amount in the group's currency, or a percentage of gross pay. */
-const MeasureFields = ({
-  t,
-  currencyCode,
-}: {
-  readonly t: Translate;
-  readonly currencyCode: string;
-}): ReactNode => (
-  <FieldRow>
-    <TextInput
-      name="amount"
-      label={`${t('admin.payrollDeduction.amount')} (${currencyCode})`}
-      hint={t('admin.payrollDeduction.amountHint')}
-      inputMode="decimal"
-      dir="ltr"
-    />
-    <TextInput
-      name="percent"
-      label={t('admin.payrollDeduction.percent')}
-      hint={t('admin.payrollDeduction.percentHint')}
-      inputMode="decimal"
-      dir="ltr"
-    />
-  </FieldRow>
-);
-
-const DeductionFields = ({
-  t,
-  language,
-  currencyCode,
-}: {
-  readonly t: Translate;
-  readonly language: Language;
-  readonly currencyCode: string;
-}): ReactNode => (
-  <>
-    <FieldRow>
-      <BilingualInput
-        name="name"
-        label={t('admin.payrollDeduction.name')}
-        language={language}
-        required
-      />
-      <TextInput
-        name="code"
-        label={t('admin.payrollDeduction.code')}
-        hint={t('admin.payrollDeduction.codeHint')}
-        required
-        dir="ltr"
-      />
-    </FieldRow>
-    <FieldRow>
-      <SelectInput
-        name="deductionSource"
-        label={t('admin.payrollDeduction.source')}
-        required
-        choices={DEDUCTION_SOURCES.map((value) => ({
-          value,
-          label: t(`admin.payrollDeduction.sources.${value}`),
-        }))}
-      />
-      <SelectInput
-        name="basis"
-        label={t('admin.payrollDeduction.basis')}
-        required
-        choices={[
-          { value: 'fixed_amount', label: t('admin.payrollDeduction.fixed') },
-          { value: 'basis_points_of_gross', label: t('admin.payrollDeduction.percentOfGross') },
-        ]}
-      />
-    </FieldRow>
-    <MeasureFields t={t} currencyCode={currencyCode} />
-  </>
-);
-
-/** Adding a deduction everyone in the payroll group has taken, such as union dues. */
-export const DeductionForm = ({
-  t,
-  language,
-  group,
-  profile,
-}: {
-  readonly t: Translate;
-  readonly language: Language;
-  readonly group: PayrollGroupView | undefined;
-  readonly profile: SessionProfile | undefined;
-}): ReactNode => {
-  if (group === undefined || !holds(profile, MANAGE)) return null;
-  const currencyCode = group.permittedCurrencies[0] ?? 'JOD';
-
-  return (
-    <FormCard
-      title={t('admin.payrollDeduction.title')}
-      description={t('admin.payrollDeduction.lead')}
-      action={defineDeduction}
-      back={`/payroll?view=setup&lang=${language}`}
-      submitLabel={t('admin.payrollDeduction.save')}
-    >
-      <input type="hidden" name="payrollGroupId" value={group.payrollGroupId} />
-      <input type="hidden" name="currencyCode" value={currencyCode} />
-      <DeductionFields t={t} language={language} currencyCode={currencyCode} />
-    </FormCard>
-  );
-};
+export { DeductionForm } from './deduction-form';

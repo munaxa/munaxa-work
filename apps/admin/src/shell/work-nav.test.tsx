@@ -53,7 +53,7 @@ describe('the rail', () => {
     const markup = draw('/leave', { view: 'types' });
 
     expect(markup).toContain('work-rail-settings');
-    expect(markup).toContain('href="/leave?view=types&amp;lang=en" aria-current="page"');
+    expect(markup).toContain('href="/leave/setup?lang=en" aria-current="page"');
   });
 
   it('shows the server’s counts beside the items they belong to', () => {

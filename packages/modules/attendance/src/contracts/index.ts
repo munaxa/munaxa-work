@@ -80,6 +80,8 @@ export type {
   CorrectionView,
   ImportBatchView,
   PayableSnapshotView,
+  PlannedDayView,
+  PlanView,
   RosterEntryView,
   ScheduleView,
   ShiftView,

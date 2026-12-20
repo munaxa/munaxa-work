@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react';
+
+import { DateRangeField } from '../shell/calendar';
 import type { AttendanceDashboardView } from '@work/attendance/contracts';
 
 import { FilterSelect } from '../people/filter-select';
@@ -216,29 +218,16 @@ export const DateRange = ({
   readonly from: string | undefined;
   readonly to: string | undefined;
 }): ReactNode => (
-  <span className="flex h-12 items-center gap-2 rounded-xl border border-border bg-card px-3 shadow-xs focus-within:ring-2 focus-within:ring-ring">
-    <UiIcon name="calendar" size={18} className="shrink-0 text-primary" />
-    <label className="flex items-center">
-      <span className="sr-only">{t('admin.attendanceList.from')}</span>
-      <input
-        type="date"
-        name="fromDate"
-        defaultValue={from ?? ''}
-        className="bg-transparent text-sm font-medium focus:outline-none"
-      />
-    </label>
-    <span aria-hidden="true" className="text-muted-foreground">
-      –
-    </span>
-    <label className="flex items-center">
-      <span className="sr-only">{t('admin.attendanceList.to')}</span>
-      <input
-        type="date"
-        name="toDate"
-        defaultValue={to ?? ''}
-        className="bg-transparent text-sm font-medium focus:outline-none"
-      />
-    </label>
+  // One pop-up calendar: first day, last day, OK, and the list updates (owner, 20 Dec 2026).
+  <span className="min-w-64">
+    <DateRangeField
+      fromName="fromDate"
+      toName="toDate"
+      defaultFrom={from}
+      defaultTo={to}
+      submitOnOk
+      label={`${t('admin.attendanceList.from')} – ${t('admin.attendanceList.to')}`}
+    />
   </span>
 );
 

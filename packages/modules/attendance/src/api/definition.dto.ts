@@ -39,7 +39,7 @@ import {
  * The import body lives in `import.dto.ts`.
  */
 
-const MAX_GRACE_MINUTES = 240;
+export const MAX_GRACE_MINUTES = 240;
 const MAX_FLEX_MINUTES = 720;
 const MAX_MINUTES_IN_DAY = 1440;
 

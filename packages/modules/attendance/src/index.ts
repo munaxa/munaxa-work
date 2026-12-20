@@ -104,6 +104,7 @@ export { AttendanceDayController } from './api/day.controller.js';
 export { AttendanceCorrectionController } from './api/correction.controller.js';
 export { AttendanceShiftController } from './api/shift.controller.js';
 export { AttendanceScheduleController } from './api/schedule.controller.js';
+export { AttendanceDefinitionChangeController } from './api/definition-change.controller.js';
 export { AttendanceRosterController } from './api/roster.controller.js';
 export { AttendanceTransferController } from './api/transfer.controller.js';
 export { AttendanceWorkSiteController } from './api/work-site.controller.js';

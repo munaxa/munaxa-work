@@ -10,6 +10,7 @@ import {
   UnitForm,
   UnitTypeForm,
 } from '../../organization/setup-forms';
+import { registrationOptionsOf } from '../../shell/choices';
 import { loadStructure, type CompanyStructure } from '../../organization/structure-data';
 import {
   DepartmentsList,
@@ -25,6 +26,7 @@ import { loadCompanyTime } from '../../organization/time-data';
 import { HolidaysCard, WorkingWeekForm } from '../../organization/week-forms';
 import { WorkSitesSection } from '../../attendance/work-sites-section';
 import { FlashBanner } from '../../shell/form-kit';
+import { DateField } from '../../shell/calendar';
 import type { Language, Translate } from '../../shell/locale';
 import { BUTTON_PRIMARY, PageHeading } from '../../shell/page-tabs';
 import { pageContext, type SearchParameters } from '../../shell/page-context';
@@ -90,12 +92,7 @@ const AsOf = ({
     <input type="hidden" name="lang" value={language} />
     <label className="flex items-center gap-2">
       {t('admin.org.asOf')}
-      <input
-        type="date"
-        name="asOf"
-        defaultValue={asOf}
-        className="h-9 rounded-md border border-border bg-background px-2"
-      />
+      <DateField name="asOf" defaultValue={asOf} submitOnOk label={t('admin.org.asOf')} />
     </label>
     <button type="submit" className="h-9 rounded-md border border-border px-3 font-medium">
       {t('admin.org.show')}
@@ -178,7 +175,18 @@ const Form = ({
     ),
     positions: <PositionForm t={t} back={back} language={language} />,
     levels: <UnitTypeForm t={t} back={back} language={language} />,
-    entities: <LegalEntityForm t={t} back={back} language={language} units={choices.units} />,
+    entities: (
+      <LegalEntityForm
+        t={t}
+        back={back}
+        language={language}
+        options={registrationOptionsOf(
+          structure.unitTypes,
+          structure.units.map((one) => one.node.unit),
+          language,
+        )}
+      />
+    ),
   };
   return (
     <div id="add" className="scroll-mt-24">

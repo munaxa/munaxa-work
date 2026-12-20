@@ -99,6 +99,19 @@ export const registerLegalEntity = async (form: FormData): Promise<void> => {
   return finish(outcome, backOf(form), 'admin.result.legalEntityRegistered');
 };
 
+/**
+ * Lets a level (usually "Company") hold a legal registration, so a single-company customer can
+ * register the company itself (owner test 20 Dec 2026). Same right as defining levels.
+ */
+export const allowLegalRegistration = async (form: FormData): Promise<void> => {
+  const outcome = await apiSend(
+    'PATCH',
+    `/organization/unit-types/${segment(form, 'unitTypeId')}/legal-registration`,
+    { expectedVersion: optionalNumber(form, 'expectedVersion') ?? 0 },
+  );
+  return finish(outcome, backOf(form), 'admin.result.legalRegistrationAllowed');
+};
+
 /** A reusable role in the catalogue, such as "Driver". Not a person. */
 export const definePosition = async (form: FormData): Promise<void> => {
   const outcome = await apiSend(

@@ -11,7 +11,16 @@ import {
   ContactsSection,
   EmergencySection,
 } from '../../../people/person-profile';
-import { apiOutcome } from '../../../shell/api-request';
+import { apiOutcome, apiRead } from '../../../shell/api-request';
+import { namesAndFaces } from '../../../shell/choices';
+import { holds } from '../../../shell/session-profile';
+import { PersonPaySection } from '../../../compensation/salary-panels';
+import { loadSalaryHistory, type SalaryHistory } from '../../../compensation/salary-history';
+import type {
+  CompensationComponentView,
+  CompensationPlanView,
+  PayGradeView,
+} from '@work/compensation/contracts';
 import { AccessState } from '../../../shell/access-state';
 import { FlashBanner } from '../../../shell/form-kit';
 import { directionOf } from '../../../shell/locale';
@@ -28,6 +37,59 @@ interface PageProps {
   readonly params: Promise<{ readonly personId: string }>;
   readonly searchParams: Promise<SearchParameters>;
 }
+
+interface Paged<TItem> {
+  readonly items: readonly TItem[];
+}
+
+/**
+ * Each job's salary history (owner test 20 Dec 2026), only for a holder of the salary viewer
+ * right; nothing is read for anybody else.
+ */
+const loadPay = async (
+  jobs: readonly { readonly employmentId: string; readonly employmentNumber: string }[],
+  reader: Parameters<typeof holds>[0],
+  language: 'en' | 'ar',
+) => {
+  if (!holds(reader, 'compensation.salary.read') || jobs.length === 0) return undefined;
+  const [plans, components, grades, { faces }] = await Promise.all([
+    apiRead<Paged<CompensationPlanView>>('/compensation/plans'),
+    apiRead<Paged<CompensationComponentView>>('/compensation/components'),
+    apiRead<Paged<PayGradeView>>('/compensation/grades'),
+    namesAndFaces(language),
+  ]);
+  const items = components?.items ?? [];
+  const histories = new Map<string, SalaryHistory | undefined>(
+    await Promise.all(
+      jobs.map(
+        async (job) =>
+          [
+            job.employmentId,
+            await loadSalaryHistory(job.employmentId, items, faces, language),
+          ] as const,
+      ),
+    ),
+  );
+  return {
+    plans: plans?.items ?? [],
+    components: items,
+    grades: grades?.items ?? [],
+    histories,
+    jobs: jobs.map((job) => ({ employmentId: job.employmentId, label: job.employmentNumber })),
+  };
+};
+
+/** The person's roles page, when their leading job has a login. */
+const rolesHrefOf = (
+  managed: Awaited<ReturnType<typeof loadManagedJobs>>,
+  employmentId: string | undefined,
+  language: string,
+): string | undefined => {
+  const login = managed?.find((one) => one.job.employmentId === employmentId)?.login;
+  return login?.hasLogin === true
+    ? `/access/${encodeURIComponent(login.membershipId)}?lang=${language}`
+    : undefined;
+};
 
 const PersonPage = async ({ params, searchParams }: PageProps): Promise<ReactNode> => {
   const { personId } = await params;
@@ -50,11 +112,12 @@ const PersonPage = async ({ params, searchParams }: PageProps): Promise<ReactNod
     (managed ?? []).map((one) => one.job),
     language,
   );
-  const login = managed?.find((one) => one.job.employmentId === job?.employmentId)?.login;
-  const rolesHref =
-    login?.hasLogin === true
-      ? `/access/${encodeURIComponent(login.membershipId)}?lang=${language}`
-      : undefined;
+  const pay = await loadPay(
+    (managed ?? []).map((one) => one.job),
+    reader,
+    language,
+  );
+  const rolesHref = rolesHrefOf(managed, job?.employmentId, language);
 
   return (
     <div
@@ -74,6 +137,9 @@ const PersonPage = async ({ params, searchParams }: PageProps): Promise<ReactNod
             jobs={managed}
             reader={reader}
           />
+          {pay === undefined ? null : (
+            <PersonPaySection {...pay} t={t} language={language} reader={reader} back={back} />
+          )}
           <ContactsSection {...props} />
           <div className="grid gap-6 xl:grid-cols-2">
             <AddressesSection {...props} />

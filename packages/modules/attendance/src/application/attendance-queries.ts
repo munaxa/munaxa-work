@@ -7,10 +7,7 @@ import {
   type Transaction,
 } from '@work/kernel';
 
-import { civilDateAt } from '../domain/zoned-time.js';
-import type { AttendanceDayState, DayExceptionState } from '../domain/attendance-day-state.js';
 import type {
-  AttendanceDashboardView,
   AttendanceDayView,
   AttendanceDaySnapshot,
   AttendanceExceptionView,
@@ -20,7 +17,6 @@ import type {
 
 import { notFound } from './attendance-context.js';
 import { EXCEPTION_ORDERS, type ExceptionOrder } from './attendance-ports.js';
-import { DEFAULT_ZONE, tenantZone } from './expectation-resolution.js';
 import { AttendancePermissions } from './attendance-permissions.js';
 import {
   attendanceDayView,
@@ -204,6 +200,27 @@ export interface SearchExceptions extends Query {
 const orderOf = (order: string | undefined): { readonly order?: ExceptionOrder } =>
   EXCEPTION_ORDERS.includes(order as ExceptionOrder) ? { order: order as ExceptionOrder } : {};
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
+
+const MISSING_PUNCH: ReadonlySet<string> = new Set([
+  'missing_clock_in',
+  'missing_clock_out',
+  'missing_break_end',
+]);
+
+/** A missing punch's own punch, by kind and time, when it is this person's. */
+const withPunch = async (
+  dependencies: AttendanceDependencies,
+  transaction: Transaction,
+  view: AttendanceExceptionView,
+  detail: string | undefined,
+): Promise<AttendanceExceptionView> => {
+  if (!MISSING_PUNCH.has(view.kind) || detail === undefined || !UUID.test(detail)) return view;
+  const event = await dependencies.stores.events.byId(transaction, detail);
+  if (event === undefined || event.employmentId !== view.employmentId) return view;
+  return { ...view, punch: { eventId: event.id, kind: event.kind, occurredAt: event.occurredAt } };
+};
+
 /** The queue an HR administrator lives in. Indexed on exactly the filters it offers. */
 export const searchExceptionsHandler = (
   dependencies: AttendanceDependencies,
@@ -226,9 +243,13 @@ export const searchExceptionsHandler = (
         ...(query.toDate === undefined ? {} : { toDate: query.toDate }),
       });
 
-      return success(
-        pagedResult(found.items.map(exceptionView), bounds.page, bounds.size, found.total),
+      const views = await Promise.all(
+        found.items.map(async (item) =>
+          withPunch(dependencies, transaction, exceptionView(item), item.detail),
+        ),
       );
+
+      return success(pagedResult(views, bounds.page, bounds.size, found.total));
     }),
 });
 
@@ -259,121 +280,4 @@ export const readSnapshotsHandler = (
     }),
 });
 
-export interface ReadDashboard extends Query {
-  readonly queryName: 'attendance.dashboard';
-  readonly onDate?: string;
-}
-
-/**
- * Missed punches of the last two weeks before the day, still open (owner, 9 Dec 2026: HR sees the
- * count on the admin home). A punch is fixed by HR, which closes the exception.
- */
-const openMissedPunches = async (
-  transaction: Transaction,
-  dependencies: AttendanceDependencies,
-  onDate: string,
-): Promise<number> => {
-  const pages = await Promise.all(
-    (['missing_clock_in', 'missing_clock_out'] as const).map((kind) =>
-      dependencies.stores.exceptions.search(transaction, {
-        limit: 1,
-        offset: 0,
-        kind,
-        state: 'open',
-        fromDate: shiftCivilDate(onDate, -MISSED_PUNCH_LOOKBACK_DAYS),
-        toDate: shiftCivilDate(onDate, -1),
-      }),
-    ),
-  );
-  return pages.reduce((sum, page) => sum + page.total, 0);
-};
-
-/**
- * Who was expected, who came in and who came in late on one day (owner test, 10 Dec 2026: the
- * overview showed "Late 4" for one person expected and "At work 0" for somebody who had clocked
- * in).
- *
- * A person is at work once they have clocked in, not only once a whole worked span is counted: a
- * day still open has no worked minutes yet. Lateness is counted per day, not per exception, and a
- * recalculation's superseded exceptions are history rather than more late people.
- */
-export const dayCounts = (
-  days: readonly Pick<AttendanceDayState, 'expectedMinutes' | 'firstInAt' | 'workedMinutes'>[],
-  late: readonly Pick<DayExceptionState, 'attendanceDayId' | 'state'>[],
-): { readonly expected: number; readonly present: number; readonly late: number } => ({
-  expected: days.filter((day) => day.expectedMinutes > 0).length,
-  present: days.filter((day) => day.firstInAt !== undefined || day.workedMinutes > 0).length,
-  late: new Set(
-    late
-      .filter((exception) => exception.state !== 'superseded')
-      .map((exception) => exception.attendanceDayId),
-  ).size,
-});
-
-/**
- * The counts one screen shows.
- *
- * `awaitingRecalculation` is on the dashboard rather than hidden in an operations view, and that is
- * deliberate: it is the number that reveals a *failure* — days whose inputs moved and which nobody
- * has recalculated — and a number a human sees is a number a human notices growing.
- */
-export const readDashboardHandler = (
-  dependencies: AttendanceDependencies,
-): QueryHandler<ReadDashboard, AttendanceDashboardView> => ({
-  queryName: 'attendance.dashboard',
-  permission: AttendancePermissions.read,
-
-  handle: async (query) =>
-    dependencies.unitOfWork.execute(async (transaction) => {
-      const now = dependencies.clock.now();
-      const onDate =
-        query.onDate ??
-        civilDateAt(now, await tenantZone(dependencies, civilDateAt(now, DEFAULT_ZONE)));
-      const days = await dependencies.stores.days.search(transaction, {
-        limit: MAX_PAGE_SIZE,
-        offset: 0,
-        fromDate: onDate,
-        toDate: onDate,
-      });
-      const exceptions = await dependencies.stores.exceptions.search(transaction, {
-        limit: 1,
-        offset: 0,
-        state: 'open',
-        fromDate: onDate,
-        toDate: onDate,
-      });
-      const stale = await dependencies.stores.days.stale(transaction, MAX_PAGE_SIZE);
-      const pending = await dependencies.stores.exceptions.search(transaction, {
-        limit: 1,
-        offset: 0,
-        kind: 'absence_pending_explanation',
-        state: 'open',
-        fromDate: onDate,
-        toDate: onDate,
-      });
-      const late = await dependencies.stores.exceptions.search(transaction, {
-        limit: MAX_PAGE_SIZE,
-        offset: 0,
-        kind: 'late_arrival',
-        fromDate: onDate,
-        toDate: onDate,
-      });
-
-      const missed = await openMissedPunches(transaction, dependencies, onDate);
-
-      return success({
-        onDate,
-        missedPunches: missed,
-        ...dayCounts(days.items, late.items),
-        absencePendingExplanation: pending.total,
-        openExceptions: exceptions.total,
-        awaitingRecalculation: stale.length,
-      });
-    }),
-});
-
-/** How far back the admin home counts missed punches: the same two weeks the employee is shown. */
-const MISSED_PUNCH_LOOKBACK_DAYS = 14;
-
-const shiftCivilDate = (civilDate: string, days: number): string =>
-  new Date(Date.parse(`${civilDate}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+export { dayCounts, readDashboardHandler, type ReadDashboard } from './dashboard-query.js';

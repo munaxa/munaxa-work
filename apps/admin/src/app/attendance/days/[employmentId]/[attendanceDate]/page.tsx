@@ -25,7 +25,13 @@ import { PunchFix } from '../../../../../attendance/punch-fix';
 import { WaitingRequests } from '../../../../../attendance/correction-decision';
 import { FlashBanner } from '../../../../../shell/form-kit';
 import { actorJobs } from '../../../../../shell/actors';
-import { completeJobs, jobLookup, jobPeople, type JobPerson } from '../../../../../shell/choices';
+import {
+  completeJobs,
+  jobLookup,
+  jobPeople,
+  positionTitle,
+  type JobPerson,
+} from '../../../../../shell/choices';
 import { readFlash } from '../../../../../shell/form-result';
 import { currentProfile, holds } from '../../../../../shell/session-profile';
 
@@ -113,7 +119,16 @@ const DaySections = ({
         1,
       )}
     />
-    <DayProvenance t={t} language={language} attendanceDay={detail.snapshot.day} />
+    <DayProvenance
+      t={t}
+      language={language}
+      attendanceDay={detail.snapshot.day}
+      approverName={
+        detail.snapshot.day.approvedBy === undefined
+          ? undefined
+          : actors.get(detail.snapshot.day.approvedBy)?.name
+      }
+    />
   </Stack>
 );
 
@@ -177,7 +192,10 @@ const correctionPeople = async (
     language,
   );
   const actors = await actorJobs(
-    corrections.flatMap((item) => [item.requestedBy, item.decidedBy]),
+    [
+      ...corrections.flatMap((item) => [item.requestedBy, item.decidedBy]),
+      detail.snapshot.day.approvedBy,
+    ],
     jobs,
     language,
   );
@@ -196,6 +214,29 @@ const dayWithPeople = async (
   return { detail, ...(await correctionPeople(detail, language)) };
 };
 
+const DayHeader = ({
+  t,
+  language,
+  attendanceDay,
+}: {
+  readonly t: ReturnType<typeof attendanceTranslator>;
+  readonly language: Language;
+  readonly attendanceDay: { readonly attendanceDate: string; readonly state: string };
+}): ReactNode => (
+  <PageHeader
+    above={<BackToAttendance t={t} language={language} />}
+    title={
+      <>
+        {t('attendance.label.day')} <Isolated>{civilDay(attendanceDay.attendanceDate)}</Isolated>
+      </>
+    }
+    description={t('attendance.label.dayLead')}
+    actions={
+      <Term t={t} group="day" value={attendanceDay.state} tone={DAY_TONE[attendanceDay.state]} />
+    }
+  />
+);
+
 const AttendanceDayPage = async ({ params, searchParams }: PageProps): Promise<ReactNode> => {
   const { employmentId, attendanceDate } = await params;
   const parameters = await searchParams;
@@ -210,35 +251,20 @@ const AttendanceDayPage = async ({ params, searchParams }: PageProps): Promise<R
     currentProfile(),
     readFlash(single(parameters['r'])),
   ]);
+  const position = await positionTitle(detail.employment?.assignment?.positionId, language);
   const attendanceDay = detail.snapshot.day;
   const back = `/attendance/days/${employmentId}/${attendanceDate}?lang=${language}`;
   return (
     <div dir={directionOf(language)} lang={language}>
       <Page width="wide">
-        <PageHeader
-          above={<BackToAttendance t={t} language={language} />}
-          title={
-            <>
-              {t('attendance.label.day')}{' '}
-              <Isolated>{civilDay(attendanceDay.attendanceDate)}</Isolated>
-            </>
-          }
-          description={t('attendance.label.dayLead')}
-          actions={
-            <Term
-              t={t}
-              group="day"
-              value={attendanceDay.state}
-              tone={DAY_TONE[attendanceDay.state]}
-            />
-          }
-        />
+        <DayHeader t={t} language={language} attendanceDay={attendanceDay} />
 
         <DayIdentity
           t={t}
           language={language}
           attendanceDay={attendanceDay}
           employment={detail.employment}
+          positionTitle={position}
         />
 
         <FlashBanner flash={flash} language={language} />

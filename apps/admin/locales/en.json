@@ -112,7 +112,9 @@
       "claimTypes": "Claim types",
       "letterTypes": "Letter types",
       "assetKinds": "Asset kinds",
-      "signIn": "Sign-in and passkeys"
+      "signIn": "Sign-in and passkeys",
+      "fingerprintDevices": "Fingerprint devices",
+      "documentKinds": "Document kinds"
     },
     "home": {
       "title": "Munaxa Work",
@@ -777,7 +779,10 @@
         "position": "Position deleted.",
         "level": "Level deleted.",
         "entity": "Legal entity deleted."
-      }
+      },
+      "registrationNoUnit": "Add your company as the first unit in Company structure, then register it here.",
+      "registrationAllow": "None of your units can hold a legal registration yet. Allow the \"{level}\" level to hold one, then register your company.",
+      "registrationAllowButton": "Allow \"{level}\" to be registered"
     },
     "people": {
       "lead": "Everyone your company employs or has employed.",
@@ -1009,7 +1014,12 @@
       "resultUnchecked": "Check mark removed.",
       "adjustmentRecorded": "Adjustment added. It waits for the payroll approver.",
       "payItemChanged": "Pay item changed. It counts from the next payroll calculation.",
-      "planChanged": "Plan name changed."
+      "planChanged": "Plan name changed.",
+      "legalRegistrationAllowed": "Done. You can now register the company.",
+      "payItemAdded": "Pay item added.",
+      "gradeAdded": "Grade added.",
+      "gradeStepAdded": "Step added.",
+      "payGroupRenamed": "Pay group renamed."
     },
     "unit": {
       "day": {
@@ -1312,7 +1322,7 @@
       "views": "Attendance views",
       "view": {
         "overview": "Overview",
-        "exceptions": "Exceptions",
+        "exceptions": "To fix",
         "days": "Days",
         "corrections": "Corrections",
         "setup": "Shifts and rota",
@@ -1385,7 +1395,9 @@
         "voluntary": "Voluntary",
         "loan_advance": "Loan or advance",
         "benefit": "Benefit",
-        "payroll_adjustment": "Payroll adjustment"
+        "payroll_adjustment": "Payroll adjustment",
+        "unpaid_leave": "Unpaid leave",
+        "statutory": "Required by law"
       },
       "basis": "Measured as",
       "fixed": "A fixed amount",
@@ -1396,7 +1408,10 @@
       "percentHint": "Used when it is a percentage, for example 1.5.",
       "percentRequired": "Enter the percentage of gross pay.",
       "amountRequired": "Enter the amount, using no more decimal places than the currency has.",
-      "sourceUnknown": "Choose what the deduction is from the list."
+      "sourceUnknown": "Write the deduction's kind.",
+      "kindHint": "Pick one of the usual kinds or type your own, for example Union dues. A kind of your own is taken after tax and social security.",
+      "groups": "Pay groups it applies to",
+      "groupRequired": "Choose at least one pay group."
     },
     "pay": {
       "approve": "Approve",
@@ -1725,7 +1740,10 @@
         "steps": "Approvals",
         "document": "Document",
         "decision": "Decision"
-      }
+      },
+      "approveTitle": "Approve this claim",
+      "rejectTitle": "Reject this claim",
+      "note": "Employee's note"
     },
     "hire": {
       "title": "New employee",
@@ -1824,7 +1842,9 @@
       "reports": "reports excel export download headcount turnover payroll",
       "loans": "loan advance salary advance instalment debt",
       "announcements": "announcement notice news message broadcast notification",
-      "signIn": "passkey passkeys password fingerprint face sign in login security"
+      "signIn": "passkey passkeys password fingerprint face sign in login security",
+      "fingerprintDevices": "fingerprint device connector key punch clock biometric",
+      "documentKinds": "document kind type passport contract registration licence"
     },
     "leaveEdit": {
       "change": "Change",
@@ -2078,6 +2098,10 @@
         "assets-held": {
           "title": "Assets held by employees",
           "lead": "Which company assets each employee holds on a date, and since when."
+        },
+        "shift-roster": {
+          "title": "Shift roster",
+          "lead": "Who works which shift each day of the month, as a grid: one row per person, one column per day (Day, Night or Off), then the days of each shift. The rota import reads the same layout back."
         }
       },
       "field": {
@@ -2180,7 +2204,8 @@
         "loans": "Loans",
         "birthdays": "Birthdays",
         "assets": "Assets",
-        "loanRepayments": "Repayments"
+        "loanRepayments": "Repayments",
+        "shiftRoster": "Shift roster"
       },
       "column": {
         "number": "Employee number",
@@ -2331,7 +2356,9 @@
         "serialNumber": "Serial number",
         "issuedOn": "Handed over on",
         "daysHeld": "Days held",
-        "note": "Note"
+        "note": "Note",
+        "eachDay": "Each day of the month",
+        "daysOf": "Days of"
       },
       "measure": {
         "total": "Total employed",
@@ -2380,7 +2407,11 @@
         "unpaidTime": "Unpaid time",
         "notRecorded": "Not recorded",
         "birthday": "Birthday",
-        "anniversary": "Work anniversary"
+        "anniversary": "Work anniversary",
+        "off": "Off",
+        "planKind": {
+          "off_site": "Off site"
+        }
       },
       "codes": {
         "employmentType": {
@@ -3466,11 +3497,11 @@
       },
       "rota": {
         "title": "Import rota days",
-        "lead": "Who works which shift on which day, or who is resting, on holiday or off site."
+        "lead": "Who works which shift on which day. Use the template (one row a day), or your month roster as it is: code (employee number), month, year, then days 1 to 31 with the shift name (Day, Night) or Off."
       },
       "unreadable": "That file could not be read. Download the template, fill it in and save it as Excel (.xlsx).",
       "notTemplate": "That file is not the Munaxa template: the Employee number column is missing.",
-      "tooMany": "That file has more than 500 rota days. Split it into smaller files and import each one.",
+      "tooMany": "That file has more than 2,000 rota days. Split it into smaller files and import each one.",
       "notAllowed": "You are not allowed to import this.",
       "punchesDone": "Clock-ins imported: {saved} saved, {skipped} already there, {failed} not saved.",
       "punchesDoneFixRow": "Clock-ins imported: {saved} saved, {skipped} already there, {failed} not saved. Check row {firstRow} of the file first.",
@@ -3522,7 +3553,8 @@
       "graceOut": "Grace on leaving (minutes)",
       "graceOutHint": "Leaving within this before the end is not early.",
       "incomplete": "Fill in the name in both languages, the type, and a start and end time.",
-      "saved": "Shift saved and published."
+      "saved": "Shift saved and published.",
+      "changed": "Shift changed. Days from the chosen date use the new times."
     },
     "rotaForm": {
       "title": "New rota",
@@ -3542,7 +3574,8 @@
       "startHint": "Day 1 of the rota.",
       "incomplete": "Fill in the name in both languages, the start date, and at least one day's shift.",
       "saved": "Rota saved and published.",
-      "someNotAssigned": "The rota was saved, but not everyone could be put on it. Check that nobody chosen is already on another rota from that date."
+      "someNotAssigned": "The rota was saved, but not everyone could be put on it. Check that nobody chosen is already on another rota from that date.",
+      "changed": "Rota changed. Days from the chosen date follow the new rota."
     },
     "leaveFrame": {
       "tabs": "Leave sections",
@@ -3582,7 +3615,7 @@
       "reviewNow": "Review now",
       "settings": "Leave settings",
       "settingsTitle": "Settings › Leave",
-      "settingsLead": "Leave types, policies and how leave is set up for the company."
+      "settingsLead": "One place for every leave type: its days, its rules and who approves it."
     },
     "correctionDecision": {
       "title": "Requests from the employee",
@@ -3718,7 +3751,7 @@
         "payroll": "Payroll",
         "allowances": "Allowances",
         "plans": "Pay plans",
-        "structures": "Salary structures",
+        "structures": "Salary grades",
         "items": "Pay items",
         "history": "History",
         "imports": "Imports"
@@ -3927,7 +3960,19 @@
       "extras": "Extra permissions beside their roles",
       "extrasLead": "Small permissions for one task, given beside the person's roles. The same rules still apply: nobody approves what they prepared, and amounts need the salary viewer role.",
       "unread": "The roles of {count} people could not be read just now, so they are left out of the counts. Reload the page in a minute.",
-      "whoHasOnPage": "Who has it on this page ({count})"
+      "whoHasOnPage": "Who has it on this page ({count})",
+      "searchPeople": "Search name or number",
+      "picked": "{count} chosen",
+      "pickSomeone": "Tick at least one person.",
+      "allEmployees": "All employees with a login ({count} on this page)",
+      "allEmployeesLead": "Every employee gets this role with their login, and loses it when they leave.",
+      "seeEmployees": "See them in People with access",
+      "searchHolders": "Search who has it",
+      "pages": "Pages",
+      "noHolders": "Nobody found.",
+      "seeAllWith": "See all in People with access",
+      "onlyRole": "Only people with: {role}",
+      "showEveryone": "Show everyone"
     },
     "queue": {
       "lead": "Everything waiting for your answer, wherever it waits.",
@@ -4175,6 +4220,308 @@
         "component": "Pay item",
         "plan": "Pay plan"
       }
+    },
+    "payItem": {
+      "add": "Add a pay item",
+      "what": "What it is",
+      "whatHint": "This decides how often it is paid and how income tax and Social Security treat it.",
+      "save": "Add the pay item",
+      "kinds": {
+        "jo_fixed_allowance": "Every month: taxed, counts for Social Security (housing, transport...)",
+        "jo_site_allowance": "Every month: taxed, outside Social Security (site allowance)",
+        "jo_variable_bonus": "One-off: bonus or incentive (taxed, outside Social Security)",
+        "jo_annual_grant": "One-off: annual grant, 13th salary or Eid bonus (taxed, outside Social Security)"
+      }
+    },
+    "definitionChange": {
+      "change": "Change",
+      "shiftTitle": "Change shift",
+      "rotaTitle": "Change rota",
+      "from": "Change applies from",
+      "fromHint": "Days before this date keep the old times, so attendance and payroll already worked out do not move.",
+      "save": "Save the change",
+      "breakStart": "Unpaid break from",
+      "breakEnd": "Unpaid break to",
+      "breakHint": "Leave both empty for no unpaid break.",
+      "eachDay": "Shift on each day",
+      "dayOff": "Day off",
+      "dayN": "Day {n}",
+      "weekday": {
+        "mon": "Monday",
+        "tue": "Tuesday",
+        "wed": "Wednesday",
+        "thu": "Thursday",
+        "fri": "Friday",
+        "sat": "Saturday",
+        "sun": "Sunday"
+      }
+    },
+    "toFix": {
+      "fix": "Fix",
+      "fixTitle": "Fix a missing punch",
+      "add": {
+        "clock_out": "Add the clock out",
+        "clock_in": "Add the clock in",
+        "break_end": "Add the end of the break"
+      },
+      "remove": "Take out this punch (it was a mistake)",
+      "time": "Time",
+      "timeHint": "A clock out earlier than the clock in counts as the next morning.",
+      "save": "Save the fix",
+      "openDay": "Open the whole day",
+      "parts": "To fix or marks",
+      "part": {
+        "fix": "To fix",
+        "marks": "Marks (late, early, overtime)"
+      },
+      "nothing": "Nothing to fix. Every day has its punches.",
+      "whatsWrong": "What is missing",
+      "requests": "Employees asking for a fix",
+      "noRequests": "No requests waiting.",
+      "allRequests": "All requests",
+      "unmatched": "Fingerprint punches with no employee",
+      "unmatchedLead": "These device numbers match nobody, so their punches count for no one yet.",
+      "setNumbers": "Match the numbers",
+      "marksLead": "Late arrivals, early departures, overtime and absences. Nothing to fix here: they are marks on the day, also in the reports.",
+      "problem": {
+        "missing_clock_out": "Clock in at {time} has no clock out",
+        "missing_clock_in": "Clock out at {time} has no clock in",
+        "missing_break_end": "Break started at {time} never ended",
+        "invalid_punch": "Punch at {time} makes no sense"
+      }
+    },
+    "salaryHistory": {
+      "title": "Salary history",
+      "none": "No salary yet.",
+      "unavailable": "The salary history could not be read just now.",
+      "raises": "Raises so far: {count}",
+      "starting": "Starting salary",
+      "changed": "Changed",
+      "approved": "Approved",
+      "noApproval": "No approval needed",
+      "waiting": "Waiting for approval",
+      "column": {
+        "from": "From",
+        "what": "What",
+        "amount": "Amount",
+        "change": "Difference",
+        "why": "Why",
+        "enteredBy": "Entered by",
+        "approvedBy": "Approved by"
+      }
+    },
+    "salaryPanel": {
+      "set": "Set salary",
+      "setTitle": "Set the salary",
+      "setNote": "After this the salary is not edited: a later change is a raise or change, approved and kept in the history.",
+      "raise": "Raise or change salary",
+      "raiseNote": "The new amount applies from this date after approval. The old amount stays in the history.",
+      "everyonePaid": "Everyone with a job has a salary."
+    },
+    "grade": {
+      "title": "Salary grades",
+      "lead": "Each grade is a salary range, lowest to highest, with steps if you use them. A salary set in a grade must fall inside its range.",
+      "none": "No salary grades yet. They are optional: a company paying simple salaries needs none.",
+      "add": "Add a grade",
+      "addStep": "Add a step",
+      "nameEn": "Name in English",
+      "nameAr": "Name in Arabic",
+      "minimum": "Lowest salary",
+      "maximum": "Highest salary",
+      "note": "From this date, a salary given in this grade must be between the two amounts.",
+      "save": "Save",
+      "stepNumber": "Step number",
+      "stepAmount": "Salary at this step",
+      "step": "Step {number}",
+      "inGrade": "Salary grade (optional)",
+      "noGrade": "No grade",
+      "column": {
+        "name": "Grade",
+        "minimum": "Lowest",
+        "maximum": "Highest",
+        "steps": "Steps"
+      },
+      "invalid": {
+        "name": "Write the grade's name.",
+        "range": "The highest salary must be at least the lowest.",
+        "step": "The step number must be a whole number from 1 to 99."
+      }
+    },
+    "salaryImport": {
+      "title": "Import salaries",
+      "lead": "Download the template, fill one row per salary, then check the file. You see which rows are fine before anything is saved. Imported salaries wait for approval like any other.",
+      "download": "Download the template",
+      "file": "Filled-in template (.xlsx or .csv)",
+      "check": "Check the file",
+      "checked": "{ok} rows are fine, {problems} have a problem.",
+      "rowProblem": "Row {row}:",
+      "importRows": "Import {count} rows",
+      "done": "Imported: {created} saved, {skipped} already there, {failed} not saved.",
+      "column": {
+        "row": "Row",
+        "employee": "Employee",
+        "employeeNumber": "Employee number",
+        "payItem": "Pay item",
+        "amount": "Amount",
+        "startsOn": "Starts on",
+        "nameEn": "Pay item (English)",
+        "nameAr": "Pay item (Arabic)"
+      },
+      "problem": {
+        "unknownPerson": "no employee has that number.",
+        "unknownItem": "no pay item has that name (see the Pay items sheet).",
+        "badAmount": "the amount is not a number.",
+        "badDate": "the date is not a date (write 2026-12-01)."
+      },
+      "refused": {
+        "unreadable": "That file could not be read. Save it as Excel (.xlsx) and try again.",
+        "noPlan": "Set up pay first (Allowances tab), then import.",
+        "notTemplate": "That file is not the Munaxa template: the Employee number column is missing.",
+        "tooMany": "That file has more than 500 rows. Split it and import each part.",
+        "nothing": "There is nothing left to import.",
+        "notAllowed": "You are not allowed to import salaries.",
+        "failed": "The import did not go through. Try again in a moment."
+      },
+      "sheet": "Salaries",
+      "templateTitle": "Munaxa Work: salaries to import",
+      "how": "One row per salary: employee number, pay item name (from the Pay items sheet), monthly amount, and the date it starts (2026-12-01).",
+      "example": "Example: EMP-2026-000001 | Basic salary | 1,200.000 | 2026-12-01",
+      "itemsSheet": "Pay items",
+      "itemsTitle": "The pay items the import accepts, by name"
+    },
+    "payGroup": {
+      "add": "Add a pay group",
+      "addNote": "Pay frequency is monthly. The currency and the company cannot change later, because pay months are opened on them.",
+      "change": "Change",
+      "changeNote": "Only the name changes. Pay frequency, currency and company stay as they are, because pay months and runs were opened on them.",
+      "save": "Save",
+      "none": "No pay groups yet. Add one to start paying people.",
+      "nameRequired": "Write the name in both languages.",
+      "column": {
+        "name": "Pay group",
+        "frequency": "Paid",
+        "currency": "Currency"
+      },
+      "frequency": {
+        "monthly": "Monthly",
+        "semi_monthly": "Twice a month",
+        "biweekly": "Every two weeks",
+        "weekly": "Weekly"
+      }
+    },
+    "leaveSettings": {
+      "addType": "Add a leave type",
+      "afterYears": "{days} after {years} years",
+      "noLimit": "No limit",
+      "perYear": {
+        "days": "{count} days a year",
+        "hours": "{count} hours a year"
+      },
+      "noRule": "No rule yet: requests can't be made for this type until it has one.",
+      "noRules": "No limits",
+      "notice": "{days} days notice",
+      "atOnce": {
+        "days": "most {count} days at once",
+        "hours": "most {count} hours at once"
+      },
+      "part": {
+        "name": "Name and kind",
+        "days": "Days a year",
+        "rules": "Rules",
+        "steps": "Who approves, in order"
+      },
+      "timeLimits": "Time limits for each step are set in Settings › Approval workflows.",
+      "fromNow": "Changes count for new requests from today. Requests already sent keep their old rules.",
+      "status": {
+        "inUse": "In use",
+        "noRule": "No rule",
+        "draft": "Draft",
+        "retired": "Deleted"
+      },
+      "column": {
+        "type": "Leave type",
+        "counted": "Counted in",
+        "days": "Days a year",
+        "approvers": "Who approves",
+        "rules": "Rules",
+        "status": "Status"
+      },
+      "foot": "Delete always asks \"Are you sure?\" first. Stand-ins are in Approval workflows.",
+      "setDaysTitle": "Set one person's leave days",
+      "setDaysLead": "Change a balance with a reason",
+      "open": "Open",
+      "yearTitle": "Leave year",
+      "yearStarts": "Starts on {day} {month} each year",
+      "yearNotSet": "Not set yet",
+      "unit": {
+        "days": "Days",
+        "hours": "Hours"
+      }
+    },
+    "claimCards": {
+      "inUse": "In use",
+      "receipt": "Receipt needed",
+      "noDocument": "No document",
+      "employeesChoose": "Employees can choose it",
+      "delete": "Delete this claim type",
+      "fromNow": "Changes count for new claims. Claims already sent keep their steps.",
+      "add": "Add a claim type",
+      "group": {
+        "expense": "Expenses",
+        "overtime": "Overtime",
+        "remote_work": "Work from home"
+      },
+      "foot": "Click any card to change it."
+    },
+    "documentsPage": {
+      "tab": {
+        "all": "All documents",
+        "expiring": "Expiring soon",
+        "check": "To check",
+        "history": "History"
+      },
+      "search": "Search by title, person or kind",
+      "anyKind": "Every kind",
+      "anyOwner": "Company and employees",
+      "company": "Company",
+      "employee": "Employee",
+      "statusLabel": "Status",
+      "anyStatus": "Every status",
+      "status": {
+        "check": "Waiting to be checked",
+        "rejected": "Check failed",
+        "expired": "Expired",
+        "soonFilter": "Expiring soon",
+        "inDays": "Expires in {days} days",
+        "valid": "Valid",
+        "none": "No expiry"
+      },
+      "column": {
+        "title": "Title",
+        "belongsTo": "Belongs to",
+        "kind": "Kind",
+        "expires": "Expires",
+        "status": "Status"
+      },
+      "empty": "No documents match.",
+      "within30": "Expiring in the next 30 days",
+      "soonest": "First: {title}, {owner}, {date}",
+      "review": "Review them",
+      "waiting": "Waiting to be checked",
+      "expired": "Already expired",
+      "companyDocuments": "Company documents",
+      "open": "Open",
+      "openFile": "Open the file",
+      "newVersion": "New version",
+      "newVersionLead": "A newer file for the same document, such as a renewed permit. The old file stays as an earlier version.",
+      "versionAdded": "New version added.",
+      "check": "Check",
+      "reason": "Reason",
+      "reasonHint": "Needed when you reject the file.",
+      "reasonNeeded": "Write why the file is rejected.",
+      "verified": "It is correct",
+      "rejected": "Reject",
+      "checked": "Check saved."
     }
   },
   "identity": {

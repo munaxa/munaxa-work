@@ -2,17 +2,17 @@ import type { ReactNode } from 'react';
 
 import { ClaimsPanel, loadClaims, TIME_CLAIMS, type ClaimsData } from '../leave/claims-panel';
 import type { JobPerson } from '../shell/choices';
-import type { SessionProfile } from '../shell/session-profile';
+import { holds, type SessionProfile } from '../shell/session-profile';
 
 import type { AttendanceRegister } from './api';
 import { CorrectionsView, loadCorrectionsList, type CorrectionsList } from './corrections-view';
 import { DaysView, loadDaysList, type DaysList } from './days-view';
 import { FingerprintDevices } from './fingerprint-devices';
-import { ExceptionsView, loadExceptionsList, type ExceptionsList } from './exceptions-view';
 import type { Language, Translate } from './locale';
 import { loadOverviewExtras, OverviewView, type OverviewExtras } from './overview-view';
 import { loadSetupList, type SetupList, type SetupRights } from './setup-data';
 import { ShiftsView } from './shifts-view';
+import { loadToFix, ToFixView, type ToFixList } from './to-fix-view';
 import { SummaryTiles, type Parameter } from './view-frame';
 import { RecalculationNotice, ViewTabs, type View } from './workspace';
 
@@ -25,7 +25,7 @@ import { RecalculationNotice, ViewTabs, type View } from './workspace';
 
 export type ViewData =
   | { readonly view: 'overview'; readonly extras: OverviewExtras }
-  | { readonly view: 'exceptions'; readonly list: ExceptionsList }
+  | { readonly view: 'exceptions'; readonly list: ToFixList }
   | { readonly view: 'days'; readonly list: DaysList }
   | { readonly view: 'corrections'; readonly list: CorrectionsList }
   | { readonly view: 'setup'; readonly list: SetupList }
@@ -52,9 +52,9 @@ export const loadView = async (
 ): Promise<ViewData> => {
   switch (view) {
     case 'overview':
-      return { view, extras: await loadOverviewExtras(date, parameter) };
+      return { view, extras: await loadOverviewExtras(date, today, parameter) };
     case 'exceptions':
-      return { view, list: await loadExceptionsList(parameter) };
+      return { view, list: await loadToFix(parameter, profile) };
     case 'days':
       return { view, list: await loadDaysList(parameter, today) };
     case 'corrections':
@@ -68,6 +68,28 @@ export const loadView = async (
       return { view: 'setup', list: loadSetupList(parameter) };
   }
 };
+
+/** Overtime and work from home: the claims, with the claim types in Settings. */
+const OvertimeView = ({
+  t,
+  language,
+  profile,
+  claims,
+}: {
+  readonly t: Translate;
+  readonly language: Language;
+  readonly profile: SessionProfile | undefined;
+  readonly claims: Parameters<typeof ClaimsPanel>[0]['data'];
+}): ReactNode => (
+  <ClaimsPanel
+    {...{ t, language, profile }}
+    back={`/attendance?view=overtime&lang=${language}`}
+    kinds={TIME_CLAIMS}
+    data={claims}
+    show="work"
+    typesHref={`/payroll/expenses?view=types&lang=${language}`}
+  />
+);
 
 const OneView = ({
   t,
@@ -96,7 +118,13 @@ const OneView = ({
         <OverviewView {...{ t, language, register, jobs, date, today }} extras={data.extras} />
       );
     case 'exceptions':
-      return <ExceptionsView t={t} language={language} jobs={jobs} list={data.list} />;
+      return (
+        <ToFixView
+          {...{ t, language, jobs }}
+          list={data.list}
+          canFix={holds(profile, 'attendance.correct.direct')}
+        />
+      );
     case 'days':
       return <DaysView t={t} language={language} jobs={jobs} list={data.list} />;
     case 'corrections':
@@ -108,16 +136,7 @@ const OneView = ({
         />
       );
     case 'overtime':
-      return (
-        <ClaimsPanel
-          {...{ t, language, profile }}
-          back={`/attendance?view=overtime&lang=${language}`}
-          kinds={TIME_CLAIMS}
-          data={data.claims}
-          show="work"
-          typesHref={`/payroll/expenses?view=types&lang=${language}`}
-        />
-      );
+      return <OvertimeView {...{ t, language, profile }} claims={data.claims} />;
     case 'devices':
       return <FingerprintDevices t={t} language={language} profile={profile} />;
     default:
@@ -148,7 +167,11 @@ export const AttendanceBody = ({
   readonly profile: SessionProfile | undefined;
 }): ReactNode => (
   <>
-    <ViewTabs t={t} language={language} current={data.view} />
+    {data.view === 'devices' ? (
+      <h2 className="font-display text-2xl font-bold">{t('admin.attendanceView.view.devices')}</h2>
+    ) : (
+      <ViewTabs t={t} language={language} current={data.view} />
+    )}
     <RecalculationNotice t={t} awaiting={register.dashboard?.awaitingRecalculation} action={null} />
     {data.view === 'overview' || data.view === 'setup' || data.view === 'devices' ? null : (
       <SummaryTiles t={t} language={language} dashboard={register.dashboard} today={today} />

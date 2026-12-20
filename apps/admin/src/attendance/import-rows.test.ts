@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { writeXlsx } from '../reports/xlsx';
 
 import { codeOf } from './definition-codes';
-import { punchRowsOf, rotaRowsOf } from './import-rows';
+import { gridRotaRowsOf, punchRowsOf, rotaRowsOf } from './import-rows';
 import { templateOf } from './import-template';
 import { excelDate, excelTime, readSheet } from './sheet-read';
 
@@ -53,6 +53,37 @@ describe('attendance imports', () => {
       { row: 3, employmentId: 'job-1', onDate: '2026-12-14', kind: 'rest' },
     ]);
     expect(parsed?.problems).toEqual([{ row: 4, problem: 'unknownShift' }]);
+  });
+
+  it('reads the month grid HR keeps: code, month, year, then Day, Night or Off per day', () => {
+    const days = Array.from({ length: 31 }, (_, index) => String(index + 1)).join(',');
+    const sheet = readSheet(
+      Buffer.from(
+        `code,month,year,${days}\n` +
+          `EMP-2026-000001,Nov,2026,Day,Night,Off${',Day'.repeat(28)}\n` +
+          `EMP-2026-000001,12,2026,Evening\n`,
+      ),
+    );
+    const shifts = new Map([
+      ['day', 'shift-day'],
+      ['night', 'shift-night'],
+    ]);
+    expect(rotaRowsOf(sheet ?? [], people, shifts)).toBeUndefined();
+    const parsed = gridRotaRowsOf(sheet ?? [], people, shifts);
+    // November has 30 days: the 31st column is skipped, not refused.
+    expect(parsed?.rows).toHaveLength(30);
+    expect(parsed?.rows.slice(0, 3)).toEqual([
+      { row: 2, employmentId: 'job-1', onDate: '2026-11-01', kind: 'shift', shiftId: 'shift-day' },
+      {
+        row: 2,
+        employmentId: 'job-1',
+        onDate: '2026-11-02',
+        kind: 'shift',
+        shiftId: 'shift-night',
+      },
+      { row: 2, employmentId: 'job-1', onDate: '2026-11-03', kind: 'rest' },
+    ]);
+    expect(parsed?.problems).toEqual([{ row: 3, problem: 'unknownShift' }]);
   });
 
   it('refuses a sheet that is not the template', () => {
