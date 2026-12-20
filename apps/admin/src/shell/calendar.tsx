@@ -34,8 +34,8 @@ export { shownDate } from './calendar-parts';
  * behind them stay as they were. The week starts on Sunday, as in Jordan. Month and day names
  * follow the page's language, read from the nearest `lang` attribute; digits stay Latin.
  *
- * The same component is kept in munaxa-platform (`ui/calendar`) for every product; this copy is
- * that file, so each website shows the same calendar.
+ * The same two files (calendar.tsx, calendar-parts.tsx) are copied into every Munaxa website (Work
+ * admin, /me, /team, Docs, School, Control), so each shows the same calendar. Change them together.
  */
 
 interface PickerProps {
@@ -312,3 +312,62 @@ export const DateRangeField = ({
     </span>
   );
 };
+
+/** One date the page holds itself (no form field): tap the day, then OK. */
+export const DateValue = ({
+  value,
+  onChange,
+  required = false,
+  min,
+  max,
+  id,
+  label,
+}: {
+  readonly value: string;
+  readonly onChange: (value: string) => void;
+  readonly required?: boolean | undefined;
+  readonly min?: string | undefined;
+  readonly max?: string | undefined;
+  readonly id?: string | undefined;
+  readonly label?: string | undefined;
+}): ReactNode => (
+  <Picker
+    range={false}
+    committed={{ start: valid(value), end: undefined }}
+    min={min}
+    max={max}
+    required={required}
+    id={id}
+    triggerLabel={label}
+    onCommit={(choice) => onChange(choice.start ?? '')}
+  />
+);
+
+/** A period the page holds itself (no form fields): first day, last day, then OK. */
+export const DateRangeValue = ({
+  from,
+  to,
+  onChange,
+  required = false,
+  min,
+  max,
+  label,
+}: {
+  readonly from: string;
+  readonly to: string;
+  readonly onChange: (from: string, to: string) => void;
+  readonly required?: boolean | undefined;
+  readonly min?: string | undefined;
+  readonly max?: string | undefined;
+  readonly label?: string | undefined;
+}): ReactNode => (
+  <Picker
+    range
+    committed={{ start: valid(from), end: valid(to) ?? valid(from) }}
+    min={min}
+    max={max}
+    required={required}
+    triggerLabel={label}
+    onCommit={(choice) => onChange(choice.start ?? '', choice.end ?? choice.start ?? '')}
+  />
+);
