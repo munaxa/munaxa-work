@@ -2,11 +2,15 @@
 --
 -- Munaxa's terms keep a cancelled customer's data export-only for 90 days, then delete it. Munaxa
 -- Control keeps the clock; when the date passes it hands the deletion to this deployment, and the
--- cloud setup worker carries it out with the two functions below, as the runtime role `work_app`.
+-- deletion task (`apps/api/dist/cloud-deletion.js`, one copy, never the API) carries it out with
+-- the two functions below, as the owner role. The runtime role `work_app` may run neither
+-- (security review 20 Dec, M-2 and L-1): a fault in the internet-facing API cannot delete a company.
 --
 --   * `app_close_tenant(tenant, actor)` records the closure in `tenant_closure` and removes the
 --     tenant's organisation binding, so no token resolves to the company any more (ADR-0080).
---     Nothing else is touched. A second call answers the first closure's time.
+--     Nothing else is touched. A second call answers the first closure's time. Only a company
+--     Control's New customer made (its binding written by `app_set_up_cloud_tenant`, `cloud-setup:`)
+--     is ever closed (review L-2): one an operator bound by hand is refused, `not_a_cloud_tenant`.
 --   * `app_purge_tenant(tenant)` deletes every row the tenant has, in every table, at least one
 --     hour after it was closed (so a closure is always visible, and never instant, before a purge),
 --     then the memberships, then each workforce user who belongs to no other company. The
@@ -116,6 +120,13 @@ begin
     raise exception using errcode = 'P0001', message = 'invalid';
   end if;
   perform set_config('app.tenant_id', p_tenant::text, true);
+
+  if not exists (select 1 from public.tenant_closure c where c.tenant_id = p_tenant)
+     and not exists (select 1 from public.tenant_platform_binding b
+                      where b.tenant_id = p_tenant and b.created_by like 'cloud-setup:%') then
+    perform set_config('app.tenant_id', coalesce(v_previous, ''), true);
+    raise exception using errcode = 'P0001', message = 'not_a_cloud_tenant';
+  end if;
 
   insert into public.tenant_closure (tenant_id, created_by, updated_by)
   values (p_tenant, p_actor, p_actor)
@@ -290,5 +301,17 @@ begin
     execute 'set local role work_membership_resolver';
     execute format('grant execute on function app_memberships_elsewhere(uuid, uuid) to %I', v_migrator);
     execute 'reset role';
+  end if;
+end $$;
+
+-- The deletion task's alone (review M-2, L-1): closed to everyone, and to the runtime role, whose
+-- standing grant (deploy/aws/runtime-grants.sql) revokes them again after granting all functions.
+-- Their owner, the role the deletion task runs as, keeps them.
+revoke execute on function app_close_tenant(uuid, varchar) from public;
+revoke execute on function app_purge_tenant(uuid) from public;
+do $$ begin
+  if exists (select 1 from pg_roles where rolname = 'work_app') then
+    execute 'revoke execute on function app_close_tenant(uuid, varchar) from work_app';
+    execute 'revoke execute on function app_purge_tenant(uuid) from work_app';
   end if;
 end $$;

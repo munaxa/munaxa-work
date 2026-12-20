@@ -18,11 +18,16 @@ const CONTROL = 'https://control.munaxa.test';
 const ISSUER = 'https://id.munaxa.test';
 const ORGANISATION = '0192cccc-0000-7000-8000-000000000003';
 const TENANT = '0192bbbb-0000-7000-8000-000000000002';
-const REQUEST: DeletionRequest = { id: '0192aaaa-0000-7000-8000-000000000001', tenantId: TENANT };
+const REQUEST: DeletionRequest = {
+  id: '0192aaaa-0000-7000-8000-000000000001',
+  tenantId: TENANT,
+  approval: 'head.body.signature',
+};
+const GONE = { outcome: 'done', organisation: 'gone' };
 
 const environment = (overrides: Partial<Environment> = {}): Environment =>
   ({
-    WORK_CLOUD_SETUP: 'enabled',
+    WORK_CLOUD_DELETION: 'enabled',
     LICENSING_MODE: 'CONTROL_PLANE',
     CONTROL_PLANE_URL: CONTROL,
     CONTROL_PLANE_TOKEN: 'mxc_control_token_for_tests',
@@ -37,7 +42,7 @@ const environment = (overrides: Partial<Environment> = {}): Environment =>
 const fakeDatabase = (
   purge: { outcome: string; rows_purged: string } | Error,
   purgedAt: Date | null = null,
-  binding: { platform_issuer: string; platform_tenant_id: string } | null = null,
+  binding: { platform_issuer: string; platform_tenant_id: string; created_by: string } | null = null,
 ) => {
   const queries: { text: string; values: unknown[] }[] = [];
   const reads: unknown[][] = [];
@@ -117,7 +122,7 @@ describe('deleting a cancelled customer from Work', () => {
     ]);
     expect(files.prefixes).toEqual([`tenants/${TENANT}/`, `tenants/${TENANT}/`]);
     expect(control.reports).toEqual([
-      { url: `${CONTROL}/api/v1/products/work/deletions/${REQUEST.id}`, body: { outcome: 'done' } },
+      { url: `${CONTROL}/api/v1/products/work/deletions/${REQUEST.id}`, body: GONE },
     ]);
   });
 
@@ -138,7 +143,7 @@ describe('deleting a cancelled customer from Work', () => {
     const db = fakeDatabase({ outcome: 'purged', rows_purged: '0' }, new Date());
     const files = fakeEraser();
     const worker = new CloudDeletionWorker(environment(), db.pool, undefined, files.erase);
-    expect(await worker.carryOut(REQUEST)).toEqual({ outcome: 'done' });
+    expect(await worker.carryOut(REQUEST)).toEqual(GONE);
     expect(db.queries).toHaveLength(1);
     expect(files.prefixes).toEqual([`tenants/${TENANT}/`]);
   });
@@ -148,6 +153,15 @@ describe('deleting a cancelled customer from Work', () => {
     const worker = new CloudDeletionWorker(environment(), db.pool, undefined, fakeEraser().erase);
     expect(await worker.carryOut(REQUEST)).toEqual({ outcome: 'failed', reason: 'PURGE_BLOCKED' });
     expect(await worker.carryOut(REQUEST)).toBe('later');
+  });
+
+  it("reports the database's refusal of a company cloud setup did not make, once", async () => {
+    const db = fakeDatabase(Object.assign(new Error('not_a_cloud_tenant'), { code: 'P0001' }));
+    const worker = new CloudDeletionWorker(environment(), db.pool, undefined, fakeEraser().erase);
+    expect(await worker.carryOut(REQUEST)).toEqual({
+      outcome: 'failed',
+      reason: 'NOT_A_CLOUD_TENANT',
+    });
   });
 
   it('tries a passing failure again, and reports it once after many passes', async () => {
@@ -162,11 +176,11 @@ describe('deleting a cancelled customer from Work', () => {
     ]);
   });
 
-  it('does nothing when cloud setup is off', async () => {
+  it('does nothing outside the deletion task (the API never deletes)', async () => {
     const db = fakeDatabase({ outcome: 'purged', rows_purged: '1' });
     const control = fakeControl([REQUEST]);
     const worker = new CloudDeletionWorker(
-      environment({ WORK_CLOUD_SETUP: 'disabled' }),
+      environment({ WORK_CLOUD_DELETION: 'disabled' }),
       db.pool,
       control.impl,
     );
@@ -175,7 +189,11 @@ describe('deleting a cancelled customer from Work', () => {
   });
 
   describe("the company's sign-in organisation", () => {
-    const bound = { platform_issuer: ISSUER, platform_tenant_id: ORGANISATION };
+    const bound = {
+      platform_issuer: ISSUER,
+      platform_tenant_id: ORGANISATION,
+      created_by: 'cloud-setup:0192dddd',
+    };
 
     it('asks Identity to remove it, by id and with the client that made it, before closing', async () => {
       const db = fakeDatabase({ outcome: 'purged', rows_purged: '3' }, null, bound);
@@ -187,12 +205,12 @@ describe('deleting a cancelled customer from Work', () => {
         fakeEraser().erase,
       );
 
-      expect(await worker.carryOut(REQUEST)).toEqual({ outcome: 'done' });
+      expect(await worker.carryOut(REQUEST)).toEqual({ outcome: 'done', organisation: 'erased' });
       expect(db.reads).toEqual([[TENANT]]);
       expect(control.closes).toEqual([
         {
           url: `${ISSUER}/api/auth/oidc/organisations/close`,
-          body: { organisationId: ORGANISATION, deletion: REQUEST.id },
+          body: { organisationId: ORGANISATION, deletion: REQUEST.id, approval: REQUEST.approval },
           authorization: `Basic ${Buffer.from('work-cloud:work-cloud-secret').toString('base64')}`,
         },
       ]);
@@ -230,7 +248,56 @@ describe('deleting a cancelled customer from Work', () => {
         control.impl,
         fakeEraser().erase,
       );
-      expect(await worker.carryOut(REQUEST)).toEqual({ outcome: 'done' });
+      expect(await worker.carryOut(REQUEST)).toEqual({ outcome: 'done', organisation: 'not-ours' });
+    });
+
+    it('never deletes a company an operator bound by hand (review L-2)', async () => {
+      const db = fakeDatabase({ outcome: 'purged', rows_purged: '3' }, null, {
+        ...bound,
+        created_by: 'bootstrap-tenant',
+      });
+      const control = fakeControl([]);
+      const worker = new CloudDeletionWorker(
+        environment(),
+        db.pool,
+        control.impl,
+        fakeEraser().erase,
+      );
+      expect(await worker.carryOut(REQUEST)).toEqual({
+        outcome: 'failed',
+        reason: 'NOT_A_CLOUD_TENANT',
+      });
+      expect(control.closes).toEqual([]);
+      expect(db.queries).toEqual([]);
+    });
+
+    it("asks nothing of Identity without Control's signed deletion, and says so", async () => {
+      const db = fakeDatabase({ outcome: 'purged', rows_purged: '3' }, null, bound);
+      const control = fakeControl([]);
+      const worker = new CloudDeletionWorker(
+        environment(),
+        db.pool,
+        control.impl,
+        fakeEraser().erase,
+      );
+      expect(await worker.carryOut({ id: REQUEST.id, tenantId: TENANT })).toEqual({
+        outcome: 'done',
+        organisation: 'none',
+      });
+      expect(control.closes).toEqual([]);
+    });
+
+    it('tries a refused approval again, with the next one Control signs', async () => {
+      const db = fakeDatabase({ outcome: 'purged', rows_purged: '3' }, null, bound);
+      const control = fakeControl([], { status: 403, body: { error: 'approval_refused' } });
+      const worker = new CloudDeletionWorker(
+        environment(),
+        db.pool,
+        control.impl,
+        fakeEraser().erase,
+      );
+      expect(await worker.carryOut(REQUEST)).toBe('later');
+      expect(db.queries).toEqual([]);
     });
 
     it('reports a refusal once and deletes nothing', async () => {
@@ -265,7 +332,7 @@ describe('deleting a cancelled customer from Work', () => {
         control.impl,
         fakeEraser().erase,
       );
-      expect(await worker.carryOut(REQUEST)).toEqual({ outcome: 'done' });
+      expect(await worker.carryOut(REQUEST)).toEqual({ outcome: 'done', organisation: 'not-ours' });
       expect(control.closes).toEqual([]);
     });
   });
@@ -273,6 +340,7 @@ describe('deleting a cancelled customer from Work', () => {
   it('takes only ids and tenant ids that are UUIDs', () => {
     expect(isDeletionRequest(REQUEST)).toBe(true);
     expect(isDeletionRequest({ id: REQUEST.id, tenantId: 'acme' })).toBe(false);
+    expect(isDeletionRequest({ ...REQUEST, approval: 42 })).toBe(false);
     expect(isDeletionRequest(null)).toBe(false);
   });
 });

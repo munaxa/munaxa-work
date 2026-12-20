@@ -5,8 +5,9 @@ import { Client } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 /**
- * Deleting a cancelled cloud customer's Work data (20 Dec 2026), called exactly as the deployment
- * calls it: as the runtime role `work_app`, with the deployed grant file applied verbatim.
+ * Deleting a cancelled cloud customer's Work data (20 Dec 2026), called as the deletion task calls
+ * it: as the owner role, with the deployed runtime grant file applied verbatim, so that the runtime
+ * role `work_app` is proved unable to close or purge anything (security review 20 Dec, M-2, L-1).
  *
  * It proves that `app_close_tenant` makes the company unreachable at once, that `app_purge_tenant`
  * refuses until an hour after the closure, then deletes every row of that tenant (records the
@@ -143,7 +144,7 @@ describeWithDatabase('deleting a cancelled customer (app_close_tenant, app_purge
 
   const purge = async (tenant: string) =>
     (
-      await runtime.query<{ outcome: string; rows_purged: string }>(
+      await admin.query<{ outcome: string; rows_purged: string }>(
         'select outcome, rows_purged::text from app_purge_tenant($1)',
         [tenant],
       )
@@ -197,6 +198,31 @@ describeWithDatabase('deleting a cancelled customer (app_close_tenant, app_purge
     await expect(
       runtime.query('select app_memberships_elsewhere($1, $2)', [kept, kept]),
     ).rejects.toThrow(/permission denied/);
+    // Closing and purging belong to the deletion task, never to the internet-facing runtime.
+    await expect(
+      runtime.query('select * from app_close_tenant($1, $2)', [kept, ACTOR]),
+    ).rejects.toThrow(/permission denied/);
+    await expect(runtime.query('select * from app_purge_tenant($1)', [kept])).rejects.toThrow(
+      /permission denied/,
+    );
+  });
+
+  it('never closes a company an operator bound by hand, only one cloud setup made', async () => {
+    const handMade = (await admin.query<{ id: string }>('select app_uuid_v7()::text as id')).rows[0]
+      ?.id as string;
+    await admin.query('begin');
+    await admin.query("select set_config('app.tenant_id', $1, true)", [handMade]);
+    await admin.query(
+      `insert into tenant_platform_binding (id, tenant_id, platform_issuer, platform_tenant_id,
+                                            created_at, created_by, updated_at, updated_by, version)
+       values (app_uuid_v7(), $1, $2, $3, now(), 'bootstrap-tenant', now(), 'bootstrap-tenant', 1)`,
+      [handMade, ISSUER, org('hand-made')],
+    );
+    await admin.query('commit');
+    await expect(
+      admin.query('select * from app_close_tenant($1, $2)', [handMade, ACTOR]),
+    ).rejects.toThrow(/not_a_cloud_tenant/);
+    expect(await count(handMade, 'tenant_platform_binding')).toBe(1);
   });
 
   it('refuses to purge a tenant that was not closed', async () => {
@@ -214,7 +240,7 @@ describeWithDatabase('deleting a cancelled customer (app_close_tenant, app_purge
         ])
       ).rowCount,
     ).toBe(1);
-    const closed = await runtime.query<{ closed_at: Date; purged_at: Date | null }>(
+    const closed = await admin.query<{ closed_at: Date; purged_at: Date | null }>(
       'select closed_at, purged_at from app_close_tenant($1, $2)',
       [gone, ACTOR],
     );
@@ -230,7 +256,7 @@ describeWithDatabase('deleting a cancelled customer (app_close_tenant, app_purge
     ).toBe(0);
     expect(await count(gone, 'person')).toBe(1);
     await expect(
-      runtime.query('select * from app_close_tenant($1, $2)', [gone, 'operator:someone']),
+      admin.query('select * from app_close_tenant($1, $2)', [gone, 'operator:someone']),
     ).rejects.toThrow(/invalid/);
   });
 

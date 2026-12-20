@@ -39,7 +39,13 @@ import { CLOUD_SETUP_FETCH } from './cloud-setup.worker.js';
  *   4. erases its documents once more (anything uploaded while it was closing) and tells Control.
  *
  * Every step is safe to repeat. A passing failure is tried again on every pass and reported to
- * Control once it keeps failing; a refusal is reported once. Off unless WORK_CLOUD_SETUP=enabled.
+ * Control once it keeps failing; a refusal is reported once.
+ *
+ * Only in the deletion task (`dist/cloud-deletion.js`, WORK_CLOUD_DELETION=enabled), one copy, as
+ * the owner role: the API runs none of this and may not call the two functions (security review
+ * 20 Dec, M-2, L-1, I-2). Only a company Control's New customer made is deleted (its binding written
+ * by cloud setup, L-2); Identity removes the organisation only with Control's signed deletion
+ * (M-1), and Control is told what Identity did (L-4).
  */
 
 /** Injected in tests: erases every stored object (every version) under a prefix. */
@@ -49,9 +55,14 @@ export type PrefixEraser = (prefix: string) => Promise<number>;
 export interface DeletionRequest {
   readonly id: string;
   readonly tenantId: string;
+  /** Control's signed deletion, for Identity; absent for a customer Control did not set up. */
+  readonly approval?: string | undefined;
 }
+/** What Identity did with the company's sign-in organisation, as Control records it. */
+export type OrganisationResult = 'erased' | 'closed' | 'left' | 'gone' | 'none' | 'not-ours';
 export type DeletionReport =
-  { readonly outcome: 'done' } | { readonly outcome: 'failed'; readonly reason: string };
+  | { readonly outcome: 'done'; readonly organisation?: OrganisationResult }
+  | { readonly outcome: 'failed'; readonly reason: string };
 
 /** A passing failure is reported to Control after this many passes, once. */
 export const DELETION_ATTEMPTS = 10;
@@ -66,9 +77,19 @@ export const isDeletionRequest = (value: unknown): value is DeletionRequest => {
     typeof v?.id === 'string' &&
     UUID.test(v.id) &&
     typeof v.tenantId === 'string' &&
-    UUID.test(v.tenantId)
+    UUID.test(v.tenantId) &&
+    (v.approval === undefined || (typeof v.approval === 'string' && v.approval.length <= 4_096))
   );
 };
+
+const identityResult = (value: unknown): OrganisationResult =>
+  value === 'erased' || value === 'closed' || value === 'left' || value === 'gone' ? value : 'gone';
+
+interface Binding {
+  readonly platform_issuer: string;
+  readonly platform_tenant_id: string;
+  readonly created_by: string;
+}
 
 /** The versions and delete markers of one listing page that are under the prefix. */
 const identifiersOf = (
@@ -137,6 +158,7 @@ const eraserOf = (environment: Environment): PrefixEraser | null => {
 };
 
 type Outcome = DeletionReport | 'later';
+type SignIn = Outcome | { readonly organisation: OrganisationResult };
 
 @Injectable()
 export class CloudDeletionWorker implements OnModuleInit, OnModuleDestroy {
@@ -154,6 +176,8 @@ export class CloudDeletionWorker implements OnModuleInit, OnModuleDestroy {
   private readonly fetch: typeof fetch;
   private readonly tries = new Map<string, number>();
   private readonly reported = new Set<string>();
+  /** What Identity answered, kept across the hour between closing and purging. */
+  private readonly organisations = new Map<string, OrganisationResult>();
 
   public constructor(
     @Inject(ENVIRONMENT) environment: Environment,
@@ -163,7 +187,8 @@ export class CloudDeletionWorker implements OnModuleInit, OnModuleDestroy {
   ) {
     this.fetch = fetchImpl ?? globalThis.fetch;
     this.enabled =
-      environment.WORK_CLOUD_SETUP === 'enabled' && environment.LICENSING_MODE === 'CONTROL_PLANE';
+      environment.WORK_CLOUD_DELETION === 'enabled' &&
+      environment.LICENSING_MODE === 'CONTROL_PLANE';
     this.control = {
       url: (environment.CONTROL_PLANE_URL ?? '').replace(/\/+$/, ''),
       token: environment.CONTROL_PLANE_TOKEN ?? '',
@@ -206,17 +231,19 @@ export class CloudDeletionWorker implements OnModuleInit, OnModuleDestroy {
     try {
       // Before the binding goes: it is the only record of which organisation is the company's.
       const signIn = await this.closeOrganisation(request);
-      if (signIn !== 'closed') return signIn;
+      if (signIn === 'later' || 'outcome' in signIn) return signIn;
+      this.organisations.set(request.id, signIn.organisation);
       const purged = await this.purge(request);
       if (purged !== 'purged') return purged;
       // Anything stored while the company was closing goes too.
       await this.eraseDocuments(request.tenantId);
+      const organisation = this.organisations.get(request.id) ?? signIn.organisation;
       this.forget(request.id);
-      return { outcome: 'done' };
+      return { outcome: 'done', organisation };
     } catch (error) {
-      if ((error as { message?: string }).message === 'purge_blocked') {
-        return this.refuse(request.id, 'PURGE_BLOCKED');
-      }
+      const message = (error as { message?: string }).message;
+      if (message === 'purge_blocked') return this.refuse(request.id, 'PURGE_BLOCKED');
+      if (message === 'not_a_cloud_tenant') return this.refuse(request.id, 'NOT_A_CLOUD_TENANT');
       this.logger.warn(`Work data deletion step failed: ${(error as Error).name}`);
       return this.again(request.id, 'DELETION_UNAVAILABLE');
     }
@@ -243,15 +270,35 @@ export class CloudDeletionWorker implements OnModuleInit, OnModuleDestroy {
   }
 
   /**
-   * Identity's part. `closed` once the organisation is removed, or there is none (a repeat: the
-   * binding goes only after Identity answered), or it is bound to another issuer or served by
-   * another client: then it is not Work's to remove, and the company's data still goes.
+   * Identity's part: what it did once the organisation is removed or let go of, or `gone` when
+   * there is no binding (a repeat: the binding goes only after Identity answered), or `not-ours`
+   * when it is bound to another issuer or served by another client: the company's data still goes.
+   * A company cloud setup did not make is refused here, before anything changes (review L-2).
    */
-  private async closeOrganisation(request: DeletionRequest): Promise<Outcome | 'closed'> {
+  private async closeOrganisation(request: DeletionRequest): Promise<SignIn> {
     const binding = await this.bindingOf(request.tenantId);
-    if (binding === undefined || binding.platform_issuer !== this.identity.issuer) return 'closed';
+    if (binding === undefined) {
+      return { organisation: this.organisations.get(request.id) ?? 'gone' };
+    }
+    if (!binding.created_by.startsWith('cloud-setup:')) {
+      return this.refuse(request.id, 'NOT_A_CLOUD_TENANT');
+    }
+    if (binding.platform_issuer !== this.identity.issuer) return { organisation: 'not-ours' };
+    if (request.approval === undefined) {
+      this.logger.warn(`Work company ${request.tenantId}: no signed deletion, organisation left`);
+      return { organisation: 'none' };
+    }
+    return this.askIdentity(request, binding, request.approval);
+  }
+
+  private async askIdentity(
+    request: DeletionRequest,
+    binding: Binding,
+    approval: string,
+  ): Promise<SignIn> {
     let status: number;
     let error: string | undefined;
+    let result: unknown;
     try {
       const response = await this.fetch(`${this.identity.url}/api/auth/oidc/organisations/close`, {
         method: 'POST',
@@ -260,39 +307,50 @@ export class CloudDeletionWorker implements OnModuleInit, OnModuleDestroy {
           'content-type': 'application/json',
           accept: 'application/json',
         },
-        body: JSON.stringify({ organisationId: binding.platform_tenant_id, deletion: request.id }),
+        body: JSON.stringify({
+          organisationId: binding.platform_tenant_id,
+          deletion: request.id,
+          approval,
+        }),
         // A redirect would carry the client secret somewhere this deployment was not told about.
         redirect: 'error',
         signal: AbortSignal.timeout(TIMEOUT_MS),
       });
       status = response.status;
-      const body = (await response.json().catch(() => ({}))) as { error?: unknown };
+      const body = (await response.json().catch(() => ({}))) as {
+        error?: unknown;
+        result?: unknown;
+      };
       error = typeof body.error === 'string' ? body.error : undefined;
+      result = body.result;
     } catch (failure) {
       this.logger.warn(`Identity unreachable for a Work deletion: ${(failure as Error).name}`);
       return this.again(request.id, 'IDENTITY_UNAVAILABLE');
     }
-    if (status === 200) return 'closed';
+    if (status === 200) return { organisation: identityResult(result) };
     if (status === 403 && error === 'organisation_not_served') {
       this.logger.warn(
         `Work company ${request.tenantId}: its organisation is not Work's to remove`,
       );
-      return 'closed';
+      return { organisation: 'not-ours' };
+    }
+    // An approval refused (one that ran out between passes) is fetched afresh on the next pass.
+    if (status === 403 && error === 'approval_refused') {
+      return this.again(request.id, 'IDENTITY_APPROVAL_REFUSED');
     }
     if (status === 400 || status === 403) return this.refuse(request.id, 'IDENTITY_REFUSED');
     return this.again(request.id, 'IDENTITY_UNAVAILABLE');
   }
 
   /** The company's own binding, read in its own context (row-level security). */
-  private async bindingOf(
-    tenant: string,
-  ): Promise<{ platform_issuer: string; platform_tenant_id: string } | undefined> {
+  private async bindingOf(tenant: string): Promise<Binding | undefined> {
     const client = await this.pool.connect();
     try {
       await client.query('begin');
       await client.query("select set_config('app.tenant_id', $1, true)", [tenant]);
-      const { rows } = await client.query<{ platform_issuer: string; platform_tenant_id: string }>(
-        'select platform_issuer, platform_tenant_id from tenant_platform_binding where tenant_id = $1::uuid',
+      const { rows } = await client.query<Binding>(
+        `select platform_issuer, platform_tenant_id, created_by
+           from tenant_platform_binding where tenant_id = $1::uuid`,
         [tenant],
       );
       await client.query('commit');
@@ -329,6 +387,7 @@ export class CloudDeletionWorker implements OnModuleInit, OnModuleDestroy {
   private forget(id: string): void {
     this.tries.delete(id);
     this.reported.delete(id);
+    this.organisations.delete(id);
   }
 
   private async pending(): Promise<DeletionRequest[]> {
