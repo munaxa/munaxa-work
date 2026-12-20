@@ -4443,6 +4443,21 @@
         "days": "Days",
         "hours": "Hours"
       }
+    },
+    "claimCards": {
+      "inUse": "In use",
+      "receipt": "Receipt needed",
+      "noDocument": "No document",
+      "employeesChoose": "Employees can choose it",
+      "delete": "Delete this claim type",
+      "fromNow": "Changes count for new claims. Claims already sent keep their steps.",
+      "add": "Add a claim type",
+      "group": {
+        "expense": "Expenses",
+        "overtime": "Overtime",
+        "remote_work": "Work from home"
+      },
+      "foot": "Click any card to change it."
     }
   },
   "identity": {

@@ -3,6 +3,31 @@
 import { useId, useRef, type ReactNode } from 'react';
 import { Button } from '@munaxa/ui';
 
+const Opener = ({
+  plain,
+  label,
+  size,
+  variant,
+  className,
+  onOpen,
+}: {
+  readonly plain: boolean;
+  readonly label: ReactNode;
+  readonly size: 'sm' | 'md';
+  readonly variant: 'default' | 'outline' | 'destructive' | 'ghost' | 'secondary';
+  readonly className?: string;
+  readonly onOpen: () => void;
+}): ReactNode =>
+  plain ? (
+    <button type="button" className={className} onClick={onOpen}>
+      {label}
+    </button>
+  ) : (
+    <Button type="button" size={size} variant={variant} className={className} onClick={onOpen}>
+      {label}
+    </Button>
+  );
+
 /**
  * A button that opens a panel sliding in from the side of the page (owner test 20 Dec 2026: edit
  * and decide "in a side box", not in a squeezed pop-up inside a table cell).
@@ -11,16 +36,9 @@ import { Button } from '@munaxa/ui';
  * nothing sent. Its content is rendered by the server and passed in, so a server-action form works
  * inside it unchanged. Any element inside marked `data-panel-close` (a Cancel button) closes it too.
  */
-export const SidePanel = ({
-  label,
-  title,
-  children,
-  variant = 'outline',
-  size = 'sm',
-  className,
-  closeLabel = 'Close',
-  wide = false,
-}: {
+interface SidePanelProps {
+  /** The opener is a plain button styled only by `className` (a whole card, 20 Dec 2026). */
+  readonly plain?: boolean;
   /** The button on the page. */
   readonly label: ReactNode;
   /** The panel's heading. */
@@ -32,21 +50,29 @@ export const SidePanel = ({
   readonly closeLabel?: string;
   /** A wider panel, for forms with tables inside. */
   readonly wide?: boolean;
-}): ReactNode => {
+}
+
+export const SidePanel = ({
+  label,
+  title,
+  children,
+  variant = 'outline',
+  size = 'sm',
+  className,
+  closeLabel = 'Close',
+  wide = false,
+  plain = false,
+}: SidePanelProps): ReactNode => {
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const close = (): void => dialog.current?.close();
   return (
     <>
-      <Button
-        type="button"
-        size={size}
-        variant={variant}
-        className={className}
-        onClick={() => dialog.current?.showModal()}
-      >
-        {label}
-      </Button>
+      <Opener
+        {...{ plain, label, size, variant }}
+        {...(className === undefined ? {} : { className })}
+        onOpen={() => dialog.current?.showModal()}
+      />
       <dialog
         ref={dialog}
         aria-labelledby={titleId}

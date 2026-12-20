@@ -2,7 +2,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
 import { translator, type Language } from '../shell/locale';
-import { ClaimQueue, ClaimTypeForm, ClaimTypes, stepProgress } from './claims';
+import { ClaimQueue, ClaimTypeForm, stepProgress } from './claims';
+import { ClaimTypeCards } from './claim-type-cards';
 import type { ClaimTypeView, ClaimView } from './claim-values';
 
 /**
@@ -77,7 +78,7 @@ const render = (language: Language, canDecide: boolean): string => {
         names={new Map([['job-1', 'Hiba Saeed']])}
         claims={[claim({}), OVERTIME]}
       />
-      <ClaimTypes {...shared} types={[FUEL]} canManage />
+      <ClaimTypeCards {...shared} types={[FUEL]} kinds={['expense']} canManage />
       <ClaimTypeForm {...shared} />
     </>,
   );
