@@ -69,6 +69,28 @@ export const loadView = async (
   }
 };
 
+/** Overtime and work from home: the claims, with the claim types in Settings. */
+const OvertimeView = ({
+  t,
+  language,
+  profile,
+  claims,
+}: {
+  readonly t: Translate;
+  readonly language: Language;
+  readonly profile: SessionProfile | undefined;
+  readonly claims: Parameters<typeof ClaimsPanel>[0]['data'];
+}): ReactNode => (
+  <ClaimsPanel
+    {...{ t, language, profile }}
+    back={`/attendance?view=overtime&lang=${language}`}
+    kinds={TIME_CLAIMS}
+    data={claims}
+    show="work"
+    typesHref={`/payroll/expenses?view=types&lang=${language}`}
+  />
+);
+
 const OneView = ({
   t,
   language,
@@ -114,16 +136,7 @@ const OneView = ({
         />
       );
     case 'overtime':
-      return (
-        <ClaimsPanel
-          {...{ t, language, profile }}
-          back={`/attendance?view=overtime&lang=${language}`}
-          kinds={TIME_CLAIMS}
-          data={data.claims}
-          show="work"
-          typesHref={`/payroll/expenses?view=types&lang=${language}`}
-        />
-      );
+      return <OvertimeView {...{ t, language, profile }} claims={data.claims} />;
     case 'devices':
       return <FingerprintDevices t={t} language={language} profile={profile} />;
     default:

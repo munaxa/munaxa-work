@@ -43,6 +43,37 @@ const claimedOf = (t: Translate, claim: ClaimView): string => {
 const TH = 'px-3 py-2.5 text-start text-xs font-semibold text-muted-foreground';
 const TD = 'px-3 py-2.5 align-top';
 
+/** What was claimed, shown above the decision. */
+const ClaimFacts = ({
+  t,
+  language,
+  claim,
+  who,
+}: Omit<Shared, 'back'> & { readonly claim: ClaimView; readonly who: string }): ReactNode => (
+  <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+    <dt className="text-muted-foreground">{t('admin.claims.column.employee')}</dt>
+    <dd className="font-semibold">{who}</dd>
+    <dt className="text-muted-foreground">{t('admin.claims.column.type')}</dt>
+    <dd>
+      {claim.typeName?.[language] ?? claim.typeName?.en ?? t(`admin.claims.kind.${claim.kind}`)}
+    </dd>
+    <dt className="text-muted-foreground">{t('admin.claims.column.date')}</dt>
+    <dd>
+      <bdi>{claim.workDate}</bdi>
+    </dd>
+    <dt className="text-muted-foreground">{t('admin.claims.column.claimed')}</dt>
+    <dd className="font-semibold tabular-nums">
+      <bdi>{claimedOf(t, claim)}</bdi>
+    </dd>
+    {claim.note === undefined ? null : (
+      <>
+        <dt className="text-muted-foreground">{t('admin.claims.note')}</dt>
+        <dd className="whitespace-pre-wrap">{claim.note}</dd>
+      </>
+    )}
+  </dl>
+);
+
 /**
  * Approve and Reject on a row waiting for HR (owner test 20 Dec 2026: the squeezed "Approve or
  * reject" pop-up inside the table is gone). Each button opens a side panel with the claim, a
@@ -68,28 +99,7 @@ const DecidePanel = ({
       variant={approve ? 'default' : 'outline'}
       closeLabel={t('admin.confirmDelete.cancel')}
     >
-      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
-        <dt className="text-muted-foreground">{t('admin.claims.column.employee')}</dt>
-        <dd className="font-semibold">{who}</dd>
-        <dt className="text-muted-foreground">{t('admin.claims.column.type')}</dt>
-        <dd>
-          {claim.typeName?.[language] ?? claim.typeName?.en ?? t(`admin.claims.kind.${claim.kind}`)}
-        </dd>
-        <dt className="text-muted-foreground">{t('admin.claims.column.date')}</dt>
-        <dd>
-          <bdi>{claim.workDate}</bdi>
-        </dd>
-        <dt className="text-muted-foreground">{t('admin.claims.column.claimed')}</dt>
-        <dd className="font-semibold tabular-nums">
-          <bdi>{claimedOf(t, claim)}</bdi>
-        </dd>
-        {claim.note === undefined ? null : (
-          <>
-            <dt className="text-muted-foreground">{t('admin.claims.note')}</dt>
-            <dd className="whitespace-pre-wrap">{claim.note}</dd>
-          </>
-        )}
-      </dl>
+      <ClaimFacts {...{ t, language, claim, who }} />
       <form action={decideClaim} className="flex flex-col gap-3">
         <input type="hidden" name="back" value={back} />
         <input type="hidden" name="claimId" value={claim.claimId} />

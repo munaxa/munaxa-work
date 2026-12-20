@@ -167,6 +167,29 @@ const missed = async (date: string): Promise<readonly ListedPerson[] | undefined
     .map(exceptionPerson);
 };
 
+const expectedOn = async (date: string): Promise<readonly ListedPerson[] | undefined> => {
+  const [found, planned] = await Promise.all([days(date), plannedPeople(date)]);
+  return found === undefined
+    ? undefined
+    : [
+        ...found.items
+          .filter((day) => day.expectedMinutes > 0)
+          .map((day) => dayPerson(day, day.expectedStartAt)),
+        ...planned,
+      ];
+};
+
+const absentOn = async (
+  date: string,
+  today: string,
+): Promise<readonly ListedPerson[] | undefined> => {
+  const [found, planned] = await Promise.all([
+    absences(date),
+    date < today ? plannedPeople(date) : Promise.resolve([]),
+  ]);
+  return found === undefined ? undefined : [...found.map(exceptionPerson), ...planned];
+};
+
 /** The people behind one tile on one day, or undefined when Attendance did not answer. */
 export const loadTileList = async (
   tile: TileKey,
@@ -174,17 +197,8 @@ export const loadTileList = async (
   today: string,
 ): Promise<readonly ListedPerson[] | undefined> => {
   switch (tile) {
-    case 'expected': {
-      const [found, planned] = await Promise.all([days(date), plannedPeople(date)]);
-      return found === undefined
-        ? undefined
-        : [
-            ...found.items
-              .filter((day) => day.expectedMinutes > 0)
-              .map((day) => dayPerson(day, day.expectedStartAt)),
-            ...planned,
-          ];
-    }
+    case 'expected':
+      return expectedOn(date);
     case 'atWork':
       return (await days(date))?.items
         .filter((day) => day.firstInAt !== undefined || day.workedMinutes > 0)
@@ -193,13 +207,8 @@ export const loadTileList = async (
       const found = await exceptions('late_arrival', date, date, false);
       return found === undefined ? undefined : lateOnce(found.items).map(exceptionPerson);
     }
-    case 'absent': {
-      const [found, planned] = await Promise.all([
-        absences(date),
-        date < today ? plannedPeople(date) : Promise.resolve([]),
-      ]);
-      return found === undefined ? undefined : [...found.map(exceptionPerson), ...planned];
-    }
+    case 'absent':
+      return absentOn(date, today);
     case 'notYet':
       return notYetIn(date, today);
     default:

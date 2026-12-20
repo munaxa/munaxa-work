@@ -19,6 +19,17 @@ const OFF_KINDS = new Set(['rest', 'holiday']);
 
 const dayNumber = (date: string): string => String(Number.parseInt(date.slice(8, 10), 10));
 
+const datesOf = (from: string, to: string): string[] => {
+  const dates = datesOf(from, to);
+  return dates;
+};
+
+const totalColumns = (t: ReportRequest['t'], totals: readonly string[]): Column[] =>
+  totals.map((name) => ({
+    header: `${t('admin.reports.column.daysOf')} ${name}`,
+    kind: 'integer' as const,
+  }));
+
 export const shiftRoster = async (request: ReportRequest): Promise<Sheet[]> => {
   const { t, from, to, language } = request;
   const [plan, shifts, workforce] = await Promise.all([
@@ -30,13 +41,7 @@ export const shiftRoster = async (request: ReportRequest): Promise<Sheet[]> => {
     shifts.map((shift) => [shift.shiftId, language === 'ar' ? shift.name.ar : shift.name.en]),
   );
   const off = t('admin.reports.value.off');
-  const dates: string[] = [];
-  for (let at = from; at <= to;) {
-    dates.push(at);
-    const next = new Date(`${at}T00:00:00Z`);
-    next.setUTCDate(next.getUTCDate() + 1);
-    at = next.toISOString().slice(0, 10);
-  }
+  const dates = datesOf(from, to);
   const cellOf = (
     day: { readonly kind: string; readonly shiftId?: string } | undefined,
   ): string => {
@@ -64,10 +69,7 @@ export const shiftRoster = async (request: ReportRequest): Promise<Sheet[]> => {
   const columns: Column[] = [
     ...personColumns(t),
     ...dates.map((date) => ({ header: dayNumber(date), width: 7 })),
-    ...totals.map((name) => ({
-      header: `${t('admin.reports.column.daysOf')} ${name}`,
-      kind: 'integer' as const,
-    })),
+    ...totalColumns(t, totals),
   ];
   const rows: CellValue[][] = people
     .sort((a, b) => number(a.employmentId).localeCompare(number(b.employmentId)))

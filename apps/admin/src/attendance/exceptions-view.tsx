@@ -155,6 +155,28 @@ const ExceptionFilters = ({
   </FilterRow>
 );
 
+const rowLinks = (
+  t: AttendanceProps['t'],
+  language: Language,
+  exception: AttendanceExceptionView,
+  open: string,
+): readonly { readonly href: string; readonly label: string }[] => [
+  { href: open, label: t('admin.attendanceOverview.open') },
+  {
+    href: viewHref(
+      'exceptions',
+      language,
+      { part: 'marks', employmentId: exception.employmentId },
+      1,
+    ),
+    label: t('admin.attendanceList.onlyThisPerson'),
+  },
+  {
+    href: viewHref('exceptions', language, { part: 'marks', kind: exception.kind }, 1),
+    label: t('admin.attendanceList.onlyThisKind'),
+  },
+];
+
 const ExceptionRow = ({
   t,
   language,
@@ -198,22 +220,7 @@ const ExceptionRow = ({
         )}
         strong={false}
         menuLabel={`${t('admin.attendanceList.actions')}: ${job?.name ?? job?.number ?? ''}`}
-        links={[
-          { href: open, label: t('admin.attendanceOverview.open') },
-          {
-            href: viewHref(
-              'exceptions',
-              language,
-              { part: 'marks', employmentId: exception.employmentId },
-              1,
-            ),
-            label: t('admin.attendanceList.onlyThisPerson'),
-          },
-          {
-            href: viewHref('exceptions', language, { part: 'marks', kind: exception.kind }, 1),
-            label: t('admin.attendanceList.onlyThisKind'),
-          },
-        ]}
+        links={rowLinks(t, language, exception, open)}
       />
     </tr>
   );

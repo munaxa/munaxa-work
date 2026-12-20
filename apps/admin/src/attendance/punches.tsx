@@ -77,6 +77,45 @@ const clockTime = (value: Date | string, language: Language, zone: string | unde
   }
 };
 
+/** Which punch replaced this one, or which it replaced, by kind and time. */
+const Linked = ({
+  t,
+  language,
+  zone,
+  replacedBy,
+  replaces,
+}: Pick<DayProps, 't' | 'language' | 'zone'> & {
+  readonly replacedBy: TimeEventView | undefined;
+  readonly replaces: TimeEventView | undefined;
+}): ReactNode => (
+  <Cell>
+    {/* Owner test 20 Dec 2026: the linked punch by its kind and time, never its identifier. */}
+    {replacedBy === undefined ? (
+      <span className="text-sm text-muted-foreground">{t('attendance.label.current')}</span>
+    ) : (
+      <span className="text-sm text-muted-foreground">
+        {t('attendance.label.replacedByPunch')
+          .replace(
+            '{source}',
+            t(
+              replacedBy.source === 'correction' || replacedBy.source === 'manual'
+                ? 'attendance.label.replacedByHr'
+                : 'attendance.label.replacedByOther',
+            ),
+          )
+          .replace('{time}', clockTime(replacedBy.occurredAt, language, zone))}
+      </span>
+    )}
+    {replaces === undefined ? undefined : (
+      <span className="block text-xs text-muted-foreground">
+        {t('attendance.label.replacesPunch')
+          .replace('{time}', clockTime(replaces.occurredAt, language, zone))
+          .replace('{kind}', t(`attendance.event.${replaces.kind}`).toLowerCase())}
+      </span>
+    )}
+  </Cell>
+);
+
 const EventRow = ({
   t,
   language,
@@ -107,32 +146,7 @@ const EventRow = ({
     <Cell>
       <Term t={t} group="source" value={event.source} tone="muted" />
     </Cell>
-    <Cell>
-      {/* Owner test 20 Dec 2026: the linked punch by its kind and time, never its identifier. */}
-      {replacedBy === undefined ? (
-        <span className="text-sm text-muted-foreground">{t('attendance.label.current')}</span>
-      ) : (
-        <span className="text-sm text-muted-foreground">
-          {t('attendance.label.replacedByPunch')
-            .replace(
-              '{source}',
-              t(
-                replacedBy.source === 'correction' || replacedBy.source === 'manual'
-                  ? 'attendance.label.replacedByHr'
-                  : 'attendance.label.replacedByOther',
-              ),
-            )
-            .replace('{time}', clockTime(replacedBy.occurredAt, language, zone))}
-        </span>
-      )}
-      {replaces === undefined ? undefined : (
-        <span className="block text-xs text-muted-foreground">
-          {t('attendance.label.replacesPunch')
-            .replace('{time}', clockTime(replaces.occurredAt, language, zone))
-            .replace('{kind}', t(`attendance.event.${replaces.kind}`).toLowerCase())}
-        </span>
-      )}
-    </Cell>
+    <Linked {...{ t, language, zone, replacedBy, replaces }} />
     <When>
       <Isolated>{instant(event.receivedAt, language, zone)}</Isolated>
     </When>

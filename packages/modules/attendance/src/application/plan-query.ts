@@ -41,6 +41,69 @@ const positionOn = (anchor: string, length: number, onDate: string): number => {
   return ((elapsed % length) + length) % length;
 };
 
+type RotaReader = (scheduleId: string) => Promise<Rota | undefined>;
+type Assignments = Parameters<typeof assignmentOn>[0];
+type RosterEntry = Awaited<
+  ReturnType<AttendanceDependencies['stores']['rosters']['between']>
+>[number];
+type Employment = Awaited<
+  ReturnType<AttendanceDependencies['employment']['activeEmployments']>
+>[number];
+
+const employedOn = (employment: Employment, onDate: string): boolean =>
+  onDate >= employment.startDate &&
+  (employment.endDate === undefined || onDate <= employment.endDate);
+
+/** One day of one person: the rota day if there is one, else the assigned rota's cycle. */
+const dayOf = async (
+  onDate: string,
+  entry: RosterEntry | undefined,
+  assignments: Assignments,
+  rotaOf: RotaReader,
+): Promise<PlannedDayView> => {
+  if (entry !== undefined) {
+    return {
+      date: onDate,
+      kind: entry.kind,
+      ...(entry.shiftId === undefined ? {} : { shiftId: entry.shiftId }),
+    };
+  }
+  const assignment = assignmentOn(assignments, onDate);
+  const rota = assignment === undefined ? undefined : await rotaOf(assignment.scheduleId);
+  if (rota === undefined) return { date: onDate, kind: 'unscheduled' };
+  const position = positionOn(rota.schedule.cycleAnchorDate, rota.schedule.cycleLengthDays, onDate);
+  const placed = rota.days.find((day) => day.cyclePosition === position);
+  return placed === undefined
+    ? { date: onDate, kind: 'rest' }
+    : { date: onDate, kind: 'shift', shiftId: placed.shiftId };
+};
+
+const rotaReader = (dependencies: AttendanceDependencies, transaction: Transaction): RotaReader => {
+  const rotas = new Map<string, Rota | undefined>();
+  return async (scheduleId) => {
+    if (!rotas.has(scheduleId)) {
+      const schedule = await dependencies.stores.schedules.byId(transaction, scheduleId);
+      rotas.set(
+        scheduleId,
+        schedule === undefined
+          ? undefined
+          : {
+              schedule,
+              days: await dependencies.stores.scheduleDays.forSchedule(transaction, schedule.id),
+            },
+      );
+    }
+    return rotas.get(scheduleId);
+  };
+};
+
+const periodProblem = (query: ReadPlan): string | undefined => {
+  if (!isCivilDate(query.from) || !isCivilDate(query.to)) return 'period_malformed';
+  if (query.to < query.from) return 'period_ends_before_it_begins';
+  if (daysBetween(query.from, query.to) >= PLAN_MAX_DAYS) return 'period_too_long';
+  return undefined;
+};
+
 export const readPlanHandler = (
   dependencies: AttendanceDependencies,
 ): QueryHandler<ReadPlan, PlanView> => ({
@@ -48,31 +111,11 @@ export const readPlanHandler = (
   permission: AttendancePermissions.export,
 
   handle: async (query) => {
-    if (!isCivilDate(query.from) || !isCivilDate(query.to)) {
-      return conflicted<PlanView>('period_malformed');
-    }
-    if (query.to < query.from) return conflicted<PlanView>('period_ends_before_it_begins');
-    if (daysBetween(query.from, query.to) >= PLAN_MAX_DAYS) {
-      return conflicted<PlanView>('period_too_long');
-    }
+    const problem = periodProblem(query);
+    if (problem !== undefined) return conflicted<PlanView>(problem);
     const employments = await dependencies.employment.activeEmployments(PLAN_EMPLOYMENTS);
     return dependencies.unitOfWork.execute(async (transaction) => {
-      const rotas = new Map<string, Rota | undefined>();
-      const rotaOf = async (inner: Transaction, scheduleId: string): Promise<Rota | undefined> => {
-        if (!rotas.has(scheduleId)) {
-          const schedule = await dependencies.stores.schedules.byId(inner, scheduleId);
-          rotas.set(
-            scheduleId,
-            schedule === undefined
-              ? undefined
-              : {
-                  schedule,
-                  days: await dependencies.stores.scheduleDays.forSchedule(inner, schedule.id),
-                },
-          );
-        }
-        return rotas.get(scheduleId);
-      };
+      const rotaOf = rotaReader(dependencies, transaction);
       const entries = await dependencies.stores.rosters.between(transaction, query.from, query.to);
       const byDay = new Map(
         entries.map((entry) => [`${entry.employmentId}|${entry.onDate}`, entry] as const),
@@ -87,35 +130,9 @@ export const readPlanHandler = (
         const days: PlannedDayView[] = [];
         for (let offset = 0; offset <= span; offset += 1) {
           const onDate = addDays(query.from, offset);
-          if (onDate < employment.startDate) continue;
-          if (employment.endDate !== undefined && onDate > employment.endDate) continue;
+          if (!employedOn(employment, onDate)) continue;
           const entry = byDay.get(`${employment.employmentId}|${onDate}`);
-          if (entry !== undefined) {
-            days.push({
-              date: onDate,
-              kind: entry.kind,
-              ...(entry.shiftId === undefined ? {} : { shiftId: entry.shiftId }),
-            });
-            continue;
-          }
-          const assignment = assignmentOn(assignments, onDate);
-          const rota =
-            assignment === undefined ? undefined : await rotaOf(transaction, assignment.scheduleId);
-          if (rota === undefined) {
-            days.push({ date: onDate, kind: 'unscheduled' });
-            continue;
-          }
-          const position = positionOn(
-            rota.schedule.cycleAnchorDate,
-            rota.schedule.cycleLengthDays,
-            onDate,
-          );
-          const placed = rota.days.find((day) => day.cyclePosition === position);
-          days.push(
-            placed === undefined
-              ? { date: onDate, kind: 'rest' }
-              : { date: onDate, kind: 'shift', shiftId: placed.shiftId },
-          );
+          days.push(await dayOf(onDate, entry, assignments, rotaOf));
         }
         people.push({ employmentId: employment.employmentId, days });
       }

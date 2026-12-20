@@ -387,6 +387,42 @@ export const dayCounts = (
 });
 
 /**
+ * People planned to work on the day who have no attendance day yet. Today they are not in yet; on a
+ * past day nobody opened, they did not come.
+ */
+const plannedPart = async (
+  transaction: Transaction,
+  dependencies: AttendanceDependencies,
+  onDate: string,
+  days: readonly { readonly employmentId: string }[],
+  expected: number,
+): Promise<{
+  readonly pastAbsent: number;
+  readonly view?: {
+    readonly expected: number;
+    readonly expectedWithoutDay: number;
+    readonly withoutDay: Awaited<ReturnType<typeof plannedWithoutDay>>;
+  };
+}> => {
+  const withoutDay = await plannedWithoutDay(
+    transaction,
+    dependencies,
+    onDate,
+    new Set(days.map((day) => day.employmentId)),
+  );
+  const now = dependencies.clock.now();
+  const today = civilDateAt(now, await tenantZone(dependencies, civilDateAt(now, DEFAULT_ZONE)));
+  return {
+    pastAbsent: onDate < today ? withoutDay.length : 0,
+    view: {
+      expected: expected + withoutDay.length,
+      expectedWithoutDay: withoutDay.length,
+      withoutDay,
+    },
+  };
+};
+
+/**
  * The counts one screen shows.
  *
  * `awaitingRecalculation` is on the dashboard rather than hidden in an operations view, and that is
@@ -433,35 +469,17 @@ export const readDashboardHandler = (
 
       const missed = await openMissedPunches(transaction, dependencies, onDate);
       const counts = dayCounts(days, late.items);
-      const withoutDay =
+      const planned =
         query.planned === true
-          ? await plannedWithoutDay(
-              transaction,
-              dependencies,
-              onDate,
-              new Set(days.map((day) => day.employmentId)),
-            )
-          : undefined;
-
-      // Today they are not in yet; on a past day nobody opened, they did not come.
-      const today = civilDateAt(
-        now,
-        await tenantZone(dependencies, civilDateAt(now, DEFAULT_ZONE)),
-      );
-      const pastAbsent = withoutDay !== undefined && onDate < today ? withoutDay.length : 0;
+          ? await plannedPart(transaction, dependencies, onDate, days, counts.expected)
+          : { pastAbsent: 0 };
 
       return success({
         onDate,
         missedPunches: missed,
         ...counts,
-        ...(withoutDay === undefined
-          ? {}
-          : {
-              expected: counts.expected + withoutDay.length,
-              expectedWithoutDay: withoutDay.length,
-              withoutDay,
-            }),
-        absencePendingExplanation: pending.total + pastAbsent,
+        ...planned.view,
+        absencePendingExplanation: pending.total + planned.pastAbsent,
         openExceptions: exceptions.total,
         awaitingRecalculation: stale.length,
       });

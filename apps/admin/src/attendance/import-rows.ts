@@ -174,6 +174,37 @@ const civilDateOf = (year: number, month: number, day: number): string | undefin
   return date.getUTCMonth() === month - 1 ? date.toISOString().slice(0, 10) : undefined;
 };
 
+/** One person's days of the month grid; undefined when a cell names no shift we know. */
+const gridDays = ({
+  row,
+  employmentId,
+  cells,
+  year,
+  month,
+  dayColumns,
+  shifts,
+}: {
+  readonly row: number;
+  readonly employmentId: string;
+  readonly cells: readonly string[];
+  readonly year: number;
+  readonly month: number;
+  readonly dayColumns: readonly { readonly column: number; readonly day: number }[];
+  readonly shifts: ReadonlyMap<string, string>;
+}): RotaRow[] | undefined => {
+  const days: RotaRow[] = [];
+  for (const { column, day } of dayColumns) {
+    const value = key(cells[column]);
+    const onDate = civilDateOf(year, month, day);
+    if (value === '' || onDate === undefined) continue;
+    const shiftId = shifts.get(value);
+    const kind = shiftId === undefined ? ROTA_KINDS[value] : 'shift';
+    if (kind === undefined) return undefined;
+    days.push({ row, employmentId, onDate, kind, ...(shiftId === undefined ? {} : { shiftId }) });
+  }
+  return days;
+};
+
 /**
  * The rota as a month grid (owner's roster file, 20 Dec 2026): one row per employee with their
  * employee number (the "code" column), the month and the year, then one column per day, 1 to 31,
@@ -213,16 +244,8 @@ export const gridRotaRowsOf = (
     if (month === undefined || year === undefined) {
       return void problems.push({ row, problem: 'badDate' });
     }
-    const days: RotaRow[] = [];
-    for (const { column, day } of dayColumns) {
-      const value = key(cells[column]);
-      const onDate = civilDateOf(year, month, day);
-      if (value === '' || onDate === undefined) continue;
-      const shiftId = shifts.get(value);
-      const kind = shiftId === undefined ? ROTA_KINDS[value] : 'shift';
-      if (kind === undefined) return void problems.push({ row, problem: 'unknownShift' });
-      days.push({ row, employmentId, onDate, kind, ...(shiftId === undefined ? {} : { shiftId }) });
-    }
+    const days = gridDays({ row, employmentId, cells, year, month, dayColumns, shifts });
+    if (days === undefined) return void problems.push({ row, problem: 'unknownShift' });
     rows.push(...days);
   });
   return { rows, problems };

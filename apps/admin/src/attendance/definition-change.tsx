@@ -39,6 +39,49 @@ const Buttons = ({ t }: { readonly t: Translate }): ReactNode => (
   </div>
 );
 
+/** The break and how late or early still counts as on time. */
+const BreakAndGrace = ({
+  t,
+  shift,
+}: {
+  readonly t: Translate;
+  readonly shift: ShiftView;
+}): ReactNode => (
+  <>
+    <FieldRow>
+      <TextInput
+        name="breakStart"
+        type="time"
+        label={t('admin.definitionChange.breakStart')}
+        hint={t('admin.definitionChange.breakHint')}
+        defaultValue={shift.breakStartLocal?.slice(0, 5) ?? ''}
+      />
+      <TextInput
+        name="breakEnd"
+        type="time"
+        label={t('admin.definitionChange.breakEnd')}
+        defaultValue={shift.breakEndLocal?.slice(0, 5) ?? ''}
+      />
+    </FieldRow>
+    <FieldRow>
+      <TextInput
+        name="graceInMinutes"
+        type="number"
+        inputMode="numeric"
+        label={t('admin.shiftForm.graceIn')}
+        defaultValue={String(shift.graceInMinutes)}
+      />
+      <TextInput
+        name="graceOutMinutes"
+        type="number"
+        inputMode="numeric"
+        label={t('admin.shiftForm.graceOut')}
+        defaultValue={String(shift.graceOutMinutes)}
+      />
+    </FieldRow>
+  </>
+);
+
 export const ShiftChange = ({
   t,
   language,
@@ -91,37 +134,7 @@ export const ShiftChange = ({
           defaultValue={shift.endLocal.slice(0, 5)}
         />
       </FieldRow>
-      <FieldRow>
-        <TextInput
-          name="breakStart"
-          type="time"
-          label={t('admin.definitionChange.breakStart')}
-          hint={t('admin.definitionChange.breakHint')}
-          defaultValue={shift.breakStartLocal?.slice(0, 5) ?? ''}
-        />
-        <TextInput
-          name="breakEnd"
-          type="time"
-          label={t('admin.definitionChange.breakEnd')}
-          defaultValue={shift.breakEndLocal?.slice(0, 5) ?? ''}
-        />
-      </FieldRow>
-      <FieldRow>
-        <TextInput
-          name="graceInMinutes"
-          type="number"
-          inputMode="numeric"
-          label={t('admin.shiftForm.graceIn')}
-          defaultValue={String(shift.graceInMinutes)}
-        />
-        <TextInput
-          name="graceOutMinutes"
-          type="number"
-          inputMode="numeric"
-          label={t('admin.shiftForm.graceOut')}
-          defaultValue={String(shift.graceOutMinutes)}
-        />
-      </FieldRow>
+      <BreakAndGrace t={t} shift={shift} />
       <FromDate t={t} today={today} />
       <Buttons t={t} />
     </form>
