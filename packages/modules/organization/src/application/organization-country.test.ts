@@ -253,6 +253,49 @@ describe('the country an employment would be governed by', () => {
       });
     }));
 
+  it('registers the company itself once its level is allowed to carry a registration (owner test 20 Dec 2026)', async () =>
+    asTenant(TENANT_A, async () => {
+      const harness = harnessFor(TENANT_A);
+      const companyType = assertSucceeded(
+        await send<{ unitTypeId: string }>(harness, {
+          commandName: 'organization.define-unit-type',
+          code: 'company',
+          name: bilingual('Company', 'شركة'),
+          ordinal: 10,
+        }),
+      ).unitTypeId;
+      const company = assertSucceeded(
+        await send<{ unitId: string }>(harness, {
+          commandName: 'organization.create-unit',
+          unitTypeId: companyType,
+          code: 'GROUP',
+          name: bilingual('Group', 'المجموعة'),
+          effectiveFrom: JANUARY,
+        }),
+      ).unitId;
+      const registration = {
+        commandName: 'organization.register-legal-entity',
+        unitId: company,
+        countryCode: 'JO',
+        registeredName: bilingual('Group LLC', 'المجموعة ذ.م.م'),
+        registrationNumber: '12345',
+        currencyCode: 'JOD',
+        effectiveFrom: JANUARY,
+      };
+
+      expect((await send(harness, registration)).ok).toBe(false);
+
+      assertSucceeded(
+        await send(harness, {
+          commandName: 'organization.allow-legal-registration',
+          unitTypeId: companyType,
+          expectedVersion: 1,
+        }),
+      );
+
+      expect((await send(harness, registration)).ok).toBe(true);
+    }));
+
   it('refuses a second registration on the same unit', async () =>
     asTenant(TENANT_A, async () => {
       const harness = harnessFor(TENANT_A);

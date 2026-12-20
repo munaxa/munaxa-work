@@ -25,7 +25,13 @@ import { PunchFix } from '../../../../../attendance/punch-fix';
 import { WaitingRequests } from '../../../../../attendance/correction-decision';
 import { FlashBanner } from '../../../../../shell/form-kit';
 import { actorJobs } from '../../../../../shell/actors';
-import { completeJobs, jobLookup, jobPeople, type JobPerson } from '../../../../../shell/choices';
+import {
+  completeJobs,
+  jobLookup,
+  jobPeople,
+  positionTitle,
+  type JobPerson,
+} from '../../../../../shell/choices';
 import { readFlash } from '../../../../../shell/form-result';
 import { currentProfile, holds } from '../../../../../shell/session-profile';
 
@@ -113,7 +119,16 @@ const DaySections = ({
         1,
       )}
     />
-    <DayProvenance t={t} language={language} attendanceDay={detail.snapshot.day} />
+    <DayProvenance
+      t={t}
+      language={language}
+      attendanceDay={detail.snapshot.day}
+      approverName={
+        detail.snapshot.day.approvedBy === undefined
+          ? undefined
+          : actors.get(detail.snapshot.day.approvedBy)?.name
+      }
+    />
   </Stack>
 );
 
@@ -177,7 +192,10 @@ const correctionPeople = async (
     language,
   );
   const actors = await actorJobs(
-    corrections.flatMap((item) => [item.requestedBy, item.decidedBy]),
+    [
+      ...corrections.flatMap((item) => [item.requestedBy, item.decidedBy]),
+      detail.snapshot.day.approvedBy,
+    ],
     jobs,
     language,
   );
@@ -210,6 +228,7 @@ const AttendanceDayPage = async ({ params, searchParams }: PageProps): Promise<R
     currentProfile(),
     readFlash(single(parameters['r'])),
   ]);
+  const position = await positionTitle(detail.employment?.assignment?.positionId, language);
   const attendanceDay = detail.snapshot.day;
   const back = `/attendance/days/${employmentId}/${attendanceDate}?lang=${language}`;
   return (
@@ -239,6 +258,7 @@ const AttendanceDayPage = async ({ params, searchParams }: PageProps): Promise<R
           language={language}
           attendanceDay={attendanceDay}
           employment={detail.employment}
+          positionTitle={position}
         />
 
         <FlashBanner flash={flash} language={language} />

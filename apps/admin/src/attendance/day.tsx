@@ -10,7 +10,6 @@ import {
   Fact,
   Facts,
   Isolated,
-  Note,
   Reference,
   Row,
   Rows,
@@ -53,45 +52,59 @@ export const DayIdentity = ({
   language,
   attendanceDay,
   employment,
+  positionTitle,
 }: DayProps & {
   readonly attendanceDay: AttendanceDayView;
   readonly employment: EmploymentView | undefined;
-}): ReactNode => (
-  <Facts>
-    <Fact
-      label={t('attendance.label.employment')}
-      value={<Reference value={reference(attendanceDay.employmentId)} />}
-    />
-    <Fact
-      label={t('attendance.label.person')}
-      value={
-        employment?.personName === undefined
-          ? t('admin.label.notResolved')
-          : nameIn(employment.personName as { en: string; ar: string }, language)
-      }
-    />
-    <Fact
-      label={t('attendance.label.employmentNumber')}
-      value={<Reference value={reference(employment?.employmentNumber)} />}
-    />
-    <Fact label={t('attendance.label.zone')} value={<Isolated>{attendanceDay.zone}</Isolated>} />
-    <Fact
-      label={t('attendance.label.dayKind')}
-      value={<Term t={t} group="dayKind" value={attendanceDay.dayKind} tone="muted" />}
-    />
-    <Fact
-      label={t('attendance.label.leaveState')}
-      value={
-        <Term
-          t={t}
-          group="leave"
-          value={attendanceDay.leaveState}
-          tone={LEAVE_TONE[attendanceDay.leaveState]}
-        />
-      }
-    />
-  </Facts>
-);
+  /** The position held on the day, by its title (owner test 20 Dec 2026: no identifiers). */
+  readonly positionTitle?: string | undefined;
+}): ReactNode => {
+  const name =
+    employment?.personName === undefined
+      ? undefined
+      : nameIn(employment.personName as { en: string; ar: string }, language);
+  return (
+    <Facts>
+      <Fact
+        label={t('attendance.label.employee')}
+        value={
+          name === undefined ? (
+            t('admin.label.notResolved')
+          ) : employment === undefined ? (
+            name
+          ) : (
+            <a
+              className="font-semibold underline underline-offset-4"
+              href={`/people/${encodeURIComponent(employment.personId)}?lang=${language}`}
+            >
+              {name}
+            </a>
+          )
+        }
+      />
+      <Fact
+        label={t('attendance.label.employeeNumber')}
+        value={<Isolated>{employment?.employmentNumber ?? '—'}</Isolated>}
+      />
+      <Fact label={t('attendance.label.position')} value={positionTitle ?? '—'} />
+      <Fact
+        label={t('attendance.label.dayKind')}
+        value={<Term t={t} group="dayKind" value={attendanceDay.dayKind} tone="muted" />}
+      />
+      <Fact
+        label={t('attendance.label.leaveState')}
+        value={
+          <Term
+            t={t}
+            group="leave"
+            value={attendanceDay.leaveState}
+            tone={LEAVE_TONE[attendanceDay.leaveState]}
+          />
+        }
+      />
+    </Facts>
+  );
+};
 
 /** The recorded durations, in the order the page lists them: label key, then the view's field. */
 const RECORDED_DURATIONS = [
@@ -153,64 +166,74 @@ export const DayFigures = ({
         />
       ))}
     </Facts>
-    <Note t={t} message="attendance.notice.minutesAsPublished" />
   </AttendanceSection>
 );
 
-/** How the figure was reached and who signed it off — what makes a disputed day explainable. */
+/**
+ * How the figure was reached and who signed it off, in plain lines (owner test 20 Dec 2026: no
+ * digests, version numbers or dashes; "Not yet" where something has not happened).
+ */
 export const DayProvenance = ({
   t,
   language,
   attendanceDay,
-}: DayProps & { readonly attendanceDay: AttendanceDayView }): ReactNode => (
-  <AttendanceSection title={t('attendance.label.provenance')}>
-    <Facts>
-      <Fact
-        label={t('attendance.label.calculatedAt')}
-        value={
-          <Isolated>{instant(attendanceDay.calculatedAt, language, attendanceDay.zone)}</Isolated>
-        }
-      />
-      <Fact
-        label={t('attendance.label.changedAt')}
-        value={
-          <Isolated>
-            {instant(attendanceDay.inputsChangedAt, language, attendanceDay.zone)}
-          </Isolated>
-        }
-      />
-      <Fact
-        label={t('attendance.label.calculationVersion')}
-        value={<Isolated>{count(attendanceDay.calculationVersion)}</Isolated>}
-      />
-      <Fact
-        label={t('attendance.label.inputsDigest')}
-        value={<Reference value={attendanceDay.inputsDigest} />}
-      />
-      <Fact
-        label={t('attendance.label.approvedAt')}
-        value={
-          <Isolated>{instant(attendanceDay.approvedAt, language, attendanceDay.zone)}</Isolated>
-        }
-      />
-      <Fact
-        label={t('attendance.label.approvedBy')}
-        value={<Reference value={reference(attendanceDay.approvedBy)} />}
-      />
-      <Fact
-        label={t('attendance.label.lockedAt')}
-        value={<Isolated>{instant(attendanceDay.lockedAt, language, attendanceDay.zone)}</Isolated>}
-      />
-      <Fact
-        label={t('attendance.label.version')}
-        value={<Isolated>{count(attendanceDay.version)}</Isolated>}
-      />
-    </Facts>
-    {attendanceDay.inputsChangedAt === undefined ? undefined : (
-      <Note t={t} message="attendance.notice.recalculationIsApi" />
-    )}
-  </AttendanceSection>
-);
+  approverName,
+}: DayProps & {
+  readonly attendanceDay: AttendanceDayView;
+  /** Who approved the day, by name, when the page could name them. */
+  readonly approverName?: string | undefined;
+}): ReactNode => {
+  const when = (value: Date | string | undefined): string =>
+    instant(value, language, attendanceDay.zone);
+  const approved =
+    attendanceDay.approvedAt === undefined
+      ? t('attendance.label.notYet')
+      : approverName === undefined
+        ? t('attendance.label.approvedOn').replace('{when}', when(attendanceDay.approvedAt))
+        : t('attendance.label.approvedByOn')
+            .replace('{name}', approverName)
+            .replace('{when}', when(attendanceDay.approvedAt));
+  return (
+    <AttendanceSection title={t('attendance.label.provenance')}>
+      <Facts>
+        <Fact
+          label={t('attendance.label.workedOutAt')}
+          value={
+            <Isolated>
+              {attendanceDay.calculatedAt === undefined
+                ? t('attendance.label.notYet')
+                : when(attendanceDay.calculatedAt)}
+            </Isolated>
+          }
+        />
+        <Fact label={t('attendance.label.approvedState')} value={<Isolated>{approved}</Isolated>} />
+        <Fact
+          label={t('attendance.label.lockedState')}
+          value={
+            <Isolated>
+              {attendanceDay.lockedAt === undefined
+                ? t('attendance.label.lockedNotYet')
+                : when(attendanceDay.lockedAt)}
+            </Isolated>
+          }
+        />
+        <Fact
+          label={t('attendance.label.changedSince')}
+          value={
+            <Isolated>
+              {attendanceDay.inputsChangedAt === undefined
+                ? t('attendance.label.no')
+                : t('attendance.label.changedOn').replace(
+                    '{when}',
+                    when(attendanceDay.inputsChangedAt),
+                  )}
+            </Isolated>
+          }
+        />
+      </Facts>
+    </AttendanceSection>
+  );
+};
 
 /**
  * What the module flagged about this day.
@@ -270,7 +293,6 @@ export const ExceptionsSection = ({
           </Row>
         ))}
       </Rows>
-      <Note t={t} message="attendance.notice.verdictsAreTheDomains" />
     </AttendanceSection>
   );
 };

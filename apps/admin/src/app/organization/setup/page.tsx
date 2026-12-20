@@ -7,7 +7,12 @@ import type {
 } from '@work/organization/contracts';
 
 import { apiRead } from '../../../shell/api-request';
-import { positionChoices, unitChoices, unitTypeChoices } from '../../../shell/choices';
+import {
+  positionChoices,
+  registrationOptions,
+  unitChoices,
+  unitTypeChoices,
+} from '../../../shell/choices';
 import { ReadOnlyNote } from '../../../shell/form-kit';
 import { FormPage } from '../../../shell/form-page';
 import { pageContext, type SearchParameters } from '../../../shell/page-context';
@@ -75,11 +80,13 @@ const loadSetup = async (language: Language) => {
     apiRead<readonly OrganizationCalendarView[]>('/organization/calendars'),
     upcomingHolidays(),
   ]);
+  const registration = await registrationOptions(language);
   const calendar = companyCalendar(calendars);
   return {
     settings,
     unitTypes,
     units,
+    registration,
     positions,
     calendar,
     holidays,
@@ -128,7 +135,7 @@ const SetupPage = async ({ searchParams }: PageProps): Promise<ReactNode> => {
         />
       ) : null}
       {can('organization.legal-entity.manage') ? (
-        <LegalEntityForm t={t} back={back} language={language} units={setup.units} />
+        <LegalEntityForm t={t} back={back} language={language} options={setup.registration} />
       ) : null}
       {can('organization.position.manage') ? (
         <PositionForm t={t} back={back} language={language} />

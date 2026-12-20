@@ -209,3 +209,55 @@ export const renamePlan = async (form: FormData): Promise<void> => {
     'admin.result.planChanged',
   );
 };
+
+/** What a new pay item is, as the "Add a pay item" panel offers it: how often, and its law class. */
+const PAY_ITEM_KINDS: Readonly<Record<string, 'allowance' | 'one_time'>> = {
+  'jo.fixed_allowance': 'allowance',
+  'jo.site_allowance': 'allowance',
+  'jo.variable_bonus': 'one_time',
+  'jo.annual_grant': 'one_time',
+};
+
+/** An internal code made from the English name; people never see it (owner test 20 Dec 2026). */
+const codeFromName = (name: string): string => {
+  const stem = name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/gu, '-')
+    .replace(/^-+|-+$/gu, '')
+    .slice(0, 30)
+    .replace(/-+$/u, '');
+  const suffix = Math.random().toString(36).slice(2, 8);
+  return `${/^[a-z]/u.test(stem) ? stem : `item-${stem}`}-${suffix}`.replace(/-+/gu, '-');
+};
+
+/**
+ * "+ Add a pay item" on Settings › Pay › Pay items (owner test 20 Dec 2026: "I can edit but not
+ * add"): a monthly allowance or a one-off payment, with how tax and Social Security treat it,
+ * published at once so it can be given to people.
+ */
+export const definePayItem = async (form: FormData): Promise<void> => {
+  const back = backOf(form);
+  const en = text(form, 'nameEn').trim();
+  const ar = text(form, 'nameAr').trim();
+  const treatment = text(form, 'treatment');
+  if (en === '' || ar === '') return refuse(back, 'admin.allowance.invalid.name');
+  const kind = PAY_ITEM_KINDS[treatment];
+  if (kind === undefined) return refuse(back, 'admin.allowance.invalid.treatment');
+  const component = await apiSend<ComponentDefined>('POST', '/compensation/components', {
+    code: codeFromName(en),
+    name: { en, ar },
+    kind,
+    calculationBasis: 'fixed_amount',
+    roundingMode: 'half-up',
+    payrollTreatmentCode: treatment,
+  });
+  const componentId = component.kind === 'ok' ? component.value?.componentId : undefined;
+  if (componentId === undefined) return finish(component, back, 'admin.result.payItemAdded');
+  return finish(
+    await apiSend('POST', `/compensation/components/${componentId}/publication`, {
+      expectedVersion: 1,
+    }),
+    back,
+    'admin.result.payItemAdded',
+  );
+};

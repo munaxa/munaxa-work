@@ -3,6 +3,7 @@ import { loadPortalProcessEnvironment } from '@work/config';
 
 import type { ApiState } from './api-request';
 import { translator, type Language } from './locale';
+import { GoToSignIn } from './go-to-sign-in';
 import { TENANT_PAGE } from './session-continuity';
 
 /**
@@ -127,11 +128,13 @@ export const AccessState = ({ state, language, screen }: AccessStateProps): Reac
             {t('admin.access.signInUnconfigured')}
           </p>
         ) : (
-          <p className="text-sm">
-            <a className="underline underline-offset-4" href={destination} rel="noreferrer">
-              {t('admin.access.signIn')}
-            </a>
-          </p>
+          <GoToSignIn destination={destination}>
+            <p className="text-sm">
+              <a className="underline underline-offset-4" href={destination} rel="noreferrer">
+                {t('admin.access.signIn')}
+              </a>
+            </p>
+          </GoToSignIn>
         ))}
 
       {state === 'mfa-required' && (

@@ -151,6 +151,28 @@ export class OrganizationUnitType extends OrganizationAggregate {
     return accept(this.state.status);
   }
 
+  /**
+   * Lets units of this level hold a legal registration (owner test 20 Dec 2026: a single-company
+   * customer registers the company itself, so the "Company" level must be able to carry it).
+   * Only ever switched on here: switching it off would orphan registrations already made.
+   */
+  public allowLegalRegistration(
+    origin: EventOrigin,
+    occurredAt: Date,
+  ): OrganizationResult<boolean> {
+    if (this.state.status === 'closed') return refuse('unit_type_already_retired');
+    if (this.state.carriesLegalEntity) return accept(true);
+
+    this.state = { ...this.state, carriesLegalEntity: true };
+    this.raise(
+      OrganizationEvents.unitTypeLegalRegistrationAllowed,
+      { unitTypeId: this.id, code: this.state.code },
+      origin,
+      occurredAt,
+    );
+    return accept(true);
+  }
+
   public snapshot(): OrganizationUnitTypeState {
     return { ...this.state, version: this.version };
   }

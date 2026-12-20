@@ -114,3 +114,40 @@ export const retireUnitTypeHandler = (
       return success({ unitTypeId: type.id, code: type.code });
     }),
 });
+
+export interface AllowLegalRegistrationCommand extends Command {
+  readonly commandName: 'organization.allow-legal-registration';
+  readonly unitTypeId: string;
+  readonly expectedVersion: number;
+}
+
+/** Lets one level hold legal registrations, under the same right as defining levels. */
+export const allowLegalRegistrationHandler = (
+  dependencies: OrganizationDependencies,
+): CommandHandler<AllowLegalRegistrationCommand, UnitTypeDefined> => ({
+  commandName: 'organization.allow-legal-registration',
+  permission: OrganizationPermissions.unitTypeManage,
+
+  handle: async (command) =>
+    dependencies.unitOfWork.execute(async (transaction) => {
+      const existing = await dependencies.stores.unitTypes.byId(transaction, command.unitTypeId);
+
+      if (existing === undefined) return notFound('unit type');
+
+      const type = OrganizationUnitType.rehydrate(existing);
+      const allowed = type.allowLegalRegistration(
+        originOfCurrentRequest(),
+        dependencies.clock.now(),
+      );
+
+      if (!allowed.ok) return refusedBy(allowed.error);
+
+      await dependencies.stores.unitTypes.update(
+        transaction,
+        type.snapshot(),
+        command.expectedVersion,
+      );
+      transaction.collect(type.pullEvents());
+      return success({ unitTypeId: type.id, code: type.code });
+    }),
+});

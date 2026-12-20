@@ -10,6 +10,7 @@ import { SetupChangesSection } from '../../compensation/setup-changes';
 import { translator as adminTranslator, type Translate } from '../../shell/locale';
 import { AdjustmentForm, PaySetupCard, SalaryForm } from '../../compensation/setup-forms';
 import { AllowanceForm } from '../../compensation/allowance-form';
+import { AddPayItem } from '../../compensation/pay-item-form';
 import {
   CompensationFigures,
   CompensationShortcuts,
@@ -169,7 +170,16 @@ const setupPart = (part: SetupPart, context: PartContext): ReactNode => {
         />
       );
     case 'items':
-      return <ComponentsSection {...{ t, language, components }} change={changeItems} />;
+      return (
+        <>
+          {changeItems === undefined ? null : (
+            <div className="flex justify-end">
+              <AddPayItem t={changeItems.admin} back={changeItems.back} />
+            </div>
+          )}
+          <ComponentsSection {...{ t, language, components }} change={changeItems} />
+        </>
+      );
     case 'history':
       return (
         <>

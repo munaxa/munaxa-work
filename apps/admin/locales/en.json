@@ -777,7 +777,10 @@
         "position": "Position deleted.",
         "level": "Level deleted.",
         "entity": "Legal entity deleted."
-      }
+      },
+      "registrationNoUnit": "Add your company as the first unit in Company structure, then register it here.",
+      "registrationAllow": "None of your units can hold a legal registration yet. Allow the \"{level}\" level to hold one, then register your company.",
+      "registrationAllowButton": "Allow \"{level}\" to be registered"
     },
     "people": {
       "lead": "Everyone your company employs or has employed.",
@@ -1009,7 +1012,9 @@
       "resultUnchecked": "Check mark removed.",
       "adjustmentRecorded": "Adjustment added. It waits for the payroll approver.",
       "payItemChanged": "Pay item changed. It counts from the next payroll calculation.",
-      "planChanged": "Plan name changed."
+      "planChanged": "Plan name changed.",
+      "legalRegistrationAllowed": "Done. You can now register the company.",
+      "payItemAdded": "Pay item added."
     },
     "unit": {
       "day": {
@@ -1725,7 +1730,10 @@
         "steps": "Approvals",
         "document": "Document",
         "decision": "Decision"
-      }
+      },
+      "approveTitle": "Approve this claim",
+      "rejectTitle": "Reject this claim",
+      "note": "Employee's note"
     },
     "hire": {
       "title": "New employee",
@@ -4174,6 +4182,18 @@
       "kind": {
         "component": "Pay item",
         "plan": "Pay plan"
+      }
+    },
+    "payItem": {
+      "add": "Add a pay item",
+      "what": "What it is",
+      "whatHint": "This decides how often it is paid and how income tax and Social Security treat it.",
+      "save": "Add the pay item",
+      "kinds": {
+        "jo_fixed_allowance": "Every month: taxed, counts for Social Security (housing, transport...)",
+        "jo_site_allowance": "Every month: taxed, outside Social Security (site allowance)",
+        "jo_variable_bonus": "One-off: bonus or incentive (taxed, outside Social Security)",
+        "jo_annual_grant": "One-off: annual grant, 13th salary or Eid bonus (taxed, outside Social Security)"
       }
     }
   },

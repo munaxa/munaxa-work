@@ -10,6 +10,7 @@ import {
   UnitForm,
   UnitTypeForm,
 } from '../../organization/setup-forms';
+import { registrationOptionsOf } from '../../shell/choices';
 import { loadStructure, type CompanyStructure } from '../../organization/structure-data';
 import {
   DepartmentsList,
@@ -178,7 +179,18 @@ const Form = ({
     ),
     positions: <PositionForm t={t} back={back} language={language} />,
     levels: <UnitTypeForm t={t} back={back} language={language} />,
-    entities: <LegalEntityForm t={t} back={back} language={language} units={choices.units} />,
+    entities: (
+      <LegalEntityForm
+        t={t}
+        back={back}
+        language={language}
+        options={registrationOptionsOf(
+          structure.unitTypes,
+          structure.units.map((one) => one.node.unit),
+          language,
+        )}
+      />
+    ),
   };
   return (
     <div id="add" className="scroll-mt-24">

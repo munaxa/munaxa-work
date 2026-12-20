@@ -1,6 +1,7 @@
 import { Alert, buttonVariants } from '@munaxa/ui';
 import type { ReactNode } from 'react';
 
+import { GoToSignIn } from './go-to-sign-in';
 import { organisationSwitchHref, signInLocation } from './session';
 import type { Translate } from './locale';
 
@@ -38,12 +39,14 @@ export const AccessState = ({
       signInUrl === undefined ? (
         <p className="text-sm">{t('portal.state.noSignIn')}</p>
       ) : (
-        <a
-          className={buttonVariants('default', 'md', 'mt-2')}
-          href={signInLocation(signInUrl, returnTo)}
-        >
-          {t('portal.state.signIn')}
-        </a>
+        <GoToSignIn href={signInLocation(signInUrl, returnTo)}>
+          <a
+            className={buttonVariants('default', 'md', 'mt-2')}
+            href={signInLocation(signInUrl, returnTo)}
+          >
+            {t('portal.state.signIn')}
+          </a>
+        </GoToSignIn>
       )
     ) : null}
     {problem === 'no-membership' ? (

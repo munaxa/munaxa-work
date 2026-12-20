@@ -187,10 +187,8 @@ const ShiftRow = ({
         >
           <UiIcon name="clock" size={20} />
         </span>
-        <span className="flex flex-col">
-          <span className="font-semibold">{nameIn(shift.name, language)}</span>
-          <bdi className="text-xs text-muted-foreground">{shift.code}</bdi>
-        </span>
+        {/* Owner test 20 Dec 2026: the made-up code (night-ac5cb0) stays internal; the name is enough. */}
+        <span className="font-semibold">{nameIn(shift.name, language)}</span>
       </span>
     </td>
     <td className="px-3 py-3">

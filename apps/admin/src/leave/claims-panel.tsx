@@ -71,7 +71,7 @@ export const ClaimsPanel = ({
       {!work || data.claims === undefined ? null : (
         <>
           <ClaimFigures t={t} claims={claims} kinds={kinds} queue="#claims-queue" />
-          <div id="claims-queue" className="max-w-5xl">
+          <div id="claims-queue">
             <ClaimQueue
               {...shared}
               claims={claims}
@@ -82,7 +82,7 @@ export const ClaimsPanel = ({
         </>
       )}
       {types ? (
-        <div className="flex max-w-5xl flex-col gap-6">
+        <div className="flex flex-col gap-6">
           <ClaimTypes
             {...shared}
             types={data.types.filter((type) => kinds.includes(type.kind))}

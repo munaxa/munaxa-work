@@ -54,6 +54,55 @@ export const unitChoices = async (language: Language): Promise<Choice[]> =>
     .filter((unit) => unit.status !== 'closed')
     .map((unit) => ({ value: unit.id, label: labelled(nameIn(unit.name, language), unit.code) }));
 
+/**
+ * What the legal registration form can offer (owner test 20 Dec 2026: registering on a department
+ * failed with "Units of type do not carry a legal registration"). Only units whose level can hold
+ * a registration, top level first; and, when there are none, the top level that could be allowed
+ * to hold one, so the form can offer that in the same step.
+ */
+export interface RegistrationOptions {
+  readonly units: readonly Choice[];
+  readonly allowable?: { readonly id: string; readonly name: string; readonly version: number };
+}
+
+export const registrationOptionsOf = (
+  types: readonly OrganizationUnitTypeView[],
+  units: readonly Pick<OrganizationUnitView, 'id' | 'unitTypeId' | 'name' | 'code' | 'status'>[],
+  language: Language,
+): RegistrationOptions => {
+  const open = types.filter((type) => type.status !== 'closed' && type.status !== 'inactive');
+  const carrying = new Map(
+    open.filter((type) => type.carriesLegalEntity).map((type) => [type.id, type.ordinal]),
+  );
+  const offered = units
+    .filter((unit) => unit.status !== 'closed' && carrying.has(unit.unitTypeId))
+    .sort((a, b) => (carrying.get(a.unitTypeId) ?? 0) - (carrying.get(b.unitTypeId) ?? 0))
+    .map((unit) => ({ value: unit.id, label: nameIn(unit.name, language) ?? unit.code }));
+  if (offered.length > 0) return { units: offered };
+  const used = new Set(units.filter((unit) => unit.status !== 'closed').map((u) => u.unitTypeId));
+  const top = open
+    .filter((type) => type.allowedAtRoot && used.has(type.id))
+    .sort((a, b) => a.ordinal - b.ordinal)[0];
+  return top === undefined
+    ? { units: [] }
+    : {
+        units: [],
+        allowable: {
+          id: top.id,
+          name: nameIn(top.name, language) ?? top.code,
+          version: top.version,
+        },
+      };
+};
+
+export const registrationOptions = async (language: Language): Promise<RegistrationOptions> => {
+  const [types, units] = await Promise.all([
+    apiRead<readonly OrganizationUnitTypeView[]>('/organization/unit-types'),
+    apiRead<Paged<OrganizationUnitView>>(`/organization/units?${PAGE}`),
+  ]);
+  return registrationOptionsOf(itemsOf(types), itemsOf(units), language);
+};
+
 export const unitTypeChoices = async (language: Language): Promise<Choice[]> =>
   itemsOf(await apiRead<readonly OrganizationUnitTypeView[]>('/organization/unit-types'))
     .filter((type) => type.status !== 'closed' && type.status !== 'inactive')
@@ -66,6 +115,18 @@ export const positionChoices = async (language: Language): Promise<Choice[]> =>
       value: position.id,
       label: labelled(nameIn(position.title, language), position.code),
     }));
+
+/** One position's title, read from the list (Organization has no read by id). */
+export const positionTitle = async (
+  positionId: string | undefined,
+  language: Language,
+): Promise<string | undefined> => {
+  if (positionId === undefined) return undefined;
+  const found = itemsOf(await apiRead<Paged<PositionView>>(`/organization/positions?${PAGE}`)).find(
+    (position) => position.id === positionId,
+  );
+  return found === undefined ? undefined : nameIn(found.title, language);
+};
 
 export const personChoices = async (language: Language): Promise<Choice[]> =>
   itemsOf(await apiRead<Paged<PersonView>>(`/people?${PAGE}`))

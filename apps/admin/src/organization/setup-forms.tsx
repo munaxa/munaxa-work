@@ -11,6 +11,7 @@ import {
   TextInput,
   type Choice,
 } from '../shell/form-kit';
+import type { RegistrationOptions } from '../shell/choices';
 import type { Language, Translate } from '../shell/locale';
 import { today } from '../shell/page-context';
 
@@ -18,6 +19,7 @@ import {
   createUnit,
   definePosition,
   defineUnitType,
+  allowLegalRegistration,
   registerLegalEntity,
   saveTenantSettings,
 } from './actions';
@@ -296,46 +298,76 @@ export const LegalEntityForm = ({
   t,
   back,
   language,
-  units,
-}: FormProps & { readonly language: Language; readonly units: readonly Choice[] }): ReactNode => (
-  <FormCard
-    title={t('admin.org.registration')}
-    description={t('admin.org.registrationLead')}
-    action={registerLegalEntity}
-    back={back}
-    submitLabel={t('admin.org.register')}
-  >
-    <SelectInput
-      name="unitId"
-      label={t('admin.org.registeredUnit')}
-      choices={units}
-      required
-      placeholder={t('admin.form.choose')}
-    />
-    <BilingualInput
-      name="registeredName"
-      label={t('admin.org.registeredName')}
-      language={language}
-    />
-    <FieldRow>
-      <TextInput
-        name="registrationNumber"
-        label={t('admin.org.registrationNumber')}
+  options,
+}: FormProps & {
+  readonly language: Language;
+  readonly options: RegistrationOptions;
+}): ReactNode => {
+  if (options.units.length === 0 && options.allowable === undefined) {
+    return (
+      <Card className="flex flex-col gap-2 p-6">
+        <h2 className="text-lg font-semibold">{t('admin.org.registration')}</h2>
+        <p className="text-sm text-muted-foreground">{t('admin.org.registrationNoUnit')}</p>
+      </Card>
+    );
+  }
+  if (options.units.length === 0 && options.allowable !== undefined) {
+    // No unit's level can hold a registration yet: offer to allow it on the top level, in the
+    // same step, instead of a form that can only fail.
+    const level = options.allowable.name;
+    return (
+      <FormCard
+        title={t('admin.org.registration')}
+        description={t('admin.org.registrationAllow').replace('{level}', level)}
+        action={allowLegalRegistration}
+        back={back}
+        submitLabel={t('admin.org.registrationAllowButton').replace('{level}', level)}
+      >
+        <input type="hidden" name="unitTypeId" value={options.allowable.id} />
+        <input type="hidden" name="expectedVersion" value={String(options.allowable.version)} />
+      </FormCard>
+    );
+  }
+  return (
+    <FormCard
+      title={t('admin.org.registration')}
+      description={t('admin.org.registrationLead')}
+      action={registerLegalEntity}
+      back={back}
+      submitLabel={t('admin.org.register')}
+    >
+      <SelectInput
+        name="unitId"
+        label={t('admin.org.registeredUnit')}
+        choices={[...options.units]}
         required
-        dir="ltr"
+        defaultValue={options.units[0]?.value ?? ''}
       />
-      <TextInput name="taxIdentifier" label={t('admin.org.taxIdentifier')} dir="ltr" />
-    </FieldRow>
-    <CountryFields t={t} />
-    <TextInput
-      name="effectiveFrom"
-      type="date"
-      label={t('admin.form.effectiveFrom')}
-      required
-      defaultValue={today()}
-    />
-  </FormCard>
-);
+      <BilingualInput
+        name="registeredName"
+        label={t('admin.org.registeredName')}
+        language={language}
+      />
+      <FieldRow>
+        <TextInput
+          name="registrationNumber"
+          label={t('admin.org.registrationNumber')}
+          required
+          dir="ltr"
+        />
+        <TextInput name="taxIdentifier" label={t('admin.org.taxIdentifier')} dir="ltr" />
+      </FieldRow>
+      <CountryFields t={t} />
+      <TextInput
+        name="effectiveFrom"
+        type="date"
+        label={t('admin.form.effectiveFrom')}
+        required
+        defaultValue={today()}
+      />
+    </FormCard>
+  );
+};
 
 export const PositionForm = ({
   t,

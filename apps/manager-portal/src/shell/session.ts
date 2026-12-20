@@ -177,12 +177,15 @@ export const refreshAndReturn = async (
     environment.replace(plan.returnTo);
     return 'refreshed';
   }
-  if (status === 401 && plan.signInUrl !== undefined) {
+  // Owner test 20 Dec 2026: any refusal (a 4xx but rate limiting) goes to sign-in, never to a
+  // "signed out" card.
+  const refused = status >= 400 && status < 500 && status !== 429;
+  if (refused && plan.signInUrl !== undefined) {
     environment.replace(signInLocation(plan.signInUrl, plan.returnTo));
     return 'signed-out';
   }
   environment.replace(plan.returnTo);
-  return status === 401 ? 'signed-out' : 'unavailable';
+  return refused ? 'signed-out' : 'unavailable';
 };
 
 export const signInLocation = (signInUrl: string, returnTo: string): string =>

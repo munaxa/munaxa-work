@@ -44,7 +44,11 @@ import { exportStructureHandler } from './export.use-case.js';
 import { readWorkingCalendarHandler } from './working-calendar-query.js';
 import { listCalendarsHandler } from './calendar-list-query.js';
 import { importStructureHandler } from './transfer.use-case.js';
-import { defineUnitTypeHandler, retireUnitTypeHandler } from './unit-type.use-case.js';
+import {
+  allowLegalRegistrationHandler,
+  defineUnitTypeHandler,
+  retireUnitTypeHandler,
+} from './unit-type.use-case.js';
 import {
   changeUnitStatusHandler,
   createUnitHandler,
@@ -122,6 +126,7 @@ const commandsOf = (
   [
     defineUnitTypeHandler(dependencies),
     retireUnitTypeHandler(dependencies),
+    allowLegalRegistrationHandler(dependencies),
 
     createUnitHandler(dependencies),
     renameUnitHandler(dependencies),
