@@ -3,16 +3,19 @@ import type { AttendanceExceptionView, CorrectionView } from '@work/attendance/c
 
 import { apiRead } from '../shell/api-request';
 import type { JobPerson } from '../shell/choices';
-import { positionOf, type PagePosition } from '../shell/page-numbers';
+import { positionOf } from '../shell/page-numbers';
 import { holds, type SessionProfile } from '../shell/session-profile';
 
 import { FIX_KINDS } from './exception-controls';
-import { ExceptionsView, loadExceptionsList, type ExceptionsList } from './exceptions-view';
+import { ExceptionsView, loadExceptionsList } from './exceptions-view';
 import type { AttendanceProps } from './frame';
 import type { Language } from './locale';
 import { PersonCell } from './overview-people';
 import { FixPanel, sentence } from './to-fix-panel';
 import { AlsoToFix } from './to-fix-aside';
+import type { ToFixList, Unmatched } from './to-fix-types';
+
+export type { ToFixList, Unmatched } from './to-fix-types';
 import { dayHref } from './register';
 import {
   DateRange,
@@ -47,24 +50,6 @@ const FILTERS = ['fromDate', 'toDate', 'employmentId'] as const;
 interface Paged<TItem> {
   readonly items: readonly TItem[];
   readonly total: number;
-}
-
-export interface Unmatched {
-  readonly id: string;
-  readonly number: string;
-  readonly nameOnDevice?: string;
-  readonly punches: number;
-}
-
-export interface ToFixList {
-  readonly part: 'fix' | 'marks';
-  readonly filters: Readonly<Record<string, string>>;
-  readonly items: readonly AttendanceExceptionView[] | undefined;
-  readonly position: PagePosition | undefined;
-  readonly requests: readonly CorrectionView[];
-  readonly requestsTotal: number;
-  readonly unmatched: readonly Unmatched[];
-  readonly marks: ExceptionsList | undefined;
 }
 
 const marksOnly = async (parameter: Parameter): Promise<ToFixList> => ({

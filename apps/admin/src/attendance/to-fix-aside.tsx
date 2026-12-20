@@ -5,7 +5,7 @@ import type { AttendanceProps } from './frame';
 import type { Language } from './locale';
 import { PersonCell } from './overview-people';
 import { dayHref } from './register';
-import type { ToFixList } from './to-fix-view';
+import type { ToFixList } from './to-fix-types';
 import { Pill, RowButton, viewHref } from './view-frame';
 
 interface AsideProps extends AttendanceProps {
