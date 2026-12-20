@@ -15,7 +15,7 @@ import {
 import { AttendancePermissions } from './attendance-permissions.js';
 import type { AttendanceDependencies } from './attendance-dependencies.js';
 import { DEFAULT_ZONE } from './expectation-resolution.js';
-import { nextCode, nextSchedule } from './schedule-version.js';
+import { markFrom, nextCode, nextSchedule } from './schedule-version.js';
 
 /**
  * Changing a shift or a rota from a date (owner test 20 Dec 2026: "add option to edit the shifts",
@@ -98,22 +98,6 @@ const segmentPlan = (
         { kind: 'work', startLocal: command.breakEndLocal, endLocal: command.endLocal },
       ]
     : [{ kind: 'work', startLocal: command.startLocal, endLocal: command.endLocal }];
-
-/** Days from the date onwards, for these people, are worked out again. */
-const markFrom = async (
-  transaction: Transaction,
-  dependencies: AttendanceDependencies,
-  people: ReadonlySet<string>,
-  from: string,
-): Promise<void> => {
-  for (const employmentId of people) {
-    await dependencies.stores.days.markStale(
-      transaction,
-      { employmentId, from, to: FAR_FUTURE },
-      dependencies.clock.now(),
-    );
-  }
-};
 
 /** The new shift, with its segments, published. */
 const nextShift = async (

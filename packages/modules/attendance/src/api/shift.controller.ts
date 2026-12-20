@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseUUIDPipe, Post } from '@nestjs/common';
 import {
   ApiConflictResponse,
   ApiCreatedResponse,
@@ -15,9 +15,8 @@ import type {
   PublishShiftCommand,
 } from '../application/shift.use-case.js';
 import type { ListShifts } from '../application/definition-queries.js';
-import type { ChangeShiftCommand } from '../application/definition-change.use-case.js';
 
-import { AddSegmentBody, ChangeShiftBody, DefineShiftBody } from './definition.dto.js';
+import { AddSegmentBody, DefineShiftBody } from './definition.dto.js';
 import { VersionedBody } from './attendance.dto.js';
 import { AttendanceDispatcher } from './attendance-dispatcher.js';
 import { unwrapOrThrow } from './handler-result.js';
@@ -89,33 +88,6 @@ export class AttendanceShiftController {
         commandName: 'attendance.publish-shift',
         shiftId,
         expectedVersion: body.expectedVersion,
-      }),
-    );
-  }
-
-  @Patch('shifts/:shiftId')
-  @ApiOperation({
-    summary: 'Change a shift from a date: a new version, with everything that used it moved over',
-  })
-  public async changeShift(
-    @Param('shiftId', ParseUUIDPipe) shiftId: string,
-    @Body() body: ChangeShiftBody,
-  ): Promise<unknown> {
-    return unwrapOrThrow(
-      await this.dispatcher.send<unknown, ChangeShiftCommand>({
-        commandName: 'attendance.change-shift',
-        shiftId,
-        expectedVersion: body.expectedVersion,
-        effectiveFrom: body.effectiveFrom,
-        name: { en: body.name.en, ar: body.name.ar },
-        kind: body.kind,
-        startLocal: body.startLocal,
-        endLocal: body.endLocal,
-        ...(body.graceInMinutes === undefined ? {} : { graceInMinutes: body.graceInMinutes }),
-        ...(body.graceOutMinutes === undefined ? {} : { graceOutMinutes: body.graceOutMinutes }),
-        ...(body.breakStartLocal === undefined || body.breakEndLocal === undefined
-          ? {}
-          : { breakStartLocal: body.breakStartLocal, breakEndLocal: body.breakEndLocal }),
       }),
     );
   }

@@ -163,3 +163,21 @@ export const nextSchedule = async (
   });
   return { id: schedule.id, people };
 };
+
+const FAR_FUTURE = '9999-12-31';
+
+/** Days from the date onwards, for these people, are worked out again. */
+export const markFrom = async (
+  transaction: Transaction,
+  dependencies: AttendanceDependencies,
+  people: ReadonlySet<string>,
+  from: string,
+): Promise<void> => {
+  for (const employmentId of people) {
+    await dependencies.stores.days.markStale(
+      transaction,
+      { employmentId, from, to: FAR_FUTURE },
+      dependencies.clock.now(),
+    );
+  }
+};
