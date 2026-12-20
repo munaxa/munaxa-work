@@ -215,9 +215,10 @@ export const NAVIGATION: readonly NavigationSection[] = [
       screen('workflow'),
       // Owner, 13 Dec 2026: the setup of Leave, Pay and claims lives under Settings, each with a
       // shortcut button on its own page.
-      screen('leaveSettings', '/leave?view=types', {
+      // One page since 20 Dec 2026; the old tab addresses still light it up.
+      screen('leaveSettings', '/leave/setup', {
         setup: true,
-        also: ['/leave?view=policies', '/leave/setup'],
+        also: ['/leave?view=types', '/leave?view=policies'],
       }),
       screen('paySetup', '/payroll?view=setup', {
         setup: true,

@@ -5,7 +5,7 @@ import type { LeavePolicyView } from '@work/leave/contracts';
 import { FieldRow, FormCard, InlineAction, SelectInput, TextInput } from '../shell/form-kit';
 import type { Language, Translate } from '../shell/locale';
 import { ColorChip } from './palette';
-import { endCarriedDays, setYearlyDays, startLeaveYear } from './yearly-actions';
+import { endCarriedDays, startLeaveYear } from './yearly-actions';
 
 /**
  * Yearly leave days on the leave set-up page (owner asks, 7 Dec 2026): days a year by years of
@@ -20,7 +20,8 @@ const SUGGESTED = [
   { fromYears: 5, minutes: 21 * DAY_MINUTES },
 ];
 
-const daysOf = (minutes: number): string => String(Math.round((minutes / DAY_MINUTES) * 10) / 10);
+export const daysOf = (minutes: number): string =>
+  String(Math.round((minutes / DAY_MINUTES) * 10) / 10);
 
 interface Props {
   readonly t: Translate;
@@ -28,7 +29,13 @@ interface Props {
   readonly back: string;
 }
 
-const BandChips = ({ t, policy }: { readonly t: Translate; readonly policy: LeavePolicyView }) =>
+export const BandChips = ({
+  t,
+  policy,
+}: {
+  readonly t: Translate;
+  readonly policy: LeavePolicyView;
+}): ReactNode =>
   policy.serviceBands === undefined || policy.serviceBands.length === 0 ? (
     <p className="text-sm text-muted-foreground">{t('admin.yearly.noBands')}</p>
   ) : (
@@ -45,7 +52,7 @@ const BandChips = ({ t, policy }: { readonly t: Translate; readonly policy: Leav
     </div>
   );
 
-const carryText = (t: Translate, policy: LeavePolicyView): string => {
+export const carryText = (t: Translate, policy: LeavePolicyView): string => {
   if (policy.carryOverMethod === 'none') return t('admin.yearly.carry.none');
 
   const amount =
@@ -60,7 +67,13 @@ const carryText = (t: Translate, policy: LeavePolicyView): string => {
   return `${amount} ${until}`;
 };
 
-const BandFields = ({ t, policy }: { readonly t: Translate; readonly policy: LeavePolicyView }) => {
+export const BandFields = ({
+  t,
+  policy,
+}: {
+  readonly t: Translate;
+  readonly policy: LeavePolicyView;
+}): ReactNode => {
   const bands =
     policy.serviceBands !== undefined && policy.serviceBands.length > 0
       ? policy.serviceBands
@@ -93,13 +106,13 @@ const BandFields = ({ t, policy }: { readonly t: Translate; readonly policy: Lea
   );
 };
 
-const CarryFields = ({
+export const CarryFields = ({
   t,
   policy,
 }: {
   readonly t: Translate;
   readonly policy: LeavePolicyView;
-}) => (
+}): ReactNode => (
   <FieldRow>
     <SelectInput
       name="carryOverMethod"
@@ -175,11 +188,9 @@ const PolicyYearly = ({
   language,
   back,
   policy,
-  canManage,
   canRun,
 }: Props & {
   readonly policy: LeavePolicyView;
-  readonly canManage: boolean;
   readonly canRun: boolean;
 }): ReactNode => (
   <Card className="flex flex-col gap-4 border-t-4 border-t-emerald-500 p-6">
@@ -188,20 +199,6 @@ const PolicyYearly = ({
       <BandChips t={t} policy={policy} />
       <p className="text-sm text-muted-foreground">{carryText(t, policy)}</p>
     </div>
-    {canManage ? (
-      <FormCard
-        title={t('admin.yearly.formTitle')}
-        description={t('admin.yearly.formLead')}
-        action={setYearlyDays}
-        back={back}
-        submitLabel={t('admin.yearly.save')}
-      >
-        <input type="hidden" name="leavePolicyId" value={policy.leavePolicyId} />
-        <input type="hidden" name="expectedVersion" value={String(policy.version)} />
-        <BandFields t={t} policy={policy} />
-        <CarryFields t={t} policy={policy} />
-      </FormCard>
-    ) : null}
     {canRun && policy.serviceBands !== undefined && policy.serviceBands.length > 0 ? (
       <StartYear t={t} back={back} policy={policy} />
     ) : null}
@@ -222,35 +219,27 @@ const PolicyYearly = ({
 export const YearlyDays = ({
   policies,
   units,
-  canManage,
   canRun,
   ...props
 }: Props & {
   readonly policies: readonly LeavePolicyView[];
   readonly units: ReadonlyMap<string, string>;
-  readonly canManage: boolean;
   readonly canRun: boolean;
 }): ReactNode => {
   const daily = policies.filter(
     (policy) => policy.status === 'published' && units.get(policy.leaveTypeId) === 'days',
   );
 
-  if (daily.length === 0 || !(canManage || canRun)) return null;
+  if (daily.length === 0 || !canRun) return null;
 
   return (
-    <section className="flex flex-col gap-4">
+    <section id="leave-year" className="flex scroll-mt-24 flex-col gap-4">
       <div className="flex flex-col gap-1">
         <h2 className="text-lg font-medium">{props.t('admin.yearly.title')}</h2>
         <p className="text-sm text-muted-foreground">{props.t('admin.yearly.lead')}</p>
       </div>
       {daily.map((policy) => (
-        <PolicyYearly
-          key={policy.leavePolicyId}
-          {...props}
-          policy={policy}
-          canManage={canManage}
-          canRun={canRun}
-        />
+        <PolicyYearly key={policy.leavePolicyId} {...props} policy={policy} canRun={canRun} />
       ))}
     </section>
   );

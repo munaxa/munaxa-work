@@ -17,7 +17,7 @@ const WEEK_FROM_SUNDAY = [7, 1, 2, 3, 4, 5, 6] as const;
 /** Friday and Saturday: the usual Jordanian weekend, offered before anything is saved. */
 const JORDAN_WEEKEND: readonly number[] = [5, 6];
 
-const weekendOf = (calendar: OrganizationCalendarView | undefined): readonly number[] =>
+export const weekendOf = (calendar: OrganizationCalendarView | undefined): readonly number[] =>
   calendar === undefined
     ? JORDAN_WEEKEND
     : WEEK_FROM_SUNDAY.filter((day) => !calendar.workingDays.includes(day));

@@ -3613,7 +3613,7 @@
       "reviewNow": "Review now",
       "settings": "Leave settings",
       "settingsTitle": "Settings › Leave",
-      "settingsLead": "Leave types, policies and how leave is set up for the company."
+      "settingsLead": "One place for every leave type: its days, its rules and who approves it."
     },
     "correctionDecision": {
       "title": "Requests from the employee",
@@ -4393,6 +4393,55 @@
         "semi_monthly": "Twice a month",
         "biweekly": "Every two weeks",
         "weekly": "Weekly"
+      }
+    },
+    "leaveSettings": {
+      "addType": "Add a leave type",
+      "afterYears": "{days} after {years} years",
+      "noLimit": "No limit",
+      "perYear": {
+        "days": "{count} days a year",
+        "hours": "{count} hours a year"
+      },
+      "noRule": "No rule yet: requests can't be made for this type until it has one.",
+      "noRules": "No limits",
+      "notice": "{days} days notice",
+      "atOnce": {
+        "days": "most {count} days at once",
+        "hours": "most {count} hours at once"
+      },
+      "part": {
+        "name": "Name and kind",
+        "days": "Days a year",
+        "rules": "Rules",
+        "steps": "Who approves, in order"
+      },
+      "timeLimits": "Time limits for each step are set in Settings › Approval workflows.",
+      "fromNow": "Changes count for new requests from today. Requests already sent keep their old rules.",
+      "status": {
+        "inUse": "In use",
+        "noRule": "No rule",
+        "draft": "Draft",
+        "retired": "Deleted"
+      },
+      "column": {
+        "type": "Leave type",
+        "counted": "Counted in",
+        "days": "Days a year",
+        "approvers": "Who approves",
+        "rules": "Rules",
+        "status": "Status"
+      },
+      "foot": "Delete always asks \"Are you sure?\" first. Stand-ins are in Approval workflows.",
+      "setDaysTitle": "Set one person's leave days",
+      "setDaysLead": "Change a balance with a reason",
+      "open": "Open",
+      "yearTitle": "Leave year",
+      "yearStarts": "Starts on {day} {month} each year",
+      "yearNotSet": "Not set yet",
+      "unit": {
+        "days": "Days",
+        "hours": "Hours"
       }
     }
   },

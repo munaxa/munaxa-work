@@ -2,7 +2,12 @@ import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import type { LeavePolicyView, LeaveTypeView } from '@work/leave/contracts';
 
-import { PoliciesList, PolicyForm, TypeForm, TypesList } from '../../../leave/setup-forms';
+import { TypeForm } from '../../../leave/setup-forms';
+import { LeaveTypeTable } from '../../../leave/type-table';
+import { SettingsStrip } from '../../../leave/settings-strip';
+import { addUsualLeaveTypes } from '../../../leave/type-actions';
+import { SidePanel } from '../../../shell/side-panel';
+import { InlineAction } from '../../../shell/form-kit';
 import { apiRead } from '../../../shell/api-request';
 import { employmentChoices, typeChoicesFrom } from '../../../shell/choices';
 import { ReadOnlyNote } from '../../../shell/form-kit';
@@ -13,7 +18,6 @@ import { YearlyDays } from '../../../leave/yearly-days';
 import { SetDaysCard, type PickedDays } from '../../../leave/set-days-card';
 import { daysLeftIn } from '../../../leave/set-days-read';
 import type { Choice } from '../../../shell/form-kit';
-import { WeekendCard } from '../../../leave/weekend-card';
 import { LeaveShell, LeaveTop, loadLeaveTiles } from '../../../leave/leave-frame';
 import { todayIn } from '../../../leave/exact';
 import { companyCalendar } from '../../../organization/week-forms';
@@ -66,8 +70,42 @@ const StandInsLink = ({
   </a>
 );
 
-/** The rules, adding a rule, and giving people days. */
-const Rules = ({
+/** "Add the usual leave types" and "+ Add a leave type" beside the heading (approved mockup). */
+const AddButtons = ({
+  t,
+  language,
+  back,
+  canAddUsual,
+}: {
+  readonly t: Translate;
+  readonly language: Language;
+  readonly back: string;
+  readonly canAddUsual: boolean;
+}): ReactNode => (
+  <>
+    {canAddUsual ? (
+      <InlineAction
+        action={addUsualLeaveTypes}
+        back={back}
+        fields={{}}
+        label={t('admin.leaveSetup.addUsual')}
+      />
+    ) : null}
+    <SidePanel
+      label={`+ ${t('admin.leaveSettings.addType')}`}
+      title={t('admin.leaveSettings.addType')}
+      variant="default"
+      size="md"
+      closeLabel={t('admin.confirmDelete.cancel')}
+      wide
+    >
+      <TypeForm t={t} language={language} back={back} />
+    </SidePanel>
+  </>
+);
+
+/** Giving one person days, and starting a leave year: further down, opened from the cards. */
+const Below = ({
   props,
   policies,
   can,
@@ -80,32 +118,37 @@ const Rules = ({
   readonly policies: readonly LeavePolicyView[];
   readonly can: (permission: string) => boolean;
   readonly units: ReadonlyMap<string, string>;
-  readonly published: Parameters<typeof PolicyForm>[0]['types'];
+  readonly published: readonly Choice[];
   readonly jobs: readonly Choice[];
   readonly picked: PickedDays | undefined;
 }): ReactNode => (
   <>
-    <PoliciesList
-      {...props}
-      policies={policies}
-      canPublish={can('leave.policy.publish')}
-      canAssign={can('leave.policy.manage')}
-      canChange={can('leave.policy.manage')}
-      units={units}
-    />
-    {can('leave.policy.manage') ? <PolicyForm {...props} types={published} /> : null}
-
     {can('leave.entitlement.manage') ? (
       <SetDaysCard {...props} types={published} jobs={jobs} picked={picked} today={today()} />
     ) : null}
+    <YearlyDays {...props} policies={policies} units={units} canRun={can('leave.accrual.run')} />
+  </>
+);
 
-    <YearlyDays
-      {...props}
-      policies={policies}
-      units={units}
-      canManage={can('leave.policy.manage')}
-      canRun={can('leave.accrual.run')}
-    />
+const HeadActions = ({
+  can,
+  ...props
+}: {
+  readonly t: Translate;
+  readonly language: Language;
+  readonly back: string;
+  readonly can: (permission: string) => boolean;
+}): ReactNode => (
+  <>
+    {can('identity.approval-cover.manage') ? (
+      <StandInsLink t={props.t} language={props.language} />
+    ) : null}
+    {can('leave.policy.manage') ? (
+      <AddButtons
+        {...props}
+        canAddUsual={['leave.policy.manage', 'leave.policy.publish'].every(can)}
+      />
+    ) : null}
   </>
 );
 
@@ -134,32 +177,27 @@ const LeaveSetupPage = async ({ searchParams }: PageProps): Promise<ReactNode> =
         flash={context.flash}
         counts={counts}
         today={counts.today}
-        actions={
-          can('identity.approval-cover.manage') ? <StandInsLink t={t} language={language} /> : null
-        }
+        actions={<HeadActions {...props} can={can} />}
       />
-      <div className="flex max-w-5xl flex-col gap-6">
+      <div className="flex flex-col gap-6">
         {SETUP_RIGHTS.some(can) ? null : <ReadOnlyNote language={language} />}
-        {calendars === undefined ? null : (
-          <WeekendCard
-            t={t}
-            back={back}
-            calendar={companyCalendar(calendars)}
-            canChange={can('organization.calendar.manage')}
-            yearStart={`${new Date().getUTCFullYear()}-01-01`}
-          />
-        )}
-
-        <TypesList
-          {...props}
-          {...{ policies: policyItems, types: typeItems }}
-          canPublish={can('leave.policy.publish')}
-          canAddUsual={['leave.policy.manage', 'leave.policy.publish'].every(can)}
-          canChange={can('leave.policy.manage')}
+        <SettingsStrip
+          t={t}
+          language={language}
+          back={back}
+          calendar={calendars === undefined ? undefined : { value: companyCalendar(calendars) }}
+          canWeekend={can('organization.calendar.manage')}
+          canSetDays={can('leave.entitlement.manage')}
+          rules={policyItems}
         />
-        {can('leave.policy.manage') ? <TypeForm {...props} /> : null}
-
-        <Rules
+        <LeaveTypeTable
+          {...props}
+          types={typeItems}
+          rules={policyItems}
+          rights={{ manage: can('leave.policy.manage'), publish: can('leave.policy.publish') }}
+        />
+        <p className="text-xs text-muted-foreground">{t('admin.leaveSettings.foot')}</p>
+        <Below
           props={props}
           policies={policyItems}
           can={can}
