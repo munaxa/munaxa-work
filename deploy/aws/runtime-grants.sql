@@ -18,3 +18,9 @@ REVOKE ALL ON TABLE _prisma_migrations FROM work_app;
 -- may read it under row-level security, and may never write it: re-binding a tenant to another
 -- organisation is an owner action (scripts/bootstrap-tenant.mjs), not something a request can do.
 REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON TABLE tenant_platform_binding FROM work_app;
+-- Deleting a cancelled customer's data (20 Dec 2026): the runtime closes and purges a tenant only
+-- through app_close_tenant and app_purge_tenant, and may never write the closure record itself.
+REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON TABLE tenant_closure FROM work_app;
+-- The purge's count of a person's other companies is the purge's alone (a warning where this file
+-- runs as the owner role, which may not change it; a revocation where it runs as a superuser).
+REVOKE EXECUTE ON FUNCTION app_memberships_elsewhere(uuid, uuid) FROM work_app;

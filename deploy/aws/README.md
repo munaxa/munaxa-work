@@ -80,3 +80,23 @@ Verified locally on PostgreSQL 16 (30 Oct 2026): with the roles created by munax
 `db-bootstrap.sh`, the 34 migrations and `runtime-grants.sql` applied as `work_owner`, the script
 run as `work_owner` created the tenant; `work_app` then resolved it through `app_memberships_of`
 and read zero `tenant_membership` rows with no tenant in context.
+
+## Deleting a cancelled customer (cloud)
+
+Munaxa's terms keep a cancelled customer's data export-only for 90 days. Munaxa Control keeps the
+clock and emails the customer 30 and 7 days before; when the date passes it lists the deletion at
+`GET /api/v1/products/work/deletions`, and `CloudDeletionWorker` (on with `WORK_CLOUD_SETUP=enabled`)
+carries it out as `work_app`:
+
+1. `app_close_tenant(tenant, 'cloud-deletion:<id>')` records the closure in `tenant_closure` and
+   removes the organisation binding, so no token resolves to the company;
+2. every version of every document object under `tenants/<tenant>/` is erased;
+3. an hour after the closure, `app_purge_tenant(tenant)` deletes every row of the tenant in every
+   table (children first), then its memberships and the workforce users who belong to no other
+   company. The immutability triggers stand aside only inside that transaction (`app_purging`);
+4. the documents are erased once more and Control is told `done`.
+
+`tenant_closure` keeps the tenant id and the times only. The task role needs
+`s3:ListBucketVersions` and `s3:DeleteObjectVersion` on the documents bucket (besides
+`s3:DeleteObject`). A new trigger on a tenant table that fires on UPDATE or DELETE must carry
+`WHEN (NOT app_purging(old.tenant_id))`, or a purge fails (reported to Control as `PURGE_BLOCKED`).

@@ -472,6 +472,26 @@ model TenantSettings {
   @@map("tenant_settings")
 }
 
+/// A deleted customer: closed (unreachable) when Munaxa Control's 90 days after cancelling passed,
+/// purged at least an hour later (migration 20261220100000_tenant_data_deletion). Only ids and times.
+/// `created_at`/`created_by`: when, and by which deletion, the tenant was closed.
+model TenantClosure {
+  id          String    @id @default(dbgenerated("app_uuid_v7()")) @db.Uuid
+  tenant_id   String    @unique(map: "tenant_closure_tenant_key") @db.Uuid
+  purged_at   DateTime? @db.Timestamptz(6)
+  purge_txid  BigInt?
+  rows_purged BigInt?
+  created_at  DateTime  @default(now()) @db.Timestamptz(6)
+  created_by  String    @db.VarChar(255)
+  updated_at  DateTime  @default(now()) @db.Timestamptz(6)
+  updated_by  String    @db.VarChar(255)
+  deleted_at  DateTime? @db.Timestamptz(6)
+  deleted_by  String?   @db.VarChar(255)
+  version     Int       @default(1)
+
+  @@map("tenant_closure")
+}
+
 // ------------------------------------------------------------------------------------------
 // People — the enterprise master registry of human identity (Phase 4).
 //
