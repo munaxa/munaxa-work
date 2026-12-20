@@ -80,3 +80,37 @@ Verified locally on PostgreSQL 16 (30 Oct 2026): with the roles created by munax
 `db-bootstrap.sh`, the 34 migrations and `runtime-grants.sql` applied as `work_owner`, the script
 run as `work_owner` created the tenant; `work_app` then resolved it through `app_memberships_of`
 and read zero `tenant_membership` rows with no tenant in context.
+
+## Deleting a cancelled customer (cloud)
+
+Munaxa's terms keep a cancelled customer's data export-only for 90 days. Munaxa Control keeps the
+clock and emails the customer 30 and 7 days before; when the date passes it lists the deletion at
+`GET /api/v1/products/work/deletions`, with Control's signed deletion (`approval`) for Identity.
+
+It is carried out by **its own task, never the API** (security review 20 Dec, M-2): one copy of the
+API image running `node dist/cloud-deletion.js` with `WORK_CLOUD_DELETION=enabled`, the owner's
+URL (`work-migrate`'s `DATABASE_MIGRATION_URL`) as its `DATABASE_URL`, the Control token, the
+Identity issuer and `WORK_CLOUD_SETUP_CLIENT_*`, and its own task role with the documents bucket's
+`s3:ListBucketVersions`, `s3:DeleteObject` and `s3:DeleteObjectVersion`. The API keeps no version
+rights, and `work_app` may not run `app_close_tenant` or `app_purge_tenant` (L-1; the migration and
+`runtime-grants.sql` revoke them). For each deletion:
+
+0. only a company Control's New customer made (binding `created_by` `cloud-setup:`) goes on; any
+   other is refused `NOT_A_CLOUD_TENANT`, and `app_close_tenant` refuses it too (L-2);
+1. Identity, while the binding still names the organisation: `POST /api/auth/oidc/organisations/close`
+   (`organisationId`, `deletion`, `approval`) with `WORK_CLOUD_SETUP_CLIENT_*` (munaxa-identity#87).
+   Identity erases an organisation Work made and only lets go of a shared one;
+   `organisation_not_served` is not Work's to remove and the deletion goes on. Without an approval
+   nothing is asked of Identity;
+2. `app_close_tenant(tenant, 'cloud-deletion:<id>')` records the closure in `tenant_closure` and
+   removes the organisation binding, so no token resolves to the company;
+3. every version of every document object under `tenants/<tenant>/` is erased;
+4. an hour after the closure, `app_purge_tenant(tenant)` deletes every row of the tenant in every
+   table (children first), then its memberships and the workforce users who belong to no other
+   company. The immutability triggers stand aside only inside that transaction (`app_purging`);
+5. the documents are erased once more and Control is told `done`, with what Identity did
+   (`erased`, `closed`, `left`, `gone`, `not-ours` or `none`).
+
+`tenant_closure` keeps the tenant id and the times only. A new trigger on a tenant table that fires
+on UPDATE or DELETE must carry `WHEN (NOT app_purging(old.tenant_id))`, or a purge fails (reported
+to Control as `PURGE_BLOCKED`).

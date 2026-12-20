@@ -13,6 +13,13 @@ export const cloudSetupFields = {
    */
   WORK_CLOUD_SETUP: z.enum(['enabled', 'disabled']).default('disabled'),
   /**
+   * Deleting a cancelled cloud customer's data once Munaxa Control's 90 days run out (20 Dec 2026):
+   * `enabled` only in the one deletion task (`node dist/cloud-deletion.js`), which connects as the
+   * owner role and holds the storage rights to erase every version of a company's files. Never in
+   * the API (security review 20 Dec, M-2). Needs the same settings as `WORK_CLOUD_SETUP`.
+   */
+  WORK_CLOUD_DELETION: z.enum(['enabled', 'disabled']).default('disabled'),
+  /**
    * Work's own Identity client for it: a `work-` client serving organisation `*`, listed in
    * Identity's `IDENTITY_OIDC_ORGANISATION_CLIENTS`. The secret is a secret: from the deployment's
    * secret store, never a file in the repository.
@@ -27,6 +34,7 @@ export const cloudSetupFields = {
 /** The settings this reads; `Environment` satisfies it structurally, so no import cycle. */
 export interface CloudSetupSettings {
   readonly WORK_CLOUD_SETUP: 'enabled' | 'disabled';
+  readonly WORK_CLOUD_DELETION?: 'enabled' | 'disabled' | undefined;
   readonly WORK_CLOUD_SETUP_CLIENT_ID?: string | undefined;
   readonly WORK_CLOUD_SETUP_CLIENT_SECRET?: string | undefined;
   readonly LICENSING_MODE: string;
@@ -35,18 +43,23 @@ export interface CloudSetupSettings {
 
 /** Cloud setup is either fully configured or off; never half of it. */
 export const cloudSetupIssues = (environment: CloudSetupSettings): readonly string[] => {
-  if (environment.WORK_CLOUD_SETUP !== 'enabled') return [];
+  const names = [
+    ...(environment.WORK_CLOUD_SETUP === 'enabled' ? ['WORK_CLOUD_SETUP'] : []),
+    ...(environment.WORK_CLOUD_DELETION === 'enabled' ? ['WORK_CLOUD_DELETION'] : []),
+  ];
   const issues: string[] = [];
-  if (environment.LICENSING_MODE !== 'CONTROL_PLANE') {
-    issues.push('WORK_CLOUD_SETUP: enabled needs LICENSING_MODE=CONTROL_PLANE.');
-  }
-  if (!environment.PLATFORM_AUTH_ISSUER) {
-    issues.push('WORK_CLOUD_SETUP: enabled needs PLATFORM_AUTH_ISSUER (Identity).');
-  }
-  if (!environment.WORK_CLOUD_SETUP_CLIENT_ID || !environment.WORK_CLOUD_SETUP_CLIENT_SECRET) {
-    issues.push(
-      'WORK_CLOUD_SETUP: enabled needs WORK_CLOUD_SETUP_CLIENT_ID and WORK_CLOUD_SETUP_CLIENT_SECRET.',
-    );
+  for (const name of names) {
+    if (environment.LICENSING_MODE !== 'CONTROL_PLANE') {
+      issues.push(`${name}: enabled needs LICENSING_MODE=CONTROL_PLANE.`);
+    }
+    if (!environment.PLATFORM_AUTH_ISSUER) {
+      issues.push(`${name}: enabled needs PLATFORM_AUTH_ISSUER (Identity).`);
+    }
+    if (!environment.WORK_CLOUD_SETUP_CLIENT_ID || !environment.WORK_CLOUD_SETUP_CLIENT_SECRET) {
+      issues.push(
+        `${name}: enabled needs WORK_CLOUD_SETUP_CLIENT_ID and WORK_CLOUD_SETUP_CLIENT_SECRET.`,
+      );
+    }
   }
   return issues;
 };
