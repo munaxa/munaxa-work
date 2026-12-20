@@ -5,6 +5,7 @@ import type { ProvidentFundView, ProvidentMemberView } from '@work/payroll/contr
 import { apiRead } from '../shell/api-request';
 import { employmentChoices, employmentNames } from '../shell/choices';
 import { FieldRow, FormCard, SelectInput, TextInput } from '../shell/form-kit';
+import { DateField } from '../shell/calendar';
 import { formatDate } from '../shell/format';
 import { holds, type SessionProfile } from '../shell/session-profile';
 import type { Language, Translate } from './locale';
@@ -122,12 +123,7 @@ const LeaveForm = ({
     <input type="hidden" name="expectedVersion" value={String(member.memberVersion)} />
     <label className="flex flex-col gap-1 text-xs text-muted-foreground">
       {t('admin.providentFund.leftOn')}
-      <input
-        name="leftOn"
-        type="date"
-        required
-        className="rounded-md border border-border bg-background px-2 py-1 text-sm"
-      />
+      <DateField name="leftOn" required label={t('admin.providentFund.leftOn')} />
     </label>
     <button type="submit" className="rounded-md border border-border px-3 py-1 text-sm">
       {t('admin.providentFund.leave')}

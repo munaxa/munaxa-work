@@ -9,8 +9,8 @@ import {
   ReadOnlyNote,
   SelectInput,
   TextAreaInput,
-  TextInput,
   type Choice,
+  DateRangeInput,
 } from '../../../../shell/form-kit';
 import { FormPage } from '../../../../shell/form-page';
 import type { Translate } from '../../../../shell/locale';
@@ -58,22 +58,14 @@ const RequestFields = ({
         hint={types.length === 0 ? t('admin.leaveSetup.needPublishedType') : undefined}
       />
     </FieldRow>
-    <FieldRow>
-      <TextInput
-        name="fromDate"
-        type="date"
-        label={t('admin.leaveRequest.from')}
-        required
-        defaultValue={today()}
-      />
-      <TextInput
-        name="toDate"
-        type="date"
-        label={t('admin.leaveRequest.to')}
-        required
-        defaultValue={today()}
-      />
-    </FieldRow>
+    <DateRangeInput
+      label={`${t('admin.leaveRequest.from')} – ${t('admin.leaveRequest.to')}`}
+      fromName="fromDate"
+      toName="toDate"
+      required
+      defaultFrom={today()}
+      defaultTo={today()}
+    />
     <TextAreaInput
       name="justification"
       label={t('admin.leaveRequest.reason')}

@@ -5,6 +5,7 @@ import { raiseClaim } from '../app/claim-actions';
 import { named, type Language, type Translate } from '../shell/locale';
 import { Empty } from '../shell/page-parts';
 import type { ClaimTypeView } from './views';
+import { DateField } from '../shell/calendar';
 
 /** The three kinds of claim the forms offer (work from home since 8 Dec 2026). */
 export type ClaimKindShown = 'overtime' | 'expense' | 'remote_work';
@@ -84,7 +85,7 @@ const TypeAndDate = ({
       </Select>
     </Field>
     <Field label={t('claims.date')} htmlFor={`${kind}-date`} required>
-      <Input id={`${kind}-date`} name="workDate" type="date" required />
+      <DateField id={`${kind}-date`} name="workDate" required />
     </Field>
   </div>
 );

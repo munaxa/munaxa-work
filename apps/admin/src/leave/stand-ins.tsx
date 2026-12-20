@@ -9,6 +9,7 @@ import {
   SelectInput,
   TextInput,
   type Choice,
+  DateRangeInput,
 } from '../shell/form-kit';
 import { JobName } from '../shell/job-name';
 import type { Language, Translate } from '../shell/locale';
@@ -173,22 +174,14 @@ export const StandInForm = ({
           placeholder={t('admin.standIns.pick')}
         />
       </FieldRow>
-      <FieldRow>
-        <TextInput
-          name="fromDate"
-          type="date"
-          label={t('admin.standIns.from')}
-          required
-          defaultValue={today}
-        />
-        <TextInput
-          name="toDate"
-          type="date"
-          label={t('admin.standIns.to')}
-          required
-          defaultValue={today}
-        />
-      </FieldRow>
+      <DateRangeInput
+        label={`${t('admin.standIns.from')} – ${t('admin.standIns.to')}`}
+        fromName="fromDate"
+        toName="toDate"
+        required
+        defaultFrom={today}
+        defaultTo={today}
+      />
       <TextInput
         name="reason"
         label={t('admin.standIns.reason')}

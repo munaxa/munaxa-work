@@ -2,6 +2,7 @@ import { Button, Card, EmptyState, Field, Input, Select, Textarea } from '@munax
 import type { ReactNode } from 'react';
 
 import { askForLeave } from '../app/actions';
+import { DateField, DateRangeField } from '../shell/calendar';
 import { named, type Language, type Translate } from '../shell/locale';
 import { tabHref } from '../shell/portal-tabs';
 import type { LeaveTypeView } from './views';
@@ -116,21 +117,22 @@ const KindSwitch = ({
   </nav>
 );
 
+/** First day, last day, OK in one pop-up calendar (owner test, 20 Dec 2026). */
 const DateRange = ({ t }: { readonly t: Translate }): ReactNode => (
-  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-    <Field label={t('mine.from')} htmlFor="fromDate" required>
-      <Input id="fromDate" name="fromDate" type="date" required />
-    </Field>
-    <Field label={t('mine.to')} htmlFor="toDate" required>
-      <Input id="toDate" name="toDate" type="date" required />
-    </Field>
-  </div>
+  <Field label={`${t('mine.from')} – ${t('mine.to')}`} required>
+    <DateRangeField
+      fromName="fromDate"
+      toName="toDate"
+      required
+      label={`${t('mine.from')} – ${t('mine.to')}`}
+    />
+  </Field>
 );
 
 const HoursOnOneDay = ({ t }: { readonly t: Translate }): ReactNode => (
   <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
     <Field label={t('requests.onDate')} htmlFor="fromDate" required>
-      <Input id="fromDate" name="fromDate" type="date" required />
+      <DateField id="fromDate" name="fromDate" required />
     </Field>
     <Field label={t('mine.fromTime')} htmlFor="startTime" required>
       <Input id="startTime" name="startTime" type="time" step={900} required />

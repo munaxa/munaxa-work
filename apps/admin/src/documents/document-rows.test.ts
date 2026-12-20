@@ -6,25 +6,24 @@ import { figuresOf, rowsOf } from './document-rows';
 
 /** Company › Documents table (owner, 20 Dec 2026): names not ids, one plain status. */
 
-const doc = (over: Partial<DocumentView>): DocumentView =>
-  ({
-    documentId: '01920000-0000-7000-8000-0000000d0001',
-    documentTypeId: 'type-permit',
-    ownerType: 'employment',
-    ownerId: 'job-1',
-    title: { en: 'Work permit 2026', ar: 'تصريح عمل 2026' },
-    status: 'active',
-    confidentiality: 'normal',
-    expiryState: 'valid',
-    expiryOwnedByPeople: false,
-    verificationState: 'unverified',
-    versionCount: 1,
-    currentVersionId: 'v1',
-    source: 'direct',
-    legalHold: false,
-    version: 1,
-    ...over,
-  });
+const doc = (over: Partial<DocumentView>): DocumentView => ({
+  documentId: '01920000-0000-7000-8000-0000000d0001',
+  documentTypeId: 'type-permit',
+  ownerType: 'employment',
+  ownerId: 'job-1',
+  title: { en: 'Work permit 2026', ar: 'تصريح عمل 2026' },
+  status: 'active',
+  confidentiality: 'normal',
+  expiryState: 'valid',
+  expiryOwnedByPeople: false,
+  verificationState: 'unverified',
+  versionCount: 1,
+  currentVersionId: 'v1',
+  source: 'direct',
+  legalHold: false,
+  version: 1,
+  ...over,
+});
 
 const TYPES = [
   { documentTypeId: 'type-permit', name: { en: 'Work permit', ar: 'تصريح عمل' } },
