@@ -42,7 +42,11 @@ const environment = (overrides: Partial<Environment> = {}): Environment =>
 const fakeDatabase = (
   purge: { outcome: string; rows_purged: string } | Error,
   purgedAt: Date | null = null,
-  binding: { platform_issuer: string; platform_tenant_id: string; created_by: string } | null = null,
+  binding: {
+    platform_issuer: string;
+    platform_tenant_id: string;
+    created_by: string;
+  } | null = null,
 ) => {
   const queries: { text: string; values: unknown[] }[] = [];
   const reads: unknown[][] = [];

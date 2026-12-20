@@ -1,9 +1,4 @@
-import {
-  DeleteObjectsCommand,
-  ListObjectVersionsCommand,
-  type ObjectIdentifier,
-  S3Client,
-} from '@aws-sdk/client-s3';
+import { S3Client } from '@aws-sdk/client-s3';
 import {
   Inject,
   Injectable,
@@ -19,6 +14,7 @@ import { ENVIRONMENT } from '../configuration/environment.provider.js';
 import { tenantPrefix } from '../integrations/s3-document-storage.js';
 import { DATABASE_POOL } from '../persistence/database.module.js';
 import { CLOUD_SETUP_FETCH } from './cloud-setup.worker.js';
+import { type PrefixEraser, s3Eraser } from './cloud-deletion.eraser.js';
 
 /**
  * Deletes a cancelled cloud customer's Work data once Munaxa Control says its time is up
@@ -48,9 +44,10 @@ import { CLOUD_SETUP_FETCH } from './cloud-setup.worker.js';
  * (M-1), and Control is told what Identity did (L-4).
  */
 
+export { s3Eraser, type PrefixEraser } from './cloud-deletion.eraser.js';
+
 /** Injected in tests: erases every stored object (every version) under a prefix. */
 export const CLOUD_DELETION_ERASER = Symbol('CLOUD_DELETION_ERASER');
-export type PrefixEraser = (prefix: string) => Promise<number>;
 
 export interface DeletionRequest {
   readonly id: string;
@@ -90,52 +87,6 @@ interface Binding {
   readonly platform_tenant_id: string;
   readonly created_by: string;
 }
-
-/** The versions and delete markers of one listing page that are under the prefix. */
-const identifiersOf = (
-  page: {
-    Versions?: { Key?: string; VersionId?: string }[];
-    DeleteMarkers?: { Key?: string; VersionId?: string }[];
-  },
-  prefix: string,
-): ObjectIdentifier[] =>
-  [...(page.Versions ?? []), ...(page.DeleteMarkers ?? [])].flatMap((entry) =>
-    entry.Key?.startsWith(prefix) === true ? [{ Key: entry.Key, VersionId: entry.VersionId }] : [],
-  );
-
-/** Erases a list of object versions, a thousand at a time; refuses a partial answer. */
-const eraseAll = async (
-  client: S3Client,
-  bucket: string,
-  objects: readonly ObjectIdentifier[],
-): Promise<void> => {
-  for (let start = 0; start < objects.length; start += 1_000) {
-    const batch = objects.slice(start, start + 1_000);
-    const answer = await client.send(
-      new DeleteObjectsCommand({ Bucket: bucket, Delete: { Objects: batch, Quiet: true } }),
-    );
-    if ((answer.Errors?.length ?? 0) > 0) throw new Error('Some objects were not erased');
-  }
-};
-
-/** Every version and delete marker under a tenant's prefix, page by page. */
-export const s3Eraser =
-  (client: S3Client, bucket: string): PrefixEraser =>
-  async (prefix) => {
-    if (!/^tenants\/[0-9a-f-]{36}\/$/i.test(prefix)) throw new Error('Not a tenant prefix');
-    let erased = 0;
-    let markers: { KeyMarker?: string; VersionIdMarker?: string } = {};
-    for (;;) {
-      const page = await client.send(
-        new ListObjectVersionsCommand({ Bucket: bucket, Prefix: prefix, ...markers }),
-      );
-      const objects = identifiersOf(page, prefix);
-      await eraseAll(client, bucket, objects);
-      erased += objects.length;
-      if (page.IsTruncated !== true || page.NextKeyMarker === undefined) return erased;
-      markers = { KeyMarker: page.NextKeyMarker, VersionIdMarker: page.NextVersionIdMarker };
-    }
-  };
 
 /** Identity, through the client that made the company's organisation (checked at start). */
 const identityOf = (environment: Environment) => {
