@@ -113,7 +113,8 @@
       "letterTypes": "Letter types",
       "assetKinds": "Asset kinds",
       "signIn": "Sign-in and passkeys",
-      "fingerprintDevices": "Fingerprint devices"
+      "fingerprintDevices": "Fingerprint devices",
+      "documentKinds": "Document kinds"
     },
     "home": {
       "title": "Munaxa Work",
@@ -1842,7 +1843,8 @@
       "loans": "loan advance salary advance instalment debt",
       "announcements": "announcement notice news message broadcast notification",
       "signIn": "passkey passkeys password fingerprint face sign in login security",
-      "fingerprintDevices": "fingerprint device connector key punch clock biometric"
+      "fingerprintDevices": "fingerprint device connector key punch clock biometric",
+      "documentKinds": "document kind type passport contract registration licence"
     },
     "leaveEdit": {
       "change": "Change",
@@ -4458,6 +4460,56 @@
         "remote_work": "Work from home"
       },
       "foot": "Click any card to change it."
+    },
+    "documentsPage": {
+      "tab": {
+        "all": "All documents",
+        "expiring": "Expiring soon",
+        "check": "To check",
+        "history": "History"
+      },
+      "search": "Search by title, person or kind",
+      "anyKind": "Every kind",
+      "anyOwner": "Company and employees",
+      "company": "Company",
+      "employee": "Employee",
+      "statusLabel": "Status",
+      "anyStatus": "Every status",
+      "status": {
+        "check": "Waiting to be checked",
+        "rejected": "Check failed",
+        "expired": "Expired",
+        "soonFilter": "Expiring soon",
+        "inDays": "Expires in {days} days",
+        "valid": "Valid",
+        "none": "No expiry"
+      },
+      "column": {
+        "title": "Title",
+        "belongsTo": "Belongs to",
+        "kind": "Kind",
+        "expires": "Expires",
+        "status": "Status"
+      },
+      "empty": "No documents match.",
+      "within30": "Expiring in the next 30 days",
+      "soonest": "First: {title}, {owner}, {date}",
+      "review": "Review them",
+      "waiting": "Waiting to be checked",
+      "expired": "Already expired",
+      "companyDocuments": "Company documents",
+      "open": "Open",
+      "openFile": "Open the file",
+      "newVersion": "New version",
+      "newVersionLead": "A newer file for the same document, such as a renewed permit. The old file stays as an earlier version.",
+      "versionAdded": "New version added.",
+      "check": "Check",
+      "reason": "Reason",
+      "reasonHint": "Needed when you reject the file.",
+      "reasonNeeded": "Write why the file is rejected.",
+      "verified": "It is correct",
+      "rejected": "Reject",
+      "checked": "Check saved."
     }
   },
   "identity": {

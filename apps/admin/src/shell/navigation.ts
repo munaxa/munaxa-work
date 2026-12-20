@@ -93,6 +93,8 @@ export const SCREEN_PERMISSIONS: Readonly<Record<string, string | readonly strin
   paySetup: 'payroll.manage',
   compensation: 'compensation.read',
   documents: 'document.read',
+  // Owner test 20 Dec 2026: kinds of document are setup, under Settings.
+  documentKinds: 'document.type.manage',
   letters: 'letter.read',
   assets: 'assets.asset.read',
   loans: 'loans.loan.read',
@@ -228,6 +230,7 @@ export const NAVIGATION: readonly NavigationSection[] = [
       screen('letterTypes', '/letters?view=types', { setup: true, also: ['/letters/new'] }),
       screen('assetKinds', '/assets?view=kinds', { setup: true }),
       screen('fingerprintDevices', '/attendance?view=devices', { setup: true }),
+      screen('documentKinds', '/documents?view=kinds', { setup: true }),
       screen('access'),
       screen('signIn', '/sign-in'),
       screen('audit'),

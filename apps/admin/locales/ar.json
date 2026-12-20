@@ -113,7 +113,8 @@
       "letterTypes": "أنواع الخطابات",
       "assetKinds": "أنواع الأصول",
       "signIn": "تسجيل الدخول ومفاتيح المرور",
-      "fingerprintDevices": "أجهزة البصمة"
+      "fingerprintDevices": "أجهزة البصمة",
+      "documentKinds": "أنواع المستندات"
     },
     "home": {
       "title": "Munaxa Work",
@@ -1855,7 +1856,8 @@
       "loans": "قرض سلفة قسط دين",
       "announcements": "إعلان تعميم أخبار رسالة إشعار",
       "signIn": "مفتاح مرور مفاتيح كلمة المرور بصمة الوجه تسجيل الدخول أمان passkey",
-      "fingerprintDevices": "بصمة جهاز موصل مفتاح حضور"
+      "fingerprintDevices": "بصمة جهاز موصل مفتاح حضور",
+      "documentKinds": "نوع مستند جواز عقد سجل رخصة"
     },
     "leaveEdit": {
       "change": "تعديل",
@@ -4471,6 +4473,56 @@
         "remote_work": "العمل من المنزل"
       },
       "foot": "انقر على أي بطاقة لتعديلها."
+    },
+    "documentsPage": {
+      "tab": {
+        "all": "كل المستندات",
+        "expiring": "تنتهي قريباً",
+        "check": "للتحقق",
+        "history": "السجل"
+      },
+      "search": "ابحث بالعنوان أو الشخص أو النوع",
+      "anyKind": "كل الأنواع",
+      "anyOwner": "الشركة والموظفون",
+      "company": "الشركة",
+      "employee": "موظف",
+      "statusLabel": "الحالة",
+      "anyStatus": "كل الحالات",
+      "status": {
+        "check": "بانتظار التحقق",
+        "rejected": "رُفض عند التحقق",
+        "expired": "منتهي",
+        "soonFilter": "ينتهي قريباً",
+        "inDays": "ينتهي خلال {days} يوم",
+        "valid": "ساري",
+        "none": "بلا تاريخ انتهاء"
+      },
+      "column": {
+        "title": "العنوان",
+        "belongsTo": "يخص",
+        "kind": "النوع",
+        "expires": "ينتهي",
+        "status": "الحالة"
+      },
+      "empty": "لا توجد مستندات مطابقة.",
+      "within30": "تنتهي خلال 30 يوماً القادمة",
+      "soonest": "الأقرب: {title}، {owner}، {date}",
+      "review": "راجعها",
+      "waiting": "بانتظار التحقق",
+      "expired": "منتهية",
+      "companyDocuments": "مستندات الشركة",
+      "open": "فتح",
+      "openFile": "فتح الملف",
+      "newVersion": "نسخة جديدة",
+      "newVersionLead": "ملف أحدث للمستند نفسه، مثل تصريح مجدد. يبقى الملف القديم كنسخة سابقة.",
+      "versionAdded": "تمت إضافة النسخة الجديدة.",
+      "check": "تحقق",
+      "reason": "السبب",
+      "reasonHint": "مطلوب عند رفض الملف.",
+      "reasonNeeded": "اكتب سبب رفض الملف.",
+      "verified": "صحيح",
+      "rejected": "رفض",
+      "checked": "تم حفظ التحقق."
     }
   },
   "identity": {
