@@ -1,9 +1,16 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 
-import { PAGE_SIZE, loadHeldRoles, loadMembers, loadRoleCatalogue } from '../../access/api';
+import {
+  PAGE_SIZE,
+  loadHeldRoles,
+  loadMembers,
+  loadRoleCatalogue,
+  shortRoleName,
+} from '../../access/api';
 import {
   AccessFigures,
+  keysOf,
   PeopleTable,
   UnreadNote,
   WHO,
@@ -102,6 +109,35 @@ const loadAccess = async (page: number) => {
   return { listed, catalogue, members, held, total, self: profile?.membershipId };
 };
 
+/** "See all in People with access" from a role's panel (owner, 20 Dec 2026): only its holders. */
+const withRole = (board: BoardProps, role: string | undefined): BoardProps['members'] =>
+  role === undefined
+    ? board.members
+    : board.members.filter((member) => keysOf(board.held, member).includes(role));
+
+const WithRole = ({
+  board,
+  role,
+}: {
+  readonly board: BoardProps;
+  readonly role: string | undefined;
+}): ReactNode => {
+  const found = board.catalogue.find((one) => one.key === role);
+  return found === undefined ? null : (
+    <p className="flex flex-wrap items-center gap-3 text-sm">
+      <span className="rounded-full bg-primary/10 px-3 py-1 font-semibold text-primary">
+        {board.t('admin.users.onlyRole').replace('{role}', shortRoleName(found))}
+      </span>
+      <a
+        className="font-semibold text-primary hover:underline"
+        href={`/access?lang=${board.language}`}
+      >
+        {board.t('admin.users.showEveryone')}
+      </a>
+    </p>
+  );
+};
+
 const Tabbed = ({
   board,
   tab,
@@ -134,7 +170,8 @@ const Tabbed = ({
           <AccessFigures {...board} />
           <UnreadNote {...board} />
           <WhoChips t={t} language={language} who={who} />
-          <PeopleTable {...board} who={who} />
+          <WithRole board={board} role={chosen} />
+          <PeopleTable {...board} members={withRole(board, chosen)} who={who} />
           <Pager t={t} base={`/access?who=${who}&lang=${language}`} page={page} last={last} />
         </>
       )}

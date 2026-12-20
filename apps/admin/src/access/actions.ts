@@ -1,8 +1,8 @@
 'use server';
 
-import { apiSend } from '../shell/api-write';
-import { backOf, segment, text } from '../shell/form-data';
-import { finish } from '../shell/form-result';
+import { apiSend, type WriteOutcome } from '../shell/api-write';
+import { backOf, many, segment, text } from '../shell/form-data';
+import { finish, refuse } from '../shell/form-result';
 
 import { colleagueResultKey } from './sign-ins';
 
@@ -18,8 +18,26 @@ import { colleagueResultKey } from './sign-ins';
 const rolePath = (form: FormData): string =>
   `/identity/members/${segment(form, 'membershipId')}/work-roles/${segment(form, 'roleKey')}`;
 
-export const giveRole = async (form: FormData): Promise<void> =>
-  finish(await apiSend('PUT', rolePath(form)), backOf(form), 'admin.result.roleGiven');
+/** Up to this many people at once from the Roles panel's picker (owner, 20 Dec 2026). */
+const MAX_AT_ONCE = 50;
+
+/**
+ * Gives a role to each person ticked, one after another. The first refusal stops and is what the
+ * person is shown; those given before it keep the role.
+ */
+export const giveRole = async (form: FormData): Promise<void> => {
+  const people = many(form, 'membershipId').slice(0, MAX_AT_ONCE);
+  if (people.length === 0) return refuse(backOf(form), 'admin.users.pickSomeone');
+  let outcome: WriteOutcome = { kind: 'ok', value: undefined };
+  for (const membershipId of people) {
+    outcome = await apiSend(
+      'PUT',
+      `/identity/members/${encodeURIComponent(membershipId)}/work-roles/${segment(form, 'roleKey')}`,
+    );
+    if (outcome.kind !== 'ok') break;
+  }
+  return finish(outcome, backOf(form), 'admin.result.roleGiven');
+};
 
 export const takeRole = async (form: FormData): Promise<void> =>
   finish(await apiSend('DELETE', rolePath(form)), backOf(form), 'admin.result.roleTaken');

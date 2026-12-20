@@ -1,10 +1,12 @@
 import type { ReactNode } from 'react';
 
-import { InlineAction, SelectInput } from '../shell/form-kit';
+import { InlineAction } from '../shell/form-kit';
 import { giveRole, takeRole } from './actions';
 import { isExtra, shortRoleName, type Member, type WorkRole } from './api';
 import { UnreadNote, keysOf, known, pageQuery, type BoardProps } from './board';
 import { memberName } from './sections';
+import { EMPLOYEE_ROLE } from './outside-rules';
+import { HolderList, PeoplePicker } from './role-people';
 
 /**
  * The Roles tab of Settings > Users and roles (owner, 13 Dec 2026): each ready-made role and each
@@ -58,15 +60,11 @@ const GiveForm = ({
     <form action={giveRole} className="flex flex-col gap-2">
       <input type="hidden" name="back" value={back} />
       <input type="hidden" name="roleKey" value={role.key} />
-      <SelectInput
-        name="membershipId"
-        label={t('admin.users.giveTo')}
-        required
-        placeholder={t('admin.form.choose')}
-        choices={others.map((member) => ({
-          value: member.id,
-          label: memberName(t, language, member),
-        }))}
+      <span className="text-sm font-semibold">{t('admin.users.giveTo')}</span>
+      <PeoplePicker
+        people={others.map((member) => ({ id: member.id, name: memberName(t, language, member) }))}
+        search={t('admin.users.searchPeople')}
+        picked={t('admin.users.picked')}
       />
       <button
         type="submit"
@@ -77,15 +75,71 @@ const GiveForm = ({
     </form>
   );
 
+/** The Employee role is every login's (owner, 20 Dec 2026): a count and a link, not a list. */
+const EveryEmployee = (props: BoardProps & { readonly holders: readonly Member[] }): ReactNode => (
+  <div className="flex flex-col gap-2 text-sm">
+    <p className="font-semibold">
+      {props.t('admin.users.allEmployees').replace('{count}', String(props.holders.length))}
+    </p>
+    <p className="text-muted-foreground">{props.t('admin.users.allEmployeesLead')}</p>
+    <a
+      className="font-semibold text-primary hover:underline"
+      href={`/access?who=employees&lang=${props.language}`}
+    >
+      {props.t('admin.users.seeEmployees')} →
+    </a>
+  </div>
+);
+
+const Holders = (
+  props: BoardProps & {
+    readonly role: WorkRole;
+    readonly back: string;
+    readonly holders: readonly Member[];
+  },
+): ReactNode => {
+  const { t, language, role, back, holders } = props;
+  return (
+    <>
+      <HolderList
+        holders={holders.map((member) => ({
+          id: member.id,
+          name: memberName(t, language, member),
+          action: (
+            <InlineAction
+              action={takeRole}
+              back={back}
+              fields={{ membershipId: member.id, roleKey: role.key }}
+              label={t('admin.users.takeAway')}
+            />
+          ),
+        }))}
+        search={t('admin.users.searchHolders')}
+        pagesLabel={t('admin.users.pages')}
+        none={t('admin.users.noHolders')}
+      />
+      {holders.length === 0 ? null : (
+        <a
+          className="text-sm font-semibold text-primary hover:underline"
+          href={`/access?role=${encodeURIComponent(role.key)}&lang=${language}`}
+        >
+          {t('admin.users.seeAllWith')} →
+        </a>
+      )}
+    </>
+  );
+};
+
 const RolePanel = (
   props: BoardProps & { readonly role: WorkRole; readonly back: string },
 ): ReactNode => {
-  const { t, language, role, back } = props;
+  const { t, role } = props;
   const holders = holdersOf(props, role.key);
   const others = props.members.filter(
     (member) => known(props.held, member) && !holders.includes(member) && member.id !== props.self,
   );
   const partial = props.total > props.members.length;
+  const everyone = role.key === EMPLOYEE_ROLE;
   return (
     <aside
       id="role"
@@ -98,29 +152,20 @@ const RolePanel = (
       {role.description === null ? null : (
         <p className="text-sm text-muted-foreground">{role.description}</p>
       )}
-      <h3 className="text-sm font-semibold">
-        {t(partial ? 'admin.users.whoHasOnPage' : 'admin.users.whoHas').replace(
-          '{count}',
-          String(holders.length),
-        )}
-      </h3>
-      <ul className="flex flex-col">
-        {holders.map((member) => (
-          <li
-            key={member.id}
-            className="flex items-center justify-between gap-2 border-b border-border py-2 text-sm"
-          >
-            <span>{memberName(t, language, member)}</span>
-            <InlineAction
-              action={takeRole}
-              back={back}
-              fields={{ membershipId: member.id, roleKey: role.key }}
-              label={t('admin.users.takeAway')}
-            />
-          </li>
-        ))}
-      </ul>
-      <GiveForm {...props} others={others} />
+      {everyone ? (
+        <EveryEmployee {...props} holders={holders} />
+      ) : (
+        <>
+          <h3 className="text-sm font-semibold">
+            {t(partial ? 'admin.users.whoHasOnPage' : 'admin.users.whoHas').replace(
+              '{count}',
+              String(holders.length),
+            )}
+          </h3>
+          <Holders {...props} holders={holders} />
+          <GiveForm {...props} others={others} />
+        </>
+      )}
       <UnreadNote {...props} />
       {partial ? (
         <p className="text-xs text-muted-foreground">

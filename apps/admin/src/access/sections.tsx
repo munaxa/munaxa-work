@@ -27,9 +27,15 @@ const STATUS_TONE: Readonly<Record<string, 'success' | 'warning' | 'muted'>> = {
   invited: 'muted',
 };
 
+/**
+ * The name on the profile, else the name they signed up with, else the address or number they
+ * sign in with (owner test, 20 Dec 2026: outside people showed "(no name on profile)").
+ */
 export const memberName = (t: Translate, language: Language, member: Member): string =>
-  (member.displayName === undefined ? undefined : nameIn(member.displayName, language)) ??
-  member.signIn?.displayName ??
+  (member.displayName === undefined ? undefined : nameIn(member.displayName, language)) ||
+  member.signIn?.displayName ||
+  member.signIn?.email ||
+  member.signIn?.employeeNumber ||
   t('admin.roles.unnamed');
 
 /** The address a member signs in with, and whether their invitation is still unused. */
