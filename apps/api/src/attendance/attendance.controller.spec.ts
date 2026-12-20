@@ -103,7 +103,7 @@ const applicationWith = async (checker: PermissionChecker): Promise<Wired> => {
       AttendanceShiftController,
       AttendanceScheduleController,
       AttendanceDefinitionChangeController,
-    AttendanceDefinitionChangeController,
+      AttendanceDefinitionChangeController,
       AttendanceCorrectionController,
       AttendanceDayController,
       AttendanceController,
