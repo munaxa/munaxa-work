@@ -32,6 +32,9 @@ const CSS_IMPORT = /@import\s+['"]([^'"]+)['"]/g;
 const ENTRY_POINTS = [
   /\/index\.ts$/,
   /\/main\.ts$/,
+  // The API image's second process: the data deletion task, started by its own command
+  // (`node dist/cloud-deletion.js`, deploy/aws/README.md), never by the API.
+  /^apps\/api\/src\/cloud-deletion\.ts$/,
   /\.config\.(ts|mjs)$/,
   /\/app\/.*\.tsx$/, // Next.js routes, discovered by the framework
   /*
