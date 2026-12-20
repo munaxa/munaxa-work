@@ -552,7 +552,8 @@
       "get": {
         "operationId": "AttendanceController_dashboard_v1",
         "parameters": [
-          { "name": "onDate", "required": true, "in": "query", "schema": { "type": "string" } }
+          { "name": "onDate", "required": true, "in": "query", "schema": { "type": "string" } },
+          { "name": "planned", "required": true, "in": "query", "schema": { "type": "string" } }
         ],
         "responses": {
           "200": { "description": "The counts one screen shows." },
@@ -888,6 +889,19 @@
         "tags": ["attendance"]
       }
     },
+    "/api/v1/attendance/plan": {
+      "get": {
+        "operationId": "AttendanceRosterController_readPlan_v1",
+        "parameters": [],
+        "responses": {
+          "200": { "description": "Each active person and their planned days." },
+          "403": { "description": "The caller lacks the permission the operation requires." },
+          "404": { "description": "No such record in this tenant." }
+        },
+        "summary": "Who is planned on which shift, day by day, for at most a month",
+        "tags": ["attendance"]
+      }
+    },
     "/api/v1/attendance/policies": {
       "post": {
         "operationId": "AttendanceRosterController_definePolicy_v1",
@@ -1023,6 +1037,28 @@
         "tags": ["attendance"]
       }
     },
+    "/api/v1/attendance/schedules/{scheduleId}": {
+      "patch": {
+        "operationId": "AttendanceDefinitionChangeController_changeSchedule_v1",
+        "parameters": [
+          { "name": "scheduleId", "required": true, "in": "path", "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/ChangeScheduleBody" } }
+          }
+        },
+        "responses": {
+          "200": { "description": "" },
+          "403": { "description": "The caller lacks the permission the operation requires." },
+          "404": { "description": "No such shift or rota in this tenant." },
+          "409": { "description": "Not published, changed meanwhile, or the days do not fit." }
+        },
+        "summary": "Change a rota from a date: a new version, its people moved over",
+        "tags": ["attendance"]
+      }
+    },
     "/api/v1/attendance/schedules/{scheduleId}/assignments": {
       "post": {
         "operationId": "AttendanceScheduleController_assign_v1",
@@ -1114,6 +1150,28 @@
           "409": { "description": "That code is already taken in this tenant." }
         },
         "summary": "Define a shift. It is a draft until published",
+        "tags": ["attendance"]
+      }
+    },
+    "/api/v1/attendance/shifts/{shiftId}": {
+      "patch": {
+        "operationId": "AttendanceDefinitionChangeController_changeShift_v1",
+        "parameters": [
+          { "name": "shiftId", "required": true, "in": "path", "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/ChangeShiftBody" } }
+          }
+        },
+        "responses": {
+          "200": { "description": "" },
+          "403": { "description": "The caller lacks the permission the operation requires." },
+          "404": { "description": "No such shift or rota in this tenant." },
+          "409": { "description": "Not published, changed meanwhile, or the days do not fit." }
+        },
+        "summary": "Change a shift from a date: a new version, with everything that used it moved over",
         "tags": ["attendance"]
       }
     },
@@ -8227,6 +8285,27 @@
         "tags": ["organization"]
       }
     },
+    "/api/v1/organization/unit-types/{unitTypeId}/legal-registration": {
+      "patch": {
+        "operationId": "UnitTypesController_allowLegalRegistration_v1",
+        "parameters": [
+          { "name": "unitTypeId", "required": true, "in": "path", "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/VersionedBody" } }
+          }
+        },
+        "responses": {
+          "200": { "description": "The unit type." },
+          "403": { "description": "The caller lacks the permission the operation requires." },
+          "404": { "description": "No such record in this tenant." }
+        },
+        "summary": "Let units of this level hold a legal registration",
+        "tags": ["organization"]
+      }
+    },
     "/api/v1/organization/unit-types/{unitTypeId}/retire": {
       "patch": {
         "operationId": "UnitTypesController_retireUnitType_v1",
@@ -8765,6 +8844,31 @@
           "403": { "description": "The caller lacks the permission the operation requires." }
         },
         "summary": "Set how many extra monthly salaries (13th, 14th) the company pays a year",
+        "tags": ["payroll"]
+      }
+    },
+    "/api/v1/payroll/groups/{payrollGroupId}/name": {
+      "patch": {
+        "operationId": "PayrollGroupAccountsController_amendGroupName_v1",
+        "parameters": [
+          {
+            "name": "payrollGroupId",
+            "required": true,
+            "in": "path",
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/AmendGroupNameBody" } }
+          }
+        },
+        "responses": {
+          "200": { "description": "" },
+          "403": { "description": "The caller lacks the permission the operation requires." }
+        },
+        "summary": "Rename a pay group, in both languages",
         "tags": ["payroll"]
       }
     },
@@ -13039,6 +13143,14 @@
         },
         "required": ["expectedVersion", "extraSalariesPerYear"]
       },
+      "AmendGroupNameBody": {
+        "type": "object",
+        "properties": {
+          "expectedVersion": { "type": "number" },
+          "name": { "$ref": "#/components/schemas/GroupNameBody" }
+        },
+        "required": ["expectedVersion", "name"]
+      },
       "AmendGroupOvertimeBody": {
         "type": "object",
         "properties": {
@@ -13516,6 +13628,43 @@
           "expectedVersion": { "type": "number", "example": 1 }
         },
         "required": ["status", "expectedVersion"]
+      },
+      "ChangeScheduleBody": {
+        "type": "object",
+        "properties": {
+          "expectedVersion": { "type": "number" },
+          "effectiveFrom": { "type": "string", "example": "2026-12-21" },
+          "name": { "$ref": "#/components/schemas/BilingualName" },
+          "placements": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/RotaPlacementBody" }
+          }
+        },
+        "required": ["expectedVersion", "effectiveFrom", "name", "placements"]
+      },
+      "ChangeShiftBody": {
+        "type": "object",
+        "properties": {
+          "expectedVersion": { "type": "number" },
+          "effectiveFrom": {
+            "type": "string",
+            "example": "2026-12-21",
+            "description": "Days before this keep the old times."
+          },
+          "name": { "$ref": "#/components/schemas/BilingualName" },
+          "kind": { "type": "string", "enum": ["fixed", "flexible", "split", "night", "open"] },
+          "startLocal": { "type": "string", "example": "08:00" },
+          "endLocal": { "type": "string", "example": "17:00" },
+          "graceInMinutes": { "type": "number" },
+          "graceOutMinutes": { "type": "number" },
+          "breakStartLocal": {
+            "type": "string",
+            "example": "13:00",
+            "description": "An unpaid break, with its end."
+          },
+          "breakEndLocal": { "type": "string", "example": "13:30" }
+        },
+        "required": ["expectedVersion", "effectiveFrom", "name", "kind", "startLocal", "endLocal"]
       },
       "ChangeStatusBody": {
         "type": "object",
@@ -15433,6 +15582,11 @@
         "type": "object",
         "properties": { "portal": { "type": "string", "enum": ["employee", "manager", "admin"] } },
         "required": ["portal"]
+      },
+      "GroupNameBody": {
+        "type": "object",
+        "properties": { "en": { "type": "string" }, "ar": { "type": "string" } },
+        "required": ["en", "ar"]
       },
       "HireCandidateBody": {
         "type": "object",
@@ -17455,6 +17609,11 @@
           }
         },
         "required": ["employmentId", "onDate", "kind"]
+      },
+      "RotaPlacementBody": {
+        "type": "object",
+        "properties": { "cyclePosition": { "type": "number" }, "shiftId": { "type": "string" } },
+        "required": ["cyclePosition", "shiftId"]
       },
       "RunAccrualBody": {
         "type": "object",
