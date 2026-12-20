@@ -126,6 +126,24 @@ const punchFixProblem = (fix: {
 };
 
 /** The fix as Attendance takes it, or the message that says what is missing. */
+/**
+ * A clock-out typed earlier than the clock-in it closes (in 17:00, out 01:30) is the next
+ * morning: To fix sends the clock-in's time as nextDayIfBefore so HR types only the time.
+ */
+const punchDateOf = (
+  attendanceDate: string,
+  time: string,
+  eventKind: string,
+  nextDayIfBefore: string | undefined,
+): string => {
+  if (eventKind !== 'clock_out' || nextDayIfBefore === undefined) return attendanceDate;
+  if (!/^\d{2}:\d{2}$/.test(time) || time >= nextDayIfBefore.slice(0, 5)) return attendanceDate;
+  const next = new Date(`${attendanceDate}T00:00:00Z`);
+  if (Number.isNaN(next.getTime())) return attendanceDate;
+  next.setUTCDate(next.getUTCDate() + 1);
+  return next.toISOString().slice(0, 10);
+};
+
 const punchFixOf = (form: FormData): Record<string, unknown> | string => {
   const kind = text(form, 'kind');
   const attendanceDate = text(form, 'attendanceDate');
@@ -134,10 +152,15 @@ const punchFixOf = (form: FormData): Record<string, unknown> | string => {
   const target = text(form, 'targetEventId');
   const eventKind = text(form, 'eventKind');
   const moves = kind !== 'add_event';
+  const time = text(form, 'time');
   const occurredAt =
     kind === 'remove_event'
       ? undefined
-      : instantAt(attendanceDate, text(form, 'time'), optionalText(form, 'zone') ?? 'UTC');
+      : instantAt(
+          punchDateOf(attendanceDate, time, eventKind, optionalText(form, 'nextDayIfBefore')),
+          time,
+          optionalText(form, 'zone') ?? 'UTC',
+        );
   const problem = punchFixProblem({
     kind,
     reasonCode,

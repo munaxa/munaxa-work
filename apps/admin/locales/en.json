@@ -112,7 +112,8 @@
       "claimTypes": "Claim types",
       "letterTypes": "Letter types",
       "assetKinds": "Asset kinds",
-      "signIn": "Sign-in and passkeys"
+      "signIn": "Sign-in and passkeys",
+      "fingerprintDevices": "Fingerprint devices"
     },
     "home": {
       "title": "Munaxa Work",
@@ -1317,7 +1318,7 @@
       "views": "Attendance views",
       "view": {
         "overview": "Overview",
-        "exceptions": "Exceptions",
+        "exceptions": "To fix",
         "days": "Days",
         "corrections": "Corrections",
         "setup": "Shifts and rota",
@@ -1832,7 +1833,8 @@
       "reports": "reports excel export download headcount turnover payroll",
       "loans": "loan advance salary advance instalment debt",
       "announcements": "announcement notice news message broadcast notification",
-      "signIn": "passkey passkeys password fingerprint face sign in login security"
+      "signIn": "passkey passkeys password fingerprint face sign in login security",
+      "fingerprintDevices": "fingerprint device connector key punch clock biometric"
     },
     "leaveEdit": {
       "change": "Change",
@@ -4219,6 +4221,40 @@
         "fri": "Friday",
         "sat": "Saturday",
         "sun": "Sunday"
+      }
+    },
+    "toFix": {
+      "fix": "Fix",
+      "fixTitle": "Fix a missing punch",
+      "add": {
+        "clock_out": "Add the clock out",
+        "clock_in": "Add the clock in",
+        "break_end": "Add the end of the break"
+      },
+      "remove": "Take out this punch (it was a mistake)",
+      "time": "Time",
+      "timeHint": "A clock out earlier than the clock in counts as the next morning.",
+      "save": "Save the fix",
+      "openDay": "Open the whole day",
+      "parts": "To fix or marks",
+      "part": {
+        "fix": "To fix",
+        "marks": "Marks (late, early, overtime)"
+      },
+      "nothing": "Nothing to fix. Every day has its punches.",
+      "whatsWrong": "What is missing",
+      "requests": "Employees asking for a fix",
+      "noRequests": "No requests waiting.",
+      "allRequests": "All requests",
+      "unmatched": "Fingerprint punches with no employee",
+      "unmatchedLead": "These device numbers match nobody, so their punches count for no one yet.",
+      "setNumbers": "Match the numbers",
+      "marksLead": "Late arrivals, early departures, overtime and absences. Nothing to fix here: they are marks on the day, also in the reports.",
+      "problem": {
+        "missing_clock_out": "Clock in at {time} has no clock out",
+        "missing_clock_in": "Clock out at {time} has no clock in",
+        "missing_break_end": "Break started at {time} never ended",
+        "invalid_punch": "Punch at {time} makes no sense"
       }
     }
   },

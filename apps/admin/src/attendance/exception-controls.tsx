@@ -19,6 +19,14 @@ import type { Language, Translate } from './locale';
 
 const ORDERS = ['newest', 'oldest', 'severity'] as const;
 
+/** Kinds that need HR to act (Attendance > To fix); the rest are marks on the day. */
+export const FIX_KINDS = [
+  'missing_clock_out',
+  'missing_clock_in',
+  'missing_break_end',
+  'invalid_punch',
+] as const;
+
 export const KINDS = [
   'missing_clock_in',
   'missing_clock_out',

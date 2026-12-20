@@ -75,6 +75,8 @@ export const SCREEN_PERMISSIONS: Readonly<Record<string, string | readonly strin
   attendanceCorrections: 'attendance.read',
   attendanceRota: 'attendance.read',
   workSites: 'attendance.policy.manage',
+  // Owner test 20 Dec 2026: fingerprint devices are setup, under Settings.
+  fingerprintDevices: 'attendance.policy.manage',
   // The company doctor opens Leave for their own queue and nothing else (2 Dec 2026).
   leave: ['leave.read', 'leave.approve-medical'],
   leaveBalances: 'leave.read',
@@ -224,6 +226,7 @@ export const NAVIGATION: readonly NavigationSection[] = [
       screen('claimTypes', '/payroll/expenses?view=types', { setup: true }),
       screen('letterTypes', '/letters?view=types', { setup: true, also: ['/letters/new'] }),
       screen('assetKinds', '/assets?view=kinds', { setup: true }),
+      screen('fingerprintDevices', '/attendance?view=devices', { setup: true }),
       screen('access'),
       screen('signIn', '/sign-in'),
       screen('audit'),

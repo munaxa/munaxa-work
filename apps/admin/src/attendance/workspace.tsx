@@ -25,10 +25,14 @@ export const VIEWS = [
   'corrections',
   'setup',
   'overtime',
-  // Fingerprint devices: connection keys for the connector (15 Dec 2026).
+  // Fingerprint devices: connection keys for the connector (15 Dec 2026). Owner test 20 Dec 2026:
+  // it is setup, so it opens from Settings > Fingerprint devices and is not one of the tabs.
   'devices',
 ] as const;
 export type View = (typeof VIEWS)[number];
+
+/** The tabs on the page: every view but the setup ones that open from Settings. */
+const TABS = VIEWS.filter((view) => view !== 'devices');
 
 export const viewOf = (requested: string | undefined): View =>
   VIEWS.find((view) => view === requested) ?? 'overview';
@@ -60,7 +64,7 @@ export const ViewTabs = ({
 }): ReactNode => (
   <nav aria-label={t('admin.attendanceView.views')}>
     <ul className="flex flex-wrap gap-2">
-      {VIEWS.map((view) => (
+      {TABS.map((view) => (
         <li key={view}>
           <a
             href={viewHref(view, language)}
