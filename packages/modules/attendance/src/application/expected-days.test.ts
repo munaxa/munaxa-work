@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import {
   aConfiguredSchedule,
   anAssignedEmployment,
+  ask,
   asTenant,
   harnessFor,
   send,
@@ -10,6 +11,7 @@ import {
   TENANT_A,
 } from './attendance-test-harness.js';
 import { readDay } from './attendance-day-helpers.js';
+import type { AttendanceDashboardView } from '../contracts/views.js';
 import type { ExpectedDaysOpened } from './expected-days.js';
 
 /**
@@ -71,6 +73,31 @@ describe('Days nobody punched on', () => {
       });
 
       expect(result).toEqual({ ok: true, value: { employments: 1, opened: 0, calculated: 0 } });
+    });
+  });
+
+  it('counts on the overview the people the plan expects who have not punched yet', async () => {
+    const harness = harnessFor(TENANT_A);
+
+    await asTenant(TENANT_A, async () => {
+      const configured = await aConfiguredSchedule(harness);
+      await anAssignedEmployment(harness, configured);
+      testClock.value = new Date('2026-05-04T05:00:00Z');
+
+      const plain = await ask<AttendanceDashboardView>(harness, {
+        queryName: 'attendance.dashboard',
+        onDate: '2026-05-04',
+      });
+      const planned = await ask<AttendanceDashboardView>(harness, {
+        queryName: 'attendance.dashboard',
+        onDate: '2026-05-04',
+        planned: true,
+      });
+
+      expect(plain.ok && plain.value.expected).toBe(0);
+      expect(planned.ok && planned.value.expected).toBe(1);
+      expect(planned.ok && planned.value.expectedWithoutDay).toBe(1);
+      expect(planned.ok && planned.value.present).toBe(0);
     });
   });
 });

@@ -52,7 +52,7 @@ export const loadView = async (
 ): Promise<ViewData> => {
   switch (view) {
     case 'overview':
-      return { view, extras: await loadOverviewExtras(date, parameter) };
+      return { view, extras: await loadOverviewExtras(date, today, parameter) };
     case 'exceptions':
       return { view, list: await loadToFix(parameter, profile) };
     case 'days':

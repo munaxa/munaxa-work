@@ -155,7 +155,7 @@ export const loadAttendanceRegister = async (
     schedules,
     imports,
   ] = await Promise.all([
-    read<AttendanceDashboardView>(`/attendance/dashboard?onDate=${onDate}`),
+    read<AttendanceDashboardView>(`/attendance/dashboard?onDate=${onDate}&planned=true`),
     read<Paged<AttendanceExceptionView>>(`/attendance/exceptions?state=open&${exceptionQuery}`),
     read<Paged<AttendanceDayView>>(`/attendance/days?${dates}&${PAGE}`),
     read<Paged<CorrectionView>>(`/attendance/corrections?${PAGE}`),
@@ -254,8 +254,15 @@ export const loadDashboards = async (
   dates: readonly string[],
 ): Promise<{ readonly date: string; readonly dashboard: AttendanceDashboardView | undefined }[]> =>
   Promise.all(
-    dates.map(async (date) => ({
-      date,
-      dashboard: await read<AttendanceDashboardView>(`/attendance/dashboard?onDate=${date}`),
-    })),
+    dates.map(async (date, index) => {
+      // The chosen day (the last) also counts who the plan expects and has no day yet, as its
+      // tiles do; the days before were opened by the housekeeping.
+      const planned = index === dates.length - 1 ? '&planned=true' : '';
+      return {
+        date,
+        dashboard: await read<AttendanceDashboardView>(
+          `/attendance/dashboard?onDate=${date}${planned}`,
+        ),
+      };
+    }),
   );

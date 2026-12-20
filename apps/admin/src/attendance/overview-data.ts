@@ -1,4 +1,5 @@
 import type {
+  AttendanceDashboardView,
   AttendanceDayView,
   AttendanceExceptionView,
   ExceptionKind,
@@ -109,16 +110,48 @@ export const lateOnce = (
 const expectedDays = (found: readonly AttendanceDayView[]): readonly AttendanceDayView[] =>
   found.filter((day) => day.expectedMinutes > 0);
 
-const notYetIn = async (date: string): Promise<readonly ListedPerson[] | undefined> => {
-  const [all, absent] = await Promise.all([
-    days(date),
+/**
+ * The people the shifts and rotas expect who have no day yet (owner test 20 Dec 2026): not in yet
+ * today, absent on a past day nobody opened. The same list the dashboard counted.
+ */
+const plannedPeople = async (date: string): Promise<readonly ListedPerson[]> => {
+  const dashboard = await apiRead<AttendanceDashboardView>(
+    `/attendance/dashboard?onDate=${date}&planned=true`,
+  );
+  return (dashboard?.withoutDay ?? []).map((employmentId) => ({
+    key: `planned-${employmentId}`,
+    employmentId,
+    attendanceDate: date,
+  }));
+};
+
+/** Both absence kinds: a no-show day opened by the housekeeping is "absent_unexplained". */
+const absences = async (date: string): Promise<readonly AttendanceExceptionView[] | undefined> => {
+  const [pending, unexplained] = await Promise.all([
     exceptions('absence_pending_explanation', date, date, true),
+    exceptions('absent_unexplained', date, date, true),
+  ]);
+  if (pending === undefined && unexplained === undefined) return undefined;
+  return [...(pending?.items ?? []), ...(unexplained?.items ?? [])];
+};
+
+const notYetIn = async (
+  date: string,
+  today: string,
+): Promise<readonly ListedPerson[] | undefined> => {
+  const [all, absent, planned] = await Promise.all([
+    days(date),
+    absences(date),
+    date >= today ? plannedPeople(date) : Promise.resolve([]),
   ]);
   if (all === undefined) return undefined;
-  const away = new Set((absent?.items ?? []).map((exception) => exception.attendanceDayId));
-  return expectedDays(all.items)
-    .filter((day) => day.firstInAt === undefined && !away.has(day.attendanceDayId))
-    .map((day) => dayPerson(day, day.expectedStartAt));
+  const away = new Set((absent ?? []).map((exception) => exception.attendanceDayId));
+  return [
+    ...expectedDays(all.items)
+      .filter((day) => day.firstInAt === undefined && !away.has(day.attendanceDayId))
+      .map((day) => dayPerson(day, day.expectedStartAt)),
+    ...planned,
+  ];
 };
 
 const missed = async (date: string): Promise<readonly ListedPerson[] | undefined> => {
@@ -138,12 +171,20 @@ const missed = async (date: string): Promise<readonly ListedPerson[] | undefined
 export const loadTileList = async (
   tile: TileKey,
   date: string,
+  today: string,
 ): Promise<readonly ListedPerson[] | undefined> => {
   switch (tile) {
-    case 'expected':
-      return (await days(date))?.items
-        .filter((day) => day.expectedMinutes > 0)
-        .map((day) => dayPerson(day, day.expectedStartAt));
+    case 'expected': {
+      const [found, planned] = await Promise.all([days(date), plannedPeople(date)]);
+      return found === undefined
+        ? undefined
+        : [
+            ...found.items
+              .filter((day) => day.expectedMinutes > 0)
+              .map((day) => dayPerson(day, day.expectedStartAt)),
+            ...planned,
+          ];
+    }
     case 'atWork':
       return (await days(date))?.items
         .filter((day) => day.firstInAt !== undefined || day.workedMinutes > 0)
@@ -152,12 +193,15 @@ export const loadTileList = async (
       const found = await exceptions('late_arrival', date, date, false);
       return found === undefined ? undefined : lateOnce(found.items).map(exceptionPerson);
     }
-    case 'absent':
-      return (await exceptions('absence_pending_explanation', date, date, true))?.items.map(
-        exceptionPerson,
-      );
+    case 'absent': {
+      const [found, planned] = await Promise.all([
+        absences(date),
+        date < today ? plannedPeople(date) : Promise.resolve([]),
+      ]);
+      return found === undefined ? undefined : [...found.map(exceptionPerson), ...planned];
+    }
     case 'notYet':
-      return notYetIn(date);
+      return notYetIn(date, today);
     default:
       return missed(date);
   }

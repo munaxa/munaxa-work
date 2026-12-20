@@ -276,6 +276,13 @@ export interface AttendanceDashboardView {
   readonly awaitingRecalculation: number;
   /** Open missed clock-ins and clock-outs on the two weeks before the day (owner, 9 Dec 2026). */
   readonly missedPunches?: number;
+  /**
+   * Asked with `planned`: people the shifts and rotas expect on the day who have no day yet, so not
+   * in yet today, or absent on a past day nobody opened. Already counted in `expected`.
+   */
+  readonly expectedWithoutDay?: number;
+  /** Who they are (employment ids), so the tile's list shows the same people as its figure. */
+  readonly withoutDay?: readonly string[];
 }
 
 /**

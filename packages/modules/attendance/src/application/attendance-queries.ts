@@ -20,7 +20,8 @@ import type {
 
 import { notFound } from './attendance-context.js';
 import { EXCEPTION_ORDERS, type ExceptionOrder } from './attendance-ports.js';
-import { DEFAULT_ZONE, tenantZone } from './expectation-resolution.js';
+import { DEFAULT_ZONE, resolveExpectation, tenantZone } from './expectation-resolution.js';
+import { expectedOn } from './expected-days.js';
 import { AttendancePermissions } from './attendance-permissions.js';
 import {
   attendanceDayView,
@@ -287,7 +288,57 @@ export const readSnapshotsHandler = (
 export interface ReadDashboard extends Query {
   readonly queryName: 'attendance.dashboard';
   readonly onDate?: string;
+  /**
+   * Count also the people the shifts and rotas expect who have no day yet (owner test 20 Dec 2026:
+   * "the overview does not show real info"). A day exists only once somebody punched, or once the
+   * housekeeping opened it the day after, so without this today's "expected" was only the people
+   * already in. It reads each active employment's plan, so only the Attendance page asks for it.
+   */
+  readonly planned?: boolean;
 }
+
+/** The most employments the planned count reads, so one screen stays quick. */
+const PLANNED_LIMIT = 1000;
+
+/** Every day of one date, page by page (a company has more people than one page holds). */
+const allDaysOn = async (
+  transaction: Transaction,
+  dependencies: AttendanceDependencies,
+  onDate: string,
+): Promise<AttendanceDayState[]> => {
+  const all: AttendanceDayState[] = [];
+  for (let offset = 0; offset < PLANNED_LIMIT * 2; offset += MAX_PAGE_SIZE) {
+    const page = await dependencies.stores.days.search(transaction, {
+      limit: MAX_PAGE_SIZE,
+      offset,
+      fromDate: onDate,
+      toDate: onDate,
+    });
+    all.push(...page.items);
+    if (page.items.length < MAX_PAGE_SIZE || all.length >= page.total) break;
+  }
+  return all;
+};
+
+/** The people the plan expects on the date who have no attendance day for it. */
+const plannedWithoutDay = async (
+  transaction: Transaction,
+  dependencies: AttendanceDependencies,
+  onDate: string,
+  withDay: ReadonlySet<string>,
+): Promise<string[]> => {
+  const employments = await dependencies.employment.activeEmployments(PLANNED_LIMIT);
+  const found: string[] = [];
+  for (const employment of employments) {
+    if (withDay.has(employment.employmentId)) continue;
+    const resolved = await resolveExpectation(transaction, dependencies, {
+      employmentId: employment.employmentId,
+      attendanceDate: onDate,
+    });
+    if (resolved !== undefined && expectedOn(resolved, onDate)) found.push(employment.employmentId);
+  }
+  return found;
+};
 
 /**
  * Missed punches of the last two weeks before the day, still open (owner, 9 Dec 2026: HR sees the
@@ -354,12 +405,7 @@ export const readDashboardHandler = (
       const onDate =
         query.onDate ??
         civilDateAt(now, await tenantZone(dependencies, civilDateAt(now, DEFAULT_ZONE)));
-      const days = await dependencies.stores.days.search(transaction, {
-        limit: MAX_PAGE_SIZE,
-        offset: 0,
-        fromDate: onDate,
-        toDate: onDate,
-      });
+      const days = await allDaysOn(transaction, dependencies, onDate);
       const exceptions = await dependencies.stores.exceptions.search(transaction, {
         limit: 1,
         offset: 0,
@@ -371,7 +417,8 @@ export const readDashboardHandler = (
       const pending = await dependencies.stores.exceptions.search(transaction, {
         limit: 1,
         offset: 0,
-        kind: 'absence_pending_explanation',
+        // Both absence kinds: a no-show day the housekeeping opened is "absent_unexplained".
+        kind: 'absence_pending_explanation,absent_unexplained',
         state: 'open',
         fromDate: onDate,
         toDate: onDate,
@@ -385,12 +432,36 @@ export const readDashboardHandler = (
       });
 
       const missed = await openMissedPunches(transaction, dependencies, onDate);
+      const counts = dayCounts(days, late.items);
+      const withoutDay =
+        query.planned === true
+          ? await plannedWithoutDay(
+              transaction,
+              dependencies,
+              onDate,
+              new Set(days.map((day) => day.employmentId)),
+            )
+          : undefined;
+
+      // Today they are not in yet; on a past day nobody opened, they did not come.
+      const today = civilDateAt(
+        now,
+        await tenantZone(dependencies, civilDateAt(now, DEFAULT_ZONE)),
+      );
+      const pastAbsent = withoutDay !== undefined && onDate < today ? withoutDay.length : 0;
 
       return success({
         onDate,
         missedPunches: missed,
-        ...dayCounts(days.items, late.items),
-        absencePendingExplanation: pending.total,
+        ...counts,
+        ...(withoutDay === undefined
+          ? {}
+          : {
+              expected: counts.expected + withoutDay.length,
+              expectedWithoutDay: withoutDay.length,
+              withoutDay,
+            }),
+        absencePendingExplanation: pending.total + pastAbsent,
         openExceptions: exceptions.total,
         awaitingRecalculation: stale.length,
       });

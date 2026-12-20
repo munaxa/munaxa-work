@@ -89,11 +89,15 @@ export class AttendanceController {
   @Get('dashboard')
   @ApiOperation({ summary: "One day's counts, including how many days await recalculation" })
   @ApiOkResponse({ description: 'The counts one screen shows.' })
-  public async dashboard(@Query('onDate') onDate?: string): Promise<unknown> {
+  public async dashboard(
+    @Query('onDate') onDate?: string,
+    @Query('planned') planned?: string,
+  ): Promise<unknown> {
     return unwrapOrThrow(
       await this.dispatcher.ask<unknown, ReadDashboard>({
         queryName: 'attendance.dashboard',
         ...(onDate === undefined ? {} : { onDate }),
+        ...(planned === 'true' ? { planned: true } : {}),
       }),
     );
   }
