@@ -111,6 +111,16 @@ export interface AttendanceExceptionView {
   readonly resolutionReasonCode?: string;
   readonly resolvedAt?: Date;
   readonly resolvedBy?: string;
+  /**
+   * For a missing punch: the punch that has no partner, by its kind and time only, so the "To fix"
+   * list can say "Clock in at 17:00 has no clock out" (owner test 20 Dec 2026). No device, place
+   * or source: those stay behind the punch read.
+   */
+  readonly punch?: {
+    readonly eventId: string;
+    readonly kind: EventKind;
+    readonly occurredAt: Date;
+  };
   readonly version: number;
 }
 
@@ -134,6 +144,9 @@ export interface ShiftView {
   readonly status: string;
   readonly versionNumber: number;
   readonly publishedBy?: string;
+  /** The unpaid break, when the shift has one, so "Change" can show it (owner test 20 Dec 2026). */
+  readonly breakStartLocal?: string;
+  readonly breakEndLocal?: string;
   readonly version: number;
 }
 
@@ -147,6 +160,8 @@ export interface ScheduleView {
   readonly cycleAnchorDate: string;
   readonly status: string;
   readonly versionNumber: number;
+  /** Each working day's shift, so "Change" can show the rota as it is (owner test 20 Dec). */
+  readonly placements?: readonly { readonly cyclePosition: number; readonly shiftId: string }[];
   readonly version: number;
 }
 

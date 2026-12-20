@@ -237,7 +237,7 @@ export class InMemoryExceptionStore extends InMemoryStore<DayExceptionState> {
     const matched = this.scoped(transaction).filter(
       (row) =>
         equalWhereGiven(row.employmentId, query.employmentId) &&
-        equalWhereGiven(row.kind, query.kind) &&
+        (query.kind === undefined || query.kind.split(',').includes(row.kind)) &&
         equalWhereGiven(row.severity, query.severity) &&
         equalWhereGiven(row.state, query.state) &&
         withinDates(row.attendanceDate, query.fromDate, query.toDate),

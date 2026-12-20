@@ -204,6 +204,27 @@ export interface SearchExceptions extends Query {
 const orderOf = (order: string | undefined): { readonly order?: ExceptionOrder } =>
   EXCEPTION_ORDERS.includes(order as ExceptionOrder) ? { order: order as ExceptionOrder } : {};
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
+
+const MISSING_PUNCH: ReadonlySet<string> = new Set([
+  'missing_clock_in',
+  'missing_clock_out',
+  'missing_break_end',
+]);
+
+/** A missing punch's own punch, by kind and time, when it is this person's. */
+const withPunch = async (
+  dependencies: AttendanceDependencies,
+  transaction: Transaction,
+  view: AttendanceExceptionView,
+  detail: string | undefined,
+): Promise<AttendanceExceptionView> => {
+  if (!MISSING_PUNCH.has(view.kind) || detail === undefined || !UUID.test(detail)) return view;
+  const event = await dependencies.stores.events.byId(transaction, detail);
+  if (event === undefined || event.employmentId !== view.employmentId) return view;
+  return { ...view, punch: { eventId: event.id, kind: event.kind, occurredAt: event.occurredAt } };
+};
+
 /** The queue an HR administrator lives in. Indexed on exactly the filters it offers. */
 export const searchExceptionsHandler = (
   dependencies: AttendanceDependencies,
@@ -226,9 +247,13 @@ export const searchExceptionsHandler = (
         ...(query.toDate === undefined ? {} : { toDate: query.toDate }),
       });
 
-      return success(
-        pagedResult(found.items.map(exceptionView), bounds.page, bounds.size, found.total),
+      const views = await Promise.all(
+        found.items.map(async (item) =>
+          withPunch(dependencies, transaction, exceptionView(item), item.detail),
+        ),
       );
+
+      return success(pagedResult(views, bounds.page, bounds.size, found.total));
     }),
 });
 

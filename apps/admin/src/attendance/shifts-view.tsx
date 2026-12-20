@@ -22,6 +22,8 @@ import {
   STATUS_TONE,
 } from './setup-data';
 import { RotasPanel } from './rotas-panel';
+import { ShiftChange } from './definition-change';
+import { today } from '../shell/page-context';
 import { Choose, FilterRow, Head, ListPanel, NewButton, Pill, type PillTone } from './view-frame';
 
 /**
@@ -173,11 +175,22 @@ const ShiftFilters = ({
   </FilterRow>
 );
 
+interface ChangeContext {
+  readonly back: string;
+  readonly today: string;
+}
+
 const ShiftRow = ({
   t,
   language,
   shift,
-}: AttendanceProps & { readonly language: Language; readonly shift: ShiftView }): ReactNode => (
+  change,
+}: AttendanceProps & {
+  readonly language: Language;
+  readonly shift: ShiftView;
+  /** Present when the reader may change a shift in use (owner test 20 Dec 2026). */
+  readonly change: ChangeContext | undefined;
+}): ReactNode => (
   <tr className="border-b border-border last:border-0">
     <td className="px-3 py-3">
       <span className="flex items-center gap-3">
@@ -210,6 +223,13 @@ const ShiftRow = ({
         {t(`attendance.definition.${shift.status}`)}
       </Pill>
     </td>
+    {change === undefined ? null : (
+      <td className="px-3 py-3 text-end">
+        {shift.status === 'published' ? (
+          <ShiftChange t={t} language={language} shift={shift} {...change} />
+        ) : null}
+      </td>
+    )}
   </tr>
 );
 
@@ -228,10 +248,12 @@ const ShiftsTable = ({
   language,
   shifts,
   list,
+  change,
 }: AttendanceProps & {
   readonly language: Language;
   readonly shifts: readonly ShiftView[] | undefined;
   readonly list: SetupList;
+  readonly change: ChangeContext | undefined;
 }): ReactNode => {
   const shown = pageOf(shiftsShown(shifts ?? [], list.filters, language), list.page);
   const empty =
@@ -249,10 +271,10 @@ const ShiftsTable = ({
       empty={empty}
     >
       <table className="w-full text-sm">
-        <Head labels={SHIFT_HEADINGS.map(t)} />
+        <Head labels={[...SHIFT_HEADINGS.map(t), ...(change === undefined ? [] : [''])]} />
         <tbody>
           {shown.rows.map((shift) => (
-            <ShiftRow key={shift.shiftId} t={t} language={language} shift={shift} />
+            <ShiftRow key={shift.shiftId} t={t} language={language} shift={shift} change={change} />
           ))}
         </tbody>
       </table>
@@ -271,34 +293,52 @@ const ShiftsPart = ({
   readonly register: AttendanceRegister;
   readonly list: SetupList;
   readonly rights: SetupRights;
-}): ReactNode => (
-  <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
-    <div className="flex min-w-0 flex-col gap-4">
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="min-w-0 flex-1">
-          <ShiftFilters t={t} language={language} filters={list.filters} />
+}): ReactNode => {
+  const change =
+    rights.publish === true
+      ? { back: setupHref(language, 'shifts', list.filters, list.page), today: today() }
+      : undefined;
+  return (
+    <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className="flex min-w-0 flex-col gap-4">
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="min-w-0 flex-1">
+            <ShiftFilters t={t} language={language} filters={list.filters} />
+          </div>
+          {rights.import || rights.roster ? (
+            <a
+              href={`${setupHref(language, 'rota', {}, 1)}#import`}
+              className="inline-flex h-12 items-center gap-2 rounded-xl border border-primary/40 bg-card px-5 text-sm font-semibold whitespace-nowrap text-primary hover:bg-primary/5"
+            >
+              <UiIcon name="download" size={18} className="rotate-180" />
+              {t('admin.attendanceImport.import')}
+            </a>
+          ) : null}
+          {rights.manage ? (
+            <NewButton
+              href={`/attendance/shifts/new?lang=${language}`}
+              label={t('admin.attendanceSetup.newShift')}
+            />
+          ) : null}
         </div>
-        {rights.import || rights.roster ? (
-          <a
-            href={`${setupHref(language, 'rota', {}, 1)}#import`}
-            className="inline-flex h-12 items-center gap-2 rounded-xl border border-primary/40 bg-card px-5 text-sm font-semibold whitespace-nowrap text-primary hover:bg-primary/5"
-          >
-            <UiIcon name="download" size={18} className="rotate-180" />
-            {t('admin.attendanceImport.import')}
-          </a>
-        ) : null}
-        {rights.manage ? (
-          <NewButton
-            href={`/attendance/shifts/new?lang=${language}`}
-            label={t('admin.attendanceSetup.newShift')}
-          />
-        ) : null}
+        <ShiftsTable
+          t={t}
+          language={language}
+          shifts={register.shifts}
+          list={list}
+          change={change}
+        />
       </div>
-      <ShiftsTable t={t} language={language} shifts={register.shifts} list={list} />
+      <RotasPanel
+        t={t}
+        language={language}
+        schedules={register.schedules}
+        canAdd={rights.manage}
+        change={change === undefined ? undefined : { ...change, shifts: register.shifts ?? [] }}
+      />
     </div>
-    <RotasPanel t={t} language={language} schedules={register.schedules} canAdd={rights.manage} />
-  </div>
-);
+  );
+};
 
 export const ShiftsView = ({
   t,

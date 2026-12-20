@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Post } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
 import {
   ApiConflictResponse,
   ApiCreatedResponse,
@@ -19,9 +19,11 @@ import type {
   PublishScheduleCommand,
 } from '../application/schedule.use-case.js';
 import type { ListSchedules } from '../application/definition-queries.js';
+import type { ChangeScheduleCommand } from '../application/definition-change.use-case.js';
 
 import {
   AssignScheduleBody,
+  ChangeScheduleBody,
   DefineScheduleBody,
   EndAssignmentBody,
   PlaceShiftBody,
@@ -129,6 +131,27 @@ export class AttendanceScheduleController {
         commandName: 'attendance.end-assignment',
         assignmentId,
         ...body,
+      }),
+    );
+  }
+
+  @Patch('schedules/:scheduleId')
+  @ApiOperation({ summary: 'Change a rota from a date: a new version, its people moved over' })
+  public async changeSchedule(
+    @Param('scheduleId', ParseUUIDPipe) scheduleId: string,
+    @Body() body: ChangeScheduleBody,
+  ): Promise<unknown> {
+    return unwrapOrThrow(
+      await this.dispatcher.send<unknown, ChangeScheduleCommand>({
+        commandName: 'attendance.change-schedule',
+        scheduleId,
+        expectedVersion: body.expectedVersion,
+        effectiveFrom: body.effectiveFrom,
+        name: { en: body.name.en, ar: body.name.ar },
+        placements: body.placements.map((placement) => ({
+          cyclePosition: placement.cyclePosition,
+          shiftId: placement.shiftId,
+        })),
       }),
     );
   }

@@ -49,8 +49,28 @@ export const listShiftsHandler = (
   handle: async () =>
     dependencies.unitOfWork.execute(async (transaction) => {
       const found = await dependencies.stores.shifts.all(transaction);
+      const segments = await dependencies.stores.segments.forShifts(
+        transaction,
+        found.map((shift) => shift.id),
+      );
+      const breakOf = new Map(
+        segments
+          .filter((segment) => segment.kind === 'break' && !segment.paid)
+          .map((segment) => [segment.shiftId, segment]),
+      );
 
-      return success(found.map(shiftView));
+      return success(
+        found.map((shift) => {
+          const unpaid = breakOf.get(shift.id);
+          return unpaid === undefined
+            ? shiftView(shift)
+            : {
+                ...shiftView(shift),
+                breakStartLocal: unpaid.startLocal,
+                breakEndLocal: unpaid.endLocal,
+              };
+        }),
+      );
     }),
 });
 
@@ -67,8 +87,19 @@ export const listSchedulesHandler = (
   handle: async () =>
     dependencies.unitOfWork.execute(async (transaction) => {
       const found = await dependencies.stores.schedules.all(transaction);
+      const views = [];
+      for (const schedule of found) {
+        const days = await dependencies.stores.scheduleDays.forSchedule(transaction, schedule.id);
+        views.push({
+          ...scheduleView(schedule),
+          placements: days.map((day) => ({
+            cyclePosition: day.cyclePosition,
+            shiftId: day.shiftId,
+          })),
+        });
+      }
 
-      return success(found.map(scheduleView));
+      return success(views);
     }),
 });
 

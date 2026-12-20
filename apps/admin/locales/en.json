@@ -3530,7 +3530,8 @@
       "graceOut": "Grace on leaving (minutes)",
       "graceOutHint": "Leaving within this before the end is not early.",
       "incomplete": "Fill in the name in both languages, the type, and a start and end time.",
-      "saved": "Shift saved and published."
+      "saved": "Shift saved and published.",
+      "changed": "Shift changed. Days from the chosen date use the new times."
     },
     "rotaForm": {
       "title": "New rota",
@@ -3550,7 +3551,8 @@
       "startHint": "Day 1 of the rota.",
       "incomplete": "Fill in the name in both languages, the start date, and at least one day's shift.",
       "saved": "Rota saved and published.",
-      "someNotAssigned": "The rota was saved, but not everyone could be put on it. Check that nobody chosen is already on another rota from that date."
+      "someNotAssigned": "The rota was saved, but not everyone could be put on it. Check that nobody chosen is already on another rota from that date.",
+      "changed": "Rota changed. Days from the chosen date follow the new rota."
     },
     "leaveFrame": {
       "tabs": "Leave sections",
@@ -4194,6 +4196,29 @@
         "jo_site_allowance": "Every month: taxed, outside Social Security (site allowance)",
         "jo_variable_bonus": "One-off: bonus or incentive (taxed, outside Social Security)",
         "jo_annual_grant": "One-off: annual grant, 13th salary or Eid bonus (taxed, outside Social Security)"
+      }
+    },
+    "definitionChange": {
+      "change": "Change",
+      "shiftTitle": "Change shift",
+      "rotaTitle": "Change rota",
+      "from": "Change applies from",
+      "fromHint": "Days before this date keep the old times, so attendance and payroll already worked out do not move.",
+      "save": "Save the change",
+      "breakStart": "Unpaid break from",
+      "breakEnd": "Unpaid break to",
+      "breakHint": "Leave both empty for no unpaid break.",
+      "eachDay": "Shift on each day",
+      "dayOff": "Day off",
+      "dayN": "Day {n}",
+      "weekday": {
+        "mon": "Monday",
+        "tue": "Tuesday",
+        "wed": "Wednesday",
+        "thu": "Thursday",
+        "fri": "Friday",
+        "sat": "Saturday",
+        "sun": "Sunday"
       }
     }
   },

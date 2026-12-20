@@ -190,3 +190,61 @@ export const createRota = async (form: FormData): Promise<void> => {
   }
   return finish({ kind: 'ok', value: undefined }, back, 'admin.rotaForm.saved', done);
 };
+
+const DATE = /^\d{4}-\d{2}-\d{2}$/u;
+
+/**
+ * "Change" on a shift (owner test 20 Dec 2026): the new times from a date. Attendance makes the next
+ * version, moves rotas and rota days that used the shift over from that date, and leaves the days
+ * before it on the old times.
+ */
+export const changeShift = async (form: FormData): Promise<void> => {
+  const back = backOf(form);
+  const input = shiftInputOf(form);
+  const from = text(form, 'effectiveFrom');
+  if (input === undefined || !DATE.test(from)) return refuse(back, 'admin.shiftForm.incomplete');
+  const breakStart = text(form, 'breakStart');
+  const breakEnd = text(form, 'breakEnd');
+  const withBreak = CLOCK.test(breakStart) && CLOCK.test(breakEnd);
+  return finish(
+    await apiSend('PATCH', `/attendance/shifts/${encodeURIComponent(text(form, 'shiftId'))}`, {
+      expectedVersion: optionalNumber(form, 'expectedVersion') ?? 0,
+      effectiveFrom: from,
+      name: input.name,
+      kind: input.kind,
+      startLocal: input.start,
+      endLocal: input.end,
+      graceInMinutes: optionalNumber(form, 'graceInMinutes') ?? 0,
+      graceOutMinutes: optionalNumber(form, 'graceOutMinutes') ?? 0,
+      ...(withBreak ? { breakStartLocal: breakStart, breakEndLocal: breakEnd } : {}),
+    }),
+    back,
+    'admin.shiftForm.changed',
+  );
+};
+
+/** "Change" on a rota (owner test 20 Dec 2026): its name and each day's shift, from a date. */
+export const changeRota = async (form: FormData): Promise<void> => {
+  const back = backOf(form);
+  const days = optionalNumber(form, 'cycleLengthDays') ?? 0;
+  const name = bilingual(form, 'name');
+  const from = text(form, 'effectiveFrom');
+  const placements = days >= 1 && days <= 366 ? placementsOf(form, days) : [];
+  if (name.en === '' || name.ar === '' || !DATE.test(from) || placements.length === 0) {
+    return refuse(back, 'admin.rotaForm.incomplete');
+  }
+  return finish(
+    await apiSend(
+      'PATCH',
+      `/attendance/schedules/${encodeURIComponent(text(form, 'scheduleId'))}`,
+      {
+        expectedVersion: optionalNumber(form, 'expectedVersion') ?? 0,
+        effectiveFrom: from,
+        name,
+        placements,
+      },
+    ),
+    back,
+    'admin.rotaForm.changed',
+  );
+};

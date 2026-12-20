@@ -152,8 +152,25 @@ export class AssignmentRepository
     return rows.map(toAssignment);
   }
 
+  public async forSchedule(
+    transaction: Transaction,
+    scheduleId: string,
+  ): Promise<readonly ScheduleAssignmentState[]> {
+    const rows = await transaction.execute<AssignmentRow>(
+      `select ${ASSIGNMENT_COLUMNS} from attendance_schedule_assignment a
+        where a.tenant_id = $1 and a.schedule_id = $2 and a.deleted_at is null
+        order by a.employment_id, a.effective_from`,
+      [transaction.tenantId, scheduleId],
+    );
+    return rows.map(toAssignment);
+  }
+
   public async insert(transaction: Transaction, state: ScheduleAssignmentState): Promise<void> {
     await insertRow(transaction, this.table, assignmentInsert(state), new Date());
+  }
+
+  public async remove(transaction: Transaction, id: string, expected: number): Promise<void> {
+    await this.softDeleteRow(transaction, id, expected);
   }
 
   public async update(

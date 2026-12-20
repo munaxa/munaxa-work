@@ -18,6 +18,7 @@ import {
   withdrawOwnCorrectionHandler,
 } from './own-correction.use-case.js';
 import { addSegmentHandler, defineShiftHandler, publishShiftHandler } from './shift.use-case.js';
+import { changeScheduleHandler, changeShiftHandler } from './definition-change.use-case.js';
 import {
   defineScheduleHandler,
   placeShiftHandler,
@@ -110,6 +111,8 @@ const commandsOf = (
     defineShiftHandler(dependencies),
     addSegmentHandler(dependencies),
     publishShiftHandler(dependencies),
+    changeShiftHandler(dependencies),
+    changeScheduleHandler(dependencies),
 
     defineScheduleHandler(dependencies),
     placeShiftHandler(dependencies),
