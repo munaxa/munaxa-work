@@ -21,7 +21,13 @@ import {
 import { CorrectionsSection, EventsSection } from '../../../../../attendance/punches';
 import { DAY_TONE } from '../../../../../attendance/tones';
 import { viewHref } from '../../../../../attendance/view-frame';
-import { PunchFix } from '../../../../../attendance/punch-fix';
+import {
+  DayFolder,
+  DaySummary,
+  PunchesTab,
+  dayTabOf,
+  type DayTab,
+} from '../../../../../attendance/day-tabs';
 import { WaitingRequests } from '../../../../../attendance/correction-decision';
 import { FlashBanner } from '../../../../../shell/form-kit';
 import { actorJobs } from '../../../../../shell/actors';
@@ -51,7 +57,8 @@ import { currentProfile, holds } from '../../../../../shell/session-profile';
  * does not have renders Next's not-found page; a refused one renders the withheld state here rather
  * than claiming the day does not exist.
  *
- * **`?lang=` switches language and direction together**, as everywhere else.
+ * **`?lang=` switches language and direction together**, as everywhere else. **`?tab=`** picks the
+ * folder tab (owner pick 22 Dec 2026, "Tabs plus side panel").
  */
 
 export const metadata: Metadata = { title: 'Attendance day' };
@@ -82,55 +89,116 @@ const BackToAttendance = ({
   </a>
 );
 
-/** The five regions of the day, apart from the route so the route stays a route. */
-const DaySections = ({
+type Detail = Awaited<ReturnType<typeof loadDayDetail>>;
+type Translator = ReturnType<typeof attendanceTranslator>;
+
+const FiguresTab = ({
   t,
   language,
   detail,
+}: {
+  readonly t: Translator;
+  readonly language: Language;
+  readonly detail: Detail;
+}): ReactNode => (
+  <Stack gap={8}>
+    <ExceptionsSection t={t} exceptions={detail.snapshot.exceptions} />
+    <DayFigures t={t} language={language} attendanceDay={detail.snapshot.day} />
+  </Stack>
+);
+
+const HistoryTab = ({
+  t,
+  language,
+  detail,
+  actors,
+}: {
+  readonly t: Translator;
+  readonly language: Language;
+  readonly detail: Detail;
+  readonly actors: ReadonlyMap<string, JobPerson>;
+}): ReactNode => {
+  const attendanceDay = detail.snapshot.day;
+  return (
+    <Stack gap={8}>
+      <EventsSection
+        t={t}
+        language={language}
+        zone={attendanceDay.zone}
+        events={detail.snapshot.events}
+      />
+      <DayProvenance
+        t={t}
+        language={language}
+        attendanceDay={attendanceDay}
+        approverName={
+          attendanceDay.approvedBy === undefined
+            ? undefined
+            : actors.get(attendanceDay.approvedBy)?.name
+        }
+      />
+    </Stack>
+  );
+};
+
+/**
+ * What each folder tab holds (owner pick 22 Dec 2026, "Tabs plus side panel"). Nothing was
+ * dropped from the page: the old sections moved under Fixes, All figures and History.
+ */
+const DayTabContent = ({
+  t,
+  language,
+  tab,
+  detail,
   jobs,
   actors,
+  canFix,
+  back,
 }: {
   readonly t: ReturnType<typeof attendanceTranslator>;
   readonly language: Language;
+  readonly tab: DayTab;
   readonly detail: Awaited<ReturnType<typeof loadDayDetail>>;
   readonly jobs: ReadonlyMap<string, JobPerson>;
   readonly actors: ReadonlyMap<string, JobPerson>;
-}): ReactNode => (
-  <Stack gap={8}>
-    <DayFigures t={t} language={language} attendanceDay={detail.snapshot.day} />
-    <ExceptionsSection t={t} exceptions={detail.snapshot.exceptions} />
-    <EventsSection
+  readonly canFix: boolean;
+  readonly back: string;
+}): ReactNode => {
+  const attendanceDay = detail.snapshot.day;
+  const zone = attendanceDay.zone;
+  if (tab === 'fixes') {
+    return (
+      <CorrectionsSection
+        t={t}
+        language={language}
+        zone={zone}
+        corrections={detail.corrections}
+        jobs={jobs}
+        actors={actors}
+        allHref={viewHref('corrections', language, { employmentId: attendanceDay.employmentId }, 1)}
+      />
+    );
+  }
+  if (tab === 'figures') return <FiguresTab t={t} language={language} detail={detail} />;
+  if (tab === 'history') {
+    return <HistoryTab t={t} language={language} detail={detail} actors={actors} />;
+  }
+  return (
+    <PunchesTab
       t={t}
-      language={language}
-      zone={detail.snapshot.day.zone}
+      attendanceDay={attendanceDay}
       events={detail.snapshot.events}
+      canFix={canFix}
+      day={{
+        t,
+        employmentId: attendanceDay.employmentId,
+        attendanceDate: attendanceDay.attendanceDate,
+        zone,
+        back,
+      }}
     />
-    <CorrectionsSection
-      t={t}
-      language={language}
-      zone={detail.snapshot.day.zone}
-      corrections={detail.corrections}
-      jobs={jobs}
-      actors={actors}
-      allHref={viewHref(
-        'corrections',
-        language,
-        { employmentId: detail.snapshot.day.employmentId },
-        1,
-      )}
-    />
-    <DayProvenance
-      t={t}
-      language={language}
-      attendanceDay={detail.snapshot.day}
-      approverName={
-        detail.snapshot.day.approvedBy === undefined
-          ? undefined
-          : actors.get(detail.snapshot.day.approvedBy)?.name
-      }
-    />
-  </Stack>
-);
+  );
+};
 
 /** A day the reader may not open: said so, rather than claiming it does not exist. */
 const WithheldDay = ({
@@ -152,26 +220,6 @@ const WithheldDay = ({
       />
     </Page>
   </div>
-);
-
-/** HR's "Fix a punch" form for this day (owner, 9 Dec 2026). */
-const FixPunch = ({
-  t,
-  detail,
-  back,
-}: {
-  readonly t: ReturnType<typeof attendanceTranslator>;
-  readonly detail: Awaited<ReturnType<typeof loadDayDetail>>;
-  readonly back: string;
-}): ReactNode => (
-  <PunchFix
-    t={t}
-    employmentId={detail.snapshot.day.employmentId}
-    attendanceDate={detail.snapshot.day.attendanceDate}
-    zone={detail.snapshot.day.zone}
-    events={detail.snapshot.events}
-    back={back}
-  />
 );
 
 /**
@@ -253,7 +301,9 @@ const AttendanceDayPage = async ({ params, searchParams }: PageProps): Promise<R
   ]);
   const position = await positionTitle(detail.employment?.assignment?.positionId, language);
   const attendanceDay = detail.snapshot.day;
-  const back = `/attendance/days/${employmentId}/${attendanceDate}?lang=${language}`;
+  const tab = dayTabOf(single(parameters['tab']));
+  const base = `/attendance/days/${employmentId}/${attendanceDate}`;
+  const back = `${base}?${tab === 'punches' ? '' : `tab=${tab}&`}lang=${language}`;
   return (
     <div dir={directionOf(language)} lang={language}>
       <Page width="wide">
@@ -277,11 +327,14 @@ const AttendanceDayPage = async ({ params, searchParams }: PageProps): Promise<R
           zone={detail.snapshot.day.zone}
         />
 
-        {holds(profile, 'attendance.correct.direct') ? (
-          <FixPunch t={t} detail={detail} back={back} />
-        ) : null}
+        <DaySummary t={t} attendanceDay={attendanceDay} />
 
-        <DaySections t={t} language={language} detail={detail} jobs={jobs} actors={actors} />
+        <DayFolder t={t} language={language} base={base} current={tab}>
+          <DayTabContent
+            {...{ t, language, tab, detail, jobs, actors, back }}
+            canFix={holds(profile, 'attendance.correct.direct')}
+          />
+        </DayFolder>
       </Page>
     </div>
   );

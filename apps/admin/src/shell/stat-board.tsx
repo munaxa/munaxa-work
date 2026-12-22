@@ -68,7 +68,7 @@ const RectangleBody = ({ figure }: { readonly figure: StatFigure }): ReactNode =
         )}
       </span>
     </span>
-    <span className="font-display text-4xl font-semibold text-[#3b0d22] tabular-nums">
+    <span className="font-display text-4xl font-semibold whitespace-nowrap text-[#3b0d22] tabular-nums">
       <bdi>{shown(figure.value)}</bdi>
     </span>
   </>
