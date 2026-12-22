@@ -75,11 +75,14 @@ const attendance = async (lang?: string, view?: string): Promise<string> =>
     })) as ReactNode,
   );
 
-const day = async (lang?: string): Promise<string> =>
+const day = async (lang?: string, tab?: string): Promise<string> =>
   markupOf(
     (await dayPage({
       params: Promise.resolve({ employmentId: EMPLOYMENT_A, attendanceDate: ON_DATE }),
-      searchParams: Promise.resolve(lang === undefined ? {} : { lang }),
+      searchParams: Promise.resolve({
+        ...(lang === undefined ? {} : { lang }),
+        ...(tab === undefined ? {} : { tab }),
+      }),
     })) as ReactNode,
   );
 
@@ -178,13 +181,17 @@ describe('the attendance day route', () => {
   it('resolves one day from both parameters and renders its evidence', async () => {
     answerEverything();
 
+    // The owner's pick (22 Dec 2026): the worked time on the big card, the rest under folder tabs.
     const markup = await day();
+    const figures = await day(undefined, 'figures');
+    const history = await day(undefined, 'history');
 
-    expect(markup).toContain('466 min');
-    expect(markup).toContain(en('attendance.exception.late_arrival'));
-    expect(markup).toContain(en('attendance.label.replaced'));
+    expect(markup).toContain('7 h 46 min');
     expect(markup).toContain('Layla Haddad');
-    expect(markup).toContain('TERM-04');
+    expect(figures).toContain('466 min');
+    expect(figures).toContain(en('attendance.exception.late_arrival'));
+    expect(history).toContain(en('attendance.label.replaced'));
+    expect(history).toContain('TERM-04');
   });
 
   /**
