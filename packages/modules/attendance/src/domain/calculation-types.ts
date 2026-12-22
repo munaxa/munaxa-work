@@ -29,6 +29,17 @@ export interface LeaveOverlay {
    * the same calculation, so the first calculation of a day already knows them (audit H-1).
    */
   readonly fullDay?: boolean;
+  /**
+   * Where each approved part-day leave sits (owner, 22 Dec 2026). A day runs from its first punch to
+   * its last, so leave taken in the middle of it is taken off the worked time by these windows.
+   */
+  readonly pieces?: readonly LeavePiece[];
+}
+
+export interface LeavePiece {
+  readonly minutes: number;
+  readonly half?: 'first' | 'second';
+  readonly startLocal?: string;
 }
 
 export interface CalculationInput {

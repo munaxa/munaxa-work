@@ -11,6 +11,7 @@ import {
   punctuality,
 } from './calculation-exceptions.js';
 import { digestOf } from './calculation-digest.js';
+import { withoutLeave, type OnSite } from './leave-windows.js';
 import type {
   LeaveOverlay,
   CalculationInput,
@@ -23,6 +24,7 @@ import { instantAt, shiftBoundsOn } from './zoned-time.js';
 export type {
   Expectation,
   LeaveOverlay,
+  LeavePiece,
   CalculationInput,
   DetectedException,
   CalculationResult,
@@ -46,7 +48,7 @@ export type {
  * from unpunched worked time, raw and night minutes are kept, and the exceptions name what they
  * mean. Part of the digest, so every day calculated by version 1 reads as stale and is redone.
  */
-export const CALCULATION_VERSION = 2;
+export const CALCULATION_VERSION = 3;
 
 export const calculate = (input: CalculationInput): CalculationResult => {
   const pairing = pair(input.events, {
@@ -55,7 +57,12 @@ export const calculate = (input: CalculationInput): CalculationResult => {
   });
   const bounds = expectedBounds(input);
   const leaveMinutes = leaveMinutesOf(input.leave, bounds.expectedMinutes);
-  const worked = workedMinutesOf(pairing, bounds, input);
+  const onSite = withoutLeave(pairing, input.leave.state === 'applied' ? input.leave.pieces : [], {
+    attendanceDate: input.attendanceDate,
+    zone: input.expectation.zone,
+    bounds,
+  });
+  const worked = workedMinutesOf(onSite, bounds, input);
   const buckets = bucketsOf(worked, bounds.expectedMinutes, leaveMinutes, input);
   const exceptions = [
     ...punctuality(pairing, bounds, input, leaveMinutes),
@@ -194,8 +201,12 @@ const overlapWith = (windows: readonly Window[], intervals: readonly Window[]): 
  * Rounding is applied once, at the end, so two ten-minute intervals do not each round up into a
  * quarter of an hour. The unrounded figure is kept beside it (audit F6).
  */
-const workedMinutesOf = (pairing: Pairing, bounds: Bounds, input: CalculationInput): Worked => {
-  const gross = pairing.work.reduce((total, interval) => total + interval.minutes, 0);
+const workedMinutesOf = (onSite: OnSite, bounds: Bounds, input: CalculationInput): Worked => {
+  const { pairing } = onSite;
+  const gross = Math.max(
+    0,
+    pairing.work.reduce((total, interval) => total + interval.minutes, 0) - onSite.unplacedMinutes,
+  );
   const breaks = pairing.breaks.reduce((total, interval) => total + interval.minutes, 0);
   const allowance = input.expectation.segments
     .filter((segment) => segment.kind === 'break' && segment.paid)

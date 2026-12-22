@@ -215,6 +215,6 @@ describe('the 9 Dec 2026 attendance audit', () => {
   });
 
   it('changes the digest when the calculation version changes the rules', () => {
-    expect(calculate(inputFor([])).calculationVersion).toBe(2);
+    expect(calculate(inputFor([])).calculationVersion).toBe(3);
   });
 });
