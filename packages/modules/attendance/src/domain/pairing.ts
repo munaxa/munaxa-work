@@ -105,19 +105,55 @@ export const pair = (events: readonly PairableEvent[], rules: PairingRules = {})
   for (const event of counted) {
     open = absorb(event, open, result);
   }
-  // A punch still open at the end of the day is a missing one. Nothing is invented to close it: a
-  // day whose end is unknown has no defensible worked figure, and inventing a clock-out at the
-  // shift's end would put a number nobody can justify into a payable snapshot.
-  if (open.work !== undefined) result.unmatched.push(open.work);
   if (open.break !== undefined) result.openBreaks.push(open.break);
 
-  const limit = rules.maxIntervalMinutes;
-  const tooLong =
-    limit === undefined ? [] : result.work.filter((interval) => interval.minutes > limit);
-  const work =
-    tooLong.length === 0 ? result.work : result.work.filter((one) => !tooLong.includes(one));
+  // First in, last out (owner, 22 Dec 2026): the day runs from its first punch to its last,
+  // whichever button each was. Time away in between is covered by a leave request, not by the
+  // punches. Only a day with a single punch has no end, and nothing is invented to close it.
+  const presence = counted.filter((event) => isWorkPunch(event.kind));
+  const span = spanOf(presence);
+  const unmatched = span === undefined ? presence : unclosedEnds(presence);
+  const all = span === undefined ? [] : [span];
 
-  return { ...result, work, duplicates, tooLong, ...boundsOf(counted) };
+  const limit = rules.maxIntervalMinutes;
+  const tooLong = limit === undefined ? [] : all.filter((interval) => interval.minutes > limit);
+  const work = tooLong.length === 0 ? all : [];
+
+  return { ...result, work, unmatched, duplicates, tooLong, ...boundsOf(presence, span) };
+};
+
+const isWorkPunch = (kind: EventKind): boolean => kind === 'clock_in' || kind === 'clock_out';
+
+/** The day's one worked interval: first punch to last, when there are at least two. */
+const spanOf = (presence: readonly PairableEvent[]): Interval | undefined => {
+  const first = presence[0];
+  const last = presence[presence.length - 1];
+
+  if (first === undefined || last === undefined || first === last) return undefined;
+  return intervalOf('work', first, last);
+};
+
+/**
+ * The ends of a day that plainly never closed (security review H-1, 22 Dec 2026).
+ *
+ * Two clock-ins, or two clock-outs, still count first to last: one button was pressed for both. But
+ * a day that ends on a clock-in after the person had already clocked out (in, out, in) is a day
+ * whose last clock-out was forgotten, and a day that starts on a clock-out with a clock-in after it
+ * (out, in, out) is missing its first clock-in. Those stay blocked for a human, as before.
+ */
+const unclosedEnds = (presence: readonly PairableEvent[]): readonly PairableEvent[] => {
+  const first = presence[0];
+  const last = presence[presence.length - 1];
+  const found: PairableEvent[] = [];
+
+  if (first === undefined || last === undefined) return found;
+  if (first.kind === 'clock_out' && presence.some((event) => event.kind === 'clock_in')) {
+    found.push(first);
+  }
+  if (last.kind === 'clock_in' && presence.some((event) => event.kind === 'clock_out')) {
+    found.push(last);
+  }
+  return found;
 };
 
 /** What is still open as the day is walked. Replaced rather than mutated, one punch at a time. */
@@ -151,19 +187,9 @@ const absorbWork = (event: PairableEvent, open: OpenPunches, result: Accumulated
   // A break left open by a clock-in or a clock-out is an unmatched punch either way: nobody
   // recorded coming back, and closing it at the departure would credit the break as worked time.
   if (open.break !== undefined) result.openBreaks.push(open.break);
-
-  if (event.kind === 'clock_in') {
-    // A second clock-in without a clock-out leaves the first unmatched rather than silently
-    // extending it: two arrivals and one departure is a missing punch, not a longer day.
-    if (open.work !== undefined) result.unmatched.push(open.work);
-    return { work: event };
-  }
-  if (open.work === undefined) {
-    result.unmatched.push(event);
-    return {};
-  }
-  result.work.push(intervalOf('work', open.work, event));
-  return {};
+  // First in, last out: whichever button was pressed, the person has been here since their first
+  // punch, so a break may follow any of them. The worked interval itself is the span (see `pair`).
+  return { work: open.work ?? event };
 };
 
 const absorbBreak = (event: PairableEvent, open: OpenPunches, result: Accumulated): OpenPunches => {
@@ -200,15 +226,17 @@ const intervalOf = (kind: 'work' | 'break', from: PairableEvent, to: PairableEve
  * incomplete would hide the very fact somebody needs in order to correct it.
  */
 const boundsOf = (
-  ordered: readonly PairableEvent[],
+  presence: readonly PairableEvent[],
+  span: Interval | undefined,
 ): { readonly firstIn?: Date; readonly lastOut?: Date } => {
-  const firstIn = ordered.find((event) => event.kind === 'clock_in')?.occurredAt;
-  const lastOut = [...ordered].reverse().find((event) => event.kind === 'clock_out')?.occurredAt;
+  if (span !== undefined) return { firstIn: span.from, lastOut: span.to };
 
-  return {
-    ...(firstIn === undefined ? {} : { firstIn }),
-    ...(lastOut === undefined ? {} : { lastOut }),
-  };
+  const single = presence[0];
+
+  if (single === undefined) return {};
+  return single.kind === 'clock_in'
+    ? { firstIn: single.occurredAt }
+    : { lastOut: single.occurredAt };
 };
 
 /** Whether an unmatched event is an opener, which decides which `missing_*` exception it becomes. */

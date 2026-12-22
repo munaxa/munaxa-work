@@ -26,6 +26,7 @@ export const digestOf = (input: CalculationInput, version: number): string => {
     input.leave.state,
     String(input.leave.minutes),
     input.leave.fullDay === true ? 'full' : 'part',
+    ...leavePieces(input),
     input.employed === false ? 'outside' : 'employed',
     String(input.weekWorkedBeforeMinutes ?? 0),
     ...live(input.events).map((event) => `${event.id}:${event.occurredAt.toISOString()}`),
@@ -33,3 +34,9 @@ export const digestOf = (input: CalculationInput, version: number): string => {
 
   return createHash('sha256').update(parts).digest('hex');
 };
+
+/** Where each part-day leave sits: moving one changes a first-in, last-out day (22 Dec 2026). */
+const leavePieces = (input: CalculationInput): readonly string[] =>
+  (input.leave.pieces ?? []).map(
+    (piece) => `leave:${piece.minutes}:${piece.half ?? '-'}:${piece.startLocal ?? '-'}`,
+  );

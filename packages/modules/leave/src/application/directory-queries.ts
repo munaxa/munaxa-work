@@ -35,6 +35,11 @@ export interface ApprovedLeaveDayView {
   /** `full_day` | `partial_day` | `hourly` — Attendance's own vocabulary, not Leave's portions. */
   readonly coverage: string;
   readonly minutes: number;
+  /** Which half of the day a half-day request took (owner, 22 Dec 2026: first in, last out). */
+  readonly half?: 'first' | 'second';
+  /** Wall clock of hourly leave, in the day's schedule zone. */
+  readonly startLocal?: string;
+  readonly endLocal?: string;
   readonly leaveRequestId: string;
   readonly leaveTypeId: string;
 }
@@ -121,9 +126,18 @@ const asCoverage = (day: CoveredDay): ApprovedLeaveDayView => ({
   onDate: day.onDate,
   coverage: coverageOf(day.portion),
   minutes: day.minutes,
+  ...halfOf(day.portion),
+  ...(day.startLocal === undefined ? {} : { startLocal: day.startLocal }),
+  ...(day.endLocal === undefined ? {} : { endLocal: day.endLocal }),
   leaveRequestId: day.leaveRequestId,
   leaveTypeId: day.leaveTypeId,
 });
+
+const halfOf = (portion: string): { readonly half?: 'first' | 'second' } => {
+  if (portion === 'first_half') return { half: 'first' };
+  if (portion === 'second_half') return { half: 'second' };
+  return {};
+};
 
 const coverageOf = (portion: string): string => {
   if (portion === 'full_day') return 'full_day';

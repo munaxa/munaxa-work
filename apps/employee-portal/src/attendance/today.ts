@@ -29,17 +29,7 @@ export const todayActivity = (punches: readonly OwnPunch[], today: string): Toda
   const mine = punches
     .filter((punch) => punch.attendanceDate === today && !Number.isNaN(at(punch)))
     .sort((a, b) => at(a) - at(b));
-  let workedMs = 0;
-  let since: number | undefined;
-
-  for (const punch of mine) {
-    if (punch.kind === 'clock_in' || punch.kind === 'break_end') {
-      since ??= at(punch);
-    } else if (since !== undefined) {
-      workedMs += Math.max(0, at(punch) - since);
-      since = undefined;
-    }
-  }
+  const workedMs = firstToLastMs(mine);
 
   const last = mine.at(-1);
   const state =
@@ -64,6 +54,32 @@ export const todayActivity = (punches: readonly OwnPunch[], today: string): Toda
     workedMinutes: Math.floor(workedMs / 60_000),
     punches: mine,
   };
+};
+
+/**
+ * First in, last out (owner, 22 Dec 2026), as the server counts the day: from the first clock-in or
+ * clock-out to the last clock-in or clock-out, less the breaks closed between them. A single punch
+ * counts nothing yet.
+ */
+const firstToLastMs = (mine: readonly OwnPunch[]): number => {
+  const clock = mine.filter((punch) => punch.kind === 'clock_in' || punch.kind === 'clock_out');
+  const first = clock.at(0);
+  const latest = clock.at(-1);
+
+  if (first === undefined || latest === undefined || at(latest) <= at(first)) return 0;
+
+  let breaksMs = 0;
+  let breakFrom: number | undefined;
+
+  for (const punch of mine) {
+    if (at(punch) < at(first) || at(punch) > at(latest)) continue;
+    if (punch.kind === 'break_start') breakFrom = at(punch);
+    else if (punch.kind === 'break_end' && breakFrom !== undefined) {
+      breaksMs += Math.max(0, at(punch) - breakFrom);
+      breakFrom = undefined;
+    }
+  }
+  return Math.max(0, at(latest) - at(first) - breaksMs);
 };
 
 const optional = <TKey extends string>(

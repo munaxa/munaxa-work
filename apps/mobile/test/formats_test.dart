@@ -135,8 +135,8 @@ void main() {
       'openDate': '2026-12-01',
     });
     expect(attendance.inSince, DateTime.parse('2026-12-01T08:00:00Z').toLocal());
-    // Only a start with its stop counts (owner, 15 Dec 2026): the open stretch adds nothing yet.
-    expect(attendance.workedTodayMinutes, 120);
+    // First in, last out (owner, 22 Dec 2026): 05:00 to the latest punch at 08:00.
+    expect(attendance.workedTodayMinutes, 180);
     expect(attendance.lastPunchNow?.kind, 'clock_in');
   });
 

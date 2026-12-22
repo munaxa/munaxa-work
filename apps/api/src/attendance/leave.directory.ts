@@ -151,6 +151,9 @@ const asAttendanceDay = (day: ApprovedLeaveView['days'][number]): ApprovedLeaveD
   onDate: day.onDate,
   coverage: coverageOf(day.coverage),
   minutes: day.minutes,
+  ...(day.half === undefined ? {} : { half: day.half }),
+  ...(day.startLocal === undefined ? {} : { startLocal: day.startLocal }),
+  ...(day.endLocal === undefined ? {} : { endLocal: day.endLocal }),
   leaveRequestId: day.leaveRequestId,
 });
 

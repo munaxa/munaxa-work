@@ -2,7 +2,7 @@ import type { Transaction } from '@work/kernel';
 
 import { definedOnly } from '../domain/attendance-aggregate.js';
 import type { AttendanceDayState } from '../domain/attendance-day-state.js';
-import type { LeaveOverlay } from '../domain/calculation.js';
+import type { LeaveOverlay, LeavePiece } from '../domain/calculation.js';
 import { selfReportedLate, wasTimedByServer, type TimeEventState } from '../domain/time-event.js';
 import type { PairableEvent } from '../domain/pairing.js';
 import { addDays } from '../domain/attendance-vocabulary.js';
@@ -116,12 +116,24 @@ export const leaveOverlayFor = async (
 
   if (!coverage.known) return { state: 'unknown', minutes: 0 };
 
-  const day = coverage.days.find((entry) => entry.onDate === state.attendanceDate);
+  const days = coverage.days.filter((entry) => entry.onDate === state.attendanceDate);
 
-  if (day === undefined) return { state: 'none', minutes: 0 };
+  if (days.length === 0) return { state: 'none', minutes: 0 };
   // Full-day leave is the day's expected minutes, which the calculation works out itself. Before the
   // audit this read the *stored* expected minutes, which a day's first calculation does not have
   // yet, so a full day of leave counted as a full day of absence (audit H-1).
-  if (day.coverage === 'full_day') return { state: 'applied', minutes: 0, fullDay: true };
-  return { state: 'applied', minutes: day.minutes ?? 0 };
+  if (days.some((day) => day.coverage === 'full_day')) {
+    return { state: 'applied', minutes: 0, fullDay: true };
+  }
+  // Every part-day leave on the date, with where it sits (two hourly requests are both leave).
+  const pieces = days.map((day): LeavePiece => ({
+    minutes: day.minutes ?? 0,
+    ...(day.half === undefined ? {} : { half: day.half }),
+    ...(day.startLocal === undefined ? {} : { startLocal: day.startLocal }),
+  }));
+  return {
+    state: 'applied',
+    minutes: pieces.reduce((total, piece) => total + piece.minutes, 0),
+    pieces,
+  };
 };
