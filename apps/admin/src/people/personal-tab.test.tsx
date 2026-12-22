@@ -85,11 +85,22 @@ describe('the Personal tab', () => {
   it('offers Change only to somebody who may change the person, with the record in view', () => {
     const props = { t: en, language: 'en' as const, back: BACK };
     const manager = reader(['people.person.manage']);
+    const everything = reader([
+      'people.person.manage',
+      'people.nationality.manage',
+      'people.identifier.manage',
+    ]);
 
-    const open = render(<IdentityBox {...props} profile={profile()} reader={manager} />);
+    const open = render(<IdentityBox {...props} profile={profile()} reader={everything} />);
     expect(open).toContain(en('admin.personal.change'));
-    expect(open).toContain('name="national-id.id"');
-    expect(open).toContain('name="was.nationality" value="JO"');
+    expect(open).toContain('name="national-id.value"');
+    expect(open).toContain('name="nationality"');
+
+    // Only the fields this reader's rights can save, so Save never half-succeeds (review L-1).
+    const personOnly = render(<IdentityBox {...props} profile={profile()} reader={manager} />);
+    expect(personOnly).toContain('name="motherName"');
+    expect(personOnly).not.toContain('name="national-id.value"');
+    expect(personOnly).not.toContain('name="nationality"');
 
     expect(
       render(<IdentityBox {...props} profile={profile()} reader={reader([])} />),

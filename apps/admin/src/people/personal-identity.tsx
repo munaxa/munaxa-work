@@ -63,9 +63,13 @@ const OriginFields = ({
   language,
   profile,
   nationality,
+  reader,
 }: PersonalProps & { readonly nationality: string | undefined }): ReactNode => {
   const { person } = profile;
   const nationalId = identifierOf(profile, 'national-id');
+  // Each field only for a holder of the right that saves it, so Save never half-succeeds.
+  const canNationality = holds(reader, 'people.nationality.manage');
+  const canNumber = holds(reader, 'people.identifier.manage');
   return (
     <>
       <FieldRow>
@@ -79,28 +83,32 @@ const OriginFields = ({
           }))}
           {...(person.genderCode === undefined ? {} : { defaultValue: person.genderCode })}
         />
-        <SelectInput
-          name="nationality"
-          label={t('admin.personal.nationality')}
-          placeholder={t('admin.form.choose')}
-          choices={NATIONALITIES.map((code) => ({
-            value: code,
-            label: countryName(code, language) ?? code,
-          }))}
-          {...(nationality === undefined ? {} : { defaultValue: nationality })}
-        />
+        {canNationality ? (
+          <SelectInput
+            name="nationality"
+            label={t('admin.personal.nationality')}
+            placeholder={t('admin.form.choose')}
+            choices={NATIONALITIES.map((code) => ({
+              value: code,
+              label: countryName(code, language) ?? code,
+            }))}
+            {...(nationality === undefined ? {} : { defaultValue: nationality })}
+          />
+        ) : null}
       </FieldRow>
-      <TextInput
-        name="national-id.value"
-        label={t('admin.personal.nationalNumber')}
-        hint={
-          nationalId === undefined
-            ? t('admin.personal.numberHintNew')
-            : t('admin.personal.numberHint').replace('{number}', shownNumber(nationalId) ?? '')
-        }
-        inputMode="numeric"
-        dir="ltr"
-      />
+      {canNumber ? (
+        <TextInput
+          name="national-id.value"
+          label={t('admin.personal.nationalNumber')}
+          hint={
+            nationalId === undefined
+              ? t('admin.personal.numberHintNew')
+              : t('admin.personal.numberHint').replace('{number}', shownNumber(nationalId) ?? '')
+          }
+          inputMode="numeric"
+          dir="ltr"
+        />
+      ) : null}
     </>
   );
 };

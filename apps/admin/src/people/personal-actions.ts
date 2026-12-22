@@ -1,5 +1,8 @@
 'use server';
 
+import type { PersonProfileView } from '@work/people/contracts';
+
+import { apiRead } from '../shell/api-request';
 import { apiSend, type WriteOutcome } from '../shell/api-write';
 import { backOf, defined, optionalText, segment, text } from '../shell/form-data';
 import { finish } from '../shell/form-result';
@@ -13,19 +16,38 @@ import { finish } from '../shell/form-result';
  * A number is never overwritten: the old one is withdrawn and the new one recorded.
  */
 
-interface Step {
-  readonly method: 'POST' | 'PATCH';
-  readonly path: string;
-  readonly body: Readonly<Record<string, unknown>>;
-}
+type Step =
+  | {
+      readonly method: 'POST' | 'PATCH';
+      readonly path: string;
+      readonly body: Readonly<Record<string, unknown>>;
+    }
+  /** Withdraw an old number, at the version it has once the new one is recorded. */
+  | { readonly withdraw: string; readonly personId: string };
 
 const today = (): string => new Date().toISOString().slice(0, 10);
+
+/**
+ * Recording a new primary number demotes the old one, which moves its version on, so the old one is
+ * withdrawn at the version People holds now rather than the one the panel was opened with.
+ */
+const withdrawal = async (identifierId: string, personId: string): Promise<WriteOutcome> => {
+  const profile = await apiRead<PersonProfileView>(`/people/${personId}/profile`);
+  const held = profile?.identifiers?.find((one) => one.identifierId === identifierId);
+  if (held === undefined || held.withdrawn) return { kind: 'ok', value: undefined };
+  return apiSend('PATCH', `/people/identifiers/${encodeURIComponent(identifierId)}/withdrawal`, {
+    expectedVersion: held.version,
+  });
+};
 
 /** Runs the steps in order and answers the first refusal, else the last answer. */
 const run = async (steps: readonly Step[]): Promise<WriteOutcome> => {
   let last: WriteOutcome = { kind: 'ok', value: undefined };
   for (const step of steps) {
-    last = await apiSend(step.method, step.path, step.body);
+    last =
+      'withdraw' in step
+        ? await withdrawal(step.withdraw, step.personId)
+        : await apiSend(step.method, step.path, step.body);
     if (last.kind !== 'ok') return last;
   }
   return last;
@@ -38,8 +60,9 @@ const changed = (form: FormData, name: string): string | undefined => {
 };
 
 /**
- * A document number: the one in force is withdrawn and the new one recorded, only when a new
- * number was typed. Its expiry alone is corrected in place.
+ * A document number: when a new one was typed it is recorded first, and only then is the old one
+ * withdrawn, so a refused number never leaves the person with none. Its expiry alone is corrected
+ * in place.
  */
 const identifierSteps = (form: FormData, personId: string, type: string): Step[] => {
   const value = optionalText(form, `${type}.value`);
@@ -58,15 +81,6 @@ const identifierSteps = (form: FormData, personId: string, type: string): Step[]
         ];
   }
   return [
-    ...(currentId === undefined
-      ? []
-      : [
-          {
-            method: 'PATCH' as const,
-            path: `/people/identifiers/${encodeURIComponent(currentId)}/withdrawal`,
-            body: { expectedVersion: version },
-          },
-        ]),
     {
       method: 'POST',
       path: `/people/${personId}/identifiers`,
@@ -78,6 +92,7 @@ const identifierSteps = (form: FormData, personId: string, type: string): Step[]
         isPrimary: true,
       }),
     },
+    ...(currentId === undefined ? [] : [{ withdraw: currentId, personId }]),
   ];
 };
 
