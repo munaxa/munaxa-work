@@ -271,7 +271,8 @@ export const startFakeWorkApi = async ({
     if (table('people').some((person) => person.personNumber === body.personNumber))
       return conflict('person_number_taken');
     return ok({
-      personId: add('people', { personId: randomUUID(), ...body }).personId,
+      personId: add('people', { personId: randomUUID(), status: 'draft', version: 1, ...body })
+        .personId,
       duplicates: 0,
     });
   });
@@ -281,6 +282,13 @@ export const startFakeWorkApi = async ({
       contacts: table('contacts').filter((c) => c.personId === match[1]),
     }),
   );
+  route('GET', `${V}/people/([^/]+)`, (match) => ok(one('people', 'personId', match[1])));
+  route('PATCH', `${V}/people/([^/]+)/status`, (match, body) => {
+    const person = one('people', 'personId', match[1]);
+    if (person.version !== body.expectedVersion) return conflict('version_conflict');
+    Object.assign(person, { status: body.status, version: person.version + 1 });
+    return ok(person);
+  });
   route('POST', `${V}/people/([^/]+)/contacts`, (match, body) =>
     ok(add('contacts', { contactId: randomUUID(), personId: match[1], ...body })),
   );
