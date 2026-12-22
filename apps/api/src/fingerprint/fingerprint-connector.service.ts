@@ -22,6 +22,7 @@ import { parseKey, secretMatches } from './connector-key.js';
 import {
   clearUnmatched,
   eventsAround,
+  ignoredNumbers,
   markSeen,
   noteUnmatched,
   usableKey,
@@ -146,9 +147,18 @@ export class FingerprintConnectorService {
           );
         }
         await clearUnmatched(transaction, caller.keyId, [...matches.keys()]);
+        const ignored = await ignoredNumbers(
+          transaction,
+          caller.keyId,
+          numbers.map(({ number }) => number).filter((number) => !matches.has(number)),
+        );
         return numbers.map(({ number }): NumberAnswer => {
           const person = people.get(matches.get(number) ?? '');
-          if (person === undefined) return { number, matched: false };
+          if (person === undefined) {
+            return ignored.has(number)
+              ? { number, matched: false, ignored: true }
+              : { number, matched: false };
+          }
           const name = nameMap(person.legal_name);
           return {
             number,
@@ -170,15 +180,15 @@ export class FingerprintConnectorService {
       await this.licensing.admit(RECORD);
       return runWithServiceGrant(GRANT, async () => {
         const ordered = [...punches].sort((a, b) => a.at.getTime() - b.at.getTime());
-        const matched = await this.match(caller, ordered);
+        const { matched, ignored } = await this.match(caller, ordered);
         const answers = new Map<string, PunchAnswer>();
         for (const punch of ordered) {
           const employmentId = matched.get(punch.number);
           answers.set(
             punch.ref,
-            employmentId === undefined
-              ? { ref: punch.ref, result: 'unmatched' }
-              : await this.one(caller, employmentId, punch),
+            employmentId !== undefined
+              ? await this.one(caller, employmentId, punch)
+              : { ref: punch.ref, result: ignored.has(punch.number) ? 'ignored' : 'unmatched' },
           );
         }
         const counted = summarise([...answers.values()]);
@@ -190,11 +200,14 @@ export class FingerprintConnectorService {
     });
   }
 
-  /** Matches each number once per batch, and keeps HR's list of numbers that match nobody. */
+  /**
+   * Matches each number once per batch, and keeps HR's list of numbers that match nobody. A number
+   * that matches an employee is recorded even if HR once ignored it: matching always wins.
+   */
   private async match(
     caller: ConnectorCaller,
     punches: readonly IncomingPunch[],
-  ): Promise<ReadonlyMap<string, string>> {
+  ): Promise<{ matched: ReadonlyMap<string, string>; ignored: ReadonlySet<string> }> {
     return this.unitOfWork.execute(async (transaction) => {
       const own = await ownNumbersOn(transaction);
       const matched = new Map<string, string>();
@@ -220,7 +233,8 @@ export class FingerprintConnectorService {
         );
       }
       await clearUnmatched(transaction, caller.keyId, [...matched.keys()]);
-      return matched;
+      const ignored = await ignoredNumbers(transaction, caller.keyId, [...missing.keys()]);
+      return { matched, ignored };
     });
   }
 

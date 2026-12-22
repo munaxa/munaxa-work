@@ -31,6 +31,13 @@ import type { ImportBatchState, SnapshotState } from './attendance-ports.js';
  * beside it deliberately carries neither.
  */
 
+/** The connector's site name a fingerprint punch carries (`metadata.site`), when it has one. */
+const siteNameOf = (state: TimeEventState): string | undefined => {
+  if (state.source !== 'device') return undefined;
+  const site = state.metadata['site']?.trim();
+  return site === undefined || site === '' ? undefined : site.slice(0, 120);
+};
+
 export const timeEventView = (state: TimeEventState): TimeEventView => ({
   eventId: state.id,
   employmentId: state.employmentId,
@@ -45,6 +52,7 @@ export const timeEventView = (state: TimeEventState): TimeEventView => ({
   attendanceDate: state.attendanceDate,
   ...(state.supersedesEventId === undefined ? {} : { supersedesEventId: state.supersedesEventId }),
   ...(state.deviceReference === undefined ? {} : { deviceReference: state.deviceReference }),
+  ...(siteNameOf(state) === undefined ? {} : { siteName: siteNameOf(state) as string }),
   ...(state.latitude === undefined ? {} : { latitude: state.latitude }),
   ...(state.longitude === undefined ? {} : { longitude: state.longitude }),
   ...(state.locationAccuracyMetres === undefined
@@ -63,6 +71,7 @@ export const withoutEvidence = (view: TimeEventView): TimeEventView => {
     locationAccuracyMetres: _accuracy,
     workSiteId: _site,
     deviceReference: _device,
+    siteName: _siteName,
     ...rest
   } = view;
 

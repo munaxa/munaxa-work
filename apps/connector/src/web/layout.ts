@@ -66,7 +66,7 @@ export const MENU = [
 /** The signed-in pages: the menu on the start side, the state of the service on top. */
 export const shell = (ctx: PageContext, path: string, title: string, inner: string): string => {
   const { t, lang } = ctx;
-  const unmatched = ctx.store.users().filter((u) => !u.matched).length;
+  const unmatched = ctx.store.users().filter((u) => !u.matched && u.ignored !== true).length;
   const nav = MENU.map(([href, key, ic]) => {
     const count =
       href === '/employees' && unmatched > 0 ? `<span class="cnt">${String(unmatched)}</span>` : '';

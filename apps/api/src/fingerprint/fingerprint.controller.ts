@@ -70,7 +70,7 @@ export class FingerprintConnectorController {
   @ApiOperation({ summary: 'Record fingerprint readings, answered one by one' })
   @ApiOkResponse({
     description:
-      '`{ results: [{ ref, result, reason? }] }`; result is recorded, already, merged, unmatched or refused.',
+      '`{ results: [{ ref, result, reason? }] }`; result is recorded, already, merged, unmatched, ignored or refused.',
   })
   public async punches(
     @Req() request: ConnectorRequest,

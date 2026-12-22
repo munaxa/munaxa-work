@@ -176,6 +176,7 @@ export const EN = {
   employeeInMunaxa: 'Employee in Munaxa Work',
   statusCol: 'Status',
   noEmployee: 'No employee with this number',
+  ignoredInMunaxa: 'Ignored in Munaxa Work (not an employee)',
   checkAgain: 'Check again',
   checkedAt: 'Checked {time}.',
   notChecked: 'Not checked yet. Press Check again.',
@@ -195,7 +196,7 @@ export const EN = {
   saved: 'Saved.',
   // results and problems
   'sync.done':
-    'Read {read}, {added} new. Sent {recorded}, merged with app punches {merged}, not matched {unmatched}, refused {refused}. Waiting {waiting}.',
+    'Read {read}, {added} new. Sent {recorded}, merged with app punches {merged}, not matched {unmatched}, ignored {ignored}, refused {refused}. Waiting {waiting}.',
   'sync.oldRead': 'Old punches read once from {from} to {until}: {added} new.',
   'sync.dropped': '{count} punches waited too long and were dropped.',
   'sync.skipped': '{count} rows had no usable number or time and were skipped.',

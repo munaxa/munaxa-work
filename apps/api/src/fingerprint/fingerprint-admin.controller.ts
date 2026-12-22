@@ -24,6 +24,8 @@ import { FingerprintAdminService } from './fingerprint-admin.service.js';
  *     PUT    /api/v1/attendance/fingerprint/settings              own device numbers on or off
  *     PUT    /api/v1/attendance/fingerprint/numbers/:employmentId a person's own device number
  *     DELETE /api/v1/attendance/fingerprint/numbers/:employmentId back to the employee number
+ *     PUT    /api/v1/attendance/fingerprint/unmatched/:id/ignore ignore a number (not an employee)
+ *     DELETE /api/v1/attendance/fingerprint/unmatched/:id/ignore stop ignoring it
  */
 @ApiTags('attendance')
 @ApiForbiddenResponse({ description: 'Requires `attendance.policy.manage`.' })
@@ -83,5 +85,23 @@ export class FingerprintAdminController {
     @Param('employmentId', ParseUUIDPipe) employmentId: string,
   ): Promise<unknown> {
     return this.admin.clearNumber(employmentId);
+  }
+
+  @Put('unmatched/:id/ignore')
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'Ignore a device number that is not an employee; its punches are dropped',
+  })
+  @ApiOkResponse({ description: '`{ id, ignored: true }`' })
+  public async ignore(@Param('id', ParseUUIDPipe) id: string): Promise<unknown> {
+    return this.admin.ignoreNumber(id, true);
+  }
+
+  @Delete('unmatched/:id/ignore')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Stop ignoring a device number' })
+  @ApiOkResponse({ description: '`{ id, ignored: false }`' })
+  public async stopIgnoring(@Param('id', ParseUUIDPipe) id: string): Promise<unknown> {
+    return this.admin.ignoreNumber(id, false);
   }
 }

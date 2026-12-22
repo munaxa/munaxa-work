@@ -175,6 +175,7 @@ export const AR: Readonly<Record<TextKey, string>> = {
   employeeInMunaxa: 'الموظف في Munaxa Work',
   statusCol: 'الحالة',
   noEmployee: 'لا يوجد موظف بهذا الرقم',
+  ignoredInMunaxa: 'متجاهَل في Munaxa Work (ليس موظفاً)',
   checkAgain: 'افحص مرة أخرى',
   checkedAt: 'فُحص {time}.',
   notChecked: 'لم يُفحص بعد. اضغط افحص مرة أخرى.',
@@ -193,7 +194,7 @@ export const AR: Readonly<Record<TextKey, string>> = {
   newPassword: 'كلمة المرور الجديدة',
   saved: 'تم الحفظ.',
   'sync.done':
-    'قُرئت {read}، الجديدة {added}. أُرسلت {recorded}، دُمجت مع بصمات التطبيق {merged}، غير مطابَقة {unmatched}، مرفوضة {refused}. بالانتظار {waiting}.',
+    'قُرئت {read}، الجديدة {added}. أُرسلت {recorded}، دُمجت مع بصمات التطبيق {merged}، غير مطابَقة {unmatched}، متجاهَلة {ignored}، مرفوضة {refused}. بالانتظار {waiting}.',
   'sync.oldRead': 'قُرئت البصمات القديمة مرة واحدة من {from} إلى {until}: {added} جديدة.',
   'sync.dropped': '{count} بصمة انتظرت طويلًا وحُذفت.',
   'sync.skipped': '{count} صفًا بلا رقم أو وقت صالح وتم تخطيها.',

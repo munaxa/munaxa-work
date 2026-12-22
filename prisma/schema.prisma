@@ -6475,6 +6475,8 @@ model AttendanceDeviceUnmatched {
   first_seen_at    DateTime  @db.Timestamptz(6)
   last_seen_at     DateTime  @db.Timestamptz(6)
   punches          Int
+  ignored_at       DateTime? @db.Timestamptz(6)
+  ignored_by       String?   @db.VarChar(255)
   created_at       DateTime  @db.Timestamptz(6)
   created_by       String    @db.VarChar(255)
   updated_at       DateTime  @db.Timestamptz(6)

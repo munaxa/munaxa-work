@@ -43,6 +43,12 @@ export interface TimeEventView {
   readonly supersedesEventId?: string;
   readonly deviceReference?: string;
   /**
+   * The site a fingerprint punch came from: the name of the connection key its connector used
+   * (owner, 22 Dec 2026: shown instead of "Captured offline"). Fingerprint punches only, and under
+   * the same `attendance.event.read` rule as the device.
+   */
+  readonly siteName?: string;
+  /**
    * Punch location evidence, present only where a tenant enabled capture and only to a caller
    * holding `attendance.event.read`. It is not an authoritative work location, there is no geofence
    * verdict beside it, and no sequence of these exists anywhere (ADR-0055).
