@@ -17,6 +17,8 @@ import { Syncer } from '../src/sync.js';
 const fakeWork = () => {
   const got: { path: string; key: string | undefined; body: Record<string, unknown> }[] = [];
   let down = false;
+  /** Numbers HR ignored in Work (not employees). */
+  const ignored = new Set<string>();
   const server: Server = createServer((req, res) => {
     let raw = '';
     req.on('data', (c: Buffer) => (raw += c.toString()));
@@ -41,7 +43,12 @@ const fakeWork = () => {
           JSON.stringify({
             results: punches.map((p) => ({
               ref: p.ref,
-              result: p.number === '2023000004' ? 'recorded' : 'unmatched',
+              result:
+                p.number === '2023000004'
+                  ? 'recorded'
+                  : ignored.has(p.number)
+                    ? 'ignored'
+                    : 'unmatched',
             })),
           }),
         );
@@ -49,13 +56,17 @@ const fakeWork = () => {
         const numbers = body['numbers'] as { number: string }[];
         res.end(
           JSON.stringify({
-            numbers: numbers.map((n) => ({ number: n.number, matched: n.number === '2023000004' })),
+            numbers: numbers.map((n) => ({
+              number: n.number,
+              matched: n.number === '2023000004',
+              ...(ignored.has(n.number) ? { ignored: true } : {}),
+            })),
           }),
         );
       }
     });
   });
-  return { server, got, setDown: (value: boolean) => (down = value) };
+  return { server, got, ignored, setDown: (value: boolean) => (down = value) };
 };
 
 const KEY = `mxk_${'A'.repeat(43)}_${'B'.repeat(43)}`;
@@ -127,6 +138,42 @@ describe('a sync run', () => {
     // The same rows read again: nothing new; the unmatched one is offered again.
     const second = await syncer.runNow();
     expect(second).toMatchObject({ added: 0, recorded: 0, unmatched: 1 });
+  });
+
+  it('drops the punches of a number HR ignored in Work, and stops calling it a problem', async () => {
+    const syncer = new Syncer(
+      store,
+      () => config,
+      box,
+      () => now,
+      () => fakeSource(rows),
+    );
+    expect(await syncer.runNow()).toMatchObject({ recorded: 1, unmatched: 1, ignored: 0 });
+    expect(store.countWaiting()).toBe(1);
+
+    work.ignored.add('99');
+    expect(await syncer.runNow()).toMatchObject({ unmatched: 0, ignored: 1 });
+    expect(store.countWaiting()).toBe(0);
+    expect(await syncer.runNow()).toMatchObject({ unmatched: 0, ignored: 0 });
+
+    await syncer.checkEmployees();
+    expect(store.users().map((u) => [u.number, u.matched, u.ignored === true])).toEqual([
+      ['2023000004', true, false],
+      ['99', false, true],
+    ]);
+  });
+
+  it('drops an ignored number on the first run too', async () => {
+    work.ignored.add('99');
+    const syncer = new Syncer(
+      store,
+      () => config,
+      box,
+      () => now,
+      () => fakeSource(rows),
+    );
+    await syncer.runNow();
+    expect(store.countWaiting()).toBe(0);
   });
 
   it('keeps punches when Munaxa cannot be reached, and sends them later', async () => {

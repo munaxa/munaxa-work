@@ -29,6 +29,7 @@ import {
   listKeys,
   listUnmatched,
   revokeKey,
+  setIgnored,
   workSiteExists,
   type KeyRow,
 } from './fingerprint-store.js';
@@ -70,6 +71,8 @@ export interface FingerprintView {
     readonly firstSeenAt: string;
     readonly lastSeenAt: string;
     readonly punches: number;
+    /** HR chose to ignore this number (not an employee); its punches are dropped. */
+    readonly ignoredAt?: string;
   }[];
   /** Own numbers only. Everybody else's device number is their employee number's digits. */
   readonly numbers: readonly { readonly employmentId: string; readonly deviceNumber: string }[];
@@ -136,6 +139,7 @@ export class FingerprintAdminService {
           firstSeenAt: row.first_seen_at.toISOString(),
           lastSeenAt: row.last_seen_at.toISOString(),
           punches: row.punches,
+          ...(row.ignored_at === null ? {} : { ignoredAt: row.ignored_at.toISOString() }),
         })),
         numbers: own
           ? numbers.map((row) => ({
@@ -224,6 +228,25 @@ export class FingerprintAdminService {
       await setOwnNumber(transaction, employmentId, deviceNumber, by, this.now());
     });
     return { employmentId, deviceNumber };
+  }
+
+  /**
+   * Ignores a number on the list (owner, 22 Dec 2026: a device also holds people who are not
+   * employees, such as a third party's staff), or stops ignoring it. While ignored, its punches are
+   * answered `ignored` and the connector drops them; a number that matches an employee later is
+   * that employee's again.
+   */
+  public async ignoreNumber(
+    id: string,
+    ignore: boolean,
+  ): Promise<{ readonly id: string; readonly ignored: boolean }> {
+    await this.allowed();
+    const by = actor();
+    const found = await this.unitOfWork.execute((transaction) =>
+      setIgnored(transaction, id, ignore, by, this.now()),
+    );
+    if (!found) throw new NotFoundException('No such number on the list.');
+    return { id, ignored: ignore };
   }
 
   /** Back to the employee number's digits. */

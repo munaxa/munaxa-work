@@ -8,7 +8,13 @@ import { FormCard, ReadOnlyNote, SelectInput, TextInput } from '../shell/form-ki
 import { holds, type SessionProfile } from '../shell/session-profile';
 
 import { DASH, instant } from './exact';
-import { clearDeviceNumber, setDeviceNumber, setOwnDeviceNumbers } from './fingerprint-actions';
+import {
+  clearDeviceNumber,
+  ignoreDeviceNumber,
+  setDeviceNumber,
+  setOwnDeviceNumbers,
+  stopIgnoringDeviceNumber,
+} from './fingerprint-actions';
 import type { Language, Translate } from './locale';
 import {
   KeysTable,
@@ -38,6 +44,7 @@ export interface FingerprintData {
     readonly nameOnDevice?: string;
     readonly lastSeenAt: string;
     readonly punches: number;
+    readonly ignoredAt?: string;
   }[];
   readonly numbers: readonly { readonly employmentId: string; readonly deviceNumber: string }[];
 }
@@ -47,6 +54,30 @@ const EMPTY: FingerprintData = { ownNumbers: false, keys: [], unmatched: [], num
 export const fingerprintBack = (language: Language): string =>
   `/attendance?view=devices&lang=${language}`;
 
+type UnmatchedRow = FingerprintData['unmatched'][number];
+
+const RowButton = ({
+  action,
+  back,
+  id,
+  label,
+  title,
+}: {
+  readonly action: (form: FormData) => Promise<void>;
+  readonly back: string;
+  readonly id: string;
+  readonly label: string;
+  readonly title?: string;
+}): ReactNode => (
+  <form action={action} className="flex justify-end">
+    <input type="hidden" name="back" value={back} />
+    <input type="hidden" name="unmatchedId" value={id} />
+    <Button type="submit" variant="outline" size="sm" title={title}>
+      {label}
+    </Button>
+  </form>
+);
+
 const UnmatchedTable = ({
   t,
   language,
@@ -54,6 +85,7 @@ const UnmatchedTable = ({
   data,
 }: FingerprintProps & { readonly data: FingerprintData }): ReactNode => {
   const sites = new Map(data.keys.map((row) => [row.id, row.name]));
+  const rows: readonly UnmatchedRow[] = data.unmatched.filter((row) => row.ignoredAt === undefined);
   return (
     <section id="unmatched" className="flex flex-col gap-3">
       <div className="flex flex-col gap-1">
@@ -65,7 +97,7 @@ const UnmatchedTable = ({
         language={language}
         position={undefined}
         href={() => back}
-        empty={data.unmatched.length === 0 ? t('admin.fingerprint.noUnmatched') : undefined}
+        empty={rows.length === 0 ? t('admin.fingerprint.noUnmatched') : undefined}
       >
         <table className="w-full text-sm">
           <Head
@@ -75,10 +107,11 @@ const UnmatchedTable = ({
               t('admin.fingerprint.site'),
               t('admin.fingerprint.punchesWaiting'),
               t('admin.fingerprint.lastSeen'),
+              '',
             ]}
           />
           <tbody>
-            {data.unmatched.map((row) => (
+            {rows.map((row) => (
               <tr key={row.id} className="border-b border-border last:border-0">
                 <td className="px-3 py-3 font-mono" dir="ltr">
                   {row.number}
@@ -91,6 +124,70 @@ const UnmatchedTable = ({
                   </Pill>
                 </td>
                 <td className="px-3 py-3 whitespace-nowrap">{instant(row.lastSeenAt, language)}</td>
+                <td className="px-3 py-3">
+                  <RowButton
+                    action={ignoreDeviceNumber}
+                    back={back}
+                    id={row.id}
+                    label={t('admin.fingerprint.ignore')}
+                    title={t('admin.fingerprint.ignoreTitle')}
+                  />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </ListPanel>
+    </section>
+  );
+};
+
+/** Numbers HR ignored (owner, 22 Dec 2026): shown only when there are some, each with an undo. */
+const IgnoredTable = ({
+  t,
+  language,
+  back,
+  data,
+}: FingerprintProps & { readonly data: FingerprintData }): ReactNode => {
+  const sites = new Map(data.keys.map((row) => [row.id, row.name]));
+  const rows = data.unmatched.filter((row) => row.ignoredAt !== undefined);
+  if (rows.length === 0) return null;
+  return (
+    <section id="ignored" className="flex flex-col gap-3">
+      <div className="flex flex-col gap-1">
+        <h2 className="font-display text-lg font-semibold">{t('admin.fingerprint.ignoredList')}</h2>
+        <p className="text-sm text-muted-foreground">{t('admin.fingerprint.ignoredLead')}</p>
+      </div>
+      <ListPanel t={t} language={language} position={undefined} href={() => back} empty={undefined}>
+        <table className="w-full text-sm">
+          <Head
+            labels={[
+              t('admin.fingerprint.deviceNumber'),
+              t('admin.fingerprint.nameOnDevice'),
+              t('admin.fingerprint.site'),
+              t('admin.fingerprint.ignoredSince'),
+              '',
+            ]}
+          />
+          <tbody>
+            {rows.map((row) => (
+              <tr key={row.id} className="border-b border-border last:border-0">
+                <td className="px-3 py-3 font-mono" dir="ltr">
+                  {row.number}
+                </td>
+                <td className="px-3 py-3">{row.nameOnDevice ?? DASH}</td>
+                <td className="px-3 py-3">{sites.get(row.keyId) ?? DASH}</td>
+                <td className="px-3 py-3 whitespace-nowrap">
+                  {instant(row.ignoredAt ?? row.lastSeenAt, language)}
+                </td>
+                <td className="px-3 py-3">
+                  <RowButton
+                    action={stopIgnoringDeviceNumber}
+                    back={back}
+                    id={row.id}
+                    label={t('admin.fingerprint.stopIgnoring')}
+                  />
+                </td>
               </tr>
             ))}
           </tbody>
@@ -244,6 +341,7 @@ export const FingerprintDevices = async ({
         <NewKeyForm {...props} sites={(sites?.sites ?? []).filter((site) => site.active)} />
       </div>
       <UnmatchedTable {...props} data={shown} />
+      <IgnoredTable {...props} data={shown} />
       {shown.ownNumbers ? <OwnNumbers {...props} data={shown} people={people} /> : null}
     </div>
   );

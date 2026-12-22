@@ -51,3 +51,20 @@ export const clearDeviceNumber = async (form: FormData): Promise<void> => {
   );
   return finish(outcome, backOf(form), 'admin.result.deviceNumberCleared');
 };
+
+/** A number that is not an employee (a third party's staff): its punches are dropped. */
+export const ignoreDeviceNumber = async (form: FormData): Promise<void> => {
+  const outcome = await apiSend(
+    'PUT',
+    `/attendance/fingerprint/unmatched/${segment(form, 'unmatchedId')}/ignore`,
+  );
+  return finish(outcome, backOf(form), 'admin.result.deviceNumberIgnored');
+};
+
+export const stopIgnoringDeviceNumber = async (form: FormData): Promise<void> => {
+  const outcome = await apiSend(
+    'DELETE',
+    `/attendance/fingerprint/unmatched/${segment(form, 'unmatchedId')}/ignore`,
+  );
+  return finish(outcome, backOf(form), 'admin.result.deviceNumberUnignored');
+};

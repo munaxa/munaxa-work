@@ -5,7 +5,9 @@ import { button, esc, form, header, ltr, table, tag, type Tone, type Translate }
 import { shell, type PageContext } from './layout.js';
 
 /** The words of one log line, never the raw values alone. */
-export const logText = (t: Translate, entry: LogEntry): string => t(entry.key, entry.params);
+/** A sync logged before `ignored` was counted (22 Dec 2026) had none: 0. */
+export const logText = (t: Translate, entry: LogEntry): string =>
+  t(entry.key, entry.key === 'sync.done' ? { ignored: 0, ...entry.params } : entry.params);
 
 export const logTone = (entry: LogEntry): Tone => {
   if (entry.kind === 'settings') return 'set';
@@ -76,8 +78,8 @@ export const statusPage = (ctx: PageContext): string => {
     '',
   )}</div>`;
   const attention =
-    summary.unmatched > 0 || store.users().some((u) => !u.matched)
-      ? `<div class="warn-box"><div><b>${esc(t('unmatchedTitle', { n: store.users().filter((u) => !u.matched).length || summary.unmatched }))}</b><span>${esc(t('unmatchedHint'))}</span></div><a class="b" href="/employees?show=bad">${esc(t('openEmployees'))}</a></div>`
+    summary.unmatched > 0 || store.users().some((u) => !u.matched && u.ignored !== true)
+      ? `<div class="warn-box"><div><b>${esc(t('unmatchedTitle', { n: store.users().filter((u) => !u.matched && u.ignored !== true).length || summary.unmatched }))}</b><span>${esc(t('unmatchedHint'))}</span></div><a class="b" href="/employees?show=bad">${esc(t('openEmployees'))}</a></div>`
       : '';
   const recent = store.logs('sync', 8).filter((e) => e.key === 'sync.done');
   const rows = recent.map((e) => [

@@ -22,7 +22,11 @@ export interface IncomingPunch {
   readonly nameOnDevice?: string;
 }
 
-export type PunchOutcome = 'recorded' | 'already' | 'merged' | 'unmatched' | 'refused';
+/**
+ * `ignored`: the number is one HR chose to ignore (22 Dec 2026), so the connector may drop the
+ * punch. Connectors from before that date finish any answer but `unmatched`, so they drop it too.
+ */
+export type PunchOutcome = 'recorded' | 'already' | 'merged' | 'unmatched' | 'ignored' | 'refused';
 
 export interface PunchAnswer {
   readonly ref: string;
@@ -33,6 +37,8 @@ export interface PunchAnswer {
 export interface NumberAnswer {
   readonly number: string;
   readonly matched: boolean;
+  /** HR chose to ignore this number: not an employee, nothing to fix. */
+  readonly ignored?: true;
   readonly employeeNumber?: string;
   readonly name?: Readonly<Record<string, string>>;
 }
@@ -69,6 +75,7 @@ export const summarise = (answers: readonly PunchAnswer[]): Record<PunchOutcome,
     already: 0,
     merged: 0,
     unmatched: 0,
+    ignored: 0,
     refused: 0,
   };
   for (const answer of answers) counts[answer.result] += 1;

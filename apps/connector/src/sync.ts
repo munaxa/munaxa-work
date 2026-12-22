@@ -39,6 +39,7 @@ export interface RunResult {
   readonly merged: number;
   readonly already: number;
   readonly unmatched: number;
+  readonly ignored: number;
   readonly refused: number;
   readonly problem?: string;
 }
@@ -51,6 +52,7 @@ const EMPTY: RunResult = {
   merged: 0,
   already: 0,
   unmatched: 0,
+  ignored: 0,
   refused: 0,
 };
 
@@ -143,6 +145,7 @@ export class Syncer {
         recorded: result.recorded,
         merged: result.merged,
         unmatched: result.unmatched,
+        ignored: result.ignored,
         refused: result.refused,
         waiting: this.store.countWaiting(),
       },
@@ -187,7 +190,7 @@ export class Syncer {
 
   private async send(config: Config): Promise<Partial<RunResult>> {
     const client = this.client(config);
-    const counts = { recorded: 0, merged: 0, already: 0, unmatched: 0, refused: 0 };
+    const counts = { recorded: 0, merged: 0, already: 0, unmatched: 0, ignored: 0, refused: 0 };
     let after: { atMs: number; ref: string } | undefined;
     for (let batch = 0; batch < MAX_BATCHES; batch += 1) {
       const waiting = underBodyLimit(this.store.waiting(BATCH, after), punchWire);
@@ -200,7 +203,13 @@ export class Syncer {
           this.store.keep(reading.ref, 'no answer');
           continue;
         }
+        // An answer this version does not know is kept, never dropped.
+        if (!(answer.result in counts)) {
+          this.store.keep(reading.ref, 'no answer');
+          continue;
+        }
         counts[answer.result] += 1;
+        // `ignored` (HR: not an employee) is finished like a recorded punch: dropped from the queue.
         if (answer.result === 'unmatched') this.store.keep(reading.ref, 'unmatched');
         else this.store.finish(reading.ref, answer.result, nowMs);
         if (answer.result === 'refused') {
@@ -297,6 +306,7 @@ export class Syncer {
           saved.push({
             ...user,
             matched: answer?.matched === true,
+            ...(answer?.matched !== true && answer?.ignored === true ? { ignored: true } : {}),
             ...(answer?.employeeNumber === undefined
               ? {}
               : { employeeNumber: answer.employeeNumber }),

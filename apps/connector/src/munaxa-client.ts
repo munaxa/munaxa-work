@@ -42,7 +42,8 @@ export const punchWire = (r: Reading): Record<string, string> => ({
   ...(r.name === undefined ? {} : { nameOnDevice: r.name }),
 });
 
-export type PunchResult = 'recorded' | 'already' | 'merged' | 'unmatched' | 'refused';
+/** `ignored`: HR marked the number as not an employee in Munaxa Work; the punch is dropped. */
+export type PunchResult = 'recorded' | 'already' | 'merged' | 'unmatched' | 'ignored' | 'refused';
 
 export interface PunchAnswer {
   readonly ref: string;
@@ -53,6 +54,8 @@ export interface PunchAnswer {
 export interface NumberAnswer {
   readonly number: string;
   readonly matched: boolean;
+  /** HR marked the number as not an employee in Munaxa Work. */
+  readonly ignored?: boolean;
   readonly employeeNumber?: string;
   readonly name?: Readonly<Record<string, string>>;
 }

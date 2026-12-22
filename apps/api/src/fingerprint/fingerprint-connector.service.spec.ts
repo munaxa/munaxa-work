@@ -39,6 +39,7 @@ const harness = (options: {
   readonly revoked?: boolean;
   readonly nearby?: readonly NearbyEvent[];
   readonly refuse?: string;
+  readonly ignored?: readonly string[];
 }): Harness => {
   const made = newKey(TENANT, KEY);
   const sent: Command[] = [];
@@ -69,6 +70,13 @@ const harness = (options: {
           : [],
     ],
     ['from attendance_time_event e', () => options.nearby ?? []],
+    [
+      'ignored_at is not null',
+      (parameters) =>
+        ((parameters[2] as string[] | undefined) ?? [])
+          .filter((number) => (options.ignored ?? []).includes(number))
+          .map((device_number) => ({ device_number })),
+    ],
   ];
   /** Answers a statement by what it reads; the unmatched list is only written. */
   const rowsFor = (statement: string, parameters: readonly unknown[]): readonly unknown[] => {
@@ -167,6 +175,34 @@ describe('the fingerprint connector, on the Work side', () => {
     expect(unmatched).toHaveLength(1);
     expect(unmatched[0]?.slice(1, 4)).toStrictEqual([KEY, '99', 'Test user']);
     expect(unmatched[0]?.[5]).toBe(2);
+  });
+
+  it('answers ignored for a number HR ignored, so the connector can drop it', async () => {
+    const { service, sent } = harness({ ignored: ['OWN7', '2023000004'] });
+    const at = new Date('2026-12-15T05:13:00Z');
+
+    const answers = await service.punches(caller, [
+      { ref: 'a', number: 'OWN7', at, direction: 'in' },
+      { ref: 'b', number: '99', at, direction: 'in' },
+      { ref: 'c', number: '2023000004', at, direction: 'in' },
+    ]);
+
+    // An ignored number that matches an employee is still recorded: matching wins.
+    expect(answers).toStrictEqual([
+      { ref: 'a', result: 'ignored' },
+      { ref: 'b', result: 'unmatched' },
+      { ref: 'c', result: 'recorded' },
+    ]);
+    expect(sent).toHaveLength(1);
+  });
+
+  it('tells the Employees check which numbers HR ignored', async () => {
+    const { service } = harness({ ignored: ['OWN7'] });
+    const answers = await service.numbers(caller, [{ number: 'OWN7' }, { number: '99' }]);
+    expect(answers).toStrictEqual([
+      { number: 'OWN7', matched: false, ignored: true },
+      { number: '99', matched: false },
+    ]);
   });
 
   it('merges with the app’s punch and records nothing', async () => {
