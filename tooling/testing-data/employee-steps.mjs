@@ -51,6 +51,10 @@ const employeeSteps = async (context, shared, employee) => {
       api.post(`${V1}/employments`, {
         personId,
         externalEmployeeNumber: employee.externalEmployeeNumber,
+        // The company's own employee number (AMCO100), when the roster gives one; else generated.
+        ...(employee.employmentNumber === undefined
+          ? {}
+          : { employmentNumber: employee.employmentNumber }),
         employmentTypeCode: employee.employmentTypeCode,
         startDate: employee.startDate,
       }),
