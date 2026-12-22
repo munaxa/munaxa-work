@@ -92,6 +92,24 @@ const employeeSteps = async (context, shared, employee) => {
         }),
     });
   }
+  if (dataset.activateEmployments) {
+    // The person too, as the website's New employee screen does once the job starts (admin
+    // job-writes.ts activateDraftPerson): otherwise the profile reads "New, not yet active".
+    await ensure(`activation of ${tag}`, {
+      find: async () => {
+        if (isPlanned(person)) return undefined;
+        const current = await api.get(`${V1}/people/${personId}`);
+        return current?.status !== undefined && current.status !== 'draft' ? current : undefined;
+      },
+      create: async () => {
+        const current = await api.get(`${V1}/people/${personId}`);
+        return api.patch(`${V1}/people/${personId}/status`, {
+          status: 'active',
+          expectedVersion: versionOf(current),
+        });
+      },
+    });
+  }
   if (dataset.contract !== undefined) {
     // Leave spreads the contracted weekly hours over the working week to size a day.
     await ensure(`contract of ${employee.externalEmployeeNumber}`, {
