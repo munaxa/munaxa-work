@@ -7,7 +7,14 @@ import { SourceError } from '../sources/source.js';
 import type { LogEntry, Store } from '../store.js';
 import type { Syncer } from '../sync.js';
 
-import { DAY_TEXT, munaxaForm, sourceForm, syncForm, type FormResult } from './forms.js';
+import {
+  DAY_TEXT,
+  munaxaForm,
+  sourceDraft,
+  sourceForm,
+  syncForm,
+  type FormResult,
+} from './forms.js';
 import { hasText, type Translate } from './html.js';
 import type { Session, Sessions } from './sessions.js';
 
@@ -83,6 +90,16 @@ export const runAction = async (
       return '/password';
     }
     case '/source': {
+      // A switch of source, database type or read method: show the page again with what was
+      // typed, nothing saved (owner, 22 Dec 2026).
+      const to = (form.get('switch') ?? '').split('|');
+      if (to.length === 3) {
+        session.draft = sourceDraft(form, config);
+        return `/source?kind=${to[0] ?? ''}&engine=${to[1] ?? ''}&mode=${to[2] ?? ''}`.replace(
+          /[^\w/?=&.-]/g,
+          '',
+        );
+      }
       const next = saveForm(sourceForm(form, config, box), 'settings.source');
       const back =
         `/source?kind=${form.get('kind') ?? ''}&engine=${form.get('engine') ?? ''}&mode=${form.get('mode') ?? ''}`.replace(

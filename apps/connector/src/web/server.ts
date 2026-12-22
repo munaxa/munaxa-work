@@ -288,7 +288,9 @@ export class SettingsWebsite {
       case '/source': {
         const tested = session.tested ?? [];
         delete session.tested;
-        return html(sourcePage(ctx, sourceViewOf(url.searchParams, ctx), tested));
+        const shown = session.draft === undefined ? ctx : { ...ctx, config: session.draft };
+        delete session.draft;
+        return html(sourcePage(shown, sourceViewOf(url.searchParams, ctx), tested));
       }
       case '/munaxa':
         return html(munaxaPage(ctx));

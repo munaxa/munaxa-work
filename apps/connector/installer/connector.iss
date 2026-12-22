@@ -47,6 +47,7 @@ Source: "..\dist\MunaxaAttendanceConnector.exe"; DestDir: "{app}"; Flags: ignore
 Source: "..\dist\MunaxaAttendanceConnectorService.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "connector-service.xml"; DestDir: "{app}"; DestName: "MunaxaAttendanceConnectorService.xml"; Flags: ignoreversion
 Source: "README.txt"; DestDir: "{app}"; Flags: ignoreversion isreadme
+Source: "database-view-guide.txt"; DestDir: "{app}"; DestName: "DATABASE-VIEW-GUIDE.txt"; Flags: ignoreversion
 
 [Dirs]
 Name: "{commonappdata}\Munaxa\Attendance Connector"

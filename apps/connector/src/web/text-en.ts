@@ -100,7 +100,7 @@ export const EN = {
   presetZkbiotime: 'ZKBio Time',
   table: 'View or table name',
   columns: 'Columns',
-  colNumber: 'Device user number',
+  colNumber: 'Device employee number',
   colDateTime: 'Date and time',
   colDirection: 'In or out',
   colDevice: 'Device',
@@ -168,7 +168,7 @@ export const EN = {
   employeesLead:
     'Each person on the fingerprint device needs the same number as an employee in Munaxa Work.',
   employeesRule:
-    'Device user number = employee number, as it is (EMP-222 or 222) or without letters and dashes (EMP-2023-000004 is 2023000004 on the device).',
+    'Device employee number = the employee number in Munaxa Work, as it is (EMP-222 or 222) or without letters and dashes (EMP-2023-000004 is 2023000004 on the device).',
   deviceUsers: 'Device users',
   matched: 'Matched',
   notMatched: 'Not matched',

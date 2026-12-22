@@ -74,8 +74,8 @@ textarea.in{height:auto;min-height:200px;padding:12px 14px;line-height:1.6;direc
 .choice{flex:1;display:flex;gap:10px;padding:10px 12px;border:1px solid #eaecf0;border-radius:10px;cursor:pointer}
 .choice:has(input:checked){border:2px solid var(--p);background:var(--tint)}
 .tabs{display:flex;gap:4px;padding:4px;background:#f2f4f7;border-radius:10px;width:max-content;margin-bottom:16px;flex-wrap:wrap}
-.tabs a{padding:6px 14px;border-radius:8px;font-size:14px;font-weight:500;color:#475467;text-decoration:none}
-.tabs a.on{background:#fff;color:var(--p);font-weight:600;box-shadow:0 1px 2px rgb(16 24 40/.1)}
+.tabs a,.tabs button{padding:6px 14px;border-radius:8px;font-size:14px;font-weight:500;color:#475467;text-decoration:none;border:0;background:none;font-family:inherit;cursor:pointer}
+.tabs a.on,.tabs button.on{background:#fff;color:var(--p);font-weight:600;box-shadow:0 1px 2px rgb(16 24 40/.1)}
 ol.steps{margin:0;padding-inline-start:20px;color:#344054}ol.steps li{margin-bottom:6px}
 .row{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap}.row .f{flex:1;min-width:160px}
 @media (max-width:900px){.split{grid-template-columns:1fr}.brand{display:none}.side{width:220px}.g2,.g3,.g4{grid-template-columns:1fr}}

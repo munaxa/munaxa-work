@@ -131,6 +131,63 @@ export const sourceForm = (form: URLSearchParams, config: Config, box: SecretBox
   };
 };
 
+/**
+ * What was typed on the source page, for showing it again after a switch of source, database type
+ * or read method (owner, 22 Dec 2026: switching cleared the fields). Never saved and never checked:
+ * Save runs `sourceForm` as before. Typed passwords are not carried; the saved ones stay.
+ */
+export const sourceDraft = (form: URLSearchParams, config: Config): Config => {
+  const d = config.database;
+  const keep = (name: string, saved: string, max = 300): string =>
+    form.has(name) ? str(form, name, max) : saved;
+  const kind = one(form.get('kind'), SOURCES);
+  if (kind === 'database') {
+    return {
+      ...config,
+      database: {
+        ...d,
+        server: keep('server', d.server),
+        port: keep('port', d.port, 5),
+        database: keep('database', d.database, 128),
+        user: keep('user', d.user, 128),
+        encrypt: form.has('server') ? on(form, 'encrypt') : d.encrypt,
+        trustServerCertificate: form.has('server') ? on(form, 'trust') : d.trustServerCertificate,
+        minTls: form.has('minTls')
+          ? form.get('minTls') === 'TLSv1.3'
+            ? 'TLSv1.3'
+            : 'TLSv1.2'
+          : d.minTls,
+        accessFile: keep('accessFile', d.accessFile, 260),
+        preset: one(form.get('preset'), PRESETS) ?? d.preset,
+        table: keep('table', d.table, 128),
+        columns: {
+          number: keep('colNumber', d.columns.number, 128),
+          time: keep('colTime', d.columns.time, 128),
+          direction: keep('colDirection', d.columns.direction, 128),
+          device: keep('colDevice', d.columns.device, 128),
+          name: keep('colName', d.columns.name, 128),
+        },
+        query: form.has('query') ? (form.get('query') ?? '').slice(0, 8000) : d.query,
+      },
+    };
+  }
+  if (kind === 'zkbio' || kind === 'biostar2') {
+    const w = config.web;
+    return {
+      ...config,
+      web: {
+        ...w,
+        address: keep('address', w.address),
+        user: keep('user', w.user, 128),
+        trustServerCertificate: form.has('address') ? on(form, 'trust') : w.trustServerCertificate,
+        events:
+          kind === 'biostar2' ? form.getAll('event').filter((e) => e in BIOSTAR_EVENTS) : w.events,
+      },
+    };
+  }
+  return config;
+};
+
 const KEY = /^mxk_[A-Za-z0-9_-]{20,95}$/;
 
 export const munaxaForm = (form: URLSearchParams, config: Config, box: SecretBox): FormResult => {
