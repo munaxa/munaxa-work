@@ -3,7 +3,17 @@
 import type { EstablishmentView } from '@work/organization/contracts';
 
 import { apiSend } from '../shell/api-write';
-import { backOf, bilingual, flag, optionalNumber, segment, text } from '../shell/form-data';
+import {
+  backOf,
+  bilingual,
+  defined,
+  flag,
+  optionalBilingual,
+  optionalNumber,
+  optionalText,
+  segment,
+  text,
+} from '../shell/form-data';
 import { finish } from '../shell/form-result';
 
 /**
@@ -22,6 +32,27 @@ export const renameUnit = async (form: FormData): Promise<void> =>
     }),
     backOf(form),
     'admin.org.renamed',
+  );
+
+/**
+ * A position's title, grade and job description (owner 22 Dec 2026: the description is pasted once
+ * on the position and every holder's Job tab shows it). A description left blank is kept as it is.
+ */
+export const revisePosition = async (form: FormData): Promise<void> =>
+  finish(
+    await apiSend(
+      'PATCH',
+      `/organization/positions/${segment(form, 'positionId')}`,
+      defined({
+        title: bilingual(form, 'title'),
+        grade: optionalText(form, 'grade'),
+        family: optionalText(form, 'family'),
+        description: optionalBilingual(form, 'description'),
+        expectedVersion: optionalNumber(form, 'expectedVersion') ?? 0,
+      }),
+    ),
+    backOf(form),
+    'admin.org.positionChanged',
   );
 
 /** How many of one position a unit may have, approved at once when the person may approve. */

@@ -24,6 +24,7 @@ import {
   ReviseMetadataBody,
   SetPhotoBody,
 } from './people.dto.js';
+import { familyOf } from './amend-family.js';
 import { PeopleDispatcher } from './people-dispatcher.js';
 import { unwrapOrThrow } from './handler-result.js';
 
@@ -59,6 +60,7 @@ export class PersonLifecycleController {
         ...(body.maritalStatusCode === undefined
           ? {}
           : { maritalStatusCode: body.maritalStatusCode }),
+        ...familyOf(body),
         expectedVersion: body.expectedVersion,
       } satisfies AmendPersonCommand),
     );

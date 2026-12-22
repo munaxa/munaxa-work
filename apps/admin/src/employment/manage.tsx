@@ -13,6 +13,7 @@ import {
 } from '../shell/form-kit';
 import type { Language, Translate } from '../shell/locale';
 import { SearchSelectInput } from '../shell/search-select';
+import { SidePanel } from '../shell/side-panel';
 import { today } from '../shell/page-context';
 import { holds, type SessionProfile } from '../shell/session-profile';
 
@@ -207,6 +208,61 @@ const EndForm = ({ t, employment, back }: PanelProps): ReactNode => (
   </FormCard>
 );
 
+/** Each change opens in a side panel (owner 22 Dec 2026, one employee page). */
+const ChangePanels = ({
+  t,
+  employment,
+  back,
+  canPlace,
+  canManager,
+  canEnd,
+  choices,
+}: PanelProps & {
+  readonly canPlace: boolean;
+  readonly canManager: boolean;
+  readonly canEnd: boolean;
+  readonly choices: ManageChoices;
+}): ReactNode => {
+  const panel = { t, employment, back };
+  const placeKey =
+    employment.assignment === undefined ? 'admin.employment.place' : 'admin.employment.transfer';
+  return (
+    <div className="flex flex-wrap gap-2">
+      {canPlace ? (
+        <SidePanel
+          label={t(placeKey)}
+          title={t(placeKey)}
+          closeLabel={t('admin.confirmDelete.cancel')}
+          wide
+        >
+          <PlacementForm {...panel} units={choices.units} positions={choices.positions} />
+        </SidePanel>
+      ) : null}
+      {canManager ? (
+        <SidePanel
+          label={t('admin.employment.manager')}
+          title={t('admin.employment.manager')}
+          closeLabel={t('admin.confirmDelete.cancel')}
+          wide
+        >
+          <ManagerForm {...panel} jobs={choices.jobs} />
+        </SidePanel>
+      ) : null}
+      {canEnd ? (
+        <SidePanel
+          label={t('admin.employment.end')}
+          title={t('admin.employment.end')}
+          closeLabel={t('admin.confirmDelete.cancel')}
+          variant="destructive"
+          wide
+        >
+          <EndForm {...panel} />
+        </SidePanel>
+      ) : null}
+    </div>
+  );
+};
+
 export const ManageEmployment = ({
   t,
   employment,
@@ -228,11 +284,7 @@ export const ManageEmployment = ({
         {t('admin.employment.manage')}
       </h2>
       {canStatus ? <StatusActions {...panel} /> : null}
-      {canPlace ? (
-        <PlacementForm {...panel} units={choices.units} positions={choices.positions} />
-      ) : null}
-      {canManager ? <ManagerForm {...panel} jobs={choices.jobs} /> : null}
-      {canEnd ? <EndForm {...panel} /> : null}
+      <ChangePanels {...panel} {...{ canPlace, canManager, canEnd, choices }} />
     </section>
   );
 };

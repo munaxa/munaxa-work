@@ -63,14 +63,9 @@ const RowMenu = ({
   const id = encodeURIComponent(person.personId);
   const links = [
     { key: 'open', href: `/people/${id}?lang=${language}`, label: t('admin.people.openProfile') },
+    // The job is a tab of the person's own page (owner 22 Dec 2026): no separate "Open job".
     ...(job !== undefined
-      ? [
-          {
-            key: 'job',
-            href: `/employment/${encodeURIComponent(job)}?lang=${language}`,
-            label: t('admin.people.openJob'),
-          },
-        ]
+      ? []
       : canEmploy && employable
         ? [
             {

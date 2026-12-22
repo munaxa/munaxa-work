@@ -11,6 +11,7 @@ import {
   TextInput,
   type Choice,
 } from '../shell/form-kit';
+import { BilingualTextArea } from '../shell/bilingual-text-area';
 import type { Language, Translate } from '../shell/locale';
 import { today } from '../shell/page-context';
 
@@ -300,5 +301,11 @@ export const PositionForm = ({
         defaultValue={today()}
       />
     </FieldRow>
+    <BilingualTextArea
+      name="description"
+      label={t('admin.org.description')}
+      hint={t('admin.org.descriptionHint')}
+      language={language}
+    />
   </FormCard>
 );

@@ -51,7 +51,7 @@ describe('searching people from the top bar', () => {
     expect(asked).toHaveLength(0);
   });
 
-  it('finds a person by name and opens their job, showing "name" and the employee number', async () => {
+  it('finds a person by name and opens their page, showing "name" and the employee number', async () => {
     const asked: string[] = [];
     vi.stubGlobal('fetch', (input: string) => {
       asked.push(input);
@@ -66,9 +66,10 @@ describe('searching people from the top bar', () => {
       {
         key: `job:${JOB}`,
         name: 'Yousef Haddad',
-        detail: 'EMP-2026-000007 · P-000123',
+        // The employee number only, and the person's one page (owner 22 Dec 2026).
+        detail: 'EMP-2026-000007',
         ended: false,
-        href: `/employment/${JOB}?lang=en`,
+        href: `/people/${PERSON}?lang=en`,
       },
     ]);
     expect(asked.some((url) => url.startsWith(`${BASE}/employments?term=yousef`))).toBe(true);
@@ -82,7 +83,7 @@ describe('searching people from the top bar', () => {
     const [hit] = await searchPeople('000007', 'ar');
 
     expect(hit?.name).toBe('يوسف حداد');
-    expect(hit?.href).toBe(`/employment/${JOB}?lang=ar`);
+    expect(hit?.href).toBe(`/people/${PERSON}?lang=ar`);
   });
 
   it('searches an email address as an exact contact, not as a name', async () => {

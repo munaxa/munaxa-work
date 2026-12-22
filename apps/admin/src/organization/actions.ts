@@ -7,6 +7,7 @@ import {
   defined,
   flag,
   many,
+  optionalBilingual,
   optionalNumber,
   optionalText,
   segment,
@@ -122,6 +123,7 @@ export const definePosition = async (form: FormData): Promise<void> => {
       title: bilingual(form, 'title'),
       family: optionalText(form, 'family'),
       grade: optionalText(form, 'grade'),
+      description: optionalBilingual(form, 'description'),
       effectiveFrom: text(form, 'effectiveFrom'),
     }),
   );

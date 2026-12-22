@@ -13193,6 +13193,17 @@
           "placeOfBirth": { "type": "string" },
           "genderCode": { "type": "string" },
           "maritalStatusCode": { "type": "string" },
+          "motherName": { "type": "string", "description": "Empty clears it." },
+          "spouseName": { "type": "string", "description": "Empty clears it." },
+          "children": {
+            "description": "The whole list; empty clears it.",
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/PersonChildBody" }
+          },
+          "militaryServiceCode": {
+            "type": "string",
+            "description": "completed, exempt, postponed or not-required; empty clears it."
+          },
           "expectedVersion": { "type": "number", "example": 1 }
         },
         "required": ["expectedVersion"]
@@ -16416,6 +16427,14 @@
           }
         },
         "required": ["employmentId", "leaveTypeId", "minutesPerYear", "note"]
+      },
+      "PersonChildBody": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string" },
+          "dateOfBirth": { "type": "string", "example": "2015-06-01" }
+        },
+        "required": ["name"]
       },
       "PlaceShiftBody": {
         "type": "object",

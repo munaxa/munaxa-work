@@ -51,9 +51,6 @@ const nameIn = (
   return chosen === undefined || chosen === '' ? undefined : chosen;
 };
 
-const jobHref = (employmentId: string, language: Language): string =>
-  `/employment/${encodeURIComponent(employmentId)}?lang=${language}`;
-
 const personHref = (personId: string, language: Language): string =>
   `/people/${encodeURIComponent(personId)}?lang=${language}`;
 
@@ -63,7 +60,7 @@ const jobHit = (
   person: PersonView | undefined,
 ): PeopleHit => {
   const name = nameIn(job.personName, language) ?? nameIn(person?.legalName, language);
-  const numbers = [job.employmentNumber, job.externalEmployeeNumber, person?.personNumber].filter(
+  const numbers = [job.employmentNumber, job.externalEmployeeNumber].filter(
     (value): value is string => value !== undefined && value !== '',
   );
   const photo = photoAddress(person?.personId, person?.photoDocumentId);
@@ -72,7 +69,7 @@ const jobHit = (
     name: name ?? job.employmentNumber,
     detail: numbers.join(' · '),
     ended: job.status === 'ended',
-    href: jobHref(job.employmentId, language),
+    href: personHref(job.personId, language),
     ...(photo === undefined ? {} : { photo }),
   };
 };
@@ -82,7 +79,7 @@ const personHit = (person: PersonView, language: Language): PeopleHit => {
   return {
     key: `person:${person.personId}`,
     name: nameIn(person.legalName, language) ?? person.personNumber,
-    detail: person.personNumber,
+    detail: '',
     ended: false,
     href: personHref(person.personId, language),
     ...(photo === undefined ? {} : { photo }),

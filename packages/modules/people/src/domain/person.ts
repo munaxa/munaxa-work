@@ -10,6 +10,7 @@ import {
 import { PeopleEvents } from './people-events.js';
 import { accept, refuse, type PeopleResult } from './people-rejection.js';
 import { acceptsAmendment, isEntityCode, type PersonStatus } from './people-vocabulary.js';
+import { checkedFamily, withoutFields, type PersonFamily } from './person-family.js';
 
 /**
  * A Person: one permanent human identity.
@@ -36,7 +37,7 @@ import { acceptsAmendment, isEntityCode, type PersonStatus } from './people-voca
  * (their number), when they were born, where, and where the record stands in its lifecycle.
  */
 
-export interface PersonState {
+export interface PersonState extends PersonFamily {
   readonly id: string;
   readonly tenantId: string;
   /** The tenant's own reference for this person. Every customer already has one. */
@@ -82,7 +83,7 @@ export interface CreatePerson {
   readonly metadata?: Metadata;
 }
 
-export interface AmendPersonDetails {
+export interface AmendPersonDetails extends PersonFamily {
   readonly dateOfBirth?: string;
   readonly placeOfBirth?: string;
   readonly genderCode?: string;
@@ -184,11 +185,22 @@ export class Person extends PeopleAggregate {
 
     if (!details.ok) return details;
 
+    const family = checkedFamily(request, occurredAt);
+
+    if (!family.ok) return family;
+
     // Which fields were corrected, never what they were corrected from or to. A payload carrying
     // a date of birth would put it into every consumer's log permanently.
-    const changed = Object.keys(details.value);
+    const changed = [
+      ...Object.keys(details.value),
+      ...Object.keys(family.value.set),
+      ...family.value.cleared,
+    ];
 
-    this.state = { ...this.state, ...details.value };
+    this.state = withoutFields(
+      { ...this.state, ...details.value, ...family.value.set },
+      family.value.cleared,
+    );
     this.raise(
       PeopleEvents.personDetailsAmended,
       { personId: this.id, fields: changed },

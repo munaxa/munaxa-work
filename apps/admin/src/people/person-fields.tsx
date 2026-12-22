@@ -6,8 +6,7 @@ import type { Language, Translate } from '../shell/locale';
 /**
  * The fields of a new person's record, shared by "Add a person" and step 1 of "New employee".
  *
- * Legal name in both languages (the API requires both), the company's own reference number, and
- * optionally a national identifier, nationality and work contact details, each sent to its own API
+ * Legal name in both languages (the API requires both) and optionally a national identifier, nationality and work contact details, each sent to its own API
  * operation after the person exists.
  */
 export const IdentityFields = ({
@@ -18,9 +17,9 @@ export const IdentityFields = ({
   readonly t: Translate;
   readonly language: Language;
   /**
-   * Step 1 of "New employee" (owner test, 9 Dec 2026): the national ID is required, and the person
-   * number is not asked for. It is the person's own record number, given automatically; the number
-   * the employee is known and signs in by is the employee number on the next step.
+   * Step 1 of "New employee" (owner test, 9 Dec 2026): the national ID is required. The person
+   * number is never asked for (owner 22 Dec 2026: "don't use the person number if we don't need
+   * it"): Work gives it itself, and people are known by their employee number.
    */
   readonly hiring?: boolean;
 }): ReactNode => (
@@ -33,14 +32,6 @@ export const IdentityFields = ({
       required={false}
     />
     <FieldRow>
-      {hiring ? null : (
-        <TextInput
-          name="personNumber"
-          label={t('admin.people.personNumber')}
-          hint={t('admin.people.personNumberHint')}
-          required
-        />
-      )}
       <TextInput name="dateOfBirth" type="date" label={t('admin.people.dateOfBirth')} />
     </FieldRow>
     <FieldRow>
