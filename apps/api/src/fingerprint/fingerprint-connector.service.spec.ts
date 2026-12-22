@@ -75,7 +75,7 @@ const harness = (options: {
       (parameters) =>
         ((parameters[2] as string[] | undefined) ?? [])
           .filter((number) => (options.ignored ?? []).includes(number))
-          .map((device_number) => ({ device_number })),
+          .map((number) => ({ device_number: number })),
     ],
   ];
   /** Answers a statement by what it reads; the unmatched list is only written. */
