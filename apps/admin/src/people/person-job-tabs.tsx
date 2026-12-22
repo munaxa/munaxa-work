@@ -22,6 +22,7 @@ import { ManageEmployment, type ManageChoices } from '../employment/manage';
 import { StatutoryLink } from '../payroll/statutory-form';
 import type { Language, Translate } from '../shell/locale';
 import { Panel } from '../shell/page-parts';
+import { SidePanel } from '../shell/side-panel';
 import type { SessionProfile } from '../shell/session-profile';
 
 import type { EmployeeJob } from './employee-jobs';
@@ -61,6 +62,7 @@ export const JobDescription = ({
   readonly language: Language;
   readonly job: EmployeeJob;
 }): ReactNode => (
+  // Under the contracts, as a button that opens the text in a panel (owner, 22 Dec 2026).
   <Panel icon="fileUser" title={t('admin.personJob.description')}>
     {job.position === undefined ? null : (
       <p className="text-sm text-muted-foreground">
@@ -78,8 +80,18 @@ export const JobDescription = ({
         </a>
       </p>
     ) : (
-      <div className="text-sm leading-7 whitespace-pre-line">
-        <bdi>{job.description}</bdi>
+      <div>
+        <SidePanel
+          wide
+          size="md"
+          label={t('admin.personJob.open')}
+          title={job.position ?? t('admin.personJob.description')}
+          closeLabel={t('admin.personJob.close')}
+        >
+          <div className="text-sm leading-7 whitespace-pre-line">
+            <bdi>{job.description}</bdi>
+          </div>
+        </SidePanel>
       </div>
     )}
   </Panel>
@@ -89,9 +101,10 @@ const JobTab = (props: JobTabProps): ReactNode => (
   <>
     <StandInNotes t={props.rt} notes={props.standIns} />
     <EmploymentSummary t={props.rt} language={props.language} record={props.record} />
-    <JobDescription t={props.t} language={props.language} job={props.job} />
     <PlacementSection t={props.rt} language={props.language} record={props.record} />
     <ContractsSection t={props.rt} record={props.record} />
+    {/* Under the contracts (owner, 22 Dec 2026). */}
+    <JobDescription t={props.t} language={props.language} job={props.job} />
     <ManageEmployment
       t={props.t}
       employment={props.employment}

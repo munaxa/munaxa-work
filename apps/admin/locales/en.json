@@ -4644,7 +4644,9 @@
       "fromPosition": "From the position {position}, the same for everyone in it.",
       "noDescription": "This position has no job description yet.",
       "addDescription": "Add it in Company structure, Positions",
-      "startedOn": "Job from {date}"
+      "startedOn": "Job from {date}",
+      "open": "Open job description",
+      "close": "Close"
     }
   },
   "identity": {
