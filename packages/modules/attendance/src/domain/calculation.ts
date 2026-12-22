@@ -61,6 +61,7 @@ export const calculate = (input: CalculationInput): CalculationResult => {
     attendanceDate: input.attendanceDate,
     zone: input.expectation.zone,
     bounds,
+    ...(input.expectation.shift === undefined ? {} : { shift: input.expectation.shift }),
   });
   const worked = workedMinutesOf(onSite, bounds, input);
   const buckets = bucketsOf(worked, bounds.expectedMinutes, leaveMinutes, input);

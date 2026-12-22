@@ -1,5 +1,7 @@
 import type { Interval, Pairing } from './pairing.js';
 import type { Bounds, LeavePiece, Window } from './calculation-types.js';
+import type { ShiftState } from './shift.js';
+import { dateWithinShift } from './shift-time.js';
 import { instantAt } from './zoned-time.js';
 
 /**
@@ -21,7 +23,7 @@ export interface OnSite {
 export const withoutLeave = (
   pairing: Pairing,
   pieces: readonly LeavePiece[] | undefined,
-  placing: { readonly attendanceDate: string; readonly zone: string; readonly bounds: Bounds },
+  placing: Placing,
 ): OnSite => {
   if (pieces === undefined || pieces.length === 0) return { pairing, unplacedMinutes: 0 };
 
@@ -39,20 +41,34 @@ export const withoutLeave = (
     pairing.work,
   );
 
-  return { pairing: { ...pairing, work }, unplacedMinutes };
+  // Security review L-1: never more than the day asked for, as the leave figure itself is capped.
+  return {
+    pairing: { ...pairing, work },
+    unplacedMinutes: Math.min(unplacedMinutes, placing.bounds.expectedMinutes),
+  };
 };
 
 const MINUTE = 60_000;
 
-const windowOf = (
-  piece: LeavePiece,
-  placing: { readonly attendanceDate: string; readonly zone: string; readonly bounds: Bounds },
-): Window | undefined => {
+interface Placing {
+  readonly attendanceDate: string;
+  readonly zone: string;
+  readonly bounds: Bounds;
+  /** The day's shift, so hourly leave after midnight on a night shift lands on the next morning. */
+  readonly shift?: Pick<ShiftState, 'startLocal' | 'endLocal'>;
+}
+
+const windowOf = (piece: LeavePiece, placing: Placing): Window | undefined => {
   const length = Math.max(0, piece.minutes) * MINUTE;
   const { expectedStartAt, expectedEndAt } = placing.bounds.instants;
 
   if (piece.startLocal !== undefined) {
-    const from = instantAt(placing.attendanceDate, piece.startLocal, placing.zone);
+    // Security review M-1: 02:00 on a 22:00-06:00 shift is the next morning, as for unpaid breaks.
+    const date =
+      placing.shift === undefined
+        ? placing.attendanceDate
+        : dateWithinShift(placing.shift, placing.attendanceDate, piece.startLocal);
+    const from = instantAt(date, piece.startLocal, placing.zone);
     return { from, to: new Date(from.getTime() + length) };
   }
   if (piece.half === 'first' && expectedStartAt !== undefined) {

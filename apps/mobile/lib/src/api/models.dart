@@ -796,12 +796,14 @@ class MyAttendance {
   /// From today's first clock-in or clock-out to its latest punch, less the breaks already closed.
   /// A single punch counts nothing yet (owner, 15 Dec 2026), and nothing from another day is counted.
   int get workedTodayMinutes {
-    final mine = todaysPunches;
-    final start = mine.indexWhere((p) => p.kind == 'clock_in' || p.kind == 'clock_out');
-    if (start < 0 || !mine.last.at.isAfter(mine[start].at)) return 0;
+    final clock = todaysPunches.where((p) => p.kind == 'clock_in' || p.kind == 'clock_out').toList();
+    if (clock.length < 2 || !clock.last.at.isAfter(clock.first.at)) return 0;
+    final first = clock.first.at;
+    final last = clock.last.at;
     var breaks = 0;
     DateTime? breakFrom;
-    for (final punch in mine.skip(start)) {
+    for (final punch in todaysPunches) {
+      if (punch.at.isBefore(first) || punch.at.isAfter(last)) continue;
       if (punch.kind == 'break_start') {
         breakFrom = punch.at;
       } else if (punch.kind == 'break_end' && breakFrom != null) {
@@ -810,7 +812,7 @@ class MyAttendance {
         breakFrom = null;
       }
     }
-    final total = mine.last.at.difference(mine[start].at).inMinutes - breaks;
+    final total = last.difference(first).inMinutes - breaks;
     return total > 0 ? total : 0;
   }
 }

@@ -33,7 +33,8 @@ describe('todayActivity', () => {
     );
 
     expect(activity.state).toBe('in');
-    expect(activity.workedMinutes).toBe(180);
+    // First in, last out (owner, 22 Dec 2026): one clock punch has no end yet, as on the server.
+    expect(activity.workedMinutes).toBe(0);
     expect(activity.firstIn?.occurredAt).toBe('2026-12-10T07:00:00Z');
     expect(activity.punches).toHaveLength(3);
   });
@@ -63,6 +64,15 @@ describe('todayActivity', () => {
     expect(todayActivity([punch('clock_in', '07:00')], '2026-12-10')).toMatchObject({
       workedMinutes: 0,
     });
+  });
+
+  it('ends at the last clock punch, not at a later break punch (review L-2)', () => {
+    expect(
+      todayActivity(
+        [punch('clock_in', '07:00'), punch('clock_out', '12:00'), punch('break_start', '13:00')],
+        '2026-12-10',
+      ),
+    ).toMatchObject({ workedMinutes: 300 });
   });
 });
 

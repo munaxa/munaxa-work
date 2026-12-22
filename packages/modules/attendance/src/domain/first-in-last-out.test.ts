@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { calculate, type LeaveOverlay } from './calculation.js';
-import { inputFor, punch } from './calculation-test-inputs.js';
+import { RIYADH, inputFor, punch, shiftFor } from './calculation-test-inputs.js';
 
 /**
  * First in, last out (owner, 22 Dec 2026): a day runs from its first punch to its last, whichever
@@ -102,5 +102,54 @@ describe('first in, last out', () => {
     );
 
     expect(morning.inputsDigest).not.toBe(evening.inputsDigest);
+  });
+
+  it('keeps a forgotten last clock-out blocked after the person had clocked out (review H-1)', () => {
+    const result = calculate(
+      inputFor([
+        punch('clock_in', '08:00'),
+        punch('clock_out', '12:30'),
+        punch('clock_in', '13:00'),
+      ]),
+    );
+
+    expect(kinds(result)).toContain('missing_clock_out');
+  });
+
+  it('keeps a missing first clock-in blocked when a clock-in follows (review H-1)', () => {
+    const result = calculate(
+      inputFor([
+        punch('clock_out', '12:30'),
+        punch('clock_in', '13:00'),
+        punch('clock_out', '17:00'),
+      ]),
+    );
+
+    expect(kinds(result)).toContain('missing_clock_in');
+  });
+
+  it('places hourly leave after midnight on the next morning of a night shift (review M-1)', () => {
+    const shift = shiftFor('22:00', '06:00');
+    const result = calculate(
+      inputFor([punch('clock_in', '22:00'), punch('clock_out', '06:00', '2026-05-05')], {
+        expectation: { dayKind: 'working', zone: RIYADH, shift, segments: [] },
+        leave: leave([{ minutes: 120, startLocal: '02:00' }]),
+      }),
+    );
+
+    expect(result.workedMinutes).toBe(360);
+    expect(result.overtimeCandidateMinutes).toBe(0);
+    expect(result.leaveMinutes).toBe(120);
+  });
+
+  it('never takes more unplaced leave off than the day asked for (review L-1)', () => {
+    const result = calculate(
+      inputFor([punch('clock_in', '08:00'), punch('clock_out', '17:00')], {
+        leave: { state: 'applied', minutes: 2000, pieces: [{ minutes: 2000 }] },
+      }),
+    );
+
+    expect(result.workedMinutes).toBe(0);
+    expect(result.leaveMinutes).toBe(510);
   });
 });

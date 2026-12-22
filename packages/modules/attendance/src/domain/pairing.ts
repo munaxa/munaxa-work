@@ -112,7 +112,7 @@ export const pair = (events: readonly PairableEvent[], rules: PairingRules = {})
   // punches. Only a day with a single punch has no end, and nothing is invented to close it.
   const presence = counted.filter((event) => isWorkPunch(event.kind));
   const span = spanOf(presence);
-  const unmatched = span === undefined ? presence : [];
+  const unmatched = span === undefined ? presence : unclosedEnds(presence);
   const all = span === undefined ? [] : [span];
 
   const limit = rules.maxIntervalMinutes;
@@ -131,6 +131,29 @@ const spanOf = (presence: readonly PairableEvent[]): Interval | undefined => {
 
   if (first === undefined || last === undefined || first === last) return undefined;
   return intervalOf('work', first, last);
+};
+
+/**
+ * The ends of a day that plainly never closed (security review H-1, 22 Dec 2026).
+ *
+ * Two clock-ins, or two clock-outs, still count first to last: one button was pressed for both. But
+ * a day that ends on a clock-in after the person had already clocked out (in, out, in) is a day
+ * whose last clock-out was forgotten, and a day that starts on a clock-out with a clock-in after it
+ * (out, in, out) is missing its first clock-in. Those stay blocked for a human, as before.
+ */
+const unclosedEnds = (presence: readonly PairableEvent[]): readonly PairableEvent[] => {
+  const first = presence[0];
+  const last = presence[presence.length - 1];
+  const found: PairableEvent[] = [];
+
+  if (first === undefined || last === undefined) return found;
+  if (first.kind === 'clock_out' && presence.some((event) => event.kind === 'clock_in')) {
+    found.push(first);
+  }
+  if (last.kind === 'clock_in' && presence.some((event) => event.kind === 'clock_out')) {
+    found.push(last);
+  }
+  return found;
 };
 
 /** What is still open as the day is walked. Replaced rather than mutated, one punch at a time. */
