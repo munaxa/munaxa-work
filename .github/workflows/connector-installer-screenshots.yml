@@ -5,7 +5,7 @@ name: Connector installer screenshots (temporary)
 on:
   push:
     branches: [claude/project-thread-2az9s9]
-    paths: ['.github/workflows/connector-installer-screenshots.yml', 'apps/connector/installer/**']
+    paths: ['.github/workflows/connector-installer-screenshots.yml', 'apps/connector/installer/**', 'apps/connector/scripts/**']
 
 permissions:
   contents: read
