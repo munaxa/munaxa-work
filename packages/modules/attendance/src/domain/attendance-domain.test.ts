@@ -204,15 +204,36 @@ describe('Events are paired, and nothing is invented to close a pair', () => {
     expect(pairing.firstIn).toEqual(at('08:00'));
   });
 
-  it('leaves the first of two clock-ins unmatched rather than extending the day', () => {
+  /** Owner, 22 Dec 2026: first in, last out, whichever button each punch was. */
+  it('runs the day from its first punch to its last, whichever button was pressed', () => {
+    const pairing = pair([event('clock_in', '08:00'), event('clock_in', '17:00')]);
+
+    expect(pairing.unmatched).toEqual([]);
+    expect(pairing.work).toHaveLength(1);
+    expect(pairing.work[0]?.minutes).toBe(540);
+    expect(pairing.firstIn).toEqual(at('08:00'));
+    expect(pairing.lastOut).toEqual(at('17:00'));
+  });
+
+  it('counts time away between punches as part of the day', () => {
     const pairing = pair([
       event('clock_in', '08:00'),
-      event('clock_in', '09:00'),
+      event('clock_out', '12:30'),
+      event('clock_in', '13:00'),
       event('clock_out', '17:00'),
     ]);
 
+    expect(pairing.work).toHaveLength(1);
+    expect(pairing.work[0]?.minutes).toBe(540);
+  });
+
+  it('reports a lone clock-out as a missing clock-in', () => {
+    const pairing = pair([event('clock_out', '17:00')]);
+
+    expect(pairing.work).toEqual([]);
     expect(pairing.unmatched).toHaveLength(1);
-    expect(pairing.work[0]?.minutes).toBe(480);
+    expect(pairing.lastOut).toEqual(at('17:00'));
+    expect(pairing.firstIn).toBeUndefined();
   });
 
   it('treats a break outside a shift as invalid rather than deducting it', () => {

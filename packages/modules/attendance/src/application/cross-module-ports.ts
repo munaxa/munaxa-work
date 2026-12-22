@@ -50,6 +50,10 @@ export interface ApprovedLeaveDay {
   readonly onDate: string;
   readonly coverage: 'full_day' | 'partial_day' | 'hourly';
   readonly minutes?: number;
+  /** Where in the day the leave sits, so time away on leave comes off a first-to-last day. */
+  readonly half?: 'first' | 'second';
+  readonly startLocal?: string;
+  readonly endLocal?: string;
   readonly leaveRequestId: string;
 }
 

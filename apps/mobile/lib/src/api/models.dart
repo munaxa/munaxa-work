@@ -792,22 +792,28 @@ class MyAttendance {
     return mine.isNotEmpty && mine.last.kind == 'clock_out' ? mine.last : null;
   }
 
-  /// Minutes worked today: from each clock-in or break end of today's punches to the clock-out or
-  /// break start that closes it. Only a start with its stop counts (owner, 15 Dec 2026): a stretch
-  /// still open adds nothing until it is closed, and nothing from another day is counted.
+  /// Minutes worked today, as the server counts the day: first in, last out (owner, 22 Dec 2026).
+  /// From today's first clock-in or clock-out to its latest punch, less the breaks already closed.
+  /// A single punch counts nothing yet (owner, 15 Dec 2026), and nothing from another day is counted.
   int get workedTodayMinutes {
-    var total = 0;
-    DateTime? openedAt;
+    final clock = todaysPunches.where((p) => p.kind == 'clock_in' || p.kind == 'clock_out').toList();
+    if (clock.length < 2 || !clock.last.at.isAfter(clock.first.at)) return 0;
+    final first = clock.first.at;
+    final last = clock.last.at;
+    var breaks = 0;
+    DateTime? breakFrom;
     for (final punch in todaysPunches) {
-      if (punch.kind == 'clock_in' || punch.kind == 'break_end') {
-        openedAt = punch.at;
-      } else if ((punch.kind == 'clock_out' || punch.kind == 'break_start') && openedAt != null) {
-        final minutes = punch.at.difference(openedAt).inMinutes;
-        if (minutes > 0) total += minutes;
-        openedAt = null;
+      if (punch.at.isBefore(first) || punch.at.isAfter(last)) continue;
+      if (punch.kind == 'break_start') {
+        breakFrom = punch.at;
+      } else if (punch.kind == 'break_end' && breakFrom != null) {
+        final minutes = punch.at.difference(breakFrom).inMinutes;
+        if (minutes > 0) breaks += minutes;
+        breakFrom = null;
       }
     }
-    return total;
+    final total = last.difference(first).inMinutes - breaks;
+    return total > 0 ? total : 0;
   }
 }
 
