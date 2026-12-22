@@ -56,6 +56,20 @@ const link = (view: SourceView): string =>
 const tabs = (items: readonly (readonly [string, string, boolean])[]): string =>
   `<nav class="tabs">${items.map(([href, label, on]) => `<a href="${href}" class="${on ? 'on' : ''}">${esc(label)}</a>`).join('')}</nav>`;
 
+const FORM_ID = 'source-form';
+
+/**
+ * Tabs that post what was typed, so a switch keeps it (owner, 22 Dec 2026: switching cleared the
+ * fields). Each is a button of the source form; nothing is saved until Save.
+ */
+const switchTabs = (items: readonly (readonly [SourceView, string, boolean])[]): string =>
+  `<nav class="tabs">${items
+    .map(
+      ([to, label, on]) =>
+        `<button type="submit" form="${FORM_ID}" formnovalidate name="switch" value="${esc(`${to.kind}|${to.engine}|${to.mode}`)}" class="${on ? 'on' : ''}">${esc(label)}</button>`,
+    )
+    .join('')}</nav>`;
+
 const latestTable = (ctx: PageContext, rows: readonly RawReading[]): string =>
   rows.length === 0
     ? ''
@@ -96,8 +110,8 @@ ${field(
 const readFields = (ctx: PageContext, view: SourceView): string => {
   const { t } = ctx;
   const d = ctx.config.database;
-  const modes = tabs(
-    READ_MODES.map((m) => [link({ ...view, mode: m }), t(`mode${cap(m)}`), m === view.mode]),
+  const modes = switchTabs(
+    READ_MODES.map((m) => [{ ...view, mode: m }, t(`mode${cap(m)}`), m === view.mode]),
   );
   const hint = `<p class="hint" style="margin:-8px 0 14px">${esc(t(`mode${cap(view.mode)}Hint`))}</p>`;
   if (view.mode === 'preset') {
@@ -147,21 +161,18 @@ export const sourcePage = (
   tested: readonly RawReading[],
 ): string => {
   const { t } = ctx;
-  const kinds = tabs(
-    SOURCES.map((k) => [link({ ...view, kind: k }), t(`kind${cap(k)}`), k === view.kind]),
-  );
+  const later = view.kind === 'cosec' || view.kind === 'keytech';
+  const kinds = later
+    ? tabs(SOURCES.map((k) => [link({ ...view, kind: k }), t(`kind${cap(k)}`), k === view.kind]))
+    : switchTabs(SOURCES.map((k) => [{ ...view, kind: k }, t(`kind${cap(k)}`), k === view.kind]));
   let body: string;
-  if (view.kind === 'cosec' || view.kind === 'keytech') {
+  if (later) {
     body = box('info', `${t('comingLater')}: ${t('comingLaterHint')}`);
   } else {
     const inner =
       view.kind === 'database'
-        ? `<div class="grid g2" style="align-items:start"><div class="card"><h3>${esc(t('dbConnection'))}</h3>${tabs(
-            ENGINES.map((e) => [
-              link({ ...view, engine: e }),
-              t(`engine${cap(e)}`),
-              e === view.engine,
-            ]),
+        ? `<div class="grid g2" style="align-items:start"><div class="card"><h3>${esc(t('dbConnection'))}</h3>${switchTabs(
+            ENGINES.map((e) => [{ ...view, engine: e }, t(`engine${cap(e)}`), e === view.engine]),
           )}${databaseFields(ctx, view)}<p class="hint">${esc(t('readOnlyHint'))}</p></div><div class="card"><h3>${esc(t('whatToRead'))}</h3>${readFields(ctx, view)}</div></div>`
         : webFields(ctx, view);
     body = form(
@@ -169,6 +180,7 @@ export const sourcePage = (
       ctx.csrf,
       `${hidden('kind', view.kind)}${hidden('engine', view.engine)}${hidden('mode', view.mode)}${inner}
 <div class="acts">${button(t('save'), 'p', 'then', 'save')}${button(t('saveAndTest'), 's', 'then', 'test')}</div>`,
+      ` id="${FORM_ID}"`,
     );
   }
   return shell(

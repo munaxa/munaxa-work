@@ -1,5 +1,6 @@
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 
+import type { Config } from '../config.js';
 import type { RawReading } from '../normalize.js';
 
 /**
@@ -19,6 +20,8 @@ export interface Session {
   lastMs: number;
   flash?: { tone: 'ok' | 'bad' | 'info'; text: string };
   tested?: readonly RawReading[];
+  /** What was typed on the source page before a switch, shown once and never saved. */
+  draft?: Config;
 }
 
 const token = (): string => randomBytes(32).toString('base64url');

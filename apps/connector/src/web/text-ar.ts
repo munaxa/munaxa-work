@@ -101,7 +101,7 @@ export const AR: Readonly<Record<TextKey, string>> = {
   presetZkbiotime: 'ZKBio Time',
   table: 'اسم العرض أو الجدول',
   columns: 'الأعمدة',
-  colNumber: 'رقم المستخدم على الجهاز',
+  colNumber: 'الرقم الوظيفي على الجهاز',
   colDateTime: 'التاريخ والوقت',
   colDirection: 'دخول أو خروج',
   colDevice: 'الجهاز',
@@ -167,7 +167,7 @@ export const AR: Readonly<Record<TextKey, string>> = {
   localOnly: 'تُفتح من هذا الجهاز فقط. مفعّل دائمًا.',
   employeesLead: 'كل شخص على جهاز البصمة يحتاج إلى الرقم نفسه الذي يحمله كموظف في Munaxa Work.',
   employeesRule:
-    'رقم المستخدم على الجهاز = الرقم الوظيفي، كما هو (EMP-222 أو 222) أو بدون الحروف والشرطات (EMP-2023-000004 يصبح 2023000004 على الجهاز).',
+    'الرقم الوظيفي على الجهاز = الرقم الوظيفي في Munaxa Work، كما هو (EMP-222 أو 222) أو بدون الحروف والشرطات (EMP-2023-000004 يصبح 2023000004 على الجهاز).',
   deviceUsers: 'مستخدمو الأجهزة',
   matched: 'مطابَق',
   notMatched: 'غير مطابَق',

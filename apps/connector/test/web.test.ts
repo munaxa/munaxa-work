@@ -166,6 +166,35 @@ describe('the settings website', () => {
     const csv = await call('GET', '/activity.csv', { cookie: signedIn });
     expect(csv.headers['content-disposition']).toContain('attachment');
 
+    // Switching the database type or read method keeps what was typed, and saves nothing.
+    const source = await call('GET', '/source?kind=database&engine=sqlserver&mode=table', {
+      cookie: signedIn,
+    });
+    expect(source.body).toContain('name="switch"');
+    const switched = await call('POST', '/source', {
+      cookie: signedIn,
+      form: {
+        csrf: csrfOf(source.body),
+        kind: 'database',
+        engine: 'sqlserver',
+        mode: 'table',
+        server: 'HR-PC\\SQLEXPRESS',
+        database: 'att2000',
+        table: 'dbo.munaxa_punches',
+        colNumber: 'employee_number',
+        switch: 'database|mysql|query',
+      },
+    });
+    expect(switched.headers.location).toBe('/source?kind=database&engine=mysql&mode=query');
+    expect(config.database.server).toBe(defaults().database.server);
+    const shown = await call('GET', switched.headers.location as string, { cookie: signedIn });
+    expect(shown.body).toContain('value="HR-PC\\SQLEXPRESS"');
+    expect(shown.body).toContain('value="att2000"');
+    const again = await call('GET', '/source?kind=database&engine=mysql&mode=table', {
+      cookie: signedIn,
+    });
+    expect(again.body).not.toContain('value="att2000"');
+
     // Five wrong tries lock signing in, even with the right password.
     const other = cookieOf(await call('GET', '/sign-in'));
     const token = csrfOf((await call('GET', '/sign-in', { cookie: other })).body);

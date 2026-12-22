@@ -1,0 +1,190 @@
+Munaxa Attendance Connector: reading punches through a database view
+===================================================================
+
+When to use this
+  Your fingerprint software keeps its punches in a database table, but it is not ZKTime /
+  ZKTime.NET or ZKBio Time (those have a ready setting under "What to read"). A view is a saved
+  SELECT in the database: it shows the punches with the column names the connector expects,
+  and the connector reads only the view, never your tables.
+
+  You need someone who can sign in to the database as an administrator (for SQL Server, with
+  SQL Server Management Studio). The connector itself only ever reads.
+
+What the connector needs from each punch
+  user_number      REQUIRED  The person's number on the device. It must be the employee number
+                             in Munaxa Work, as it is (EMP-222, AMCO101) or its digits only
+                             (EMP-2023-000004 is 2023000004). Letters, digits and . _ / - only,
+                             at most 32 characters.
+  punch_time       REQUIRED  Date and time of the punch, as the device clock shows it ("Time
+                             zone of the devices" on the connector's "Sync settings" page).
+  in_out           optional  In or out. Understood: I / O, IN / OUT, 0 = in, 1 = out,
+                             2 = break out, 3 = break in, 4 = overtime in, 5 = overtime out,
+                             "check in", "check out", دخول, خروج. Leave it out (NULL) if the
+                             table has none: Munaxa then works out in and out by itself.
+  device           optional  Which device or door, as text (shown on the punch in Munaxa Work).
+  user_name        optional  The name stored on the device. Shown only, never used to match.
+
+
+1. SQL Server (also SQL Server Express)
+---------------------------------------
+
+1.1 Find your table and columns
+  In SQL Server Management Studio, open your attendance database and look at the table that
+  gets a new row for every finger read. For example, a table called attlog with:
+    CardID           the person's number on the device
+    TransactionDate  date and time of the punch
+    LocationCode     the device or door
+  Use your own table and column names below.
+
+1.2 Create the view (New Query, choose your attendance database, paste, Execute)
+
+  CREATE VIEW dbo.munaxa_punches
+  AS
+  SELECT
+      CAST(a.CardID AS varchar(32))     AS user_number,
+      a.TransactionDate                 AS punch_time,
+      CAST(NULL AS varchar(16))         AS in_out,          -- or your in/out column
+      CAST(a.LocationCode AS nvarchar(120)) AS device,
+      CAST(NULL AS nvarchar(120))       AS user_name   -- or a name column, if there is one
+  FROM dbo.attlog AS a
+  WHERE a.CardID IS NOT NULL
+    AND a.TransactionDate IS NOT NULL;
+  GO
+
+  If the names are in another table (for example USERINFO), join it:
+
+  CREATE VIEW dbo.munaxa_punches
+  AS
+  SELECT
+      CAST(a.CardID AS varchar(32))     AS user_number,
+      a.TransactionDate                 AS punch_time,
+      CAST(NULL AS varchar(16))         AS in_out,
+      CAST(a.LocationCode AS nvarchar(120)) AS device,
+      CAST(u.Name AS nvarchar(120))     AS user_name
+  FROM dbo.attlog AS a
+  LEFT JOIN dbo.USERINFO AS u ON u.CardID = a.CardID
+  WHERE a.CardID IS NOT NULL
+    AND a.TransactionDate IS NOT NULL;
+  GO
+
+  Check it:
+  SELECT TOP 10 * FROM dbo.munaxa_punches ORDER BY punch_time DESC;
+
+1.3 A login that can only read the view (recommended)
+  Choose a long password and keep it for the connector's settings page.
+
+  USE [master];
+  CREATE LOGIN munaxa_reader WITH PASSWORD = 'type-a-long-password-here', CHECK_POLICY = ON;
+  GO
+  USE [YourAttendanceDatabase];
+  CREATE USER munaxa_reader FOR LOGIN munaxa_reader;
+  GRANT SELECT ON dbo.munaxa_punches TO munaxa_reader;
+  GO
+
+  This login can read the view and nothing else: not the tables behind it, and it cannot change
+  anything.
+
+1.4 Let the connector reach SQL Server
+  - SQL Server must accept SQL Server logins: in Management Studio, right-click the server >
+    Properties > Security > "SQL Server and Windows Authentication mode", then restart the
+    SQL Server service.
+  - TCP/IP must be on: SQL Server Configuration Manager > SQL Server Network Configuration >
+    Protocols for SQLEXPRESS (or MSSQLSERVER) > TCP/IP > Enabled. Restart the SQL Server service.
+  - Either give a fixed port (TCP/IP > IP Addresses > IPAll > TCP Port 1433, and empty
+    "TCP Dynamic Ports"), or leave the port empty in the connector, write the server as
+    COMPUTER\SQLEXPRESS, and keep the "SQL Server Browser" service running.
+  - If SQL Server is on another computer, its Windows Firewall must allow that port.
+
+1.5 Optional: faster reads
+  The connector asks for punches by time. On a large table an index on the time column helps.
+  This changes your fingerprint software's database, so ask its supplier first:
+    CREATE INDEX ix_attlog_transactiondate ON dbo.attlog (TransactionDate);
+
+
+2. MySQL / MariaDB
+------------------
+
+  CREATE VIEW munaxa_punches AS
+  SELECT
+      CAST(a.CardID AS CHAR(32))        AS user_number,
+      a.TransactionDate                 AS punch_time,
+      NULL                              AS in_out,
+      a.LocationCode                    AS device,
+      NULL                              AS user_name
+  FROM attlog a
+  WHERE a.CardID IS NOT NULL AND a.TransactionDate IS NOT NULL;
+
+  CREATE USER 'munaxa_reader'@'%' IDENTIFIED BY 'type-a-long-password-here';
+  GRANT SELECT ON your_database.munaxa_punches TO 'munaxa_reader'@'%';
+
+
+3. PostgreSQL
+-------------
+
+  CREATE VIEW munaxa_punches AS
+  SELECT
+      a.cardid::varchar(32)             AS user_number,
+      a.transactiondate                 AS punch_time,
+      NULL::varchar(16)                 AS in_out,
+      a.locationcode::varchar(120)      AS device,
+      NULL::varchar(120)                AS user_name
+  FROM attlog a
+  WHERE a.cardid IS NOT NULL AND a.transactiondate IS NOT NULL;
+
+  CREATE ROLE munaxa_reader LOGIN PASSWORD 'type-a-long-password-here';
+  GRANT CONNECT ON DATABASE your_database TO munaxa_reader;
+  GRANT USAGE ON SCHEMA public TO munaxa_reader;
+  GRANT SELECT ON munaxa_punches TO munaxa_reader;
+
+
+4. Microsoft Access (.mdb / .accdb)
+-----------------------------------
+  The connector reads Access tables directly, not saved Access queries. Use "A view or table"
+  with your table and its column names, or "Your own query" with a SELECT (see step 5).
+
+
+5. Set up the connector
+-----------------------
+  Open http://localhost:8765 on the connector's computer and sign in. Open "Database".
+
+  Read from:       Database, then your type (SQL Server, MySQL, PostgreSQL).
+  Server:          the computer's name or address; for SQL Server Express,
+                   COMPUTER\SQLEXPRESS with the port empty, or the port you fixed in 1.4.
+  Database name:   your attendance database's name.
+  User name / Password: munaxa_reader and its password.
+  "Encrypt the connection": on if your server has a certificate. "Trust the server
+                   certificate" only for a server on your own network with its own certificate.
+
+  What to read: "A view or table"
+    View or table name:       dbo.munaxa_punches   (MySQL / PostgreSQL: munaxa_punches)
+    Device employee number:   user_number
+    Date and time:            punch_time
+    In or out:                in_out
+    Device:                   device
+    Name on the device:       user_name
+
+  Press "Save and test". The last punches it read are shown under the form. Then open
+  "Employees check": every person on the devices should match an employee in Munaxa Work.
+
+  Instead of a view, "Your own query" takes one SELECT returning the same column names
+  (user_number, punch_time, and optionally in_out, device, user_name). It must use @last_sent
+  on the time column so only new punches are read, for example:
+    SELECT CardID AS user_number, TransactionDate AS punch_time, LocationCode AS device
+    FROM dbo.attlog
+    WHERE TransactionDate >= @last_sent
+
+  Switching the database type or "What to read" keeps what you typed; only a typed password
+  needs typing again.
+
+
+6. If the test fails
+--------------------
+  Cannot connect          server name, port, TCP/IP on, firewall (1.4).
+  Login failed            user name and password; SQL Server logins allowed (1.4).
+  Permission denied       GRANT SELECT on the view to munaxa_reader (1.3).
+  No punches read         check the view: SELECT TOP 10 * FROM dbo.munaxa_punches (1.2), and
+                          the "Start from" date on the "Sync settings" page.
+  Times one or more hours off   set "Time zone of the devices" on "Sync settings".
+  People not matched      the device number must be the Munaxa Work employee number. In Munaxa
+                          Work, Attendance > Fingerprint devices lists the numbers that match
+                          nobody; press Ignore for people who are not your employees.

@@ -13,6 +13,8 @@ Settings
   1. Database: where your fingerprint software keeps its punches (ZKTime / ZKTime.NET,
      ZKBio Time, a view or table your IT made, or your own SELECT), or ZKBio Time / BioStar 2
      through their web address. Press "Save and test".
+     For a view of your own database, DATABASE-VIEW-GUIDE.txt in this folder has the SQL to
+     create the view and a read-only login, and the exact settings to type.
   2. Munaxa connection: paste the connection key. Make it in Munaxa Work:
      Attendance > Fingerprint devices > Connection keys > New key. Press "Save and test".
   3. Sync settings: how often to send (5 minutes by default) and from which date.
