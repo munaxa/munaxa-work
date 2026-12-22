@@ -782,7 +782,13 @@
       },
       "registrationNoUnit": "أضف شركتك كأول وحدة في هيكل الشركة، ثم سجّلها هنا.",
       "registrationAllow": "لا يمكن لأي من وحداتك أن تحمل سجلًا قانونيًا بعد. اسمح لمستوى \"{level}\" بحمله، ثم سجّل شركتك.",
-      "registrationAllowButton": "السماح بتسجيل \"{level}\""
+      "registrationAllowButton": "السماح بتسجيل \"{level}\"",
+      "change": "تغيير",
+      "changePosition": "تغيير المسمى الوظيفي",
+      "save": "حفظ",
+      "description": "الوصف الوظيفي",
+      "descriptionHint": "الصقه هنا مرة واحدة. يظهر لكل من يشغل هذا المسمى في تبويب الوظيفة. تكفي لغة واحدة.",
+      "positionChanged": "تم حفظ المسمى الوظيفي."
     },
     "people": {
       "lead": "كل من توظّفهم شركتك أو وظّفتهم سابقًا.",
@@ -1435,7 +1441,7 @@
     "person": {
       "manage": {
         "title": "الوظائف وتسجيل الدخول",
-        "lead": "وظائفه وكيف يسجّل الدخول في كل منها. افتح الوظيفة لإعطاء تسجيل الدخول أو تغييره أو رمز الإعداد أو الرقم الوظيفي؛ وافتح الأدوار والصلاحيات لتغيير ما يمكنه فعله.",
+        "lead": "وظائفه وكيف يدخل بكل واحدة. الدخول ورمز الإعداد والرقم الوظيفي في تبويب المزيد، وصلاحيات الدخول تغيّر ما يمكنه فعله.",
         "noJobs": "لا توجد وظيفة بعد.",
         "job": "الوظيفة",
         "state": "الحالة",
@@ -1455,7 +1461,8 @@
         "signIn": {
           "suspended": "تسجيل الدخول موقوف",
           "ended": "تسجيل الدخول منتهٍ"
-        }
+        },
+        "giveJob": "إعطاء وظيفة"
       },
       "photo": "الصورة",
       "photoLead": "صورة بصيغة JPEG أو PNG بحجم 1 ميغابايت على الأكثر. تظهر في الملف وفي قائمة الموظفين.",
@@ -1531,7 +1538,8 @@
         "personNumber": "رقم الشخص",
         "started": "تاريخ البدء",
         "mainPhone": "الهاتف الأساسي",
-        "bothLanguages": "الإنجليزي · العربي"
+        "bothLanguages": "الإنجليزي · العربي",
+        "workEmail": "البريد الإلكتروني للعمل"
       }
     },
     "colleague": {
@@ -4535,6 +4543,121 @@
       "verified": "صحيح",
       "rejected": "رفض",
       "checked": "تم حفظ التحقق."
+    },
+    "personal": {
+      "notGiven": "غير مُدخل",
+      "change": "تغيير",
+      "save": "حفظ",
+      "saved": "تم الحفظ.",
+      "identity": "الهوية",
+      "fullName": "الاسم الكامل",
+      "fullNameEn": "الاسم الكامل (بالإنجليزية)",
+      "fullNameAr": "الاسم الكامل (بالعربية)",
+      "motherName": "اسم الأم",
+      "dateOfBirth": "تاريخ الميلاد",
+      "placeOfBirth": "مكان الميلاد",
+      "gender": "الجنس",
+      "genders": {
+        "male": "ذكر",
+        "female": "أنثى"
+      },
+      "nationality": "الجنسية",
+      "nationalNumber": "الرقم الوطني",
+      "numberHint": "الحالي {number}. اتركه فارغًا للإبقاء عليه، أو اكتب الرقم الجديد.",
+      "numberHintNew": "لم يُسجَّل بعد.",
+      "withheld": "بعض البيانات الشخصية مخفية عنك. اطلب من مدير الموارد البشرية رؤيتها أو تغييرها.",
+      "family": "العائلة",
+      "maritalStatus": "الحالة الاجتماعية",
+      "marital": {
+        "single": "أعزب",
+        "married": "متزوج",
+        "divorced": "مطلق",
+        "widowed": "أرمل"
+      },
+      "spouseName": "اسم الزوج أو الزوجة",
+      "children": "الأبناء",
+      "childrenHint": "سطر لكل ابن أو ابنة. امسح الاسم لإزالته.",
+      "childName": "الابن {n}",
+      "childrenCount": "عدد الأبناء",
+      "familyBook": "دفتر العائلة مُسلَّم للشركة",
+      "dependants": "يطالب بإعفاء المُعالين الضريبي",
+      "yes": "نعم",
+      "no": "لا",
+      "taxFlagsHint": "دفتر العائلة والإعفاء الضريبي جزء من ملف الرواتب، ويُغيَّران في تبويب الراتب.",
+      "socialSecurity": "الضمان الاجتماعي والضريبة والبنك",
+      "documents": {
+        "social-security-number": "رقم الضمان الاجتماعي",
+        "passport": "جواز السفر",
+        "work-permit": "تصريح العمل",
+        "residence-permit": "تصريح الإقامة"
+      },
+      "newNumber": "الرقم",
+      "expiresOn": "ينتهي في",
+      "expires": "ينتهي",
+      "insuredBefore2010": "مؤمَّن عليه قبل 1 أيار 2010",
+      "taxResidency": "الإقامة الضريبية",
+      "residency": {
+        "resident": "مقيم",
+        "non_resident": "غير مقيم"
+      },
+      "bank": "البنك ورقم الآيبان",
+      "changeOnPay": "غيّر الضمان والضريبة والبنك من تبويب الراتب",
+      "foreign": "لغير الأردنيين",
+      "background": "التعليم والخبرات",
+      "history": {
+        "education": "تعليم",
+        "experience": "عمل سابق",
+        "certification": "شهادة"
+      },
+      "addHistory": "إضافة تعليم أو عمل سابق",
+      "historyKind": "النوع",
+      "historyTitle": "الشهادة أو المسمى الوظيفي",
+      "historyPlace": "المدرسة أو الجامعة أو الشركة",
+      "from": "من",
+      "to": "إلى",
+      "addLanguage": "إضافة لغة",
+      "language": "اللغة",
+      "level": "المستوى",
+      "levels": {
+        "basic": "مبتدئ",
+        "conversational": "محادثة",
+        "professional": "مهني",
+        "fluent": "طليق",
+        "native": "لغة أم",
+        "novice": "مبتدئ",
+        "intermediate": "متوسط",
+        "advanced": "متقدم",
+        "expert": "خبير"
+      },
+      "languages": "اللغات",
+      "military": "خدمة العلم",
+      "militaryValue": {
+        "completed": "أنهى الخدمة",
+        "exempted": "معفى",
+        "postponed": "مؤجل",
+        "serving": "في الخدمة حاليًا",
+        "not-applicable": "لا ينطبق"
+      },
+      "noHistory": "لا يوجد تعليم أو عمل سابق مسجل بعد.",
+      "addHistoryButton": "تعليم أو عمل",
+      "addLanguageButton": "لغة"
+    },
+    "personTabs": {
+      "label": "الموظف",
+      "personal": "شخصي",
+      "job": "الوظيفة",
+      "attendance": "الحضور",
+      "leave": "الإجازات",
+      "pay": "الراتب",
+      "documents": "المستندات",
+      "more": "المزيد"
+    },
+    "personJob": {
+      "description": "الوصف الوظيفي",
+      "fromPosition": "من المسمى الوظيفي {position}، وهو نفسه لكل من يشغله.",
+      "noDescription": "لا يوجد وصف وظيفي لهذا المسمى بعد.",
+      "addDescription": "أضفه من الهيكل التنظيمي، المسميات الوظيفية",
+      "startedOn": "وظيفة منذ {date}"
     }
   },
   "identity": {

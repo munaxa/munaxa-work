@@ -2,8 +2,9 @@ import type { ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { RECORD_TABS } from './record-tabs';
-import employeeRecordPage from '../app/employment/[employmentId]/page';
+import { PERSON_TABS } from '../people/person-tabs';
+import personPage from '../app/people/[personId]/page';
+import jobAddress from '../app/employment/[employmentId]/page';
 
 import {
   aBalance,
@@ -59,6 +60,7 @@ const ANSWERS: readonly (readonly [string, () => unknown])[] = [
     '/employments/',
     () => ({ asOf: '2026-03-15T00:00:00.000Z', employment: anEmployment(), assignments: [] }),
   ],
+  ['/employments', () => ({ items: [anEmployment()] })],
   ['/people/', aProfile],
   ['/documents', () => ({ items: [aDocument()] })],
   ['/letters/issued', () => ({ items: [anIssuedLetter()] })],
@@ -89,10 +91,13 @@ const answerEverything = (): void => {
   });
 };
 
+const PERSON_ID = anEmployment().personId;
+
+/** The job's record is on the person's one page since 22 Dec 2026, a tab at a time. */
 const render = async (lang?: string, tab?: string): Promise<string> =>
   renderToStaticMarkup(
-    (await employeeRecordPage({
-      params: Promise.resolve({ employmentId: EMPLOYMENT_ID }),
+    (await personPage({
+      params: Promise.resolve({ personId: PERSON_ID }),
       searchParams: Promise.resolve({
         ...(lang === undefined ? {} : { lang }),
         ...(tab === undefined ? {} : { tab }),
@@ -102,7 +107,7 @@ const render = async (lang?: string, tab?: string): Promise<string> =>
 
 /** The profile is in tabs since the redesign (step 4); every tab together is the whole record. */
 const renderEveryTab = async (): Promise<string> =>
-  (await Promise.all(RECORD_TABS.map((tab) => render(undefined, tab)))).join('');
+  (await Promise.all(PERSON_TABS.map((tab) => render(undefined, tab)))).join('');
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -147,56 +152,58 @@ describe('the employee record route', () => {
     expect(arabic).toContain('ليلى حداد');
   });
 
-  /**
-   * An identifier the API will not resolve is a 404, not a page of twelve refusals.
-   *
-   * `notFound()` throws Next's own control-flow error, which the framework turns into the route's
-   * `not-found.tsx`. Asserting that it throws is asserting that the page did not render an employee
-   * whose every section was withheld — which would look, to a reader, like a person with no data.
-   */
-  /**
-   * The state a deployment with no Platform authentication adapter is actually in.
-   *
-   * The employment resolves — it has to, or the route is a 404 — and every other module refuses. The
-   * record must say that once, not repeat it under twelve headings, which is what it used to do.
-   */
-  it('says once that nothing could be read, rather than twelve times', async () => {
-    vi.stubGlobal('fetch', (input: string) =>
-      Promise.resolve(
-        /\/employments\/[^/?]+(\?|$)/.test(input)
-          ? new Response(JSON.stringify({ employment: anEmployment(), assignments: [] }), {
-              status: 200,
-              headers: { 'content-type': 'application/json' },
-            })
-          : new Response('', { status: 401 }),
-      ),
-    );
+  it('says once that the person could not be read, rather than under every heading', async () => {
+    vi.stubGlobal('fetch', () => Promise.resolve(new Response('', { status: 401 })));
 
     const markup = await render();
-    const withheld = markup.split('This section was withheld').length - 1;
 
-    expect(withheld).toBe(0);
+    expect(markup.split('This section was withheld').length - 1).toBe(0);
     expect(unescaped(markup)).toContain(adminTranslator('en')('admin.access.signedOut.title'));
-    // The employment's own facts still stand: the reader knows who they are looking at.
-    expect(markup).toContain('EMP-000417');
   });
 
-  it('answers not found rather than rendering an employee nobody could read', async () => {
-    vi.stubGlobal('fetch', () => Promise.resolve(new Response('', { status: 401 })));
+  it('answers not found for a person People does not know', async () => {
+    vi.stubGlobal('fetch', () => Promise.resolve(new Response('', { status: 404 })));
 
     await expect(render()).rejects.toThrow();
   });
+});
 
-  it('asks nobody about any other employment', async () => {
+/** Next's redirect and not-found are thrown errors whose `digest` says where they lead. */
+const digestOf = async (page: Promise<unknown>): Promise<string> => {
+  const thrown: unknown = await page.then(
+    () => undefined,
+    (error: unknown) => error,
+  );
+  return String((thrown as { readonly digest?: unknown } | undefined)?.digest);
+};
+
+describe("a job's old address", () => {
+  it("opens the person's page on the tab that holds what was asked for", async () => {
+    answerEverything();
+
+    const redirect = jobAddress({
+      params: Promise.resolve({ employmentId: EMPLOYMENT_ID }),
+      searchParams: Promise.resolve({ tab: 'growth', lang: 'ar' }),
+    });
+
+    expect(await digestOf(redirect)).toContain(`/people/${PERSON_ID}?lang=ar&tab=more`);
+  });
+
+  it('is not found, and names nobody, when the job cannot be read', async () => {
     const asked: string[] = [];
     vi.stubGlobal('fetch', (input: string) => {
       asked.push(input);
       return Promise.resolve(new Response('', { status: 401 }));
     });
 
-    await expect(render()).rejects.toThrow();
-    // The employment is resolved first and on its own; nothing else was asked once it refused.
-    // The reader's own profile (`/session/me`) is about the reader, not another employment.
+    expect(
+      await digestOf(
+        jobAddress({
+          params: Promise.resolve({ employmentId: EMPLOYMENT_ID }),
+          searchParams: Promise.resolve({}),
+        }),
+      ),
+    ).toContain('404');
     expect(asked.filter((url) => !url.endsWith('/session/me'))).toEqual([
       `${BASE}/employments/${EMPLOYMENT_ID}`,
     ]);
@@ -211,7 +218,9 @@ describe('the employee profile tabs', () => {
 
     expect(leave).toContain('Annual leave');
     expect(leave).not.toContain('LT-00841');
-    for (const tab of RECORD_TABS) expect(leave).toContain(`tab=${tab}&amp;lang=en`);
+    for (const tab of PERSON_TABS.filter((one) => one !== 'personal')) {
+      expect(leave).toContain(`lang=en&amp;tab=${tab}`);
+    }
     expect(leave).toContain('aria-current="page"');
   });
 });

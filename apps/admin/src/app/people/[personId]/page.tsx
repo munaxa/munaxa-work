@@ -2,35 +2,42 @@ import type { ReactNode } from 'react';
 import { notFound } from 'next/navigation';
 import type { PersonProfileView } from '@work/people/contracts';
 
-import { leadingJobOf } from '../../../people/employee-jobs';
-import { PersonCard } from '../../../people/person-card';
+import { PersonPaySection } from '../../../compensation/salary-panels';
+import { recordTranslator } from '../../../employment/record-locale';
+import { jobLabel, namedJobsOf, type EmployeeJob } from '../../../people/employee-jobs';
 import { ManagePersonSection, loadManagedJobs } from '../../../people/manage-person';
-import { NameSection } from '../../../people/person-name';
+import { PersonCard } from '../../../people/person-card';
+import { JobTabBody, PayrollProfileLink } from '../../../people/person-job-tabs';
+import {
+  loadJobTab,
+  loadPay,
+  loadPayrollFacts,
+  rolesHrefOf,
+} from '../../../people/person-page-data';
 import {
   AddressesSection,
   ContactsSection,
   EmergencySection,
 } from '../../../people/person-profile';
-import { apiOutcome, apiRead } from '../../../shell/api-request';
-import { namesAndFaces } from '../../../shell/choices';
-import { holds } from '../../../shell/session-profile';
-import { PersonPaySection } from '../../../compensation/salary-panels';
-import { loadSalaryHistory, type SalaryHistory } from '../../../compensation/salary-history';
-import type {
-  CompensationComponentView,
-  CompensationPlanView,
-  PayGradeView,
-} from '@work/compensation/contracts';
+import { personHref, personTabOf, personTabs, type PersonTab } from '../../../people/person-tabs';
+import { BackgroundBox } from '../../../people/personal-background';
+import { ForeignBox, SocialSecurityBox } from '../../../people/personal-documents';
+import { FamilyBox, IdentityBox } from '../../../people/personal-identity';
 import { AccessState } from '../../../shell/access-state';
+import { apiOutcome } from '../../../shell/api-request';
+import { FolderTabs } from '../../../shell/folder-tabs';
 import { FlashBanner } from '../../../shell/form-kit';
-import { directionOf } from '../../../shell/locale';
+import { formatDate } from '../../../shell/format';
+import { directionOf, type Language, type Translate } from '../../../shell/locale';
 import { pageContext, type SearchParameters } from '../../../shell/page-context';
+import type { SessionProfile } from '../../../shell/session-profile';
 
 /**
- * One person (walkthrough 2 Dec, F11): the names on the People register now open this page, where
- * HR keeps the profile up to date — contact details, address, emergency contact and name — and goes
- * to the person's job. Each form shows only to somebody People would accept it from, and People
- * still decides.
+ * One employee, on one page (owner 22 Dec 2026: "it should be one profile, add all data and job").
+ * The profile card on the side, and folder tabs: Personal (everything a company in Jordan asks for
+ * when it hires, each box with its own Change panel), Job (with the position's job description),
+ * Attendance, Leave, Pay, Documents and More. The job's old address opens this page on its tab.
+ * Only the tab in view is read; each section shows only what its module gives this reader.
  */
 
 interface PageProps {
@@ -38,57 +45,163 @@ interface PageProps {
   readonly searchParams: Promise<SearchParameters>;
 }
 
-interface Paged<TItem> {
-  readonly items: readonly TItem[];
+interface Shared {
+  readonly t: Translate;
+  readonly language: Language;
+  readonly profile: PersonProfileView;
+  readonly reader: SessionProfile | undefined;
+  readonly back: string;
+  readonly adding: string | undefined;
+  readonly personId: string;
+  readonly managed: Awaited<ReturnType<typeof loadManagedJobs>>;
+  readonly named: readonly EmployeeJob[];
+  readonly labelOf: (employmentId: string) => string;
 }
 
-/**
- * Each job's salary history (owner test 20 Dec 2026), only for a holder of the salary viewer
- * right; nothing is read for anybody else.
- */
-const loadPay = async (
-  jobs: readonly { readonly employmentId: string; readonly employmentNumber: string }[],
-  reader: Parameters<typeof holds>[0],
-  language: 'en' | 'ar',
-) => {
-  if (!holds(reader, 'compensation.salary.read') || jobs.length === 0) return undefined;
-  const [plans, components, grades, { faces }] = await Promise.all([
-    apiRead<Paged<CompensationPlanView>>('/compensation/plans'),
-    apiRead<Paged<CompensationComponentView>>('/compensation/components'),
-    apiRead<Paged<PayGradeView>>('/compensation/grades'),
-    namesAndFaces(language),
-  ]);
-  const items = components?.items ?? [];
-  const histories = new Map<string, SalaryHistory | undefined>(
-    await Promise.all(
-      jobs.map(
-        async (job) =>
-          [
-            job.employmentId,
-            await loadSalaryHistory(job.employmentId, items, faces, language),
-          ] as const,
-      ),
-    ),
+/** Each tab's body is read and built before rendering, so the page renders without waiting. */
+const personalTab = async (props: Shared): Promise<ReactNode> => {
+  const job = props.named[0];
+  const facts = await loadPayrollFacts(job?.employmentId, props.reader);
+  const payHref = job === undefined ? undefined : personHref(props.personId, props.language, 'pay');
+  return (
+    <>
+      <IdentityBox {...props} />
+      <FamilyBox
+        {...props}
+        taxFlags={
+          facts.payroll === undefined
+            ? undefined
+            : {
+                familyBook: facts.payroll.familyStatusCertificateFiled,
+                dependants: facts.payroll.claimsDependantsExemption,
+              }
+        }
+      />
+      <ContactsSection {...props} />
+      <div className="grid gap-6 xl:grid-cols-2">
+        <AddressesSection {...props} />
+        <EmergencySection {...props} />
+      </div>
+      <SocialSecurityBox {...props} payroll={facts.payroll} bank={facts.bank} payHref={payHref} />
+      <ForeignBox {...props} />
+      <BackgroundBox {...props} />
+      {job === undefined ? (
+        <ManagePersonSection
+          t={props.t}
+          language={props.language}
+          personId={props.personId}
+          jobs={props.managed}
+          reader={props.reader}
+          labelOf={props.labelOf}
+        />
+      ) : null}
+    </>
   );
-  return {
-    plans: plans?.items ?? [],
-    components: items,
-    grades: grades?.items ?? [],
-    histories,
-    jobs: jobs.map((job) => ({ employmentId: job.employmentId, label: job.employmentNumber })),
-  };
 };
 
-/** The person's roles page, when their leading job has a login. */
-const rolesHrefOf = (
+const payTab = async (props: Shared & { readonly job: EmployeeJob }): Promise<ReactNode> => {
+  const pay = await loadPay(props.managed ?? [], props.labelOf, props.reader, props.language);
+  return (
+    <>
+      {pay === undefined ? null : (
+        <PersonPaySection
+          {...pay}
+          t={props.t}
+          language={props.language}
+          reader={props.reader}
+          back={props.back}
+        />
+      )}
+      <PayrollProfileLink
+        t={props.t}
+        language={props.language}
+        employmentId={props.job.employmentId}
+        reader={props.reader}
+      />
+    </>
+  );
+};
+
+const jobTabs = async (
+  props: Shared & { readonly job: EmployeeJob; readonly tab: PersonTab },
+): Promise<ReactNode> => {
+  const data = await loadJobTab(props.job.employmentId, props.tab, props.reader, props.language);
+  if (data === undefined) {
+    return (
+      <AccessState
+        state="forbidden"
+        language={props.language}
+        screen={props.t('admin.personTabs.job')}
+      />
+    );
+  }
+  return (
+    <>
+      <JobTabBody {...props} {...data} rt={recordTranslator(props.language)} tab={props.tab} />
+      {props.tab === 'job' ? (
+        <ManagePersonSection
+          t={props.t}
+          language={props.language}
+          personId={props.personId}
+          jobs={props.managed}
+          reader={props.reader}
+          labelOf={props.labelOf}
+        />
+      ) : null}
+    </>
+  );
+};
+
+const tabBody = (props: Shared & { readonly tab: PersonTab }): Promise<ReactNode> => {
+  const job = props.named[0];
+  if (job === undefined || props.tab === 'personal') return personalTab(props);
+  if (props.tab === 'pay') return payTab({ ...props, job });
+  return jobTabs({ ...props, job });
+};
+
+/** What every tab is given: the person, their jobs named, and the address to come back to. */
+const sharedOf = async (
+  context: Awaited<ReturnType<typeof pageContext>>,
+  personId: string,
+  profile: PersonProfileView,
   managed: Awaited<ReturnType<typeof loadManagedJobs>>,
-  employmentId: string | undefined,
-  language: string,
-): string | undefined => {
-  const login = managed?.find((one) => one.job.employmentId === employmentId)?.login;
-  return login?.hasLogin === true
-    ? `/access/${encodeURIComponent(login.membershipId)}?lang=${language}`
-    : undefined;
+): Promise<{
+  readonly shared: Shared;
+  readonly job: EmployeeJob | undefined;
+  readonly tab: PersonTab;
+}> => {
+  const { language, t } = context;
+  const named = await namedJobsOf(
+    (managed ?? []).map((one) => one.job),
+    language,
+  );
+  const job = named[0];
+  const tab = job === undefined ? 'personal' : personTabOf(context.parameter('tab'));
+  const labelOf = (employmentId: string): string => {
+    const found = named.find((one) => one.employmentId === employmentId);
+    return jobLabel(
+      found,
+      found === undefined
+        ? ''
+        : t('admin.personJob.startedOn').replace('{date}', formatDate(found.startDate, language)),
+    );
+  };
+  return {
+    job,
+    tab,
+    shared: {
+      t,
+      language,
+      profile,
+      reader: context.profile,
+      back: personHref(personId, language, tab),
+      adding: context.parameter('add'),
+      personId,
+      managed,
+      named,
+      labelOf,
+    },
+  };
 };
 
 const PersonPage = async ({ params, searchParams }: PageProps): Promise<ReactNode> => {
@@ -105,19 +218,8 @@ const PersonPage = async ({ params, searchParams }: PageProps): Promise<ReactNod
     return <AccessState state={answer.kind} language={language} screen={t('admin.nav.people')} />;
   }
 
-  const profile = answer.value;
-  const back = `/people/${encodeURIComponent(personId)}?lang=${language}`;
-  const props = { t, language, profile, reader, back, adding: context.parameter('add') };
-  const job = await leadingJobOf(
-    (managed ?? []).map((one) => one.job),
-    language,
-  );
-  const pay = await loadPay(
-    (managed ?? []).map((one) => one.job),
-    reader,
-    language,
-  );
-  const rolesHref = rolesHrefOf(managed, job?.employmentId, language);
+  const { shared, job, tab } = await sharedOf(context, personId, answer.value, managed);
+  const body = await tabBody({ ...shared, tab });
 
   return (
     <div
@@ -126,27 +228,19 @@ const PersonPage = async ({ params, searchParams }: PageProps): Promise<ReactNod
       className="mx-auto flex w-full max-w-[96rem] flex-col gap-6 p-6 md:p-8"
     >
       <FlashBanner flash={context.flash} language={language} />
-      {/* Design B (owner pick 16 Dec 2026): the profile card beside the sections, no section bar. */}
       <div className="grid items-start gap-6 lg:grid-cols-[20rem_minmax(0,1fr)]">
-        <PersonCard {...props} job={job} rolesHref={rolesHref} />
-        <div className="flex min-w-0 flex-col gap-6">
-          <ManagePersonSection
-            t={t}
-            language={language}
-            personId={personId}
-            jobs={managed}
-            reader={reader}
-          />
-          {pay === undefined ? null : (
-            <PersonPaySection {...pay} t={t} language={language} reader={reader} back={back} />
-          )}
-          <ContactsSection {...props} />
-          <div className="grid gap-6 xl:grid-cols-2">
-            <AddressesSection {...props} />
-            <EmergencySection {...props} />
-          </div>
-          <NameSection {...props} />
-        </div>
+        <PersonCard
+          {...shared}
+          job={job}
+          rolesHref={rolesHrefOf(managed, job?.employmentId, language)}
+        />
+        <FolderTabs
+          label={t('admin.personTabs.label')}
+          tabs={personTabs(t, personId, language, job !== undefined)}
+          current={tab}
+        >
+          {body}
+        </FolderTabs>
       </div>
     </div>
   );

@@ -58,6 +58,52 @@ describeWithDatabase('what the repositories return', () => {
     expect(state?.dateOfBirth).toBe('1990-03-14');
   });
 
+  it('keeps the family facts a company asks for at hiring, and clears them (22 Dec 2026)', async () => {
+    const personId = await fixture.seedPerson(TENANT_A, 'P-0001');
+    const read = () =>
+      fixture.asTenant(TENANT_A, (transaction) =>
+        fixture.stores.people.byId(transaction, personId),
+      );
+    const before = await read();
+    if (before === undefined) throw new Error('the seeded person was not found');
+
+    await fixture.asTenant(TENANT_A, (transaction) =>
+      fixture.stores.people.update(
+        transaction,
+        {
+          ...before,
+          motherName: 'Salma',
+          spouseName: 'Omar',
+          children: [{ name: 'Lina', dateOfBirth: '2018-02-03' }, { name: 'Sami' }],
+          militaryServiceCode: 'completed',
+          version: before.version + 1,
+        },
+        before.version,
+      ),
+    );
+    const kept = await read();
+
+    expect(kept?.motherName).toBe('Salma');
+    expect(kept?.spouseName).toBe('Omar');
+    expect(kept?.children).toEqual([{ name: 'Lina', dateOfBirth: '2018-02-03' }, { name: 'Sami' }]);
+    expect(kept?.militaryServiceCode).toBe('completed');
+
+    if (kept === undefined) throw new Error('the person was not found after the update');
+    const { spouseName: _spouse, children: _children, ...withoutFamily } = kept;
+    await fixture.asTenant(TENANT_A, (transaction) =>
+      fixture.stores.people.update(
+        transaction,
+        { ...withoutFamily, version: kept.version + 1 },
+        kept.version,
+      ),
+    );
+    const cleared = await read();
+
+    expect(cleared?.spouseName).toBeUndefined();
+    expect(cleared?.children).toBeUndefined();
+    expect(cleared?.motherName).toBe('Salma');
+  });
+
   it('finds somebody by an Arabic name typed without the hamza', async () => {
     const personId = await fixture.seedPerson(TENANT_A, 'P-0001');
 

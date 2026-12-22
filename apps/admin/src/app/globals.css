@@ -917,3 +917,32 @@ main table[data-columns-fixed='true'] :is(th, td) {
     background: inherit;
   }
 }
+
+/*
+ * Folder tabs (owner 22 Dec 2026, one employee page; same look he picked for School on 21 Dec):
+ * the picked tab is solid maroon with white text and sits on the 4px maroon top edge of its
+ * tinted panel, with no gap. Large tab text (18px). Colours follow the dark theme.
+ */
+:root {
+  --work-folder: #5b1a2b;
+  --work-folder-panel: #fbf6f8;
+}
+.dark {
+  --work-folder: #8a3550;
+  --work-folder-panel: #1f1418;
+}
+.work-folder-tab {
+  color: var(--muted-foreground);
+  background: color-mix(in srgb, var(--work-rose) 55%, var(--card));
+}
+.work-folder-tab:hover {
+  color: var(--foreground);
+}
+.work-folder-tab[aria-current='page'] {
+  background: var(--work-folder);
+  color: #ffffff;
+}
+.work-folder-panel {
+  background: var(--work-folder-panel);
+  border-top: 4px solid var(--work-folder);
+}

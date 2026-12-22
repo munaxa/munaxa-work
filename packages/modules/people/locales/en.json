@@ -12,6 +12,7 @@
       "country_code_malformed": "\"{country}\" is not a two-letter country code.",
       "language_tag_malformed": "That is not a language tag.",
 
+      "children_too_many": "A person can have at most 20 children listed. Check for a pasted list.",
       "date_of_birth_in_the_future": "A date of birth cannot be in the future.",
       "date_of_birth_implausible": "That date of birth is too far in the past to be right. Check for a typing mistake.",
       "person_already_in_status": "This person is already {status}.",

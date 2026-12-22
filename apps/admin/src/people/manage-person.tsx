@@ -84,15 +84,20 @@ const SignIn = ({
   );
 };
 
-/** One row per job: its number, its state, and how it signs in. */
+/**
+ * One row per job: its position and department (owner 22 Dec 2026: never a number like AMCO101),
+ * its state, and how it signs in. The job opens on this same page, on its Job tab.
+ */
 const JobsTable = ({
   t,
   language,
   jobs,
+  labelOf,
 }: {
   readonly t: Translate;
   readonly language: Language;
   readonly jobs: readonly ManagedJob[];
+  readonly labelOf: (employmentId: string) => string;
 }): ReactNode => (
   <table className="w-full text-sm">
     <thead className="text-start text-xs text-muted-foreground">
@@ -106,12 +111,7 @@ const JobsTable = ({
       {jobs.map(({ job, login }) => (
         <tr key={job.employmentId} className="border-t border-border">
           <td className="px-3 py-3">
-            <a
-              className="underline underline-offset-4"
-              href={`/employment/${encodeURIComponent(job.employmentId)}?lang=${language}`}
-            >
-              <bdi dir="ltr">{job.employmentNumber}</bdi>
-            </a>
+            <bdi className="font-semibold">{labelOf(job.employmentId)}</bdi>
           </td>
           <td className="px-3 py-3">
             <Badge tone={TONE[job.status] ?? 'muted'}>
@@ -133,16 +133,20 @@ export const ManagePersonSection = ({
   personId,
   jobs,
   reader,
+  labelOf,
 }: {
   readonly t: Translate;
   readonly language: Language;
   readonly personId: string;
   readonly jobs: readonly ManagedJob[] | undefined;
   readonly reader: SessionProfile | undefined;
+  readonly labelOf: (employmentId: string) => string;
 }): ReactNode => {
   if (jobs === undefined) return null;
+  // Nobody holds two jobs at once and the API refuses a second running one (owner 22 Dec 2026):
+  // a new job is offered only once every job has ended, or to somebody never hired.
   const working = jobs.some(({ job }) => job.status !== 'ended');
-  const canHire = holds(reader, 'employment.employment.manage');
+  const canHire = holds(reader, 'employment.employment.manage') && !working;
   const hireHref = `/employment/new?personId=${encodeURIComponent(personId)}&lang=${language}`;
   return (
     <div id="jobs" className="scroll-mt-24">
@@ -155,7 +159,8 @@ export const ManagePersonSection = ({
               href={hireHref}
               className="rounded-lg border border-border px-3 py-1.5 text-sm font-semibold text-primary hover:bg-muted"
             >
-              + {t(working ? 'admin.person.manage.anotherJob' : 'admin.person.manage.rehire')}
+              +{' '}
+              {t(jobs.length === 0 ? 'admin.person.manage.giveJob' : 'admin.person.manage.rehire')}
             </a>
           ) : undefined
         }
@@ -164,9 +169,9 @@ export const ManagePersonSection = ({
         {jobs.length === 0 ? (
           <p className="text-sm">{t('admin.person.manage.noJobs')}</p>
         ) : (
-          <JobsTable t={t} language={language} jobs={jobs} />
+          <JobsTable t={t} language={language} jobs={jobs} labelOf={labelOf} />
         )}
-        {canHire && !working && jobs.length > 0 ? (
+        {canHire && jobs.length > 0 ? (
           <p className="text-sm text-muted-foreground">{t('admin.person.manage.rehireHint')}</p>
         ) : null}
       </Panel>

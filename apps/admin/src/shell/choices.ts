@@ -133,7 +133,7 @@ export const personChoices = async (language: Language): Promise<Choice[]> =>
     .filter((person) => person.status !== 'archived' && person.status !== 'merged')
     .map((person) => ({
       value: person.personId,
-      label: labelled(nameIn(person.legalName, language), person.personNumber),
+      label: nameIn(person.legalName, language) ?? person.personNumber,
     }));
 
 /** Jobs, named by the person when the reader may read people, else by the employment number. */

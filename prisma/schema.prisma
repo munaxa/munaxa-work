@@ -523,6 +523,12 @@ model Person {
   /// A tenant-supplied code, never an enumeration this product ships (00B).
   gender_code          String?   @db.VarChar(64)
   marital_status_code  String?   @db.VarChar(64)
+  /// Family and civil facts asked at hiring (22 Dec 2026). Sensitive, like the date of birth.
+  mother_name          String?   @db.VarChar(255)
+  spouse_name          String?   @db.VarChar(255)
+  /// A list of { name, dateOfBirth? }, 1 to 20 entries, or null.
+  children             Json?
+  military_service_code String?  @db.VarChar(64)
   status               String    @db.VarChar(32)
   /// A reference into the document store, never bytes in a row.
   photo_document_id    String?   @db.VarChar(64)

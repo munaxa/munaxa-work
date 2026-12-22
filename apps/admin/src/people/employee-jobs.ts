@@ -24,6 +24,9 @@ export interface EmployeeJob {
   readonly ended: boolean;
   readonly position: string | undefined;
   readonly department: string | undefined;
+  /** The position, for its job description (owner 22 Dec 2026: written once on the position). */
+  readonly positionId?: string | undefined;
+  readonly description?: string | undefined;
 }
 
 const nameIn = (
@@ -64,6 +67,8 @@ const employeeJobOf = (
     ended: job.status === 'ended',
     position: labelOf(position, position?.title, language),
     department: labelOf(unit, unit?.name, language),
+    positionId,
+    description: nameIn(position?.description, language),
   };
 };
 
@@ -109,24 +114,34 @@ export const matches = (
 };
 
 /**
- * The job a person's own page leads with (owner pick 16 Dec 2026, profile card): the current one,
- * else the most recent, named with its position and department. From the person's own jobs, so a
- * company with more than a page of jobs still shows it.
+ * A person's own jobs, each named with its position and department (owner 22 Dec 2026: a job is
+ * never shown as a number), the current one first, then the latest to start. From the person's own
+ * jobs, so a company with more than a page of jobs still names them.
  */
-export const leadingJobOf = async (
+export const namedJobsOf = async (
   jobs: readonly EmploymentView[],
   language: Language,
-): Promise<EmployeeJob | undefined> => {
-  const job = [...jobs].sort(preferred)[0];
-  if (job === undefined) return undefined;
+): Promise<readonly EmployeeJob[]> => {
+  if (jobs.length === 0) return [];
   const [units, positions] = await Promise.all([
     apiRead<Paged<OrganizationUnitView>>(`/organization/units?${PAGE}`),
     apiRead<Paged<PositionView>>(`/organization/positions?${PAGE}`),
   ]);
-  return employeeJobOf(
-    job,
-    new Map((units?.items ?? []).map((unit) => [unit.id, unit] as const)),
-    new Map((positions?.items ?? []).map((item) => [item.id, item] as const)),
-    language,
-  );
+  const unitById = new Map((units?.items ?? []).map((unit) => [unit.id, unit] as const));
+  const positionById = new Map((positions?.items ?? []).map((item) => [item.id, item] as const));
+  return [...jobs]
+    .sort(preferred)
+    .map((job) => employeeJobOf(job, unitById, positionById, language));
+};
+
+/** The job a person's own page leads with: the current one, else the most recent. */
+export const leadingJobOf = async (
+  jobs: readonly EmploymentView[],
+  language: Language,
+): Promise<EmployeeJob | undefined> => (await namedJobsOf(jobs, language))[0];
+
+/** How a job is named on the person's page: position and department, else its start. */
+export const jobLabel = (job: EmployeeJob | undefined, fallback: string): string => {
+  const named = [job?.position, job?.department].filter(Boolean).join(' · ');
+  return named === '' ? fallback : named;
 };

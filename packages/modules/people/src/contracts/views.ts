@@ -59,6 +59,11 @@ export interface PersonView {
   readonly placeOfBirth?: string;
   readonly genderCode?: string;
   readonly maritalStatusCode?: string;
+  /** Family and civil facts asked at hiring (22 Dec 2026); sensitive, like the date of birth. */
+  readonly motherName?: string;
+  readonly spouseName?: string;
+  readonly children?: readonly { readonly name: string; readonly dateOfBirth?: string }[];
+  readonly militaryServiceCode?: string;
   /**
    * Whether sensitive fields were withheld from this response. Stated rather than inferred, so a
    * screen can say "some fields are hidden" instead of showing a person with no date of birth.

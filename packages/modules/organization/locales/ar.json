@@ -1,6 +1,8 @@
 {
   "organization": {
     "rejection": {
+      "description_empty": "وصف الوظيفة يحتاج إلى نص.",
+      "description_too_long": "يمكن أن يكون وصف الوظيفة {limit} حرفاً كحد أقصى.",
       "name_requires_both_languages": "الاسم مطلوب بالعربية والإنجليزية معًا. الناقص هو {missing}.",
       "code_malformed": "\"{code}\" ليس رمزًا صالحًا. استخدم حروفًا أو أرقامًا أو نقاطًا أو شرطات.",
       "metadata_entry_too_long": "قيمة الحقل الإضافي \"{key}\" أطول من المسموح.",
