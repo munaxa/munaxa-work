@@ -166,7 +166,8 @@ export const noteUnmatched = async (
     `insert into attendance_device_unmatched
             (tenant_id, connector_key_id, device_number, name_on_device, first_seen_at,
              last_seen_at, punches, created_at, created_by, updated_at, updated_by, version)
-     select $1, $2, $3, $4, $5, $5, coalesce($6, 0), $5, $7, $5, $7, 1
+     select $1::uuid, $2::uuid, $3::varchar, $4::varchar, $5::timestamptz, $5::timestamptz,
+            coalesce($6::integer, 0), $5::timestamptz, $7::varchar, $5::timestamptz, $7::varchar, 1
       where (select count(*) from attendance_device_unmatched u
               where u.tenant_id = $1 and u.connector_key_id = $2 and u.deleted_at is null) < $8
          or exists (select 1 from attendance_device_unmatched u
