@@ -1,6 +1,8 @@
 {
   "organization": {
     "rejection": {
+      "description_empty": "A job description needs some text.",
+      "description_too_long": "A job description can be at most {limit} characters.",
       "name_requires_both_languages": "A name is required in both Arabic and English. The missing one is {missing}.",
       "code_malformed": "\"{code}\" is not a valid code. Use letters, digits, dots, dashes or underscores.",
       "metadata_entry_too_long": "The metadata entry \"{key}\" is too long.",

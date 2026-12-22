@@ -782,7 +782,13 @@
       },
       "registrationNoUnit": "Add your company as the first unit in Company structure, then register it here.",
       "registrationAllow": "None of your units can hold a legal registration yet. Allow the \"{level}\" level to hold one, then register your company.",
-      "registrationAllowButton": "Allow \"{level}\" to be registered"
+      "registrationAllowButton": "Allow \"{level}\" to be registered",
+      "change": "Change",
+      "changePosition": "Change position",
+      "save": "Save",
+      "description": "Job description",
+      "descriptionHint": "Paste it once here. Everyone in this position sees it on their Job tab. One language is enough.",
+      "positionChanged": "Position saved."
     },
     "people": {
       "lead": "Everyone your company employs or has employed.",
@@ -1424,7 +1430,7 @@
     "person": {
       "manage": {
         "title": "Jobs and sign-in",
-        "lead": "Their jobs and how each one signs in. Open a job to give or change its login, a setup code or the employment number; open Roles and access to change what they can do.",
+        "lead": "Their jobs and how each one signs in. The login, a setup code and the employee number are on the More tab; Roles and access changes what they can do.",
         "noJobs": "No job yet.",
         "job": "Job",
         "state": "State",
@@ -1444,7 +1450,8 @@
         "signIn": {
           "suspended": "Sign-in suspended",
           "ended": "Sign-in ended"
-        }
+        },
+        "giveJob": "Give a job"
       },
       "photo": "Photo",
       "photoLead": "A JPEG or PNG of at most 1 MB. It shows on their profile and in the employee list.",
@@ -1520,7 +1527,8 @@
         "personNumber": "Person number",
         "started": "Started",
         "mainPhone": "Main phone",
-        "bothLanguages": "English · Arabic"
+        "bothLanguages": "English · Arabic",
+        "workEmail": "Work e-mail"
       }
     },
     "colleague": {
@@ -4530,6 +4538,123 @@
       "verified": "It is correct",
       "rejected": "Reject",
       "checked": "Check saved."
+    },
+    "personal": {
+      "notGiven": "Not given",
+      "change": "Change",
+      "save": "Save",
+      "saved": "Saved.",
+      "identity": "Identity",
+      "fullName": "Full name",
+      "fullNameEn": "Full name (English)",
+      "fullNameAr": "Full name (Arabic)",
+      "motherName": "Mother's name",
+      "dateOfBirth": "Date of birth",
+      "placeOfBirth": "Place of birth",
+      "gender": "Gender",
+      "genders": {
+        "male": "Male",
+        "female": "Female"
+      },
+      "nationality": "Nationality",
+      "nationalNumber": "National number",
+      "numberHint": "Now {number}. Leave blank to keep it, or type the new number.",
+      "numberHintNew": "None recorded yet.",
+      "withheld": "Some personal details are hidden from you. Ask an HR manager to see or change them.",
+      "family": "Family",
+      "maritalStatus": "Marital status",
+      "marital": {
+        "single": "Single",
+        "married": "Married",
+        "divorced": "Divorced",
+        "widowed": "Widowed"
+      },
+      "spouseName": "Spouse name",
+      "children": "Children",
+      "childrenHint": "One row for each child. Clear a name to remove that child.",
+      "childName": "Child {n}",
+      "childrenCount": "Number of children",
+      "familyBook": "Family book given to the company",
+      "dependants": "Claims the dependants tax exemption",
+      "yes": "Yes",
+      "no": "No",
+      "taxFlagsHint": "The family book and the tax exemption are part of the payroll profile, changed on the Pay tab.",
+      "socialSecurity": "Social security, tax and bank",
+      "documents": {
+        "social-security-number": "Social security number",
+        "passport": "Passport",
+        "work-permit": "Work permit",
+        "residence-permit": "Residence permit"
+      },
+      "newNumber": "Number",
+      "expiresOn": "Expires on",
+      "expires": "expires",
+      "insuredBefore2010": "Insured before 1 May 2010",
+      "taxResidency": "Tax residency",
+      "residency": {
+        "resident": "Resident",
+        "non_resident": "Non-resident"
+      },
+      "bank": "Bank and IBAN",
+      "changeOnPay": "Change Social Security, tax and bank on the Pay tab",
+      "foreign": "For non-Jordanians",
+      "background": "Education and background",
+      "history": {
+        "education": "Education",
+        "experience": "Past job",
+        "certification": "Certificate"
+      },
+      "addHistory": "Add education or a past job",
+      "historyKind": "What is it",
+      "historyTitle": "Degree, job title or certificate",
+      "historyPlace": "School, university or company",
+      "from": "From",
+      "to": "To",
+      "addLanguage": "Add a language",
+      "language": "Language",
+      "level": "How well",
+      "levels": {
+        "basic": "Basic",
+        "conversational": "Conversational",
+        "professional": "Professional",
+        "fluent": "Fluent",
+        "native": "Native",
+        "novice": "Beginner",
+        "intermediate": "Intermediate",
+        "advanced": "Advanced",
+        "expert": "Expert"
+      },
+      "languages": "Languages",
+      "military": "Military service",
+      "militaryValue": {
+        "completed": "Completed",
+        "exempted": "Exempted",
+        "postponed": "Postponed",
+        "serving": "Serving now",
+        "not-applicable": "Does not apply"
+      },
+      "noHistory": "No education or past jobs recorded yet.",
+      "addHistoryButton": "Education or job",
+      "addLanguageButton": "Language"
+    },
+    "personTabs": {
+      "label": "Employee",
+      "personal": "Personal",
+      "job": "Job",
+      "attendance": "Attendance",
+      "leave": "Leave",
+      "pay": "Pay",
+      "documents": "Documents",
+      "more": "More"
+    },
+    "personJob": {
+      "description": "Job description",
+      "fromPosition": "From the position {position}, the same for everyone in it.",
+      "noDescription": "This position has no job description yet.",
+      "addDescription": "Add it in Company structure, Positions",
+      "startedOn": "Job from {date}",
+      "open": "Open job description",
+      "close": "Close"
     }
   },
   "identity": {

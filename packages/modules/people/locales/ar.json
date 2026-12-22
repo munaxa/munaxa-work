@@ -12,6 +12,7 @@
       "country_code_malformed": "\"{country}\" ليس رمز دولة من حرفين.",
       "language_tag_malformed": "هذا ليس رمز لغة.",
 
+      "children_too_many": "يمكن إدخال 20 طفلاً كحد أقصى. تحقق من القائمة الملصقة.",
       "date_of_birth_in_the_future": "تاريخ الميلاد لا يمكن أن يكون في المستقبل.",
       "date_of_birth_implausible": "تاريخ الميلاد هذا قديم أكثر من المعقول. تحقق من وجود خطأ في الإدخال.",
       "person_already_in_status": "هذا الشخص بالفعل {status}.",

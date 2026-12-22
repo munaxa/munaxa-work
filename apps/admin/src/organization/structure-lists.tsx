@@ -6,6 +6,7 @@ import type { Translate } from '../shell/locale';
 import { personName } from './chart';
 import { textIn, type Language } from './locale';
 import type { CompanyStructure } from './structure-data';
+import { PositionChange } from './position-change';
 import { EntityDelete, LevelDelete, PositionDelete, UnitDelete } from './structure-delete';
 import type { SessionProfile } from '../shell/session-profile';
 
@@ -59,8 +60,8 @@ const Table = ({
     <table className="w-full text-sm">
       <thead className="border-b border-border">
         <tr>
-          {heads.map((head) => (
-            <Th key={head}>{head}</Th>
+          {heads.map((head, index) => (
+            <Th key={`${String(index)}-${head}`}>{head}</Th>
           ))}
         </tr>
       </thead>
@@ -126,6 +127,7 @@ export const PositionsList = ({ t, language, structure, ...rest }: ListProps): R
         t('admin.org.list.heldBy'),
         t('admin.org.list.status'),
         '',
+        '',
       ]}
     >
       {structure.positions.map((position) => {
@@ -161,6 +163,7 @@ export const PositionsList = ({ t, language, structure, ...rest }: ListProps): R
                 <Pill tone="neutral">{t('admin.org.list.notUsed')}</Pill>
               )}
             </Td>
+            <PositionChange t={t} language={language} position={position} {...rest} />
             <PositionDelete t={t} structure={structure} position={position} {...rest} />
           </tr>
         );

@@ -6,7 +6,7 @@ import { InlineAction } from '../shell/form-kit';
 import { formatDate } from '../shell/format';
 import type { Language, Translate } from '../shell/locale';
 import { StatusPill, type PillTone } from '../shell/page-parts';
-import { BUTTON_OUTLINE, BUTTON_PRIMARY } from '../shell/page-tabs';
+import { BUTTON_OUTLINE } from '../shell/page-tabs';
 import { PersonAvatar } from '../shell/person-avatar';
 import { holds, type SessionProfile } from '../shell/session-profile';
 import { UiIcon } from '../shell/ui-icons';
@@ -19,8 +19,8 @@ import { uploadPersonPhoto } from './person-actions';
 /**
  * The person's profile card (owner pick 16 Dec 2026, design B "Side profile card", without the
  * section bar): the picture large, with a camera button to change it, the name, the job and its
- * department, the state, the numbers HR quotes, and the way to their job and to their access.
- * Everything here was already on the page; it is gathered in one place beside the sections.
+ * department, the state, the numbers HR quotes, and the way to their access. Since 22 Dec 2026
+ * (one employee page) it has no person number and no "Open their job": the job is a tab here.
  */
 
 const TONE: Readonly<Record<string, PillTone>> = {
@@ -29,6 +29,15 @@ const TONE: Readonly<Record<string, PillTone>> = {
   archived: 'muted',
   merged: 'muted',
 };
+
+/** The work e-mail in force, else none. */
+const workEmailOf = (contacts: readonly PersonContactView[] | undefined): string | undefined =>
+  (contacts ?? []).find(
+    (contact) =>
+      contact.effectiveTo === undefined &&
+      contact.channel === 'email' &&
+      contact.purpose === 'work',
+  )?.value;
 
 /** The main phone: the main mobile or phone, else the first one. */
 const mainPhoneOf = (contacts: readonly PersonContactView[] | undefined): string | undefined => {
@@ -141,23 +150,21 @@ const Picture = ({
 const Facts = ({ t, language, profile, job }: CardProps): ReactNode => (
   <dl className="mt-3 w-full text-start">
     <Fact label={t('admin.person.card.employeeNumber')} value={job?.employmentNumber} />
-    <Fact label={t('admin.person.card.personNumber')} value={profile.person.personNumber} />
     <Fact
       label={t('admin.person.card.started')}
       value={job === undefined ? undefined : formatDate(job.startDate, language)}
       ltr={false}
     />
     <Fact label={t('admin.person.card.mainPhone')} value={mainPhoneOf(profile.contacts)} />
+    <Fact label={t('admin.person.card.workEmail')} value={workEmailOf(profile.contacts)} />
   </dl>
 );
 
-/** Activate (a new person), their job, and Roles and access. */
+/** Activate (a new person) and Roles and access. Their job is on this same page (22 Dec 2026). */
 const Ways = ({
   t,
-  language,
   profile,
   back,
-  job,
   rolesHref,
   canManage,
 }: CardProps & { readonly canManage: boolean }): ReactNode => {
@@ -176,14 +183,6 @@ const Ways = ({
           label={t('admin.people.activate')}
         />
       ) : null}
-      {job === undefined ? null : (
-        <a
-          href={`/employment/${encodeURIComponent(job.employmentId)}?lang=${language}`}
-          className={`${BUTTON_PRIMARY} justify-center`}
-        >
-          {t('admin.person.openJob')}
-        </a>
-      )}
       {rolesHref === undefined ? null : (
         <a href={rolesHref} className={`${BUTTON_OUTLINE} justify-center`}>
           {t('admin.person.manage.roles')}

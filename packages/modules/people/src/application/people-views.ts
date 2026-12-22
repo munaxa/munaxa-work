@@ -26,6 +26,7 @@ import type {
   PersonTagView,
   PersonView,
 } from '../contracts/views.js';
+import type { PersonFamily } from '../domain/person-family.js';
 
 /**
  * Turning stored state into the published contracts — including the redaction.
@@ -104,11 +105,17 @@ const sensitiveFields = (
   readonly placeOfBirth?: string;
   readonly genderCode?: string;
   readonly maritalStatusCode?: string;
-} => ({
+} & PersonFamily => ({
   ...(state.dateOfBirth === undefined ? {} : { dateOfBirth: state.dateOfBirth }),
   ...(state.placeOfBirth === undefined ? {} : { placeOfBirth: state.placeOfBirth }),
   ...(state.genderCode === undefined ? {} : { genderCode: state.genderCode }),
   ...(state.maritalStatusCode === undefined ? {} : { maritalStatusCode: state.maritalStatusCode }),
+  ...(state.motherName === undefined ? {} : { motherName: state.motherName }),
+  ...(state.spouseName === undefined ? {} : { spouseName: state.spouseName }),
+  ...(state.children === undefined ? {} : { children: state.children }),
+  ...(state.militaryServiceCode === undefined
+    ? {}
+    : { militaryServiceCode: state.militaryServiceCode }),
 });
 
 export const nameView = (state: PersonNameState): PersonNameView => ({

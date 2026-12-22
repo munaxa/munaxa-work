@@ -1,5 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
+  ArrayMaxSize,
+  IsArray,
   IsBoolean,
   IsIn,
   IsInt,
@@ -43,6 +45,8 @@ import { PERSON_STATUSES, type PersonStatus } from '../domain/people-vocabulary.
 const CODE_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 /** A civil date. A date of birth is the same date in every time zone. */
 const CIVIL_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+/** A code, or empty to clear it. */
+const OPTIONAL_CODE_PATTERN = /^(?:[A-Za-z0-9][A-Za-z0-9._-]{0,63})?$/;
 
 export class BilingualTextBody {
   @ApiProperty({ example: 'Sara Al-Amri' })
@@ -114,6 +118,19 @@ export class CreatePersonBody {
   public readonly metadata?: Record<string, string>;
 }
 
+/** One child of the person, for the family facts. */
+export class PersonChildBody {
+  @ApiProperty()
+  @IsString()
+  @Length(1, 255)
+  public readonly name!: string;
+
+  @ApiPropertyOptional({ example: '2015-06-01' })
+  @IsOptional()
+  @Matches(CIVIL_DATE_PATTERN)
+  public readonly dateOfBirth?: string;
+}
+
 export class AmendPersonBody {
   @ApiPropertyOptional({ example: '1990-03-14' })
   @IsOptional()
@@ -135,6 +152,33 @@ export class AmendPersonBody {
   @IsOptional()
   @Matches(CODE_PATTERN)
   public readonly maritalStatusCode?: string;
+
+  @ApiPropertyOptional({ description: 'Empty clears it.' })
+  @IsOptional()
+  @IsString()
+  @Length(0, 255)
+  public readonly motherName?: string;
+
+  @ApiPropertyOptional({ description: 'Empty clears it.' })
+  @IsOptional()
+  @IsString()
+  @Length(0, 255)
+  public readonly spouseName?: string;
+
+  @ApiPropertyOptional({ type: [PersonChildBody], description: 'The whole list; empty clears it.' })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(20)
+  @ValidateNested({ each: true })
+  @Type(() => PersonChildBody)
+  public readonly children?: PersonChildBody[];
+
+  @ApiPropertyOptional({
+    description: 'completed, exempt, postponed or not-required; empty clears it.',
+  })
+  @IsOptional()
+  @Matches(OPTIONAL_CODE_PATTERN)
+  public readonly militaryServiceCode?: string;
 
   @ApiProperty({ example: 1 })
   @IsInt()

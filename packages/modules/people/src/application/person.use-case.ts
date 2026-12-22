@@ -1,4 +1,5 @@
 import { success, type Command, type CommandHandler, type Transaction } from '@work/kernel';
+import type { PersonFamily } from '../domain/person-family.js';
 
 import { DuplicateCandidate } from '../domain/duplicate-candidate.js';
 import { Person } from '../domain/person.js';
@@ -199,7 +200,7 @@ export const queueCandidates = async (
   return queued;
 };
 
-export interface AmendPersonCommand extends Command {
+export interface AmendPersonCommand extends Command, PersonFamily {
   readonly commandName: 'people.amend-person';
   readonly personId: string;
   readonly dateOfBirth?: string;
@@ -208,6 +209,16 @@ export interface AmendPersonCommand extends Command {
   readonly maritalStatusCode?: string;
   readonly expectedVersion: number;
 }
+
+/** The family facts a command carries (22 Dec 2026), only those it names. */
+const familyDetails = (command: PersonFamily): PersonFamily => ({
+  ...(command.motherName === undefined ? {} : { motherName: command.motherName }),
+  ...(command.spouseName === undefined ? {} : { spouseName: command.spouseName }),
+  ...(command.children === undefined ? {} : { children: command.children }),
+  ...(command.militaryServiceCode === undefined
+    ? {}
+    : { militaryServiceCode: command.militaryServiceCode }),
+});
 
 export interface PersonAffected {
   readonly personId: string;
@@ -227,7 +238,7 @@ export const amendPersonHandler = (
 
       const person = personFrom(loaded.value);
       const amended = person.amendDetails(
-        optionalDetails(command),
+        { ...optionalDetails(command), ...familyDetails(command) },
         originOfCurrentRequest(),
         dependencies.clock.now(),
       );

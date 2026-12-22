@@ -118,9 +118,7 @@ const EmployeeCell = ({
         <a href={href} className="truncate font-semibold hover:underline hover:underline-offset-4">
           {name}
         </a>
-        <bdi className="truncate text-xs text-muted-foreground">
-          {job?.employmentNumber ?? person.personNumber}
-        </bdi>
+        <bdi className="truncate text-xs text-muted-foreground">{job?.employmentNumber ?? ''}</bdi>
       </div>
     </div>
   );

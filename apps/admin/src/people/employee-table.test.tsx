@@ -71,10 +71,10 @@ describe('the Employees list', () => {
     expect(without).toContain('YH');
   });
 
-  it('opens the person for somebody with no job yet, under their person number', () => {
+  it('opens the person for somebody with no job yet, with no person number (22 Dec 2026)', () => {
     const markup = table([{ person: person(), job: undefined }]);
 
-    expect(markup).toContain('P-0001</bdi>');
+    expect(markup).not.toContain('P-0001');
     expect(markup).not.toContain('EMP-');
     expect(markup).toContain(`/people/${PERSON}?lang=en`);
   });

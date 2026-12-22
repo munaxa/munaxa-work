@@ -53,6 +53,29 @@ export interface PositionState {
   readonly version: number;
 }
 
+/** A job description is pasted text, so it gets room; past this it is a pasted mistake. */
+export const DESCRIPTION_LIMIT = 8000;
+
+/**
+ * A job description (owner, 22 Dec 2026: "when I add a position I should be able to paste the job
+ * description"). Unlike a name, one language is enough: a company that writes its descriptions in
+ * one language shows that text in both, rather than being refused.
+ */
+const trimmedIn = (value: Readonly<Record<string, string>>, language: string): string =>
+  value[language]?.trim() ?? '';
+
+const descriptionFrom = (
+  value: Readonly<Record<string, string>> | undefined,
+): OrganizationResult<BilingualName | undefined> => {
+  if (value === undefined) return accept(undefined);
+  const [en, ar] = [trimmedIn(value, 'en'), trimmedIn(value, 'ar')];
+  if (en === '' && ar === '') return refuse('description_empty');
+  if (Math.max(en.length, ar.length) > DESCRIPTION_LIMIT) {
+    return refuse('description_too_long', { limit: String(DESCRIPTION_LIMIT) });
+  }
+  return accept({ en: en || ar, ar: ar || en });
+};
+
 export interface DefinePosition {
   readonly tenantId: string;
   readonly code: string;
@@ -84,7 +107,7 @@ export class Position extends OrganizationAggregate {
 
     if (!title.ok) return title;
 
-    const description = optionalNameFrom(request.description);
+    const description = descriptionFrom(request.description);
 
     if (!description.ok) return description;
 
@@ -157,7 +180,7 @@ export class Position extends OrganizationAggregate {
       return refuse('position_criticality_unknown', { criticality: changes.criticality });
     }
     return flatMap(optionalNameFrom(changes.title), (title) =>
-      map(optionalNameFrom(changes.description), (description) => {
+      map(descriptionFrom(changes.description), (description) => {
         this.state = {
           ...this.state,
           ...(title === undefined ? {} : { title }),

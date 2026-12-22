@@ -46,12 +46,15 @@ const render = (jobs: readonly ManagedJob[] | undefined, grants: readonly string
         personId={PERSON}
         jobs={jobs}
         reader={{ tenantId: 't', membershipId: 'm', grants }}
+        labelOf={(employmentId) =>
+          employmentId === OLD ? 'Clerk · Finance' : 'Accountant · Finance'
+        }
       />,
     ),
   );
 
 describe('Manage this person', () => {
-  it('lists each job, newest first, with how it signs in and a link to roles', async () => {
+  it('lists each job by position and department, newest first, with how it signs in', async () => {
     vi.stubGlobal('fetch', (input: string) => {
       const [path] = input.slice(BASE.length).split('?');
       if (path === '/employments')
@@ -90,9 +93,13 @@ describe('Manage this person', () => {
     expect(markup).toContain(en('admin.person.manage.title'));
     expect(markup).toContain('reem@nour.example');
     expect(markup).toContain(`/access/${MEMBER}?lang=en`);
-    expect(markup).toContain(`/employment/${OLD}?lang=en`);
+    // A job is named by its position and department, never by its number (owner 22 Dec 2026).
+    expect(markup).toContain('Clerk · Finance');
+    expect(markup).not.toContain('EMP-1');
     expect(markup).toContain(en('admin.person.manage.noLogin'));
-    expect(markup).toContain(en('admin.person.manage.anotherJob'));
+    // Nobody holds two jobs: no new job is offered while one is running.
+    expect(markup).not.toContain(en('admin.person.manage.anotherJob'));
+    expect(markup).not.toContain('/employment/new');
   });
 
   it('offers to hire again someone whose jobs all ended, only to somebody who gives jobs', () => {

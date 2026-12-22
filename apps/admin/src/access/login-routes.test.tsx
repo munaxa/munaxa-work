@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import memberRolesPage from '../app/access/[membershipId]/page';
 import accessPage from '../app/access/page';
-import employeeRecordPage from '../app/employment/[employmentId]/page';
+import personPage from '../app/people/[personId]/page';
 import { translator } from '../shell/locale';
 
 /**
@@ -46,6 +46,34 @@ const EMPLOYMENT_VIEW = {
   version: 1,
 };
 
+const PROFILE = {
+  person: {
+    personId: EMPLOYMENT_VIEW.personId,
+    personNumber: 'P-1',
+    legalName: EMPLOYMENT_VIEW.personName,
+    status: 'active',
+    asOf: EMPLOYMENT_VIEW.asOf,
+    metadata: {},
+    version: 1,
+    sensitiveWithheld: false,
+  },
+  names: [],
+  withheld: [],
+};
+
+/** Answers that never change: the person, their jobs (one employee page, 22 Dec 2026), roles. */
+const FIXED_ANSWERS: Readonly<Record<string, unknown>> = {
+  [`/people/${EMPLOYMENT_VIEW.personId}/profile`]: PROFILE,
+  '/employments': { items: [EMPLOYMENT_VIEW] },
+  [`/employments/${EMPLOYMENT}`]: {
+    asOf: EMPLOYMENT_VIEW.asOf,
+    employment: EMPLOYMENT_VIEW,
+    assignments: [],
+  },
+  '/identity/work-roles': { roles: [] },
+  [`/identity/members/${MEMBER}/work-roles`]: { membershipId: MEMBER, roles: [] },
+};
+
 const serve = (
   grants: readonly string[],
   login: unknown = undefined,
@@ -60,13 +88,8 @@ const serve = (
     if (path === '/identity/member-sign-ins') return Promise.resolve(json({ members: [signIn] }));
     if (path === '/identity/members')
       return Promise.resolve(json({ items: [{ id: MEMBER, status: 'active' }], total: 1 }));
-    if (path === '/identity/work-roles') return Promise.resolve(json({ roles: [] }));
-    if (path === `/identity/members/${MEMBER}/work-roles`)
-      return Promise.resolve(json({ membershipId: MEMBER, roles: [] }));
-    if (path === `/employments/${EMPLOYMENT}`)
-      return Promise.resolve(
-        json({ asOf: EMPLOYMENT_VIEW.asOf, employment: EMPLOYMENT_VIEW, assignments: [] }),
-      );
+    const fixed = FIXED_ANSWERS[path];
+    if (fixed !== undefined) return Promise.resolve(json(fixed));
     return Promise.resolve(new Response('', { status: 404 }));
   });
 };
@@ -82,11 +105,12 @@ const memberPage = (): Promise<string> =>
     }),
   );
 
+/** The job's login is on the More tab of the person's one page (owner 22 Dec 2026). */
 const recordPage = (): Promise<string> =>
   html(
-    employeeRecordPage({
-      params: Promise.resolve({ employmentId: EMPLOYMENT }),
-      searchParams: Promise.resolve({}),
+    personPage({
+      params: Promise.resolve({ personId: EMPLOYMENT_VIEW.personId }),
+      searchParams: Promise.resolve({ tab: 'more' }),
     }),
   );
 
