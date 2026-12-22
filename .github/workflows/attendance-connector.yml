@@ -74,6 +74,8 @@ jobs:
           CONNECTOR_VERSION: 1.0.${{ github.run_number }}
       - name: One .exe with Node inside
         run: npm run exe
+        env:
+          CONNECTOR_VERSION: 1.0.${{ github.run_number }}
       - name: The .exe starts and serves its settings page on this computer only
         run: |
           & .\dist\MunaxaAttendanceConnector.exe version

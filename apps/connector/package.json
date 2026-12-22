@@ -27,6 +27,7 @@
     "@types/pg": "^8.23.1",
     "esbuild": "^0.28.2",
     "postject": "^1.0.0-alpha.6",
+    "resedit": "3.1.0",
     "typescript": "^5.7.3",
     "vitest": "^3.2.4"
   }
