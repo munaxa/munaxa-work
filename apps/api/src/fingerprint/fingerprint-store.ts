@@ -29,6 +29,7 @@ export interface UnmatchedRow {
   readonly first_seen_at: Date;
   readonly last_seen_at: Date;
   readonly punches: number;
+  readonly ignored_at: Date | null;
 }
 
 const KEY_COLUMNS = `id, name, work_site_id, secret_digest, key_hint, revoked_at, revoked_by,
@@ -207,17 +208,63 @@ export const clearUnmatched = async (
   );
 };
 
+/**
+ * HR's list: the numbers to fix (seen in the last 30 days) and the numbers HR chose to ignore
+ * (kept however old, so an ignore can always be undone).
+ */
 export const listUnmatched = (transaction: Transaction): Promise<readonly UnmatchedRow[]> =>
   transaction.execute<UnmatchedRow>(
     `select u.id, u.connector_key_id, u.device_number, u.name_on_device, u.first_seen_at,
-            u.last_seen_at, u.punches
+            u.last_seen_at, u.punches, u.ignored_at
        from attendance_device_unmatched u
       where u.tenant_id = $1 and u.deleted_at is null
-        and u.last_seen_at > now() - interval '30 days'
-      order by u.punches desc, u.last_seen_at desc
-      limit 500`,
+        and (u.ignored_at is not null or u.last_seen_at > now() - interval '30 days')
+      order by u.ignored_at is not null, u.punches desc, u.last_seen_at desc
+      limit 1000`,
     [transaction.tenantId],
   );
+
+/** Of these numbers, the ones HR ignored for this key. */
+export const ignoredNumbers = async (
+  transaction: Transaction,
+  keyId: string,
+  deviceNumbers: readonly string[],
+): Promise<ReadonlySet<string>> => {
+  if (deviceNumbers.length === 0) return new Set();
+  const rows = await transaction.execute<{ device_number: string }>(
+    `select device_number from attendance_device_unmatched
+      where tenant_id = $1 and connector_key_id = $2 and device_number = any($3::text[])
+        and ignored_at is not null and deleted_at is null`,
+    [transaction.tenantId, keyId, [...new Set(deviceNumbers)]],
+  );
+  return new Set(rows.map((row) => row.device_number));
+};
+
+/**
+ * Ignores a listed number, or stops ignoring it. Answers whether the number was on the list.
+ * Stopping also restarts its 30 days on the list, so it shows again as a number to fix.
+ */
+export const setIgnored = async (
+  transaction: Transaction,
+  id: string,
+  ignore: boolean,
+  actor: string,
+  now: Date,
+): Promise<boolean> => {
+  const rows = await transaction.execute<{ id: string }>(
+    `update attendance_device_unmatched
+        set ignored_at = case when $3::boolean then coalesce(ignored_at, $4::timestamptz) end,
+            ignored_by = case when $3::boolean then coalesce(ignored_by, $5::varchar) end,
+            last_seen_at = case when $3::boolean then last_seen_at
+                                else greatest(last_seen_at, $4::timestamptz) end,
+            punches = case when $3::boolean then 0 else punches end,
+            updated_at = $4::timestamptz, updated_by = $5::varchar, version = version + 1
+      where tenant_id = $1 and id = $2 and deleted_at is null
+      returning id`,
+    [transaction.tenantId, id, ignore, now, actor],
+  );
+  return rows.length > 0;
+};
 
 // --- Punches already in Attendance ------------------------------------------------------------
 

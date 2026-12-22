@@ -836,6 +836,32 @@
         "tags": ["attendance"]
       }
     },
+    "/api/v1/attendance/fingerprint/unmatched/{id}/ignore": {
+      "put": {
+        "operationId": "FingerprintAdminController_ignore_v1",
+        "parameters": [
+          { "name": "id", "required": true, "in": "path", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "`{ id, ignored: true }`" },
+          "403": { "description": "Requires `attendance.policy.manage`." }
+        },
+        "summary": "Ignore a device number that is not an employee; its punches are dropped",
+        "tags": ["attendance"]
+      },
+      "delete": {
+        "operationId": "FingerprintAdminController_stopIgnoring_v1",
+        "parameters": [
+          { "name": "id", "required": true, "in": "path", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "`{ id, ignored: false }`" },
+          "403": { "description": "Requires `attendance.policy.manage`." }
+        },
+        "summary": "Stop ignoring a device number",
+        "tags": ["attendance"]
+      }
+    },
     "/api/v1/attendance/imports": {
       "get": {
         "operationId": "AttendanceTransferController_imports_v1",
@@ -2818,7 +2844,7 @@
         },
         "responses": {
           "200": {
-            "description": "`{ results: [{ ref, result, reason? }] }`; result is recorded, already, merged, unmatched or refused."
+            "description": "`{ results: [{ ref, result, reason? }] }`; result is recorded, already, merged, unmatched, ignored or refused."
           },
           "401": { "description": "No usable connection key." }
         },

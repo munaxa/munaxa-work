@@ -122,7 +122,7 @@ ${field(
 export const employeesPage = (ctx: PageContext, show: string): string => {
   const { t } = ctx;
   const users = ctx.store.users();
-  const bad = users.filter((u) => !u.matched);
+  const bad = users.filter((u) => !u.matched && u.ignored !== true);
   const shown = show === 'ok' ? users.filter((u) => u.matched) : show === 'all' ? users : bad;
   const checked = Number(ctx.store.get('usersCheckedMs') ?? '0');
   const tab = (key: string, label: string, n: number): string =>
@@ -133,7 +133,11 @@ export const employeesPage = (ctx: PageContext, show: string): string => {
     u.matched
       ? `<bdi>${esc(u.employeeName ?? '')}</bdi>${u.employeeNumber === undefined ? '' : `, ${ltr(u.employeeNumber)}`}`
       : '',
-    u.matched ? tag('ok', t('matched')) : tag('bad', t('noEmployee')),
+    u.matched
+      ? tag('ok', t('matched'))
+      : u.ignored === true
+        ? tag('set', t('ignoredInMunaxa'))
+        : tag('bad', t('noEmployee')),
   ]);
   return shell(
     ctx,
@@ -141,9 +145,9 @@ export const employeesPage = (ctx: PageContext, show: string): string => {
     t('menuEmployees'),
     `${header(t('menuEmployees'), t('employeesLead'), form('/employees/check', ctx.csrf, button(t('checkAgain'), 'p')))}
 <div class="box info"><span>${esc(t('employeesRule'))}</span></div>
-<div class="grid g3"><div class="card stat"><p class="k">${esc(t('deviceUsers'))}</p><p class="v">${String(users.length)}</p></div><div class="card stat"><p class="k">${esc(t('matched'))}</p><p class="v">${String(users.length - bad.length)}</p></div><div class="card stat"><p class="k">${esc(t('notMatched'))}</p><p class="v">${String(bad.length)}</p></div></div>
+<div class="grid g3"><div class="card stat"><p class="k">${esc(t('deviceUsers'))}</p><p class="v">${String(users.length)}</p></div><div class="card stat"><p class="k">${esc(t('matched'))}</p><p class="v">${String(users.filter((u) => u.matched).length)}</p></div><div class="card stat"><p class="k">${esc(t('notMatched'))}</p><p class="v">${String(bad.length)}</p></div></div>
 <p class="hint" style="margin-bottom:10px">${esc(checked > 0 ? t('checkedAt', { time: timeOf(ctx, checked) }) : t('notChecked'))}</p>
-<nav class="tabs">${tab('bad', t('notMatched'), bad.length)}${tab('ok', t('matched'), users.length - bad.length)}${tab('all', t('all'), users.length)}</nav>
+<nav class="tabs">${tab('bad', t('notMatched'), bad.length)}${tab('ok', t('matched'), users.filter((u) => u.matched).length)}${tab('all', t('all'), users.length)}</nav>
 ${table([t('colNumber'), t('colName'), t('employeeInMunaxa'), t('statusCol')], rows, t('nothingHere'))}
 <div class="card" style="margin-top:16px"><h3>${esc(t('howToFix'))}</h3><p class="hint">${esc(t('howToFixHint'))}</p></div>`,
   );

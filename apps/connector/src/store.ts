@@ -42,6 +42,8 @@ export interface DeviceUser {
   readonly number: string;
   readonly name?: string;
   readonly matched: boolean;
+  /** HR marked the number as not an employee in Munaxa Work (kept as matched = 2). */
+  readonly ignored?: boolean;
   readonly employeeNumber?: string;
   readonly employeeName?: string;
 }
@@ -225,7 +227,7 @@ export class Store {
         insert.run(
           u.number,
           u.name ?? null,
-          u.matched ? 1 : 0,
+          u.matched ? 1 : u.ignored === true ? 2 : 0,
           u.employeeNumber ?? null,
           u.employeeName ?? null,
         );
@@ -246,6 +248,7 @@ export class Store {
       number: String(row['number']),
       ...(optional(row['name']) === undefined ? {} : { name: String(row['name']) }),
       matched: Number(row['matched']) === 1,
+      ...(Number(row['matched']) === 2 ? { ignored: true } : {}),
       ...(optional(row['employee_number']) === undefined
         ? {}
         : { employeeNumber: String(row['employee_number']) }),

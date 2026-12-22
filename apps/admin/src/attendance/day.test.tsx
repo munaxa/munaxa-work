@@ -103,6 +103,19 @@ describe('one attendance day', () => {
     expect(markup).toContain('47 s');
   });
 
+  /** A fingerprint punch names its site instead of "Captured offline" (owner, 22 Dec 2026). */
+  it('names the site of a fingerprint punch instead of saying captured offline', () => {
+    const fingerprint = {
+      ...(events[0] as (typeof events)[number]),
+      capturedOffline: true,
+      siteName: 'Amman head office',
+    };
+    const markup = html(<EventsSection t={en} language="en" events={[fingerprint]} />);
+
+    expect(markup).toContain('Amman head office');
+    expect(markup).not.toContain(en('attendance.label.capturedOffline'));
+  });
+
   /**
    * Expected and worked are two published figures side by side, never a comparison.
    *

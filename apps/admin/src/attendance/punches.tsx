@@ -157,7 +157,12 @@ const EventRow = ({
     </Cell>
     <Cell>
       <Reference value={reference(event.deviceReference)} />
-      {event.capturedOffline ? (
+      {/* A fingerprint punch names its site, not "Captured offline" (owner, 22 Dec 2026). */}
+      {event.siteName !== undefined ? (
+        <span className="ms-1 text-xs text-muted-foreground">
+          <bdi>{event.siteName}</bdi>
+        </span>
+      ) : event.capturedOffline ? (
         <span className="ms-1 text-xs text-muted-foreground">
           {t('attendance.label.capturedOffline')}
         </span>
