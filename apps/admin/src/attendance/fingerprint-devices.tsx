@@ -78,6 +78,40 @@ const RowButton = ({
   </form>
 );
 
+const UnmatchedLine = ({
+  t,
+  language,
+  back,
+  row,
+  site,
+}: FingerprintProps & {
+  readonly row: UnmatchedRow;
+  readonly site: string | undefined;
+}): ReactNode => (
+  <tr className="border-b border-border last:border-0">
+    <td className="px-3 py-3 font-mono" dir="ltr">
+      {row.number}
+    </td>
+    <td className="px-3 py-3">{row.nameOnDevice ?? DASH}</td>
+    <td className="px-3 py-3">{site ?? DASH}</td>
+    <td className="px-3 py-3 tabular-nums">
+      <Pill tone={row.punches > 0 ? 'amber' : 'muted'}>
+        <bdi>{row.punches}</bdi>
+      </Pill>
+    </td>
+    <td className="px-3 py-3 whitespace-nowrap">{instant(row.lastSeenAt, language)}</td>
+    <td className="px-3 py-3">
+      <RowButton
+        action={ignoreDeviceNumber}
+        back={back}
+        id={row.id}
+        label={t('admin.fingerprint.ignore')}
+        title={t('admin.fingerprint.ignoreTitle')}
+      />
+    </td>
+  </tr>
+);
+
 const UnmatchedTable = ({
   t,
   language,
@@ -112,28 +146,14 @@ const UnmatchedTable = ({
           />
           <tbody>
             {rows.map((row) => (
-              <tr key={row.id} className="border-b border-border last:border-0">
-                <td className="px-3 py-3 font-mono" dir="ltr">
-                  {row.number}
-                </td>
-                <td className="px-3 py-3">{row.nameOnDevice ?? DASH}</td>
-                <td className="px-3 py-3">{sites.get(row.keyId) ?? DASH}</td>
-                <td className="px-3 py-3 tabular-nums">
-                  <Pill tone={row.punches > 0 ? 'amber' : 'muted'}>
-                    <bdi>{row.punches}</bdi>
-                  </Pill>
-                </td>
-                <td className="px-3 py-3 whitespace-nowrap">{instant(row.lastSeenAt, language)}</td>
-                <td className="px-3 py-3">
-                  <RowButton
-                    action={ignoreDeviceNumber}
-                    back={back}
-                    id={row.id}
-                    label={t('admin.fingerprint.ignore')}
-                    title={t('admin.fingerprint.ignoreTitle')}
-                  />
-                </td>
-              </tr>
+              <UnmatchedLine
+                key={row.id}
+                t={t}
+                language={language}
+                back={back}
+                row={row}
+                site={sites.get(row.keyId)}
+              />
             ))}
           </tbody>
         </table>
