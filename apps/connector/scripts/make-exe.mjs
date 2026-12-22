@@ -28,7 +28,6 @@ execFileSync(process.execPath, ['--experimental-sea-config', 'dist/sea-config.js
   stdio: 'inherit',
 });
 copyFileSync(process.execPath, exe);
-if (process.platform === 'win32') brand(exe);
 execFileSync(
   process.execPath,
   [
@@ -42,11 +41,13 @@ execFileSync(
   ],
   { stdio: 'inherit' },
 );
+// After the code is in: postject cannot read a file that resedit has rewritten.
+if (process.platform === 'win32') brand(exe);
 process.stdout.write(`${exe} written\n`);
 
 /**
  * The Munaxa Work icon and name on the program, in place of Node's (owner, 22 Dec 2026), so
- * Explorer, Task Manager and the file's Properties say Munaxa. Done before the code goes in.
+ * Explorer, Task Manager and the file's Properties say Munaxa. Done after the code is in; resedit keeps every resource, the code's own included.
  * Node's own signature is dropped here; the file was never going to be signed (see above).
  */
 function brand(file) {
