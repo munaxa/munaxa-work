@@ -1,7 +1,7 @@
 # Architecture Decision Records
 
 ADR-0001 to ADR-0020 are the founding decisions, recorded in
-[`work prompts/26_ARCHITECTURE_DECISION_RECORDS.md`](../../work%20prompts/26_ARCHITECTURE_DECISION_RECORDS.md).
+[`0001-0020-founding-decisions.md`](0001-0020-founding-decisions.md).
 Every decision made from implementation onward is recorded here as its own file, numbered
 from ADR-0021.
 

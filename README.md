@@ -4,10 +4,7 @@
 apps, database, migrations, infrastructure and CI, and depends on no other product.
 
 > **Where this is.** Eighteen business modules, 187 tables, 34 migrations and 513 routes are
-> built and tested; the ledger is [`docs/PHASES.md`](docs/PHASES.md). The product surface over
-> them is thinner than the domain beneath it, and
-> [`docs/verification/product-readiness-audit.md`](docs/verification/product-readiness-audit.md)
-> says exactly how thin, area by area. Authentication and authorization are Platform's and are
+> built and tested. Authentication and authorization are Platform's and are
 > not implemented here, so a deployment without Platform's adapters answers `401` to every
 > business route — by design (ADR-0001, ADR-0032).
 
@@ -69,7 +66,7 @@ phase:
 - [`docs/MASTER_INSTRUCTIONS.md`](docs/MASTER_INSTRUCTIONS.md) — the architectural law:
   Platform ownership, layer direction, module independence, multi-tenancy, deployment
   agnosticism, externalized configuration. Supporting registries:
-  [domain ownership](docs/DOMAIN_OWNERSHIP.md) and the [implementation ledger](docs/PHASES.md).
+  [domain ownership](docs/DOMAIN_OWNERSHIP.md).
 - [`docs/ENGINEERING_STANDARDS.md`](docs/ENGINEERING_STANDARDS.md) — the code-level law:
   complexity limits, file budgets, naming, and the ban on `any` / `@ts-ignore` /
   `eslint-disable`.
