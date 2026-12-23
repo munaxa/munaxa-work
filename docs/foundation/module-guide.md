@@ -84,7 +84,7 @@ reconciles them afterwards.
 
 ## What a module must ship
 
-Everything in [`00A_PHASE_SPECIFICATION_TEMPLATE.md`](../../work%20prompts/00A_PHASE_SPECIFICATION_TEMPLATE.md):
+Everything in [`module-specification-template.md`](module-specification-template.md):
 aggregates with stated invariants, a state machine, versioned events, application services,
 contracts, the API surface, permissions, tables with indexes, projections, configuration, and
 the full test matrix including tenant isolation per entity.

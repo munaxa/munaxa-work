@@ -178,5 +178,4 @@ Phases are implemented strictly in order. No phase begins before the previous on
 its acceptance criteria. Skipping a phase is prohibited. Changing completed architecture
 requires an ADR and explicit approval.
 
-The ledger of phase status is [`PHASES.md`](PHASES.md), and the workflow each phase follows is
-[`work prompts/27_DEVELOPMENT_PROTOCOL.md`](../work%20prompts/27_DEVELOPMENT_PROTOCOL.md).
+The workflow each change follows is [`DEVELOPMENT_PROTOCOL.md`](DEVELOPMENT_PROTOCOL.md).

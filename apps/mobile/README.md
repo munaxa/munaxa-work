@@ -1,8 +1,6 @@
 # Munaxa Work — mobile
 
 The Munaxa Work app for employees and managers, for Android and iPhone from one Flutter codebase.
-Specified in
-[`20A_PHASE_19.1_MOBILE_APPLICATIONS.md`](../../work%20prompts/20A_PHASE_19.1_MOBILE_APPLICATIONS.md).
 
 ```bash
 flutter pub get

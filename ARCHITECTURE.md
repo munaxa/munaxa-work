@@ -142,14 +142,10 @@ munaxa-work/
 
 **Eighteen business modules, 187 tables, 34 migrations, 513 HTTP routes and 285 declared
 permissions are built and tested.** The API, the Admin portal, the two self-service portal shells
-and the Flutter host all exist; [`docs/PHASES.md`](docs/PHASES.md) is the ledger of what each phase
-delivered and [`docs/verification/`](docs/verification/) holds every phase's report.
+and the Flutter host all exist.
 
 Two things this repository deliberately does **not** contain, and both are why a deployment answers
 `401` until Platform supplies them: an implementation of `PlatformAuthenticationPort` beyond
 `UnauthenticatedPort`, and a `PermissionChecker` that grants anything (ADR-0001, ADR-0032). A
 `StoragePort` adapter and a `JobPort` adapter do not exist either — the first is unowned and the
 second was assigned to Platform by D-16E-03.
-
-Where the product stands *as a product*, area by area, with what is usable and what is not, is
-[`docs/verification/product-readiness-audit.md`](docs/verification/product-readiness-audit.md).
