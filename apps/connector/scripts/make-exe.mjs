@@ -21,7 +21,9 @@ writeFileSync(
     output: blob,
     disableExperimentalSEAWarning: true,
     useSnapshot: false,
-    useCodeCache: false,
+    // Embed the V8 code cache: the .exe carries the compiled (bytecode) form of the bundle, not
+    // only its text. This also makes the program start a little faster.
+    useCodeCache: true,
   }),
 );
 execFileSync(process.execPath, ['--experimental-sea-config', 'dist/sea-config.json'], {
