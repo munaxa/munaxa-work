@@ -132,6 +132,11 @@ jobs:
       - name: Platform parity
         run: node scripts/check-platform-parity.mjs
 
+      # The mobile app's launcher icon is drawn in @munaxa/platform (assets/work/app-icon/); the
+      # copies in apps/mobile/assets/icon/ must still be the installed platform's, byte for byte.
+      - name: App icon matches the platform
+        run: node scripts/sync-app-icon.mjs --check
+
       - name: Format check
         run: pnpm format:check
 

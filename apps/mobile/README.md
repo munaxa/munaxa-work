@@ -139,3 +139,16 @@ flutter build ios --release --no-codesign   # on a Mac
 
 - Hijri dates, and switching company inside the app. Push on iPhone needs an Apple push key in
   Firebase, added with TestFlight.
+
+## Launcher icon
+
+The app icon (a staff badge on a gold lanyard, picked by the owner on 25 Dec 2026) is drawn in
+`@munaxa/platform` (`assets/work/app-icon/`), the single source of truth. To change it, change the
+platform, release it, raise `@munaxa/platform` here, then from the repository root:
+
+```sh
+node scripts/sync-app-icon.mjs          # copies the platform's PNGs into assets/icon/
+python3 apps/mobile/tool/work_icon.py   # writes the Android, iOS and Play listing icons (Pillow)
+```
+
+CI's `node scripts/sync-app-icon.mjs --check` fails if `assets/icon/` drifts from the platform.
