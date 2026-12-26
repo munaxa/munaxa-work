@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:munaxa_work/src/ui/munaxa_work_app.dart';
 
+import 'package:munaxa_work/src/ui/widgets/time_card.dart';
+
 import 'fake_backend.dart';
 import 'tab_helper.dart';
 
@@ -39,6 +41,13 @@ void main() {
     await settle(tester);
   }
 
+  /// "New request" is on the burgundy top, which stays still while the white card scrolls over it
+  /// (owner, 26 Dec 2026): scroll back up to reach it, as a person would.
+  Future<void> backToTop(WidgetTester tester) async {
+    tester.state<ScrollableState>(find.byType(Scrollable).first).position.jumpTo(0);
+    await settle(tester);
+  }
+
   testWidgets('lists my claims and opens the overtime and reimbursement forms', (tester) async {
     await openLeave(tester);
     await reveal(tester, find.textContaining('12.500 JOD'));
@@ -46,7 +55,7 @@ void main() {
     expect(find.textContaining('Vehicle fuel'), findsOneWidget);
 
     // One "New request", then the kind (owner, 13 Dec 2026).
-    await tester.ensureVisible(find.text('New request'));
+    await backToTop(tester);
     await tester.tap(find.text('New request'));
     await settle(tester);
     await tester.tap(find.text('Overtime'));
@@ -57,7 +66,7 @@ void main() {
     await tester.tap(find.byTooltip('Close'));
     await settle(tester);
 
-    await tester.ensureVisible(find.text('New request'));
+    await backToTop(tester);
     await tester.tap(find.text('New request'));
     await settle(tester);
     await tester.tap(find.text('Reimbursement'));
@@ -137,5 +146,21 @@ void main() {
     await settle(tester);
     expect(backend.claimDecisions.single, {'decision': 'approved', 'expectedVersion': 1});
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the burgundy top with the title stays still while the white card scrolls over it', (tester) async {
+    // Owner, 26 Dec 2026: "it scroll also the nav bar". Leave, Pay, Team and You keep their top
+    // still, as Home does; the glass tab bar stays at the foot.
+    await openLeave(tester);
+    final title = find.text('Leave').first;
+    final panel = find.byType(HeroPanel).first;
+    final titleBefore = tester.getTopLeft(title);
+    final panelBefore = tester.getTopLeft(panel);
+    final barBefore = tester.getTopLeft(tabButton(1));
+    await tester.drag(panel, const Offset(0, -300));
+    await settle(tester);
+    expect(tester.getTopLeft(title), titleBefore);
+    expect(tester.getTopLeft(tabButton(1)), barBefore);
+    expect(tester.getTopLeft(panel).dy, lessThan(panelBefore.dy - 100));
   });
 }

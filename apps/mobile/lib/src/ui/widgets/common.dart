@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 
 import '../../api/work_api.dart';
@@ -151,7 +152,7 @@ class Initials extends StatelessWidget {
 /// A tab page in the time card look (owner, 16 Dec 2026): a burgundy top with a big white title,
 /// my picture (it opens Me) and the faint Munaxa mark, then a light panel with the content. The
 /// list pulls down to refresh with the Munaxa mark.
-class PlainPage extends StatelessWidget {
+class PlainPage extends StatefulWidget {
   const PlainPage({
     super.key,
     required this.title,
@@ -172,45 +173,80 @@ class PlainPage extends StatelessWidget {
   final Widget? hero;
 
   @override
+  State<PlainPage> createState() => _PlainPageState();
+}
+
+class _PlainPageState extends State<PlainPage> {
+  final _scroll = ScrollController();
+  final _topKey = GlobalKey();
+  double? _topHeight;
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final type = AppScope.of(context).type;
-    final list = SingleChildScrollView(
-      physics: MunaxaRefresh.pullPhysics,
-      child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        HeroBackdrop(
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(20, MediaQuery.paddingOf(context).top + 12, 20, 28),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                HeroTitle(title: title, leading: leading),
-                if (subtitle != null) ...[
-                  const SizedBox(height: 2),
-                  Text(subtitle!, style: type.small(color: Palette.onBandMuted)),
-                ],
-                if (hero != null) ...[const SizedBox(height: 18), hero!],
+    // The burgundy top is measured after each layout, so the white card starts right below it,
+    // whatever the text size.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final height = _topKey.currentContext?.size?.height;
+      if (mounted && height != null && height != _topHeight) setState(() => _topHeight = height);
+    });
+    final top = _topHeight ?? 160;
+    // The top stays still while it takes at most half the screen. Taller (very large text on a
+    // small phone) it scrolls with the page, so nothing on it is ever out of reach.
+    final still = top <= MediaQuery.sizeOf(context).height / 2;
+    final burgundyTop = RepaintBoundary(
+      child: HeroBackdrop(
+        key: _topKey,
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(20, MediaQuery.paddingOf(context).top + 12, 20, 28),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              HeroTitle(title: widget.title, leading: widget.leading),
+              if (widget.subtitle != null) ...[
+                const SizedBox(height: 2),
+                Text(widget.subtitle!, style: type.small(color: Palette.onBandMuted)),
               ],
-            ),
+              if (widget.hero != null) ...[const SizedBox(height: 18), widget.hero!],
+            ],
           ),
         ),
-        Transform.translate(
-          offset: const Offset(0, -2),
-          child: HeroPanel(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                ...children,
-                // Room for the glass tab bar that floats over the end of the list.
-                SizedBox(height: MediaQuery.paddingOf(context).bottom + 24),
-              ],
-            ),
-          ),
-        ),
-      ],
       ),
     );
+    final list = SingleChildScrollView(
+      controller: _scroll,
+      physics: MunaxaRefresh.pullPhysics,
+      // Every touch reaches the scroll; which ones also reach the top is decided by [ScrollHits].
+      hitTestBehavior: HitTestBehavior.opaque,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Room for the burgundy top, which stays still behind.
+          if (still) SizedBox(height: top - 2) else burgundyTop,
+          // The white card is pulled up over the bottom of the burgundy top, and slides up over it.
+          Transform.translate(
+            offset: const Offset(0, -2),
+            child: HeroPanel(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  ...widget.children,
+                  // Room for the glass tab bar that floats over the end of the list.
+                  SizedBox(height: MediaQuery.paddingOf(context).bottom + 24),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+    final page = widget.onRefresh == null ? list : MunaxaRefresh(onRefresh: widget.onRefresh!, child: list);
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: ColoredBox(
@@ -222,10 +258,17 @@ class PlainPage extends StatelessWidget {
               top: 0,
               left: 0,
               right: 0,
-              height: 300,
+              height: top + 140,
               child: DecoratedBox(decoration: BoxDecoration(gradient: Palette.heroGradient)),
             ),
-            onRefresh == null ? list : MunaxaRefresh(onRefresh: onRefresh!, child: list),
+            // The burgundy top with the title stays still, as on Home: only the white card moves
+            // (owner, 26 Dec 2026: "it scroll also the nav bar").
+            if (still) Positioned(top: 0, left: 0, right: 0, child: burgundyTop),
+            ScrollHits(
+              overTimeCard: (point) => still && (!_scroll.hasClients || point.dy < top - 2 - _scroll.offset),
+              moving: () => _scroll.hasClients && _scroll.position.isScrollingNotifier.value,
+              child: page,
+            ),
           ],
         ),
       ),
@@ -735,5 +778,43 @@ class SubPage extends StatelessWidget {
       ),
       body: onRefresh == null ? list : RefreshIndicator(color: Palette.brand, onRefresh: onRefresh!, child: list),
     );
+  }
+}
+
+/// Who a touch goes to on a page whose burgundy top stays still while the white card scrolls over
+/// it (Home, owner test 16 Dec 2026; every tab, owner 26 Dec 2026). On the white card: the scroll
+/// only. On the top above it: the scroll too, so the page moves from anywhere, and the top's buttons,
+/// so a tap still punches. While the white card glides, a touch anywhere only stops it: nothing on
+/// the top is tapped by the finger that stops the page.
+class ScrollHits extends SingleChildRenderObjectWidget {
+  const ScrollHits({super.key, required this.overTimeCard, required this.moving, required super.child});
+
+  final bool Function(Offset point) overTimeCard;
+  final bool Function() moving;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => RenderScrollHits(overTimeCard, moving);
+
+  @override
+  void updateRenderObject(BuildContext context, RenderScrollHits renderObject) {
+    renderObject
+      ..overTimeCard = overTimeCard
+      ..moving = moving;
+  }
+}
+
+class RenderScrollHits extends RenderProxyBox {
+  RenderScrollHits(this.overTimeCard, this.moving);
+
+  bool Function(Offset point) overTimeCard;
+  bool Function() moving;
+
+  @override
+  bool hitTest(BoxHitTestResult result, {required Offset position}) {
+    if (!size.contains(position)) return false;
+    final hit = hitTestChildren(result, position: position);
+    // Over the time card and at rest: the time card below takes the touch as well.
+    if (overTimeCard(position) && !moving()) return false;
+    return hit;
   }
 }

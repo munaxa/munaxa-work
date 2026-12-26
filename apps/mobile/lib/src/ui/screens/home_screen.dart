@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 
 import '../../api/models.dart';
@@ -236,7 +235,7 @@ class _HomeScreenState extends State<HomeScreen> {
         physics: MunaxaRefresh.pullPhysics,
         // Every touch reaches the scroll, also while the white card is still gliding: a finger on
         // it stops it or turns it back (owner test, 16 Dec 2026: "it won't stop or scroll back
-        // while it moves"). Which touches also reach the time card is decided by [_ScrollHits].
+        // while it moves"). Which touches also reach the time card is decided by [ScrollHits].
         hitTestBehavior: HitTestBehavior.opaque,
         // The time card and the panel are one column: everything is built at once, so a card
         // below a tall time card (large text) is there to scroll to. Its own layer, so a scroll
@@ -357,7 +356,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ],
               ),
             ),
-            _ScrollHits(
+            ScrollHits(
               overTimeCard: (point) => !_scroll.hasClients || point.dy < (_heroHeight ?? 420) - 2 - _scroll.offset,
               moving: () => _scroll.hasClients && _scroll.position.isScrollingNotifier.value,
               child: page,
@@ -1240,42 +1239,5 @@ class _MissedPunchCard extends StatelessWidget {
         ),
       ),
     );
-  }
-}
-
-/// Who a touch on Home goes to (owner test, 16 Dec 2026). On the white card: the scroll only. On
-/// the time card above it: the scroll too, so the page moves from anywhere, and the time card's
-/// buttons, so a tap still punches. While the white card glides, a touch anywhere only stops it:
-/// nothing on the time card is tapped by the finger that stops the page.
-class _ScrollHits extends SingleChildRenderObjectWidget {
-  const _ScrollHits({required this.overTimeCard, required this.moving, required super.child});
-
-  final bool Function(Offset point) overTimeCard;
-  final bool Function() moving;
-
-  @override
-  RenderObject createRenderObject(BuildContext context) => _RenderScrollHits(overTimeCard, moving);
-
-  @override
-  void updateRenderObject(BuildContext context, _RenderScrollHits renderObject) {
-    renderObject
-      ..overTimeCard = overTimeCard
-      ..moving = moving;
-  }
-}
-
-class _RenderScrollHits extends RenderProxyBox {
-  _RenderScrollHits(this.overTimeCard, this.moving);
-
-  bool Function(Offset point) overTimeCard;
-  bool Function() moving;
-
-  @override
-  bool hitTest(BoxHitTestResult result, {required Offset position}) {
-    if (!size.contains(position)) return false;
-    final hit = hitTestChildren(result, position: position);
-    // Over the time card and at rest: the time card below takes the touch as well.
-    if (overTimeCard(position) && !moving()) return false;
-    return hit;
   }
 }

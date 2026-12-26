@@ -57,6 +57,7 @@ void main() {
     bool twoStep = false,
     bool offline = false,
     bool dark = false,
+    double scroll = 0,
   }) async {
     tester.view.physicalSize = size * 2;
     tester.view.devicePixelRatio = 2;
@@ -99,6 +100,12 @@ void main() {
       await tester.runAsync(app.checkConnection);
       await settle(tester);
     }
+    if (scroll > 0) {
+      // The white card scrolled up; the burgundy top stays still (owner, 26 Dec 2026).
+      await tester.drag(find.byType(Scrollable).first, Offset(0, -scroll));
+      await settle(tester);
+      await tester.pump(const Duration(seconds: 1));
+    }
     await expectLater(find.byType(MunaxaWorkApp), matchesGoldenFile('shots/$name.png'));
   }
 
@@ -108,6 +115,11 @@ void main() {
   testWidgets('pay', (t) => shot(t, 'pay', tab: 'Pay'));
   testWidgets('team', (t) => shot(t, 'team', tab: 'Team'));
   testWidgets('me', (t) => shot(t, 'me', tab: 'Me'));
+  testWidgets('leave-scrolled', (t) => shot(t, 'leave-scrolled', tab: 'Leave', scroll: 350));
+  testWidgets('pay-scrolled', (t) => shot(t, 'pay-scrolled', tab: 'Pay', scroll: 350));
+  testWidgets('team-scrolled', (t) => shot(t, 'team-scrolled', tab: 'Team', scroll: 350));
+  testWidgets('me-scrolled', (t) => shot(t, 'me-scrolled', tab: 'Me', scroll: 350));
+  testWidgets('leave-scrolled-ar', (t) => shot(t, 'leave-scrolled-ar', language: 'ar', tab: 'الإجازات', scroll: 350));
   testWidgets('home-large-text', (t) => shot(t, 'home-large-text', textScale: 2, size: const Size(360, 640)));
   testWidgets(
     'leave-large-text',
