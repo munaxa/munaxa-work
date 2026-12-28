@@ -892,6 +892,12 @@ class S {
   String get profileChangesByHr =>
       _t('Something out of date? Ask HR to change it.', 'هل هناك معلومة قديمة؟ اطلب من الموارد البشرية تعديلها.');
   String get myJob => _t('My job', 'وظيفتي');
+  String get profileTabPersonal => _t('Personal', 'شخصي');
+  String get profileTabJob => _t('Job', 'الوظيفة');
+  String get profileTabBank => _t('Bank', 'البنك');
+  String get profileTabBackground => _t('Background', 'المؤهلات');
+  String get noBankAccount =>
+      _t('HR has not recorded your bank account yet.', 'لم تسجّل الموارد البشرية حسابك البنكي بعد.');
   String get grade => _t('Grade', 'الدرجة');
   String get contractType => _t('Contract type', 'نوع العقد');
   String contractTypeName(String code) => switch (code) {

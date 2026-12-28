@@ -6,8 +6,10 @@ import '../../app/app_state.dart';
 import '../../theme/theme.dart';
 import '../widgets/common.dart';
 
-/// My profile, as HR keeps it today: contact details, address, emergency contacts, education,
-/// experience and certificates. Read only on the phone: changes go through HR.
+/// My profile, as HR keeps it today, in four tabs under the name card (owner, 28 Dec 2026: "as tabs
+/// or cards, not listed"): Personal (contact details, address, emergency contacts), Job (grade,
+/// contract type, joining date, time with the company), Bank (the salary account) and Background
+/// (education, experience, certificates). Read only on the phone: changes go through HR.
 ///
 /// The API sends only this narrow self-view (never an identifier, a note or an internal id), and
 /// the screen is kept out of screenshots and the app switcher while it is open.
@@ -18,7 +20,11 @@ class MyProfileScreen extends StatefulWidget {
   State<MyProfileScreen> createState() => _MyProfileScreenState();
 }
 
+enum _Tab { personal, job, bank, background }
+
 class _MyProfileScreenState extends State<MyProfileScreen> {
+  _Tab _tab = _Tab.personal;
+
   @override
   void initState() {
     super.initState();
@@ -81,14 +87,30 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
           ],
         ),
       ),
-      if (profile.job != null) _job(app, profile.job!),
-      Loader<OwnBankAccount>(
-        load: () => app.api.get('/me/payroll/bank-account', OwnBankAccount.from),
-        builder: (context, result, reload) => switch (result) {
-          ApiOk(:final value) when value.recorded => _bank(app, value),
-          _ => const SizedBox.shrink(),
+      _Tabs(
+        selected: _tab,
+        labels: {
+          _Tab.personal: s.profileTabPersonal,
+          _Tab.job: s.profileTabJob,
+          _Tab.bank: s.profileTabBank,
+          _Tab.background: s.profileTabBackground,
         },
+        onChanged: (tab) => setState(() => _tab = tab),
       ),
+      ...switch (_tab) {
+        _Tab.personal => _personal(app, profile),
+        _Tab.job => [_job(app, profile.job ?? const OwnJob())],
+        _Tab.bank => [_bankTab(app)],
+        _Tab.background => _background(app, profile, history),
+      },
+      Note(s.profileChangesByHr),
+    ];
+  }
+
+  List<Widget> _personal(AppState app, OwnProfile profile) {
+    final s = app.s;
+    final lang = app.language;
+    return [
       _Section(
         title: s.contactDetails,
         icon: Icons.contact_phone_outlined,
@@ -146,6 +168,13 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
             ),
         ],
       ),
+    ];
+  }
+
+  List<Widget> _background(AppState app, OwnProfile profile, String Function(OwnHistory) history) {
+    final s = app.s;
+    final lang = app.language;
+    return [
       _Section(
         title: s.education,
         icon: Icons.school_outlined,
@@ -171,9 +200,18 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
         empty: profile.certificates.isEmpty,
         children: [for (final row in profile.certificates) _certificate(app, row)],
       ),
-      Note(s.profileChangesByHr),
     ];
   }
+
+  Widget _bankTab(AppState app) => Loader<OwnBankAccount>(
+    load: () => app.api.get('/me/payroll/bank-account', OwnBankAccount.from),
+    builder: (context, result, reload) => switch (result) {
+      null => const Skeleton(),
+      ApiOk(:final value) when value.recorded => _bank(app, value),
+      ApiOk() => StatusPanel(message: app.s.noBankAccount),
+      _ => StatusPanel(message: problemText(app, result), onRetry: reload),
+    },
+  );
 
   Widget _job(AppState app, OwnJob job) {
     final s = app.s;
@@ -267,6 +305,64 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
     'mobile' => Icons.smartphone,
     _ => Icons.call_outlined,
   };
+}
+
+/// The four profile tabs, one row of equal pills that fits a phone in either language.
+class _Tabs extends StatelessWidget {
+  const _Tabs({required this.selected, required this.labels, required this.onChanged});
+
+  final _Tab selected;
+  final Map<_Tab, String> labels;
+  final void Function(_Tab tab) onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final type = AppScope.of(context).type;
+    return Padding(
+      padding: const EdgeInsets.only(top: 14),
+      child: Container(
+        padding: const EdgeInsets.all(4),
+        decoration: BoxDecoration(
+          color: Palette.card,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: Palette.hairline),
+        ),
+        child: Row(
+          children: [
+            for (final tab in _Tab.values)
+              Expanded(
+                child: Semantics(
+                  selected: tab == selected,
+                  button: true,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(10),
+                    onTap: () => onChanged(tab),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 160),
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      decoration: BoxDecoration(
+                        color: tab == selected ? Palette.brandTint : Colors.transparent,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(
+                        labels[tab]!,
+                        textAlign: TextAlign.center,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: type.small(
+                          color: tab == selected ? Palette.brandText : Palette.muted,
+                          weight: tab == selected ? FontWeight.w600 : FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class _Section extends StatelessWidget {

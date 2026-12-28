@@ -53,6 +53,7 @@ void main() {
     double textScale = 1,
     Size size = const Size(390, 844),
     String? open,
+    String? then,
     bool signedOut = false,
     bool twoStep = false,
     bool offline = false,
@@ -85,6 +86,11 @@ void main() {
       await tester.tap(find.text(open));
       await settle(tester);
       await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
+    }
+    if (then != null) {
+      await tester.tap(find.text(then).first);
+      await settle(tester);
       await tester.pump(const Duration(seconds: 1));
     }
     if (twoStep) {
@@ -133,14 +139,88 @@ void main() {
   testWidgets('ask-letter-ar', (t) => shot(t, 'ask-letter-ar', language: 'ar', open: 'طلب خطاب'));
   testWidgets('all-requests', (t) => shot(t, 'all-requests', open: 'See all'));
   testWidgets('me-full', (t) => shot(t, 'me-full', tab: 'Me', size: const Size(390, 1200)));
-  testWidgets('my-profile', (t) => shot(t, 'my-profile', tab: 'Me', open: 'My profile', size: const Size(390, 1560)));
   testWidgets(
-    'my-profile-dark',
-    (t) => shot(t, 'my-profile-dark', tab: 'Me', open: 'My profile', size: const Size(390, 1560), dark: true),
+    'my-profile-personal',
+    (t) => shot(t, 'my-profile-personal', tab: 'Me', open: 'My profile', then: 'Personal', size: const Size(390, 1000)),
   );
   testWidgets(
-    'my-profile-ar',
-    (t) => shot(t, 'my-profile-ar', language: 'ar', tab: 'حسابي', open: 'ملفي الشخصي', size: const Size(390, 1560)),
+    'my-profile-personal-ar',
+    (t) => shot(
+      t,
+      'my-profile-personal-ar',
+      language: 'ar',
+      tab: 'حسابي',
+      open: 'ملفي الشخصي',
+      then: 'شخصي',
+      size: const Size(390, 1000),
+    ),
+  );
+  testWidgets(
+    'my-profile-job',
+    (t) => shot(t, 'my-profile-job', tab: 'Me', open: 'My profile', then: 'Job', size: const Size(390, 1000)),
+  );
+  testWidgets(
+    'my-profile-job-ar',
+    (t) => shot(
+      t,
+      'my-profile-job-ar',
+      language: 'ar',
+      tab: 'حسابي',
+      open: 'ملفي الشخصي',
+      then: 'الوظيفة',
+      size: const Size(390, 1000),
+    ),
+  );
+  testWidgets(
+    'my-profile-bank',
+    (t) => shot(t, 'my-profile-bank', tab: 'Me', open: 'My profile', then: 'Bank', size: const Size(390, 1000)),
+  );
+  testWidgets(
+    'my-profile-bank-ar',
+    (t) => shot(
+      t,
+      'my-profile-bank-ar',
+      language: 'ar',
+      tab: 'حسابي',
+      open: 'ملفي الشخصي',
+      then: 'البنك',
+      size: const Size(390, 1000),
+    ),
+  );
+  testWidgets(
+    'my-profile-background',
+    (t) => shot(
+      t,
+      'my-profile-background',
+      tab: 'Me',
+      open: 'My profile',
+      then: 'Background',
+      size: const Size(390, 1000),
+    ),
+  );
+  testWidgets(
+    'my-profile-background-ar',
+    (t) => shot(
+      t,
+      'my-profile-background-ar',
+      language: 'ar',
+      tab: 'حسابي',
+      open: 'ملفي الشخصي',
+      then: 'المؤهلات',
+      size: const Size(390, 1000),
+    ),
+  );
+  testWidgets(
+    'my-profile-job-dark',
+    (t) => shot(
+      t,
+      'my-profile-job-dark',
+      tab: 'Me',
+      open: 'My profile',
+      then: 'Job',
+      size: const Size(390, 1000),
+      dark: true,
+    ),
   );
   testWidgets('my-letters', (t) => shot(t, 'my-letters', tab: 'Me', open: 'My letters'));
   testWidgets('my-letters-ar', (t) => shot(t, 'my-letters-ar', language: 'ar', tab: 'حسابي', open: 'خطاباتي'));
