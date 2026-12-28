@@ -154,9 +154,7 @@ class _PasskeysScreenState extends State<PasskeysScreen> {
     setState(() => _working = false);
     if (!answer.ok) {
       HapticFeedback.heavyImpact();
-      setState(
-        () => _error = _app.s.twoStepError(answer.error ?? 'failed', retryAfterSeconds: answer.retryAfterSeconds),
-      );
+      setState(() => _error = _app.s.twoStepError(answer.error ?? 'failed', retryAfterSeconds: answer.retryAfterSeconds));
       return;
     }
     final work = _pending;
@@ -270,7 +268,10 @@ class _PasskeysScreenState extends State<PasskeysScreen> {
             const SizedBox(height: 16),
             FilledButton(onPressed: _working ? null : _confirm, child: Text(s.verify)),
           ],
-          TextButton(onPressed: _working ? null : () => setState(() => _pending = null), child: Text(s.cancel)),
+          TextButton(
+            onPressed: _working ? null : () => setState(() => _pending = null),
+            child: Text(s.cancel),
+          ),
         ],
       );
     }
@@ -308,10 +309,7 @@ class _PasskeysScreenState extends State<PasskeysScreen> {
                                   Text(s.passkeyAddedOn(f.shortDay(passkey.createdAt!)), style: type.small()),
                                 if (passkey.lastUsedAt != null)
                                   Text(s.passkeyUsedOn(f.shortDay(passkey.lastUsedAt!)), style: type.small()),
-                                if (passkey.synced) ...[
-                                  const SizedBox(height: 4),
-                                  Pill(s.passkeySynced, tone: PillTone.info),
-                                ],
+                                if (passkey.synced) ...[const SizedBox(height: 4), Pill(s.passkeySynced, tone: PillTone.info)],
                               ],
                             ),
                           ),

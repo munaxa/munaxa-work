@@ -187,14 +187,13 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
               showCheckmark: false,
               visualDensity: VisualDensity.compact,
               avatar: p == AttendancePeriod.dates
-                  ? Icon(
-                      Icons.calendar_month_outlined,
-                      size: 18,
-                      color: _period == p ? Palette.onBand : Palette.brandText,
-                    )
+                  ? Icon(Icons.calendar_month_outlined, size: 18, color: _period == p ? Palette.onBand : Palette.brandText)
                   : null,
               label: Text(label(p)),
-              labelStyle: app.type.small(color: _period == p ? Palette.onBand : Palette.ink, weight: FontWeight.w600),
+              labelStyle: app.type.small(
+                color: _period == p ? Palette.onBand : Palette.ink,
+                weight: FontWeight.w600,
+              ),
               selectedColor: Palette.brand,
               backgroundColor: Palette.card,
               side: BorderSide(color: _period == p ? Palette.brand : Palette.border),

@@ -112,11 +112,7 @@ class GlassCircle extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
-          child: SizedBox(
-            width: size,
-            height: size,
-            child: Center(child: child),
-          ),
+          child: SizedBox(width: size, height: size, child: Center(child: child)),
         ),
       ),
     );
@@ -170,11 +166,7 @@ class HeroFigure extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (label != null)
-            Text(
-              label!,
-              style: app.type.body(color: Palette.onBandMuted, weight: FontWeight.w600),
-            ),
+          if (label != null) Text(label!, style: app.type.body(color: Palette.onBandMuted, weight: FontWeight.w600)),
           const SizedBox(height: 2),
           Wrap(
             crossAxisAlignment: WrapCrossAlignment.end,
@@ -217,10 +209,7 @@ class HeroPill extends StatelessWidget {
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
-          child: Text(
-            text,
-            style: app.type.small(color: Palette.onBand, weight: FontWeight.w600),
-          ),
+          child: Text(text, style: app.type.small(color: Palette.onBand, weight: FontWeight.w600)),
         ),
       ),
     );
@@ -291,36 +280,36 @@ class GlassTabBar extends StatelessWidget {
           ],
         ),
         child: _Frosted(
-          child: Container(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(34),
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: _Frosted.live
-                    ? (dark
-                          ? [const Color(0x66403A3E), const Color(0x571E1A1E)]
-                          : [const Color(0x8CFFFFFF), const Color(0x66FFFFFF)])
-                    // Without the live blur, nearly solid so the page behind stays quiet.
-                    : (dark
-                          ? [const Color(0xF22E282C), const Color(0xEB1E1A1E)]
-                          : [const Color(0xF5FFFFFF), const Color(0xEBFBF8FA)]),
+            child: Container(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(34),
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: _Frosted.live
+                      ? (dark
+                            ? [const Color(0x66403A3E), const Color(0x571E1A1E)]
+                            : [const Color(0x8CFFFFFF), const Color(0x66FFFFFF)])
+                      // Without the live blur, nearly solid so the page behind stays quiet.
+                      : (dark
+                            ? [const Color(0xF22E282C), const Color(0xEB1E1A1E)]
+                            : [const Color(0xF5FFFFFF), const Color(0xEBFBF8FA)]),
+                ),
+                border: Border.all(
+                  color: dark ? Colors.white.withValues(alpha: 0.16) : Colors.white.withValues(alpha: 0.75),
+                ),
               ),
-              border: Border.all(
-                color: dark ? Colors.white.withValues(alpha: 0.16) : Colors.white.withValues(alpha: 0.75),
+              padding: const EdgeInsets.all(6),
+              child: Row(
+                children: [
+                  for (var i = 0; i < items.length; i++)
+                    Expanded(
+                      child: _GlassTabButton(item: items[i], selected: i == selected, onTap: () => onSelect(i)),
+                    ),
+                ],
               ),
-            ),
-            padding: const EdgeInsets.all(6),
-            child: Row(
-              children: [
-                for (var i = 0; i < items.length; i++)
-                  Expanded(
-                    child: _GlassTabButton(item: items[i], selected: i == selected, onTap: () => onSelect(i)),
-                  ),
-              ],
             ),
           ),
-        ),
       ),
     );
   }
@@ -375,8 +364,7 @@ class GlassTab {
 }
 
 class _GlassTabButton extends StatelessWidget {
-  _GlassTabButton({required this.item, required this.selected, required this.onTap})
-    : super(key: Key('tab-${item.id}'));
+  _GlassTabButton({required this.item, required this.selected, required this.onTap}) : super(key: Key('tab-${item.id}'));
 
   final GlassTab item;
   final bool selected;
