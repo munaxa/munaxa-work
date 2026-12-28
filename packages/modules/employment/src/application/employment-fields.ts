@@ -1,9 +1,11 @@
 import type { CreateEmployment, Employment } from '../domain/employment.js';
 
-import type { AmendEmploymentCommand, CreateEmploymentCommand } from './employment.use-case.js';
+type AmendFields = Parameters<Employment['amend']>[0];
 
 /** The optional facts a create may carry, hoisted so the handler stays inside its budget. */
-export const optionalCreateFields = (command: CreateEmploymentCommand): Partial<CreateEmployment> =>
+export const optionalCreateFields = (
+  command: Partial<CreateEmployment>,
+): Partial<CreateEmployment> =>
   definedOnly({
     externalEmployeeNumber: command.externalEmployeeNumber,
     employmentCategoryCode: command.employmentCategoryCode,
@@ -19,9 +21,7 @@ const definedOnly = <T extends object>(fields: T): Partial<T> =>
   ) as Partial<T>;
 
 /** The facts an amend changes, hoisted so the handler stays inside its budget. */
-export const amendedFields = (
-  command: AmendEmploymentCommand,
-): Parameters<Employment['amend']>[0] => {
+export const amendedFields = (command: AmendFields): AmendFields => {
   return {
     ...definedOnly({
       employmentTypeCode: command.employmentTypeCode,
