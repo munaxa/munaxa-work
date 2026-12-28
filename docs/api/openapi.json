@@ -3109,6 +3109,55 @@
         "tags": ["documents"]
       }
     },
+    "/api/v1/employment-grades": {
+      "get": {
+        "operationId": "GradesController_list_v1",
+        "parameters": [],
+        "responses": {
+          "200": { "description": "Every grade, with whether it can still be given." },
+          "403": { "description": "The caller lacks the permission the operation requires." }
+        },
+        "summary": "The company's staff grades, in order, retired ones included",
+        "tags": ["employment"]
+      },
+      "post": {
+        "operationId": "GradesController_define_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/DefineGradeBody" } }
+          }
+        },
+        "responses": {
+          "201": { "description": "The grade and the code employments carry." },
+          "403": { "description": "The caller lacks the permission the operation requires." },
+          "409": { "description": "A grade with that name already exists." }
+        },
+        "summary": "Add a grade at the end of the list",
+        "tags": ["employment"]
+      }
+    },
+    "/api/v1/employment-grades/{gradeId}": {
+      "patch": {
+        "operationId": "GradesController_change_v1",
+        "parameters": [
+          { "name": "gradeId", "required": true, "in": "path", "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/ChangeGradeBody" } }
+          }
+        },
+        "responses": {
+          "403": { "description": "The caller lacks the permission the operation requires." },
+          "409": { "description": "The grade changed since it was read, or the name is taken." }
+        },
+        "summary": "Rename a grade, or retire it or bring it back",
+        "tags": ["employment"]
+      }
+    },
     "/api/v1/employments": {
       "get": {
         "operationId": "EmploymentsController_search_v1",
@@ -3120,6 +3169,13 @@
           { "name": "costCenterId", "required": false, "in": "query", "schema": {} },
           { "name": "positionId", "required": false, "in": "query", "schema": {} },
           { "name": "unitId", "required": false, "in": "query", "schema": {} },
+          {
+            "name": "employmentClassCode",
+            "required": false,
+            "in": "query",
+            "description": "The grade.",
+            "schema": {}
+          },
           { "name": "employmentTypeCode", "required": false, "in": "query", "schema": {} },
           { "name": "personId", "required": false, "in": "query", "schema": {} },
           { "name": "status", "required": false, "in": "query", "schema": {} },
@@ -6996,6 +7052,19 @@
           "403": { "description": "The caller lacks loans.loan.read-own." }
         },
         "summary": "My loans and advances: what I owe and when it clears",
+        "tags": ["self-service"]
+      }
+    },
+    "/api/v1/me/payroll/bank-account": {
+      "get": {
+        "operationId": "MyPayslipsController_bankAccount_v1",
+        "parameters": [],
+        "responses": {
+          "200": { "description": "`recorded: false` when HR has recorded none." },
+          "403": { "description": "The caller lacks payroll.read-own." },
+          "404": { "description": "No such finalized payslip among the caller’s own." }
+        },
+        "summary": "My bank account for salary transfers, as HR recorded it (read only)",
         "tags": ["self-service"]
       }
     },
@@ -13135,6 +13204,10 @@
           "employmentTypeCode": { "type": "string", "example": "part-time" },
           "employmentCategoryCode": { "type": "string" },
           "employmentClassCode": { "type": "string" },
+          "clearEmploymentClass": {
+            "type": "boolean",
+            "description": "Takes the grade off. Ignored when a grade is sent."
+          },
           "externalEmployeeNumber": { "type": "string" },
           "startDate": {
             "type": "string",
@@ -13632,6 +13705,21 @@
           },
           "attachmentRequired": { "type": "boolean" },
           "active": { "type": "boolean" }
+        },
+        "required": ["expectedVersion"]
+      },
+      "ChangeGradeBody": {
+        "type": "object",
+        "properties": {
+          "name": { "$ref": "#/components/schemas/GradeNameBody" },
+          "active": {
+            "type": "boolean",
+            "description": "false retires the grade, true brings it back."
+          },
+          "expectedVersion": {
+            "type": "number",
+            "description": "The version the caller read. Required."
+          }
         },
         "required": ["expectedVersion"]
       },
@@ -15594,6 +15682,14 @@
         },
         "required": ["subjectEmploymentId", "authorEmploymentId", "kind", "visibility", "body"]
       },
+      "GradeNameBody": {
+        "type": "object",
+        "properties": {
+          "en": { "type": "string", "example": "A" },
+          "ar": { "type": "string", "example": "A" }
+        },
+        "required": ["en"]
+      },
       "GrantEntitlementBody": {
         "type": "object",
         "properties": {
@@ -16829,6 +16925,8 @@
           "iban": { "type": "string", "example": "JO94 CBJO 0010 0000 0000 0131 0003 02" },
           "accountHolder": { "type": "string", "example": "Layla Haddad" },
           "bankName": { "type": "string", "example": "Example Bank" },
+          "branchName": { "type": "string", "example": "Shmeisani" },
+          "accountNumber": { "type": "string", "example": "0131-000302-500" },
           "expectedVersion": { "type": "number" }
         },
         "required": ["iban", "accountHolder"]
