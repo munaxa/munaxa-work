@@ -114,7 +114,8 @@
       "assetKinds": "Asset kinds",
       "signIn": "Sign-in and passkeys",
       "fingerprintDevices": "Fingerprint devices",
-      "documentKinds": "Document kinds"
+      "documentKinds": "Document kinds",
+      "grades": "Staff grades"
     },
     "home": {
       "title": "Munaxa Work",
@@ -2756,8 +2757,12 @@
         "iban_jordan_length": "A Jordan IBAN has exactly 30 characters.",
         "accountHolder": "Enter the account holder's name.",
         "name_characters": "The name has a hidden or control character (for example a text direction mark). Type it again without copying it.",
-        "name_formula": "A name cannot start with =, +, - or @."
-      }
+        "name_formula": "A name cannot start with =, +, - or @.",
+        "accountNumber": "Use only letters, digits, spaces, dots, slashes and dashes in the account number."
+      },
+      "branch": "Branch",
+      "accountNumber": "Account number",
+      "accountNumberHint": "The bank's own account number, beside the IBAN. The employee sees it in the Work app."
     },
     "announcements": {
       "title": "Announcements",
@@ -4695,6 +4700,37 @@
       "close": "Close",
       "fromNow": "Applies now and the day is worked out again. The original punch stays in the history.",
       "takeOutLead": "The punch stops counting now and the day is worked out again. It stays in the history."
+    },
+    "grades": {
+      "grade": "Grade",
+      "allGrades": "All grades",
+      "title": "Staff grades",
+      "lead": "Your company's own grades, such as A, B and C. Give each employee one on New employee or on their page.",
+      "labelOnly": "A grade is a label on the employee. It does not set their salary or their leave days.",
+      "add": "Add a grade",
+      "nameEn": "Name",
+      "nameAr": "Name in Arabic",
+      "nameArHint": "Leave empty to use the same name.",
+      "save": "Save",
+      "rename": "Rename",
+      "retire": "Retire",
+      "restore": "Bring back",
+      "active": "In use",
+      "retiredStatus": "Retired",
+      "none": "No grades yet. Add the first one, for example A.",
+      "noGrade": "No grade",
+      "change": "Change grade",
+      "set": "Give a grade",
+      "changeLead": "Choose the grade for this job. Only grades in use are offered.",
+      "manageLink": "Edit the grade list",
+      "taken": "A grade with that name already exists.",
+      "notOnList": "Choose a grade from the list. Retired grades cannot be given.",
+      "nameRequired": "Give the grade a name.",
+      "added": "Grade added.",
+      "renamed": "Grade renamed.",
+      "retired": "Grade retired. People who have it keep it.",
+      "restored": "Grade is in use again.",
+      "given": "Grade saved."
     }
   },
   "identity": {

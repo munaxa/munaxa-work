@@ -105,6 +105,7 @@ describe('the Employees list', () => {
     expect(filterChoices(rows, 'en')).toEqual({
       departments: ['Finance', 'Human Resources'],
       statuses: ['active', 'draft'],
+      grades: [],
     });
     expect(rows.filter((row) => passes(row, 'Finance', undefined))).toHaveLength(1);
     expect(rows.filter((row) => passes(row, undefined, 'draft'))).toHaveLength(1);

@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 
 import { createEmployment } from '../../../employment/actions';
 import { personChoices, positionChoices, unitChoices } from '../../../shell/choices';
+import { activeGradeChoices } from '../../../grades/grades-api';
 import { JobFields } from '../../../employment/job-fields';
 import { FormCard, ReadOnlyNote } from '../../../shell/form-kit';
 import { FormPage } from '../../../shell/form-page';
@@ -30,9 +31,14 @@ const NewEmploymentPage = async ({ searchParams }: PageProps): Promise<ReactNode
   const back =
     chosen === undefined ? context.back : `${context.back}&personId=${encodeURIComponent(chosen)}`;
   const canCreate = holds(profile, 'employment.employment.manage');
-  const [people, units, positions] = canCreate
-    ? await Promise.all([personChoices(language), unitChoices(language), positionChoices(language)])
-    : [[], [], []];
+  const [people, units, positions, grades] = canCreate
+    ? await Promise.all([
+        personChoices(language),
+        unitChoices(language),
+        positionChoices(language),
+        activeGradeChoices(language),
+      ])
+    : [[], [], [], []];
 
   return (
     <FormPage
@@ -51,7 +57,7 @@ const NewEmploymentPage = async ({ searchParams }: PageProps): Promise<ReactNode
           submitLabel={t('admin.employment.addSubmit')}
         >
           <input type="hidden" name="lang" value={language} />
-          <JobFields t={t} choices={{ people, units, positions }} chosen={chosen} />
+          <JobFields t={t} choices={{ people, units, positions, grades }} chosen={chosen} />
         </FormCard>
       ) : (
         <ReadOnlyNote language={language} />

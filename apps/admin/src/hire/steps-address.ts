@@ -35,6 +35,7 @@ export const KEPT_JOB_FIELDS = [
   'employmentNumber',
   'unitId',
   'managerEmploymentId',
+  'employmentClassCode',
   'startNow',
 ] as const;
 

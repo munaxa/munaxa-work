@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import type { PersonView } from '@work/people/contracts';
 
 import { JobFields, type JobValueName, type JobValues } from '../employment/job-fields';
+import { activeGradeChoices } from '../grades/grades-api';
 import { textIn } from '../people/locale';
 import { apiRead } from '../shell/api-request';
 import { employmentChoices, positionChoices, unitChoices } from '../shell/choices';
@@ -42,11 +43,12 @@ export const JobStep = async ({
   readonly back: string;
 }): Promise<ReactNode> => {
   const { language, t } = context;
-  const [person, units, positions, managers] = await Promise.all([
+  const [person, units, positions, managers, grades] = await Promise.all([
     apiRead<PersonView>(`/people/${encodeURIComponent(personId)}`),
     unitChoices(language),
     positionChoices(language),
     employmentChoices(language),
+    activeGradeChoices(language),
   ]);
   const name = person === undefined ? undefined : textIn(person.legalName, language) || undefined;
   const canAddPosition = holds(context.profile, 'organization.position.manage');
@@ -63,7 +65,7 @@ export const JobStep = async ({
       <input type="hidden" name="lang" value={language} />
       <JobFields
         t={t}
-        choices={{ people: [], units, positions, managers }}
+        choices={{ people: [], units, positions, managers, grades }}
         chosen={personId}
         fixedPerson
         values={keptValues(context)}

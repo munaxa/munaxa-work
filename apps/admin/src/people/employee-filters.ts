@@ -25,13 +25,17 @@ const NO_DEPARTMENT = '';
 export interface FilterChoices {
   readonly departments: readonly string[];
   readonly statuses: readonly string[];
+  /** The staff grades people in the list have (owner, 28 Dec 2026). */
+  readonly grades: readonly string[];
 }
 
 /** The departments (by name, in the reader's language) and statuses the list holds. */
 export const filterChoices = (rows: readonly EmployeeRow[], locale: string): FilterChoices => {
   const departments = new Set<string>();
   const statuses = new Set<string>();
+  const grades = new Set<string>();
   for (const row of rows) {
+    if (row.job?.grade !== undefined) grades.add(row.job.grade);
     const department = row.job?.department;
     if (department !== undefined && department !== NO_DEPARTMENT) departments.add(department);
     statuses.add(rowStatus(row));
@@ -39,14 +43,19 @@ export const filterChoices = (rows: readonly EmployeeRow[], locale: string): Fil
   return {
     departments: [...departments].sort((left, right) => left.localeCompare(right, locale)),
     statuses: STATUS_ORDER.filter((status) => statuses.has(status)),
+    grades: [...grades].sort((left, right) => left.localeCompare(right, locale)),
   };
 };
 
-/** Whether a row passes the chosen department and status; an empty choice passes everything. */
+const chosen = (value: string | undefined): value is string => value !== undefined && value !== '';
+
+/** Whether a row passes the chosen department, status and grade; an empty choice passes everything. */
 export const passes = (
   row: EmployeeRow,
   department: string | undefined,
   status: string | undefined,
+  grade?: string,
 ): boolean =>
-  (department === undefined || department === '' || row.job?.department === department) &&
-  (status === undefined || status === '' || rowStatus(row) === status);
+  (!chosen(department) || row.job?.department === department) &&
+  (!chosen(status) || rowStatus(row) === status) &&
+  (!chosen(grade) || row.job?.grade === grade);

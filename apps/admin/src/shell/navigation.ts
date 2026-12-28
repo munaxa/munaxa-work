@@ -67,6 +67,8 @@ export const SCREEN_PERMISSIONS: Readonly<Record<string, string | readonly strin
   approvals: 'workflow.approval.read-own',
   people: 'people.person.read',
   employment: 'employment.employment.read',
+  // Settings > Staff grades (owner, 28 Dec 2026): the company's own A, B, C.
+  grades: 'employment.employment.read',
   organization: 'organization.hierarchy.read',
   recruitment: 'recruitment.requisition.read',
   onboarding: 'onboarding.read',
@@ -214,6 +216,7 @@ export const NAVIGATION: readonly NavigationSection[] = [
     key: 'settings',
     destinations: [
       screen('organizationSetup', '/organization'),
+      screen('grades', '/grades', { setup: true }),
       screen('workflow'),
       // Owner, 13 Dec 2026: the setup of Leave, Pay and claims lives under Settings, each with a
       // shortcut button on its own page.

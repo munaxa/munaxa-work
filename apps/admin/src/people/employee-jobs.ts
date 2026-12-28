@@ -2,6 +2,7 @@ import type { EmploymentView } from '@work/employment/contracts';
 import type { OrganizationUnitView, PositionView } from '@work/organization/contracts';
 import type { PersonView } from '@work/people/contracts';
 
+import { gradeNameOf, loadGrades, type GradeView } from '../grades/grades-api';
 import { apiRead } from '../shell/api-request';
 import type { Language } from '../shell/locale';
 
@@ -27,6 +28,8 @@ export interface EmployeeJob {
   /** The position, for its job description (owner 22 Dec 2026: written once on the position). */
   readonly positionId?: string | undefined;
   readonly description?: string | undefined;
+  /** The staff grade's name (owner, 28 Dec 2026), when the job has one. */
+  readonly grade?: string | undefined;
 }
 
 const nameIn = (
@@ -56,6 +59,7 @@ const employeeJobOf = (
   units: Catalogue<OrganizationUnitView>,
   positions: Catalogue<PositionView>,
   language: Language,
+  grades: readonly GradeView[] = [],
 ): EmployeeJob => {
   const unit = job.assignment === undefined ? undefined : units.get(job.assignment.unitId);
   const positionId = job.assignment?.positionId;
@@ -69,16 +73,18 @@ const employeeJobOf = (
     department: labelOf(unit, unit?.name, language),
     positionId,
     description: nameIn(position?.description, language),
+    grade: gradeNameOf(grades, job.employmentClassCode, language),
   };
 };
 
 export const loadEmployeeJobs = async (
   language: Language,
 ): Promise<ReadonlyMap<string, EmployeeJob>> => {
-  const [jobs, units, positions] = await Promise.all([
+  const [jobs, units, positions, grades] = await Promise.all([
     apiRead<Paged<EmploymentView>>(`/employments?${PAGE}`),
     apiRead<Paged<OrganizationUnitView>>(`/organization/units?${PAGE}`),
     apiRead<Paged<PositionView>>(`/organization/positions?${PAGE}`),
+    loadGrades(),
   ]);
   const unitById = new Map((units?.items ?? []).map((unit) => [unit.id, unit] as const));
   const positionById = new Map((positions?.items ?? []).map((item) => [item.id, item] as const));
@@ -86,7 +92,7 @@ export const loadEmployeeJobs = async (
   const byPerson = new Map<string, EmployeeJob>();
   for (const job of [...(jobs?.items ?? [])].sort(preferred)) {
     if (!byPerson.has(job.personId)) {
-      byPerson.set(job.personId, employeeJobOf(job, unitById, positionById, language));
+      byPerson.set(job.personId, employeeJobOf(job, unitById, positionById, language, grades));
     }
   }
   return byPerson;

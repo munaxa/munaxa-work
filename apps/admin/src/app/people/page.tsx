@@ -212,7 +212,8 @@ const Register = ({
       language={language}
       rows={rows.filter(
         (row) =>
-          matches(row.person, row.job, query.q) && passes(row, query.department, query.status),
+          matches(row.person, row.job, query.q) &&
+          passes(row, query.department, query.status, query.grade),
       )}
       actionsFor={actionsFor}
     />
@@ -231,6 +232,7 @@ const PeoplePage = async ({ searchParams }: PageProps): Promise<ReactNode> => {
     q: context.parameter('q'),
     department: context.parameter('department'),
     status: context.parameter('status'),
+    grade: context.parameter('grade'),
   };
   const [register, jobs] = await Promise.all([loadRegister(asOf), loadEmployeeJobs(language)]);
   const canManage = holds(profile, 'people.person.manage');

@@ -19,6 +19,8 @@ import {
 import { EmploymentSummary } from '../employment/record-summary';
 import { StandInNotes, type StandInNote } from '../employment/record-stand-ins';
 import { ManageEmployment, type ManageChoices } from '../employment/manage';
+import { EmploymentGrade } from '../grades/employment-grade';
+import type { GradeView } from '../grades/grades-api';
 import { StatutoryLink } from '../payroll/statutory-form';
 import type { Language, Translate } from '../shell/locale';
 import { Panel } from '../shell/page-parts';
@@ -47,6 +49,8 @@ export interface JobTabProps {
   readonly login: Awaited<ReturnType<typeof loadEmploymentLogin>>;
   readonly rehire: Awaited<ReturnType<typeof loadRehireSource>>;
   readonly standIns: readonly StandInNote[];
+  /** The company's staff grades (owner, 28 Dec 2026); empty off the Job tab. */
+  readonly grades: readonly GradeView[];
 }
 
 /**
@@ -101,6 +105,15 @@ const JobTab = (props: JobTabProps): ReactNode => (
   <>
     <StandInNotes t={props.rt} notes={props.standIns} />
     <EmploymentSummary t={props.rt} language={props.language} record={props.record} />
+    {/* The staff grade (owner, 28 Dec 2026). */}
+    <EmploymentGrade
+      t={props.t}
+      language={props.language}
+      employment={props.employment}
+      grades={props.grades}
+      profile={props.reader}
+      back={props.back}
+    />
     <PlacementSection t={props.rt} language={props.language} record={props.record} />
     <ContractsSection t={props.rt} record={props.record} />
     {/* Under the contracts (owner, 22 Dec 2026). */}
