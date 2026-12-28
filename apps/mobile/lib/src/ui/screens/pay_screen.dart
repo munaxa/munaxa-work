@@ -39,7 +39,9 @@ class _PayScreenState extends State<PayScreen> {
         title: app.s.payTitle,
         onRefresh: reload,
         // My latest pay on the burgundy top (owner, 16 Dec 2026).
-        hero: result is ApiOk<List<Payslip>> && result.value.isNotEmpty ? _latest(context, app, result.value.first) : null,
+        hero: result is ApiOk<List<Payslip>> && result.value.isNotEmpty
+            ? _latest(context, app, result.value.first)
+            : null,
         children: switch (result) {
           null => [const Skeleton()],
           ApiOk(:final value) when value.isEmpty => [
@@ -54,7 +56,9 @@ class _PayScreenState extends State<PayScreen> {
   }
 
   void _open(BuildContext context, Payslip slip) => Navigator.of(context).push(
-    MaterialPageRoute<void>(builder: (_) => PayslipScreen(payslipId: slip.id, summary: slip)),
+    MaterialPageRoute<void>(
+      builder: (_) => PayslipScreen(payslipId: slip.id, summary: slip),
+    ),
   );
 
   Widget _latest(BuildContext context, AppState app, Payslip latest) {

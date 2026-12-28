@@ -177,38 +177,38 @@ class PlainPage extends StatelessWidget {
     final list = SingleChildScrollView(
       physics: MunaxaRefresh.pullPhysics,
       child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        HeroBackdrop(
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(20, MediaQuery.paddingOf(context).top + 12, 20, 28),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                HeroTitle(title: title, leading: leading),
-                if (subtitle != null) ...[
-                  const SizedBox(height: 2),
-                  Text(subtitle!, style: type.small(color: Palette.onBandMuted)),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          HeroBackdrop(
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(20, MediaQuery.paddingOf(context).top + 12, 20, 28),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  HeroTitle(title: title, leading: leading),
+                  if (subtitle != null) ...[
+                    const SizedBox(height: 2),
+                    Text(subtitle!, style: type.small(color: Palette.onBandMuted)),
+                  ],
+                  if (hero != null) ...[const SizedBox(height: 18), hero!],
                 ],
-                if (hero != null) ...[const SizedBox(height: 18), hero!],
-              ],
+              ),
             ),
           ),
-        ),
-        Transform.translate(
-          offset: const Offset(0, -2),
-          child: HeroPanel(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                ...children,
-                // Room for the glass tab bar that floats over the end of the list.
-                SizedBox(height: MediaQuery.paddingOf(context).bottom + 24),
-              ],
+          Transform.translate(
+            offset: const Offset(0, -2),
+            child: HeroPanel(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  ...children,
+                  // Room for the glass tab bar that floats over the end of the list.
+                  SizedBox(height: MediaQuery.paddingOf(context).bottom + 24),
+                ],
+              ),
             ),
           ),
-        ),
-      ],
+        ],
       ),
     );
     return AnnotatedRegion<SystemUiOverlayStyle>(

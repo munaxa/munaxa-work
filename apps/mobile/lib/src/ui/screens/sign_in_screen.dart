@@ -499,7 +499,10 @@ class _TwoStepFormState extends State<_TwoStepForm> {
         else ...[
           // Six rounded gray boxes, a dash in the middle, no coloured ring (owner, 16 Dec 2026).
           ExcludeSemantics(
-            child: Text(s.twoStepCode, style: type.small(color: Palette.ink, weight: FontWeight.w500)),
+            child: Text(
+              s.twoStepCode,
+              style: type.small(color: Palette.ink, weight: FontWeight.w500),
+            ),
           ),
           const SizedBox(height: 8),
           CodeBoxes(

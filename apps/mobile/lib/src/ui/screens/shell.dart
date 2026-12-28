@@ -148,7 +148,8 @@ class _ShellState extends State<Shell> {
     }
     // You, with my photo, is the last tab (owner, 16 Dec 2026: in place of the picture at the top
     // right). In Arabic the bar runs the other way, so it sits at the left end.
-    final name = app.profile?.displayName.inLanguage(app.language) ?? app.me?.employment?.name.inLanguage(app.language) ?? '';
+    final name =
+        app.profile?.displayName.inLanguage(app.language) ?? app.me?.employment?.name.inLanguage(app.language) ?? '';
     final tabs = [
       ('home', Icons.home_outlined, Icons.home_rounded, s.tabHome),
       ('leave', Icons.event_outlined, Icons.event_rounded, s.tabLeave),

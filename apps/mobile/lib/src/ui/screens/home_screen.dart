@@ -130,6 +130,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   /// Once the time card has scrolled away, a small clock bar with the punch stays at the top.
   final _scroll = ScrollController();
+
   /// How far the time card has folded away, 0 to 1: the big clock fades and shrinks while the
   /// small clock bar fades in (owner test, 16 Dec 2026). Only the two clocks follow it, never
   /// the whole page.
@@ -159,7 +160,6 @@ class _HomeScreenState extends State<HomeScreen> {
         final span = math.max(1.0, card - 60 - MediaQuery.paddingOf(context).top);
         _fold.value = (_scroll.offset / span).clamp(0.0, 1.0);
       }
-
     });
     // The clock and the shift lines move on while the screen is open.
     _tick = Timer.periodic(const Duration(minutes: 1), (_) {
@@ -243,55 +243,55 @@ class _HomeScreenState extends State<HomeScreen> {
         // moves the painted page rather than painting it again.
         child: RepaintBoundary(
           child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // Room for the time card, which stays still behind (owner test, 16 Dec 2026: "leave clock
-          // in section fixed"); taps here reach it.
-          SizedBox(height: (_heroHeight ?? 420) - 2),
-          // The panel is pulled up over the bottom of the burgundy top, and slides up over it.
-          Transform.translate(
-            offset: const Offset(0, -2),
-            child: HeroPanel(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (data == null) const Skeleton(blocks: [96, 64, 64]),
-                  if (data != null) ...[
-                    // Each kind in its own section, cards of one size (owner, 8 Dec 2026).
-                    // No pay card on Home (owner, 13 Dec 2026): pay lives in its own tab.
-                    _sectionTitle(app, app.s.myLeaveDays, first: true),
-                    _leaveCards(app, data),
-                  ],
-                  // A missed punch the morning after (owner, 9 Dec 2026), until HR fixes it.
-                  if (data != null && (attendance?.missedPunches.isNotEmpty ?? false))
-                    _MissedPunchCard(mine: attendance!, onChanged: _reload),
-                  // A stand-in is told whom they approve for, and until when (owner, 13 Dec 2026).
-                  for (final cover in app.me?.standingInFor ?? const <StandingInFor>[])
-                    _StandInCard(cover: cover, onOpen: () => widget.openTab('team')),
-                  // Announcements keep their own card (owner, 9 Dec 2026: read ones are never lost).
-                  if (data != null) AnnouncementHomeCard(announcements: data.announcements, onChanged: _reload),
-                  if (data != null) ...[
-                    _sectionTitle(app, app.s.quickActions),
-                    _tiles(app, data),
-                    const SizedBox(height: 14),
-                    _requestsCard(app, data),
-                  ],
-                  const SizedBox(height: 18),
-                  Center(
-                    child: Text(
-                      app.s.version(appVersion, app.config.environmentLabel),
-                      style: app.type.tiny(),
-                      textAlign: TextAlign.center,
-                    ),
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Room for the time card, which stays still behind (owner test, 16 Dec 2026: "leave clock
+              // in section fixed"); taps here reach it.
+              SizedBox(height: (_heroHeight ?? 420) - 2),
+              // The panel is pulled up over the bottom of the burgundy top, and slides up over it.
+              Transform.translate(
+                offset: const Offset(0, -2),
+                child: HeroPanel(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (data == null) const Skeleton(blocks: [96, 64, 64]),
+                      if (data != null) ...[
+                        // Each kind in its own section, cards of one size (owner, 8 Dec 2026).
+                        // No pay card on Home (owner, 13 Dec 2026): pay lives in its own tab.
+                        _sectionTitle(app, app.s.myLeaveDays, first: true),
+                        _leaveCards(app, data),
+                      ],
+                      // A missed punch the morning after (owner, 9 Dec 2026), until HR fixes it.
+                      if (data != null && (attendance?.missedPunches.isNotEmpty ?? false))
+                        _MissedPunchCard(mine: attendance!, onChanged: _reload),
+                      // A stand-in is told whom they approve for, and until when (owner, 13 Dec 2026).
+                      for (final cover in app.me?.standingInFor ?? const <StandingInFor>[])
+                        _StandInCard(cover: cover, onOpen: () => widget.openTab('team')),
+                      // Announcements keep their own card (owner, 9 Dec 2026: read ones are never lost).
+                      if (data != null) AnnouncementHomeCard(announcements: data.announcements, onChanged: _reload),
+                      if (data != null) ...[
+                        _sectionTitle(app, app.s.quickActions),
+                        _tiles(app, data),
+                        const SizedBox(height: 14),
+                        _requestsCard(app, data),
+                      ],
+                      const SizedBox(height: 18),
+                      Center(
+                        child: Text(
+                          app.s.version(appVersion, app.config.environmentLabel),
+                          style: app.type.tiny(),
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                      // Room for the glass tab bar that floats over the end of the list.
+                      SizedBox(height: MediaQuery.paddingOf(context).bottom + 24),
+                    ],
                   ),
-                  // Room for the glass tab bar that floats over the end of the list.
-                  SizedBox(height: MediaQuery.paddingOf(context).bottom + 24),
-                ],
+                ),
               ),
-            ),
+            ],
           ),
-        ],
-        ),
         ),
       ),
     );
@@ -314,43 +314,43 @@ class _HomeScreenState extends State<HomeScreen> {
                   RepaintBoundary(
                     key: const Key('time-card-layer'),
                     child: HeroBackdrop(
-                        key: _cardKey,
-                        // Never translated (owner, 1 Dec 2026).
-                        brandLabel: 'Munaxa Work',
-                        child: _TimeCard(
-                          // Munaxa's map around the phone, at the foot of the time card (owner
-                          // test, 16 Dec 2026).
-                          map: canPunch && _here != null
-                              ? (app.clockMap ?? liveClockMap)(context, _here!, app.language, (place) {
-                                  if (mounted && place != _place) setState(() => _place = place);
-                                })
-                              : null,
-                          data: data,
-                          chosen: chosen,
-                          punching: _punching,
-                          onPunch: _punch,
-                          onChoose: (choice) => setState(() => _chosen = choice),
-                          onRetry: _reload,
-                          here: _here,
-                          place: _place,
-                          access: _access,
-                          onOpenTeam: () => widget.openTab('team'),
-                          onLocationSettings: () async {
-                            await app.location.openSettings();
-                          },
-                        ),
+                      key: _cardKey,
+                      // Never translated (owner, 1 Dec 2026).
+                      brandLabel: 'Munaxa Work',
+                      child: _TimeCard(
+                        // Munaxa's map around the phone, at the foot of the time card (owner
+                        // test, 16 Dec 2026).
+                        map: canPunch && _here != null
+                            ? (app.clockMap ?? liveClockMap)(context, _here!, app.language, (place) {
+                                if (mounted && place != _place) setState(() => _place = place);
+                              })
+                            : null,
+                        data: data,
+                        chosen: chosen,
+                        punching: _punching,
+                        onPunch: _punch,
+                        onChoose: (choice) => setState(() => _chosen = choice),
+                        onRetry: _reload,
+                        here: _here,
+                        place: _place,
+                        access: _access,
+                        onOpenTeam: () => widget.openTab('team'),
+                        onLocationSettings: () async {
+                          await app.location.openSettings();
+                        },
                       ),
+                    ),
                   ),
                   // The time card dims a little as the white card covers it, as behind a sheet.
                   Positioned.fill(
                     child: IgnorePointer(
                       child: RepaintBoundary(
                         child: ValueListenableBuilder<double>(
-                        valueListenable: _fold,
-                        builder: (context, t, _) => t == 0
-                            ? const SizedBox.shrink()
-                            : ColoredBox(color: Colors.black.withValues(alpha: 0.35 * t)),
-                      ),
+                          valueListenable: _fold,
+                          builder: (context, t, _) => t == 0
+                              ? const SizedBox.shrink()
+                              : ColoredBox(color: Colors.black.withValues(alpha: 0.35 * t)),
+                        ),
                       ),
                     ),
                   ),
@@ -621,47 +621,47 @@ class _TimeCard extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-      padding: EdgeInsets.fromLTRB(20, MediaQuery.paddingOf(context).top + 10, 20, linked ? 18 : 30),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
+          padding: EdgeInsets.fromLTRB(20, MediaQuery.paddingOf(context).top + 10, 20, linked ? 18 : 30),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Expanded(
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      company == null ? today : '$today · $company',
+                      style: type.small(color: Palette.onBand, weight: FontWeight.w600),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  // For everyone (owner, 9 Dec 2026): announcements and missed punches; for a manager
+                  // what waits for their answer too.
+                  WaitingBell(onOpenTeam: onOpenTeam),
+                ],
+              ),
+              const SizedBox(height: 14),
+              Semantics(
+                header: true,
                 child: Text(
-                  company == null ? today : '$today · $company',
-                  style: type.small(color: Palette.onBand, weight: FontWeight.w600),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
+                  app.firstName.isEmpty ? s.helloNoName : s.hello(app.firstName),
+                  style: type.title(color: Palette.onBand),
                 ),
               ),
-              // For everyone (owner, 9 Dec 2026): announcements and missed punches; for a manager
-              // what waits for their answer too.
-              WaitingBell(onOpenTeam: onOpenTeam),
+              const SizedBox(height: 4),
+              if (data == null)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 40),
+                  child: Center(child: CircularProgressIndicator(color: Palette.onBand.withValues(alpha: 0.7))),
+                )
+              else if (attendance == null)
+                _problem(app, problemText(app, data!.attendanceProblem!))
+              else if (!attendance.linked)
+                _problem(app, s.notLinked, retry: false)
+              else
+                ..._clock(app),
             ],
           ),
-          const SizedBox(height: 14),
-          Semantics(
-            header: true,
-            child: Text(
-              app.firstName.isEmpty ? s.helloNoName : s.hello(app.firstName),
-              style: type.title(color: Palette.onBand),
-            ),
-          ),
-          const SizedBox(height: 4),
-          if (data == null)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 40),
-              child: Center(child: CircularProgressIndicator(color: Palette.onBand.withValues(alpha: 0.7))),
-            )
-          else if (attendance == null)
-            _problem(app, problemText(app, data!.attendanceProblem!))
-          else if (!attendance.linked)
-            _problem(app, s.notLinked, retry: false)
-          else
-            ..._clock(app),
-        ],
-      ),
         ),
         if (linked) _mapBand(app),
       ],
@@ -726,10 +726,7 @@ class _TimeCard extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(message, style: app.type.body(color: Palette.onBand)),
-        if (retry) ...[
-          const SizedBox(height: 12),
-          HeroPill(app.s.tryAgain, onTap: onRetry),
-        ],
+        if (retry) ...[const SizedBox(height: 12), HeroPill(app.s.tryAgain, onTap: onRetry)],
       ],
     ),
   );
@@ -764,30 +761,32 @@ class _TimeCard extends StatelessWidget {
       }
     }
     return Semantics(
-        liveRegion: true,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          decoration: BoxDecoration(
-            color: Palette.card.withValues(alpha: 0.95),
-            borderRadius: BorderRadius.circular(20),
-            boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.18), blurRadius: 10, offset: const Offset(0, 3))],
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(at == null ? Icons.location_searching : Icons.place, size: 14, color: Palette.brandText),
-              const SizedBox(width: 5),
-              Flexible(
-                child: Text(
-                  label,
-                  style: app.type.tiny(color: Palette.ink, weight: FontWeight.w600),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            ],
-          ),
+      liveRegion: true,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: Palette.card.withValues(alpha: 0.95),
+          borderRadius: BorderRadius.circular(20),
+          boxShadow: [
+            BoxShadow(color: Colors.black.withValues(alpha: 0.18), blurRadius: 10, offset: const Offset(0, 3)),
+          ],
         ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(at == null ? Icons.location_searching : Icons.place, size: 14, color: Palette.brandText),
+            const SizedBox(width: 5),
+            Flexible(
+              child: Text(
+                label,
+                style: app.type.tiny(color: Palette.ink, weight: FontWeight.w600),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -853,10 +852,9 @@ class _Line extends StatelessWidget {
                     padding: const EdgeInsetsDirectional.only(start: 6),
                     child: Text(
                       action!,
-                      style: type.tiny(
-                        color: color == null ? Palette.brandText : Palette.onBand,
-                        weight: FontWeight.w600,
-                      ).copyWith(decoration: color == null ? null : TextDecoration.underline),
+                      style: type
+                          .tiny(color: color == null ? Palette.brandText : Palette.onBand, weight: FontWeight.w600)
+                          .copyWith(decoration: color == null ? null : TextDecoration.underline),
                     ),
                   ),
                 ),
@@ -1015,15 +1013,15 @@ class _Tile extends StatelessWidget {
         ? Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
             decoration: BoxDecoration(color: Palette.count, borderRadius: BorderRadius.circular(12)),
-            child: Text(count!, style: type.tiny(color: Palette.onCount, weight: FontWeight.w700)),
+            child: Text(
+              count!,
+              style: type.tiny(color: Palette.onCount, weight: FontWeight.w700),
+            ),
           )
         : Container(
             width: 26,
             height: 26,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: ask ? Colors.white : Palette.hairline,
-            ),
+            decoration: BoxDecoration(shape: BoxShape.circle, color: ask ? Colors.white : Palette.hairline),
             child: Icon(
               ask ? Icons.add_rounded : (app.s.isArabic ? Icons.chevron_left : Icons.chevron_right),
               size: 18,

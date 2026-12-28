@@ -58,7 +58,6 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
 
   List<Widget> _sections(AppState app, OwnProfile profile) {
     final s = app.s;
-    final type = app.type;
     final lang = app.language;
     final name = profile.legalName.inLanguage(lang) ?? '';
     final preferred = profile.preferredName.inLanguage(lang);
@@ -67,25 +66,19 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
       row.fieldOfStudy.inLanguage(lang),
       _years(row.fromDate, row.toDate),
     ].whereType<String>().where((t) => t.isNotEmpty).join(' · ');
+    final job = profile.job ?? const OwnJob();
+    final joined = job.joinedOn;
+    final service = joined == null ? null : serviceSince(joined, DateTime.now());
     return [
-      CardBox(
-        child: Row(
-          children: [
-            OwnAvatar(name, size: 52),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(name, style: type.heading()),
-                  if (preferred != null && preferred != name) Text(s.knownAs(preferred), style: type.small()),
-                  if (profile.personNumber != null)
-                    Text(profile.personNumber!, style: type.small(), textDirection: TextDirection.ltr),
-                ],
-              ),
-            ),
-          ],
-        ),
+      _Hero(
+        name: name,
+        preferred: preferred != null && preferred != name ? s.knownAs(preferred) : null,
+        number: profile.personNumber,
+        since: joined == null ? null : s.sinceDate(app.formats.shortDate(joined)),
+        facts: [
+          if (job.grade.inLanguage(lang) != null) (s.grade, job.grade.inLanguage(lang)!),
+          if (service != null) (s.withTheCompany, s.serviceLength(service.$1, service.$2)),
+        ],
       ),
       _Tabs(
         selected: _tab,
@@ -245,29 +238,98 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
 
   Widget _bank(AppState app, OwnBankAccount bank) {
     final s = app.s;
+    final type = app.type;
+    final white = Palette.onBand;
+    final soft = Palette.onBandMuted;
+    Widget label(String text) => Text(text, style: type.small(color: soft));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _Section(
-          title: s.bankAccount,
-          icon: Icons.account_balance_outlined,
-          empty: false,
-          children: [
-            if (bank.bankName != null)
-              _Row(icon: Icons.account_balance_outlined, title: s.bankName, detail: bank.bankName!),
-            if (bank.branchName != null)
-              _Row(icon: Icons.storefront_outlined, title: s.branchName, detail: bank.branchName!),
-            if (bank.accountNumber != null)
-              _Row(icon: Icons.numbers_outlined, title: s.accountNumber, detail: bank.accountNumber!, ltrDetail: true),
-            if (bank.iban != null)
-              _Row(icon: Icons.credit_card_outlined, title: s.iban, detail: groupIban(bank.iban!), ltrDetail: true),
-            if (bank.accountHolder != null)
-              _Row(icon: Icons.person_outline, title: s.accountHolder, detail: bank.accountHolder!),
-          ],
+        const SizedBox(height: 14),
+        ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 200),
+          child: Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(22),
+              gradient: LinearGradient(
+                begin: AlignmentDirectional.topStart,
+                end: AlignmentDirectional.bottomEnd,
+                colors: [Palette.band, Palette.brand],
+              ),
+              border: Border.all(color: Palette.onBand.withValues(alpha: 0.08)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(Icons.account_balance, color: white, size: 22),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(bank.bankName ?? s.bankAccount, style: type.title(color: white)),
+                    ),
+                    if (bank.branchName != null) Text(bank.branchName!, style: type.small(color: soft)),
+                  ],
+                ),
+                const SizedBox(height: 26),
+                if (bank.iban != null) ...[
+                  label(s.iban),
+                  const SizedBox(height: 4),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Text(
+                      groupIban(bank.iban!),
+                      textDirection: TextDirection.ltr,
+                      style: type
+                          .body(color: white, weight: FontWeight.w600)
+                          .copyWith(letterSpacing: 0.6, fontSize: 15),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 26),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    if (bank.accountHolder != null)
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            label(s.accountHolder),
+                            Text(
+                              bank.accountHolder!,
+                              style: type.body(color: white, weight: FontWeight.w600),
+                            ),
+                          ],
+                        ),
+                      ),
+                    if (bank.accountNumber != null)
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          label(s.accountNumber),
+                          Text(
+                            bank.accountNumber!,
+                            textDirection: TextDirection.ltr,
+                            style: type.body(color: white, weight: FontWeight.w600),
+                          ),
+                        ],
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
         ),
-        Padding(
-          padding: const EdgeInsets.only(top: 6),
-          child: Text(s.salaryPaidHere, style: app.type.small()),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Icon(Icons.lock_outline, size: 16, color: Palette.muted),
+            const SizedBox(width: 6),
+            Expanded(child: Text(s.salaryPaidHere, style: app.type.small())),
+          ],
         ),
       ],
     );
@@ -305,6 +367,108 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
     'mobile' => Icons.smartphone,
     _ => Icons.call_outlined,
   };
+}
+
+/// The person at the top: photo, name, joining date and the job facts as glass chips.
+class _Hero extends StatelessWidget {
+  const _Hero({
+    required this.name,
+    required this.preferred,
+    required this.number,
+    required this.since,
+    required this.facts,
+  });
+
+  final String name;
+  final String? preferred;
+  final String? number;
+  final String? since;
+  final List<(String, String)> facts;
+
+  @override
+  Widget build(BuildContext context) {
+    final type = AppScope.of(context).type;
+    final white = Palette.onBand;
+    final soft = Palette.onBandMuted;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(18, 20, 18, 18),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(24),
+        gradient: LinearGradient(
+          begin: AlignmentDirectional.topStart,
+          end: AlignmentDirectional.bottomEnd,
+          colors: [Palette.band, Palette.brand],
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(3),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: white.withValues(alpha: 0.6), width: 2),
+                ),
+                child: OwnAvatar(name, size: 60),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(name, style: type.heading(color: white)),
+                    if (preferred != null) Text(preferred!, style: type.small(color: soft)),
+                    const SizedBox(height: 2),
+                    Text([?number, ?since].join('  ·  '), style: type.small(color: soft)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          if (facts.isNotEmpty) ...[
+            const SizedBox(height: 18),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (var i = 0; i < facts.length; i++) ...[
+                  if (i > 0) const SizedBox(width: 8),
+                  Expanded(
+                    flex: i == 0 ? 2 : 3,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                      decoration: BoxDecoration(
+                        color: white.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: white.withValues(alpha: 0.16)),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            facts[i].$1,
+                            style: type.small(color: soft),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            facts[i].$2,
+                            style: type.body(color: white, weight: FontWeight.w700),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
 }
 
 /// The four profile tabs, one row of equal pills that fits a phone in either language.
@@ -409,7 +573,6 @@ class _Row extends StatelessWidget {
     this.badge,
     this.badgeTone = PillTone.neutral,
     this.ltrTitle = false,
-    this.ltrDetail = false,
   });
 
   final IconData icon;
@@ -422,7 +585,6 @@ class _Row extends StatelessWidget {
   final bool ltrTitle;
 
   /// An account number or IBAN reads left to right in Arabic too.
-  final bool ltrDetail;
 
   @override
   Widget build(BuildContext context) {
@@ -444,8 +606,7 @@ class _Row extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(title, style: type.strong(), textDirection: ltrTitle ? TextDirection.ltr : null),
-                  if (detail.isNotEmpty)
-                    Text(detail, style: type.small(), textDirection: ltrDetail ? TextDirection.ltr : null),
+                  if (detail.isNotEmpty) Text(detail, style: type.small()),
                 ],
               ),
               trailing: badge == null ? const SizedBox.shrink() : Pill(badge!, tone: badgeTone),

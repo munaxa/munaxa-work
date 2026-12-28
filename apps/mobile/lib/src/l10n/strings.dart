@@ -876,7 +876,7 @@ class S {
   String get myDetails => _t('My details', 'بياناتي');
   String get myProfile => _t('My profile', 'ملفي الشخصي');
   String get myProfileHint =>
-      _t('Contact, address, emergency contacts, education', 'التواصل والعنوان وجهات الطوارئ والتعليم');
+      _t('Grade, contract, bank account, contact, education', 'الدرجة والعقد والحساب البنكي والتواصل والمؤهلات');
   String knownAs(String name) => _t('Known as $name', 'يُعرف باسم $name');
   String get contactDetails => _t('Contact details', 'بيانات التواصل');
   String get address => _t('Address', 'العنوان');
@@ -892,6 +892,7 @@ class S {
   String get profileChangesByHr =>
       _t('Something out of date? Ask HR to change it.', 'هل هناك معلومة قديمة؟ اطلب من الموارد البشرية تعديلها.');
   String get myJob => _t('My job', 'وظيفتي');
+  String sinceDate(String date) => _t('Since $date', 'منذ $date');
   String get profileTabPersonal => _t('Personal', 'شخصي');
   String get profileTabJob => _t('Job', 'الوظيفة');
   String get profileTabBank => _t('Bank', 'البنك');

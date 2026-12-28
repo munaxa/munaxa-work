@@ -378,10 +378,7 @@ class _FirstFewState extends State<FirstFew> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          for (final (i, row) in shown.indexed) ...[
-            if (i > 0) Divider(height: 12, color: Palette.hairline),
-            row,
-          ],
+          for (final (i, row) in shown.indexed) ...[if (i > 0) Divider(height: 12, color: Palette.hairline), row],
           if (rest > 0) ...[
             Divider(height: 12, color: Palette.hairline),
             TextButton.icon(

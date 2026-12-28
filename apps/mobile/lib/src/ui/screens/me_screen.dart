@@ -41,161 +41,161 @@ class MeScreen extends StatelessWidget {
     final manager = me?.manager?.name.inLanguage(app.language);
     final number = me?.employment?.number;
     final children = <Widget>[
-        CardBox(
-          child: Row(
-            children: [
-              OwnAvatar(name, size: 56),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(name, style: type.heading()),
-                    if (company != null) Text(company, style: type.small()),
-                  ],
-                ),
+      CardBox(
+        child: Row(
+          children: [
+            OwnAvatar(name, size: 56),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(name, style: type.heading()),
+                  if (company != null) Text(company, style: type.small()),
+                ],
               ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
-        CardBox(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-          child: Column(
-            children: [
-              if (manager != null) _Fact(label: s.manager, value: manager),
-              if (number != null) _Fact(label: s.employeeNumber, value: number),
-              if (company != null) _Fact(label: s.company, value: company),
-            ],
-          ),
-        ),
-        if (app.canSeeOwnProfile || app.canAskForLetters) ...[
-          SectionTitle(s.myDetails),
-          CardBox(
-            padding: const EdgeInsets.symmetric(vertical: 4),
-            child: Column(
-              children: _between([
-                if (app.canSeeOwnProfile)
-                  _Link(
-                    icon: Icons.badge_outlined,
-                    title: s.myProfile,
-                    detail: s.myProfileHint,
-                    open: (_) => const MyProfileScreen(),
-                  ),
-                if (app.canAskForLetters)
-                  _Link(
-                    icon: Icons.description_outlined,
-                    title: s.myLetters,
-                    detail: s.myLettersHint,
-                    open: (_) => const MyLettersScreen(),
-                  ),
-              ]),
             ),
-          ),
-        ],
-        SectionTitle(s.security),
+          ],
+        ),
+      ),
+      const SizedBox(height: 12),
+      CardBox(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+        child: Column(
+          children: [
+            if (manager != null) _Fact(label: s.manager, value: manager),
+            if (number != null) _Fact(label: s.employeeNumber, value: number),
+            if (company != null) _Fact(label: s.company, value: company),
+          ],
+        ),
+      ),
+      if (app.canSeeOwnProfile || app.canAskForLetters) ...[
+        SectionTitle(s.myDetails),
         CardBox(
           padding: const EdgeInsets.symmetric(vertical: 4),
           child: Column(
             children: _between([
-              _Link(icon: Icons.password_outlined, title: s.changePassword, open: (_) => const ChangePasswordScreen()),
-              _Link(icon: Icons.key_outlined, title: s.twoStepSettings, open: (_) => const TwoStepScreen()),
-              _Link(
-                icon: Icons.devices_outlined,
-                title: s.devices,
-                detail: s.devicesHint,
-                open: (_) => const DevicesScreen(),
-              ),
-              if (app.session.passkeys.inApp)
-                _Link(icon: Icons.fingerprint, title: s.passkeys, open: (_) => const PasskeysScreen())
-              else
+              if (app.canSeeOwnProfile)
                 _Link(
-                  icon: Icons.fingerprint,
-                  title: s.passkeys,
-                  detail: s.passkeysOnTheWeb,
-                  external: true,
-                  onTap: () => openPasskeysPage(context, app),
+                  icon: Icons.badge_outlined,
+                  title: s.myProfile,
+                  detail: s.myProfileHint,
+                  open: (_) => const MyProfileScreen(),
                 ),
-              _Link(
-                icon: Icons.person_remove_outlined,
-                title: s.deleteAccount,
-                detail: s.deleteAccountHint,
-                external: true,
-                onTap: () async {
-                  final opened = await launchUrl(deleteAccountPage(app.language), mode: LaunchMode.externalApplication);
-                  if (!opened && context.mounted) showToast(context, s.deleteAccountUnavailable);
-                },
-              ),
-              _Link(
-                icon: Icons.privacy_tip_outlined,
-                title: s.privacyPolicy,
-                detail: s.privacyPolicyHint,
-                external: true,
-                onTap: () async {
-                  final opened = await launchUrl(privacyPolicyPage(app.language), mode: LaunchMode.externalApplication);
-                  if (!opened && context.mounted) showToast(context, s.privacyPolicyUnavailable);
-                },
-              ),
+              if (app.canAskForLetters)
+                _Link(
+                  icon: Icons.description_outlined,
+                  title: s.myLetters,
+                  detail: s.myLettersHint,
+                  open: (_) => const MyLettersScreen(),
+                ),
             ]),
           ),
         ),
-        SectionTitle(s.settings),
-        CardBox(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          child: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                child: SideBySide(
-                  gap: 12,
-                  main: Text(s.languageLabel, style: type.body()),
-                  trailing: _LanguageChoice(app.language, onChanged: app.setLanguage),
-                ),
+      ],
+      SectionTitle(s.security),
+      CardBox(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Column(
+          children: _between([
+            _Link(icon: Icons.password_outlined, title: s.changePassword, open: (_) => const ChangePasswordScreen()),
+            _Link(icon: Icons.key_outlined, title: s.twoStepSettings, open: (_) => const TwoStepScreen()),
+            _Link(
+              icon: Icons.devices_outlined,
+              title: s.devices,
+              detail: s.devicesHint,
+              open: (_) => const DevicesScreen(),
+            ),
+            if (app.session.passkeys.inApp)
+              _Link(icon: Icons.fingerprint, title: s.passkeys, open: (_) => const PasskeysScreen())
+            else
+              _Link(
+                icon: Icons.fingerprint,
+                title: s.passkeys,
+                detail: s.passkeysOnTheWeb,
+                external: true,
+                onTap: () => openPasskeysPage(context, app),
               ),
-              Divider(height: 1, color: Palette.hairline),
-              // Light, dark, or as the phone is set (owner, 8 Dec 2026).
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(s.appearance, style: type.body()),
-                    const SizedBox(height: 8),
-                    _AppearanceChoice(app.appearance, onChanged: app.setAppearance),
-                  ],
-                ),
+            _Link(
+              icon: Icons.person_remove_outlined,
+              title: s.deleteAccount,
+              detail: s.deleteAccountHint,
+              external: true,
+              onTap: () async {
+                final opened = await launchUrl(deleteAccountPage(app.language), mode: LaunchMode.externalApplication);
+                if (!opened && context.mounted) showToast(context, s.deleteAccountUnavailable);
+              },
+            ),
+            _Link(
+              icon: Icons.privacy_tip_outlined,
+              title: s.privacyPolicy,
+              detail: s.privacyPolicyHint,
+              external: true,
+              onTap: () async {
+                final opened = await launchUrl(privacyPolicyPage(app.language), mode: LaunchMode.externalApplication);
+                if (!opened && context.mounted) showToast(context, s.privacyPolicyUnavailable);
+              },
+            ),
+          ]),
+        ),
+      ),
+      SectionTitle(s.settings),
+      CardBox(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              child: SideBySide(
+                gap: 12,
+                main: Text(s.languageLabel, style: type.body()),
+                trailing: _LanguageChoice(app.language, onChanged: app.setLanguage),
               ),
-              Divider(height: 1, color: Palette.hairline),
-              SwitchListTile(
-                secondary: Icon(Icons.fingerprint, color: Palette.brand),
-                title: Text(s.appLock, style: type.body()),
-                subtitle: Text(s.appLockHelp, style: type.small()),
-                value: app.lockEnabled,
-                activeThumbColor: Palette.brand,
-                onChanged: (on) async {
-                  final ok = await app.setLock(on);
-                  if (!context.mounted || !on) return;
-                  showToast(context, ok ? s.appLockOn : s.appLockUnavailable);
-                },
+            ),
+            Divider(height: 1, color: Palette.hairline),
+            // Light, dark, or as the phone is set (owner, 8 Dec 2026).
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(s.appearance, style: type.body()),
+                  const SizedBox(height: 8),
+                  _AppearanceChoice(app.appearance, onChanged: app.setAppearance),
+                ],
               ),
-            ],
-          ),
+            ),
+            Divider(height: 1, color: Palette.hairline),
+            SwitchListTile(
+              secondary: Icon(Icons.fingerprint, color: Palette.brand),
+              title: Text(s.appLock, style: type.body()),
+              subtitle: Text(s.appLockHelp, style: type.small()),
+              value: app.lockEnabled,
+              activeThumbColor: Palette.brand,
+              onChanged: (on) async {
+                final ok = await app.setLock(on);
+                if (!context.mounted || !on) return;
+                showToast(context, ok ? s.appLockOn : s.appLockUnavailable);
+              },
+            ),
+          ],
         ),
-        const SizedBox(height: 16),
-        OutlinedButton.icon(
-          onPressed: app.signOut,
-          icon: Icon(Icons.logout, color: Palette.danger),
-          style: OutlinedButton.styleFrom(foregroundColor: Palette.danger),
-          label: Text(s.signOut),
+      ),
+      const SizedBox(height: 16),
+      OutlinedButton.icon(
+        onPressed: app.signOut,
+        icon: Icon(Icons.logout, color: Palette.danger),
+        style: OutlinedButton.styleFrom(foregroundColor: Palette.danger),
+        label: Text(s.signOut),
+      ),
+      const SizedBox(height: 16),
+      Center(
+        child: Text(
+          s.version(appVersion, app.config.environmentLabel),
+          style: type.tiny(),
+          textDirection: TextDirection.ltr,
         ),
-        const SizedBox(height: 16),
-        Center(
-          child: Text(
-            s.version(appVersion, app.config.environmentLabel),
-            style: type.tiny(),
-            textDirection: TextDirection.ltr,
-          ),
-        ),
+      ),
     ];
     if (!panel) return PlainPage(title: s.tabYou, onRefresh: app.loadProfile, children: children);
     return Column(

@@ -201,10 +201,7 @@ class _Key extends StatelessWidget {
         Container(
           width: 10,
           height: 10,
-          decoration: BoxDecoration(
-            color: color,
-            shape: BoxShape.circle,
-          ),
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
         ),
         const SizedBox(width: 6),
         Text(label, style: app.type.tiny()),
@@ -214,7 +211,14 @@ class _Key extends StatelessWidget {
 }
 
 class _Line extends StatelessWidget {
-  const _Line({super.key, required this.label, required this.value, this.detail, this.strong = false, this.last = false});
+  const _Line({
+    super.key,
+    required this.label,
+    required this.value,
+    this.detail,
+    this.strong = false,
+    this.last = false,
+  });
 
   final String label;
   final String? detail;
@@ -248,7 +252,6 @@ class _Line extends StatelessWidget {
     );
   }
 }
-
 
 /// The year's days earned by this month, for a balance earned a twelfth a month: so far, one
 /// month's share and the whole year. Null where the days are not earned month by month.

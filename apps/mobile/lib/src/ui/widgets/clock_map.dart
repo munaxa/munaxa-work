@@ -58,9 +58,8 @@ class _LiveClockMapState extends State<LiveClockMap> {
   /// The still picture shown in place of the live map, once the live map has drawn.
   Uint8List? _picture;
 
-  static String _keyFor(PunchLocation? at, String language) => at == null
-      ? '$language|none'
-      : '$language|${at.latitude.toStringAsFixed(4)}|${at.longitude.toStringAsFixed(4)}';
+  static String _keyFor(PunchLocation? at, String language) =>
+      at == null ? '$language|none' : '$language|${at.latitude.toStringAsFixed(4)}|${at.longitude.toStringAsFixed(4)}';
 
   @override
   void initState() {
