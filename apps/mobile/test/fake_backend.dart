@@ -531,6 +531,14 @@ class FakeBackend {
       }),
       ('POST', '/my-team/leave/requests/r-2/decision') => _decide(request),
       ('GET', '/me/profile') => _json(_profile),
+      ('GET', '/me/payroll/bank-account') => _json(const {
+        'recorded': true,
+        'iban': 'JO94CBJO0010000000000131000302',
+        'accountHolder': 'Rania Saeed',
+        'bankName': 'Arab Bank',
+        'branchName': 'Shmeisani',
+        'accountNumber': '0131-000302-500',
+      }),
       ('GET', '/me/profile/photo') => photo == null
           ? _json({'title': 'No photo'}, 404)
           : http.Response.bytes(photo!, 200, headers: {'content-type': 'image/png'}),
@@ -631,6 +639,11 @@ class FakeBackend {
     'linked': true,
     'personNumber': 'P-1007',
     'legalName': {'en': 'Rania Saeed', 'ar': 'رانيا سعيد'},
+    'job': {
+      'grade': {'en': 'B', 'ar': 'B'},
+      'contractTypeCode': 'indefinite',
+      'joinedOn': '2021-08-15',
+    },
     'contacts': [
       {'channel': 'mobile', 'purpose': 'personal', 'value': '+962 79 123 4567', 'isPrimary': true},
       {'channel': 'email', 'purpose': 'personal', 'value': 'rania.saeed@example.test', 'isPrimary': false},

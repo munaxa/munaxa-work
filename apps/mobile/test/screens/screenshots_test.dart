@@ -133,10 +133,14 @@ void main() {
   testWidgets('ask-letter-ar', (t) => shot(t, 'ask-letter-ar', language: 'ar', open: 'طلب خطاب'));
   testWidgets('all-requests', (t) => shot(t, 'all-requests', open: 'See all'));
   testWidgets('me-full', (t) => shot(t, 'me-full', tab: 'Me', size: const Size(390, 1200)));
-  testWidgets('my-profile', (t) => shot(t, 'my-profile', tab: 'Me', open: 'My profile', size: const Size(390, 1300)));
+  testWidgets('my-profile', (t) => shot(t, 'my-profile', tab: 'Me', open: 'My profile', size: const Size(390, 1560)));
+  testWidgets(
+    'my-profile-dark',
+    (t) => shot(t, 'my-profile-dark', tab: 'Me', open: 'My profile', size: const Size(390, 1560), dark: true),
+  );
   testWidgets(
     'my-profile-ar',
-    (t) => shot(t, 'my-profile-ar', language: 'ar', tab: 'حسابي', open: 'ملفي الشخصي', size: const Size(390, 1300)),
+    (t) => shot(t, 'my-profile-ar', language: 'ar', tab: 'حسابي', open: 'ملفي الشخصي', size: const Size(390, 1560)),
   );
   testWidgets('my-letters', (t) => shot(t, 'my-letters', tab: 'Me', open: 'My letters'));
   testWidgets('my-letters-ar', (t) => shot(t, 'my-letters-ar', language: 'ar', tab: 'حسابي', open: 'خطاباتي'));

@@ -820,6 +820,56 @@ class MyAttendance {
 // -------------------------------------------------------------------------------------------------
 // My profile (`GET /me/profile`): only what is in force today, never an identifier or an id.
 
+/// My job (owner, 28 Dec 2026): the grade HR gave me, my contract type and the day I joined.
+class OwnJob {
+  const OwnJob({this.grade = const Bilingual(), this.contractTypeCode, this.joinedOn});
+
+  factory OwnJob.from(Json map) => OwnJob(
+    grade: Bilingual.from(map['grade']),
+    contractTypeCode: _optional(map['contractTypeCode']),
+    joinedOn: _optional(map['joinedOn']),
+  );
+
+  final Bilingual grade;
+
+  /// `indefinite` or `fixed-term`.
+  final String? contractTypeCode;
+
+  /// The first day I ever worked here (a rehire keeps it), as `yyyy-mm-dd`.
+  final String? joinedOn;
+}
+
+/// My bank account for salary transfers (`GET /me/payroll/bank-account`), as HR recorded it.
+class OwnBankAccount {
+  const OwnBankAccount({
+    required this.recorded,
+    this.iban,
+    this.accountHolder,
+    this.bankName,
+    this.branchName,
+    this.accountNumber,
+  });
+
+  factory OwnBankAccount.from(Object? json) {
+    final map = _map(json);
+    return OwnBankAccount(
+      recorded: map['recorded'] == true,
+      iban: _optional(map['iban']),
+      accountHolder: _optional(map['accountHolder']),
+      bankName: _optional(map['bankName']),
+      branchName: _optional(map['branchName']),
+      accountNumber: _optional(map['accountNumber']),
+    );
+  }
+
+  final bool recorded;
+  final String? iban;
+  final String? accountHolder;
+  final String? bankName;
+  final String? branchName;
+  final String? accountNumber;
+}
+
 class OwnContact {
   const OwnContact({required this.channel, required this.purpose, required this.value, this.primary = false});
 
@@ -937,6 +987,7 @@ class OwnProfile {
     this.education = const [],
     this.experience = const [],
     this.certificates = const [],
+    this.job,
   });
 
   factory OwnProfile.from(Object? json) {
@@ -958,8 +1009,12 @@ class OwnProfile {
       education: OwnHistory.list(map['education']),
       experience: OwnHistory.list(map['experience']),
       certificates: OwnHistory.list(map['certificates']),
+      job: map['job'] is Map ? OwnJob.from(_map(map['job'])) : null,
     );
   }
+
+  /// My job at the company (owner, 28 Dec 2026): grade, contract type and joining date.
+  final OwnJob? job;
 
   final bool linked;
   final String? personNumber;

@@ -81,6 +81,14 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
           ],
         ),
       ),
+      if (profile.job != null) _job(app, profile.job!),
+      Loader<OwnBankAccount>(
+        load: () => app.api.get('/me/payroll/bank-account', OwnBankAccount.from),
+        builder: (context, result, reload) => switch (result) {
+          ApiOk(:final value) when value.recorded => _bank(app, value),
+          _ => const SizedBox.shrink(),
+        },
+      ),
       _Section(
         title: s.contactDetails,
         icon: Icons.contact_phone_outlined,
@@ -167,6 +175,66 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
     ];
   }
 
+  Widget _job(AppState app, OwnJob job) {
+    final s = app.s;
+    final lang = app.language;
+    final grade = job.grade.inLanguage(lang);
+    final joined = job.joinedOn;
+    final service = joined == null ? null : serviceSince(joined, DateTime.now());
+    return _Section(
+      title: s.myJob,
+      icon: Icons.badge_outlined,
+      empty: grade == null && job.contractTypeCode == null && joined == null,
+      children: [
+        if (grade != null)
+          _Row(icon: Icons.military_tech_outlined, title: s.grade, detail: '', badge: grade, badgeTone: PillTone.info),
+        if (job.contractTypeCode != null)
+          _Row(
+            icon: Icons.description_outlined,
+            title: s.contractType,
+            detail: s.contractTypeName(job.contractTypeCode!),
+          ),
+        if (joined != null) _Row(icon: Icons.event_outlined, title: s.joinedOn, detail: app.formats.shortDate(joined)),
+        if (service != null)
+          _Row(
+            icon: Icons.hourglass_bottom_outlined,
+            title: s.withTheCompany,
+            detail: s.serviceLength(service.$1, service.$2),
+          ),
+      ],
+    );
+  }
+
+  Widget _bank(AppState app, OwnBankAccount bank) {
+    final s = app.s;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _Section(
+          title: s.bankAccount,
+          icon: Icons.account_balance_outlined,
+          empty: false,
+          children: [
+            if (bank.bankName != null)
+              _Row(icon: Icons.account_balance_outlined, title: s.bankName, detail: bank.bankName!),
+            if (bank.branchName != null)
+              _Row(icon: Icons.storefront_outlined, title: s.branchName, detail: bank.branchName!),
+            if (bank.accountNumber != null)
+              _Row(icon: Icons.numbers_outlined, title: s.accountNumber, detail: bank.accountNumber!, ltrDetail: true),
+            if (bank.iban != null)
+              _Row(icon: Icons.credit_card_outlined, title: s.iban, detail: groupIban(bank.iban!), ltrDetail: true),
+            if (bank.accountHolder != null)
+              _Row(icon: Icons.person_outline, title: s.accountHolder, detail: bank.accountHolder!),
+          ],
+        ),
+        Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Text(s.salaryPaidHere, style: app.type.small()),
+        ),
+      ],
+    );
+  }
+
   Widget _certificate(AppState app, OwnHistory row) {
     final s = app.s;
     final expires = row.expiresOn;
@@ -245,6 +313,7 @@ class _Row extends StatelessWidget {
     this.badge,
     this.badgeTone = PillTone.neutral,
     this.ltrTitle = false,
+    this.ltrDetail = false,
   });
 
   final IconData icon;
@@ -255,6 +324,9 @@ class _Row extends StatelessWidget {
 
   /// An address or number reads left to right in Arabic too.
   final bool ltrTitle;
+
+  /// An account number or IBAN reads left to right in Arabic too.
+  final bool ltrDetail;
 
   @override
   Widget build(BuildContext context) {
@@ -276,7 +348,8 @@ class _Row extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(title, style: type.strong(), textDirection: ltrTitle ? TextDirection.ltr : null),
-                  if (detail.isNotEmpty) Text(detail, style: type.small()),
+                  if (detail.isNotEmpty)
+                    Text(detail, style: type.small(), textDirection: ltrDetail ? TextDirection.ltr : null),
                 ],
               ),
               trailing: badge == null ? const SizedBox.shrink() : Pill(badge!, tone: badgeTone),
@@ -286,4 +359,24 @@ class _Row extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Whole years and months from [joinedOn] (`yyyy-mm-dd`) to [today]; null for a date not yet come.
+(int, int)? serviceSince(String joinedOn, DateTime today) {
+  final start = DateTime.tryParse(joinedOn);
+  if (start == null) return null;
+  var months = (today.year - start.year) * 12 + today.month - start.month;
+  if (today.day < start.day) months -= 1;
+  if (months < 0) return null;
+  return (months ~/ 12, months % 12);
+}
+
+/// "JO94 CBJO 0010 0000 0000 0131 0003 02": an IBAN in groups of four, as banks print it.
+String groupIban(String iban) {
+  final plain = iban.replaceAll(' ', '');
+  final groups = <String>[];
+  for (var i = 0; i < plain.length; i += 4) {
+    groups.add(plain.substring(i, i + 4 > plain.length ? plain.length : i + 4));
+  }
+  return groups.join(' ');
 }
