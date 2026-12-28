@@ -14,6 +14,7 @@ import {
 } from './employment-context.js';
 import { EmploymentPermissions } from './employment-permissions.js';
 import { numberFor } from './employment-number-for.js';
+import { checkGrade } from './grade.use-case.js';
 import {
   checkEmployablePerson,
   employmentFrom,
@@ -76,6 +77,10 @@ export const createEmploymentHandler = (
       const person = await checkEmployablePerson(dependencies, command.personId, now);
 
       if (!person.ok) return person;
+
+      const grade = await checkGrade(dependencies, transaction, command.employmentClassCode);
+
+      if (!grade.ok) return grade;
 
       const open = await dependencies.stores.employments.openForPerson(
         transaction,
@@ -184,6 +189,8 @@ export interface AmendEmploymentCommand extends Command {
   readonly employmentTypeCode?: string;
   readonly employmentCategoryCode?: string;
   readonly employmentClassCode?: string;
+  /** Takes the grade off (owner, 28 Dec 2026). Ignored when `employmentClassCode` is sent. */
+  readonly clearEmploymentClass?: boolean;
   readonly externalEmployeeNumber?: string;
   /** A correction, refused once the employment is in force. */
   readonly startDate?: string;
@@ -210,6 +217,15 @@ export const amendEmploymentHandler = (
 
       if (!loaded.ok) return loaded;
 
+      const grade = await checkGrade(
+        dependencies,
+        transaction,
+        command.employmentClassCode,
+        loaded.value.employmentClassCode,
+      );
+
+      if (!grade.ok) return grade;
+
       const employment = employmentFrom(loaded.value);
       const amended = employment.amend(
         {
@@ -222,6 +238,7 @@ export const amendEmploymentHandler = (
           ...(command.employmentClassCode === undefined
             ? {}
             : { employmentClassCode: command.employmentClassCode }),
+          ...(command.clearEmploymentClass === true ? { clearEmploymentClass: true } : {}),
           ...(command.externalEmployeeNumber === undefined
             ? {}
             : { externalEmployeeNumber: command.externalEmployeeNumber }),

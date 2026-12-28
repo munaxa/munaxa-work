@@ -37,6 +37,9 @@ export const filtersFor = (tenantId: string, query: EmploymentQuery): CompiledQu
   }
   if (query.status !== undefined) clauses.push(`e.status = ${next(query.status)}`);
   if (query.personId !== undefined) clauses.push(`e.person_id = ${next(query.personId)}::uuid`);
+  if (query.employmentClassCode !== undefined) {
+    clauses.push(`e.employment_class_code = ${next(query.employmentClassCode)}`);
+  }
   if (query.employmentTypeCode !== undefined) {
     clauses.push(`e.employment_type_code = ${next(query.employmentTypeCode)}`);
   }

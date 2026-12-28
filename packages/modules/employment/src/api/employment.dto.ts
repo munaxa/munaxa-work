@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
+  IsBoolean,
   IsIn,
   IsInt,
   IsNumber,
@@ -117,6 +118,11 @@ export class AmendEmploymentBody {
   @IsOptional()
   @Matches(CODE_PATTERN)
   public readonly employmentClassCode?: string;
+
+  @ApiPropertyOptional({ description: 'Takes the grade off. Ignored when a grade is sent.' })
+  @IsOptional()
+  @IsBoolean()
+  public readonly clearEmploymentClass?: boolean;
 
   @ApiPropertyOptional()
   @IsOptional()

@@ -55,6 +55,8 @@ export interface SearchEmployments extends Query {
   readonly status?: string;
   readonly personId?: string;
   readonly employmentTypeCode?: string;
+  /** The grade (owner, 28 Dec 2026). */
+  readonly employmentClassCode?: string;
   readonly unitId?: string;
   readonly positionId?: string;
   readonly costCenterId?: string;
@@ -94,6 +96,9 @@ const filtersOf = (query: SearchEmployments): Record<string, string> => ({
   ...(query.employmentTypeCode === undefined
     ? {}
     : { employmentTypeCode: query.employmentTypeCode }),
+  ...(query.employmentClassCode === undefined
+    ? {}
+    : { employmentClassCode: query.employmentClassCode }),
   ...(query.unitId === undefined ? {} : { unitId: query.unitId }),
   ...(query.positionId === undefined ? {} : { positionId: query.positionId }),
   ...(query.costCenterId === undefined ? {} : { costCenterId: query.costCenterId }),

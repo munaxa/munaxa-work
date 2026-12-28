@@ -150,6 +150,36 @@ describe('My profile (self-service)', () => {
     });
   });
 
+  it('shows my job from Employment: grade, contract type and joining date (owner, 28 Dec 2026)', async () => {
+    const stores = inMemoryPeopleStores();
+    const admin = harnessWithStores(TENANT_A, stores, ALL);
+
+    await asTenant(TENANT_A, async () => {
+      testClock.value = MARCH;
+      const mine = await seed(admin, 'P-0003');
+      const job = {
+        grade: { en: 'B', ar: 'ب' },
+        contractTypeCode: 'indefinite',
+        joinedOn: '2021-08-15',
+      };
+      const withJob = harnessWithStores(TENANT_A, stores, [PeoplePermissions.readOwn], {
+        ownPerson: () => Promise.resolve(mine),
+        ownJob: () => Promise.resolve(job),
+      });
+      const failing = harnessWithStores(TENANT_A, stores, [PeoplePermissions.readOwn], {
+        ownPerson: () => Promise.resolve(mine),
+        ownJob: () => Promise.reject(new Error('Employment is down')),
+      });
+
+      const view = await ask<MyProfileView>(withJob, { queryName: 'people.my-profile' });
+      const without = await ask<MyProfileView>(failing, { queryName: 'people.my-profile' });
+
+      expect(view.ok && view.value.job).toEqual(job);
+      expect(without.ok && without.value.linked).toBe(true);
+      expect(without.ok && 'job' in without.value).toBe(false);
+    });
+  });
+
   it('never returns an identifier, a note, a sensitive field or an internal id', async () => {
     const { admin, as } = setUp();
 

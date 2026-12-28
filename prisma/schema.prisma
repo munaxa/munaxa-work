@@ -1097,6 +1097,28 @@ model EmploymentNumberSequence {
   @@map("employment_number_sequence")
 }
 
+/// A company's own staff grades: A, B, C (owner, 28 Dec 2026). A label only. An employment carries
+/// the grade's `code` in `employment_class_code`; retired grades stay on the people who have them.
+model EmploymentGrade {
+  id         String    @id @default(dbgenerated("app_uuid_v7()")) @db.Uuid
+  tenant_id  String    @db.Uuid
+  code       String    @db.VarChar(64)
+  /// `{ en, ar }`, both present.
+  name       Json
+  ordinal    Int
+  status     String    @db.VarChar(16)
+  created_at DateTime  @db.Timestamptz(6)
+  created_by String    @db.VarChar(255)
+  updated_at DateTime  @db.Timestamptz(6)
+  updated_by String    @db.VarChar(255)
+  deleted_at DateTime? @db.Timestamptz(6)
+  deleted_by String?   @db.VarChar(255)
+  version    Int
+
+  @@index([tenant_id, ordinal], map: "employment_grade_tenant_ordinal_idx")
+  @@map("employment_grade")
+}
+
 // ------------------------------------------------------------------------------------------
 // Recruitment — the hiring process, and the candidates who are not yet people (Phase 6).
 //
@@ -3395,6 +3417,10 @@ model PayrollBankAccount {
   iban            String    @db.VarChar(34)
   account_holder  String    @db.VarChar(140)
   bank_name       String?   @db.VarChar(140)
+  /// The branch, as the employee's bank names it (owner, 28 Dec 2026). Optional.
+  branch_name     String?   @db.VarChar(140)
+  /// The bank's own account number beside the IBAN (owner, 28 Dec 2026). Optional.
+  account_number  String?   @db.VarChar(40)
   recorded_at     DateTime  @db.Timestamptz(6)
   recorded_by     String    @db.VarChar(255)
   created_at      DateTime  @db.Timestamptz(6)

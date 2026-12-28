@@ -57,6 +57,8 @@ export interface AmendEmployment {
   readonly employmentTypeCode?: string;
   readonly employmentCategoryCode?: string;
   readonly employmentClassCode?: string;
+  /** Takes the grade off. Ignored when `employmentClassCode` is given. */
+  readonly clearEmploymentClass?: boolean;
   readonly externalEmployeeNumber?: string;
   /** A correction, permitted only while the employment is not yet in force. See `amend`. */
   readonly startDate?: string;

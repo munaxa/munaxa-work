@@ -334,6 +334,8 @@ export interface BankAccountVersionView {
   readonly iban: string;
   readonly accountHolder: string;
   readonly bankName?: string;
+  readonly branchName?: string;
+  readonly accountNumber?: string;
   readonly recordedAt: string;
   readonly recordedBy: string;
 }

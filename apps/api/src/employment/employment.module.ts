@@ -6,6 +6,7 @@ import {
   EmploymentHistoryController,
   EmploymentLifecycleController,
   EmploymentsController,
+  GradesController,
   ReportingLineController,
   TransferController,
 } from '@work/employment';
@@ -44,6 +45,7 @@ import { IdentityModule } from '../identity/identity.module.js';
     ContractsController,
     EmploymentHistoryController,
     EmploymentsController,
+    GradesController,
   ],
   providers: [
     {

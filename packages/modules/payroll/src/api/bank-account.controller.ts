@@ -49,6 +49,8 @@ export class PayrollBankAccountController {
         iban: body.iban,
         accountHolder: body.accountHolder,
         ...(body.bankName === undefined ? {} : { bankName: body.bankName }),
+        ...(body.branchName === undefined ? {} : { branchName: body.branchName }),
+        ...(body.accountNumber === undefined ? {} : { accountNumber: body.accountNumber }),
         ...(body.expectedVersion === undefined ? {} : { expectedVersion: body.expectedVersion }),
       }),
     );

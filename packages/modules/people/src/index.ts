@@ -23,7 +23,7 @@ export type {
   PeopleStores,
 } from './application/people-ports.js';
 export type { PeopleDependencies } from './application/people-dependencies.js';
-export type { PeopleAudiencePort } from './application/people-audience-port.js';
+export type { OwnJobView, PeopleAudiencePort } from './application/people-audience-port.js';
 export type { MyProfileView } from './application/my-profile.query.js';
 export type { CommandSender } from './application/transfer.use-case.js';
 export { IMPORT_LIMIT } from './application/transfer.use-case.js';
