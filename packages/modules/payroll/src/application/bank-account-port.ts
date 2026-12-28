@@ -10,6 +10,9 @@ export interface BankAccountRecord {
   readonly iban: string;
   readonly accountHolder: string;
   readonly bankName?: string;
+  /** The branch and the bank's own account number (owner, 28 Dec 2026). Optional. */
+  readonly branchName?: string;
+  readonly accountNumber?: string;
   readonly recordedAt: Date;
   readonly recordedBy: string;
 }

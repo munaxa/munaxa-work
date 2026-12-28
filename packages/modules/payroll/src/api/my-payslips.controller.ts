@@ -7,6 +7,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 
+import type { ReadMyBankAccount } from '../application/bank-account.use-case.js';
 import type { ReadMyPayslip, ReadMyPayslips } from '../application/self-service-queries.js';
 
 import { PayrollDispatcher } from './payroll-dispatcher.js';
@@ -48,6 +49,17 @@ export class MyPayslipsController {
       await this.dispatcher.ask<unknown, ReadMyPayslip>({
         queryName: 'payroll.my-payslip',
         payrollResultId,
+      }),
+    );
+  }
+
+  @Get('bank-account')
+  @ApiOperation({ summary: 'My bank account for salary transfers, as HR recorded it (read only)' })
+  @ApiOkResponse({ description: '`recorded: false` when HR has recorded none.' })
+  public async bankAccount(): Promise<unknown> {
+    return unwrapOrThrow(
+      await this.dispatcher.ask<unknown, ReadMyBankAccount>({
+        queryName: 'payroll.my-bank-account',
       }),
     );
   }

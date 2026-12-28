@@ -15,12 +15,14 @@ interface BankAccountRow {
   readonly iban: string;
   readonly account_holder: string;
   readonly bank_name: string | null;
+  readonly branch_name: string | null;
+  readonly account_number: string | null;
   readonly recorded_at: Date;
   readonly recorded_by: string;
 }
 
-const COLUMNS = `employment_id, account_version, iban, account_holder, bank_name, recorded_at,
-                 recorded_by`;
+const COLUMNS = `employment_id, account_version, iban, account_holder, bank_name, branch_name,
+                 account_number, recorded_at, recorded_by`;
 
 const recordOf = (row: BankAccountRow): BankAccountRecord => ({
   employmentId: row.employment_id,
@@ -28,6 +30,8 @@ const recordOf = (row: BankAccountRow): BankAccountRecord => ({
   iban: row.iban,
   accountHolder: row.account_holder,
   ...(row.bank_name === null ? {} : { bankName: row.bank_name }),
+  ...(row.branch_name === null ? {} : { branchName: row.branch_name }),
+  ...(row.account_number === null ? {} : { accountNumber: row.account_number }),
   recordedAt: row.recorded_at,
   recordedBy: row.recorded_by,
 });
@@ -77,9 +81,10 @@ export class PostgresBankAccountRepository implements BankAccountStore {
     const audit = auditForInsert(record.recordedAt);
     const rows = await transaction.execute<{ readonly id: string }>(
       `insert into payroll_bank_account
-         (tenant_id, employment_id, account_version, iban, account_holder, bank_name, recorded_at,
-          recorded_by, created_at, created_by, updated_at, updated_by, version)
-       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+         (tenant_id, employment_id, account_version, iban, account_holder, bank_name, branch_name,
+          account_number, recorded_at, recorded_by, created_at, created_by, updated_at, updated_by,
+          version)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
        on conflict (tenant_id, employment_id, account_version) do nothing
        returning id`,
       [
@@ -89,6 +94,8 @@ export class PostgresBankAccountRepository implements BankAccountStore {
         record.iban,
         record.accountHolder,
         record.bankName ?? null,
+        record.branchName ?? null,
+        record.accountNumber ?? null,
         record.recordedAt,
         record.recordedBy,
         audit.created_at,

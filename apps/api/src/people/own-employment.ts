@@ -6,7 +6,8 @@ import {
   type Result,
 } from '@work/kernel';
 import type { EmploymentLinkView } from '@work/identity';
-import type { EmploymentSnapshot } from '@work/employment';
+import type { EmploymentSnapshot, GradeView } from '@work/employment';
+import type { OwnJobView } from '@work/people';
 
 import type { Asking } from '../payroll/asking.js';
 
@@ -51,6 +52,10 @@ interface ReadEmploymentQuery extends Query {
   readonly employmentId: string;
 }
 
+interface ListGradesQuery extends Query {
+  readonly queryName: 'employment.list-grades';
+}
+
 export class OwnEmploymentDirectory {
   public constructor(
     private readonly dispatcher: Asking,
@@ -59,6 +64,44 @@ export class OwnEmploymentDirectory {
   ) {}
 
   public async own(): Promise<OwnEmployment | undefined> {
+    const employment = (await this.snapshot())?.employment;
+
+    return employment === undefined
+      ? undefined
+      : { employmentId: employment.employmentId, personId: employment.personId };
+  }
+
+  /**
+   * My job for the Work app's "My profile" (owner, 28 Dec 2026): the grade's name, the contract
+   * type in force today and the first day I worked here. The grade list is read under the same
+   * bounded grant as the employment, and only the one grade's name leaves this method.
+   */
+  public async ownJob(): Promise<OwnJobView | undefined> {
+    const snapshot = await this.snapshot();
+
+    if (snapshot === undefined) return undefined;
+
+    const { employment, contract } = snapshot;
+    const code = employment.employmentClassCode;
+    const grades =
+      code === undefined
+        ? undefined
+        : await this.granted<readonly GradeView[], ListGradesQuery>(
+            EMPLOYMENT_READ,
+            'naming the grade on the caller’s own employment for their own profile',
+            { queryName: 'employment.list-grades' },
+          );
+    const grade = grades?.find((row) => row.code === code);
+
+    return {
+      joinedOn: employment.originalHireDate,
+      ...(grade === undefined ? {} : { grade: { en: grade.name.en, ar: grade.name.ar } }),
+      ...(contract === undefined ? {} : { contractTypeCode: contract.contractTypeCode }),
+    };
+  }
+
+  /** My employment as it stands today, re-checked against the link; `undefined` is nobody. */
+  private async snapshot(): Promise<EmploymentSnapshot | undefined> {
     const membershipId = currentMembershipId();
 
     if (membershipId === undefined) return undefined;
@@ -82,7 +125,7 @@ export class OwnEmploymentDirectory {
     // Re-checked rather than trusted: the answer must be the employment that was asked about.
     if (employment === undefined || employment.employmentId !== employmentId) return undefined;
 
-    return { employmentId, personId: employment.personId };
+    return snapshot;
   }
 
   /** One read under one grant. A refusal or an outage is `undefined`, which every caller treats as nobody. */

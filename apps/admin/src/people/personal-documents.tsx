@@ -115,7 +115,11 @@ const socialSecurityRows = (
     {
       label: t('admin.personal.bank'),
       value:
-        bank === undefined ? undefined : [bank.bankName, bank.iban].filter(Boolean).join(' · '),
+        bank === undefined
+          ? undefined
+          : [bank.bankName, bank.branchName, bank.accountNumber, bank.iban]
+              .filter(Boolean)
+              .join(' · '),
       ltr: true,
     },
   ];

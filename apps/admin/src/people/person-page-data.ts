@@ -1,3 +1,4 @@
+import { loadGrades, type GradeView } from '../grades/grades-api';
 import type {
   CompensationComponentView,
   CompensationPlanView,
@@ -40,6 +41,7 @@ export interface JobTabData {
   readonly login: EmploymentLogin | undefined;
   readonly standIns: readonly StandInNote[];
   readonly rehire: RehireSource | undefined;
+  readonly grades: readonly GradeView[];
 }
 
 /** The job's sections, its manage choices, its sign-in and stand-in notes. */
@@ -51,7 +53,7 @@ export const loadJobTab = async (
 ): Promise<JobTabData | undefined> => {
   const employment = await loadEmployment(employmentId);
   if (employment === undefined) return undefined;
-  const [record, choices, login, standIns] = await Promise.all([
+  const [record, choices, login, standIns, grades] = await Promise.all([
     loadRecord(employment),
     tab === 'job'
       ? manageChoices(reader, language)
@@ -60,9 +62,10 @@ export const loadJobTab = async (
     tab === 'job' && holds(reader, 'identity.approval-cover.manage')
       ? loadStandInNotes(employmentId, language, today())
       : Promise.resolve([]),
+    tab === 'job' ? loadGrades() : Promise.resolve([]),
   ]);
   const rehire = tab === 'more' ? await loadRehireSource(employment, reader, login) : undefined;
-  return { employment, record, choices, login, standIns, rehire };
+  return { employment, record, choices, login, standIns, rehire, grades };
 };
 
 /** The tax and Social Security details and the bank account the Personal tab shows. */

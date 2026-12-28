@@ -2,6 +2,7 @@ import type { Transaction } from '@work/kernel';
 
 import type { EmploymentAssignmentState } from '../domain/employment-assignment.js';
 import type { EmploymentContractState } from '../domain/employment-contract.js';
+import type { EmploymentGradeState } from '../domain/employment-grade.js';
 import type { EmploymentState } from '../domain/employment.js';
 import type { ReportingLineState } from '../domain/reporting-line.js';
 import type { StatusRecordState } from '../domain/status-record.js';
@@ -43,6 +44,8 @@ export interface EmploymentQuery extends Paged {
   readonly status?: string;
   readonly personId?: string;
   readonly employmentTypeCode?: string;
+  /** The grade (owner, 28 Dec 2026). */
+  readonly employmentClassCode?: string;
   /** Employments whose assignment on `asOf` sits in this unit. */
   readonly unitId?: string;
   readonly positionId?: string;
@@ -148,6 +151,7 @@ export interface EmploymentStores {
   readonly contracts: ChildStore<EmploymentContractState>;
   readonly statusHistory: StatusRecordStore;
   readonly numbers: NumberSequenceStore;
+  readonly grades: GradeStore;
 }
 
 /**
@@ -207,4 +211,12 @@ export interface HeadcountLicence {
    * and not run at all when the plan is unlimited.
    */
   admitHeadcount(requested: number, countOpen: () => Promise<number>): Promise<void>;
+}
+
+/** The company's staff grades (owner, 28 Dec 2026), every one including the retired. */
+export interface GradeStore {
+  all(transaction: Transaction): Promise<readonly EmploymentGradeState[]>;
+  byId(transaction: Transaction, id: string): Promise<EmploymentGradeState | undefined>;
+  insert(transaction: Transaction, state: EmploymentGradeState): Promise<void>;
+  update(transaction: Transaction, state: EmploymentGradeState, expected: number): Promise<void>;
 }

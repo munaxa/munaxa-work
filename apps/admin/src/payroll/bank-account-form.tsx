@@ -30,7 +30,9 @@ const Version = ({
     </span>
     <span className="text-muted-foreground">
       {account.accountHolder}
-      {account.bankName === undefined ? '' : ` · ${account.bankName}`} ·{' '}
+      {account.bankName === undefined ? '' : ` · ${account.bankName}`}
+      {account.branchName === undefined ? '' : ` · ${account.branchName}`}
+      {account.accountNumber === undefined ? '' : ` · ${account.accountNumber}`} ·{' '}
       {t('admin.bankAccount.recorded').replace(
         '{when}',
         formatDateTime(account.recordedAt, language),
@@ -89,6 +91,20 @@ const AccountFields = ({
       label={t('admin.bankAccount.bank')}
       maxLength={140}
       {...(account?.bankName === undefined ? {} : { defaultValue: account.bankName })}
+    />
+    <TextInput
+      name="branchName"
+      label={t('admin.bankAccount.branch')}
+      maxLength={140}
+      {...(account?.branchName === undefined ? {} : { defaultValue: account.branchName })}
+    />
+    <TextInput
+      name="accountNumber"
+      label={t('admin.bankAccount.accountNumber')}
+      hint={t('admin.bankAccount.accountNumberHint')}
+      dir="ltr"
+      maxLength={40}
+      {...(account?.accountNumber === undefined ? {} : { defaultValue: account.accountNumber })}
     />
   </>
 );

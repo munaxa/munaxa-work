@@ -13,6 +13,7 @@ export const textFilters = (query: Record<string, string>): Record<string, strin
         'status',
         'personId',
         'employmentTypeCode',
+        'employmentClassCode',
         'unitId',
         'positionId',
         'costCenterId',

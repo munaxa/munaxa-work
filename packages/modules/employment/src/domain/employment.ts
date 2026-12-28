@@ -226,10 +226,18 @@ export class Employment extends EmploymentAggregate {
 
     if (!checked.ok) return checked;
 
+    const fields = Object.keys(checked.value);
+
     this.state = { ...this.state, ...checked.value };
+    if (request.clearEmploymentClass === true && request.employmentClassCode === undefined) {
+      const { employmentClassCode: _removed, ...rest } = this.state;
+
+      this.state = rest;
+      fields.push('employmentClassCode');
+    }
     this.raise(
       EmploymentEvents.employmentAmended,
-      { employmentId: this.id, fields: Object.keys(checked.value) },
+      { employmentId: this.id, fields },
       origin,
       occurredAt,
     );

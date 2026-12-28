@@ -164,9 +164,23 @@ void main() {
       expect(find.text('Mecca Street 12'), findsOneWidget);
       expect(find.textContaining('Amman, Jordan'), findsOneWidget);
       expect(find.textContaining('Sister'), findsOneWidget);
+      expect(find.text('BSc Accounting'), findsNothing);
+
+      await tester.tap(find.text('Background'));
+      await settle(tester);
       await tester.scrollUntilVisible(find.text('PMP'), 200, scrollable: find.byType(Scrollable).last);
       expect(find.text('BSc Accounting'), findsOneWidget);
       expect(find.textContaining('Expires 1 Jan 2028'), findsOneWidget);
+      expect(find.text('Mecca Street 12'), findsNothing);
+
+      await tester.tap(find.text('Job'));
+      await settle(tester);
+      expect(find.text('Open-ended'), findsOneWidget);
+
+      await tester.tap(find.text('Bank'));
+      await settle(tester);
+      expect(find.text('Arab Bank'), findsOneWidget);
+      expect(find.text('JO94 CBJO 0010 0000 0000 0131 0003 02'), findsOneWidget);
     });
 
     testWidgets('my profile in Arabic', (tester) async {

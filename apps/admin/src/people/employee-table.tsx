@@ -37,7 +37,31 @@ export interface EmployeeQuery {
   readonly q: string | undefined;
   readonly department: string | undefined;
   readonly status: string | undefined;
+  readonly grade?: string | undefined;
 }
+
+/** The Grade filter (owner, 28 Dec 2026), shown once somebody in the list has a grade. */
+const GradeFilter = ({
+  t,
+  grades,
+  value,
+}: {
+  readonly t: Translate;
+  readonly grades: readonly string[];
+  readonly value: string | undefined;
+}): ReactNode =>
+  grades.length === 0 ? null : (
+    <FilterSelect
+      name="grade"
+      label={t('admin.grades.grade')}
+      allLabel={t('admin.grades.allGrades')}
+      value={value}
+      options={grades.map((name) => ({ value: name, label: name }))}
+      icon={<UiIcon name="tag" />}
+      searchLabel={t('admin.people.filterSearch')}
+      emptyLabel={t('admin.people.filterEmpty')}
+    />
+  );
 
 /** The search and the two filters above the list: an ordinary GET form, so the address says what was chosen. */
 export const EmployeeSearch = ({
@@ -89,6 +113,7 @@ export const EmployeeSearch = ({
       searchLabel={t('admin.people.filterSearch')}
       emptyLabel={t('admin.people.filterEmpty')}
     />
+    <GradeFilter t={t} grades={choices.grades} value={query.grade} />
     <button type="submit" className="sr-only">
       {t('admin.people.search')}
     </button>
@@ -161,6 +186,15 @@ const EmployeeRowView = ({
         <JobCell job={row.job} />
       </TD>
       <TD>
+        {row.job?.grade === undefined ? (
+          <span className="text-muted-foreground">—</span>
+        ) : (
+          <StatusPill tone="muted">
+            <bdi>{row.job.grade}</bdi>
+          </StatusPill>
+        )}
+      </TD>
+      <TD>
         <bdi>{row.job === undefined ? '—' : formatDate(row.job.startDate, language)}</bdi>
       </TD>
       <TD>
@@ -197,6 +231,7 @@ export const EmployeeTable = ({
           <TR>
             <TH>{t('admin.people.employee')}</TH>
             <TH>{t('admin.people.job')}</TH>
+            <TH>{t('admin.grades.grade')}</TH>
             <TH>{t('admin.people.started')}</TH>
             <TH>{t('admin.people.status')}</TH>
             <TH className="text-end">{t('admin.people.actions')}</TH>

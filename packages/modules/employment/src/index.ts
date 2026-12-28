@@ -30,6 +30,7 @@ export type {
   PersonDirectoryPort,
 } from './application/employment-ports.js';
 export type { EmploymentDependencies } from './application/employment-dependencies.js';
+export type { GradeView, ListGrades } from './application/grade.use-case.js';
 export type { CommandSender } from './application/transfer.use-case.js';
 export { EXPORT_LIMIT, IMPORT_LIMIT } from './application/transfer.use-case.js';
 export { postgresEmploymentStores } from './infrastructure/employment-stores.js';
@@ -55,6 +56,7 @@ export { ReportingLineController } from './api/reporting-line.controller.js';
 export { ContractsController } from './api/contracts.controller.js';
 export { EmploymentHistoryController } from './api/employment-history.controller.js';
 export { TransferController } from './api/transfer.controller.js';
+export { GradesController } from './api/grades.controller.js';
 
 /**
  * Test infrastructure.

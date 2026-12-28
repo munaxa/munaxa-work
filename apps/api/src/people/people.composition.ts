@@ -117,5 +117,8 @@ export const peopleModuleFor = (
 const peopleAudienceFor = (sender: DeferredPeopleSender): PeopleAudiencePort => {
   const directory = new OwnEmploymentDirectory(sender, 'people');
 
-  return { ownPerson: async () => (await directory.own())?.personId };
+  return {
+    ownPerson: async () => (await directory.own())?.personId,
+    ownJob: () => directory.ownJob(),
+  };
 };

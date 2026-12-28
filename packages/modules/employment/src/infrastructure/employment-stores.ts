@@ -19,6 +19,7 @@ import {
 } from './child-tables.js';
 import { ChildRepository } from './child.repository.js';
 import { EmploymentRepository } from './employment.repository.js';
+import { GradeRepository } from './grade.repository.js';
 import { asVersion, insertRow } from './row-writer.js';
 
 /**
@@ -202,4 +203,5 @@ export const postgresEmploymentStores = (): EmploymentStores => ({
   contracts: new ChildRepository(CONTRACT_TABLE),
   statusHistory: new StatusRecordRepository(),
   numbers: new NumberSequenceRepository(),
+  grades: new GradeRepository(),
 });

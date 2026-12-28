@@ -51,7 +51,11 @@ import {
   removeCompanyLogoHandler,
   uploadCompanyLogoHandler,
 } from './company-logo.use-case.js';
-import { readBankAccountHandler, recordBankAccountHandler } from './bank-account.use-case.js';
+import {
+  readBankAccountHandler,
+  readMyBankAccountHandler,
+  recordBankAccountHandler,
+} from './bank-account.use-case.js';
 import {
   readProvidentFundHandler,
   recordProvidentFundHandler,
@@ -169,5 +173,6 @@ const queriesOf = (dependencies: PayrollDependencies): readonly QueryHandler<Que
     readStatutoryProfileHandler(dependencies),
     readStatutoryProfileCoverageHandler(dependencies),
     readBankAccountHandler(dependencies),
+    readMyBankAccountHandler(dependencies),
     readProvidentFundHandler(dependencies),
   ] as readonly QueryHandler<Query, unknown>[];

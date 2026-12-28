@@ -24,6 +24,8 @@ export interface JobChoices {
   readonly positions: readonly Choice[];
   /** Current jobs a manager can be chosen from. Absent where the form does not offer it. */
   readonly managers?: readonly Choice[];
+  /** The company's staff grades (owner, 28 Dec 2026). Absent or empty: no grade field. */
+  readonly grades?: readonly Choice[];
 }
 
 /** Values a form shows again after a round trip (New employee, after adding a position). */
@@ -37,7 +39,8 @@ export type JobValueName =
   | 'employmentNumber'
   | 'unitId'
   | 'positionId'
-  | 'managerEmploymentId';
+  | 'managerEmploymentId'
+  | 'employmentClassCode';
 
 const ContractFields = ({
   t,
@@ -186,6 +189,18 @@ export const JobFields = ({
       />
     </FieldRow>
     <ContractFields t={t} values={values} />
+    {choices.grades === undefined || choices.grades.length === 0 ? null : (
+      <SelectInput
+        name="employmentClassCode"
+        label={t('admin.grades.grade')}
+        choices={choices.grades}
+        placeholder={t('admin.form.optional')}
+        hint={t('admin.grades.labelOnly')}
+        {...(values.employmentClassCode === undefined
+          ? {}
+          : { defaultValue: values.employmentClassCode })}
+      />
+    )}
     <PlacementFields t={t} choices={choices} values={values} positionSlot={positionSlot} />
   </>
 );

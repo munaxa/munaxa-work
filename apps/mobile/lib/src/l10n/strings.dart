@@ -876,7 +876,7 @@ class S {
   String get myDetails => _t('My details', 'بياناتي');
   String get myProfile => _t('My profile', 'ملفي الشخصي');
   String get myProfileHint =>
-      _t('Contact, address, emergency contacts, education', 'التواصل والعنوان وجهات الطوارئ والتعليم');
+      _t('Grade, contract, bank account, contact, education', 'الدرجة والعقد والحساب البنكي والتواصل والمؤهلات');
   String knownAs(String name) => _t('Known as $name', 'يُعرف باسم $name');
   String get contactDetails => _t('Contact details', 'بيانات التواصل');
   String get address => _t('Address', 'العنوان');
@@ -891,6 +891,59 @@ class S {
   String get expiresSoon => _t('Expires soon', 'تنتهي قريبًا');
   String get profileChangesByHr =>
       _t('Something out of date? Ask HR to change it.', 'هل هناك معلومة قديمة؟ اطلب من الموارد البشرية تعديلها.');
+  String get myJob => _t('My job', 'وظيفتي');
+  String sinceDate(String date) => _t('Since $date', 'منذ $date');
+  String get profileTabPersonal => _t('Personal', 'شخصي');
+  String get profileTabJob => _t('Job', 'الوظيفة');
+  String get profileTabBank => _t('Bank', 'البنك');
+  String get profileTabBackground => _t('Background', 'المؤهلات');
+  String get noBankAccount =>
+      _t('HR has not recorded your bank account yet.', 'لم تسجّل الموارد البشرية حسابك البنكي بعد.');
+  String get grade => _t('Grade', 'الدرجة');
+  String get contractType => _t('Contract type', 'نوع العقد');
+  String contractTypeName(String code) => switch (code) {
+    'indefinite' => _t('Open-ended', 'غير محدد المدة'),
+    'fixed-term' => _t('Fixed term', 'محدد المدة'),
+    _ => code,
+  };
+  String get joinedOn => _t('Joined on', 'تاريخ الالتحاق');
+  String get withTheCompany => _t('With the company', 'مدة الخدمة في الشركة');
+
+  /// "2 years 4 months", "5 months", "Less than a month".
+  String serviceLength(int years, int months) {
+    if (years == 0 && months == 0) return _t('Less than a month', 'أقل من شهر');
+    String y() => _t(
+      years == 1 ? '1 year' : '$years years',
+      years == 1
+          ? 'سنة واحدة'
+          : years == 2
+          ? 'سنتان'
+          : years <= 10
+          ? '$years سنوات'
+          : '$years سنة',
+    );
+    String m() => _t(
+      months == 1 ? '1 month' : '$months months',
+      months == 1
+          ? 'شهر واحد'
+          : months == 2
+          ? 'شهران'
+          : months <= 10
+          ? '$months أشهر'
+          : '$months شهرًا',
+    );
+    if (years == 0) return m();
+    if (months == 0) return y();
+    return _t('${y()} ${m()}', '${y()} و${m()}');
+  }
+
+  String get bankAccount => _t('Bank account', 'الحساب البنكي');
+  String get bankName => _t('Bank', 'البنك');
+  String get branchName => _t('Branch', 'الفرع');
+  String get accountNumber => _t('Account number', 'رقم الحساب');
+  String get iban => _t('IBAN', 'رقم الآيبان (IBAN)');
+  String get accountHolder => _t('Account holder', 'اسم صاحب الحساب');
+  String get salaryPaidHere => _t('Your salary is transferred to this account.', 'يُحوَّل راتبك إلى هذا الحساب.');
   String get profileNotLinked =>
       _t('Your account is not linked to your record yet. Ask HR.', 'حسابك غير مرتبط بسجلك بعد. اسأل الموارد البشرية.');
 

@@ -35,7 +35,9 @@
       "export_too_large": "This workforce is too large for a synchronous export.",
       "employment_number_invalid": "That employee number cannot be used. Use letters and digits, and only . _ / or - between them, with no spaces.",
       "employment_number_reserved": "Numbers starting with EMP- are given by Munaxa. Type the company's own number, or leave it empty to get the next one.",
-      "employment_number_taken": "Somebody here already has that employee number. Each employee number is used once, even after the person leaves."
+      "employment_number_taken": "Somebody here already has that employee number. Each employee number is used once, even after the person leaves.",
+      "grade_name_required": "Give the grade a name.",
+      "grade_name_malformed": "{field} has a character a grade name cannot have."
     },
     "status": {
       "draft": "Draft",

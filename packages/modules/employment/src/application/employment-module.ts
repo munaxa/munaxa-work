@@ -16,6 +16,7 @@ import {
   reviseEmploymentMetadataHandler,
 } from './employment.use-case.js';
 import { exportWorkforceHandler, importEmploymentsHandler } from './transfer.use-case.js';
+import { changeGradeHandler, defineGradeHandler, listGradesHandler } from './grade.use-case.js';
 import type { CommandSender } from './transfer.use-case.js';
 import type { EmploymentDependencies } from './employment-dependencies.js';
 
@@ -73,6 +74,9 @@ const commandsOf = (
     concludeProbationHandler(dependencies),
 
     importEmploymentsHandler(sender),
+
+    defineGradeHandler(dependencies),
+    changeGradeHandler(dependencies),
   ] as readonly CommandHandler<Command, unknown>[];
 
 const queriesOf = (dependencies: EmploymentDependencies): readonly QueryHandler<Query, unknown>[] =>
@@ -81,4 +85,5 @@ const queriesOf = (dependencies: EmploymentDependencies): readonly QueryHandler<
     readEmploymentHandler(dependencies),
     readEmploymentHistoryHandler(dependencies),
     exportWorkforceHandler(dependencies),
+    listGradesHandler(dependencies),
   ] as readonly QueryHandler<Query, unknown>[];

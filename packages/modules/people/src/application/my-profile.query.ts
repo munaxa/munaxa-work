@@ -8,7 +8,7 @@ import type { PersonHistoryState } from '../domain/person-history.js';
 
 import { photoIdOf } from '../domain/person-photo.js';
 
-import { noPeopleAudience } from './people-audience-port.js';
+import { noPeopleAudience, type OwnJobView } from './people-audience-port.js';
 import { PeoplePermissions } from './people-permissions.js';
 import { personView } from './people-views.js';
 import type { PeopleDependencies } from './people-dependencies.js';
@@ -88,6 +88,8 @@ export interface MyProfileView {
   readonly education: readonly OwnHistoryView[];
   readonly experience: readonly OwnHistoryView[];
   readonly certificates: readonly OwnHistoryView[];
+  /** My grade, contract type and joining date (owner, 28 Dec 2026). Absent when unknown. */
+  readonly job?: OwnJobView;
 }
 
 const UNLINKED: MyProfileView = {
@@ -112,6 +114,15 @@ const inForce = (
 export const ownPerson = async (dependencies: PeopleDependencies): Promise<string | undefined> => {
   try {
     return await (dependencies.audience ?? noPeopleAudience).ownPerson();
+  } catch {
+    return undefined;
+  }
+};
+
+/** My job, from the audience port only. Any failure is no job card, never someone else's. */
+const ownJob = async (dependencies: PeopleDependencies): Promise<OwnJobView | undefined> => {
+  try {
+    return await dependencies.audience?.ownJob?.();
   } catch {
     return undefined;
   }
@@ -156,6 +167,7 @@ export const readMyProfileHandler = (
         .sort((left, right) => right.fromDate.localeCompare(left.fromDate));
       const historyOf = (kind: string): readonly OwnHistoryView[] =>
         history.filter((row) => row.kind === kind).map(ownHistory);
+      const job = await ownJob(dependencies);
 
       return success({
         linked: true,
@@ -169,6 +181,7 @@ export const readMyProfileHandler = (
         education: historyOf('education'),
         experience: historyOf('experience'),
         certificates: historyOf('certification'),
+        ...(job === undefined ? {} : { job }),
       });
     });
   },

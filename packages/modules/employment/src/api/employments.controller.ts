@@ -47,6 +47,7 @@ export class EmploymentsController {
   @ApiQuery({ name: 'status', required: false })
   @ApiQuery({ name: 'personId', required: false })
   @ApiQuery({ name: 'employmentTypeCode', required: false })
+  @ApiQuery({ name: 'employmentClassCode', required: false, description: 'The grade.' })
   @ApiQuery({ name: 'unitId', required: false })
   @ApiQuery({ name: 'positionId', required: false })
   @ApiQuery({ name: 'costCenterId', required: false })

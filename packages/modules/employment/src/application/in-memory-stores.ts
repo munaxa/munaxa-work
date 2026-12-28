@@ -2,6 +2,7 @@ import type { Transaction } from '@work/kernel';
 
 import type { EmploymentAssignmentState } from '../domain/employment-assignment.js';
 import type { EmploymentContractState } from '../domain/employment-contract.js';
+import type { EmploymentGradeState } from '../domain/employment-grade.js';
 import type { EmploymentState } from '../domain/employment.js';
 import type { ReportingLineState } from '../domain/reporting-line.js';
 import type { StatusRecordState } from '../domain/status-record.js';
@@ -12,6 +13,7 @@ import type {
   EmploymentQuery,
   EmploymentStore,
   EmploymentStores,
+  GradeStore,
   NumberSequenceStore,
   Page,
   StatusRecordStore,
@@ -133,9 +135,10 @@ const matches = (row: EmploymentState, query: EmploymentQuery): boolean =>
   equalWhereGiven(row.status, query.status) &&
   equalWhereGiven(row.personId, query.personId) &&
   equalWhereGiven(row.employmentTypeCode, query.employmentTypeCode) &&
+  equalWhereGiven(row.employmentClassCode, query.employmentClassCode) &&
   matchesTerm(row, query.term);
 
-const equalWhereGiven = (value: string, filter: string | undefined): boolean =>
+const equalWhereGiven = (value: string | undefined, filter: string | undefined): boolean =>
   filter === undefined || value === filter;
 
 const matchesTerm = (row: EmploymentState, term: string | undefined): boolean => {
@@ -309,12 +312,42 @@ class InMemoryNumberSequence implements NumberSequenceStore {
   }
 }
 
+class InMemoryGradeStore implements GradeStore {
+  public readonly rows: EmploymentGradeState[] = [];
+
+  public all(transaction: Transaction): Promise<readonly EmploymentGradeState[]> {
+    return Promise.resolve(
+      [...scoped(this.rows, transaction)].sort(
+        (a, b) => a.ordinal - b.ordinal || a.code.localeCompare(b.code),
+      ),
+    );
+  }
+
+  public byId(transaction: Transaction, id: string): Promise<EmploymentGradeState | undefined> {
+    return Promise.resolve(scoped(this.rows, transaction).find((row) => row.id === id));
+  }
+
+  public insert(_transaction: Transaction, state: EmploymentGradeState): Promise<void> {
+    this.rows.push({ ...state, version: 1 });
+    return Promise.resolve();
+  }
+
+  public update(
+    _transaction: Transaction,
+    state: EmploymentGradeState,
+    expected: number,
+  ): Promise<void> {
+    return replace(this.rows, state, expected);
+  }
+}
+
 export interface InMemoryEmploymentStores extends EmploymentStores {
   readonly employments: InMemoryEmploymentStore;
   readonly assignments: InMemoryAssignmentStore;
   readonly reportingLines: InMemoryReportingLineStore;
   readonly contracts: InMemoryChildStore<EmploymentContractState>;
   readonly statusHistory: InMemoryStatusRecordStore;
+  readonly grades: InMemoryGradeStore;
 }
 
 export const inMemoryEmploymentStores = (): InMemoryEmploymentStores => ({
@@ -324,4 +357,5 @@ export const inMemoryEmploymentStores = (): InMemoryEmploymentStores => ({
   contracts: new InMemoryChildStore<EmploymentContractState>(),
   statusHistory: new InMemoryStatusRecordStore(),
   numbers: new InMemoryNumberSequence(),
+  grades: new InMemoryGradeStore(),
 });

@@ -1,7 +1,6 @@
 import { success, type Command, type CommandHandler, type Transaction } from '@work/kernel';
 
 import { Employment } from '../domain/employment.js';
-import type { CreateEmployment } from '../domain/employment.js';
 import { statusRecord } from '../domain/status-record.js';
 import type { Metadata } from '../domain/employment-aggregate.js';
 
@@ -14,6 +13,8 @@ import {
 } from './employment-context.js';
 import { EmploymentPermissions } from './employment-permissions.js';
 import { numberFor } from './employment-number-for.js';
+import { checkGrade } from './grade.use-case.js';
+import { amendedFields, optionalCreateFields } from './employment-fields.js';
 import {
   checkEmployablePerson,
   employmentFrom,
@@ -77,6 +78,10 @@ export const createEmploymentHandler = (
 
       if (!person.ok) return person;
 
+      const grade = await checkGrade(dependencies, transaction, command.employmentClassCode);
+
+      if (!grade.ok) return grade;
+
       const open = await dependencies.stores.employments.openForPerson(
         transaction,
         command.personId,
@@ -126,21 +131,6 @@ export const createEmploymentHandler = (
     }),
 });
 
-/** The optional facts a create may carry, hoisted so the handler stays inside its budget. */
-const optionalCreateFields = (command: CreateEmploymentCommand): Partial<CreateEmployment> => ({
-  ...(command.externalEmployeeNumber === undefined
-    ? {}
-    : { externalEmployeeNumber: command.externalEmployeeNumber }),
-  ...(command.employmentCategoryCode === undefined
-    ? {}
-    : { employmentCategoryCode: command.employmentCategoryCode }),
-  ...(command.employmentClassCode === undefined
-    ? {}
-    : { employmentClassCode: command.employmentClassCode }),
-  ...(command.originalHireDate === undefined ? {} : { originalHireDate: command.originalHireDate }),
-  ...(command.metadata === undefined ? {} : { metadata: command.metadata }),
-});
-
 /**
  * Appends one entry to the status history.
  *
@@ -184,6 +174,8 @@ export interface AmendEmploymentCommand extends Command {
   readonly employmentTypeCode?: string;
   readonly employmentCategoryCode?: string;
   readonly employmentClassCode?: string;
+  /** Takes the grade off (owner, 28 Dec 2026). Ignored when `employmentClassCode` is sent. */
+  readonly clearEmploymentClass?: boolean;
   readonly externalEmployeeNumber?: string;
   /** A correction, refused once the employment is in force. */
   readonly startDate?: string;
@@ -210,23 +202,18 @@ export const amendEmploymentHandler = (
 
       if (!loaded.ok) return loaded;
 
+      const grade = await checkGrade(
+        dependencies,
+        transaction,
+        command.employmentClassCode,
+        loaded.value.employmentClassCode,
+      );
+
+      if (!grade.ok) return grade;
+
       const employment = employmentFrom(loaded.value);
       const amended = employment.amend(
-        {
-          ...(command.employmentTypeCode === undefined
-            ? {}
-            : { employmentTypeCode: command.employmentTypeCode }),
-          ...(command.employmentCategoryCode === undefined
-            ? {}
-            : { employmentCategoryCode: command.employmentCategoryCode }),
-          ...(command.employmentClassCode === undefined
-            ? {}
-            : { employmentClassCode: command.employmentClassCode }),
-          ...(command.externalEmployeeNumber === undefined
-            ? {}
-            : { externalEmployeeNumber: command.externalEmployeeNumber }),
-          ...(command.startDate === undefined ? {} : { startDate: command.startDate }),
-        },
+        amendedFields(command),
         originOfCurrentRequest(),
         dependencies.clock.now(),
       );

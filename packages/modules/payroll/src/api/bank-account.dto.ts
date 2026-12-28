@@ -21,6 +21,19 @@ export class RecordBankAccountBody {
   @MaxLength(140)
   public readonly bankName?: string;
 
+  @ApiPropertyOptional({ example: 'Shmeisani' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(140)
+  public readonly branchName?: string;
+
+  /** The bank's own account number, beside the IBAN. */
+  @ApiPropertyOptional({ example: '0131-000302-500' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  public readonly accountNumber?: string;
+
   /** The version last read. Absent when recording the first; a stale one answers 409. */
   @ApiPropertyOptional()
   @IsOptional()

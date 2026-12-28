@@ -71,6 +71,7 @@ export const addJob = async (form: FormData): Promise<JobAdded> => {
       personId: text(form, 'personId'),
       employmentTypeCode: text(form, 'employmentTypeCode'),
       employmentCategoryCode: optionalText(form, 'employmentCategoryCode'),
+      employmentClassCode: optionalText(form, 'employmentClassCode'),
       employmentNumber: optionalText(form, 'employmentNumber'),
       startDate: text(form, 'startDate'),
     }),
