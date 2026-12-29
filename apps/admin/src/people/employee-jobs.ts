@@ -3,20 +3,14 @@ import type { OrganizationUnitView, PositionView } from '@work/organization/cont
 import type { PersonView } from '@work/people/contracts';
 
 import { gradeNameOf, loadGrades, type GradeView } from '../grades/grades-api';
-import { apiRead } from '../shell/api-request';
+import { everyPage } from '../shell/every-page';
 import type { Language } from '../shell/locale';
 
 /**
  * What the Employees list shows beside each person (owner request 3 Dec 2026): their job's
- * employee number, position, department and start date, all named. Three bounded reads as the
- * signed-in person — jobs, departments, positions — instead of one per row.
+ * employee number, position, department and start date, all named. Three reads as the signed-in
+ * person — jobs, departments, positions — every page of each, instead of one read per row.
  */
-
-const PAGE = 'page=1&size=100';
-
-interface Paged<TItem> {
-  readonly items: readonly TItem[];
-}
 
 export interface EmployeeJob {
   readonly employmentId: string;
@@ -81,9 +75,9 @@ export const loadEmployeeJobs = async (
   language: Language,
 ): Promise<ReadonlyMap<string, EmployeeJob>> => {
   const [jobs, units, positions, grades] = await Promise.all([
-    apiRead<Paged<EmploymentView>>(`/employments?${PAGE}`),
-    apiRead<Paged<OrganizationUnitView>>(`/organization/units?${PAGE}`),
-    apiRead<Paged<PositionView>>(`/organization/positions?${PAGE}`),
+    everyPage<EmploymentView>('/employments'),
+    everyPage<OrganizationUnitView>('/organization/units'),
+    everyPage<PositionView>('/organization/positions'),
     loadGrades(),
   ]);
   const unitById = new Map((units?.items ?? []).map((unit) => [unit.id, unit] as const));
@@ -130,8 +124,8 @@ export const namedJobsOf = async (
 ): Promise<readonly EmployeeJob[]> => {
   if (jobs.length === 0) return [];
   const [units, positions] = await Promise.all([
-    apiRead<Paged<OrganizationUnitView>>(`/organization/units?${PAGE}`),
-    apiRead<Paged<PositionView>>(`/organization/positions?${PAGE}`),
+    everyPage<OrganizationUnitView>('/organization/units'),
+    everyPage<PositionView>('/organization/positions'),
   ]);
   const unitById = new Map((units?.items ?? []).map((unit) => [unit.id, unit] as const));
   const positionById = new Map((positions?.items ?? []).map((item) => [item.id, item] as const));

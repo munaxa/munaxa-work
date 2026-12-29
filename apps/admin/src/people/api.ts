@@ -1,5 +1,6 @@
 import type { DuplicateCandidateView, PersonView } from '@work/people/contracts';
-import { apiOutcome, apiRead, type ApiState } from '../shell/api-request';
+import { apiRead, type ApiState } from '../shell/api-request';
+import { everyPageOutcome } from '../shell/every-page';
 
 /**
  * Reading the register from the API.
@@ -40,18 +41,18 @@ interface Page<TItem> {
 }
 
 export const loadRegister = async (asOf?: string): Promise<RegisterForDisplay> => {
-  // The register lists up to 100 people (People's largest page); the default of 25 hid everyone
-  // added after the 25th (walkthrough 2 Dec).
-  const query = asOf === undefined ? '?size=100' : `?size=100&asOf=${encodeURIComponent(asOf)}`;
+  // Every page of the register, 100 at a time (People's largest page): one page hid everyone
+  // after the 100th (owner test 29 Dec 2026), as the default of 25 once hid everyone after the 25th.
+  const query = asOf === undefined ? '' : `?asOf=${encodeURIComponent(asOf)}`;
   // Issued together rather than in sequence: two round trips one after another is twice the
   // latency for a page that needs both before it renders anything.
   const [people, duplicates] = await Promise.all([
-    apiOutcome<Page<PersonView>>(`/people${query}`),
+    everyPageOutcome<PersonView>(`/people${query}`),
     read<Page<DuplicateCandidateView>>('/duplicates?status=pending'),
   ]);
 
   return {
-    people: people.kind === 'ok' ? people.value.items : [],
+    people: people.kind === 'ok' ? people.value : [],
     duplicates: duplicates?.items ?? [],
     unavailable: people.kind !== 'ok',
     state: people.kind,
