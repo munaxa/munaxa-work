@@ -1,7 +1,7 @@
 import type { EmploymentView } from '@work/employment/contracts';
 import type { OrganizationUnitView, PositionView } from '@work/organization/contracts';
 
-import { apiRead } from '../shell/api-request';
+import { everyPage } from '../shell/every-page';
 import { photoReferences } from '../shell/person-photos';
 import type { Language } from '../shell/locale';
 import { nameIn } from './locale';
@@ -12,14 +12,12 @@ import { nameIn } from './locale';
  * the employment number, which is the number people sign in with, so the column names the
  * department instead.
  *
- * Three bounded reads as the signed-in person, jobs, positions and departments, instead of one per
+ * Three reads as the signed-in person, jobs, positions and departments, instead of one per
  * row.
- * The API serves at most 100 a page; the list used to show only its default first 25 jobs, so a
- * company of 28 lost three. Search, filters, order and pages work on these rows, like the
+ * The API serves at most 100 a page, so every page is read: the list once showed only its default
+ * first 25 jobs, and later only the first 100 (owner test 29 Dec 2026). Search, filters, order and pages work on these rows, like the
  * Employees list.
  */
-
-const PAGE = 'page=1&size=100';
 
 interface Paged<TItem> {
   readonly items: readonly TItem[];
@@ -90,11 +88,11 @@ export const loadDirectory = async (
   language: Language,
   asOf: string | undefined,
 ): Promise<DirectoryForDisplay> => {
-  const dated = asOf === undefined ? '' : `&asOf=${encodeURIComponent(asOf)}`;
+  const dated = asOf === undefined ? '' : `?asOf=${encodeURIComponent(asOf)}`;
   const [jobs, positions, units, photos] = await Promise.all([
-    apiRead<Paged<EmploymentView>>(`/employments?${PAGE}${dated}`),
-    apiRead<Paged<PositionView>>(`/organization/positions?${PAGE}`),
-    apiRead<Paged<OrganizationUnitView>>(`/organization/units?${PAGE}`),
+    everyPage<EmploymentView>(`/employments${dated}`),
+    everyPage<PositionView>('/organization/positions'),
+    everyPage<OrganizationUnitView>('/organization/units'),
     photoReferences(),
   ]);
   if (jobs === undefined) return { rows: [], unavailable: true };

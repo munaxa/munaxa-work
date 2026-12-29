@@ -8,6 +8,7 @@ import type {
 import type { PersonView } from '@work/people/contracts';
 
 import { apiRead } from './api-request';
+import { everyPage } from './every-page';
 import { photoReferences } from './person-photos';
 import type { Choice } from './form-kit';
 import type { Language } from './locale';
@@ -15,17 +16,15 @@ import type { Language } from './locale';
 /**
  * The lists a form offers to choose from: units, positions, people, jobs, leave types.
  *
- * Each is one bounded read as the signed-in person. A list the person may not read is simply
+ * Each is read as the signed-in person, every page of it (owner test 29 Dec 2026: one page of 100
+ * left out everyone after the 100th). A list the person may not read is simply
  * empty, and the form then says there is nothing to choose rather than offering identifiers to type:
  * the walkthrough found people admitted by raw identifiers nobody could see anywhere (C-1), and a
  * form that asks for one repeats that.
  *
- * The bound is the API's: it clamps a page, and a company with more than a page of units searches
- * by name instead. Choices are labelled in the reader's language with the code beside it, because
+ * Choices are labelled in the reader's language with the code beside it, because
  * two departments called "Operations" in two branches are told apart by their codes.
  */
-
-const PAGE = 'page=1&size=100';
 
 interface Paged<TItem> {
   readonly items: readonly TItem[];
@@ -50,7 +49,7 @@ const itemsOf = <TItem>(answer: Paged<TItem> | readonly TItem[] | undefined): re
   answer === undefined ? [] : Array.isArray(answer) ? answer : (answer as Paged<TItem>).items;
 
 export const unitChoices = async (language: Language): Promise<Choice[]> =>
-  itemsOf(await apiRead<Paged<OrganizationUnitView>>(`/organization/units?${PAGE}`))
+  itemsOf(await everyPage<OrganizationUnitView>('/organization/units'))
     .filter((unit) => unit.status !== 'closed')
     .map((unit) => ({ value: unit.id, label: labelled(nameIn(unit.name, language), unit.code) }));
 
@@ -98,7 +97,7 @@ export const registrationOptionsOf = (
 export const registrationOptions = async (language: Language): Promise<RegistrationOptions> => {
   const [types, units] = await Promise.all([
     apiRead<readonly OrganizationUnitTypeView[]>('/organization/unit-types'),
-    apiRead<Paged<OrganizationUnitView>>(`/organization/units?${PAGE}`),
+    everyPage<OrganizationUnitView>('/organization/units'),
   ]);
   return registrationOptionsOf(itemsOf(types), itemsOf(units), language);
 };
@@ -109,7 +108,7 @@ export const unitTypeChoices = async (language: Language): Promise<Choice[]> =>
     .map((type) => ({ value: type.id, label: labelled(nameIn(type.name, language), type.code) }));
 
 export const positionChoices = async (language: Language): Promise<Choice[]> =>
-  itemsOf(await apiRead<Paged<PositionView>>(`/organization/positions?${PAGE}`))
+  itemsOf(await everyPage<PositionView>('/organization/positions'))
     .filter((position) => position.status !== 'closed')
     .map((position) => ({
       value: position.id,
@@ -122,14 +121,14 @@ export const positionTitle = async (
   language: Language,
 ): Promise<string | undefined> => {
   if (positionId === undefined) return undefined;
-  const found = itemsOf(await apiRead<Paged<PositionView>>(`/organization/positions?${PAGE}`)).find(
+  const found = itemsOf(await everyPage<PositionView>('/organization/positions')).find(
     (position) => position.id === positionId,
   );
   return found === undefined ? undefined : nameIn(found.title, language);
 };
 
 export const personChoices = async (language: Language): Promise<Choice[]> =>
-  itemsOf(await apiRead<Paged<PersonView>>(`/people?${PAGE}`))
+  itemsOf(await everyPage<PersonView>('/people'))
     .filter((person) => person.status !== 'archived' && person.status !== 'merged')
     .map((person) => ({
       value: person.personId,
@@ -141,7 +140,7 @@ export const employmentChoices = async (
   language: Language,
   { inForceOnly = false }: { readonly inForceOnly?: boolean } = {},
 ): Promise<Choice[]> =>
-  itemsOf(await apiRead<Paged<EmploymentView>>(`/employments?${PAGE}`))
+  itemsOf(await everyPage<EmploymentView>('/employments'))
     // Leave is only for jobs in force (owner test 10 Dec 2026): not a draft, not one waiting for
     // approval, not one that ended. Other screens also offer jobs still being prepared.
     .filter((employment) =>
@@ -174,7 +173,7 @@ export const leaveTypeChoices = async (language: Language, status?: string): Pro
 /** Employment to the person's name, for screens of modules that hold no names (M-2). */
 export const employmentNames = async (language: Language): Promise<ReadonlyMap<string, string>> =>
   new Map(
-    itemsOf(await apiRead<Paged<EmploymentView>>(`/employments?${PAGE}`)).flatMap((employment) => {
+    itemsOf(await everyPage<EmploymentView>('/employments')).flatMap((employment) => {
       const name = nameIn(employment.personName, language);
       return name === undefined ? [] : [[employment.employmentId, name] as const];
     }),
@@ -183,7 +182,7 @@ export const employmentNames = async (language: Language): Promise<ReadonlyMap<s
 /** Person to the job they hold now, for the people register's "Open job" link (F3). */
 export const currentJobs = async (): Promise<ReadonlyMap<string, string>> =>
   new Map(
-    itemsOf(await apiRead<Paged<EmploymentView>>(`/employments?${PAGE}`))
+    itemsOf(await everyPage<EmploymentView>('/employments'))
       .filter((employment) => employment.status !== 'ended')
       .map((employment) => [employment.personId, employment.employmentId] as const),
   );
