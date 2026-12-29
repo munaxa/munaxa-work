@@ -175,6 +175,11 @@ export interface EmployablePerson {
 
 export interface PersonDirectoryPort {
   find(personId: string, asOf: Date): Promise<EmployablePerson | undefined>;
+  /**
+   * Up to 100 people in one read, for a page of rows. People not found are simply absent from the
+   * answer, as `find` answers undefined for them.
+   */
+  findMany(personIds: readonly string[], asOf: Date): Promise<readonly EmployablePerson[]>;
 }
 
 /**

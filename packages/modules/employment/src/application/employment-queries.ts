@@ -143,9 +143,12 @@ const viewsFor = async (
 /**
  * Resolves the names on a page, through People's published query.
  *
- * One lookup per distinct person on the page. A caller who may not read people gets a resolver
- * that finds nothing, and the views carry no name — which is the behaviour a directory needs: a
- * list that refused the whole page because one field is restricted is a list nobody can use.
+ * One read for the whole page (a page holds at most {@link MAX_PAGE_SIZE} rows). It was one read
+ * per person, one after another, and a page of 100 took about a second on Testing: every screen
+ * that offers a list of employees waited for it (owner test 29 Dec 2026). A caller who may not
+ * read people gets a resolver that finds nothing, and the views carry no name — which is the
+ * behaviour a directory needs: a list that refused the whole page because one field is restricted
+ * is a list nobody can use.
  */
 const nameResolverFor = async (
   dependencies: EmploymentDependencies,
@@ -154,11 +157,10 @@ const nameResolverFor = async (
 ): Promise<NameResolver> => {
   const names = new Map<string, Readonly<Record<string, string>>>();
   const personIds = [...new Set(states.map((state) => state.personId))];
+  const people = personIds.length === 0 ? [] : await dependencies.people.findMany(personIds, asOf);
 
-  for (const personId of personIds) {
-    const person = await dependencies.people.find(personId, asOf);
-
-    if (person?.legalName !== undefined) names.set(personId, person.legalName);
+  for (const person of people) {
+    if (person.legalName !== undefined) names.set(person.personId, person.legalName);
   }
   return (personId) => names.get(personId);
 };
