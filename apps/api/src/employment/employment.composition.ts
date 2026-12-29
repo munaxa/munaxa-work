@@ -114,18 +114,31 @@ export class PeopleDirectory implements PersonDirectoryPort {
 
     if (!result.ok) return undefined;
 
-    const person = result.value;
+    return employable(result.value);
+  }
 
-    return {
-      personId: person.personId,
-      status: person.status,
-      ...(person.mergedIntoPersonId === undefined
-        ? {}
-        : { mergedIntoPersonId: person.mergedIntoPersonId }),
-      ...(person.legalName === undefined ? {} : { legalName: person.legalName }),
-    };
+  public async findMany(
+    personIds: readonly string[],
+    asOf: Date,
+  ): Promise<readonly EmployablePerson[]> {
+    const result = await this.sender.ask<readonly PersonReadResult[], Query>({
+      queryName: 'people.read-people',
+      personIds,
+      asOf,
+    } as Query);
+
+    return result.ok ? result.value.map(employable) : [];
   }
 }
+
+const employable = (person: PersonReadResult): EmployablePerson => ({
+  personId: person.personId,
+  status: person.status,
+  ...(person.mergedIntoPersonId === undefined
+    ? {}
+    : { mergedIntoPersonId: person.mergedIntoPersonId }),
+  ...(person.legalName === undefined ? {} : { legalName: person.legalName }),
+});
 
 /**
  * Organization, reached through its published query.
