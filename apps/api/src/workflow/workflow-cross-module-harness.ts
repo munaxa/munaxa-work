@@ -259,7 +259,10 @@ const employmentFor = (unitOfWork: PostgresUnitOfWork): WorkModule =>
     {
       unitOfWork,
       stores: postgresEmploymentStores(),
-      people: { find: () => Promise.resolve(undefined) },
+      people: {
+        find: () => Promise.resolve(undefined),
+        findMany: () => Promise.resolve([]),
+      },
       organization: { unitExists: () => Promise.resolve(true) },
       clock: systemClock,
     },

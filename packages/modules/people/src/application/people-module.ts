@@ -7,7 +7,12 @@ import {
   recordIdentifierHandler,
   withdrawIdentifierHandler,
 } from './identifier.use-case.js';
-import { listDuplicatesHandler, readPersonHandler, searchPeopleHandler } from './people-queries.js';
+import {
+  listDuplicatesHandler,
+  readPeopleHandler,
+  readPersonHandler,
+  searchPeopleHandler,
+} from './people-queries.js';
 import { ALL_PEOPLE_PERMISSIONS, PeoplePermissions } from './people-permissions.js';
 import { applyTagHandler, writeNoteHandler } from './annotation.use-case.js';
 import {
@@ -130,6 +135,7 @@ const queriesOf = (dependencies: PeopleDependencies): readonly QueryHandler<Quer
   [
     searchPeopleHandler(dependencies),
     readPersonHandler(dependencies),
+    readPeopleHandler(dependencies),
     readPersonProfileHandler(dependencies),
     readPersonPhotoHandler(dependencies),
     // A person's own record (the Work app's "My profile"), behind `people.read-own`, resolved on
