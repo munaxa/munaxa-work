@@ -66,6 +66,9 @@ export const SEPTEMBER = new Date('2026-09-01T00:00:00Z');
  * Nothing else about a person is reachable from this module, in the fake or in production.
  */
 export class FakePeople implements PersonDirectoryPort {
+  /** How many times `findMany` was asked: a page is one read, however many rows it holds. */
+  public manyReads = 0;
+
   private readonly people = new Map<string, EmployablePerson>();
 
   public add(personId: string, name?: Readonly<Record<string, string>>): string {
@@ -87,6 +90,16 @@ export class FakePeople implements PersonDirectoryPort {
 
   public find(personId: string): Promise<EmployablePerson | undefined> {
     return Promise.resolve(this.people.get(personId));
+  }
+
+  public findMany(personIds: readonly string[]): Promise<readonly EmployablePerson[]> {
+    this.manyReads += 1;
+    return Promise.resolve(
+      personIds.flatMap((personId) => {
+        const person = this.people.get(personId);
+        return person === undefined ? [] : [person];
+      }),
+    );
   }
 }
 
