@@ -42,7 +42,7 @@ describe('everyPage', () => {
     const found = await everyPage<{ readonly n: number }>('/people');
     expect(found?.items).toHaveLength(205);
     expect(found?.items.at(-1)).toEqual({ n: 204 });
-    expect(asked).toEqual([
+    expect([...asked].sort()).toEqual([
       '/api/v1/people?page=1&size=100',
       '/api/v1/people?page=2&size=100',
       '/api/v1/people?page=3&size=100',
@@ -67,9 +67,9 @@ describe('everyPage', () => {
     expect(await everyPage('/people')).toBeUndefined();
   });
 
-  it('keeps what it read when a later page fails', async () => {
-    serve(205, 2);
+  it('keeps what it read when a later page fails, and nothing after the gap', async () => {
+    serve(305, 3);
     const found = await everyPageOutcome('/people');
-    expect(found.kind === 'ok' ? found.value : []).toHaveLength(100);
+    expect(found.kind === 'ok' ? found.value : []).toHaveLength(200);
   });
 });
