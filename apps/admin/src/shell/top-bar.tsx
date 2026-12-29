@@ -315,13 +315,22 @@ export const WorkTopBar = ({
           <JumpTo
             groups={jumpGroups(groups, actions, t('admin.new.title'), language)}
             label={t('admin.shell.jumpTo')}
-            placeholder={t('admin.shell.jumpPlaceholder')}
             empty={t('admin.shell.jumpEmpty')}
             language={language}
             people={{
               heading: t('admin.shell.searchPeople'),
               searching: t('admin.shell.searching'),
               ended: t('admin.shell.searchEnded'),
+            }}
+            window={{
+              title: t('admin.shell.jumpTo'),
+              placeholder: t('admin.shell.jumpPlaceholder'),
+              close: t('admin.shell.searchClose'),
+              cancel: t('admin.shell.searchCancel'),
+              clear: t('admin.shell.searchClear'),
+              move: t('admin.shell.searchHintMove'),
+              open: t('admin.shell.searchHintOpen'),
+              closeHint: t('admin.shell.searchHintClose'),
             }}
           />
         </div>

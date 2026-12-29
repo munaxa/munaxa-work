@@ -1,18 +1,18 @@
 'use client';
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import {
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-  CommandPalette,
-  UserMenu,
-} from '@munaxa/ui';
+import { CommandEmpty, CommandGroup, CommandItem, CommandList, UserMenu } from '@munaxa/ui';
 
 import { navIcon } from './nav-icons';
 import { PeopleGroup, usePeopleSearch, type PeopleLabels } from './people-search-results';
+import {
+  PickedHint,
+  RowMark,
+  SEARCH_GROUP,
+  SEARCH_ROW,
+  SearchWindow,
+  type SearchWindowLabels,
+} from './search-window';
 import { signOutTo } from './sign-out-button';
 
 /**
@@ -100,18 +100,24 @@ const JumpList = ({
 }): ReactNode => (
   <>
     {groups.map((group) => (
-      <CommandGroup key={group.id} {...(group.title === undefined ? {} : { heading: group.title })}>
+      <CommandGroup
+        key={group.id}
+        className={SEARCH_GROUP}
+        {...(group.title === undefined ? {} : { heading: group.title })}
+      >
         {group.items.map((item) => (
           <CommandItem
             key={item.id}
             value={`${item.label} ${item.keywords ?? ''} ${item.id}`}
+            className={SEARCH_ROW}
             onSelect={() => {
               onPick();
               window.location.assign(item.href);
             }}
           >
-            <span className="text-muted-foreground">{navIcon(item.icon ?? item.id)}</span>
-            {item.label}
+            <RowMark>{navIcon(item.icon ?? item.id)}</RowMark>
+            <span className="min-w-0 flex-1 truncate">{item.label}</span>
+            <PickedHint />
           </CommandItem>
         ))}
       </CommandGroup>
@@ -141,23 +147,24 @@ const useFocusOnOpen = (
  * The top bar's search: people by name, employee number or email, and screens by name.
  *
  * People come from the API as the signed-in person (`people-search.ts`), so it finds only who they
- * could already open; screens come from the menu the rail shows. The palette is the platform's
- * (`CommandPalette`), so focus trapping, Escape and focus return are the dialog's.
+ * could already open; screens come from the menu the rail shows. The window is Work's own
+ * (`search-window.tsx`, owner test 29 Dec 2026), with a close button, Cancel on a phone and the keys
+ * named in its footer; focus trapping, Escape and focus return are the platform's focus trap.
  */
 export const JumpTo = ({
   groups,
   label,
-  placeholder,
   empty,
   language,
   people,
+  window: windowLabels,
 }: {
   readonly groups: readonly JumpGroup[];
   readonly label: string;
-  readonly placeholder: string;
   readonly empty: string;
   readonly language: string;
   readonly people: PeopleLabels;
+  readonly window: SearchWindowLabels;
 }): ReactNode => {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -182,22 +189,25 @@ export const JumpTo = ({
           setOpen(true);
         }}
       />
-      <CommandPalette open={open} onClose={close} title={label}>
-        <CommandInput
-          ref={input}
-          placeholder={placeholder}
-          value={query}
-          onValueChange={setQuery}
-        />
+      <SearchWindow
+        ref={input}
+        open={open}
+        onClose={close}
+        query={query}
+        onQuery={setQuery}
+        labels={windowLabels}
+      >
         <p aria-live="polite" className="sr-only">
           {busy ? people.searching : ''}
         </p>
-        {hits.length === 0 ? <CommandEmpty>{busy ? people.searching : empty}</CommandEmpty> : null}
         <CommandList>
+          {hits.length === 0 ? (
+            <CommandEmpty className="py-12">{busy ? people.searching : empty}</CommandEmpty>
+          ) : null}
           <PeopleGroup hits={hits} labels={people} onPick={close} />
           <JumpList groups={groups} onPick={close} />
         </CommandList>
-      </CommandPalette>
+      </SearchWindow>
     </>
   );
 };

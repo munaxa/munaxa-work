@@ -5,6 +5,7 @@ import { CommandGroup, CommandItem } from '@munaxa/ui';
 
 import { navIcon } from './nav-icons';
 import { searchPeople, type PeopleHit } from './people-search';
+import { PickedHint, RowMark, SEARCH_GROUP, SEARCH_ROW } from './search-window';
 
 /**
  * The people half of the top bar's search (owner request 3 Dec 2026): the hook that asks the API
@@ -80,37 +81,42 @@ export const PeopleGroup = ({
   readonly onPick: () => void;
 }): ReactNode =>
   hits.length === 0 ? null : (
-    <CommandGroup heading={labels.heading} forceMount>
+    <CommandGroup heading={labels.heading} className={SEARCH_GROUP} forceMount>
       {hits.map((hit) => (
         <CommandItem
           key={hit.key}
           value={`person ${hit.key}`}
           forceMount
+          className={SEARCH_ROW}
           onSelect={() => {
             onPick();
             window.location.assign(hit.href);
           }}
         >
           {hit.photo === undefined ? (
-            <span className="text-muted-foreground">{navIcon('people')}</span>
+            <RowMark>{navIcon('people')}</RowMark>
           ) : (
             // The person's own picture (owner test 16 Dec 2026), from this portal's no-store route.
             <img
               src={hit.photo}
               alt=""
               aria-hidden="true"
-              className="size-6 shrink-0 rounded-full object-cover"
+              className="size-9 shrink-0 rounded-full object-cover"
             />
           )}
           <span className="min-w-0 flex-1">
-            <span className="block truncate">{hit.name}</span>
-            <span dir="ltr" className="block truncate text-xs text-muted-foreground">
-              {hit.detail}
+            <span className="block truncate font-medium">{hit.name}</span>
+            {/* Numbers read left to right, but the line sits on the reading side of the row. */}
+            <span className="block truncate text-xs text-muted-foreground">
+              <bdi dir="ltr">{hit.detail}</bdi>
             </span>
           </span>
           {hit.ended ? (
-            <span className="shrink-0 text-xs text-muted-foreground">{labels.ended}</span>
+            <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">
+              {labels.ended}
+            </span>
           ) : null}
+          <PickedHint />
         </CommandItem>
       ))}
     </CommandGroup>
