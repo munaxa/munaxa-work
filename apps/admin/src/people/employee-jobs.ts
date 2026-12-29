@@ -12,10 +12,6 @@ import type { Language } from '../shell/locale';
  * person — jobs, departments, positions — every page of each, instead of one read per row.
  */
 
-interface Paged<TItem> {
-  readonly items: readonly TItem[];
-}
-
 export interface EmployeeJob {
   readonly employmentId: string;
   readonly employmentNumber: string;

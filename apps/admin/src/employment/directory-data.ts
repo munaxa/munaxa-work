@@ -19,11 +19,6 @@ import { nameIn } from './locale';
  * Employees list.
  */
 
-interface Paged<TItem> {
-  readonly items: readonly TItem[];
-  readonly total?: number;
-}
-
 export interface DirectoryRow {
   readonly employmentId: string;
   readonly employmentNumber: string;
