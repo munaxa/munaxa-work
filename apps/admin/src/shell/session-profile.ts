@@ -29,6 +29,8 @@ export interface SessionProfile {
   readonly organizationName?: BilingualName;
   readonly preferredLanguage?: string;
   readonly tenantLanguage?: string;
+  /** Whether the account belongs to more than one organisation; absent when Identity did not say. */
+  readonly severalOrganisations?: boolean;
 }
 
 export type SessionAnswer =

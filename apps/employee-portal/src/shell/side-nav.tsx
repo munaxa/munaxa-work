@@ -209,12 +209,15 @@ export const SideNav = ({
   language,
   manager,
   unread,
+  switchOrganisation = true,
 }: {
   readonly active: NavKey;
   readonly t: Translate;
   readonly language: Language;
   readonly manager: boolean;
   readonly unread: boolean;
+  /** False for somebody with only one organisation (owner, 31 Dec 2026). */
+  readonly switchOrganisation?: boolean;
 }): ReactNode => (
   <div className="me-rail flex h-full flex-col gap-4 px-3 py-4">
     <a
@@ -238,12 +241,14 @@ export const SideNav = ({
         ))}
       </ul>
     </nav>
-    <a
-      href={organisationSwitchHref(language, `${BASE_PATH}/`)}
-      className="me-rail-link border-t border-white/15 pt-4"
-    >
-      <Icon name="switch" />
-      <span>{t('portal.switchOrganisation')}</span>
-    </a>
+    {switchOrganisation ? (
+      <a
+        href={organisationSwitchHref(language, `${BASE_PATH}/`)}
+        className="me-rail-link border-t border-white/15 pt-4"
+      >
+        <Icon name="switch" />
+        <span>{t('portal.switchOrganisation')}</span>
+      </a>
+    ) : null}
   </div>
 );

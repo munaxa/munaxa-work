@@ -9,7 +9,16 @@ export interface ShellSession {
   readonly counts?: RailCounts;
   /** Where signing out lands: the sign-in page, or this portal's home. */
   readonly signOutDestination: string;
+  /**
+   * Whether the person's account belongs to more than one organisation, as Identity counted it.
+   * False hides "Switch organisation" (owner, 31 Dec 2026: no use with only one); absent keeps it.
+   */
+  readonly severalOrganisations?: boolean;
 }
+
+/** "Switch organisation" is offered unless Identity said there is nothing to switch to. */
+export const offersOrganisationSwitch = (session: ShellSession): boolean =>
+  session.severalOrganisations !== false;
 
 /** Decisions waiting for the person, attendance exceptions open today, leave waiting for an answer. */
 export interface RailCounts {

@@ -119,9 +119,11 @@ const NavItem = ({ item }: { readonly item: Item }): ReactNode =>
 const SideNav = ({
   t,
   language,
+  switchOrganisation,
 }: {
   readonly t: Translate;
   readonly language: Language;
+  readonly switchOrganisation: boolean;
 }): ReactNode => (
   <div className="me-rail flex h-full flex-col gap-4 px-3 py-4">
     <a
@@ -145,13 +147,15 @@ const SideNav = ({
         ))}
       </ul>
     </nav>
-    <a
-      href={organisationSwitchHref(language, `${BASE_PATH}/`)}
-      className="me-rail-link border-t border-white/15 pt-4"
-    >
-      <Icon name="switch" />
-      <span>{t('portal.switchOrganisation')}</span>
-    </a>
+    {switchOrganisation ? (
+      <a
+        href={organisationSwitchHref(language, `${BASE_PATH}/`)}
+        className="me-rail-link border-t border-white/15 pt-4"
+      >
+        <Icon name="switch" />
+        <span>{t('portal.switchOrganisation')}</span>
+      </a>
+    ) : null}
   </div>
 );
 
@@ -167,10 +171,12 @@ const AccountMenu = ({
   t,
   language,
   name,
+  switchOrganisation,
 }: {
   readonly t: Translate;
   readonly language: Language;
   readonly name: string | undefined;
+  readonly switchOrganisation: boolean;
 }): ReactNode => (
   <details className="me-account relative">
     <summary
@@ -202,12 +208,14 @@ const AccountMenu = ({
             {t('portal.passkeys')}
           </a>
         </li>
-        <li>
-          <a className="me-menu-link" href={organisationSwitchHref(language, `${BASE_PATH}/`)}>
-            <Icon name="switch" size={18} />
-            {t('portal.switchOrganisation')}
-          </a>
-        </li>
+        {switchOrganisation ? (
+          <li>
+            <a className="me-menu-link" href={organisationSwitchHref(language, `${BASE_PATH}/`)}>
+              <Icon name="switch" size={18} />
+              {t('portal.switchOrganisation')}
+            </a>
+          </li>
+        ) : null}
         <li className="mt-1 border-t border-border pt-1">
           <SignOut label={t('portal.signOut')} home={`${BASE_PATH}/`} />
         </li>
@@ -225,12 +233,14 @@ const TopBar = ({
   name,
   search,
   bell,
+  switchOrganisation,
 }: {
   readonly t: Translate;
   readonly language: Language;
   readonly signedIn: boolean;
   readonly menu: ReactNode;
   readonly name: string | undefined;
+  readonly switchOrganisation: boolean;
   readonly search: ReactNode;
   readonly bell: ReactNode;
 }): ReactNode => (
@@ -258,7 +268,9 @@ const TopBar = ({
       <span className="sr-only sm:not-sr-only">{t('portal.switchLanguage')}</span>
     </a>
     {signedIn ? bell : null}
-    {signedIn ? <AccountMenu t={t} language={language} name={name} /> : null}
+    {signedIn ? (
+      <AccountMenu t={t} language={language} name={name} switchOrganisation={switchOrganisation} />
+    ) : null}
   </header>
 );
 
@@ -271,6 +283,7 @@ export const TeamFrame = ({
   language,
   signedIn,
   known,
+  switchOrganisation = true,
   name,
   search,
   bell,
@@ -281,12 +294,16 @@ export const TeamFrame = ({
   readonly signedIn: boolean;
   /** Whether the reader's team could be read, so the menu, search and bell make sense. */
   readonly known: boolean;
+  /** False for somebody with only one organisation (owner, 31 Dec 2026). */
+  readonly switchOrganisation?: boolean;
   readonly name: string | undefined;
   readonly search?: ReactNode;
   readonly bell?: ReactNode;
   readonly children: ReactNode;
 }): ReactNode => {
-  const menu = known ? <SideNav t={t} language={language} /> : null;
+  const menu = known ? (
+    <SideNav t={t} language={language} switchOrganisation={switchOrganisation} />
+  ) : null;
 
   return (
     <div
@@ -308,6 +325,7 @@ export const TeamFrame = ({
           name={name}
           search={search}
           bell={bell}
+          switchOrganisation={switchOrganisation}
         />
         <main className="mx-auto flex w-full max-w-[96rem] flex-col gap-5 p-4 lg:p-6">
           {children}

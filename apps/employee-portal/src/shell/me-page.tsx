@@ -85,6 +85,8 @@ export const languageOf = (parameters: Parameters): Language => {
 interface Alerts {
   readonly announcements: readonly (UnreadAnnouncement & { readonly read: boolean })[];
   readonly missedPunches: number;
+  /** False only when Identity said the account has one organisation: nothing to switch to. */
+  readonly switchOrganisation: boolean;
 }
 
 /**
@@ -92,16 +94,18 @@ interface Alerts {
  * many days still miss a clock-in or clock-out. Either read failing only leaves its part out.
  */
 const alertsOf = async (): Promise<Alerts> => {
-  const [announcements, attendance] = await Promise.all([
+  const [announcements, attendance, session] = await Promise.all([
     apiGet<{ readonly items: readonly (UnreadAnnouncement & { readonly read: boolean })[] }>(
       '/me/announcements',
     ),
     apiGet<{ readonly missedPunches?: readonly unknown[] }>('/me/attendance'),
+    apiGet<{ readonly severalOrganisations?: boolean }>('/session/me'),
   ]);
 
   return {
     announcements: announcements.kind === 'ok' ? announcements.value.items : [],
     missedPunches: attendance.kind === 'ok' ? (attendance.value.missedPunches?.length ?? 0) : 0,
+    switchOrganisation: session.kind !== 'ok' || session.value.severalOrganisations !== false,
   };
 };
 
@@ -110,10 +114,22 @@ interface Chrome {
   readonly linked: MyProfile | undefined;
   readonly name: string | undefined;
   readonly employeeNumber: string | undefined;
+  readonly switchOrganisation: boolean;
   readonly menu: ReactNode;
   readonly search: ReactNode;
   readonly bell: ReactNode;
 }
+
+/** The chrome of somebody who is not a linked employee: no menu, search or bell. */
+const UNLINKED: Omit<Chrome, 'problem'> = {
+  linked: undefined,
+  name: undefined,
+  employeeNumber: undefined,
+  switchOrganisation: true,
+  menu: null,
+  search: null,
+  bell: null,
+};
 
 /**
  * The menu and the top bar's tools for a linked employee: their pages, their announcements and
@@ -128,17 +144,7 @@ const chromeOf = async (
   const problem = problemOf(profile);
   const linked = problem === undefined && profile.kind === 'ok' ? profile.value : undefined;
 
-  if (linked === undefined) {
-    return {
-      problem,
-      linked,
-      name: undefined,
-      employeeNumber: undefined,
-      menu: null,
-      search: null,
-      bell: null,
-    };
-  }
+  if (linked === undefined) return { ...UNLINKED, problem };
 
   const alerts = await alertsOf();
   const manager = linked.directReports > 0;
@@ -148,6 +154,7 @@ const chromeOf = async (
     linked,
     name: named(linked.employment?.name, language),
     employeeNumber: linked.employment?.employmentNumber,
+    switchOrganisation: alerts.switchOrganisation,
     menu: (
       <SideNav
         active={nav}
@@ -155,6 +162,7 @@ const chromeOf = async (
         language={language}
         manager={manager}
         unread={alerts.announcements.some((item) => !item.read)}
+        switchOrganisation={alerts.switchOrganisation}
       />
     ),
     search: (
@@ -253,6 +261,7 @@ export const MeFrame = async ({
           switchLanguageHref={switchLanguageHref ?? pathOf(nav, otherThan(language))}
           name={chrome.name}
           employeeNumber={chrome.employeeNumber}
+          switchOrganisation={chrome.switchOrganisation}
           signedIn={signedIn}
           menu={chrome.menu}
           extras={chrome.search}

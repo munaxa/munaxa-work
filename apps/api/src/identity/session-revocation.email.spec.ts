@@ -46,3 +46,21 @@ describe('the checked address', () => {
     expect(await status.inspect(TOKEN, CLAIMS)).toEqual({ active: true });
   });
 });
+
+describe('the organisation count (owner, 31 Dec 2026: "Switch organisation" only when useful)', () => {
+  it('is carried and survives the cache', async () => {
+    let now = T0;
+    const status = statusAnswering({ organisations: 2 }, () => now);
+    expect(await status.inspect(TOKEN, CLAIMS)).toEqual({ active: true, organisations: 2 });
+    now += 1_000;
+    expect(await status.inspect(TOKEN, CLAIMS)).toEqual({ active: true, organisations: 2 });
+  });
+
+  it.each([{ organisations: -1 }, { organisations: 1.5 }, { organisations: '2' }])(
+    'is dropped for %o',
+    async (extra) => {
+      const status = statusAnswering(extra, () => T0);
+      expect(await status.inspect(TOKEN, CLAIMS)).toEqual({ active: true });
+    },
+  );
+});

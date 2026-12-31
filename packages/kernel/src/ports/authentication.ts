@@ -50,6 +50,11 @@ export interface PlatformPrincipal {
    * claim from the request, and it is optional because not every identity provider asserts one.
    */
   readonly email?: string;
+  /**
+   * How many organisations the Platform account is an active member of, when Platform said. For
+   * offering "Switch organisation" only; it grants and refuses nothing.
+   */
+  readonly organisations?: number;
   readonly authenticatedAt: Date;
   /**
    * The Work permissions Platform granted this principal, in Work's own vocabulary (ADR-0076).

@@ -33,13 +33,17 @@ const fakeUnitOfWork = (rows: Rows, seen: unknown[][] = []): UnitOfWork => ({
     }),
 });
 
-const requestFor = (membershipId = 'membership-1'): Request & IdentityRequestContext =>
+const requestFor = (
+  membershipId = 'membership-1',
+  organisations?: number,
+): Request & IdentityRequestContext =>
   ({
     principal: {
       platformUserId: 'user-1',
       platformTenantId: 'org-1',
       issuer: 'test',
       authenticatedAt: new Date(),
+      ...(organisations === undefined ? {} : { organisations }),
     },
     membership: {
       tenantId: 'tenant-1',
@@ -63,6 +67,18 @@ describe('GET /session/me', () => {
     expect(profile.tenantId).toBe('tenant-1');
     expect(profile.displayName).toBeUndefined();
     expect(profile.organizationName).toBeUndefined();
+  });
+
+  it('says whether the account belongs to several organisations, only when Identity said', async () => {
+    const controller = new SessionProfileController(fakeUnitOfWork({}));
+    const ask = (organisations?: number) =>
+      runWithGrants(new Set<string>(), () =>
+        controller.me(requestFor('membership-1', organisations)),
+      );
+
+    expect((await ask(2)).severalOrganisations).toBe(true);
+    expect((await ask(1)).severalOrganisations).toBe(false);
+    expect('severalOrganisations' in (await ask())).toBe(false);
   });
 
   it('prefers the business display name, then the person behind the primary job', async () => {

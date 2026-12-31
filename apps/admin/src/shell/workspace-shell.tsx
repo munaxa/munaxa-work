@@ -14,7 +14,7 @@ import {
   type NavigationDestination,
 } from './navigation';
 import { directionOf, isLanguage, translator, type Language, type Translate } from './locale';
-import type { RailCounts, ShellSession } from './shell-session';
+import { offersOrganisationSwitch, type RailCounts, type ShellSession } from './shell-session';
 import { IdNamer } from './id-namer';
 import { PendingPage } from './navigation-pending';
 import { OnThisPage } from './on-this-page';
@@ -174,12 +174,14 @@ const CompanyCard = ({
       {company === undefined ? null : (
         <span className="truncate text-sm font-semibold text-foreground">{company}</span>
       )}
-      <a
-        className="text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground"
-        href={`/api/auth/organisations?lang=${language}&returnTo=${encodeURIComponent(pathname)}`}
-      >
-        {t('admin.shell.switchOrganisation')}
-      </a>
+      {offersOrganisationSwitch(session) ? (
+        <a
+          className="text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground"
+          href={`/api/auth/organisations?lang=${language}&returnTo=${encodeURIComponent(pathname)}`}
+        >
+          {t('admin.shell.switchOrganisation')}
+        </a>
+      ) : null}
     </div>
   );
 };
@@ -273,9 +275,16 @@ const Rail = ({
   </Sidebar>
 );
 
-const railFooter = (t: Translate, pathname: string, language: Language): ReactNode => (
-  <RailFooter t={t} pathname={pathname} language={language} />
-);
+/** Only for a signed-in person with another organisation to switch to (owner, 31 Dec 2026). */
+const railFooter = (
+  t: Translate,
+  session: ShellSession,
+  pathname: string,
+  language: Language,
+): ReactNode =>
+  session.signedIn && offersOrganisationSwitch(session) ? (
+    <RailFooter t={t} pathname={pathname} language={language} />
+  ) : null;
 
 /**
  * The application shell: the sidebar, the drawer, the language switch and the page.
@@ -306,7 +315,7 @@ export const WorkspaceShell = ({
   const hash = useHash(pathname);
   const where: Location = { pathname, view: parameters?.get('view') ?? undefined, hash };
   const groups = railGroupsFor(t, where, language, session);
-  const footer = session.signedIn ? railFooter(t, pathname, language) : null;
+  const footer = railFooter(t, session, pathname, language);
 
   return (
     <div lang={language} dir={directionOf(language)}>

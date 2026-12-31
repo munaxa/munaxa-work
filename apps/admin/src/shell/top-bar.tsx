@@ -10,7 +10,7 @@ import { quickActionsFor } from './quick-actions';
 import { AccountMenu, JumpTo, type JumpGroup } from './top-bar-tools';
 import { AlertsBell } from './alerts-bell';
 import { UiIcon } from './ui-icons';
-import type { ShellSession } from './shell-session';
+import { offersOrganisationSwitch, type ShellSession } from './shell-session';
 import type { RailGroup, RailItem } from './work-nav';
 
 /**
@@ -267,8 +267,12 @@ const HeaderActions = ({
           name={person ?? t('admin.shell.account')}
           company={company}
           label={`${t('admin.shell.account')}: ${person ?? company ?? ''}`}
-          switchLabel={t('admin.shell.switchOrganisation')}
-          switchHref={`/api/auth/organisations?lang=${language}&returnTo=${back}`}
+          {...(offersOrganisationSwitch(session)
+            ? {
+                switchLabel: t('admin.shell.switchOrganisation'),
+                switchHref: `/api/auth/organisations?lang=${language}&returnTo=${back}`,
+              }
+            : {})}
           twoStepLabel={t('admin.shell.recoveryCodes')}
           twoStepHref={`/api/auth/mfa/recovery-codes?lang=${language}&product=work&returnTo=${back}`}
           passkeysLabel={t('admin.shell.passkeys')}
