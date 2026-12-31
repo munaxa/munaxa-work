@@ -7,7 +7,6 @@ import { LABEL_KEYS, UNTITLED_GROUP, hrefIn } from './navigation';
 import { otherThan, translator, type Language, type Translate } from './locale';
 import { NewMenu, type NewMenuEntry } from './new-menu';
 import { quickActionsFor } from './quick-actions';
-import { SignOutButton } from './sign-out-button';
 import { AccountMenu, JumpTo, type JumpGroup } from './top-bar-tools';
 import { AlertsBell } from './alerts-bell';
 import { UiIcon } from './ui-icons';
@@ -260,13 +259,14 @@ const HeaderActions = ({
         target={t(otherThan(language) === 'ar' ? 'admin.shell.arabic' : 'admin.shell.english')}
       />
       {session.signedIn ? <AlertsBell t={t} language={language} counts={session.counts} /> : null}
-      {!session.signedIn ? null : person === undefined ? (
-        <SignOutButton label={t('admin.shell.signOut')} destination={session.signOutDestination} />
-      ) : (
+      {/* An account without a display name still gets the menu (owner test 31 Dec 2026: "where is
+          the profile icon"): it used to fall back to a bare Sign out, which hid the company,
+          switching organisation, two-step sign-in and passkeys. */}
+      {!session.signedIn ? null : (
         <AccountMenu
-          name={person}
+          name={person ?? t('admin.shell.account')}
           company={company}
-          label={`${t('admin.shell.account')}: ${person}`}
+          label={`${t('admin.shell.account')}: ${person ?? company ?? ''}`}
           switchLabel={t('admin.shell.switchOrganisation')}
           switchHref={`/api/auth/organisations?lang=${language}&returnTo=${back}`}
           twoStepLabel={t('admin.shell.recoveryCodes')}
