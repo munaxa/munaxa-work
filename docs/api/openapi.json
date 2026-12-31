@@ -10183,9 +10183,7 @@
           }
         ],
         "responses": {
-          "200": {
-            "description": "Each file as the single read answers it, in `items`."
-          },
+          "200": { "description": "Each file as the single read answers it, in `items`." },
           "403": { "description": "The caller lacks the permission the operation requires." },
           "404": { "description": "No such record in this tenant." }
         },
