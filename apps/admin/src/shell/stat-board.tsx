@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { FlowNumber } from './flow-number';
+import { CountUp } from '@munaxa/ui';
 
 /**
  * The figures at the top of a page, in the owner's approved design (13 Dec 2026: "the coloured
@@ -27,9 +27,9 @@ export interface StatLead extends StatFigure {
   readonly action?: { readonly label: string; readonly href: string };
 }
 
-/** A count rolls into place (owner, 31 Dec 2026: NumberFlow); text shows as it is, a dash when absent. */
+/** A count rolls into place (the kit's `CountUp`, NumberFlow, owner 31 Dec 2026); text as is. */
 const shown = (value: number | string | undefined): ReactNode =>
-  value === undefined ? '—' : typeof value === 'number' ? <FlowNumber value={value} /> : value;
+  value === undefined ? '—' : typeof value === 'number' ? <CountUp value={value} /> : value;
 
 const Lead = ({ lead }: { readonly lead: StatLead }): ReactNode => (
   <div

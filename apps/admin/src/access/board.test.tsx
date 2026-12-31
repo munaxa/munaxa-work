@@ -58,7 +58,7 @@ describe('Users and roles (owner, 13 Dec 2026)', () => {
     const markup = renderToStaticMarkup(
       <AccessFigures t={t} language="en" members={people} total={3} held={held} catalogue={[]} />,
     );
-    expect(markup).toMatch(/data-stat="outside"[^]*?aria-label="1"/u);
+    expect(markup).toMatch(/data-stat="outside"[^]*?<bdi><span>1<\/span><\/bdi>/u);
   });
 
   it('offers the role only to people read on this page, never to the reader (13 Dec L-2)', () => {
