@@ -48,8 +48,8 @@ importers:
   apps/admin:
     dependencies:
       '@munaxa/platform':
-        specifier: ^1.11.0
-        version: 1.11.0(@types/react-dom@19.2.4(@types/react@19.2.18))(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+        specifier: ^1.11.1
+        version: 1.11.1(@types/react-dom@19.2.4(@types/react@19.2.18))(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@munaxa/theme':
         specifier: ^1.1.1
         version: 1.1.1(@types/react-dom@19.2.4(@types/react@19.2.18))(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
@@ -347,8 +347,8 @@ importers:
   apps/employee-portal:
     dependencies:
       '@munaxa/platform':
-        specifier: ^1.11.0
-        version: 1.11.0(@types/react-dom@19.2.4(@types/react@19.2.18))(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+        specifier: ^1.11.1
+        version: 1.11.1(@types/react-dom@19.2.4(@types/react@19.2.18))(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@munaxa/theme':
         specifier: ^1.1.1
         version: 1.1.1(@types/react-dom@19.2.4(@types/react@19.2.18))(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
@@ -408,8 +408,8 @@ importers:
   apps/manager-portal:
     dependencies:
       '@munaxa/platform':
-        specifier: ^1.11.0
-        version: 1.11.0(@types/react-dom@19.2.4(@types/react@19.2.18))(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+        specifier: ^1.11.1
+        version: 1.11.1(@types/react-dom@19.2.4(@types/react@19.2.18))(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@munaxa/theme':
         specifier: ^1.1.1
         version: 1.1.1(@types/react-dom@19.2.4(@types/react@19.2.18))(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
@@ -2391,8 +2391,8 @@ packages:
     resolution: {integrity: sha512-Frrz+wsbsE9on7i4m45I7H+2Ylt473mfCUl9DU2+phqINC9pwPQx1KOTkfmoRL3/G5mSDc4sIov6++sY3ZEYKw==, tarball: https://npm.pkg.github.com/download/@munaxa/licensing/0.2.0/18cbfd6962b0b218253250007cc6eec72c8a52ce}
     engines: {node: '>=22.12.0'}
 
-  '@munaxa/platform@1.11.0':
-    resolution: {integrity: sha512-W1R5tG+ANOea/sXsuyGfFYQ+zL29O0FbgWK0DiNFhSDzrGR15ZzGxn0qwEmhp/k5nZhFzyx8qPoHq59L88tFVA==, tarball: https://npm.pkg.github.com/download/@munaxa/platform/1.11.0/6752128425026fd6b0267feea3099f5919a3e06c}
+  '@munaxa/platform@1.11.1':
+    resolution: {integrity: sha512-9OsydxZJMWOmknKKGb68a+G5CM7Q9QCGVLH2z5HECV9hlzJs5tH/3MHdQoiZjsE9RZ8PjNHp/EUyuRTyh7NdzA==, tarball: https://npm.pkg.github.com/download/@munaxa/platform/1.11.1/88a98a972a4bf2cc14b38d00685c6570167c618a}
     hasBin: true
     peerDependencies:
       react: ^19.0.0
@@ -6347,7 +6347,7 @@ snapshots:
     dependencies:
       '@munaxa/crypto': 2.4.1
 
-  '@munaxa/platform@1.11.0(@types/react-dom@19.2.4(@types/react@19.2.18))(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
+  '@munaxa/platform@1.11.1(@types/react-dom@19.2.4(@types/react@19.2.18))(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
     dependencies:
       '@dnd-kit/core': 6.3.1(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@dnd-kit/modifiers': 9.0.0(@dnd-kit/core@6.3.1(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)
@@ -6377,7 +6377,7 @@ snapshots:
 
   '@munaxa/theme@1.1.1(@types/react-dom@19.2.4(@types/react@19.2.18))(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
     dependencies:
-      '@munaxa/platform': 1.11.0(@types/react-dom@19.2.4(@types/react@19.2.18))(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      '@munaxa/platform': 1.11.1(@types/react-dom@19.2.4(@types/react@19.2.18))(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
     optionalDependencies:
       react: 19.2.8
       react-dom: 19.2.8(react@19.2.8)
@@ -6389,7 +6389,7 @@ snapshots:
 
   '@munaxa/ui@1.1.1(@types/react-dom@19.2.4(@types/react@19.2.18))(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
     dependencies:
-      '@munaxa/platform': 1.11.0(@types/react-dom@19.2.4(@types/react@19.2.18))(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      '@munaxa/platform': 1.11.1(@types/react-dom@19.2.4(@types/react@19.2.18))(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
     optionalDependencies:
       react: 19.2.8
       react-dom: 19.2.8(react@19.2.8)
