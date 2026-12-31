@@ -4,7 +4,7 @@ import { useId, type ReactNode } from 'react';
 
 import { GROUP_ICON } from './navigation';
 import { navIcon } from './nav-icons';
-import { IDLE, ROW, type RailGroup, type RailItem, type RailLabels } from './rail-parts';
+import { IDLE, ROW, isOpenIn, type RailGroup, type RailItem, type RailLabels } from './rail-parts';
 
 /**
  * A menu group of the 10 Dec 2026 rail (owner mockups): the group is a row with its icon and a
@@ -78,7 +78,7 @@ export const RailGroupView = ({
     });
   }
 
-  const isOpen = current || open.has(key);
+  const isOpen = isOpenIn(open, key, current);
   return (
     <div className={`flex flex-col ${group.key === 'settings' ? 'work-rail-settings' : ''}`}>
       <button

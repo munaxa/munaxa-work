@@ -126,6 +126,9 @@ const shellSession = async (): Promise<{
       ...(profile.organizationName === undefined
         ? {}
         : { organizationName: profile.organizationName }),
+      ...(typeof profile.severalOrganisations === 'boolean'
+        ? { severalOrganisations: profile.severalOrganisations }
+        : {}),
     },
     configured:
       portalLanguageOf(profile.preferredLanguage) ?? portalLanguageOf(profile.tenantLanguage),

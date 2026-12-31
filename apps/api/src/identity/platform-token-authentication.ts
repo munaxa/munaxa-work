@@ -245,6 +245,7 @@ export class PlatformTokenAuthenticationPort implements PlatformAuthenticationPo
     return {
       ...principal,
       ...(answer.email === undefined ? {} : { email: answer.email }),
+      ...(answer.organisations === undefined ? {} : { organisations: answer.organisations }),
       // Translated here rather than downstream, so that a wildcard or another product's namespace
       // is refused at the one point that still holds the raw grant — and so nothing past this line
       // has ever seen a permission name Work does not declare (ADR-0076). The same translation and

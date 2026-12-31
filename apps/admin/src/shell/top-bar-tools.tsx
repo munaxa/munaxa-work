@@ -252,8 +252,9 @@ export const AccountMenu = ({
   readonly name: string;
   readonly company: string | undefined;
   readonly label: string;
-  readonly switchLabel: string;
-  readonly switchHref: string;
+  /** Left out for somebody with only one organisation (owner, 31 Dec 2026). */
+  readonly switchLabel?: string;
+  readonly switchHref?: string;
   readonly twoStepLabel: string;
   readonly twoStepHref: string;
   /** Identity's Passkeys page (ADR-0018); on Identity's own host, which sends the person back. */
@@ -269,7 +270,9 @@ export const AccountMenu = ({
     label={label}
     className="work-account h-9 rounded-xl bg-card shadow-xs"
     actions={[
-      goTo('switch', switchLabel, switchHref),
+      ...(switchLabel === undefined || switchHref === undefined
+        ? []
+        : [goTo('switch', switchLabel, switchHref)]),
       goTo('two-step', twoStepLabel, twoStepHref),
       ...(passkeysLabel === undefined || passkeysHref === undefined
         ? []

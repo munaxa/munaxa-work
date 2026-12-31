@@ -52,6 +52,12 @@ export type SessionAnswer =
        * nothing in Work can match an invitation to an address nobody proved they own.
        */
       readonly email?: string;
+      /**
+       * How many organisations the account is an active member of, as Identity counted it beside
+       * the grants. Only for showing "Switch organisation" to somebody who has another one (owner,
+       * 31 Dec 2026); never for a decision about access.
+       */
+      readonly organisations?: number;
     };
 
 export interface SessionStatus {
@@ -87,6 +93,7 @@ interface Entry {
   readonly active: boolean;
   readonly grants?: readonly string[];
   readonly email?: string;
+  readonly organisations?: number;
   /** On the monotonic clock: when the question this answers was sent. */
   readonly askedAt: number;
   /** Epoch milliseconds: the token's own expiry. Nothing is kept past it. */
@@ -129,12 +136,22 @@ const answerFrom = (
 const liveAnswerFrom = (body: Record<string, unknown>): SessionAnswer | 'malformed' => {
   if (body.grants !== undefined && !isStringList(body.grants)) return 'malformed';
   const email = checkedEmailOf(body);
+  const organisations = organisationCountOf(body);
   return {
     active: true,
     ...(body.grants === undefined ? {} : { grants: body.grants }),
     ...(email === undefined ? {} : { email }),
+    ...(organisations === undefined ? {} : { organisations }),
   };
 };
+
+/** A whole, non-negative `organisations`, or nothing: a strange value only hides the switch. */
+const organisationCountOf = (body: Record<string, unknown>): number | undefined =>
+  typeof body.organisations === 'number' &&
+  Number.isSafeInteger(body.organisations) &&
+  body.organisations >= 0
+    ? body.organisations
+    : undefined;
 
 /** An address-shaped `email` that Identity said is checked, or nothing (walkthrough C-1). */
 const checkedEmailOf = (body: Record<string, unknown>): string | undefined =>
@@ -144,6 +161,15 @@ const checkedEmailOf = (body: Record<string, unknown>): string | undefined =>
   /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email)
     ? body.email.trim().toLowerCase()
     : undefined;
+
+/** What a remembered live answer keeps beside `active`: only the parts Identity gave. */
+const keptParts = (
+  answer: SessionAnswer & { readonly active: true },
+): Pick<Entry, 'grants' | 'email' | 'organisations'> => ({
+  ...(answer.grants === undefined ? {} : { grants: answer.grants }),
+  ...(answer.email === undefined ? {} : { email: answer.email }),
+  ...(answer.organisations === undefined ? {} : { organisations: answer.organisations }),
+});
 
 export class IdentitySessionStatus implements SessionStatus {
   readonly #url: string;
@@ -219,6 +245,7 @@ export class IdentitySessionStatus implements SessionStatus {
         active: true,
         ...(cached.grants === undefined ? {} : { grants: cached.grants }),
         ...(cached.email === undefined ? {} : { email: cached.email }),
+        ...(cached.organisations === undefined ? {} : { organisations: cached.organisations }),
       };
     }
     this.#entries.delete(key);
@@ -269,8 +296,7 @@ export class IdentitySessionStatus implements SessionStatus {
     this.#entries.delete(key);
     this.#entries.set(key, {
       active: answer.active,
-      ...(answer.active && answer.grants !== undefined ? { grants: answer.grants } : {}),
-      ...(answer.active && answer.email !== undefined ? { email: answer.email } : {}),
+      ...(answer.active ? keptParts(answer) : {}),
       askedAt,
       expiresAt: exp * 1_000,
     });

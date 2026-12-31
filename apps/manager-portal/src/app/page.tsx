@@ -98,9 +98,10 @@ const HomePage = async ({ searchParams }: PageProps): Promise<ReactNode> => {
   const requested = single(parameters['lang']);
   const language: Language = isLanguage(requested) ? requested : 'en';
   const t = translator(language);
-  const [members, profile] = await Promise.all([
+  const [members, profile, session] = await Promise.all([
     apiGet<Paged<EmploymentSummary>>('/my-team/leave/members'),
     apiGet<{ readonly employment?: EmploymentSummary }>('/me/leave/profile'),
+    apiGet<{ readonly severalOrganisations?: boolean }>('/session/me'),
   ]);
   const problem = problemOf(members);
   const signedIn = members.kind !== 'unauthenticated';
@@ -112,6 +113,7 @@ const HomePage = async ({ searchParams }: PageProps): Promise<ReactNode> => {
       language={language}
       signedIn={signedIn}
       known={team !== undefined}
+      switchOrganisation={session.kind !== 'ok' || session.value.severalOrganisations !== false}
       name={profile.kind === 'ok' ? named(profile.value.employment?.name, language) : undefined}
       {...(team === undefined ? {} : barTools(team, t, language))}
     >

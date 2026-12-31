@@ -47,17 +47,39 @@ const MenuLink = ({
   </li>
 );
 
+/** The top of the account menu: the reader's name and employee number. */
+const AccountHeading = ({
+  t,
+  name,
+  employeeNumber,
+}: {
+  readonly t: Translate;
+  readonly name: string | undefined;
+  readonly employeeNumber: string | undefined;
+}): ReactNode => (
+  <div className="border-b border-border px-3 pt-1 pb-3">
+    <p className="truncate font-semibold">{name ?? t('portal.greetingAnonymous')}</p>
+    {employeeNumber === undefined ? null : (
+      <p className="text-sm text-muted-foreground" dir="ltr">
+        {employeeNumber}
+      </p>
+    )}
+  </div>
+);
+
 /** The reader's initials, opening their account menu. */
 const AccountMenu = ({
   t,
   language,
   name,
   employeeNumber,
+  switchOrganisation,
 }: {
   readonly t: Translate;
   readonly language: Language;
   readonly name: string | undefined;
   readonly employeeNumber: string | undefined;
+  readonly switchOrganisation: boolean;
 }): ReactNode => (
   <details className="me-account relative">
     <summary
@@ -73,14 +95,7 @@ const AccountMenu = ({
       <Icon name="chevronDown" size={16} />
     </summary>
     <div className="absolute end-0 top-12 z-30 w-64 rounded-2xl border border-border bg-card p-2 text-card-foreground shadow-xl">
-      <div className="border-b border-border px-3 pt-1 pb-3">
-        <p className="truncate font-semibold">{name ?? t('portal.greetingAnonymous')}</p>
-        {employeeNumber === undefined ? null : (
-          <p className="text-sm text-muted-foreground" dir="ltr">
-            {employeeNumber}
-          </p>
-        )}
-      </div>
+      <AccountHeading t={t} name={name} employeeNumber={employeeNumber} />
       <ul className="flex flex-col gap-0.5 pt-2 text-sm">
         <MenuLink
           href={tabHref('profile', language)}
@@ -93,11 +108,13 @@ const AccountMenu = ({
           label={t('portal.recoveryCodes')}
         />
         <MenuLink href={passkeysHref(language)} icon="shield" label={t('portal.passkeys')} />
-        <MenuLink
-          href={organisationSwitchHref(language, `${BASE_PATH}/`)}
-          icon="switch"
-          label={t('portal.switchOrganisation')}
-        />
+        {switchOrganisation ? (
+          <MenuLink
+            href={organisationSwitchHref(language, `${BASE_PATH}/`)}
+            icon="switch"
+            label={t('portal.switchOrganisation')}
+          />
+        ) : null}
         <li className="mt-1 border-t border-border pt-1">
           <SignOut label={t('portal.signOut')} home={`${BASE_PATH}/`} />
         </li>
@@ -119,6 +136,7 @@ export const TopBar = ({
   switchLanguageHref,
   name,
   employeeNumber,
+  switchOrganisation = true,
   signedIn,
   menu,
   extras,
@@ -130,6 +148,8 @@ export const TopBar = ({
   readonly switchLanguageHref: string;
   readonly name: string | undefined;
   readonly employeeNumber: string | undefined;
+  /** False for somebody with only one organisation (owner, 31 Dec 2026). */
+  readonly switchOrganisation?: boolean;
   readonly signedIn: boolean;
   /** The menu again, for a screen too narrow for the side menu. */
   readonly menu: ReactNode;
@@ -151,7 +171,13 @@ export const TopBar = ({
     </a>
     {bell}
     {signedIn ? (
-      <AccountMenu t={t} language={language} name={name} employeeNumber={employeeNumber} />
+      <AccountMenu
+        t={t}
+        language={language}
+        name={name}
+        employeeNumber={employeeNumber}
+        switchOrganisation={switchOrganisation}
+      />
     ) : null}
   </header>
 );

@@ -32,6 +32,12 @@ export interface SessionProfile {
   readonly preferredLanguage?: string;
   /** The tenant's default language, when the company configured one. */
   readonly tenantLanguage?: string;
+  /**
+   * Whether the person's Munaxa account belongs to more than one organisation, so the Admin offers
+   * "Switch organisation" only to somebody with another one (owner, 31 Dec 2026). Absent when
+   * Identity did not say. Never an access decision.
+   */
+  readonly severalOrganisations?: boolean;
 }
 
 const PROFILE_NAME = `
@@ -135,6 +141,9 @@ export class SessionProfileController {
         ? {}
         : { preferredLanguage: found.preferredLanguage }),
       ...(found.tenantLanguage === undefined ? {} : { tenantLanguage: found.tenantLanguage }),
+      ...(request.principal.organisations === undefined
+        ? {}
+        : { severalOrganisations: request.principal.organisations > 1 }),
     };
   }
 }

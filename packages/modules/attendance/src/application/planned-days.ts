@@ -4,6 +4,7 @@ import { addDays } from '../domain/attendance-vocabulary.js';
 import { civilDateAt } from '../domain/zoned-time.js';
 
 import { currentTenant } from './attendance-context.js';
+import { withBatchReads } from './batch-reads.js';
 import type { AttendanceDependencies } from './attendance-dependencies.js';
 import { DEFAULT_ZONE, resolveExpectation } from './expectation-resolution.js';
 import { expectedOn } from './expected-days.js';
@@ -35,9 +36,10 @@ const plannedOn = async (
   const kept = plannedCache.get(key);
   if (kept !== undefined && now - kept.at < PLANNED_CACHE_MS) return kept.ids;
   const employments = await dependencies.employment.activeEmployments(PLANNED_LIMIT);
+  const batch = withBatchReads(dependencies);
   const ids: string[] = [];
   for (const employment of employments) {
-    const resolved = await resolveExpectation(transaction, dependencies, {
+    const resolved = await resolveExpectation(transaction, batch, {
       employmentId: employment.employmentId,
       attendanceDate: onDate,
     });
