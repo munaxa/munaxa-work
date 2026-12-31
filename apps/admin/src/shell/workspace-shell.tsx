@@ -48,7 +48,9 @@ import { WorkNav, type RailGroup, type RailItem, type RailLabels } from './work-
  * `cache: 'no-store'`, so a client-side transition would fetch the same page from the same server
  * and save a document parse; and `next/link` is a default export named `Link`, which this
  * workspace's naming rule refuses — a rule is changed by an ADR, never worked around, and a soft
- * navigation is not worth an ADR. When one is taken, `work-nav.tsx` is the place that changes.
+ * navigation is not worth an ADR. The rail's anchors carry `data-soft-link`, so `SoftLinks`
+ * (mounted once in the layout) asks the router for the screen instead of reloading the document:
+ * the menu stays on screen between screens rather than being drawn again from nothing.
  *
  * **It offers no control that does nothing.** The search field finds people (by name, employee
  * number or email, through the API's own searches) and screens; there is no notification bell,

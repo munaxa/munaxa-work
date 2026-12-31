@@ -27,6 +27,7 @@ export const PageTabs = ({
       {tabs.map((tab) => (
         <li key={tab.key}>
           <a
+            data-soft-link
             href={tab.href}
             aria-current={tab.key === current ? 'page' : undefined}
             className={`inline-flex items-center gap-2 border-b-2 px-1 pb-2.5 text-[15px] font-semibold transition-colors ${

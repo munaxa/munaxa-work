@@ -131,7 +131,7 @@ export const PageTrail = ({
     >
       <ol className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
         <li className="flex items-center gap-2">
-          <a href={hrefIn('/', language)} className="hover:text-primary">
+          <a data-soft-link href={hrefIn('/', language)} className="hover:text-primary">
             <UiIcon name="home" size={18} />
             <span className="sr-only">{t('admin.nav.home')}</span>
           </a>
@@ -143,6 +143,7 @@ export const PageTrail = ({
           <li key={`${String(index)}-${crumb.label}`} className="flex min-w-0 items-center gap-2">
             {index === 0 ? null : <span aria-hidden="true">/</span>}
             <a
+              data-soft-link
               href={crumb.href}
               className={`truncate underline-offset-4 hover:text-primary hover:underline ${
                 index === crumbs.length - 1 ? 'font-semibold text-primary' : ''

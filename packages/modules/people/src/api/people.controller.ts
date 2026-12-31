@@ -15,6 +15,7 @@ import type { ReadPersonProfile } from '../application/profile.query.js';
 
 import { CreatePersonBody } from './people.dto.js';
 import { PeopleDispatcher } from './people-dispatcher.js';
+import { profilesQuery } from './profiles-query.js';
 import { textFilters } from './search-filters.js';
 import { unwrapOrThrow } from './handler-result.js';
 
@@ -69,6 +70,14 @@ export class PeopleController {
         ...(query['size'] === undefined ? {} : { size: Number(query['size']) }),
       } satisfies SearchPeople),
     );
+  }
+
+  @Get('profiles')
+  @ApiOperation({ summary: "Several people's files at once (at most 100), no identifier values" })
+  @ApiQuery({ name: 'personIds', required: true, description: 'Comma-separated person ids.' })
+  @ApiOkResponse({ description: 'Each file as the single read answers it, in `items`.' })
+  public async profiles(@Query() query: Record<string, string | undefined>): Promise<unknown> {
+    return { items: unwrapOrThrow(await this.dispatcher.ask(profilesQuery(query))) };
   }
 
   @Get(':personId')

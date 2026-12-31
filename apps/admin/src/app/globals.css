@@ -151,6 +151,15 @@
   background-color: rgb(255 255 255 / 0.06);
   color: #ffffff;
 }
+/*
+ * The round collapse button on the rail's edge (owner test, 31 Dec 2026: "the collapse button
+ * partially hidden by upper bar"). The platform's sidebar puts it 4rem down, which is inside this
+ * portal's taller top bar, and the bar is drawn above the rail, so the half over the page went
+ * under it. It sits just below the bar instead.
+ */
+.work-rail > div > button[aria-expanded] {
+  top: 5.25rem;
+}
 .work-rail .work-rail-toggle {
   color: rgb(255 255 255 / 0.7);
 }

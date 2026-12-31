@@ -43,20 +43,34 @@ export interface PeopleRead {
   readonly profiles: ReadonlyMap<string, PersonProfileView>;
 }
 
-/** A person's file, one read per person, eight at a time, for those the report is about. */
+/** The most files one `GET /people/profiles` answers (People's `MAX_PEOPLE_PER_READ`). */
+const PROFILES_PER_READ = 100;
+
+const chunksOf = <TItem>(items: readonly TItem[], size: number): TItem[][] =>
+  Array.from({ length: Math.ceil(items.length / size) }, (_, index) =>
+    items.slice(index * size, (index + 1) * size),
+  );
+
+/**
+ * The files of the people the report is about, a hundred per request, two requests at a time.
+ * Home asked for each file in turn: 129 requests on every visit for Munaxa Group (owner test
+ * 31 Dec 2026, "admin.tamer is slow"). A batch the reader may not read is left out, as one
+ * person's refused file was.
+ */
 export const profilesOf = async (
   people: readonly Employee[],
 ): Promise<{ readonly profiles: Map<string, PersonProfileView>; readonly cut: boolean }> => {
   const wanted = [...new Set(people.map((employee) => employee.personId))];
   const read = wanted.slice(0, PROFILE_LIMIT);
-  const found = await inBatches(read, 8, async (personId) =>
-    may<PersonProfileView>(`/people/${encodeURIComponent(personId)}/profile`),
+  const found = await inBatches(chunksOf(read, PROFILES_PER_READ), 2, async (batch) =>
+    may<{ readonly items: readonly PersonProfileView[] }>(
+      `/people/profiles?personIds=${batch.map(encodeURIComponent).join(',')}`,
+    ),
   );
   const profiles = new Map<string, PersonProfileView>();
-  found.forEach((profile, index) => {
-    const personId = read[index];
-    if (profile !== undefined && personId !== undefined) profiles.set(personId, profile);
-  });
+  for (const answer of found) {
+    for (const profile of answer?.items ?? []) profiles.set(profile.person.personId, profile);
+  }
   return { profiles, cut: wanted.length > read.length };
 };
 

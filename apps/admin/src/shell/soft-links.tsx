@@ -15,6 +15,12 @@ import { useEffect, type ReactNode } from 'react';
  * the scroll position stays, and only what changed is drawn again. Any other click (a new tab, a
  * download, another page, a modifier key) goes on as the browser would. A filter form sent with
  * `method="get"` to the same page (the date period, a search box) is treated the same way.
+ *
+ * The menu's own links (marked `data-soft-link`) go to other screens of this portal and switch the
+ * same way (owner test, 31 Dec 2026: "the left menu is flashing when changing the tabs"): a plain
+ * anchor reloaded the whole document, so the menu was drawn again from nothing, and the layout read
+ * the session and every menu count again on every press. Only links this portal owns carry the
+ * mark: /me, /team and the sign-in are other applications behind the same address.
  */
 
 const plainClick = (event: MouseEvent): boolean =>
@@ -26,14 +32,19 @@ const plainClick = (event: MouseEvent): boolean =>
 const hardLink = (link: HTMLAnchorElement): boolean =>
   link.target !== '' || link.hasAttribute('download') || link.dataset['hardLink'] !== undefined;
 
+/** Whether a press on `link` to `to` stays in this document. */
+const switchesSoftly = (link: HTMLAnchorElement, to: URL, here: URL): boolean => {
+  if (to.origin !== here.origin) return false;
+  if (link.dataset['softLink'] !== undefined) return to.href !== here.href;
+  return to.pathname === here.pathname && to.search !== here.search;
+};
+
 const soft = (event: MouseEvent): URL | undefined => {
   if (!plainClick(event)) return undefined;
   const link = (event.target as Element | null)?.closest('a') ?? null;
   if (link === null || hardLink(link)) return undefined;
   const to = new URL(link.href, window.location.href);
-  const here = new URL(window.location.href);
-  const samePage = to.origin === here.origin && to.pathname === here.pathname;
-  return samePage && to.search !== here.search ? to : undefined;
+  return switchesSoftly(link, to, new URL(window.location.href)) ? to : undefined;
 };
 
 /** A filter form (`method="get"`) on the same page: its choices become the new address. */

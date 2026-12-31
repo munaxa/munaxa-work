@@ -52,6 +52,7 @@ export const SideMenuRow = ({
   readonly children: ReactNode;
 }): ReactNode => (
   <a
+    data-soft-link
     href={href}
     aria-current={current ? 'page' : undefined}
     className={`flex items-center justify-between gap-2 border-t border-[#efe7eb] px-4 py-3 text-sm transition-colors first:border-t-0 ${
