@@ -9,6 +9,7 @@ import {
   Chevron,
   IDLE,
   ROW,
+  isOpenIn,
   useOpenFolders,
   type RailGroup,
   type RailItem,
@@ -218,7 +219,7 @@ export const Item = ({
       item={item}
       labels={labels}
       dot={dot}
-      open={holdsCurrent || open.has(item.key)}
+      open={isOpenIn(open, item.key, holdsCurrent)}
       onToggle={(next) => {
         onToggle(item.key, next);
       }}

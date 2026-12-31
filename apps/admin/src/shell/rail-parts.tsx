@@ -1,5 +1,6 @@
 'use client';
 
+import { usePathname } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 
 /**
@@ -48,21 +49,44 @@ const readRemembered = (): readonly string[] => {
 };
 
 /** The folders a person has opened, kept in this browser so the rail looks the same next page. */
+/** The mark of a folder or group closed by hand although it holds the current screen. */
+const SHUT = '!';
+
+/**
+ * Whether a folder or group is open. The one holding the current screen opens by itself when the
+ * reader arrives, and its chevron still closes it (owner test 31 Dec 2026: "the tabs not always
+ * collapse"): once the menu stayed on screen between screens, a group that could never be closed
+ * stayed open for good.
+ */
+export const isOpenIn = (open: ReadonlySet<string>, key: string, holdsCurrent: boolean): boolean =>
+  holdsCurrent ? !open.has(`${SHUT}${key}`) : open.has(key);
+
 export const useOpenFolders = (): readonly [
   ReadonlySet<string>,
   (key: string, open: boolean) => void,
 ] => {
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
+  const pathname = usePathname();
   useEffect(() => {
     setOpen(new Set(readRemembered()));
   }, []);
+  // A new screen opens the group holding it again, even one closed by hand on the last screen.
+  useEffect(() => {
+    setOpen((was) => new Set([...was].filter((key) => !key.startsWith(SHUT))));
+  }, [pathname]);
   const toggle = (key: string, next: boolean): void => {
     setOpen((was) => {
       const now = new Set(was);
-      if (next) now.add(key);
-      else now.delete(key);
+      if (next) {
+        now.add(key);
+        now.delete(`${SHUT}${key}`);
+      } else {
+        now.delete(key);
+        now.add(`${SHUT}${key}`);
+      }
       try {
-        window.localStorage.setItem(REMEMBERED, JSON.stringify([...now]));
+        const remembered = [...now].filter((entry) => !entry.startsWith(SHUT));
+        window.localStorage.setItem(REMEMBERED, JSON.stringify(remembered));
       } catch {
         // A private window may refuse storage; the rail still works, it only forgets.
       }
