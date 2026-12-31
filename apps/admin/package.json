@@ -16,10 +16,9 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
-    "@munaxa/platform": "^1.10.0",
+    "@munaxa/platform": "^1.11.0",
     "@munaxa/theme": "^1.1.1",
     "@munaxa/ui": "^1.1.1",
-    "@number-flow/react": "0.6.2",
     "@work/announcements": "workspace:*",
     "@work/assets": "workspace:*",
     "@work/attendance": "workspace:*",
