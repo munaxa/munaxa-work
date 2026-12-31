@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react';
-import { Card, CountUp } from '@munaxa/ui';
+import { Card } from '@munaxa/ui';
+import { FlowNumber } from '../shell/flow-number';
 import type { AttendanceDashboardView } from '@work/attendance/contracts';
 
 import { navIcon } from '../shell/nav-icons';
@@ -140,7 +141,7 @@ const MiniFigure = ({
     className={`work-lift group flex min-w-0 items-center gap-2.5 rounded-xl border border-border border-s-4 bg-card px-3 py-3 ${EDGE[tone]}`}
   >
     <span className="font-display text-2xl font-bold tabular-nums text-[var(--work-ink,var(--foreground))]">
-      <CountUp value={value} durationMs={900} />
+      <FlowNumber value={value} />
     </span>
     <span className="min-w-0 flex-1 text-sm font-semibold leading-snug hyphens-auto text-foreground">
       {label}
@@ -243,7 +244,7 @@ const DayDetail = ({
   <div className="flex w-full min-w-0 flex-1 flex-col gap-4">
     <div className="flex items-baseline gap-2">
       <span className="font-display text-xl font-semibold tabular-nums">
-        <CountUp value={percent} suffix="%" durationMs={1000} />
+        <FlowNumber value={percent} suffix="%" />
       </span>
       <span className="text-sm text-muted-foreground">{t('admin.home.inToday')}</span>
     </div>
@@ -293,7 +294,7 @@ export const TodayCard = ({
           label={fill(t('admin.home.summary.present'), { present, expected })}
         >
           <span className="font-display text-3xl font-semibold tabular-nums">
-            <CountUp value={present} durationMs={1000} />
+            <FlowNumber value={present} />
           </span>
           <span className="text-xs text-muted-foreground">
             {fill(t('admin.home.ofExpected'), { expected })}
