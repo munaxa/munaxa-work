@@ -10170,6 +10170,29 @@
         "tags": ["people"]
       }
     },
+    "/api/v1/people/profiles": {
+      "get": {
+        "operationId": "PeopleController_profiles_v1",
+        "parameters": [
+          {
+            "name": "personIds",
+            "required": true,
+            "in": "query",
+            "description": "Comma-separated person ids.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Each file as the single read answers it, in `items`."
+          },
+          "403": { "description": "The caller lacks the permission the operation requires." },
+          "404": { "description": "No such record in this tenant." }
+        },
+        "summary": "Several people's files at once (at most 100), no identifier values",
+        "tags": ["people"]
+      }
+    },
     "/api/v1/performance/assessments/{assessmentId}/items": {
       "post": {
         "operationId": "PerformanceAssessmentItemController_recordItem_v1",

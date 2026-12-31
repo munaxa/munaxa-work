@@ -29,6 +29,7 @@ export const FolderTabs = ({
         {tabs.map((tab) => (
           <li key={tab.key}>
             <a
+              data-soft-link
               href={tab.href}
               aria-current={tab.key === current ? 'page' : undefined}
               className="work-folder-tab block rounded-t-xl px-5 py-2.5 text-[18px] font-semibold transition-colors"

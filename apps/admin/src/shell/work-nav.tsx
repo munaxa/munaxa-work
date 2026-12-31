@@ -45,6 +45,7 @@ const Count = ({ value, tone }: { readonly value: number; readonly tone?: string
 /** A screen inside a folder: no icon, a gear when it is set-up, its own count. */
 const ChildLink = ({ item, labels }: { readonly item: RailItem; readonly labels: RailLabels }) => (
   <a
+    data-soft-link
     href={item.href}
     aria-current={item.current ? 'page' : undefined}
     className={`work-rail-child ${ROW} ${item.current ? CURRENT : IDLE}`}
@@ -82,6 +83,7 @@ export const Folder = ({
     <div className="work-rail-folder flex flex-col">
       <div className="relative flex items-center">
         <a
+          data-soft-link
           href={item.href}
           className={`${ROW} w-full pe-9 ${dot ? 'work-rail-dot work-rail-child' : ''} ${holdsCurrent ? 'work-rail-open text-foreground' : IDLE}`}
         >
@@ -126,6 +128,7 @@ export const Leaf = ({
   readonly dot?: boolean;
 }): ReactNode => (
   <a
+    data-soft-link
     href={item.href}
     aria-current={item.current ? 'page' : undefined}
     className={`${ROW} ${dot ? 'work-rail-dot work-rail-child' : ''} ${item.current ? CURRENT : IDLE}`}
@@ -164,6 +167,7 @@ export const IconItem = ({ item }: { readonly item: RailItem }): ReactNode => {
       }}
     >
       <a
+        data-soft-link
         href={item.href}
         title={item.label}
         aria-current={item.current ? 'page' : undefined}
@@ -176,7 +180,12 @@ export const IconItem = ({ item }: { readonly item: RailItem }): ReactNode => {
         <div className="work-rail-flyout" style={{ top }}>
           <p className="work-rail-flyout-title">{item.label}</p>
           {item.children.map((child) => (
-            <a key={child.key} href={child.href} aria-current={child.current ? 'page' : undefined}>
+            <a
+              key={child.key}
+              data-soft-link
+              href={child.href}
+              aria-current={child.current ? 'page' : undefined}
+            >
               {child.label}
             </a>
           ))}

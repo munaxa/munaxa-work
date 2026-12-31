@@ -71,7 +71,9 @@ export const readPersonProfileHandler = (
 });
 
 /** The permissions this read consults, asked once rather than per section. */
-const heldPermissions = async (dependencies: PeopleDependencies): Promise<ReadonlySet<string>> => {
+export const heldPermissions = async (
+  dependencies: PeopleDependencies,
+): Promise<ReadonlySet<string>> => {
   const consulted = [
     PeoplePermissions.sensitiveRead,
     PeoplePermissions.identifierRead,
@@ -116,7 +118,7 @@ interface Sections {
  * reads as a list — which is what somebody checking that a permission guards the right table is
  * looking for.
  */
-const sectionsFor = async (
+export const sectionsFor = async (
   transaction: Transaction,
   dependencies: PeopleDependencies,
   personId: string,
